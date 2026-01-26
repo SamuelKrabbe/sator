@@ -3,7 +3,7 @@
 //   sqlc v1.30.0
 // source: treatments.sql
 
-package db
+package sqlc
 
 import (
 	"context"
@@ -17,9 +17,9 @@ VALUES ($1, $2, $3)
 `
 
 type CreateTreatmentParams struct {
-	ID           pgtype.UUID
-	Name         string
-	WeightFactor pgtype.Numeric
+	ID           pgtype.UUID    `json:"id"`
+	Name         string         `json:"name"`
+	WeightFactor pgtype.Numeric `json:"weight_factor"`
 }
 
 func (q *Queries) CreateTreatment(ctx context.Context, arg CreateTreatmentParams) error {

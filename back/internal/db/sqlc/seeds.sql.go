@@ -3,7 +3,7 @@
 //   sqlc v1.30.0
 // source: seeds.sql
 
-package db
+package sqlc
 
 import (
 	"context"
@@ -17,9 +17,9 @@ VALUES ($1, $2, $3)
 `
 
 type CreateSeedParams struct {
-	ID         pgtype.UUID
-	Cultivar   string
-	BaseWeight pgtype.Numeric
+	ID         pgtype.UUID    `json:"id"`
+	Cultivar   string         `json:"cultivar"`
+	BaseWeight pgtype.Numeric `json:"base_weight"`
 }
 
 func (q *Queries) CreateSeed(ctx context.Context, arg CreateSeedParams) error {
