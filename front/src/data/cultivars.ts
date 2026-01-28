@@ -1,9 +1,4 @@
-export type Cultivar = {
-  id: number
-  name: string
-  pmsPodium: number
-  pmsGolden: number
-}
+import { type Cultivar } from '@/types/index';
 
 export const cultivars: Cultivar[] = [
   { id: 1, name: 'BRS Paiaguás', pmsPodium: 19.027, pmsGolden: 25.613 },
@@ -26,5 +21,5 @@ export const cultivars: Cultivar[] = [
 
 export const cultivarOptions = cultivars.map(c => ({
   label: c.name,
-  value: c.id.toString()
+  value: c.name.toString()
 }));
