@@ -1,6 +1,8 @@
 import {
     Select,
     createListCollection,
+    Text,
+    Box,
 } from '@chakra-ui/react';
 
 type Option = {
@@ -21,32 +23,57 @@ export function FormSelect({ label, value, options, onChange }: Props) {
     });
 
     return (
-        <Select.Root
-            collection={collection}
-            value={value ? [value] : []}
-            onValueChange={(e) => onChange(e.value[0])}
-        >
-            <Select.HiddenSelect />
-
-            <Select.Control>
-                <Select.Trigger minH="48px">
-                    <Select.ValueText placeholder={label} />
-                </Select.Trigger>
-                <Select.IndicatorGroup>
-                    <Select.Indicator />
-                    <Select.ClearTrigger />
-                </Select.IndicatorGroup>
-            </Select.Control>
-
-            <Select.Positioner>
-                <Select.Content>
-                    {options.map((item) => (
-                        <Select.Item key={item.value} item={item.value}>
-                            {item.label}
-                        </Select.Item>
-                    ))}
-                </Select.Content>
-            </Select.Positioner>
-        </Select.Root>
+        <Box>
+            <Text fontSize="xs" fontWeight="medium" color="gray.700" mb={1.5}>
+                {label}
+            </Text>
+            <Select.Root
+                collection={collection}
+                value={value ? [value] : []}
+                onValueChange={(e) => onChange(e.value[0])}
+                size="sm"
+            >
+                <Select.HiddenSelect />
+                <Select.Control>
+                    <Select.Trigger
+                        borderColor="pasture.200"
+                        borderRadius="md"
+                        _focus={{
+                            borderColor: "pasture.500",
+                            boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)"
+                        }}
+                        _hover={{ borderColor: "pasture.300" }}
+                    >
+                        <Select.ValueText
+                            placeholder="Selecione uma opção"
+                            color="gray.700"
+                        />
+                    </Select.Trigger>
+                    <Select.IndicatorGroup>
+                        <Select.Indicator color="pasture.600" />
+                    </Select.IndicatorGroup>
+                </Select.Control>
+                <Select.Positioner>
+                    <Select.Content
+                        borderRadius="lg"
+                        borderColor="pasture.200"
+                        boxShadow="lg"
+                        bg="white"
+                    >
+                        {options.map((item) => (
+                            <Select.Item
+                                key={item.value}
+                                item={item.value}
+                                fontSize="sm"
+                                _hover={{ bg: "pasture.50" }}
+                                _selected={{ bg: "pasture.100", color: "pasture.800" }}
+                            >
+                                {item.label}
+                            </Select.Item>
+                        ))}
+                    </Select.Content>
+                </Select.Positioner>
+            </Select.Root>
+        </Box>
     );
 }

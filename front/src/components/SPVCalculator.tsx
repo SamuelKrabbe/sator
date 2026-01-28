@@ -1,18 +1,34 @@
-import { Box, Button, Input, Stack, Card, Text, Heading } from '@chakra-ui/react';
-import { FormSelect } from '@/components/FormSelect';
-import { cultivarOptions } from '@/data/cultivars';
-import { useSPVCalculator } from '@/hooks/useSPVCalculator';
-import type { FormState, Result } from '@/types/index';
+import { Box, Button, Input, Stack, Card, Text } from '@chakra-ui/react'
+import { FormSelect } from '@/components/FormSelect'
+import { cultivarOptions } from '@/data/cultivars'
+import { useSPVCalculator } from '@/hooks/useSPVCalculator'
+import type { FormState, Result } from '@/types/index'
+import NumericFields from '@/components/NumericFields'
 
-export default function SPVCalculator() {
-    const { form, result, handleChange, calculate, isInline } = useSPVCalculator();
+type SPVCalculatorProps = {
+    onResultChange: (result: Result | null) => void
+    onFormStateChange: (formState: FormState | null) => void
+}
+
+export default function SPVCalculator({ onResultChange, onFormStateChange }: SPVCalculatorProps) {
+    const { form, result, handleChange, calculate, isInline } = useSPVCalculator()
+
+    function handleCalculate() {
+        calculate()
+
+        onResultChange(result)
+        onFormStateChange(form)
+    }
 
     return (
-        <Box maxW="md" mx="auto" p={4}>
-            <Card.Root variant="outline">
-                <Card.Body>
-                    <Heading size="md" mb={4}>Calculadora de Semeadura</Heading>
-                    <Stack gap={4}>
+        <Box>
+            <Card.Root
+                borderRadius="xl"
+                overflow="hidden"
+                bg="white"
+            >
+                <Card.Body p={4}>
+                    <Stack gap={3}>
                         <FormSelect
                             label="Cultivar"
                             value={form.cultivarName}
@@ -23,134 +39,62 @@ export default function SPVCalculator() {
                         <FormSelect
                             label="Padrão (Semente)"
                             value={form.cultivarLine}
-                            options={[{ label: 'Podium', value: 'podium' }, { label: 'Golden', value: 'golden' }]}
+                            options={[
+                                { label: 'Podium', value: 'podium' },
+                                { label: 'Golden', value: 'golden' },
+                            ]}
                             onChange={(v) => handleChange('cultivarLine', v)}
                         />
 
                         <FormSelect
                             label="Método de Plantio"
                             value={form.plantationMethod}
-                            options={[{ label: 'À lanço', value: 'throw' }, { label: 'Em linha', value: 'inline' }]}
+                            options={[
+                                { label: 'À lanço', value: 'throw' },
+                                { label: 'Em linha', value: 'inline' },
+                            ]}
                             onChange={(v) => handleChange('plantationMethod', v)}
                         />
 
                         {isInline && (
-                            <Input
-                                placeholder="Espaçamento entre linhas (cm)"
-                                value={form.plantationLineSpacing}
-                                onChange={e => handleChange('plantationLineSpacing', e.target.value)}
-                            />
+                            <Box>
+                                <Text fontSize="xs" fontWeight="medium" color="gray.700" mb={1.5}>
+                                    Espaçamento entre linhas
+                                </Text>
+                                <Input
+                                    placeholder="cm"
+                                    value={form.plantationLineSpacing}
+                                    onChange={(e) =>
+                                        handleChange('plantationLineSpacing', e.target.value)
+                                    }
+                                    size="sm"
+                                    borderColor="pasture.200"
+                                    color="text"
+                                    _focus={{ borderColor: "pasture.500", boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)" }}
+                                />
+                            </Box>
                         )}
 
                         <NumericFields form={form} onUpdate={handleChange} />
 
-                        <Button colorPalette="green" variant="surface" size="lg" onClick={calculate} width="full">
+                        <Button
+                            size="md"
+                            width="full"
+                            bg="pasture.600"
+                            color="white"
+                            fontWeight="semibold"
+                            borderRadius="lg"
+                            _hover={{ bg: 'pasture.700' }}
+                            _active={{ bg: 'pasture.800' }}
+                            onClick={handleCalculate}
+                            mt={2}
+                        >
                             Calcular Resultados
                         </Button>
                     </Stack>
                 </Card.Body>
             </Card.Root>
-
-            {result && <ResultDisplay result={result} method={form.plantationMethod} />}
         </Box>
-    );
+    )
 }
 
-type StringKeyOf<T> = Extract<keyof T, string>;
-
-interface NumericFieldsProps {
-    form: FormState;
-    onUpdate: (key: StringKeyOf<FormState>, value: string) => void;
-}
-
-function NumericFields({ form, onUpdate }: NumericFieldsProps) {
-    const fields: { id: StringKeyOf<FormState>; label: string }[] = [
-        { id: 'purityPoint', label: 'Ponto de pureza (%)' },
-        { id: 'viability', label: 'Viabilidade (%)' },
-        { id: 'germination', label: 'Pegamento (Germinação %)' },
-        { id: 'weightPerHectare', label: 'Kg por hectare' },
-        { id: 'pricePerKg', label: 'Preço por Kg (R$)' },
-    ];
-
-    return (
-        <>
-            {fields.map(f => (
-                <Input
-                    key={f.id}
-                    placeholder={f.label}
-                    value={form[f.id]}
-                    onChange={e => onUpdate(f.id, e.target.value)}
-                />
-            ))}
-        </>
-    );
-}
-
-interface ResultDisplayProps {
-    result: Result;
-    method: FormState['plantationMethod'];
-}
-
-function ResultDisplay({ result, method }: ResultDisplayProps) {
-    const isThrow = method === 'throw';
-    const unit = isThrow ? 'm²' : 'm linear';
-
-    return (
-        <Card.Root mt={6} bg="green.50" borderColor="green.200">
-            <Card.Body>
-                <Stack gap={3}>
-                    <ResultRow
-                        label={`Sementes Puras Viáveis / ${unit}`}
-                        value={
-                            isThrow
-                                ? result.pureAndViableSeedsPerM2
-                                : result.pureAndViableSeedsPerLinearM
-                        }
-                    />
-                    <ResultRow
-                        label={`Plantas Estabelecidas / ${unit}`}
-                        value={
-                            isThrow
-                                ? result.establishedPlantsPerM2
-                                : result.establishedPlantsPerLinearM
-                        }
-                    />
-                    <ResultRow
-                        label="Investimento Total / ha"
-                        value={`R$ ${result.investmentPerHectare.toLocaleString('pt-BR', {
-                            minimumFractionDigits: 2,
-                        })}`}
-                        isTotal
-                    />
-                </Stack>
-            </Card.Body>
-        </Card.Root>
-    );
-}
-
-interface ResultRowProps {
-    label: string;
-    value: string | number;
-    isTotal?: boolean;
-}
-
-function ResultRow({ label, value, isTotal = false }: ResultRowProps) {
-    return (
-        <Stack
-            direction="row"
-            justify="space-between"
-            alignItems="center"
-            borderColor="green.200"
-            pb={2}
-        >
-            <Text fontSize="sm" color="gray.600">{label} </Text>
-            <Text
-                fontWeight="bold"
-                color={isTotal ? 'green.700' : 'black'}
-                fontSize={isTotal ? 'lg' : 'md'}
-            >
-                {value}
-            </Text>
-        </Stack>
-    );
-}

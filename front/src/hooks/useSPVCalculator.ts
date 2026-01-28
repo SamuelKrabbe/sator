@@ -20,7 +20,7 @@ export function useSPVCalculator() {
   const [result, setResult] = useState<Result | null>(null);
 
   const calculate = () => {
-    const selectedCultivar = cultivars.find(c => c.id.toString() === form.cultivarName);
+    const selectedCultivar = cultivars.find(c => c.name.toString() === form.cultivarName);
     if (!selectedCultivar || !form.cultivarLine) return;
 
     const sanitizedValues = {
