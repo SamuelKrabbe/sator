@@ -1,4 +1,4 @@
-import { Box, Card, Stack, Text, Badge } from '@chakra-ui/react'
+import { Box, Card, Stack, Text } from '@chakra-ui/react'
 import { cultivars } from '@/data/cultivars'
 import { type Cultivar } from '@/types/index';
 
