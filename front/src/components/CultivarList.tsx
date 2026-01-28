@@ -41,14 +41,14 @@ function CultivarCard({ cultivar }: CultivarCardProps) {
             <Card.Body p={3}>
                 <Stack gap={2}>
                     <Stack direction="row" justify="space-between" alignItems="center">
-                        <Text fontSize="sm" fontWeight="semibold" color="pasture.800">
+                        <Text fontSize="sm" fontWeight="semibold" color="pasture.800" translate="no">
                             {cultivar.name}
                         </Text>
                     </Stack>
 
                     <Stack direction="row" gap={3}>
                         <Box flex={1} bg="pasture.50" p={2} borderRadius="md">
-                            <Text fontSize="xs" color="pasture.700" mb={0.5}>
+                            <Text fontSize="xs" color="pasture.700" mb={0.5} translate="no">
                                 PMS Podium
                             </Text>
                             <Text fontSize="sm" fontWeight="bold" color="pasture.800">
@@ -57,7 +57,7 @@ function CultivarCard({ cultivar }: CultivarCardProps) {
                         </Box>
 
                         <Box flex={1} bg="gray.50" p={2} borderRadius="md">
-                            <Text fontSize="xs" color="gray.700" mb={0.5}>
+                            <Text fontSize="xs" color="gray.700" mb={0.5} translate="no">
                                 PMS Golden
                             </Text>
                             <Text fontSize="sm" fontWeight="bold" color="gray.800">

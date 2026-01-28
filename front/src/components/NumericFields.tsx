@@ -12,7 +12,7 @@ export default function NumericFields({ form, onUpdate }: NumericFieldsProps) {
     const fields: { id: StringKeyOf<FormState>; label: string }[] = [
         { id: 'purityPoint', label: 'Ponto de pureza (%)' },
         { id: 'viability', label: 'Viabilidade (%)' },
-        { id: 'germination', label: 'Pegamento (Germinação %)' },
+        { id: 'germination', label: 'Pegamento de Planta (%)' },
         { id: 'weightPerHectare', label: 'Kg por hectare' },
         { id: 'pricePerKg', label: 'Preço por Kg (R$)' },
     ];
