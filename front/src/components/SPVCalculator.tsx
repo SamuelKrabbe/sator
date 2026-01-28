@@ -37,7 +37,7 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
                         />
 
                         <FormSelect
-                            label="Padrão (Semente)"
+                            label="Padrão (Tratamento)"
                             value={form.cultivarLine}
                             options={[
                                 { label: 'Podium', value: 'podium' },
