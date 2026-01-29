@@ -11,12 +11,10 @@ const config = defineConfig({
       fontFamily:
         "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
     },
-
     "*": {
       boxSizing: "border-box",
     },
   },
-
   theme: {
     tokens: {
       colors: {
@@ -32,24 +30,33 @@ const config = defineConfig({
           800: { value: "#174421" },
           900: { value: "#0C1D0C" },
         },
+        danger: {
+          50: { value: "#FEF2F2" },
+          100: { value: "#FEE2E2" },
+          200: { value: "#FECACA" },
+          300: { value: "#FCA5A5" },
+          400: { value: "#F87171" },
+          500: { value: "#EF4444" },
+          600: { value: "#DC2626" },
+          700: { value: "#B91C1C" },
+          800: { value: "#991B1B" },
+          900: { value: "#7F1D1D" },
+        },
       },
     },
-
     semanticTokens: {
       colors: {
         bg: { value: "{colors.white}" },
         surface: { value: "{colors.white}" },
-
         text: { value: "{colors.gray.800}" },
         muted: { value: "{colors.gray.500}" },
-
         border: { value: "{colors.gray.200}" },
-
         primary: { value: "{colors.pasture.600}" },
         primaryHover: { value: "{colors.pasture.700}" },
+        danger: { value: "{colors.danger.600}" },
+        dangerHover: { value: "{colors.danger.700}" },
       },
     },
-
     slotRecipes: {
       select: {
         slots: ["content", "item", "trigger"],
@@ -72,6 +79,67 @@ const config = defineConfig({
             _highlighted: {
               bg: "pasture.100",
             },
+          },
+        },
+      },
+      dialog: {
+        slots: ["backdrop", "positioner", "content", "header", "body", "footer", "closeTrigger"],
+        base: {
+          backdrop: {
+            bg: "blackAlpha.700",
+            backdropFilter: "blur(4px)",
+          },
+          positioner: {
+            zIndex: "modal",
+            display: "flex",
+            alignItems: { base: "flex-start", sm: "center" },
+            justifyContent: "center",
+            pt: { base: "10vh", sm: "20vh" },
+            pb: { base: 4, sm: 0 },
+            px: { base: 4, sm: 6 },
+            overflowY: "auto",
+          },
+          content: {
+            bg: "surface",
+            color: "text",
+            borderRadius: "xl",
+            boxShadow: "2xl",
+            maxW: { base: "calc(100vw - 2rem)", sm: "md", md: "lg" },
+            maxH: { base: "calc(80vh - 2rem)", sm: "90vh" },
+            m: { base: 0, sm: 4 },
+            overflow: "hidden",
+            display: "flex",
+            flexDirection: "column",
+          },
+          header: {
+            fontWeight: "semibold",
+            fontSize: { base: "lg", md: "xl" },
+            px: { base: 4, md: 6 },
+            py: { base: 4, md: 4 },
+            borderBottomWidth: "1px",
+            borderColor: "border",
+          },
+          body: {
+            color: "text",
+            px: { base: 4, md: 6 },
+            py: { base: 4, md: 5 },
+            fontSize: { base: "sm", md: "md" },
+            overflowY: "auto",
+            flex: 1,
+          },
+          footer: {
+            gap: { base: 2, md: 3 },
+            px: { base: 4, md: 6 },
+            py: { base: 3, md: 3 },
+            borderTopWidth: "1px",
+            borderColor: "border",
+            display: "flex",
+            justifyContent: "flex-end",
+            flexWrap: "wrap",
+          },
+          closeTrigger: {
+            top: { base: 3, md: 4 },
+            right: { base: 3, md: 4 },
           },
         },
       },

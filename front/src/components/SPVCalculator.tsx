@@ -11,13 +11,12 @@ type SPVCalculatorProps = {
 }
 
 export default function SPVCalculator({ onResultChange, onFormStateChange }: SPVCalculatorProps) {
-    const { form, result, handleChange, calculate, isInline } = useSPVCalculator()
+    const { form, handleChange, calculate, isInline } = useSPVCalculator();
 
     function handleCalculate() {
-        calculate()
-
-        onResultChange(result)
-        onFormStateChange(form)
+        const newResult = calculate() ?? null;
+        onResultChange(newResult);
+        onFormStateChange(form);
     }
 
     return (
@@ -62,6 +61,7 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
                                     Espaçamento entre linhas
                                 </Text>
                                 <Input
+                                    type='number'
                                     placeholder="cm"
                                     value={form.plantationLineSpacing}
                                     onChange={(e) =>

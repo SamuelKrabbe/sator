@@ -33,8 +33,9 @@ export function useSPVCalculator() {
       plantationLineSpacing: toInternationalFormat(form.plantationLineSpacing),
     };
 
-    const data = calculateResults(sanitizedValues, selectedCultivar);
-    setResult(data);
+    const newResult = calculateResults(sanitizedValues, selectedCultivar);
+    setResult(newResult);
+    return newResult;
   };
 
   const handleChange = (key: keyof FormState, value: string) => {

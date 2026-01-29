@@ -30,34 +30,33 @@ function App() {
         <>
             <Header spvResult={spvResult} spvFormState={spvFormState} />
 
-            <Tabs.Root defaultValue="calculator" variant={!isMobile ? "outline" : "line"}>
-                {/* MAIN CONTENT */}
-                <Box as="main" pb={isMobile ? "72px" : 6}>
+            <Tabs.Root defaultValue="calculator" variant="outline">
+                <Box as="main" pb={6}>
                     <Container maxW={isMobile ? "container.sm" : "container.md"}>
-                        {/* DESKTOP / TABLET TABS */}
-                        {!isMobile && (
-                            <Tabs.List mb={4}>
-                                <Tabs.Trigger
-                                    value="calculator"
-                                    color="muted"
-                                    _hover={{ color: "text" }}
-                                    _selected={{ color: "primary" }}
-                                >
-                                    <LuCalculator />
-                                    Calculadora
-                                </Tabs.Trigger>
+                        <Tabs.List
+                            mt={3}
+                            mb={2}
+                        >
+                            <Tabs.Trigger
+                                value="calculator"
+                                color="muted"
+                                _hover={{ color: "text" }}
+                                _selected={{ color: "primary" }}
+                            >
+                                <LuCalculator />
+                                Calculadora
+                            </Tabs.Trigger>
 
-                                <Tabs.Trigger
-                                    value="cultivars"
-                                    color="muted"
-                                    _hover={{ color: "text" }}
-                                    _selected={{ color: "primary" }}
-                                >
-                                    <LuSprout />
-                                    Cultivares
-                                </Tabs.Trigger>
-                            </Tabs.List>
-                        )}
+                            <Tabs.Trigger
+                                value="cultivars"
+                                color="muted"
+                                _hover={{ color: "text" }}
+                                _selected={{ color: "primary" }}
+                            >
+                                <LuSprout />
+                                Cultivares
+                            </Tabs.Trigger>
+                        </Tabs.List>
 
                         <Tabs.Content value="calculator">
                             <SPVCalculator
@@ -80,42 +79,6 @@ function App() {
                         </Tabs.Content>
                     </Container>
                 </Box>
-
-                {/* MOBILE BOTTOM TABS */}
-                {isMobile && (
-                    <Box
-                        position="fixed"
-                        bottom={0}
-                        left={0}
-                        right={0}
-                        bg="surface"
-                        borderTopWidth="1px"
-                        borderColor="border"
-                        zIndex={10}
-                    >
-                        <Tabs.List justifyContent="space-around">
-                            <Tabs.Trigger
-                                value="calculator"
-                                color="muted"
-                                _hover={{ color: "text" }}
-                                _selected={{ color: "primary" }}
-                            >
-                                <LuCalculator />
-                                Calculadora
-                            </Tabs.Trigger>
-
-                            <Tabs.Trigger
-                                value="cultivars"
-                                color="muted"
-                                _hover={{ color: "text" }}
-                                _selected={{ color: "primary" }}
-                            >
-                                <LuSprout />
-                                Cultivares
-                            </Tabs.Trigger>
-                        </Tabs.List>
-                    </Box>
-                )}
             </Tabs.Root>
 
             <Toaster />

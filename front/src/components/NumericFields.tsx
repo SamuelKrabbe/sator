@@ -25,6 +25,7 @@ export default function NumericFields({ form, onUpdate }: NumericFieldsProps) {
                         {f.label}
                     </Text>
                     <Input
+                        type='number'
                         placeholder="Digite o valor"
                         value={form[f.id]}
                         onChange={e => onUpdate(f.id, e.target.value)}
