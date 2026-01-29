@@ -52,7 +52,7 @@ function CultivarCard({ cultivar }: CultivarCardProps) {
                                 PMS Podium
                             </Text>
                             <Text fontSize="sm" fontWeight="bold" color="pasture.800">
-                                {cultivar.pmsPodium.toLocaleString('pt-BR')}
+                                {cultivar.pmsPodium.toLocaleString()}
                             </Text>
                         </Box>
 
@@ -61,7 +61,7 @@ function CultivarCard({ cultivar }: CultivarCardProps) {
                                 PMS Golden
                             </Text>
                             <Text fontSize="sm" fontWeight="bold" color="gray.800">
-                                {cultivar.pmsGolden.toLocaleString('pt-BR')}
+                                {cultivar.pmsGolden.toLocaleString()}
                             </Text>
                         </Box>
                     </Stack>

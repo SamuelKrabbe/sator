@@ -1,6 +1,8 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import type { FormState, Result } from '@/types/index';
+import { parseNumber } from '@/utils/numbers';
+import { toLocaleFormat } from '@/utils/formatting';
 
 declare module 'jspdf' {
   interface jsPDF {
@@ -31,6 +33,30 @@ export async function generateAndDownloadPDF(
     textLight: [108, 117, 125] as [number, number, number],     // Cinza médio para textos secundários
     white: [255, 255, 255] as [number, number, number]
   }
+
+  // Helper function to safely format numeric values
+  const formatValue = (value: string | number, suffix = ''): string => {
+    const num = typeof value === 'string' ? parseNumber(value) : value;
+    if (Number.isNaN(num)) return '-';
+    return toLocaleFormat(num, 'pt-BR') + suffix;
+  };
+
+  // Helper function to format currency
+  const formatCurrency = (value: string | number): string => {
+    const num = typeof value === 'string' ? parseNumber(value) : value;
+    if (Number.isNaN(num)) return 'R$ -';
+    return 'R$ ' + num.toLocaleString('pt-BR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  };
+
+  // Helper function to format percentage
+  const formatPercentage = (value: string | number): string => {
+    const num = typeof value === 'string' ? parseNumber(value) : value;
+    if (Number.isNaN(num)) return '-';
+    return toLocaleFormat(num, 'pt-BR') + '%';
+  };
 
   // Professional Header with gradient effect
   doc.setFillColor(...colors.primary)
@@ -117,7 +143,7 @@ export async function generateAndDownloadPDF(
       ['Linha', form.cultivarLine === 'podium' ? 'Podium' : form.cultivarLine === 'golden' ? 'Golden' : '-'],
       ['Método de Plantio', form.plantationMethod === 'throw' ? 'A Lanço' : 'Em Linha'],
       ...(form.plantationMethod === 'inline'
-        ? [['Espaçamento entre Linhas', `${form.plantationLineSpacing} cm`]]
+        ? [['Espaçamento entre Linhas', formatValue(form.plantationLineSpacing, ' cm')]]
         : []),
     ],
     theme: 'plain',
@@ -155,9 +181,9 @@ export async function generateAndDownloadPDF(
     startY: currentY + 3,
     head: [['Parâmetro', 'Valor']],
     body: [
-      ['Pureza', `${form.purityPoint}%`],
-      ['Viabilidade', `${form.viability}%`],
-      ['Pegamento de Planta', `${form.germination}%`],
+      ['Pureza', formatPercentage(form.purityPoint)],
+      ['Viabilidade', formatPercentage(form.viability)],
+      ['Pegamento de Planta', formatPercentage(form.germination)],
     ],
     theme: 'plain',
     headStyles: {
@@ -194,8 +220,8 @@ export async function generateAndDownloadPDF(
     startY: currentY + 3,
     head: [['Campo', 'Valor']],
     body: [
-      ['Peso por Hectare', `${form.weightPerHectare} kg`],
-      ['Preço por Kg', `R$ ${parseFloat(form.pricePerKg).toFixed(2)}`],
+      ['Peso por Hectare', formatValue(form.weightPerHectare, ' kg')],
+      ['Preço por Kg', formatCurrency(form.pricePerKg)],
     ],
     theme: 'plain',
     headStyles: {
@@ -236,14 +262,14 @@ export async function generateAndDownloadPDF(
     body: [
       ...(form.plantationMethod === 'throw'
         ? [
-          ['Sementes Puras e Viáveis por m²', result.pureAndViableSeedsPerM2],
-          ['Plantas Estabelecidas por m²', result.establishedPlantsPerM2],
+          ['Sementes Puras e Viáveis por m²', formatValue(result.pureAndViableSeedsPerM2)],
+          ['Plantas Estabelecidas por m²', formatValue(result.establishedPlantsPerM2)],
         ]
         : [
-          ['Sementes Puras e Viáveis por Metro Linear', result.pureAndViableSeedsPerLinearM],
-          ['Plantas Estabelecidas por Metro Linear', result.establishedPlantsPerLinearM],
+          ['Sementes Puras e Viáveis por Metro Linear', formatValue(result.pureAndViableSeedsPerLinearM)],
+          ['Plantas Estabelecidas por Metro Linear', formatValue(result.establishedPlantsPerLinearM)],
         ]),
-      ['Investimento por Hectare', `R$ ${result.investmentPerHectare.toFixed(2)}`],
+      ['Investimento por Hectare', formatCurrency(result.investmentPerHectare)],
     ],
     theme: 'plain',
     headStyles: {
