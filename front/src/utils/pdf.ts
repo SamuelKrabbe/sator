@@ -157,7 +157,7 @@ export async function generateAndDownloadPDF(
     body: [
       ['Pureza', `${form.purityPoint}%`],
       ['Viabilidade', `${form.viability}%`],
-      ['Germinação', `${form.germination}%`],
+      ['Pegamento de Planta', `${form.germination}%`],
     ],
     theme: 'plain',
     headStyles: {
