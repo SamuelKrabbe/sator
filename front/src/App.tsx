@@ -28,12 +28,12 @@ function App() {
                     "--tabs-trigger-radius": "radii.full",
                 }}
             >
-                <Box as="main" pb={6}>
+                <Box as="main" pb={7}>
                     <Container
                         maxW={{ base: "container.sm", md: "container.md", xl: "100%" }}
                         px={{ xl: 8 }}
                     >
-                        <Box display="flex" justifyContent="center" mt={3} mb={2}>
+                        <Box display="flex" justifyContent="center" mt={4}>
                             <Tabs.List>
                                 <Tabs.Trigger
                                     value="calculator"

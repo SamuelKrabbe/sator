@@ -24,8 +24,7 @@ export function calculateResults(
   const purityPoint = parsePercentage(form.purityPoint)
 
   const weightPerHectare = parseNumber(form.weightPerHectare)
-  const plantationLineSpacing =
-    parseNumber(form.plantationLineSpacing) / 100
+  const plantationLineSpacing = parseNumber(form.plantationLineSpacing) / 100
 
   const pricePerKg = parseNumber(form.pricePerKg)
 
@@ -50,10 +49,10 @@ export function calculateResults(
   const investmentPerHectare = pricePerKg * weightPerHectare
 
   return {
-    pureAndViableSeedsPerM2: Math.round(pureAndViableSeedsPerM2),
-    pureAndViableSeedsPerLinearM: Math.round(pureAndViableSeedsPerLinearM),
-    establishedPlantsPerM2: Math.round(establishedPlantsPerM2),
-    establishedPlantsPerLinearM: Math.round(establishedPlantsPerLinearM),
-    investmentPerHectare: Number(investmentPerHectare.toFixed(2)),
+    pureAndViableSeedsPerM2: Math.round(pureAndViableSeedsPerM2).toString(),
+    pureAndViableSeedsPerLinearM: Math.round(pureAndViableSeedsPerLinearM).toString(),
+    establishedPlantsPerM2: Math.round(establishedPlantsPerM2).toString(),
+    establishedPlantsPerLinearM: Math.round(establishedPlantsPerLinearM).toString(),
+    investmentPerHectare: Number(investmentPerHectare.toFixed(2)).toString(),
   }
 }

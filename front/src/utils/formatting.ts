@@ -1,13 +1,48 @@
+import { parseNumber } from "@/utils/numbers"
+
 /**
- * "1234.56" → "1234,56"
+ * "1.234,56" → "1234.56"
+ * "1234,56"  → "1234.56"
+ * "1234.56"  → "1234.56"
  */
-export function toPtBrFormat(value: string): string {
-  return value.replace('.', ',')
+export function toInternationalFormat(value: string): string {
+  if (!value) return ""
+
+  const cleaned = value.trim().replace(/\s/g, "")
+
+  const lastComma = cleaned.lastIndexOf(",")
+  const lastDot = cleaned.lastIndexOf(".")
+
+  // Determine decimal separator by last occurrence
+  const decimalIndex = Math.max(lastComma, lastDot)
+
+  if (decimalIndex === -1) {
+    // No decimal separator at all
+    return cleaned.replace(/[.,]/g, "")
+  }
+
+  const integerPart = cleaned.slice(0, decimalIndex).replace(/[.,]/g, "")
+  const decimalPart = cleaned.slice(decimalIndex + 1)
+
+  return `${integerPart}.${decimalPart}`
 }
 
 /**
- * "1234,56" → "1234.56"
+ * 1234.56 → "1.234,56"
  */
-export function toInternationalFormat(value: string): string {
-  return value.replace(',', '.')
+export function toLocaleFormat(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 3,
+  }).format(value)
+}
+
+export function toDisplayFormat(value: string, locale: string): string {
+  if (!value) return ""
+
+  const number = parseNumber(value)
+
+  if (Number.isNaN(number)) return "-"
+
+  return toLocaleFormat(number, locale)
 }

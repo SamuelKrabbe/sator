@@ -1,9 +1,15 @@
 export function parsePercentage(value: string): number {
-  return Number(value) / 100
+  return parseNumber(value) / 100
 }
 
 export function parseNumber(value: string): number {
-  return Number(value)
+  if (!value) return NaN
+
+  const normalized = value
+    .replace(/\s/g, "")
+    .replace(",", ".")
+
+  return Number(normalized)
 }
 
 export function sanitizePtBrNumberInput(value: string): string {
