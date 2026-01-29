@@ -1,5 +1,6 @@
 import { Box, Stack, Card, Text } from '@chakra-ui/react'
 import type { FormState, Result } from '@/types/index'
+import { formatCurrency } from '@/utils/formatting';
 
 interface SPVResultDisplayProps {
     result: Result;
@@ -52,9 +53,7 @@ export default function SPVResultDisplay({ result, method }: SPVResultDisplayPro
                     >
                         <SPVResultRow
                             label="Investimento Total / ha"
-                            value={`R$ ${result.investmentPerHectare.toLocaleString('pt-BR', {
-                                minimumFractionDigits: 2,
-                            })}`}
+                            value={formatCurrency(result.investmentPerHectare)}
                             isTotal
                             icon="💰"
                         />
