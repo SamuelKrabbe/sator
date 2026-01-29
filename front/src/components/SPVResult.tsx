@@ -12,16 +12,18 @@ export default function SPVResultDisplay({ result, method }: SPVResultDisplayPro
 
     return (
         <Card.Root
-            mt={6}
+            mt={{ base: 6, xl: 0 }}
             borderRadius="xl"
             overflow="hidden"
+            height={{ xl: 'fit-content' }}
+            position={{ xl: 'sticky' }}
+            top={{ xl: 4 }}
         >
             <Box bg="pasture.50" px={4} py={3} borderBottom="1px solid" borderColor="pasture.100">
-                <Text fontSize="sm" fontWeight="semibold" color="pasture.800">
+                <Text fontSize="md" fontWeight="semibold" color="pasture.800">
                     Resultados da Análise
                 </Text>
             </Box>
-
             <Card.Body bg="white" p={4}>
                 <Stack gap={3}>
                     <SPVResultRow
@@ -78,14 +80,14 @@ function SPVResultRow({ label, value, isTotal = false, icon }: SPVResultRowProps
             alignItems="center"
             p={2}
             borderRadius="lg"
-            bg="white" // {isTotal ? "pasture.50" : "white"}
+            bg="white"
             transition="all 0.2s"
             _hover={{ bg: isTotal ? "pasture.100" : "gray.100" }}
         >
             <Stack direction="row" alignItems="center" gap={1.5}>
                 {icon && <Text fontSize="md">{icon}</Text>}
                 <Text
-                    fontSize="xs"
+                    fontSize="sm"
                     fontWeight="medium"
                     color={isTotal ? "pasture.800" : "gray.700"}
                 >
@@ -94,7 +96,7 @@ function SPVResultRow({ label, value, isTotal = false, icon }: SPVResultRowProps
             </Stack>
             <Text
                 fontWeight="bold"
-                fontSize={isTotal ? 'md' : 'sm'}
+                fontSize="md"
                 color={isTotal ? "pasture.600" : "pasture.700"}
             >
                 {value}

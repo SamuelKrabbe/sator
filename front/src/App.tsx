@@ -1,77 +1,75 @@
 import { Toaster } from "@/components/ui/toaster"
 import SPVCalculator from "@/components/SPVCalculator"
-import SPVResultDisplay from '@/components/SPVResult'
 import {
     Tabs,
     Box,
     Container,
-    useBreakpointValue,
 } from "@chakra-ui/react"
 import { LuSprout, LuCalculator } from "react-icons/lu"
 import { Header } from "@/components/Header"
 import CultivarList from "@/components/CultivarList"
 import type { FormState, Result } from "@/types/index"
-import { useState, useRef, useEffect } from "react"
+import { useState } from "react"
 
 function App() {
-    const isMobile = useBreakpointValue({ base: true, md: false })
-    const [spvResult, setSpvResult] = useState<Result | null>(null);
-    const [spvFormState, setSpvFormState] = useState<FormState | null>(null);
-
-    const resultRef = useRef<HTMLDivElement | null>(null)
-
-    useEffect(() => {
-        if (spvResult) {
-            resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        }
-    }, [spvResult])
+    const [spvResult, setSpvResult] = useState<Result | null>(null)
+    const [spvFormState, setSpvFormState] = useState<FormState | null>(null)
 
     return (
         <>
             <Header spvResult={spvResult} spvFormState={spvFormState} />
 
-            <Tabs.Root defaultValue="calculator" variant="outline">
+            <Tabs.Root
+                defaultValue="calculator"
+                variant="plain"
+                css={{
+                    "--tabs-indicator-bg": "colors.pasture.50.subtle",
+                    "--tabs-indicator-shadow": "shadows.xs",
+                    "--tabs-trigger-radius": "radii.full",
+                }}
+            >
                 <Box as="main" pb={6}>
-                    <Container maxW={isMobile ? "container.sm" : "container.md"}>
-                        <Tabs.List
-                            mt={3}
-                            mb={2}
-                        >
-                            <Tabs.Trigger
-                                value="calculator"
-                                color="muted"
-                                _hover={{ color: "text" }}
-                                _selected={{ color: "primary" }}
-                            >
-                                <LuCalculator />
-                                Calculadora
-                            </Tabs.Trigger>
+                    <Container
+                        maxW={{ base: "container.sm", md: "container.md", xl: "100%" }}
+                        px={{ xl: 8 }}
+                    >
+                        <Box display="flex" justifyContent="center" mt={3} mb={2}>
+                            <Tabs.List>
+                                <Tabs.Trigger
+                                    value="calculator"
+                                    color="muted"
+                                    _selected={{
+                                        color: "primary",
+                                        bg: "pasture.50",
+                                        border: "1px solid",
+                                        borderColor: "pasture.100",
+                                    }}
+                                >
+                                    <LuCalculator />
+                                    Calculadora
+                                </Tabs.Trigger>
 
-                            <Tabs.Trigger
-                                value="cultivars"
-                                color="muted"
-                                _hover={{ color: "text" }}
-                                _selected={{ color: "primary" }}
-                            >
-                                <LuSprout />
-                                Cultivares
-                            </Tabs.Trigger>
-                        </Tabs.List>
+                                <Tabs.Trigger
+                                    value="cultivars"
+                                    color="muted"
+                                    _selected={{
+                                        color: "primary",
+                                        bg: "pasture.50",
+                                        border: "1px solid",
+                                        borderColor: "pasture.100",
+                                    }}
+                                >
+                                    <LuSprout />
+                                    Cultivares
+                                </Tabs.Trigger>
+                            </Tabs.List>
+                        </Box>
 
                         <Tabs.Content value="calculator">
                             <SPVCalculator
                                 onResultChange={setSpvResult}
                                 onFormStateChange={setSpvFormState}
                             />
-
-                            <Box ref={resultRef} scrollMarginTop="80px">
-                                {spvResult && (
-                                    <SPVResultDisplay
-                                        result={spvResult}
-                                        method={spvFormState?.plantationMethod || "throw"}
-                                    />
-                                )}
-                            </Box>
                         </Tabs.Content>
 
                         <Tabs.Content value="cultivars">
