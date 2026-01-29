@@ -1,8 +1,7 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import type { FormState, Result } from '@/types/index';
-import { parseNumber } from '@/utils/numbers';
-import { toLocaleFormat } from '@/utils/formatting';
+import { formatValue, formatPercentage, formatCurrency } from '@/utils/formatting';
 
 declare module 'jspdf' {
   interface jsPDF {
@@ -33,30 +32,6 @@ export async function generateAndDownloadPDF(
     textLight: [108, 117, 125] as [number, number, number],     // Cinza médio para textos secundários
     white: [255, 255, 255] as [number, number, number]
   }
-
-  // Helper function to safely format numeric values
-  const formatValue = (value: string | number, suffix = ''): string => {
-    const num = typeof value === 'string' ? parseNumber(value) : value;
-    if (Number.isNaN(num)) return '-';
-    return toLocaleFormat(num, 'pt-BR') + suffix;
-  };
-
-  // Helper function to format currency
-  const formatCurrency = (value: string | number): string => {
-    const num = typeof value === 'string' ? parseNumber(value) : value;
-    if (Number.isNaN(num)) return 'R$ -';
-    return 'R$ ' + num.toLocaleString('pt-BR', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
-  };
-
-  // Helper function to format percentage
-  const formatPercentage = (value: string | number): string => {
-    const num = typeof value === 'string' ? parseNumber(value) : value;
-    if (Number.isNaN(num)) return '-';
-    return toLocaleFormat(num, 'pt-BR') + '%';
-  };
 
   // Professional Header with gradient effect
   doc.setFillColor(...colors.primary)

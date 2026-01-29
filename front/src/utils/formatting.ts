@@ -46,3 +46,27 @@ export function toDisplayFormat(value: string, locale: string): string {
 
   return toLocaleFormat(number, locale)
 }
+
+// Helper function to safely format numeric values
+export function formatValue(value: string | number, suffix = ''): string {
+  const num = typeof value === 'string' ? parseNumber(value) : value;
+  if (Number.isNaN(num)) return '-';
+  return toLocaleFormat(num, 'pt-BR') + suffix;
+};
+
+// Helper function to format currency
+export function formatCurrency(value: string | number): string {
+  const num = typeof value === 'string' ? parseNumber(value) : value;
+  if (Number.isNaN(num)) return 'R$ -';
+  return 'R$ ' + num.toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+};
+
+// Helper function to format percentage
+export function formatPercentage(value: string | number): string {
+  const num = typeof value === 'string' ? parseNumber(value) : value;
+  if (Number.isNaN(num)) return '-';
+  return toLocaleFormat(num, 'pt-BR') + '%';
+};
