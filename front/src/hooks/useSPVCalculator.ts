@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { FormState, Result } from '@/types/index';
 import { cultivars } from '@/data/cultivars';
 import { calculateResults, toInternationalFormat } from '@/utils';
-import { sanitizePtBrNumberInput, toPtBrFormat } from '@/utils';
 
 export function useSPVCalculator() {
   const [form, setForm] = useState<FormState>({
@@ -38,17 +37,10 @@ export function useSPVCalculator() {
     return newResult;
   };
 
-  const handleChange = (key: keyof FormState, value: string) => {
-    const sanitized = ['cultivarName', 'cultivarLine', 'plantationMethod'].includes(key)
-      ? value
-      : sanitizePtBrNumberInput(toPtBrFormat(value));
-    setForm(prev => ({ ...prev, [key]: sanitized }));
-  };
-
   return {
     form,
     result,
-    handleChange,
+    setForm,
     calculate,
     isInline: form.plantationMethod === 'inline'
   };

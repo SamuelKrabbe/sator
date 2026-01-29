@@ -13,7 +13,7 @@ type SPVCalculatorProps = {
 }
 
 export default function SPVCalculator({ onResultChange, onFormStateChange }: SPVCalculatorProps) {
-    const { form, result, handleChange, calculate, isInline } = useSPVCalculator()
+    const { form, result, setForm, calculate, isInline } = useSPVCalculator()
 
     const resultRef = useRef<HTMLDivElement | null>(null)
     useEffect(() => {
@@ -21,6 +21,14 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
             resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
         }
     }, [result])
+
+    const handleChange = (key: keyof FormState, value: string) => {
+        // const sanitized = ['cultivarName', 'cultivarLine', 'plantationMethod'].includes(key)
+        //     ? value
+        //     : parseFloat(toInternationalFormat(value));
+        setForm(prev => ({ ...prev, [key]: value }));
+    };
+
 
     function handleCalculate() {
         const newResult = calculate() ?? null
@@ -74,19 +82,28 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
                                         Espaçamento entre linhas
                                     </Text>
                                     <Input
+                                        inputMode="decimal"
                                         placeholder="cm"
                                         value={form.plantationLineSpacing}
-                                        onChange={(e) =>
-                                            handleChange('plantationLineSpacing', e.target.value)
-                                        }
+                                        onChange={e => {
+                                            const value = e.target.value;
+                                            if (value === '' || /^\d*[,.]?\d*$/.test(value)) {
+                                                handleChange('plantationLineSpacing', value);
+                                            }
+                                        }}
                                         size="sm"
                                         borderColor="pasture.200"
                                         color="text"
-                                        _focus={{ borderColor: "pasture.500", boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)" }}
+                                        _focus={{
+                                            borderColor: "pasture.500",
+                                            boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)"
+                                        }}
                                     />
                                 </Box>
                             )}
+
                             <NumericFields form={form} onUpdate={handleChange} />
+
                             <Button
                                 size="md"
                                 width="full"

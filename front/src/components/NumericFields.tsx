@@ -16,7 +16,6 @@ export default function NumericFields({ form, onUpdate }: NumericFieldsProps) {
         { id: 'weightPerHectare', label: 'Kg por hectare' },
         { id: 'pricePerKg', label: 'Preço por Kg (R$)' },
     ];
-
     return (
         <>
             {fields.map(f => (
@@ -25,10 +24,15 @@ export default function NumericFields({ form, onUpdate }: NumericFieldsProps) {
                         {f.label}
                     </Text>
                     <Input
-                        type='number'
+                        inputMode="decimal"
                         placeholder="Digite o valor"
                         value={form[f.id]}
-                        onChange={e => onUpdate(f.id, e.target.value)}
+                        onChange={e => {
+                            const value = e.target.value;
+                            if (value === '' || /^\d*[,.]?\d*$/.test(value)) {
+                                onUpdate(f.id, value);
+                            }
+                        }}
                         size="sm"
                         borderColor="pasture.200"
                         color="text"

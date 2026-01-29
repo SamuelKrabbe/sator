@@ -1,8 +1,8 @@
 export interface Cultivar {
-  id: number;
+  id: string;
   name: string;
-  pmsPodium: number;
-  pmsGolden: number;
+  pmsPodium: string;
+  pmsGolden: string;
 }
 
 export interface FormState {
@@ -18,9 +18,9 @@ export interface FormState {
 }
 
 export interface Result {
-  pureAndViableSeedsPerM2: number;
-  pureAndViableSeedsPerLinearM: number;
-  establishedPlantsPerM2: number;
-  establishedPlantsPerLinearM: number;
-  investmentPerHectare: number;
+  pureAndViableSeedsPerM2: string;
+  pureAndViableSeedsPerLinearM: string;
+  establishedPlantsPerM2: string;
+  establishedPlantsPerLinearM: string;
+  investmentPerHectare: string;
 }
