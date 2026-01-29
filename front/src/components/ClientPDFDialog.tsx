@@ -33,9 +33,9 @@ export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: {
             {isMobile ? (
                 <IconButton
                     aria-label="Gerar PDF"
-                    size="sm"
+                    size="md"
                     variant="ghost"
-                    color="pasture.800"
+                    color="pasture.700"
                     disabled={disabled}
                     onClick={() => setIsOpen(true)}
                 >
@@ -43,9 +43,9 @@ export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: {
                 </IconButton>
             ) : (
                 <Button
-                    size="sm"
+                    size="md"
                     variant="solid"
-                    color="pasture.800"
+                    color="pasture.700"
                     disabled={disabled}
                     onClick={() => setIsOpen(true)}
                 >
