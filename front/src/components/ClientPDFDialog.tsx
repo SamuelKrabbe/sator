@@ -1,0 +1,102 @@
+import { useState } from 'react';
+import {
+    Button,
+    IconButton,
+    Dialog,
+    Input,
+    Stack,
+    Field,
+    Portal,
+    useBreakpointValue
+} from '@chakra-ui/react';
+import { LuFileDown } from "react-icons/lu"
+
+export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: {
+    onGeneratePdf: (data: { clientName: string; farmName: string }) => void;
+    disabled?: boolean;
+}) {
+    const [isOpen, setIsOpen] = useState(false);
+    const [clientName, setClientName] = useState('');
+    const [farmName, setFarmName] = useState('');
+
+    const isMobile = useBreakpointValue({ base: true, md: false })
+
+    const handleGenerate = () => {
+        onGeneratePdf({ clientName, farmName });
+        setIsOpen(false);
+        setClientName('');
+        setFarmName('');
+    };
+
+    return (
+        <>
+            {isMobile ? (
+                <IconButton
+                    aria-label="Gerar PDF"
+                    size="sm"
+                    variant="ghost"
+                    color="pasture.800"
+                    disabled={disabled}
+                    onClick={() => setIsOpen(true)}
+                >
+                    <LuFileDown />
+                </IconButton>
+            ) : (
+                <Button
+                    size="sm"
+                    variant="solid"
+                    color="pasture.800"
+                    disabled={disabled}
+                    onClick={() => setIsOpen(true)}
+                >
+                    <LuFileDown />
+                    Gerar PDF
+                </Button>
+            )}
+
+            <Dialog.Root open={isOpen} onOpenChange={(e) => setIsOpen(e.open)}>
+                <Portal>
+                    <Dialog.Backdrop />
+                    <Dialog.Positioner>
+                        <Dialog.Content>
+                            <Dialog.Header>Dados do Cliente</Dialog.Header>
+                            <Dialog.CloseTrigger />
+                            <Dialog.Body>
+                                <Stack gap={4}>
+                                    <Field.Root required>
+                                        <Field.Label>Nome do Cliente</Field.Label>
+                                        <Input
+                                            placeholder="Opcional"
+                                            value={clientName}
+                                            onChange={(e) => setClientName(e.target.value)}
+                                        />
+                                    </Field.Root>
+                                    <Field.Root required>
+                                        <Field.Label>Nome da Fazenda</Field.Label>
+                                        <Input
+                                            placeholder="Opcional"
+                                            value={farmName}
+                                            onChange={(e) => setFarmName(e.target.value)}
+                                        />
+                                    </Field.Root>
+                                </Stack>
+                            </Dialog.Body>
+
+                            <Dialog.Footer>
+                                <Button color="danger" mr={3} onClick={() => setIsOpen(false)}>
+                                    Cancelar
+                                </Button>
+                                <Button
+                                    color="primary"
+                                    onClick={handleGenerate}
+                                >
+                                    Gerar PDF
+                                </Button>
+                            </Dialog.Footer>
+                        </Dialog.Content>
+                    </Dialog.Positioner>
+                </Portal>
+            </Dialog.Root >
+        </>
+    );
+}

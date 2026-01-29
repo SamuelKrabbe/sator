@@ -18,7 +18,7 @@ export default function SPVResultDisplay({ result, method }: SPVResultDisplayPro
         >
             <Box bg="pasture.50" px={4} py={3} borderBottom="1px solid" borderColor="pasture.100">
                 <Text fontSize="sm" fontWeight="semibold" color="pasture.800">
-                    SPVResultados da Análise
+                    Resultados da Análise
                 </Text>
             </Box>
 
@@ -45,7 +45,7 @@ export default function SPVResultDisplay({ result, method }: SPVResultDisplayPro
                     <Box
                         mt={1}
                         pt={3}
-                        borderTop="2px solid"
+                        borderTop="1px solid"
                         borderColor="pasture.100"
                     >
                         <SPVResultRow
@@ -78,7 +78,7 @@ function SPVResultRow({ label, value, isTotal = false, icon }: SPVResultRowProps
             alignItems="center"
             p={2}
             borderRadius="lg"
-            bg={isTotal ? "pasture.50" : "gray.50"}
+            bg="white" // {isTotal ? "pasture.50" : "white"}
             transition="all 0.2s"
             _hover={{ bg: isTotal ? "pasture.100" : "gray.100" }}
         >

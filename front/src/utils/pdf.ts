@@ -12,17 +12,16 @@ declare module 'jspdf' {
 
 export async function generateAndDownloadPDF(
   result: Result | null,
-  form: FormState
+  form: FormState,
+  clientData: { clientName: string; farmName: string }
 ) {
   if (!result) {
     alert('Faça o cálculo antes de gerar o PDF.')
     return
   }
 
-  const clientName = prompt('Digite o nome do cliente (opcional):') || ''
   const doc = new jsPDF()
 
-  // Paleta de cores
   const colors = {
     primary: [198, 232, 208] as [number, number, number],      // #C6E8D0 - Verde principal
     primaryDark: [156, 203, 171] as [number, number, number],   // Tom mais escuro do verde
@@ -33,29 +32,76 @@ export async function generateAndDownloadPDF(
     white: [255, 255, 255] as [number, number, number]
   }
 
-  // Header com cor primária suave
+  // Professional Header with gradient effect
   doc.setFillColor(...colors.primary)
-  doc.rect(0, 0, 210, 40, 'F')
+  doc.rect(0, 0, 210, 50, 'F')
 
-  // Title
+  // Accent bar
+  doc.setFillColor(...colors.primaryDark)
+  doc.rect(0, 0, 210, 8, 'F')
+
+  // Company/System name
   doc.setTextColor(...colors.text)
-  doc.setFontSize(22)
+  doc.setFontSize(24)
   doc.setFont('helvetica', 'bold')
-  doc.text('Relatório SPV', 105, 18, { align: 'center' })
+  doc.text('RELATÓRIO SPV', 14, 22)
 
-  if (clientName) {
-    doc.setFontSize(11)
-    doc.setFont('helvetica', 'normal')
-    doc.setTextColor(...colors.textLight)
-    doc.text(`Cliente: ${clientName}`, 105, 27, { align: 'center' })
+  // Subtitle
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'normal')
+  doc.setTextColor(...colors.textLight)
+  doc.text('Análise de Sementes Puras e Viáveis', 14, 29)
+
+  // Client information box (right side)
+  if (clientData.clientName || clientData.farmName) {
+    const boxX = 120
+    const boxY = 14
+
+    doc.setDrawColor(...colors.primaryDark)
+    doc.setLineWidth(0.5)
+    doc.roundedRect(boxX, boxY, 76, 28, 2, 2, 'S')
+
+    doc.setFontSize(8)
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(...colors.text)
+
+    let infoY = boxY + 6
+
+    if (clientData.clientName) {
+      doc.text('CLIENTE', boxX + 3, infoY)
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(9)
+      doc.text(clientData.clientName, boxX + 3, infoY + 5)
+      infoY += 11
+    }
+
+    if (clientData.farmName) {
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8)
+      doc.text('FAZENDA', boxX + 3, infoY)
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(9)
+      doc.text(clientData.farmName, boxX + 3, infoY + 5)
+    }
   }
 
+  // Date
   doc.setTextColor(...colors.textLight)
-  doc.setFontSize(8.5)
+  doc.setFontSize(8)
   doc.setFont('helvetica', 'normal')
-  doc.text(`Data de emissão: ${new Date().toLocaleDateString('pt-BR')}`, 105, 35, { align: 'center' })
+  const now = new Date()
+  const dateStr = now.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  })
+  const timeStr = now.toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+  doc.text(`Emitido em ${dateStr} às ${timeStr}`, 14, 45)
 
-  let currentY = 50
+  let currentY = 60
 
   // Cultivation Info
   doc.setFont('helvetica', 'bold')
@@ -89,8 +135,8 @@ export async function generateAndDownloadPDF(
       cellPadding: 2.5
     },
     columnStyles: {
-      0: { cellWidth: 85, fontStyle: 'bold', textColor: colors.textLight },
-      1: { cellWidth: 'auto' }
+      0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight },
+      1: { cellWidth: 'auto', halign: 'left' }
     },
     alternateRowStyles: {
       fillColor: colors.neutral
@@ -128,8 +174,8 @@ export async function generateAndDownloadPDF(
       cellPadding: 2.5
     },
     columnStyles: {
-      0: { cellWidth: 85, fontStyle: 'bold', textColor: colors.textLight },
-      1: { cellWidth: 'auto', halign: 'center' }
+      0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight },
+      1: { cellWidth: 'auto', halign: 'left' }
     },
     alternateRowStyles: {
       fillColor: colors.neutral
@@ -166,8 +212,8 @@ export async function generateAndDownloadPDF(
       cellPadding: 2.5
     },
     columnStyles: {
-      0: { cellWidth: 85, fontStyle: 'bold', textColor: colors.textLight },
-      1: { cellWidth: 'auto', halign: 'right' }
+      0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight },
+      1: { cellWidth: 'auto', halign: 'left' }
     },
     alternateRowStyles: {
       fillColor: colors.neutral
@@ -175,7 +221,7 @@ export async function generateAndDownloadPDF(
     margin: { left: 14, right: 14 },
   })
 
-  // Results - Destaque com verde principal
+  // Results
   currentY = doc.lastAutoTable.finalY + 10
   doc.setFillColor(...colors.primary)
   doc.rect(10, currentY - 5, 190, 9, 'F')
@@ -185,7 +231,7 @@ export async function generateAndDownloadPDF(
   doc.text('Resultados Calculados', 14, currentY)
 
   autoTable(doc, {
-    startY: currentY + 3,
+    startY: currentY + 4,
     head: [['Métrica', 'Valor']],
     body: [
       ...(form.plantationMethod === 'throw'
@@ -215,7 +261,7 @@ export async function generateAndDownloadPDF(
     },
     columnStyles: {
       0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight },
-      1: { cellWidth: 'auto', halign: 'center', fontStyle: 'bold', textColor: colors.text }
+      1: { cellWidth: 'auto', halign: 'left', fontStyle: 'bold', textColor: colors.text }
     },
     alternateRowStyles: {
       fillColor: colors.neutral
@@ -230,7 +276,13 @@ export async function generateAndDownloadPDF(
   doc.setFont('helvetica', 'normal')
   doc.text('Calculadora SPV - Documento gerado automaticamente', 105, pageHeight - 10, { align: 'center' })
 
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5)
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  const hours = String(now.getHours()).padStart(2, '0')
+  const minutes = String(now.getMinutes()).padStart(2, '0')
+  const seconds = String(now.getSeconds()).padStart(2, '0')
+  const timestamp = `${year}-${month}-${day}T${hours}-${minutes}-${seconds}`
   const cultivarSlug = form.cultivarName.toLowerCase().replace(/\s+/g, '-') || 'cultivar'
   const methodSlug = form.plantationMethod === 'throw' ? 'lanco' : 'linha'
   const filename = `relatório-spv_${cultivarSlug}_${methodSlug}_${timestamp}.pdf`
