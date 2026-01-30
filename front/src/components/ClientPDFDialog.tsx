@@ -12,6 +12,7 @@ import {
 } from '@chakra-ui/react';
 import { LuFileDown } from "react-icons/lu"
 import { FaIdCard } from "react-icons/fa";
+import { toaster } from '@/components/ui/toaster';
 
 export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: {
     onGeneratePdf: (data: { clientName: string; farmName: string }) => void;
@@ -28,6 +29,13 @@ export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: {
         setIsOpen(false);
         setClientName('');
         setFarmName('');
+
+        toaster.create({
+            title: "PDF gerado com sucesso.",
+            type: "success",
+            duration: 4000,
+            closable: true,
+        })
     };
 
     return (
