@@ -8,6 +8,7 @@ import {
     Portal,
     useBreakpointValue
 } from "@chakra-ui/react";
+import { toaster } from '@/components/ui/toaster';
 import { FaHeadset } from "react-icons/fa6";
 import { FaCommentDots } from "react-icons/fa";
 
@@ -20,6 +21,19 @@ export default function SupportDialog() {
 
     const [isOpen, setIsOpen] = useState(false);
     const isMobile = useBreakpointValue({ base: true, md: false })
+
+    const handleSendFeedback = () => {
+        window.location.href = mailtoLink
+        setIsOpen(false)
+
+        toaster.create({
+            title: "Feedback enviado.",
+            description: "Obrigado pela colaboração.",
+            type: "success",
+            duration: 4000,
+            closable: true,
+        })
+    }
 
     return (
         <>
@@ -79,7 +93,7 @@ export default function SupportDialog() {
                                 <Button
                                     colorScheme="primary"
                                     mr={3}
-                                    onClick={() => window.location.href = mailtoLink}
+                                    onClick={handleSendFeedback}
                                 >
                                     Enviar Feedback
                                 </Button>
