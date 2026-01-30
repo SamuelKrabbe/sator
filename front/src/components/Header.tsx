@@ -1,7 +1,8 @@
-import { Flex, VStack, Heading, Text } from "@chakra-ui/react"
+import { Flex, VStack, Heading, Text, HStack } from "@chakra-ui/react"
 import { generateAndDownloadPDF } from "@/utils"
 import { type FormState, type Result } from "@/types/index";
 import ClientPdfDialog from "@/components/ClientPDFDialog";
+import SupportDialog from "@/components/SupportDialog";
 
 type HeaderProps = {
     spvResult: Result | null;
@@ -52,10 +53,14 @@ export function Header({ spvResult, spvFormState }: HeaderProps) {
                 </Text>
             </VStack>
 
-            <ClientPdfDialog
-                onGeneratePdf={handleGeneratePDF}
-                disabled={isPdfDisabled}
-            />
+            <HStack>
+                <SupportDialog />
+
+                <ClientPdfDialog
+                    onGeneratePdf={handleGeneratePDF}
+                    disabled={isPdfDisabled}
+                />
+            </HStack>
         </Flex>
     )
 }

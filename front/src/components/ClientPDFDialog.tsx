@@ -7,9 +7,11 @@ import {
     Stack,
     Field,
     Portal,
+    Text,
     useBreakpointValue
 } from '@chakra-ui/react';
 import { LuFileDown } from "react-icons/lu"
+import { FaIdCard } from "react-icons/fa";
 
 export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: {
     onGeneratePdf: (data: { clientName: string; farmName: string }) => void;
@@ -59,7 +61,10 @@ export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: {
                     <Dialog.Backdrop />
                     <Dialog.Positioner>
                         <Dialog.Content>
-                            <Dialog.Header>Dados do Cliente</Dialog.Header>
+                            <Dialog.Header display="flex" alignItems="center" gap={2}>
+                                <FaIdCard />
+                                <Text>Dados do Cliente</Text>
+                            </Dialog.Header>
                             <Dialog.CloseTrigger />
                             <Dialog.Body>
                                 <Stack gap={4}>
