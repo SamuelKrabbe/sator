@@ -34,6 +34,7 @@ export default function NumericFields({ form, onUpdate }: NumericFieldsProps) {
                             }
                         }}
                         size="sm"
+                        px={2}
                         borderColor="pasture.200"
                         color="text"
                         _focus={{ borderColor: "pasture.500", boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)" }}
