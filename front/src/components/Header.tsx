@@ -12,13 +12,13 @@ type HeaderProps = {
 export function Header({ spvResult, spvFormState }: HeaderProps) {
     const isPdfDisabled = spvResult === null
 
-    const handleGeneratePDF = (clientData: { clientName: string; farmName: string }) => {
-        if (spvFormState !== null) {
-            generateAndDownloadPDF(spvResult, spvFormState, clientData)
-        } else {
-            alert('Faça o cálculo antes de gerar o PDF.')
-            return
+    const handleGeneratePDF = async (clientData: { clientName: string; farmName: string }): Promise<void> => {
+        if (spvFormState === null) {
+            alert('Faça o cálculo antes de gerar o PDF.');
+            return;
         }
+
+        await generateAndDownloadPDF(spvResult, spvFormState, clientData);
     }
 
     return (
