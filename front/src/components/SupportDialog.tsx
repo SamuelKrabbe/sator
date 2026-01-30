@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
     Button,
     Dialog,
@@ -25,15 +25,33 @@ export default function SupportDialog() {
     const handleSendFeedback = () => {
         window.location.href = mailtoLink
         setIsOpen(false)
-
-        toaster.create({
-            title: "Feedback enviado.",
-            description: "Obrigado pela colaboração.",
-            type: "success",
-            duration: 4000,
-            closable: true,
-        })
+        sessionStorage.setItem('feedbackPending', 'true')
     }
+
+    useEffect(() => {
+        const handleVisibilityChange = () => {
+            if (
+                document.visibilityState === 'visible' &&
+                sessionStorage.getItem('feedbackPending') === 'true'
+            ) {
+                sessionStorage.removeItem('feedbackPending')
+
+                toaster.create({
+                    title: "Feedback enviado.",
+                    description: "Obrigado pela colaboração.",
+                    type: "success",
+                    duration: 4000,
+                    closable: true,
+                })
+            }
+        }
+
+        document.addEventListener('visibilitychange', handleVisibilityChange)
+
+        return () => {
+            document.removeEventListener('visibilitychange', handleVisibilityChange)
+        }
+    }, [])
 
     return (
         <>
