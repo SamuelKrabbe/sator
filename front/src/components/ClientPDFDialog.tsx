@@ -15,7 +15,7 @@ import { FaIdCard } from "react-icons/fa";
 import { toaster } from '@/components/ui/toaster';
 
 export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: {
-    onGeneratePdf: (data: { clientName: string; farmName: string }) => void;
+    onGeneratePdf: (data: { clientName: string; farmName: string }) => Promise<void>;
     disabled?: boolean;
 }) {
     const [isOpen, setIsOpen] = useState(false);
@@ -24,8 +24,9 @@ export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: {
 
     const isMobile = useBreakpointValue({ base: true, md: false })
 
-    const handleGenerate = () => {
-        onGeneratePdf({ clientName, farmName });
+    const handleGenerate = async () => {
+        await onGeneratePdf({ clientName, farmName });
+
         setIsOpen(false);
         setClientName('');
         setFarmName('');

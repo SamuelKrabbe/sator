@@ -286,7 +286,12 @@ export async function generateAndDownloadPDF(
   const timestamp = `${year}-${month}-${day}T${hours}-${minutes}-${seconds}`
   const cultivarSlug = form.cultivarName.toLowerCase().replace(/\s+/g, '-') || 'cultivar'
   const methodSlug = form.plantationMethod === 'throw' ? 'lanco' : 'linha'
-  const filename = `relatório-spv_${cultivarSlug}_${methodSlug}_${timestamp}.pdf`
+  let filename = `relatório-spv_${cultivarSlug}_${methodSlug}_${timestamp}.pdf`
+
+  if (clientData) {
+    filename = `relatório-spv_${clientData.clientName}_${clientData.farmName}_${timestamp}.pdf`
+  }
 
   doc.save(filename)
+  return Promise.resolve()
 }
