@@ -38,6 +38,7 @@ export function FormSelect({ label, value, options, onChange }: Props) {
                     <Select.Trigger
                         borderColor="pasture.200"
                         borderRadius="md"
+                        px={2}
                         _focus={{
                             borderColor: "pasture.500",
                             boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)"
@@ -59,12 +60,16 @@ export function FormSelect({ label, value, options, onChange }: Props) {
                         borderColor="pasture.200"
                         boxShadow="lg"
                         bg="white"
+                        py={2}
                     >
                         {options.map((item) => (
                             <Select.Item
                                 key={item.value}
                                 item={item.value}
-                                fontSize="sm"
+                                fontSize="md"
+                                mx={2}
+                                px={2}
+                                py={1}
                                 _hover={{ bg: "pasture.50" }}
                                 _selected={{ bg: "pasture.100", color: "pasture.800" }}
                             >

@@ -31,13 +31,14 @@ function App() {
                 <Box as="main" pb={7}>
                     <Container
                         maxW={{ base: "container.sm", md: "container.md", xl: "100%" }}
-                        px={{ xl: 8 }}
+                        px={{ base: 4, md: 6, xl: 8 }}
                     >
                         <Box display="flex" justifyContent="center" mt={4}>
-                            <Tabs.List>
+                            <Tabs.List gap={2}>
                                 <Tabs.Trigger
                                     value="calculator"
                                     color="muted"
+                                    px={4}
                                     _selected={{
                                         color: "primary",
                                         bg: "pasture.50",
@@ -52,6 +53,7 @@ function App() {
                                 <Tabs.Trigger
                                     value="cultivars"
                                     color="muted"
+                                    px={4}
                                     _selected={{
                                         color: "primary",
                                         bg: "pasture.50",

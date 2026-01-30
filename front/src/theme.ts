@@ -11,6 +11,11 @@ const config = defineConfig({
       fontFamily:
         "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
     },
+    "#root": {
+      paddingInline: { base: 4, md: 6 },
+      paddingLeft: "env(safe-area-inset-left)",
+      paddingRight: "env(safe-area-inset-right)",
+    },
     "*": {
       boxSizing: "border-box",
     },
