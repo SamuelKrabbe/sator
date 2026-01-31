@@ -10,33 +10,65 @@ import {
     Text,
     useBreakpointValue
 } from '@chakra-ui/react';
-import { LuFileDown } from "react-icons/lu"
+import { ToggleTip } from '@/components/ui/toggle-tip';
+import { LuFileDown, LuInfo } from "react-icons/lu";
 import { FaIdCard } from "react-icons/fa";
 import { toaster } from '@/components/ui/toaster';
 
-export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: {
+interface ClientPdfDialogProps {
     onGeneratePdf: (data: { clientName: string; farmName: string }) => Promise<void>;
     disabled?: boolean;
-}) {
-    const [isOpen, setIsOpen] = useState(false);
-    const [clientName, setClientName] = useState('');
-    const [farmName, setFarmName] = useState('');
+}
 
-    const isMobile = useBreakpointValue({ base: true, md: false })
+interface FormData {
+    clientName: string;
+    farmName: string;
+}
+
+export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: ClientPdfDialogProps) {
+    const [isOpen, setIsOpen] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [formData, setFormData] = useState<FormData>({
+        clientName: '',
+        farmName: ''
+    });
+
+    const isMobile = useBreakpointValue({ base: true, md: false });
+
+    const handleInputChange = (field: keyof FormData) => (
+        e: React.ChangeEvent<HTMLInputElement>
+    ) => {
+        setFormData(prev => ({ ...prev, [field]: e.target.value }));
+    };
+
+    const resetForm = () => {
+        setFormData({ clientName: '', farmName: '' });
+        setIsOpen(false);
+    };
 
     const handleGenerate = async () => {
-        await onGeneratePdf({ clientName, farmName });
+        try {
+            setIsLoading(true);
+            await onGeneratePdf(formData);
 
-        setIsOpen(false);
-        setClientName('');
-        setFarmName('');
+            toaster.create({
+                title: "PDF gerado com sucesso",
+                type: "success",
+                duration: 4000,
+            });
 
-        toaster.create({
-            title: "PDF gerado com sucesso.",
-            type: "success",
-            duration: 4000,
-            closable: true,
-        })
+            resetForm();
+        } catch (error) {
+            toaster.create({
+                title: "Erro ao gerar PDF",
+                description: "Por favor, tente novamente",
+                type: "error",
+                duration: 4000,
+            });
+            console.log(error)
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -47,6 +79,7 @@ export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: {
                     size="md"
                     variant="ghost"
                     color="pasture.700"
+                    _hover={{ bgColor: "pasture.50" }}
                     disabled={disabled}
                     onClick={() => setIsOpen(true)}
                 >
@@ -57,6 +90,7 @@ export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: {
                     size="md"
                     variant="solid"
                     color="pasture.700"
+                    _hover={{ bgColor: "pasture.50" }}
                     disabled={disabled}
                     onClick={() => setIsOpen(true)}
                 >
@@ -65,44 +99,81 @@ export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: {
                 </Button>
             )}
 
-            <Dialog.Root open={isOpen} onOpenChange={(e) => setIsOpen(e.open)}>
+            <Dialog.Root
+                open={isOpen}
+                onOpenChange={(e) => !isLoading && setIsOpen(e.open)}
+            >
                 <Portal>
                     <Dialog.Backdrop />
                     <Dialog.Positioner>
                         <Dialog.Content>
                             <Dialog.Header display="flex" alignItems="center" gap={2}>
                                 <FaIdCard />
-                                <Text>Dados do Cliente</Text>
+                                <Text fontWeight="semibold">Dados do Cliente</Text>
+                                <ToggleTip
+                                    content="Estas informações serão incluídas apenas no relatório PDF gerado e não serão armazenadas."
+                                    contentProps={{
+                                        bg: "gray.100",
+                                        px: 3,
+                                        py: 2,
+                                        borderRadius: "md",
+                                        fontSize: "sm",
+                                        maxW: "250px",
+                                        textAlign: "center"
+                                    }}
+                                >
+                                    <Button
+                                        size="xs"
+                                        variant="ghost"
+                                        color="gray.500"
+                                        aria-label="Informação"
+                                        _hover={{ bgColor: "gray.100" }}
+                                        _open={{ bgColor: "gray.100" }}
+                                    >
+                                        <LuInfo />
+                                    </Button>
+                                </ToggleTip>
                             </Dialog.Header>
-                            <Dialog.CloseTrigger />
+                            <Dialog.CloseTrigger disabled={isLoading} />
+
                             <Dialog.Body>
                                 <Stack gap={4}>
-                                    <Field.Root required>
+                                    <Field.Root>
                                         <Field.Label>Nome do Cliente</Field.Label>
                                         <Input
-                                            placeholder="Opcional"
-                                            value={clientName}
-                                            onChange={(e) => setClientName(e.target.value)}
+                                            placeholder="Digite o nome do cliente"
+                                            value={formData.clientName}
+                                            onChange={handleInputChange('clientName')}
+                                            disabled={isLoading}
                                         />
+                                        <Field.HelperText>Opcional</Field.HelperText>
                                     </Field.Root>
-                                    <Field.Root required>
+
+                                    <Field.Root>
                                         <Field.Label>Nome da Fazenda</Field.Label>
                                         <Input
-                                            placeholder="Opcional"
-                                            value={farmName}
-                                            onChange={(e) => setFarmName(e.target.value)}
+                                            placeholder="Digite o nome da fazenda"
+                                            value={formData.farmName}
+                                            onChange={handleInputChange('farmName')}
+                                            disabled={isLoading}
                                         />
+                                        <Field.HelperText>Opcional</Field.HelperText>
                                     </Field.Root>
                                 </Stack>
                             </Dialog.Body>
 
-                            <Dialog.Footer>
-                                <Button color="danger" mr={3} onClick={() => setIsOpen(false)}>
+                            <Dialog.Footer gap={3}>
+                                <Button
+                                    color="danger"
+                                    onClick={resetForm}
+                                    disabled={isLoading}
+                                >
                                     Cancelar
                                 </Button>
                                 <Button
                                     color="primary"
                                     onClick={handleGenerate}
+                                    loading={isLoading}
                                 >
                                     Gerar PDF
                                 </Button>
@@ -110,7 +181,7 @@ export default function ClientPdfDialog({ onGeneratePdf, disabled = false }: {
                         </Dialog.Content>
                     </Dialog.Positioner>
                 </Portal>
-            </Dialog.Root >
+            </Dialog.Root>
         </>
     );
 }
