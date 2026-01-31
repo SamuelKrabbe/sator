@@ -3,6 +3,7 @@ import { generateAndDownloadPDF } from "@/utils"
 import { type FormState, type Result } from "@/types/index";
 import ClientPdfDialog from "@/components/ClientPDFDialog";
 import SupportDialog from "@/components/SupportDialog";
+import { ToggleTip } from '@/components/ui/toggle-tip';
 
 type HeaderProps = {
     spvResult: Result | null;
@@ -36,23 +37,36 @@ export function Header({ spvResult, spvFormState }: HeaderProps) {
             align="center"
             justify="space-between"
         >
-            <VStack align="start" gap={0}>
-                <Heading
-                    size="md"
-                    color="pasture.800"
-                    lineHeight="shorter"
-                >
-                    Calculadora SPV
-                </Heading>
+            <ToggleTip
+                content="Calculadora de Semente Puras de Viáveis"
+                contentProps={{
+                    bg: "gray.100",
+                    px: 3,
+                    py: 2,
+                    borderRadius: "md",
+                    fontSize: "sm",
+                    maxW: "300px",
+                    textAlign: "center"
+                }}
+            >
+                <VStack align="start" gap={0}>
+                    <Heading
+                        size="md"
+                        color="pasture.800"
+                        lineHeight="shorter"
+                    >
+                        Calculadora SPV
+                    </Heading>
+                    <Text
+                        fontSize="xs"
+                        color="pasture.600"
+                        mt="1px"
+                    >
+                        Análise de sementes puras e viáveis
+                    </Text>
+                </VStack>
+            </ToggleTip>
 
-                <Text
-                    fontSize="xs"
-                    color="pasture.600"
-                    mt="1px"
-                >
-                    Análise de sementes puras e viáveis
-                </Text>
-            </VStack>
 
             <HStack>
                 <SupportDialog />
