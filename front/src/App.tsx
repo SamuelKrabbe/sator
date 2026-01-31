@@ -4,6 +4,7 @@ import {
     Tabs,
     Box,
     Container,
+    Flex,
 } from "@chakra-ui/react"
 import { LuSprout, LuCalculator } from "react-icons/lu"
 import { Header } from "@/components/Header"
@@ -11,15 +12,14 @@ import CultivarList from "@/components/CultivarList"
 import type { FormState, Result } from "@/types/index"
 import { useState } from "react"
 import { ScrollToTopButton } from "@/components/ScrollToTopButton"
+import { Footer } from "@/components/Footer"
 
 function App() {
     const [spvResult, setSpvResult] = useState<Result | null>(null)
     const [spvFormState, setSpvFormState] = useState<FormState | null>(null)
-
     return (
-        <>
+        <Flex direction="column" minH="100vh">
             <Header spvResult={spvResult} spvFormState={spvFormState} />
-
             <Tabs.Root
                 defaultValue="calculator"
                 variant="plain"
@@ -28,6 +28,7 @@ function App() {
                     "--tabs-indicator-shadow": "shadows.xs",
                     "--tabs-trigger-radius": "radii.full",
                 }}
+                flex="1"
             >
                 <Box as="main" pb={7}>
                     <Container
@@ -50,7 +51,6 @@ function App() {
                                     <LuCalculator />
                                     Calculadora
                                 </Tabs.Trigger>
-
                                 <Tabs.Trigger
                                     value="cultivars"
                                     color="muted"
@@ -67,25 +67,22 @@ function App() {
                                 </Tabs.Trigger>
                             </Tabs.List>
                         </Box>
-
                         <Tabs.Content value="calculator">
                             <SPVCalculator
                                 onResultChange={setSpvResult}
                                 onFormStateChange={setSpvFormState}
                             />
                         </Tabs.Content>
-
                         <Tabs.Content value="cultivars">
                             <CultivarList />
                         </Tabs.Content>
                     </Container>
                 </Box>
             </Tabs.Root>
-
             <ScrollToTopButton />
             <Toaster />
-        </>
+            <Footer />
+        </Flex>
     )
 }
-
 export default App

@@ -32,6 +32,7 @@ export function Header({ spvResult, spvFormState }: HeaderProps) {
             bg="white"
             px={{ base: 4, md: 6 }}
             h={{ base: "56px", md: "64px" }}
+            pt="env(safe-area-inset-top)"
             align="center"
             justify="space-between"
         >
