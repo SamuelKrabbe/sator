@@ -10,6 +10,7 @@ import { Header } from "@/components/Header"
 import CultivarList from "@/components/CultivarList"
 import type { FormState, Result } from "@/types/index"
 import { useState } from "react"
+import { ScrollToTopButton } from "@/components/ScrollToTopButton"
 
 function App() {
     const [spvResult, setSpvResult] = useState<Result | null>(null)
@@ -81,6 +82,7 @@ function App() {
                 </Box>
             </Tabs.Root>
 
+            <ScrollToTopButton />
             <Toaster />
         </>
     )
