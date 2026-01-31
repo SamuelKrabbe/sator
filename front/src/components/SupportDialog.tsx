@@ -13,7 +13,12 @@ import { FaHeadset } from "react-icons/fa6";
 import { FaCommentDots } from "react-icons/fa";
 
 export default function SupportDialog() {
-    const email = "suporte.calculadoraspv@gmail.com";
+    const email = import.meta.env.VITE_SUPPORT_EMAIL;
+
+    if (!email) {
+        throw new Error('VITE_SUPPORT_EMAIL environment variable is not defined');
+    }
+
     const subject = encodeURIComponent("Suporte & Feedback - Calculadora SPV");
     const body = encodeURIComponent("Olá,\n\nGostaria de enviar meu feedback sobre o aplicativo.\n\n");
 
@@ -61,6 +66,7 @@ export default function SupportDialog() {
                     size="md"
                     variant="ghost"
                     color="pasture.700"
+                    _hover={{ bgColor: "pasture.50" }}
                     onClick={() => setIsOpen(true)
                     }
                 >
@@ -71,6 +77,7 @@ export default function SupportDialog() {
                     size="md"
                     variant="solid"
                     color="pasture.700"
+                    _hover={{ bgColor: "pasture.50" }}
                     onClick={() => setIsOpen(true)}
                 >
                     <FaHeadset />

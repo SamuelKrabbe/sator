@@ -32,8 +32,8 @@ export function ScrollToTopButton() {
                 <IconButton
                     onClick={scrollToTop}
                     position="fixed"
-                    bottom="30px"
-                    right="30px"
+                    bottom="calc(1.5rem + env(safe-area-inset-bottom))"
+                    right="calc(1.875rem + env(safe-area-inset-right))"
                     aria-label="Scroll to top"
                     zIndex={1000}
                     size="lg"
