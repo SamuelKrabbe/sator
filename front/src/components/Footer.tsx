@@ -8,7 +8,6 @@ export function Footer() {
             borderTop="1px"
             borderColor="gray.200"
             py={6}
-            pb="calc(1.5rem + env(safe-area-inset-bottom))"
             mt="auto"
         >
             <Container
