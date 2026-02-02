@@ -18,7 +18,12 @@ function App() {
     const [spvResult, setSpvResult] = useState<Result | null>(null)
     const [spvFormState, setSpvFormState] = useState<FormState | null>(null)
     return (
-        <Flex direction="column" minH="100vh">
+        <Flex
+            direction="column"
+            minH="100vh"
+            pt="env(safe-area-inset-top)"
+            pb="env(safe-area-inset-bottom)"
+        >
             <Header spvResult={spvResult} spvFormState={spvFormState} />
             <Tabs.Root
                 defaultValue="calculator"
