@@ -47,7 +47,7 @@ export function FormSelect({ label, value, options, onChange }: Props) {
                     >
                         <Select.ValueText
                             placeholder="Selecione uma opção"
-                            color="gray.700"
+                            color="gray.350"
                         />
                     </Select.Trigger>
                     <Select.IndicatorGroup>
