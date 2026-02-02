@@ -63,6 +63,22 @@ const config = defineConfig({
       },
     },
     slotRecipes: {
+      drawer: {
+        slots: ["backdrop", "positioner", "content", "header", "body", "footer", "closeTrigger"],
+        base: {
+          backdrop: {
+            bg: "blackAlpha.700",
+            backdropFilter: "blur(4px)",
+          },
+          positioner: {
+            zIndex: "modal",
+          },
+          content: {
+            bg: "bg",
+            color: "text",
+          },
+        },
+      },
       select: {
         slots: ["content", "item", "trigger"],
         base: {
