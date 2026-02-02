@@ -1,10 +1,10 @@
-import { type Cultivar } from '@/types/index';
+import type { Cultivar } from '@/types/index';
 
 export const cultivars: Cultivar[] = [
   { id: "1", name: 'BRS Paiaguás', pmsPodium: "19.027", pmsGolden: "25.613" },
   { id: "2", name: 'Marandú', pmsPodium: "20.093", pmsGolden: "29.302" },
   { id: "3", name: 'Xaraés', pmsPodium: "19.48", pmsGolden: "29.22" },
-  { id: "4", name: 'BRS Piatã', pmsPodium: "20.03", pmsGolden: "30.045" },
+  { id: "4", name: 'Piatã', pmsPodium: "20.03", pmsGolden: "30.045" },
   { id: "5", name: 'BRS Ipyporã', pmsPodium: "19.507", pmsGolden: "28.448" },
   { id: "6", name: 'Humidicola', pmsPodium: "13.99", pmsGolden: "19.985" },
   { id: "7", name: 'LLanero', pmsPodium: "18.568", pmsGolden: "26.525" },
@@ -23,3 +23,4 @@ export const cultivarOptions = cultivars.map(c => ({
   label: c.name,
   value: c.name.toString()
 }));
+
