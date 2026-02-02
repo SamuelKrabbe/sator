@@ -32,20 +32,19 @@ export function Header({ spvResult, spvFormState }: HeaderProps) {
             borderColor="gray.200"
             bg="white"
             px={{ base: 4, md: 6 }}
-            h={{ base: "56px", md: "64px" }}
-            pt="env(safe-area-inset-top)"
+            h={{ base: "64px", md: "72px" }}
             align="center"
             justify="space-between"
         >
             <ToggleTip
-                content="Calculadora de Semente Puras de Viáveis"
+                content="Calculadora de Sementes Forrageiras Puras e Viáveis"
                 contentProps={{
                     bg: "gray.100",
                     px: 3,
                     py: 2,
                     borderRadius: "md",
                     fontSize: "sm",
-                    maxW: "300px",
+                    maxW: "280px",
                     textAlign: "center"
                 }}
             >
@@ -76,6 +75,6 @@ export function Header({ spvResult, spvFormState }: HeaderProps) {
                     disabled={isPdfDisabled}
                 />
             </HStack>
-        </Flex>
+        </Flex >
     )
 }
