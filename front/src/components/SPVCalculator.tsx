@@ -18,17 +18,16 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
     const resultRef = useRef<HTMLDivElement | null>(null)
     useEffect(() => {
         if (result) {
-            resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            resultRef.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
+            })
         }
     }, [result])
 
     const handleChange = (key: keyof FormState, value: string) => {
-        // const sanitized = ['cultivarName', 'cultivarLine', 'plantationMethod'].includes(key)
-        //     ? value
-        //     : parseFloat(toInternationalFormat(value));
         setForm(prev => ({ ...prev, [key]: value }));
     };
-
 
     function handleCalculate() {
         const newResult = calculate() ?? null
