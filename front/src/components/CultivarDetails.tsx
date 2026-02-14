@@ -1,16 +1,14 @@
 import {
     Box,
     Stack,
+    HStack,
     Text,
     Grid,
-    GridItem,
     Drawer,
     Portal,
     Button,
     CloseButton,
-    Tabs,
 } from '@chakra-ui/react';
-
 import { cultivars } from '@/data/cultivars';
 import { cultivarDetails } from '@/data/cultivar-details';
 
@@ -33,10 +31,15 @@ const IndicatorBar = ({ label, value }: { label: string; value: number }) => {
 
     return (
         <Box>
-            <Text fontSize="sm" fontWeight="medium" mb={2}>
-                {label} ({levelLabel})
-            </Text>
-            <Box display="flex" gap="2px" height="24px">
+            <Box display="flex" justifyContent="space-between" alignItems="baseline" mb={2}>
+                <Text fontSize="sm" fontWeight="medium" color="gray.700">
+                    {label}
+                </Text>
+                <Text fontSize="xs" fontWeight="semibold" color={color} textTransform="uppercase">
+                    {levelLabel}
+                </Text>
+            </Box>
+            <Box display="flex" gap="2px" height="20px">
                 {Array.from({ length: segments }).map((_, index) => (
                     <Box
                         key={index}
@@ -50,6 +53,23 @@ const IndicatorBar = ({ label, value }: { label: string; value: number }) => {
         </Box>
     );
 };
+
+const SectionHeader = ({ children }: { children: React.ReactNode }) => (
+    <Text fontSize="lg" fontWeight="semibold" color="gray.800" mb={4}>
+        {children}
+    </Text>
+);
+
+const DetailCard = ({ label, value }: { label: string; value: string }) => (
+    <Box borderWidth="1px" borderColor="gray.200" borderRadius="lg" p={4} bg="white">
+        <Text fontSize="xs" color="gray.600" mb={1} textTransform="uppercase" letterSpacing="wider">
+            {label}
+        </Text>
+        <Text fontSize="md" fontWeight="semibold" color="gray.900">
+            {value}
+        </Text>
+    </Box>
+);
 
 export default function CultivarDetails({
     selectedCultivarId,
@@ -75,199 +95,99 @@ export default function CultivarDetails({
                         pl="env(safe-area-inset-left)"
                         pr="env(safe-area-inset-right)"
                     >
-                        <Drawer.Header>
-                            <Box
-                                display="flex"
-                                alignItems="center"
-                                justifyContent="space-between"
-                                w="full"
-                            >
+                        <Drawer.Header py={5} borderBottomWidth="1px" borderColor="gray.200">
+                            <HStack justify="space-between" w="full">
                                 <Drawer.Title>
-                                    {selectedCultivar?.name}
+                                    <Text fontSize="xl" fontWeight="bold" color="gray.900">
+                                        {selectedCultivar?.name}
+                                    </Text>
                                 </Drawer.Title>
-
                                 <Drawer.CloseTrigger asChild>
                                     <CloseButton size="sm" />
                                 </Drawer.CloseTrigger>
-                            </Box>
+                            </HStack>
                         </Drawer.Header>
-
-                        <Drawer.Body pb={8}>
+                        <Drawer.Body p={5} bg="gray.50">
                             {details && (
-                                <Tabs.Root
-                                    defaultValue="indicators"
-                                    variant="plain"
-                                    css={{
-                                        "--tabs-indicator-bg": "colors.pasture.50.subtle",
-                                        "--tabs-indicator-shadow": "shadows.xs",
-                                        "--tabs-trigger-radius": "radii.full",
-                                    }}
-                                    flex="1"
-                                >
-                                    <Tabs.List mb={6} gap={2} justifyContent="center">
-                                        <Tabs.Trigger
-                                            value="indicators"
-                                            color="muted"
-                                            px={4}
-                                            _selected={{
-                                                color: "primary",
-                                                bg: "pasture.50",
-                                                border: "1px solid",
-                                                borderColor: "pasture.100",
-                                            }}
-                                        >
-                                            Indicadores
-                                        </Tabs.Trigger>
-                                        <Tabs.Trigger
-                                            value="details"
-                                            color="muted"
-                                            px={4}
-                                            _selected={{
-                                                color: "primary",
-                                                bg: "pasture.50",
-                                                border: "1px solid",
-                                                borderColor: "pasture.100",
-                                            }}
-                                        >
-                                            Detalhes Técnicos
-                                        </Tabs.Trigger>
-                                    </Tabs.List>
-
-                                    <Tabs.Content value="indicators">
-                                        <Stack gap={7}>
-                                            <Box>
-                                                <Stack gap={7}>
-                                                    <IndicatorBar
-                                                        label="Fertilidade do solo"
-                                                        value={details.indicators.soilFertility}
-                                                    />
-                                                    <IndicatorBar
-                                                        label="Digestibilidade"
-                                                        value={details.indicators.digestibility}
-                                                    />
-                                                    <IndicatorBar
-                                                        label="Palatabilidade"
-                                                        value={details.indicators.palatability}
-                                                    />
-                                                    <IndicatorBar
-                                                        label="Tolerância à seca"
-                                                        value={details.indicators.droughtTolerance}
-                                                    />
-                                                    <IndicatorBar
-                                                        label="Tolerância ao frio"
-                                                        value={details.indicators.coldTolerance}
-                                                    />
-                                                    <IndicatorBar
-                                                        label="Resistência à cigarrinha"
-                                                        value={details.indicators.spittlebugTolerance}
-                                                    />
-                                                </Stack>
-                                            </Box>
+                                <Stack gap={6} maxW="1200px" mx="auto">
+                                    {/* Indicators Section */}
+                                    <Box bg="white" p={6} borderRadius="xl" shadow="sm">
+                                        <SectionHeader>Indicadores de Desempenho</SectionHeader>
+                                        <Stack gap={6}>
+                                            <IndicatorBar
+                                                label="Fertilidade do solo"
+                                                value={details.indicators.soilFertility}
+                                            />
+                                            <IndicatorBar
+                                                label="Digestibilidade"
+                                                value={details.indicators.digestibility}
+                                            />
+                                            <IndicatorBar
+                                                label="Palatabilidade"
+                                                value={details.indicators.palatability}
+                                            />
+                                            <IndicatorBar
+                                                label="Tolerância à seca"
+                                                value={details.indicators.droughtTolerance}
+                                            />
+                                            <IndicatorBar
+                                                label="Tolerância ao frio"
+                                                value={details.indicators.coldTolerance}
+                                            />
+                                            <IndicatorBar
+                                                label="Resistência à cigarrinha"
+                                                value={details.indicators.spittlebugTolerance}
+                                            />
                                         </Stack>
-                                    </Tabs.Content>
+                                    </Box>
 
-                                    <Tabs.Content value="details">
-                                        <Stack gap={7}>
-                                            {/* Growth Form & Usage */}
-                                            <Grid templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }} gap={4}>
-                                                <GridItem>
-                                                    <Box>
-                                                        <Text fontSize="sm" color="gray.600" mb={1}>
-                                                            Forma de Crescimento
-                                                        </Text>
-                                                        <Text fontSize="lg" fontWeight="medium">
-                                                            {details.growthForm}
-                                                        </Text>
-                                                    </Box>
-                                                </GridItem>
-                                                <GridItem>
-                                                    <Box>
-                                                        <Text fontSize="sm" color="gray.600" mb={1}>
-                                                            Utilização
-                                                        </Text>
-                                                        <Text fontSize="lg" fontWeight="medium">
-                                                            {details.usage}
-                                                        </Text>
-                                                    </Box>
-                                                </GridItem>
-                                            </Grid>
-
-                                            {/* Key Metrics Grid */}
-                                            <Grid templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }} gap={4}>
-                                                <GridItem>
-                                                    <Box borderWidth="1px" borderRadius="lg" p={4}>
-                                                        <Text fontSize="sm" color="gray.600" mb={1}>
-                                                            Altura
-                                                        </Text>
-                                                        <Text fontSize="lg" fontWeight="semibold">
-                                                            {details.height.minCm} a {details.height.maxCm} cm
-                                                        </Text>
-                                                    </Box>
-                                                </GridItem>
-
-                                                <GridItem>
-                                                    <Box borderWidth="1px" borderRadius="lg" p={4}>
-                                                        <Text fontSize="sm" color="gray.600" mb={1}>
-                                                            Precipitação pluviométrica
-                                                        </Text>
-                                                        <Text fontSize="lg" fontWeight="semibold">
-                                                            Acima de {details.rainfallRequirement.minMmPerYear} mm por ano
-                                                        </Text>
-                                                    </Box>
-                                                </GridItem>
-
-                                                <GridItem>
-                                                    <Box borderWidth="1px" borderRadius="lg" p={4}>
-                                                        <Text fontSize="sm" color="gray.600" mb={1}>
-                                                            Teor de proteína da matéria seca
-                                                        </Text>
-                                                        <Text fontSize="lg" fontWeight="semibold">
-                                                            {details.dryMatterProtein.minPercent} a {details.dryMatterProtein.maxPercent}%
-                                                        </Text>
-                                                    </Box>
-                                                </GridItem>
-
-                                                <GridItem>
-                                                    <Box borderWidth="1px" borderRadius="lg" p={4}>
-                                                        <Text fontSize="sm" color="gray.600" mb={1}>
-                                                            Profundidade da semeadura
-                                                        </Text>
-                                                        <Text fontSize="lg" fontWeight="semibold">
-                                                            {details.sowingDepth.minCm} a {details.sowingDepth.maxCm} cm
-                                                        </Text>
-                                                    </Box>
-                                                </GridItem>
-
-                                                <GridItem>
-                                                    <Box borderWidth="1px" borderRadius="lg" p={4}>
-                                                        <Text fontSize="sm" color="gray.600" mb={1}>
-                                                            Ciclo vegetativo
-                                                        </Text>
-                                                        <Text fontSize="lg" fontWeight="semibold">
-                                                            {details.growthCycle}
-                                                        </Text>
-                                                    </Box>
-                                                </GridItem>
-
-                                                <GridItem>
-                                                    <Box borderWidth="1px" borderRadius="lg" p={4}>
-                                                        <Text fontSize="sm" color="gray.600" mb={1}>
-                                                            Produção de forragem
-                                                        </Text>
-                                                        <Text fontSize="lg" fontWeight="semibold">
-                                                            {details.forageProduction.minTonMsHaYear} a {details.forageProduction.maxTonMsHaYear} toneladas ms/ha/ano
-                                                        </Text>
-                                                    </Box>
-                                                </GridItem>
-                                            </Grid>
-                                        </Stack>
-                                    </Tabs.Content>
-                                </Tabs.Root>
+                                    {/* Technical Details Section */}
+                                    <Box bg="white" p={6} borderRadius="xl" shadow="sm">
+                                        <SectionHeader>Especificações Técnicas</SectionHeader>
+                                        <Grid templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }} gap={4}>
+                                            <DetailCard
+                                                label="Forma de Crescimento"
+                                                value={details.growthForm}
+                                            />
+                                            <DetailCard
+                                                label="Utilização"
+                                                value={details.usage}
+                                            />
+                                            <DetailCard
+                                                label="Ciclo Vegetativo"
+                                                value={details.growthCycle}
+                                            />
+                                            <DetailCard
+                                                label="Altura"
+                                                value={`${details.height.minCm} a ${details.height.maxCm} cm`}
+                                            />
+                                            <DetailCard
+                                                label="Precipitação pluviométrica"
+                                                value={`Acima de ${details.rainfallRequirement.minMmPerYear} mm/ano`}
+                                            />
+                                            <DetailCard
+                                                label="Teor de proteína (MS)"
+                                                value={`${details.dryMatterProtein.minPercent} a ${details.dryMatterProtein.maxPercent}%`}
+                                            />
+                                            <DetailCard
+                                                label="Profundidade de semeadura"
+                                                value={`${details.sowingDepth.minCm} a ${details.sowingDepth.maxCm} cm`}
+                                            />
+                                            <DetailCard
+                                                label="Produção de forragem"
+                                                value={`${details.forageProduction.minTonMsHaYear} a ${details.forageProduction.maxTonMsHaYear} ton MS/ha/ano`}
+                                            />
+                                        </Grid>
+                                    </Box>
+                                </Stack>
                             )}
                         </Drawer.Body>
                         <Drawer.Footer
-                            px={0}
+                            px={4}
                             pb="calc(env(safe-area-inset-bottom) + 0.5rem)"
+                            borderTopWidth="1px"
+                            borderColor="gray.200"
+                            bg="white"
                         >
                             <Button
                                 variant="ghost"

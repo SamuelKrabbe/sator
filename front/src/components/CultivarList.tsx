@@ -90,7 +90,7 @@ function CultivarCard({ cultivar, onClick }: CultivarCardProps) {
                             aria-label="Gerar PDF"
                             size="sm"
                             variant="ghost"
-                            color="pasture.700"
+                            color="pasture.400"
                             _hover={{ bgColor: "pasture.50" }}
                         >
                             <FaChevronCircleRight />
