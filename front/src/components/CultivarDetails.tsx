@@ -106,7 +106,7 @@ export default function CultivarDetails({
             closeOnEscape={true}
         >
             <Portal>
-                <Drawer.Backdrop bg="blackAlpha.600" backdropFilter="blur(4px)" />
+                <Drawer.Backdrop bg="blackAlpha.600" />
                 <Drawer.Positioner>
                     <Drawer.Content
                         pt="env(safe-area-inset-top)"
