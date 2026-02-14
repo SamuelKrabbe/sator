@@ -27,7 +27,7 @@ export function Header({ spvResult, spvFormState }: HeaderProps) {
             as="header"
             position="sticky"
             top={0}
-            zIndex={100}
+            zIndex="sticky"
             borderBottom="1px solid"
             borderColor="gray.200"
             bg="white"
@@ -67,9 +67,8 @@ export function Header({ spvResult, spvFormState }: HeaderProps) {
             </ToggleTip>
 
 
-            <HStack>
+            <HStack gap={2}>
                 <SupportDialog />
-
                 <ClientPdfDialog
                     onGeneratePdf={handleGeneratePDF}
                     disabled={isPdfDisabled}

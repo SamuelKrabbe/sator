@@ -35,12 +35,21 @@ function App() {
                 }}
                 flex="1"
             >
-                <Box as="main" pb={7}>
+                {/* Sticky tab navigation */}
+                <Box
+                    position="sticky"
+                    top={{ base: "64px", md: "72px" }}
+                    zIndex="sticky"
+                    bg="white"
+                    borderBottom="1px solid"
+                    borderColor="gray.100"
+                    py={3}
+                >
                     <Container
                         maxW={{ base: "container.sm", md: "container.md", xl: "100%" }}
                         px={{ base: 4, md: 6, xl: 8 }}
                     >
-                        <Box display="flex" justifyContent="center" mt={4}>
+                        <Box display="flex" justifyContent="center">
                             <Tabs.List gap={2}>
                                 <Tabs.Trigger
                                     value="calculator"
@@ -72,6 +81,15 @@ function App() {
                                 </Tabs.Trigger>
                             </Tabs.List>
                         </Box>
+                    </Container>
+                </Box>
+
+                {/* Content area */}
+                <Box as="main" pb={7}>
+                    <Container
+                        maxW={{ base: "container.sm", md: "container.md", xl: "100%" }}
+                        px={{ base: 4, md: 6, xl: 8 }}
+                    >
                         <Tabs.Content value="calculator">
                             <SPVCalculator
                                 onResultChange={setSpvResult}
