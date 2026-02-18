@@ -11,6 +11,16 @@ declare module 'jspdf' {
   }
 }
 
+async function fetchImage(path: string): Promise<string> {
+  const res = await fetch(path)
+  const blob = await res.blob()
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.readAsDataURL(blob)
+  })
+}
+
 export async function generateAndDownloadPDF(
   result: Result | null,
   form: FormState,
@@ -24,12 +34,12 @@ export async function generateAndDownloadPDF(
   const doc = new jsPDF()
 
   const colors = {
-    primary: [198, 232, 208] as [number, number, number],      // #C6E8D0 - Verde principal
-    primaryDark: [156, 203, 171] as [number, number, number],   // Tom mais escuro do verde
-    neutral: [248, 249, 250] as [number, number, number],       // Cinza muito claro
-    neutralMedium: [233, 236, 239] as [number, number, number], // Cinza claro
-    text: [52, 58, 64] as [number, number, number],             // Cinza escuro para textos
-    textLight: [108, 117, 125] as [number, number, number],     // Cinza médio para textos secundários
+    primary: [198, 232, 208] as [number, number, number],
+    primaryDark: [156, 203, 171] as [number, number, number],
+    neutral: [248, 249, 250] as [number, number, number],
+    neutralMedium: [233, 236, 239] as [number, number, number],
+    text: [52, 58, 64] as [number, number, number],
+    textLight: [108, 117, 125] as [number, number, number],
     white: [255, 255, 255] as [number, number, number]
   }
 
@@ -272,25 +282,59 @@ export async function generateAndDownloadPDF(
 
   // Footer
   const pageHeight = doc.internal.pageSize.height
-  doc.setFontSize(8)
+  const footerY = pageHeight - 18
+
+  // Footer separator line
+  doc.setDrawColor(...colors.primaryDark)
+  doc.setLineWidth(0.4)
+  doc.line(14, footerY - 5, 196, footerY - 5)
+
+  // Footer background strip
+  doc.setFillColor(...colors.neutral)
+  doc.rect(0, footerY - 4, 210, 22, 'F')
+
+  // Logos side by side, centered with gap
+  const logoH = 10
+  const logoY = footerY - 1
+  const gap = 7
+  const mhmW = 28.5
+  const bassoW = 24
+  const totalW = mhmW + gap + bassoW
+  const startX = (210 - totalW) / 2
+
+  try {
+    const mhmData = await fetchImage('/logos/mhm/pdf_456x160.png')
+    doc.addImage(mhmData, 'PNG', startX, logoY, mhmW, logoH)
+  } catch (e) {
+    console.warn('Could not load MHM logo:', e)
+  }
+
+  try {
+    const bassoData = await fetchImage('/logos/basso/pdf_384x160.png')
+    doc.addImage(bassoData, 'PNG', startX + mhmW + gap, logoY, bassoW, logoH)
+  } catch (e) {
+    console.warn('Could not load Basso logo:', e)
+  }
+
+  // Bottom text
+  doc.setFontSize(7.5)
   doc.setTextColor(...colors.textLight)
   doc.setFont('helvetica', 'normal')
-  doc.text('Calculadora SPV - Documento gerado automaticamente', 105, pageHeight - 10, { align: 'center' })
+  doc.text('Calculadora SPV · Documento gerado automaticamente', 105, footerY + 14, { align: 'center' })
 
   const year = now.getFullYear()
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
-  const hours = String(now.getHours()).padStart(2, '0')
-  const minutes = String(now.getMinutes()).padStart(2, '0')
-  const seconds = String(now.getSeconds()).padStart(2, '0')
-  const timestamp = `${year}-${month}-${day}T${hours}-${minutes}-${seconds}`
+  const timestamp = `${day}-${month}-${year}`
   const cultivarSlug = form.cultivarName.toLowerCase().replace(/\s+/g, '-') || 'cultivar'
-  const methodSlug = form.plantationMethod === 'throw' ? 'lanco' : 'linha'
-  let filename = `relatório-spv_${cultivarSlug}_${methodSlug}_${timestamp}.pdf`
+  const methodSlug = form.plantationMethod === 'throw' ? 'lanço' : 'linha'
 
-  if (clientData) {
-    filename = `relatório-spv_${clientData.clientName}_${clientData.farmName}_${timestamp}.pdf`
-  }
+  const { clientName, farmName } = clientData
+  const nameParts = [clientName, farmName].filter(Boolean)
+
+  const filename = nameParts.length > 0
+    ? `relatório-spv_${nameParts.join('_')}_${timestamp}.pdf`
+    : `relatório-spv_${cultivarSlug}_${methodSlug}_${timestamp}.pdf`
 
   doc.save(filename)
   return Promise.resolve()
