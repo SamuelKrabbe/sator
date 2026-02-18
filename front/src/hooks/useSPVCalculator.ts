@@ -41,6 +41,7 @@ export function useSPVCalculator() {
     form,
     result,
     setForm,
+    setResult,
     calculate,
     isInline: form.plantationMethod === 'inline'
   };

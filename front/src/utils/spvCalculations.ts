@@ -56,3 +56,25 @@ export function calculateResults(
     investmentPerHectare: Number(investmentPerHectare.toFixed(2)).toString(),
   }
 }
+
+export function isFormValid(form: FormState | null): boolean {
+  if (!form) return false;
+
+  const commonFieldsValid =
+    !!form.cultivarName &&
+    !!form.cultivarLine &&
+    !!form.purityPoint &&
+    !!form.viability &&
+    !!form.germination &&
+    !!form.weightPerHectare &&
+    !!form.pricePerKg &&
+    !!form.plantationMethod;
+
+  if (!commonFieldsValid) return false;
+
+  if (form.plantationMethod === "inline") {
+    return !!form.plantationLineSpacing;
+  }
+
+  return true;
+}
