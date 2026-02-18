@@ -16,12 +16,12 @@ export function Footer() {
             >
                 <HStack justify="center" align="center" gap={{ base: 6, md: 10 }}>
                     <picture>
-                        <source media="(min-width: 80em)" srcSet="./public/logos/mhm/app_205x72.png" />
-                        <source media="(min-width: 62em)" srcSet="./public/logos/mhm/app_171x60.png" />
-                        <source media="(min-width: 48em)" srcSet="./public/logos/mhm/app_143x50.png" />
-                        <source media="(min-width: 30em)" srcSet="./public/logos/mhm/app_114x40.png" />
+                        <source media="(min-width: 80em)" srcSet="/logos/mhm/app_205x72.png" />
+                        <source media="(min-width: 62em)" srcSet="/logos/mhm/app_171x60.png" />
+                        <source media="(min-width: 48em)" srcSet="/logos/mhm/app_143x50.png" />
+                        <source media="(min-width: 30em)" srcSet="/logos/mhm/app_114x40.png" />
                         <img
-                            src="./public/logos/mhm/app_91x32.png"
+                            src="/logos/mhm/app_91x32.png"
                             alt="MHM Logo"
                             style={{ width: "auto", objectFit: "contain", opacity: 0.8 }}
                         />
@@ -34,12 +34,12 @@ export function Footer() {
                     />
 
                     <picture>
-                        <source media="(min-width: 80em)" srcSet="./public/logos/basso/app_173x72.png" />
-                        <source media="(min-width: 62em)" srcSet="./public/logos/basso/app_144x60.png" />
-                        <source media="(min-width: 48em)" srcSet="./public/logos/basso/app_120x50.png" />
-                        <source media="(min-width: 30em)" srcSet="./public/logos/basso/app_96x40.png" />
+                        <source media="(min-width: 80em)" srcSet="/logos/basso/app_173x72.png" />
+                        <source media="(min-width: 62em)" srcSet="/logos/basso/app_144x60.png" />
+                        <source media="(min-width: 48em)" srcSet="/logos/basso/app_120x50.png" />
+                        <source media="(min-width: 30em)" srcSet="/logos/basso/app_96x40.png" />
                         <img
-                            src="./public/logos/basso/app_77x32.png"
+                            src="/logos/basso/app_77x32.png"
                             alt="Basso Pancote Logo"
                             style={{ width: "auto", objectFit: "contain", opacity: 0.8 }}
                         />
