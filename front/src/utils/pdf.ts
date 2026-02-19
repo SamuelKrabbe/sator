@@ -303,14 +303,14 @@ export async function generateAndDownloadPDF(
   const startX = (210 - totalW) / 2
 
   try {
-    const mhmData = await fetchImage('/logos/mhm/pdf_456x160.png')
+    const mhmData = await fetchImage('/logos/mhm/mhm_160.png')
     doc.addImage(mhmData, 'PNG', startX, logoY, mhmW, logoH)
   } catch (e) {
     console.warn('Could not load MHM logo:', e)
   }
 
   try {
-    const bassoData = await fetchImage('/logos/basso/pdf_384x160.png')
+    const bassoData = await fetchImage('/logos/basso/basso_160.png')
     doc.addImage(bassoData, 'PNG', startX + mhmW + gap, logoY, bassoW, logoH)
   } catch (e) {
     console.warn('Could not load Basso logo:', e)
