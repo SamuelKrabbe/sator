@@ -15,19 +15,17 @@ export function Footer() {
                 py={{ base: 5, md: 7 }}
             >
                 <HStack justify="center" align="center" gap={{ base: 6, md: 10 }}>
-                    <a href="https://www.instagram.com/mhmagro/" target="_blank" rel="noopener noreferrer">
-                        <picture>
-                            <source media="(min-width: 80em)" srcSet="/logos/mhm/mhm_72.svg" />
-                            <source media="(min-width: 62em)" srcSet="/logos/mhm/mhm_60.svg" />
-                            <source media="(min-width: 48em)" srcSet="/logos/mhm/mhm_50.svg" />
-                            <source media="(min-width: 30em)" srcSet="/logos/mhm/mhm_40.svg" />
-                            <img
-                                src="/logos/mhm/mhm_32.svg"
-                                alt="MHM Logo"
-                                style={{ width: "auto", objectFit: "contain", opacity: 0.8 }}
-                            />
-                        </picture>
-                    </a>
+                    <picture>
+                        <source media="(min-width: 80em)" srcSet="/logos/mhm/mhm_72.svg" />
+                        <source media="(min-width: 62em)" srcSet="/logos/mhm/mhm_60.svg" />
+                        <source media="(min-width: 48em)" srcSet="/logos/mhm/mhm_50.svg" />
+                        <source media="(min-width: 30em)" srcSet="/logos/mhm/mhm_40.svg" />
+                        <img
+                            src="/logos/mhm/mhm_32.svg"
+                            alt="MHM Logo"
+                            style={{ width: "auto", objectFit: "contain", opacity: 0.8 }}
+                        />
+                    </picture>
                     <Separator
                         orientation="vertical"
                         h={{ base: "24px", sm: "32px", md: "40px", lg: "48px", xl: "58px" }}
