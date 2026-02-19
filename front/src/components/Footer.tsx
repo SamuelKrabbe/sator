@@ -1,12 +1,11 @@
 import { Box, Container, HStack, Separator } from '@chakra-ui/react';
-
 export function Footer() {
     return (
         <Box
             as="footer"
             bg="white"
             borderTop="1px solid"
-            borderColor="gray.100"
+            borderColor="gray.200"
             mt="auto"
         >
             <Container
@@ -16,30 +15,28 @@ export function Footer() {
             >
                 <HStack justify="center" align="center" gap={{ base: 6, md: 10 }}>
                     <picture>
-                        <source media="(min-width: 80em)" srcSet="/logos/mhm/app_205x72.png" />
-                        <source media="(min-width: 62em)" srcSet="/logos/mhm/app_171x60.png" />
-                        <source media="(min-width: 48em)" srcSet="/logos/mhm/app_143x50.png" />
-                        <source media="(min-width: 30em)" srcSet="/logos/mhm/app_114x40.png" />
+                        <source media="(min-width: 80em)" srcSet="/logos/mhm/mhm_72.svg" />
+                        <source media="(min-width: 62em)" srcSet="/logos/mhm/mhm_60.svg" />
+                        <source media="(min-width: 48em)" srcSet="/logos/mhm/mhm_50.svg" />
+                        <source media="(min-width: 30em)" srcSet="/logos/mhm/mhm_40.svg" />
                         <img
-                            src="/logos/mhm/app_91x32.png"
+                            src="/logos/mhm/mhm_32.svg"
                             alt="MHM Logo"
                             style={{ width: "auto", objectFit: "contain", opacity: 0.8 }}
                         />
                     </picture>
-
                     <Separator
                         orientation="vertical"
                         h={{ base: "24px", sm: "32px", md: "40px", lg: "48px", xl: "58px" }}
                         borderColor="gray.200"
                     />
-
                     <picture>
-                        <source media="(min-width: 80em)" srcSet="/logos/basso/app_173x72.png" />
-                        <source media="(min-width: 62em)" srcSet="/logos/basso/app_144x60.png" />
-                        <source media="(min-width: 48em)" srcSet="/logos/basso/app_120x50.png" />
-                        <source media="(min-width: 30em)" srcSet="/logos/basso/app_96x40.png" />
+                        <source media="(min-width: 80em)" srcSet="/logos/basso/basso_72.svg" />
+                        <source media="(min-width: 62em)" srcSet="/logos/basso/basso_60.svg" />
+                        <source media="(min-width: 48em)" srcSet="/logos/basso/basso_50.svg" />
+                        <source media="(min-width: 30em)" srcSet="/logos/basso/basso_40.svg" />
                         <img
-                            src="/logos/basso/app_77x32.png"
+                            src="/logos/basso/basso_32.svg"
                             alt="Basso Pancote Logo"
                             style={{ width: "auto", objectFit: "contain", opacity: 0.8 }}
                         />
