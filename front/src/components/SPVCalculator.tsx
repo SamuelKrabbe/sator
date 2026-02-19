@@ -5,7 +5,7 @@ import { useSPVCalculator } from '@/hooks/useSPVCalculator'
 import type { FormState, Result } from '@/types/index'
 import NumericFields from '@/components/NumericFields'
 import SPVResultDisplay from '@/components/SPVResult'
-import { useRef, useEffect } from 'react'
+import { useRef } from 'react'
 import { toaster } from '@/components/ui/toaster'
 import { isFormValid } from '@/utils/spvCalculations'
 
