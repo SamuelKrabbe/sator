@@ -4,6 +4,8 @@ import { cultivars } from '@/data/cultivars'
 import { type Cultivar } from '@/types/index'
 import CultivarDetails from '@/components/CultivarDetails'
 import { FaChevronCircleRight } from "react-icons/fa";
+import { toDisplayFormat } from '@/utils'
+import { APP_LOCALE } from '@/i18n/locale'
 
 export default function CultivarList() {
     const [selectedCultivarId, setSelectedCultivarId] = useState<string | null>(null)
@@ -104,7 +106,7 @@ function CultivarCard({ cultivar, onClick }: CultivarCardProps) {
                                 PMS Podium
                             </Text>
                             <Text fontSize="sm" fontWeight="bold" color="pasture.800">
-                                {cultivar.pmsPodium.toLocaleString()}
+                                {toDisplayFormat(cultivar.pmsPodium, APP_LOCALE, 1, 1)}
                             </Text>
                         </Box>
 
@@ -113,7 +115,7 @@ function CultivarCard({ cultivar, onClick }: CultivarCardProps) {
                                 PMS Golden
                             </Text>
                             <Text fontSize="sm" fontWeight="bold" color="gray.800">
-                                {cultivar.pmsGolden.toLocaleString()}
+                                {toDisplayFormat(cultivar.pmsGolden, APP_LOCALE, 1, 1)}
                             </Text>
                         </Box>
                     </Stack>
