@@ -30,21 +30,18 @@ export function toInternationalFormat(value: string): string {
 /**
  * 1234.56 → "1.234,56"
  */
-export function toLocaleFormat(value: number, locale: string): string {
+export function toLocaleFormat(value: number, locale: string, minDecimals = 0, maxDecimals = 3): string {
   return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 3,
+    minimumFractionDigits: minDecimals,
+    maximumFractionDigits: maxDecimals,
   }).format(value)
 }
 
-export function toDisplayFormat(value: string, locale: string): string {
+export function toDisplayFormat(value: string, locale: string, minDecimals = 0, maxDecimals = 3): string {
   if (!value) return ""
-
   const number = parseNumber(value)
-
   if (Number.isNaN(number)) return "-"
-
-  return toLocaleFormat(number, locale)
+  return toLocaleFormat(number, locale, minDecimals, maxDecimals)
 }
 
 // Helper function to safely format numeric values
