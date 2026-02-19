@@ -18,21 +18,12 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
     const { form, result, setForm, setResult, calculate, isInline } = useSPVCalculator()
 
     const resultRef = useRef<HTMLDivElement | null>(null)
-    // useEffect(() => {
-    //     if (result) {
-    //         setTimeout(() => {
-    //             resultRef.current?.scrollIntoView({
-    //                 behavior: 'smooth',
-    //                 block: 'center'
-    //             })
-    //         }, 150)
-    //     }
-    // }, [result])
 
     const handleChange = (key: keyof FormState, value: string) => {
-        setForm(prev => ({ ...prev, [key]: value }));
-        setResult(null);
-        onFormStateChange(form)
+        const nextForm = { ...form, [key]: value }
+        setForm(nextForm)
+        setResult(null)
+        onFormStateChange(nextForm)
         onResultChange(null)
     };
 
