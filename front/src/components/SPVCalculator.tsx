@@ -75,7 +75,7 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
                                 onChange={(v) => handleChange('cultivarName', v)}
                             />
                             <FormSelect
-                                label="Padrão (Tratamento)"
+                                label="Padrão (Linha)"
                                 value={form.cultivarLine}
                                 options={[
                                     { label: 'Podium', value: 'podium' },
