@@ -45,7 +45,7 @@ export default function SupportDialog() {
                     title: "Feedback enviado.",
                     description: "Obrigado pela colaboração.",
                     type: "success",
-                    duration: 4000,
+                    duration: 3000,
                     closable: true,
                 })
             }
@@ -112,11 +112,12 @@ export default function SupportDialog() {
                             </Dialog.Body>
 
                             <Dialog.Footer>
-                                <Button color="danger" mr={3} onClick={() => setIsOpen(false)}>
+                                <Button variant="ghost" color="danger" mr={3} onClick={() => setIsOpen(false)}>
                                     Cancelar
                                 </Button>
                                 <Button
-                                    colorScheme="primary"
+                                    variant="ghost"
+                                    color="primary"
                                     mr={3}
                                     onClick={handleSendFeedback}
                                 >

@@ -126,7 +126,7 @@ describe('SPVCalculator - Validation', () => {
     test('shows warning toast when form is empty on calculate', () => {
         render(<SPVCalculator {...mockProps} />)
         fireEvent.click(screen.getByText('Calcular Resultados'))
-        expect(toaster.create).toHaveBeenCalledWith(expect.objectContaining({ type: 'warning' }))
+        expect(toaster.create).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }))
     })
 
     test('does not call calculate when form is invalid', () => {
@@ -291,7 +291,7 @@ describe('SPVCalculator - Toast details', () => {
         fireEvent.click(screen.getByText('Calcular Resultados'))
         expect(toaster.create).toHaveBeenCalledWith(expect.objectContaining({
             closable: true,
-            duration: 2000,
+            duration: 3000,
         }))
     })
 

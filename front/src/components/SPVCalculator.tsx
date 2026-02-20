@@ -31,8 +31,8 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
         if (!isFormValid(form)) {
             toaster.create({
                 title: "Preencha todos os campos para calcular o resultado.",
-                type: "warning",
-                duration: 2000,
+                type: "error",
+                duration: 3000,
                 closable: true,
             })
             return

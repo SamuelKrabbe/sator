@@ -7,7 +7,6 @@ const config = defineConfig({
       padding: 0,
       backgroundColor: "var(--chakra-colors-white)",
       color: "var(--chakra-colors-gray-800)",
-      colorScheme: "light",
       fontFamily:
         "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
     },
@@ -18,6 +17,7 @@ const config = defineConfig({
     },
     "*": {
       boxSizing: "border-box",
+      colorScheme: "light",
     },
   },
   theme: {
