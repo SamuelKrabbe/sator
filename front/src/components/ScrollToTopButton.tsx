@@ -37,7 +37,8 @@ export function ScrollToTopButton() {
                     aria-label="Scroll to top"
                     zIndex={1000}
                     size="lg"
-                    bg="pasture.100"
+                    bg="pasture.400"
+                    color="bg"
                     variant="solid"
                     borderRadius="full"
                     transition="all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
