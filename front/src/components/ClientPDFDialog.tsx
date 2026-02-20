@@ -63,8 +63,8 @@ export default function ClientPdfDialog({
         if (!spvResult || !spvFormState) {
             toaster.create({
                 title: "Faça o cálculo antes de gerar o PDF.",
-                type: "warning",
-                duration: 2000,
+                type: "error",
+                duration: 3000,
                 closable: true,
             });
             return;
@@ -73,8 +73,8 @@ export default function ClientPdfDialog({
         if (!isFormValid(spvFormState)) {
             toaster.create({
                 title: "Preencha todos os campos antes de gerar o PDF.",
-                type: "warning",
-                duration: 2000,
+                type: "error",
+                duration: 3000,
                 closable: true,
             });
             return;
@@ -98,7 +98,7 @@ export default function ClientPdfDialog({
             toaster.create({
                 title: "PDF gerado com sucesso",
                 type: "success",
-                duration: 4000,
+                duration: 3000,
                 closable: true,
             });
 
@@ -109,7 +109,7 @@ export default function ClientPdfDialog({
                 title: "Erro ao gerar PDF",
                 description: "Por favor, tente novamente",
                 type: "error",
-                duration: 4000,
+                duration: 3000,
                 closable: true,
             });
 
@@ -217,6 +217,7 @@ export default function ClientPdfDialog({
 
                             <Dialog.Footer gap={3}>
                                 <Button
+                                    variant="ghost"
                                     color="danger"
                                     onClick={resetForm}
                                     disabled={isLoading}
@@ -225,6 +226,7 @@ export default function ClientPdfDialog({
                                 </Button>
 
                                 <Button
+                                    variant="ghost"
                                     color="primary"
                                     onClick={handleGenerate}
                                     loading={isLoading}
