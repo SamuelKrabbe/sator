@@ -1,28 +1,25 @@
-import { useState } from 'react'
+import { useState, lazy, Suspense, memo, useCallback } from 'react'
 import { Box, Card, Stack, Text, IconButton } from '@chakra-ui/react'
 import { cultivars } from '@/data/cultivars'
 import { type Cultivar } from '@/types/index'
-import CultivarDetails from '@/components/CultivarDetails'
-import { FaChevronCircleRight } from "react-icons/fa";
+import { FaChevronCircleRight } from "react-icons/fa"
 import { toDisplayFormat } from '@/utils'
 import { APP_LOCALE } from '@/i18n/locale'
+
+const CultivarDetails = lazy(() => import('@/components/CultivarDetails'))
 
 export default function CultivarList() {
     const [selectedCultivarId, setSelectedCultivarId] = useState<string | null>(null)
     const [isOpen, setIsOpen] = useState(false)
 
-    const handleCultivarClick = (cultivarId: string) => {
+    const handleCultivarClick = useCallback((cultivarId: string) => {
         setSelectedCultivarId(cultivarId)
         setIsOpen(true)
-    }
+    }, [])
 
     return (
         <>
-            <Box
-                maxW="md"
-                mx="auto"
-                minH="100vh"
-            >
+            <Box maxW="md" mx="auto" minH="100vh">
                 <Box mb={4}>
                     <Text fontSize="xs" color="pasture.600">
                         {cultivars.length} cultivares disponíveis
@@ -39,11 +36,14 @@ export default function CultivarList() {
                 </Stack>
             </Box>
 
-            <CultivarDetails
-                selectedCultivarId={selectedCultivarId}
-                isOpen={isOpen}
-                onOpenChange={setIsOpen}
-            />
+            {/* Only loaded when a cultivar is first clicked */}
+            <Suspense fallback={null}>
+                <CultivarDetails
+                    selectedCultivarId={selectedCultivarId}
+                    isOpen={isOpen}
+                    onOpenChange={setIsOpen}
+                />
+            </Suspense>
         </>
     )
 }
@@ -53,7 +53,7 @@ interface CultivarCardProps {
     onClick: () => void
 }
 
-function CultivarCard({ cultivar, onClick }: CultivarCardProps) {
+const CultivarCard = memo(function CultivarCard({ cultivar, onClick }: CultivarCardProps) {
     return (
         <Card.Root
             role="button"
@@ -74,11 +74,7 @@ function CultivarCard({ cultivar, onClick }: CultivarCardProps) {
             <Card.Body p={3}>
                 <Stack gap={2}>
                     {/* Title row */}
-                    <Stack
-                        direction="row"
-                        justify="space-between"
-                        alignItems="center"
-                    >
+                    <Stack direction="row" justify="space-between" alignItems="center">
                         <Text
                             fontSize="sm"
                             fontWeight="semibold"
@@ -89,7 +85,7 @@ function CultivarCard({ cultivar, onClick }: CultivarCardProps) {
                         </Text>
 
                         <IconButton
-                            aria-label="Gerar PDF"
+                            aria-label="Ver detalhes"
                             size="sm"
                             variant="ghost"
                             color="pasture.400"
@@ -123,4 +119,4 @@ function CultivarCard({ cultivar, onClick }: CultivarCardProps) {
             </Card.Body>
         </Card.Root>
     )
-}
+})

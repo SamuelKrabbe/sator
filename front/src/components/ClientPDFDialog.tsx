@@ -15,7 +15,7 @@ import { LuFileDown, LuInfo } from "react-icons/lu";
 import { FaIdCard } from "react-icons/fa";
 import { toaster } from '@/components/ui/toaster';
 import { type FormState, type Result } from "@/types/index";
-import { generateAndDownloadPDF, isFormValid } from "@/utils"
+import { isFormValid } from "@/utils"
 
 interface ClientPdfDialogProps {
     spvResult: Result | null;
@@ -88,6 +88,8 @@ export default function ClientPdfDialog({
 
         try {
             setIsLoading(true);
+
+            const { generateAndDownloadPDF } = await import("@/utils/pdf");
 
             await generateAndDownloadPDF(
                 spvResult,
