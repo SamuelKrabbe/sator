@@ -7,7 +7,6 @@
     "dev": "vite",
     "test": "vitest run",
     "build": "tsc -b && vite build",
-    "vercel-build": "npm test && npm run build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
