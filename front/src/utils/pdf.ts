@@ -1,15 +1,5 @@
-import jsPDF from 'jspdf'
-import autoTable from 'jspdf-autotable'
 import type { FormState, Result } from '@/types/index';
 import { formatValue, formatPercentage, formatCurrency } from '@/utils/formatting';
-
-declare module 'jspdf' {
-  interface jsPDF {
-    lastAutoTable: {
-      finalY: number;
-    };
-  }
-}
 
 async function fetchImage(path: string): Promise<string> {
   const res = await fetch(path)
@@ -30,6 +20,11 @@ export async function generateAndDownloadPDF(
     alert('Faça o cálculo antes de gerar o PDF.')
     return
   }
+
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ])
 
   const doc = new jsPDF()
 

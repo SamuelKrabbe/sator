@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import tsconfigPaths from 'vite-tsconfig-paths'
 import { VitePWA } from 'vite-plugin-pwa'
 import type { PluginOption } from 'vite'
+import { visualizer } from 'rollup-plugin-visualizer'
 
 export default defineConfig({
   plugins: [
@@ -16,14 +17,24 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
       },
     }),
+    visualizer({
+      open: false,
+      filename: 'stats.html',
+      gzipSize: true,
+      brotliSize: true,
+    })
   ] as PluginOption[],
   build: {
-    chunkSizeWarningLimit: 600,
+    chunkSizeWarningLimit: 500,
     rollupOptions: {
       output: {
-        manualChunks: {
-          pdf: ['jspdf', 'jspdf-autotable'],
-          chakra: ['@chakra-ui/react', '@emotion/react'],
+        manualChunks(id) {
+          if (id.includes('jspdf-autotable')) return 'pdf-autotable';
+          if (id.includes('pako')) return 'pdf-pako';
+          if (id.includes('jspdf')) return 'pdf-core';
+
+          if (id.includes('@chakra-ui')) return 'chakra-ui';
+          if (id.includes('@emotion')) return 'chakra-emotion';
         },
       },
     },

@@ -1,3 +1,4 @@
+import { memo, useMemo, useState, useEffect } from 'react';
 import {
     Box,
     Stack,
@@ -26,37 +27,42 @@ const getIndicatorLevel = (value: number): { label: string; color: string } => {
     return { label: 'Baixa', color: '#ef4444' };
 };
 
-const IndicatorBar = ({ label, value }: { label: string; value: number }) => {
+// Segmented grid bar: 20 individual segments in a single row
+const IndicatorBar = memo(({ label, value }: { label: string; value: number }) => {
     const { label: levelLabel, color } = getIndicatorLevel(value);
-    const segments = 20;
-    const filledSegments = value;
 
     return (
         <Box>
-            <Box display="flex" justifyContent="space-between" alignItems="baseline" mb={2}>
+            <HStack justify="space-between" alignItems="baseline" mb={2}>
                 <Text fontSize="sm" fontWeight="medium" color="gray.700">
                     {label}
                 </Text>
                 <Text fontSize="xs" fontWeight="semibold" color={color} textTransform="uppercase">
                     {levelLabel}
                 </Text>
-            </Box>
-            <Box display="flex" gap="2px" height="20px">
-                {Array.from({ length: segments }).map((_, index) => (
+            </HStack>
+            <Box
+                display="grid"
+                gridTemplateColumns="repeat(20, 1fr)"
+                gap="3px"
+                height="14px"
+            >
+                {Array.from({ length: 20 }).map((_, i) => (
                     <Box
-                        key={index}
-                        flex="1"
-                        bg={index < filledSegments ? color : 'gray.200'}
+                        key={i}
+                        height="100%"
                         borderRadius="2px"
-                        transition="background-color 0.3s"
+                        bg={i < value ? color : 'gray.200'}
+                        transition="background-color 0.2s"
+                        style={{ transitionDelay: `${i * 20}ms` }}
                     />
                 ))}
             </Box>
         </Box>
     );
-};
+});
 
-const SectionHeader = ({
+const SectionHeader = memo(({
     icon,
     children
 }: {
@@ -69,9 +75,9 @@ const SectionHeader = ({
             {children}
         </Text>
     </HStack>
-);
+));
 
-const DetailRow = ({ label, value }: { label: string; value: string }) => (
+const DetailRow = memo(({ label, value }: { label: string; value: string }) => (
     <Box py={3.5}>
         <Text
             fontSize="xs"
@@ -87,15 +93,35 @@ const DetailRow = ({ label, value }: { label: string; value: string }) => (
             {value}
         </Text>
     </Box>
-);
+));
 
 export default function CultivarDetails({
     selectedCultivarId,
     isOpen,
     onOpenChange,
 }: CultivarDetailsProps) {
-    const selectedCultivar = cultivars.find((c) => c.id === selectedCultivarId);
-    const details = selectedCultivarId ? cultivarDetails[selectedCultivarId] : null;
+    // Defer rendering heavy content until after the drawer open animation starts
+    const [shouldRender, setShouldRender] = useState(false);
+
+    useEffect(() => {
+        if (isOpen) {
+            const timer = setTimeout(() => setShouldRender(true), 50);
+            return () => clearTimeout(timer);
+        } else {
+            setShouldRender(false);
+        }
+    }, [isOpen]);
+
+    // Memoize derived data — avoid recalculating on every render
+    const selectedCultivar = useMemo(
+        () => cultivars.find((c) => c.id === selectedCultivarId),
+        [selectedCultivarId]
+    );
+
+    const details = useMemo(
+        () => selectedCultivarId ? cultivarDetails[selectedCultivarId] : null,
+        [selectedCultivarId]
+    );
 
     return (
         <Drawer.Root
@@ -142,12 +168,11 @@ export default function CultivarDetails({
                             </HStack>
                         </Drawer.Header>
                         <Drawer.Body p={0} bg="white" overflowY="auto">
-                            {details && (
+                            {/* Only render body content after drawer animation starts */}
+                            {details && shouldRender && (
                                 <Stack gap={0} maxW="1200px" mx="auto">
                                     {/* Performance Indicators Section */}
-                                    <Box
-                                        p={6}
-                                    >
+                                    <Box p={6}>
                                         <SectionHeader>
                                             Indicadores de Desempenho
                                         </SectionHeader>
@@ -182,9 +207,7 @@ export default function CultivarDetails({
                                     <Separator />
 
                                     {/* Technical Specifications Section */}
-                                    <Box
-                                        p={6}
-                                    >
+                                    <Box p={6}>
                                         <SectionHeader>
                                             Especificações Técnicas
                                         </SectionHeader>
@@ -255,6 +278,6 @@ export default function CultivarDetails({
                     </Drawer.Content>
                 </Drawer.Positioner>
             </Portal>
-        </Drawer.Root >
+        </Drawer.Root>
     );
 }

@@ -1,22 +1,25 @@
 import { Toaster } from "@/components/ui/toaster"
-import SPVCalculator from "@/components/SPVCalculator"
 import {
     Tabs,
     Box,
     Container,
     Flex,
+    Spinner,
 } from "@chakra-ui/react"
 import { LuSprout, LuCalculator } from "react-icons/lu"
 import { Header } from "@/components/Header"
-import CultivarList from "@/components/CultivarList"
 import type { FormState, Result } from "@/types/index"
-import { useState } from "react"
+import { useState, lazy, Suspense } from "react"
 import { ScrollToTopButton } from "@/components/ScrollToTopButton"
 import { Footer } from "@/components/Footer"
+
+const SPVCalculator = lazy(() => import("@/components/SPVCalculator"))
+const CultivarList = lazy(() => import("@/components/CultivarList"))
 
 function App() {
     const [spvResult, setSpvResult] = useState<Result | null>(null)
     const [spvFormState, setSpvFormState] = useState<FormState | null>(null)
+
     return (
         <Flex
             direction="column"
@@ -90,15 +93,21 @@ function App() {
                         maxW={{ base: "container.sm", md: "container.md", xl: "100%" }}
                         px={{ base: 4, md: 6, xl: 8 }}
                     >
-                        <Tabs.Content value="calculator">
-                            <SPVCalculator
-                                onResultChange={setSpvResult}
-                                onFormStateChange={setSpvFormState}
-                            />
-                        </Tabs.Content>
-                        <Tabs.Content value="cultivars">
-                            <CultivarList />
-                        </Tabs.Content>
+                        <Suspense fallback={
+                            <Box display="flex" justifyContent="center" py={16}>
+                                <Spinner color="pasture.500" />
+                            </Box>
+                        }>
+                            <Tabs.Content value="calculator">
+                                <SPVCalculator
+                                    onResultChange={setSpvResult}
+                                    onFormStateChange={setSpvFormState}
+                                />
+                            </Tabs.Content>
+                            <Tabs.Content value="cultivars">
+                                <CultivarList />
+                            </Tabs.Content>
+                        </Suspense>
                     </Container>
                 </Box>
             </Tabs.Root>
@@ -108,4 +117,5 @@ function App() {
         </Flex>
     )
 }
+
 export default App
