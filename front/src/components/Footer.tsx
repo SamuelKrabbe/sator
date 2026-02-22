@@ -23,6 +23,7 @@ export function Footer() {
                         <img
                             src="/logos/mhm/mhm_32.svg"
                             alt="MHM Logo"
+                            loading="lazy"
                             style={{ width: "auto", objectFit: "contain", opacity: 0.8 }}
                         />
                     </picture>
@@ -39,7 +40,8 @@ export function Footer() {
                             <source media="(min-width: 30em)" srcSet="/logos/basso/basso_40.svg" />
                             <img
                                 src="/logos/basso/basso_32.svg"
-                                alt="Basso Pancote Logo"
+                                alt="Basso Pancotte Logo"
+                                loading="lazy"
                                 style={{ width: "auto", objectFit: "contain", opacity: 0.8 }}
                             />
                         </picture>

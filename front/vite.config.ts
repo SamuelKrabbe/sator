@@ -15,6 +15,8 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // Don't precache PDF chunks — large and rarely used, cache on first use instead
+        globIgnores: ['**/pdf-core-*.js', '**/pdf-autotable-*.js', '**/pdf-pako-*.js'],
       },
     }),
     visualizer({
@@ -26,6 +28,7 @@ export default defineConfig({
   ] as PluginOption[],
   build: {
     chunkSizeWarningLimit: 500,
+    target: 'esnext',
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -33,8 +36,11 @@ export default defineConfig({
           if (id.includes('pako')) return 'pdf-pako';
           if (id.includes('jspdf')) return 'pdf-core';
 
+          if (id.includes('@zag-js')) return 'chakra-zag';
           if (id.includes('@chakra-ui')) return 'chakra-ui';
           if (id.includes('@emotion')) return 'chakra-emotion';
+
+          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) return 'react';
         },
       },
     },
