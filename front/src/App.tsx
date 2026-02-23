@@ -6,7 +6,8 @@ import {
     Flex,
     Spinner,
 } from "@chakra-ui/react"
-import { LuSprout, LuCalculator } from "react-icons/lu"
+import { LuCalculator } from "react-icons/lu"
+import { MdOutlineGrass } from "react-icons/md";
 import { Header } from "@/components/Header"
 import type { FormState, Result } from "@/types/index"
 import { useState, lazy, Suspense } from "react"
@@ -79,7 +80,7 @@ function App() {
                                         borderColor: "pasture.100",
                                     }}
                                 >
-                                    <LuSprout />
+                                    <MdOutlineGrass />
                                     Cultivares
                                 </Tabs.Trigger>
                             </Tabs.List>
