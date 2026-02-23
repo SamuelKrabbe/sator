@@ -6,13 +6,33 @@ package sqlc
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
-	CreateSeed(ctx context.Context, arg CreateSeedParams) error
-	CreateTreatment(ctx context.Context, arg CreateTreatmentParams) error
-	ListSeeds(ctx context.Context) ([]Seed, error)
-	ListTreatments(ctx context.Context) ([]Treatment, error)
+	CountCultivars(ctx context.Context) (int64, error)
+	CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error)
+	CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error)
+	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
+	DeleteCultivar(ctx context.Context, id pgtype.UUID) error
+	DeleteUser(ctx context.Context, id pgtype.UUID) error
+	GetAllCultivars(ctx context.Context) ([]Cultivar, error)
+	GetAllUsers(ctx context.Context) ([]User, error)
+	GetCultivarByID(ctx context.Context, id pgtype.UUID) (Cultivar, error)
+	GetCultivarByName(ctx context.Context, name string) (Cultivar, error)
+	GetEventsByEntitySinceID(ctx context.Context, arg GetEventsByEntitySinceIDParams) ([]Event, error)
+	GetEventsSinceID(ctx context.Context, id int64) ([]Event, error)
+	GetLatestEvents(ctx context.Context, limit int32) ([]Event, error)
+	GetLatestEventsByEntity(ctx context.Context, arg GetLatestEventsByEntityParams) ([]Event, error)
+	GetUserByEmail(ctx context.Context, email string) (User, error)
+	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
+	GetUsersByRole(ctx context.Context, role string) ([]User, error)
+	ListCultivarsPaginated(ctx context.Context, arg ListCultivarsPaginatedParams) ([]Cultivar, error)
+	SearchCultivarsByName(ctx context.Context, dollar_1 pgtype.Text) ([]Cultivar, error)
+	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)
+	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) (User, error)
+	UpdateUserRole(ctx context.Context, arg UpdateUserRoleParams) (User, error)
 }
 
 var _ Querier = (*Queries)(nil)

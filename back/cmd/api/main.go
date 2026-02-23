@@ -5,25 +5,29 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/SamuelKrabbe/calculadora-spv/backend/config"
-	"github.com/SamuelKrabbe/calculadora-spv/backend/internal/db"
+	"github.com/SamuelKrabbe/calculadora-spv/back/config"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/server"
 )
 
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 
-	logger.Info("Hello from Calculadora SPV API")
+	cfg := config.LoadConfig()
+
+	if err := db.Connect(cfg); err != nil {
+		logger.Error("failed to connect to database", "error", err)
+		os.Exit(1)
+	}
+	defer db.Close()
+
+	logger.Info("database connected successfully")
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	logger.Info("Context initialized")
+	logger.Info("calculadora-spv server started", "port", cfg.ServerPort)
 
-	cfg := config.InitConfig()
-	pool := db.InitDB(ctx, cfg)
-	defer pool.Close()
-
-	logger.Info("Starting api server")
-	// server.InitServer(ctx, cfg, pool, *logger)
+	server.InitServer(ctx, cfg, logger)
 }
