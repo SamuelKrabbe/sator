@@ -10,13 +10,7 @@ import {
 } from "@chakra-ui/react";
 import type { Cultivar } from "@/types";
 import { cultivars as cultivarData } from "@/data/cultivars";
-
-const SearchIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <circle cx="11" cy="11" r="8" />
-        <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    </svg>
-);
+import { LuSearch } from "react-icons/lu";
 
 const PAGE_SIZE = 10;
 
@@ -50,11 +44,11 @@ export default function CultivarsTable() {
                             color="muted"
                             zIndex={1}
                         >
-                            <SearchIcon />
+                            <LuSearch />
                         </Box>
                         <Input
                             pl={9}
-                            placeholder="Search cultivars..."
+                            placeholder="Buscar cultivar..."
                             value={search}
                             onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                                 setSearch(e.target.value);
@@ -79,7 +73,7 @@ export default function CultivarsTable() {
                         fontWeight="600"
                         _hover={{ bg: "pasture.200" }}
                     >
-                        Add Cultivar
+                        Adicionar cultivar
                     </Button>
                 </Flex>
 
@@ -96,7 +90,7 @@ export default function CultivarsTable() {
                         <Table.Header>
                             <Table.Row bg="pasture.50">
                                 <Table.ColumnHeader px={6} py={4} fontSize="sm" fontWeight="600" color="text" w="40%">
-                                    Name
+                                    Nome
                                 </Table.ColumnHeader>
                                 <Table.ColumnHeader px={6} py={4} fontSize="sm" fontWeight="600" color="text" w="20%">
                                     PMS Podium
@@ -105,7 +99,7 @@ export default function CultivarsTable() {
                                     PMS Golden
                                 </Table.ColumnHeader>
                                 <Table.ColumnHeader px={6} py={4} fontSize="sm" fontWeight="600" color="text">
-                                    Actions
+                                    Ações
                                 </Table.ColumnHeader>
                             </Table.Row>
                         </Table.Header>
@@ -120,7 +114,7 @@ export default function CultivarsTable() {
                                         color="muted"
                                         fontSize="sm"
                                     >
-                                        No cultivars found.
+                                        Nenhuma cultivar encontrada.
                                     </Table.Cell>
                                 </Table.Row>
                             ) : (
@@ -151,17 +145,17 @@ export default function CultivarsTable() {
                                                     fontWeight="600"
                                                     _hover={{ bg: "pasture.200" }}
                                                 >
-                                                    Edit
+                                                    Editar
                                                 </Button>
                                                 <Button
                                                     size="xs"
                                                     variant="ghost"
                                                     color="muted"
                                                     fontWeight="500"
-                                                    _hover={{ color: "danger" }}
+                                                    _hover={{ color: "danger", bg: "transparent" }}
                                                     onClick={() => handleDelete(cultivar.id)}
                                                 >
-                                                    Delete
+                                                    Deletar
                                                 </Button>
                                             </HStack>
                                         </Table.Cell>
@@ -175,18 +169,19 @@ export default function CultivarsTable() {
                 {/* Pagination */}
                 <Flex justify="space-between" align="center" mt={4}>
                     <Text fontSize="sm" color="muted">
-                        Showing {filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1} to{" "}
-                        {Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length} entries
+                        Mostrando {filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1} até{" "}
+                        {Math.min(page * PAGE_SIZE, filtered.length)} de {filtered.length} registros
                     </Text>
                     <HStack gap={2}>
                         <Button
                             size="sm"
                             variant="ghost"
                             color="muted"
+                            _hover={{ color: "gray.800", bg: "transparent" }}
                             disabled={page === 1}
                             onClick={() => setPage((p) => p - 1)}
                         >
-                            Previous
+                            Anterior
                         </Button>
                         <Button
                             size="sm"
@@ -199,7 +194,7 @@ export default function CultivarsTable() {
                             disabled={page === totalPages}
                             onClick={() => setPage((p) => p + 1)}
                         >
-                            Next
+                            Próxima
                         </Button>
                     </HStack>
                 </Flex>

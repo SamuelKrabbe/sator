@@ -58,7 +58,7 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
                             Calculadora SPV
                         </Text>
                         <Text fontSize="xs" color="muted" fontWeight="500">
-                            Admin Panel
+                            Painel do administrador
                         </Text>
                     </Box>
                 </HStack>
