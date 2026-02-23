@@ -10,9 +10,9 @@ interface ActivityItem {
 }
 
 const recentActivity: ActivityItem[] = [
-    { icon: <MdOutlineGrass />, text: "Added new cultivar 'Golden Harvest'" },
-    { icon: <FiEdit />, text: "Updated details for 'Sunshine Delight'" },
-    { icon: <FiTrash2 />, text: "Removed cultivar 'Autumn Blaze'" },
+    { icon: <MdOutlineGrass />, text: "Adicionou a cultivar 'Golden Harvest'" },
+    { icon: <FiEdit />, text: "Atualizou os detalhes da cultivar 'Sunshine Delight'" },
+    { icon: <FiTrash2 />, text: "Removeu a cultivar 'Autumn Blaze'" },
 ];
 
 export default function Dashboard() {
@@ -31,14 +31,14 @@ export default function Dashboard() {
                     fontWeight="600"
                     _hover={{ bg: "pasture.200" }}
                 >
-                    Add New Cultivar
+                    Adicionar cultivar
                 </Button>
             </Flex>
 
             <Flex gap={6} align="stretch">
                 <Box bg="pasture.100" borderRadius="2xl" p={8} flex="1" minH="160px">
                     <Text fontSize="sm" fontWeight="500" color="pasture.800" mb={3}>
-                        Total Cultivars
+                        Cultivares disponíveis
                     </Text>
                     <Heading fontSize="4xl" fontWeight="800" color="text">
                         {cultivars.length}
@@ -55,7 +55,7 @@ export default function Dashboard() {
                     shadow="sm"
                 >
                     <Text fontSize="sm" fontWeight="600" color="text" mb={4}>
-                        Recent Activity
+                        Atividade recente
                     </Text>
                     <Stack gap={3}>
                         {recentActivity.map((item, i) => (
