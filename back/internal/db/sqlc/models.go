@@ -8,27 +8,22 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type Seed struct {
-	ID         pgtype.UUID      `json:"id"`
-	Cultivar   string           `json:"cultivar"`
-	BaseWeight pgtype.Numeric   `json:"base_weight"`
-	CreatedAt  pgtype.Timestamp `json:"created_at"`
-	UpdatedAt  pgtype.Timestamp `json:"updated_at"`
+type Cultivar struct {
+	ID        pgtype.UUID      `json:"id"`
+	Name      string           `json:"name"`
+	PmsGolden string           `json:"pms_golden"`
+	PmsPodium string           `json:"pms_podium"`
+	CreatedAt pgtype.Timestamp `json:"created_at"`
+	UpdatedAt pgtype.Timestamp `json:"updated_at"`
 }
 
-type SeedTreatment struct {
-	ID           pgtype.UUID    `json:"id"`
-	SeedID       pgtype.UUID    `json:"seed_id"`
-	TreatmentID  pgtype.UUID    `json:"treatment_id"`
-	WeightFactor pgtype.Numeric `json:"weight_factor"`
-}
-
-type Treatment struct {
-	ID           pgtype.UUID      `json:"id"`
-	Name         string           `json:"name"`
-	WeightFactor pgtype.Numeric   `json:"weight_factor"`
-	CreatedAt    pgtype.Timestamp `json:"created_at"`
-	UpdatedAt    pgtype.Timestamp `json:"updated_at"`
+type Event struct {
+	ID        int64            `json:"id"`
+	Type      string           `json:"type"`
+	Entity    string           `json:"entity"`
+	EntityID  pgtype.UUID      `json:"entity_id"`
+	Payload   []byte           `json:"payload"`
+	CreatedAt pgtype.Timestamp `json:"created_at"`
 }
 
 type User struct {
