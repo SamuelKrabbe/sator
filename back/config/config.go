@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"time"
-
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -30,7 +30,10 @@ type Config struct {
 	JWTSecret     string
 	JWTExpiration time.Duration
 
-	IsDev bool
+	AllowedOrigins []string
+
+	IsDev    bool
+	LogLevel string
 }
 
 func LoadConfig() *Config {
@@ -61,6 +64,18 @@ func LoadConfig() *Config {
 		return t
 	}
 
+	parseStringSlice := func(key string) []string {
+		v := os.Getenv(key)
+		if v == "" {
+			return []string{}
+		}
+		parts := strings.Split(v, ",")
+		for i := range parts {
+			parts[i] = strings.TrimSpace(parts[i])
+		}
+		return parts
+	}
+
 	return &Config{
 		PostgresHost:     os.Getenv("POSTGRES_HOST"),
 		PostgresPort:     parseInt("POSTGRES_PORT"),
@@ -80,7 +95,10 @@ func LoadConfig() *Config {
 		JWTSecret:     os.Getenv("JWT_SECRET"),
 		JWTExpiration: parseDuration("JWT_EXPIRATION"),
 
-		IsDev: parseBool("IS_DEV"),
+		AllowedOrigins: parseStringSlice("ALLOWED_ORIGINS"),
+
+		IsDev:    parseBool("IS_DEV"),
+		LogLevel: os.Getenv("LOG_LEVEL"),
 	}
 }
 
