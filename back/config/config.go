@@ -26,6 +26,11 @@ type Config struct {
 	ServerCtxTimeout   time.Duration
 	ServerSSL          bool
 	ServerDebug        bool
+
+	JWTSecret     string
+	JWTExpiration time.Duration
+
+	IsDev bool
 }
 
 func LoadConfig() *Config {
@@ -42,7 +47,7 @@ func LoadConfig() *Config {
 		v := os.Getenv(key)
 		i, err := strconv.Atoi(v)
 		if err != nil {
-			log.Fatal("Invalid integer for %s: %v", key, err)
+			log.Fatalf("Invalid integer for %s: %v", key, err)
 		}
 		return i
 	}
@@ -51,7 +56,7 @@ func LoadConfig() *Config {
 		v := os.Getenv(key)
 		t, err := time.ParseDuration(v)
 		if err != nil {
-			log.Fatal("Invalid duration for %s: %v", key, err)
+			log.Fatalf("Invalid duration for %s: %v", key, err)
 		}
 		return t
 	}
@@ -71,6 +76,11 @@ func LoadConfig() *Config {
 		ServerCtxTimeout:   parseDuration("SERVER_CTX_TIMEOUT"),
 		ServerSSL:          parseBool("SERVER_SSL"),
 		ServerDebug:        parseBool("SERVER_DEBUG"),
+
+		JWTSecret:     os.Getenv("JWT_SECRET"),
+		JWTExpiration: parseDuration("JWT_EXPIRATION"),
+
+		IsDev: parseBool("IS_DEV"),
 	}
 }
 

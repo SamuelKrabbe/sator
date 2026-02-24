@@ -22,6 +22,10 @@ func (s *CultivarService) CreateCultivar(ctx context.Context, name, pmsGolden, p
 		return sqlc.Cultivar{}, errors.New("name is required")
 	}
 
+	if _, err := s.q.GetCultivarByName(ctx, name); err == nil {
+		return sqlc.Cultivar{}, errors.New("cultivar already exists")
+	}
+
 	cultivar, err := s.q.CreateCultivar(ctx, sqlc.CreateCultivarParams{
 		Name:      name,
 		PmsGolden: pmsGolden,
@@ -59,6 +63,10 @@ func (s *CultivarService) UpdateCultivar(ctx context.Context, id pgtype.UUID, na
 		return sqlc.Cultivar{}, errors.New("name is required")
 	}
 
+	existing, err := s.q.GetCultivarByName(ctx, name)
+	if err == nil && existing.ID != id {
+		return sqlc.Cultivar{}, errors.New("cultivar already exists")
+	}
 	cultivar, err := s.q.UpdateCultivar(ctx, sqlc.UpdateCultivarParams{
 		ID:        id,
 		Name:      name,
@@ -68,7 +76,6 @@ func (s *CultivarService) UpdateCultivar(ctx context.Context, id pgtype.UUID, na
 	if err != nil {
 		return sqlc.Cultivar{}, err
 	}
-
 	payload, _ := json.Marshal(map[string]string{"name": name})
 	_, _ = s.q.CreateEvent(ctx, sqlc.CreateEventParams{
 		Type:     "cultivar_updated",
@@ -76,7 +83,6 @@ func (s *CultivarService) UpdateCultivar(ctx context.Context, id pgtype.UUID, na
 		EntityID: id,
 		Payload:  payload,
 	})
-
 	return cultivar, nil
 }
 
