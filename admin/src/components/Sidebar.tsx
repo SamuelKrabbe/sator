@@ -1,26 +1,30 @@
 import { Box, Flex, HStack, Separator, Text, VStack } from "@chakra-ui/react";
-import { MdOutlineAdminPanelSettings, MdDashboard, MdOutlineGrass } from "react-icons/md";
+import { MdOutlineAdminPanelSettings, MdDashboard, MdOutlineGrass, MdLogout } from "react-icons/md";
+import { useNavigate, useLocation } from "react-router-dom";
 import { type IconType } from "react-icons";
-
-export type Page = "dashboard" | "cultivars";
+import { logout } from "@/lib/auth";
 
 interface NavItem {
     label: string;
-    page: Page;
+    path: string;
     icon: IconType;
 }
 
 const navItems: NavItem[] = [
-    { label: "Dashboard", page: "dashboard", icon: MdDashboard },
-    { label: "Cultivares", page: "cultivars", icon: MdOutlineGrass },
+    { label: "Dashboard", path: "/", icon: MdDashboard },
+    { label: "Cultivares", path: "/cultivars", icon: MdOutlineGrass },
 ];
 
-interface SidebarProps {
-    activePage: Page;
-    onNavigate: (page: Page) => void;
-}
+export default function Sidebar() {
+    const navigate = useNavigate();
+    const { pathname } = useLocation();
 
-export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
+    const userEmail = "user@example.com";
+    const handleLogout = async () => {
+        await logout()
+        navigate("/sign-in");
+    };
+
     return (
         <Flex
             direction="column"
@@ -81,12 +85,12 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
                 </Text>
 
                 {navItems.map((item) => {
-                    const isActive = activePage === item.page;
+                    const isActive = pathname === item.path;
                     const Icon = item.icon;
 
                     return (
                         <HStack
-                            key={item.page}
+                            key={item.path}
                             gap={3}
                             px={3}
                             py={2.5}
@@ -102,11 +106,10 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
                                 bg: isActive ? "pasture.50" : "gray.50",
                                 color: "pasture.700",
                             }}
-                            onClick={() => onNavigate(item.page)}
+                            onClick={() => navigate(item.path)}
                             role="button"
                             aria-current={isActive ? "page" : undefined}
                         >
-                            {/* Active indicator bar */}
                             {isActive && (
                                 <Box
                                     position="absolute"
@@ -118,15 +121,9 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
                                     bg="pasture.600"
                                 />
                             )}
-
-                            <Box
-                                color={isActive ? "pasture.600" : "inherit"}
-                                flexShrink={0}
-                                display="flex"
-                            >
+                            <Box color={isActive ? "pasture.600" : "inherit"} flexShrink={0} display="flex">
                                 <Icon size={18} />
                             </Box>
-
                             <Text as="span">{item.label}</Text>
                         </HStack>
                     );
@@ -134,10 +131,30 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
             </VStack>
 
             {/* Footer */}
-            <Box px={5} py={4} borderTop="1px solid" borderColor="border">
-                <Text fontSize="xs" color="muted">
-                    v1.0.0
-                </Text>
+            <Box px={3} py={4} borderTop="1px solid" borderColor="border">
+                <HStack
+                    gap={3}
+                    px={3}
+                    py={2.5}
+                    borderRadius="md"
+                    cursor="pointer"
+                    color="muted"
+                    fontSize="sm"
+                    transition="all 0.15s ease"
+                    _hover={{ bg: "red.50", color: "red.600" }}
+                    onClick={handleLogout}
+                    role="button"
+                >
+                    <Box flexShrink={0} display="flex">
+                        <MdLogout size={18} />
+                    </Box>
+                    <Box overflow="hidden" flex={1}>
+                        <Text fontWeight="600" fontSize="xs" color="text" truncate>
+                            {userEmail}
+                        </Text>
+                        <Text fontSize="xs">Sair</Text>
+                    </Box>
+                </HStack>
             </Box>
         </Flex>
     );
