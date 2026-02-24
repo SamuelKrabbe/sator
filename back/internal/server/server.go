@@ -14,12 +14,13 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/handlers"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/middleware"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/services"
+	"github.com/SamuelKrabbe/calculadora-spv/back/utils"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Server struct {
-	ctx     context.Context
 	cfg     *config.Config
 	pool    *pgxpool.Pool
 	queries sqlc.Querier
@@ -27,22 +28,18 @@ type Server struct {
 	logger  *slog.Logger
 }
 
-func NewServer(ctx context.Context, cfg *config.Config, logger *slog.Logger) *Server {
-	router := http.NewServeMux()
-	queries := sqlc.New(db.Pool)
-
+func NewServer(cfg *config.Config, logger *slog.Logger) *Server {
 	return &Server{
-		ctx:     ctx,
 		cfg:     cfg,
 		pool:    db.Pool,
-		queries: queries,
-		router:  router,
+		queries: sqlc.New(db.Pool),
+		router:  http.NewServeMux(),
 		logger:  logger,
 	}
 }
 
 func InitServer(ctx context.Context, cfg *config.Config, logger *slog.Logger) {
-	server := NewServer(ctx, cfg, logger)
+	server := NewServer(cfg, logger)
 	if err := server.MapHandlers(); err != nil {
 		logger.Error("failed to map handlers", "error", err)
 		os.Exit(1)
@@ -96,14 +93,34 @@ func (s *Server) Run(ctx context.Context) error {
 }
 
 func (s *Server) MapHandlers() error {
+	authService := services.NewAuthService(s.queries, s.cfg)
+	authHandler := handlers.NewAuthHandler(authService)
+
 	cultivarService := services.NewCultivarService(s.queries)
 	cultivarHandler := handlers.NewCultivarHandler(cultivarService)
 
+	requireAuth := middleware.RequireAuth(authService)
+	requireRole := middleware.RequireRole("admin")
+
+	protected := func(h http.HandlerFunc) http.Handler {
+		return requireAuth(requireRole(h))
+	}
+
 	s.router.HandleFunc("GET /api/v1/health", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`{"status":"healthy"}`))
+		utils.WriteJSON(w, http.StatusOK, map[string]string{"status": "healthy"})
 	})
-	s.router.HandleFunc("POST /api/v1/cultivars", cultivarHandler.CreateCultivar)
+
+	// Public routes
+	s.router.HandleFunc("POST /api/v1/auth/register", authHandler.Register)
+	s.router.HandleFunc("POST /api/v1/auth/login", authHandler.Login)
+	s.router.HandleFunc("POST /api/v1/auth/logout", authHandler.Logout)
+
+	// Protected routes (admin only)
+	s.router.Handle("GET /api/v1/cultivars", protected(cultivarHandler.ListCultivars))
+	s.router.Handle("GET /api/v1/cultivars/{id}", protected(cultivarHandler.GetCultivarByID))
+	s.router.Handle("POST /api/v1/cultivars", protected(cultivarHandler.CreateCultivar))
+	s.router.Handle("PUT /api/v1/cultivars/{id}", protected(cultivarHandler.UpdateCultivar))
+	s.router.Handle("DELETE /api/v1/cultivars/{id}", protected(cultivarHandler.DeleteCultivar))
 
 	return nil
 }
