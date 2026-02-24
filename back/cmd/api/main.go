@@ -11,23 +11,28 @@ import (
 )
 
 func main() {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
-	slog.SetDefault(logger)
-
 	cfg := config.LoadConfig()
 
-	if err := db.Connect(cfg); err != nil {
+	logLevel := slog.LevelInfo
+	if cfg.LogLevel == "debug" {
+		logLevel = slog.LevelDebug
+	}
+	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel}))
+	slog.SetDefault(logger)
+
+	pool, err := db.Connect(cfg)
+	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		os.Exit(1)
 	}
-	defer db.Close()
-
 	logger.Info("database connected successfully")
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	logger.Info("calculadora-spv server started", "port", cfg.ServerPort)
-
-	server.InitServer(ctx, cfg, logger)
+	logger.Info("starting server", "port", cfg.ServerPort)
+	if err := server.InitServer(ctx, cfg, pool, logger); err != nil {
+		logger.Error("server exited with error", "error", err)
+		os.Exit(1)
+	}
 }

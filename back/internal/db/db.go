@@ -8,24 +8,15 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var Pool *pgxpool.Pool
-
-func Connect(cfg *config.Config) error {
+func Connect(cfg *config.Config) (*pgxpool.Pool, error) {
 	pool, err := pgxpool.New(context.Background(), cfg.GetDsn())
 	if err != nil {
-		return fmt.Errorf("failed to create connection pool: %w", err)
+		return &pgxpool.Pool{}, fmt.Errorf("failed to create connection pool: %w", err)
 	}
 
 	if err := pool.Ping(context.Background()); err != nil {
-		return fmt.Errorf("failed to ping database: %w", err)
+		return &pgxpool.Pool{}, fmt.Errorf("failed to ping database: %w", err)
 	}
 
-	Pool = pool
-	return nil
-}
-
-func Close() {
-	if Pool != nil {
-		Pool.Close()
-	}
+	return pool, nil
 }
