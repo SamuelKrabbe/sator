@@ -13,14 +13,18 @@ import (
 type Querier interface {
 	CountCultivars(ctx context.Context) (int64, error)
 	CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error)
+	CreateCultivarDetails(ctx context.Context, arg CreateCultivarDetailsParams) (CultivarDetail, error)
 	CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteCultivar(ctx context.Context, id pgtype.UUID) error
+	DeleteCultivarDetails(ctx context.Context, cultivarID pgtype.UUID) error
 	DeleteUser(ctx context.Context, id pgtype.UUID) error
 	GetAllCultivars(ctx context.Context) ([]Cultivar, error)
 	GetAllUsers(ctx context.Context) ([]User, error)
 	GetCultivarByID(ctx context.Context, id pgtype.UUID) (Cultivar, error)
 	GetCultivarByName(ctx context.Context, name string) (Cultivar, error)
+	GetCultivarDetailsByCultivarID(ctx context.Context, cultivarID pgtype.UUID) (CultivarDetail, error)
+	GetCultivarWithDetails(ctx context.Context, id pgtype.UUID) (GetCultivarWithDetailsRow, error)
 	GetEventsByEntitySinceID(ctx context.Context, arg GetEventsByEntitySinceIDParams) ([]Event, error)
 	GetEventsSinceID(ctx context.Context, id int64) ([]Event, error)
 	GetLatestEvents(ctx context.Context, limit int32) ([]Event, error)
@@ -31,6 +35,7 @@ type Querier interface {
 	ListCultivarsPaginated(ctx context.Context, arg ListCultivarsPaginatedParams) ([]Cultivar, error)
 	SearchCultivarsByName(ctx context.Context, dollar_1 pgtype.Text) ([]Cultivar, error)
 	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)
+	UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error)
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) (User, error)
 	UpdateUserRole(ctx context.Context, arg UpdateUserRoleParams) (User, error)
 }

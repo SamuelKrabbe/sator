@@ -5,32 +5,102 @@
 package sqlc
 
 import (
+	"database/sql/driver"
+	"fmt"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type GrowthCycleEnum string
+
+const (
+	GrowthCycleEnumPerene GrowthCycleEnum = "Perene"
+	GrowthCycleEnumAnual  GrowthCycleEnum = "Anual"
+)
+
+func (e *GrowthCycleEnum) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = GrowthCycleEnum(s)
+	case string:
+		*e = GrowthCycleEnum(s)
+	default:
+		return fmt.Errorf("unsupported scan type for GrowthCycleEnum: %T", src)
+	}
+	return nil
+}
+
+type NullGrowthCycleEnum struct {
+	GrowthCycleEnum GrowthCycleEnum `json:"growth_cycle_enum"`
+	Valid           bool            `json:"valid"` // Valid is true if GrowthCycleEnum is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullGrowthCycleEnum) Scan(value interface{}) error {
+	if value == nil {
+		ns.GrowthCycleEnum, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.GrowthCycleEnum.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullGrowthCycleEnum) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.GrowthCycleEnum), nil
+}
+
 type Cultivar struct {
-	ID        pgtype.UUID      `json:"id"`
-	Name      string           `json:"name"`
-	PmsGolden string           `json:"pms_golden"`
-	PmsPodium string           `json:"pms_podium"`
-	CreatedAt pgtype.Timestamp `json:"created_at"`
-	UpdatedAt pgtype.Timestamp `json:"updated_at"`
+	ID        pgtype.UUID        `json:"id"`
+	Name      string             `json:"name"`
+	PmsGolden string             `json:"pms_golden"`
+	PmsPodium string             `json:"pms_podium"`
+	CreatedBy pgtype.UUID        `json:"created_by"`
+	UpdatedBy pgtype.UUID        `json:"updated_by"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
+type CultivarDetail struct {
+	ID                          pgtype.UUID                  `json:"id"`
+	CultivarID                  pgtype.UUID                  `json:"cultivar_id"`
+	GrowthForm                  pgtype.Text                  `json:"growth_form"`
+	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
+	Usage                       pgtype.Text                  `json:"usage"`
+	RainfallMinMm               pgtype.Int4                  `json:"rainfall_min_mm"`
+	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
+	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
+	GrowthCycle                 NullGrowthCycleEnum          `json:"growth_cycle"`
+	ForageProductionTonMsHaYear pgtype.Range[pgtype.Numeric] `json:"forage_production_ton_ms_ha_year"`
+	IndSoilFertility            pgtype.Int4                  `json:"ind_soil_fertility"`
+	IndDigestibility            pgtype.Int4                  `json:"ind_digestibility"`
+	IndPalatability             pgtype.Int4                  `json:"ind_palatability"`
+	IndDroughtTolerance         pgtype.Int4                  `json:"ind_drought_tolerance"`
+	IndColdTolerance            pgtype.Int4                  `json:"ind_cold_tolerance"`
+	IndSpittlebugTolerance      pgtype.Int4                  `json:"ind_spittlebug_tolerance"`
+	CreatedBy                   pgtype.UUID                  `json:"created_by"`
+	UpdatedBy                   pgtype.UUID                  `json:"updated_by"`
+	CreatedAt                   pgtype.Timestamptz           `json:"created_at"`
+	UpdatedAt                   pgtype.Timestamptz           `json:"updated_at"`
 }
 
 type Event struct {
-	ID        int64            `json:"id"`
-	Type      string           `json:"type"`
-	Entity    string           `json:"entity"`
-	EntityID  pgtype.UUID      `json:"entity_id"`
-	Payload   []byte           `json:"payload"`
-	CreatedAt pgtype.Timestamp `json:"created_at"`
+	ID        int64              `json:"id"`
+	Type      string             `json:"type"`
+	Entity    string             `json:"entity"`
+	EntityID  pgtype.UUID        `json:"entity_id"`
+	Payload   []byte             `json:"payload"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
 type User struct {
-	ID           pgtype.UUID      `json:"id"`
-	Email        string           `json:"email"`
-	PasswordHash string           `json:"password_hash"`
-	Role         string           `json:"role"`
-	CreatedAt    pgtype.Timestamp `json:"created_at"`
-	UpdatedAt    pgtype.Timestamp `json:"updated_at"`
+	ID           pgtype.UUID        `json:"id"`
+	Email        string             `json:"email"`
+	PasswordHash string             `json:"password_hash"`
+	Role         string             `json:"role"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 }

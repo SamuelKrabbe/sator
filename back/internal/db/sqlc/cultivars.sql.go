@@ -23,25 +23,35 @@ func (q *Queries) CountCultivars(ctx context.Context) (int64, error) {
 }
 
 const createCultivar = `-- name: CreateCultivar :one
-INSERT INTO cultivars (name, pms_golden, pms_podium)
-VALUES ($1, $2, $3)
-RETURNING id, name, pms_golden, pms_podium, created_at, updated_at
+INSERT INTO cultivars (name, pms_golden, pms_podium, created_by, updated_by)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, name, pms_golden, pms_podium, created_by, updated_by, created_at, updated_at
 `
 
 type CreateCultivarParams struct {
-	Name      string `json:"name"`
-	PmsGolden string `json:"pms_golden"`
-	PmsPodium string `json:"pms_podium"`
+	Name      string      `json:"name"`
+	PmsGolden string      `json:"pms_golden"`
+	PmsPodium string      `json:"pms_podium"`
+	CreatedBy pgtype.UUID `json:"created_by"`
+	UpdatedBy pgtype.UUID `json:"updated_by"`
 }
 
 func (q *Queries) CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error) {
-	row := q.db.QueryRow(ctx, createCultivar, arg.Name, arg.PmsGolden, arg.PmsPodium)
+	row := q.db.QueryRow(ctx, createCultivar,
+		arg.Name,
+		arg.PmsGolden,
+		arg.PmsPodium,
+		arg.CreatedBy,
+		arg.UpdatedBy,
+	)
 	var i Cultivar
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.PmsGolden,
 		&i.PmsPodium,
+		&i.CreatedBy,
+		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -59,7 +69,7 @@ func (q *Queries) DeleteCultivar(ctx context.Context, id pgtype.UUID) error {
 }
 
 const getAllCultivars = `-- name: GetAllCultivars :many
-SELECT id, name, pms_golden, pms_podium, created_at, updated_at
+SELECT id, name, pms_golden, pms_podium, created_by, updated_by, created_at, updated_at
 FROM cultivars
 ORDER BY name ASC
 `
@@ -78,6 +88,8 @@ func (q *Queries) GetAllCultivars(ctx context.Context) ([]Cultivar, error) {
 			&i.Name,
 			&i.PmsGolden,
 			&i.PmsPodium,
+			&i.CreatedBy,
+			&i.UpdatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -92,7 +104,7 @@ func (q *Queries) GetAllCultivars(ctx context.Context) ([]Cultivar, error) {
 }
 
 const getCultivarByID = `-- name: GetCultivarByID :one
-SELECT id, name, pms_golden, pms_podium, created_at, updated_at
+SELECT id, name, pms_golden, pms_podium, created_by, updated_by, created_at, updated_at
 FROM cultivars
 WHERE id = $1
 `
@@ -105,6 +117,8 @@ func (q *Queries) GetCultivarByID(ctx context.Context, id pgtype.UUID) (Cultivar
 		&i.Name,
 		&i.PmsGolden,
 		&i.PmsPodium,
+		&i.CreatedBy,
+		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -112,7 +126,7 @@ func (q *Queries) GetCultivarByID(ctx context.Context, id pgtype.UUID) (Cultivar
 }
 
 const getCultivarByName = `-- name: GetCultivarByName :one
-SELECT id, name, pms_golden, pms_podium, created_at, updated_at
+SELECT id, name, pms_golden, pms_podium, created_by, updated_by, created_at, updated_at
 FROM cultivars
 WHERE name = $1
 `
@@ -125,6 +139,8 @@ func (q *Queries) GetCultivarByName(ctx context.Context, name string) (Cultivar,
 		&i.Name,
 		&i.PmsGolden,
 		&i.PmsPodium,
+		&i.CreatedBy,
+		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -132,7 +148,7 @@ func (q *Queries) GetCultivarByName(ctx context.Context, name string) (Cultivar,
 }
 
 const listCultivarsPaginated = `-- name: ListCultivarsPaginated :many
-SELECT id, name, pms_golden, pms_podium, created_at, updated_at
+SELECT id, name, pms_golden, pms_podium, created_by, updated_by, created_at, updated_at
 FROM cultivars
 ORDER BY name ASC
 LIMIT $1 OFFSET $2
@@ -157,6 +173,8 @@ func (q *Queries) ListCultivarsPaginated(ctx context.Context, arg ListCultivarsP
 			&i.Name,
 			&i.PmsGolden,
 			&i.PmsPodium,
+			&i.CreatedBy,
+			&i.UpdatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -171,7 +189,7 @@ func (q *Queries) ListCultivarsPaginated(ctx context.Context, arg ListCultivarsP
 }
 
 const searchCultivarsByName = `-- name: SearchCultivarsByName :many
-SELECT id, name, pms_golden, pms_podium, created_at, updated_at
+SELECT id, name, pms_golden, pms_podium, created_by, updated_by, created_at, updated_at
 FROM cultivars
 WHERE name ILIKE '%' || $1 || '%'
 ORDER BY name ASC
@@ -191,6 +209,8 @@ func (q *Queries) SearchCultivarsByName(ctx context.Context, dollar_1 pgtype.Tex
 			&i.Name,
 			&i.PmsGolden,
 			&i.PmsPodium,
+			&i.CreatedBy,
+			&i.UpdatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -210,9 +230,10 @@ SET
     name       = COALESCE($2, name),
     pms_golden = COALESCE($3, pms_golden),
     pms_podium = COALESCE($4, pms_podium),
+    updated_by = COALESCE($5, updated_by),
     updated_at = NOW()
 WHERE id = $1
-RETURNING id, name, pms_golden, pms_podium, created_at, updated_at
+RETURNING id, name, pms_golden, pms_podium, created_by, updated_by, created_at, updated_at
 `
 
 type UpdateCultivarParams struct {
@@ -220,6 +241,7 @@ type UpdateCultivarParams struct {
 	Name      string      `json:"name"`
 	PmsGolden string      `json:"pms_golden"`
 	PmsPodium string      `json:"pms_podium"`
+	UpdatedBy pgtype.UUID `json:"updated_by"`
 }
 
 func (q *Queries) UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error) {
@@ -228,6 +250,7 @@ func (q *Queries) UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) 
 		arg.Name,
 		arg.PmsGolden,
 		arg.PmsPodium,
+		arg.UpdatedBy,
 	)
 	var i Cultivar
 	err := row.Scan(
@@ -235,6 +258,8 @@ func (q *Queries) UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) 
 		&i.Name,
 		&i.PmsGolden,
 		&i.PmsPodium,
+		&i.CreatedBy,
+		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

@@ -9,12 +9,19 @@ import (
 )
 
 func ParseUUID(r *http.Request) (pgtype.UUID, error) {
-	parsed, err := uuid.Parse(r.PathValue("id"))
+	idStr := r.PathValue("id")
+	if idStr == "" {
+		return pgtype.UUID{}, errors.New("id is required")
+	}
+
+	parsed, err := uuid.Parse(idStr)
 	if err != nil {
 		return pgtype.UUID{}, errors.New("invalid UUID")
 	}
+
 	var pgID pgtype.UUID
 	copy(pgID.Bytes[:], parsed[:])
 	pgID.Valid = true
+
 	return pgID, nil
 }

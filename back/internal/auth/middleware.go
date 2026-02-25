@@ -1,18 +1,20 @@
-package middleware
+package auth
 
 import (
 	"context"
 	"net/http"
 
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/services"
+	"errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/utils"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type contextKey string
 
 const ClaimsKey contextKey = "claims"
 
-func RequireAuth(authService *services.AuthService) func(http.Handler) http.Handler {
+func RequireAuth(authService *AuthService) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			cookie, err := r.Cookie("auth_token")
@@ -37,7 +39,7 @@ func RequireAuth(authService *services.AuthService) func(http.Handler) http.Hand
 func RequireRole(role string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			claims, ok := r.Context().Value(ClaimsKey).(*services.Claims)
+			claims, ok := r.Context().Value(ClaimsKey).(*Claims)
 			if !ok || claims.Role != role {
 				utils.WriteError(w, http.StatusForbidden, nil)
 				return
@@ -82,4 +84,16 @@ func CorsMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+func GetUserIDFromContext(ctx context.Context) (pgtype.UUID, error) {
+	var uid pgtype.UUID
+	claims, ok := ctx.Value(ClaimsKey).(*Claims)
+	if !ok || claims == nil {
+		return uid, errors.New("unauthenticated")
+	}
+	if err := uid.Scan(claims.UserID); err != nil {
+		return uid, err
+	}
+	return uid, nil
 }
