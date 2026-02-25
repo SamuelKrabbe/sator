@@ -1,19 +1,18 @@
-package handlers
+package auth
 
 import (
 	"errors"
 	"net/http"
 	"time"
 
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/services"
 	"github.com/SamuelKrabbe/calculadora-spv/back/utils"
 )
 
 type AuthHandler struct {
-	s *services.AuthService
+	s *AuthService
 }
 
-func NewAuthHandler(s *services.AuthService) *AuthHandler {
+func NewAuthHandler(s *AuthService) *AuthHandler {
 	return &AuthHandler{s: s}
 }
 
