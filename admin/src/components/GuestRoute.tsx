@@ -1,10 +1,10 @@
 import { Navigate, Outlet } from "react-router-dom";
-import { isTokenExpired } from "@/lib/auth";
+import { useAuth } from "@/hooks/auth";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 
 export function GuestRoute() {
-    const token = localStorage.getItem("auth_token");
-    if (token && !isTokenExpired(token)) {
-        return <Navigate to="/" replace />;
-    }
+    const { isAuthenticated, isLoading } = useAuth();
+    if (isLoading) return <LoadingSpinner />;
+    if (isAuthenticated) return <Navigate to="/" replace />;
     return <Outlet />;
 }

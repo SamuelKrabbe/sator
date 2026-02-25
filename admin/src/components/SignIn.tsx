@@ -4,7 +4,6 @@ import {
     Field,
     Flex,
     Heading,
-    HStack,
     Input,
     Link,
     Separator,
@@ -14,7 +13,7 @@ import {
 import { MdOutlineAdminPanelSettings, MdLock, MdMailOutline } from "react-icons/md";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { login } from "@/lib/auth";
+import { login } from "@/api/auth";
 
 export default function SignIn() {
     const navigate = useNavigate();
@@ -136,19 +135,9 @@ export default function SignIn() {
 
                             <Field.Root required>
                                 <Flex justify="space-between" align="center" mb={1.5}>
-                                    <HStack gap={3} >
-                                        <Field.Label fontSize="sm" fontWeight="500" color="text" mb={0}>
-                                            Senha
-                                        </Field.Label>
-                                        <Link
-                                            fontSize="xs"
-                                            color="pasture.600"
-                                            fontWeight="500"
-                                            _hover={{ color: "pasture.700" }}
-                                        >
-                                            Esqueceu a senha?
-                                        </Link>
-                                    </HStack>
+                                    <Field.Label fontSize="sm" fontWeight="500" color="text" mb={0}>
+                                        Senha
+                                    </Field.Label>
                                 </Flex>
                                 <Box position="relative" w="full">
                                     <Box
@@ -195,17 +184,14 @@ export default function SignIn() {
                         </VStack>
                     </form>
 
-                    {/* Sign up link */}
                     <Text fontSize="sm" color="muted" textAlign="center">
-                        Não tem uma conta?{" "}
                         <Link
+                            fontSize="xs"
                             color="pasture.600"
-                            fontWeight="600"
+                            fontWeight="500"
                             _hover={{ color: "pasture.700" }}
-                            onClick={() => navigate("/sign-up")}
-                            cursor="pointer"
                         >
-                            Criar conta
+                            Esqueceu a senha?
                         </Link>
                     </Text>
                 </VStack>

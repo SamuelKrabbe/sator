@@ -22,17 +22,6 @@ export default function Dashboard() {
                 <Heading fontSize="2xl" fontWeight="700" color="text">
                     Dashboard
                 </Heading>
-                <Button
-                    bg="pasture.100"
-                    color="pasture.800"
-                    borderRadius="full"
-                    size="sm"
-                    px={5}
-                    fontWeight="600"
-                    _hover={{ bg: "pasture.200" }}
-                >
-                    Adicionar cultivar
-                </Button>
             </Flex>
 
             <Flex gap={6} align="stretch">
