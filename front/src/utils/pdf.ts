@@ -38,6 +38,9 @@ export async function generateAndDownloadPDF(
     white: [255, 255, 255] as [number, number, number]
   }
 
+  const pageWidth = doc.internal.pageSize.width
+  const pageHeight = doc.internal.pageSize.height
+
   // Professional Header with gradient effect
   doc.setFillColor(...colors.primary)
   doc.rect(0, 0, 210, 50, 'F')
@@ -275,8 +278,37 @@ export async function generateAndDownloadPDF(
     margin: { left: 14, right: 14 },
   })
 
+  // Watermark
+  let mhmW = 80
+  const mhmH = 28
+  let bassoW = 68
+  const bassoH = 28
+  const spacing = 20
+
+  const totalH = mhmH + spacing + bassoH
+  const startY = (pageHeight - totalH) / 2
+
+  try {
+    const mhmData = await fetchImage('/logos/mhm/mhm_160.png')
+    doc.saveGraphicsState()
+    doc.setGState(doc.GState({ opacity: 0.07 }))
+    doc.addImage(mhmData, 'PNG', (pageWidth - mhmW) / 2, startY, mhmW, mhmH)
+    doc.restoreGraphicsState()
+  } catch (e) {
+    console.warn('Could not load MHM watermark:', e)
+  }
+
+  try {
+    const bassoData = await fetchImage('/logos/basso/basso_160.png')
+    doc.saveGraphicsState()
+    doc.setGState(doc.GState({ opacity: 0.07 }))
+    doc.addImage(bassoData, 'PNG', (pageWidth - bassoW) / 2, startY + mhmH + spacing, bassoW, bassoH)
+    doc.restoreGraphicsState()
+  } catch (e) {
+    console.warn('Could not load Basso watermark:', e)
+  }
+
   // Footer
-  const pageHeight = doc.internal.pageSize.height
   const footerY = pageHeight - 18
 
   // Footer separator line
@@ -292,8 +324,8 @@ export async function generateAndDownloadPDF(
   const logoH = 10
   const logoY = footerY - 1
   const gap = 7
-  const mhmW = 28.5
-  const bassoW = 24
+  mhmW = 28.5
+  bassoW = 24
   const totalW = mhmW + gap + bassoW
   const startX = (210 - totalW) / 2
 
