@@ -6,7 +6,7 @@ export async function getCultivars(): Promise<Cultivar[]> {
   const res = await fetch(`${API_BASE}/cultivars`, { credentials: "include" });
   if (!res.ok) throw new Error("Failed to fetch cultivars");
   const json = await res.json();
-  return json.data;
+  return json.data ?? [];
 }
 
 export async function createCultivar(data: {

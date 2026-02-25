@@ -47,7 +47,14 @@ func (s *CultivarService) CreateCultivar(ctx context.Context, name, pmsGolden, p
 }
 
 func (s *CultivarService) ListCultivars(ctx context.Context) ([]sqlc.Cultivar, error) {
-	return s.q.GetAllCultivars(ctx)
+	cultivars, err := s.q.GetAllCultivars(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if cultivars == nil {
+		cultivars = []sqlc.Cultivar{}
+	}
+	return cultivars, nil
 }
 
 func (s *CultivarService) GetCultivarByID(ctx context.Context, id pgtype.UUID) (sqlc.Cultivar, error) {
