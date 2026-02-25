@@ -1,5 +1,5 @@
+import { useAuth } from "@/contexts/auth";
 import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "@/hooks/auth";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 
 export function GuestRoute() {

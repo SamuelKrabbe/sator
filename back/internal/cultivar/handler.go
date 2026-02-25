@@ -106,3 +106,12 @@ func (h *CultivarHandler) DeleteCultivar(w http.ResponseWriter, r *http.Request)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (h *CultivarHandler) CountCultivars(w http.ResponseWriter, r *http.Request) {
+	count, err := h.s.CountCultivars(r.Context())
+	if err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, err)
+		return
+	}
+	utils.WriteJSON(w, http.StatusOK, map[string]int64{"count": count})
+}

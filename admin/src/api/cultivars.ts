@@ -2,6 +2,14 @@ import type { Cultivar } from "@/types";
 
 const API_BASE = import.meta.env.VITE_API_BASE;
 
+
+export async function countCultivars(): Promise<number> {
+  const res = await fetch(`${API_BASE}/cultivars/count`, { credentials: "include" });
+  if (!res.ok) throw new Error("Failed to count cultivars");
+  const json = await res.json();
+  return json.data?.count ?? 0;
+}
+
 export async function getCultivars(): Promise<Cultivar[]> {
   const res = await fetch(`${API_BASE}/cultivars`, { credentials: "include" });
   if (!res.ok) throw new Error("Failed to fetch cultivars");

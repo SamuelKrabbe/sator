@@ -53,37 +53,17 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
-
 	token, err := h.s.Login(r.Context(), req.Email, req.Password)
 	if err != nil {
 		utils.WriteError(w, http.StatusUnauthorized, err)
 		return
 	}
-
-	http.SetCookie(w, &http.Cookie{
-		Name:     "auth_token",
-		Value:    token,
-		HttpOnly: true,
-		Secure:   h.s.IsSecure(),
-		SameSite: http.SameSiteNoneMode,
-		Path:     "/",
-		Expires:  time.Now().Add(h.s.TokenExpiration()),
-	})
-
+	http.SetCookie(w, h.newCookie("auth_token", token, time.Now().Add(h.s.TokenExpiration()), 0))
 	utils.WriteJSON(w, http.StatusOK, map[string]string{"message": "login successful"})
 }
 
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     "auth_token",
-		Value:    "",
-		HttpOnly: true,
-		Secure:   h.s.IsSecure(),
-		SameSite: http.SameSiteNoneMode,
-		Path:     "/",
-		Expires:  time.Unix(0, 0), // expire immediately
-		MaxAge:   -1,
-	})
+	http.SetCookie(w, h.newCookie("auth_token", "", time.Unix(0, 0), -1))
 	utils.WriteJSON(w, http.StatusOK, map[string]string{"message": "logged out"})
 }
 
@@ -105,4 +85,21 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 		"email": claims.Email,
 		"role":  claims.Role,
 	})
+}
+
+func (h *AuthHandler) newCookie(name, value string, expires time.Time, maxAge int) *http.Cookie {
+	sameSite := http.SameSiteNoneMode
+	if !h.s.IsSecure() {
+		sameSite = http.SameSiteLaxMode
+	}
+	return &http.Cookie{
+		Name:     name,
+		Value:    value,
+		HttpOnly: true,
+		Secure:   h.s.IsSecure(),
+		SameSite: sameSite,
+		Path:     "/",
+		Expires:  expires,
+		MaxAge:   maxAge,
+	}
 }
