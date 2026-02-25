@@ -1,6 +1,4 @@
-import type { Cultivar } from '@/types/index';
-
-export const cultivars: Cultivar[] = [
+export const cultivars = [
   { id: "1", name: 'BRS Paiaguás', pmsPodium: "19.027", pmsGolden: "25.613" },
   { id: "2", name: 'Marandú', pmsPodium: "20.093", pmsGolden: "29.302" },
   { id: "3", name: 'Xaraés', pmsPodium: "19.48", pmsGolden: "29.22" },

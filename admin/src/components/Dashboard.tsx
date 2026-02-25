@@ -1,4 +1,4 @@
-import { Box, Flex, Text, Heading, Button, Stack, HStack } from "@chakra-ui/react";
+import { Box, Flex, Text, Heading, Stack, HStack } from "@chakra-ui/react";
 import { type ReactNode } from "react";
 import { cultivars } from "@/data/cultivars";
 import { MdOutlineGrass } from "react-icons/md";
