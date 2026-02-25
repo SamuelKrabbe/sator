@@ -1,4 +1,3 @@
-// App.tsx
 import { Routes, Route } from 'react-router-dom'
 import { Flex } from '@chakra-ui/react'
 import Sidebar from '@/components/Sidebar'
