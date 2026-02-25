@@ -9,7 +9,7 @@ export function useCultivars() {
 
   useEffect(() => {
     getCultivars()
-      .then(setCultivars)
+      .then(data => setCultivars(data ?? []))
       .catch(setError)
       .finally(() => setIsLoading(false));
   }, []);
