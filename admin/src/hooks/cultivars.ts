@@ -1,23 +1,27 @@
 import { useEffect, useState } from "react";
-import { getCultivars, createCultivar, updateCultivar, deleteCultivar } from "@/api/cultivars";
+import { getCultivars, createCultivar, updateCultivar, deleteCultivar, countCultivars } from "@/api/cultivars";
 import type { Cultivar } from "@/types";
 
 export function useCultivars() {
   const [cultivars, setCultivars] = useState<Cultivar[]>([]);
+  const [cultivarsCount, setCultivarsCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    getCultivars()
-      .then(data => setCultivars(data ?? []))
+    Promise.all([getCultivars(), countCultivars()])
+      .then(([data, count]) => {
+        setCultivars(data ?? []);
+        setCultivarsCount(count ?? 0);
+      })
       .catch(setError)
       .finally(() => setIsLoading(false));
   }, []);
 
-
   const create = async (data: { name: string; pms_podium: string; pms_golden: string }) => {
     const newCultivar = await createCultivar(data);
     setCultivars((prev) => [...prev, newCultivar]);
+    setCultivarsCount((prev) => prev + 1);
   };
 
   const update = async (id: string, data: { name: string; pms_podium: string; pms_golden: string }) => {
@@ -28,6 +32,8 @@ export function useCultivars() {
   const remove = async (id: string) => {
     await deleteCultivar(id);
     setCultivars((prev) => prev.filter((c) => c.id !== id));
+    setCultivarsCount((prev) => prev - 1);
   };
-  return { cultivars, isLoading, error, create, update, remove };
+
+  return { cultivars, cultivarsCount, isLoading, error, create, update, remove };
 }

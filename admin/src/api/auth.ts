@@ -49,3 +49,10 @@ export async function logout(): Promise<void> {
     credentials: "include",
   });
 }
+
+export async function getMe() {
+  const res = await fetch(`${API_BASE}/auth/me`, { credentials: "include" });
+  if (!res.ok) throw new Error("Unauthenticated");
+  const json = await res.json();
+  return json.data as { id: string; email: string; role: string };
+}

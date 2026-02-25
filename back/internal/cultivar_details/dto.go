@@ -25,7 +25,6 @@ type CultivarDetailsFields struct {
 }
 
 type CreateCultivarDetailsRequest struct {
-	CultivarID string `json:"cultivar_id"`
 	CultivarDetailsFields
 }
 

@@ -41,6 +41,7 @@ func (s *Server) MapHandlers() error {
 	s.router.Handle("POST /api/v1/cultivars", adminOnly(cultivarHandler.CreateCultivar))
 	s.router.Handle("PATCH /api/v1/cultivars/{id}", adminOnly(cultivarHandler.UpdateCultivar))
 	s.router.Handle("DELETE /api/v1/cultivars/{id}", adminOnly(cultivarHandler.DeleteCultivar))
+	s.router.Handle("GET /api/v1/cultivars/count", adminOnly(cultivarHandler.CountCultivars))
 
 	// Cultivar Detail routes (admin only)
 	s.router.Handle("GET /api/v1/cultivars/{id}/details", adminOnly(cultivarDetailsHandler.GetCultivarDetailsByCultivarID))

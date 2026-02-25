@@ -26,11 +26,7 @@ func (s *CultivarService) CreateCultivar(ctx context.Context, params sqlc.Create
 		return sqlc.Cultivar{}, errors.New("cultivar already exists")
 	}
 
-	cultivar, err := s.q.CreateCultivar(ctx, sqlc.CreateCultivarParams{
-		Name:      params.Name,
-		PmsGolden: params.PmsGolden,
-		PmsPodium: params.PmsPodium,
-	})
+	cultivar, err := s.q.CreateCultivar(ctx, params)
 	if err != nil {
 		return sqlc.Cultivar{}, err
 	}
@@ -55,15 +51,12 @@ func (s *CultivarService) UpdateCultivar(ctx context.Context, params sqlc.Update
 	if err == nil && existing.ID != params.ID {
 		return sqlc.Cultivar{}, errors.New("cultivar already exists")
 	}
-	cultivar, err := s.q.UpdateCultivar(ctx, sqlc.UpdateCultivarParams{
-		ID:        params.ID,
-		Name:      params.Name,
-		PmsGolden: params.PmsGolden,
-		PmsPodium: params.PmsPodium,
-	})
+
+	cultivar, err := s.q.UpdateCultivar(ctx, params)
 	if err != nil {
 		return sqlc.Cultivar{}, err
 	}
+
 	payload, _ := json.Marshal(map[string]string{"name": params.Name})
 	_, _ = s.q.CreateEvent(ctx, sqlc.CreateEventParams{
 		Type:     "cultivar_updated",
@@ -113,4 +106,8 @@ func (s *CultivarService) DeleteCultivar(ctx context.Context, id pgtype.UUID) er
 	})
 
 	return nil
+}
+
+func (s *CultivarService) CountCultivars(ctx context.Context) (int64, error) {
+	return s.q.CountCultivars(ctx)
 }

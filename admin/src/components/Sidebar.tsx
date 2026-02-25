@@ -3,6 +3,7 @@ import { MdOutlineAdminPanelSettings, MdDashboard, MdOutlineGrass, MdLogout } fr
 import { useNavigate, useLocation } from "react-router-dom";
 import { type IconType } from "react-icons";
 import { logout } from "@/api/auth";
+import { useAuth } from "@/contexts/auth";
 
 interface NavItem {
     label: string;
@@ -11,17 +12,18 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-    { label: "Dashboard", path: "/", icon: MdDashboard },
+    { label: "Visão geral", path: "/", icon: MdDashboard },
     { label: "Cultivares", path: "/cultivars", icon: MdOutlineGrass },
 ];
 
 export default function Sidebar() {
+    const { user, setUser } = useAuth();
     const navigate = useNavigate();
     const { pathname } = useLocation();
 
-    const userEmail = "user@example.com";
     const handleLogout = async () => {
         await logout()
+        setUser(null)
         navigate("/sign-in");
     };
 
@@ -150,7 +152,7 @@ export default function Sidebar() {
                     </Box>
                     <Box overflow="hidden" flex={1}>
                         <Text fontWeight="600" fontSize="xs" color="text" truncate>
-                            {userEmail}
+                            {user?.email ?? "—"}
                         </Text>
                         <Text fontSize="xs">Sair</Text>
                     </Box>

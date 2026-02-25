@@ -111,13 +111,13 @@ func resolveFields(f *CultivarDetailsFields) (resolvedCultivarDetails, error) {
 	return r, nil
 }
 
-func (req *CreateCultivarDetailsRequest) ToParams(userID pgtype.UUID) (sqlc.CreateCultivarDetailsParams, error) {
+func (req *CreateCultivarDetailsRequest) ToParams(cultivarID string, userID pgtype.UUID) (sqlc.CreateCultivarDetailsParams, error) {
 	var params sqlc.CreateCultivarDetailsParams
 
-	if req.CultivarID == "" {
+	if cultivarID == "" {
 		return params, errors.New("cultivar_id is required")
 	}
-	if err := params.CultivarID.Scan(req.CultivarID); err != nil {
+	if err := params.CultivarID.Scan(cultivarID); err != nil {
 		return params, err
 	}
 

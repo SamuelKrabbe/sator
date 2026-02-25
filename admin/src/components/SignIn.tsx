@@ -13,13 +13,15 @@ import {
 import { MdOutlineAdminPanelSettings, MdLock, MdMailOutline } from "react-icons/md";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { login } from "@/api/auth";
+import { login, getMe } from "@/api/auth";
+import { useAuth } from "@/contexts/auth";
 
 export default function SignIn() {
     const navigate = useNavigate();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
+    const { setUser } = useAuth();
 
     async function handleSubmit(e: React.SyntheticEvent) {
         e.preventDefault();
@@ -27,10 +29,12 @@ export default function SignIn() {
         try {
             const { auth_token } = await login({ email, password });
             localStorage.setItem("auth_token", auth_token);
+            const me = await getMe();
+            setUser(me);
             navigate("/");
         } catch (err) {
             // show error toast/message
-            console.log(err)
+            console.log(err);
         } finally {
             setLoading(false);
         }

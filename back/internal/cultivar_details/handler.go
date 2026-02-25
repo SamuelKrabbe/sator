@@ -23,14 +23,19 @@ func (h *CultivarDetailsHandler) CreateCultivarDetails(w http.ResponseWriter, r 
 		return
 	}
 
-	var req CreateCultivarDetailsRequest
+	id, err := utils.ParseUUID(r)
+	if err != nil {
+		utils.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
 
+	var req CreateCultivarDetailsRequest
 	if err := utils.ParseJSON(r, &req); err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	params, err := req.ToParams(userID)
+	params, err := req.ToParams(id.String(), userID)
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
