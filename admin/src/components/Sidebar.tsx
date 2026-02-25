@@ -2,7 +2,7 @@ import { Box, Flex, HStack, Separator, Text, VStack } from "@chakra-ui/react";
 import { MdOutlineAdminPanelSettings, MdDashboard, MdOutlineGrass, MdLogout } from "react-icons/md";
 import { useNavigate, useLocation } from "react-router-dom";
 import { type IconType } from "react-icons";
-import { logout } from "@/lib/auth";
+import { logout } from "@/api/auth";
 
 interface NavItem {
     label: string;

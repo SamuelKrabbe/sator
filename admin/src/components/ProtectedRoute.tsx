@@ -1,4 +1,4 @@
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/hooks/auth";
 import { Navigate, Outlet } from "react-router-dom";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 

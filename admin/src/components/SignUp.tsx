@@ -13,7 +13,7 @@ import {
 import { MdOutlineAdminPanelSettings, MdLock, MdMailOutline } from "react-icons/md";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { register } from "@/lib/auth";
+import { register } from "@/api/auth";
 
 export default function SignUp() {
     const navigate = useNavigate();
