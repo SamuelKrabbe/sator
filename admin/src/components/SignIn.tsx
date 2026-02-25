@@ -185,16 +185,6 @@ export default function SignIn() {
                     </form>
 
                     <Text fontSize="sm" color="muted" textAlign="center">
-                        Não tem uma conta?{" "}
-                        <Link
-                            color="pasture.600"
-                            fontWeight="600"
-                            _hover={{ color: "pasture.700" }}
-                            onClick={() => navigate("/sign-up")}
-                            cursor="pointer"
-                        >
-                            Criar conta
-                        </Link>
                         <Link
                             fontSize="xs"
                             color="pasture.600"
