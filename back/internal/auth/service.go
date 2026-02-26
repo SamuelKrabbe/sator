@@ -8,11 +8,13 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/crypto/bcrypt"
 )
 
 type Claims struct {
 	UserID string `json:"user_id"`
+	Name   string `json:"name"`
 	Email  string `json:"email"`
 	Role   string `json:"role"`
 	jwt.RegisteredClaims
@@ -27,7 +29,7 @@ func NewAuthService(q sqlc.Querier, cfg *config.Config) *AuthService {
 	return &AuthService{q: q, cfg: cfg}
 }
 
-func (s *AuthService) Register(ctx context.Context, email, password, role string) (sqlc.User, error) {
+func (s *AuthService) Register(ctx context.Context, name, email, password, role string) (sqlc.User, error) {
 	if email == "" || password == "" {
 		return sqlc.User{}, errors.New("email and password are required")
 	}
@@ -46,6 +48,7 @@ func (s *AuthService) Register(ctx context.Context, email, password, role string
 	}
 
 	return s.q.CreateUser(ctx, sqlc.CreateUserParams{
+		Name:         StringToText(name),
 		Email:        email,
 		PasswordHash: string(hash),
 		Role:         role,
@@ -68,6 +71,7 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (string
 func (s *AuthService) GenerateToken(user sqlc.User) (string, error) {
 	claims := Claims{
 		UserID: user.ID.String(),
+		Name:   TextToString(user.Name),
 		Email:  user.Email,
 		Role:   user.Role,
 		RegisteredClaims: jwt.RegisteredClaims{
@@ -98,3 +102,17 @@ func (s *AuthService) ValidateToken(tokenStr string) (*Claims, error) {
 
 func (s *AuthService) IsSecure() bool                 { return !s.cfg.IsDev }
 func (s *AuthService) TokenExpiration() time.Duration { return s.cfg.JWTExpiration }
+
+func StringToText(s string) pgtype.Text {
+	return pgtype.Text{
+		String: s,
+		Valid:  true,
+	}
+}
+
+func TextToString(t pgtype.Text) string {
+	if t.Valid {
+		return t.String
+	}
+	return ""
+}
