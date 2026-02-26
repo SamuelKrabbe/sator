@@ -1,10 +1,9 @@
 import { Box, Flex, Text, Heading, Stack, HStack, Spinner, SimpleGrid } from "@chakra-ui/react";
 import { type ReactNode } from "react";
-import { MdOutlineGrass } from "react-icons/md";
+import { MdOutlineGrass, MdOutlineListAlt } from "react-icons/md";
 import { FiEdit, FiTrash2, FiPlus, FiUsers } from "react-icons/fi";
 import { useCultivars } from "@/hooks/cultivars";
 import { useEvents } from "@/contexts/events";
-// import { useUsers } from "@/hooks/users";
 
 interface StatCardProps {
     label: string;
@@ -26,16 +25,51 @@ function StatCard({ label, value, icon, bg = "surface", color = "text" }: StatCa
     );
 }
 
-const activityIcons: Record<string, ReactNode> = {
-    cultivar_created: <FiPlus />,
-    cultivar_updated: <FiEdit />,
-    cultivar_deleted: <FiTrash2 />,
-};
+function getActivityMeta(type: string): { icon: ReactNode; label: string } {
+    const action = type.endsWith("_created") ? "created"
+        : type.endsWith("_updated") ? "updated"
+            : type.endsWith("_deleted") ? "deleted"
+                : null;
+
+    const icon = action === "created" ? <FiPlus />
+        : action === "updated" ? <FiEdit />
+            : action === "deleted" ? <FiTrash2 />
+                : <FiEdit />;
+
+    const entityRaw = type.replace(/_created|_updated|_deleted/, "").replace(/_/g, " ");
+    const entityLabels: Record<string, string> = {
+        "cultivar": "Cultivar",
+        "cultivar details": "Detalhes do cultivar",
+        "user": "Usuário",
+        "partner": "Parceiro",
+    };
+    const entity = entityLabels[entityRaw] ?? entityRaw;
+
+    const actionLabels: Record<string, string> = {
+        created: "criado",
+        updated: "atualizado",
+        deleted: "deletado",
+    };
+
+    return {
+        icon,
+        label: action ? `${entity} ${actionLabels[action]}` : type,
+    };
+}
+
+function formatDate(raw: string) {
+    try {
+        return new Intl.DateTimeFormat("pt-BR", {
+            day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit"
+        }).format(new Date(raw));
+    } catch {
+        return raw;
+    }
+}
 
 export default function Dashboard() {
     const { cultivarsCount, isLoading: loadingCultivars, error: cultivarsError } = useCultivars();
-    // Replace these with your real hooks:
-    const usersCount = 12; // useUsers()
+    const usersCount = 12;
     const events = useEvents();
 
     const statValue = (loading: boolean, error: unknown, value: ReactNode) =>
@@ -74,40 +108,45 @@ export default function Dashboard() {
             {/* Recent Activity */}
             <Box bg="surface" borderRadius="2xl" p={6} border="1px solid" borderColor="border" shadow="sm">
                 <Text fontSize="sm" fontWeight="600" color="text" mb={4}>Atividade recente</Text>
-                <Stack
-                    gap={0}
-                    maxH="calc(100vh - 395px)"
-                    overflowY="auto"
-                    css={{ "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}
-                >
-                    {events.map((item, i) => (
-                        <HStack
-                            key={item.id}
-                            gap={4}
-                            py={3}
-                            borderBottom={i < events.length - 1 ? "1px solid" : "none"}
-                            borderColor="border"
-                            align="center"
-                        >
-                            <Box
-                                color="pasture.700"
-                                bg="pasture.100"
-                                borderRadius="lg"
-                                p={2}
-                                fontSize="md"
-                                flexShrink={0}
-                            >
-                                {activityIcons[item.type] ?? <FiEdit />}
-                            </Box>
-                            <Box flex="1">
-                                <Text fontSize="sm" color="text" fontWeight="500">{item.payload.name}</Text>
-                                <Text fontSize="xs" color="muted">{item.type}</Text>
-                                <Text fontSize="xs" color="muted">{item.created_by}</Text>
-                            </Box>
-                            <Text fontSize="xs" color="muted" flexShrink={0}>{item.created_at}</Text>
-                        </HStack>
-                    ))}
-                </Stack>
+
+                {events.length === 0 ? (
+                    <Flex direction="column" align="center" gap={2} py={10}>
+                        <Box color="pasture.300" fontSize="28px"><MdOutlineListAlt /></Box>
+                        <Text fontSize="sm" color="muted">Nenhuma atividade registrada.</Text>
+                    </Flex>
+                ) : (
+                    <Stack
+                        gap={0}
+                        maxH="calc(100vh - 395px)"
+                        overflowY="auto"
+                        css={{ "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}
+                    >
+                        {events.map((item, i) => {
+                            const { icon, label } = getActivityMeta(item.type);
+                            return (
+                                <HStack
+                                    key={item.id}
+                                    gap={4}
+                                    py={3}
+                                    borderBottom={i < events.length - 1 ? "1px solid" : "none"}
+                                    borderColor="border"
+                                    align="center"
+                                >
+                                    <Box color="pasture.700" bg="pasture.100" borderRadius="lg" p={2} fontSize="md" flexShrink={0}>
+                                        {icon}
+                                    </Box>
+                                    <Box flex="1" minW={0}>
+                                        <Text fontSize="sm" color="text" fontWeight="500" truncate>{item.payload.name}</Text>
+                                        <Text fontSize="xs" color="muted">{label} por {item.created_by}</Text>
+                                    </Box>
+                                    <Text fontSize="xs" color="muted" flexShrink={0}>
+                                        {formatDate(item.created_at)}
+                                    </Text>
+                                </HStack>
+                            );
+                        })}
+                    </Stack>
+                )}
             </Box>
         </Box>
     );
