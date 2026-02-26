@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { login, getMe } from "@/api/auth";
 import { useAuth } from "@/contexts/auth";
+import { toaster } from "@/components/ui/toaster";
 
 export default function SignIn() {
     const navigate = useNavigate();
@@ -33,8 +34,12 @@ export default function SignIn() {
             setUser(me);
             navigate("/");
         } catch (err) {
-            // show error toast/message
             console.log(err);
+            toaster.create({
+                type: "error",
+                title: "Falha ao entrar",
+                description: "E-mail ou senha incorretos.",
+            });
         } finally {
             setLoading(false);
         }
@@ -189,14 +194,29 @@ export default function SignIn() {
                     </form>
 
                     <Text fontSize="sm" color="muted" textAlign="center">
-                        <Link
-                            fontSize="xs"
-                            color="pasture.600"
-                            fontWeight="500"
-                            _hover={{ color: "pasture.700" }}
-                        >
-                            Esqueceu a senha?
-                        </Link>
+                        <Flex justify="center" gap={4} mt={-2}>
+                            <Button
+                                type="button"
+                                variant="plain"
+                                fontSize="xs"
+                                color="muted"
+                                fontWeight="500"
+                                _hover={{ color: "pasture.700" }}
+                            >
+                                Esqueceu a senha?
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="plain"
+                                fontSize="xs"
+                                color="pasture.600"
+                                fontWeight="600"
+                                _hover={{ color: "pasture.700" }}
+                                onClick={() => navigate("/sign-up")}
+                            >
+                                Não tem conta? Registre-se
+                            </Button>
+                        </Flex>
                     </Text>
                 </VStack>
             </Box>

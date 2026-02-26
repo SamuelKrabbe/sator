@@ -172,7 +172,7 @@ export default function CultivarsTable() {
                                                         onClick={() => handleDeleteClick(cultivar.id)}
                                                         onBlur={() => setDeletingId(null)}
                                                     >
-                                                        {deletingId === cultivar.id ? "Confirmar?" : <LuTrash2 />}
+                                                        {deletingId === cultivar.id ? "Confirmar" : <LuTrash2 />}
                                                     </Button>
                                                 </HStack>
                                             </Table.Cell>
