@@ -14,6 +14,7 @@ import { MdOutlineAdminPanelSettings, MdLock, MdMailOutline } from "react-icons/
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { register } from "@/api/auth";
+import { toaster } from "@/components/ui/toaster";
 
 export default function SignUp() {
     const navigate = useNavigate();
@@ -31,8 +32,12 @@ export default function SignUp() {
             await register({ email, password, role: "" });
             navigate("/sign-in");
         } catch (err) {
-            // show error toast/message
             console.log(err)
+            toaster.create({
+                type: "error",
+                title: "Falha ao se registrar",
+                description: "E-mail ou senha incorretos.",
+            });
         } finally {
             setLoading(false);
         }
@@ -216,16 +221,17 @@ export default function SignUp() {
 
                     {/* Sign in link */}
                     <Text fontSize="sm" color="muted" textAlign="center">
-                        Já tem uma conta?{" "}
-                        <Link
+                        <Button
+                            type="button"
+                            variant="plain"
+                            fontSize="xs"
                             color="pasture.600"
                             fontWeight="600"
                             _hover={{ color: "pasture.700" }}
                             onClick={() => navigate("/sign-in")}
-                            cursor="pointer"
                         >
-                            Entrar
-                        </Link>
+                            Já tem uma conta? Entrar
+                        </Button>
                     </Text>
                 </VStack>
             </Box>
