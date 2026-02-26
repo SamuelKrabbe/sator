@@ -18,6 +18,7 @@ func NewAuthHandler(s *AuthService) *AuthHandler {
 
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var req struct {
+		Name     string `json:"name"`
 		Email    string `json:"email"`
 		Password string `json:"password"`
 		Role     string `json:"role"`
@@ -27,7 +28,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := h.s.Register(r.Context(), req.Email, req.Password, req.Role)
+	user, err := h.s.Register(r.Context(), req.Name, req.Email, req.Password, req.Role)
 	if err != nil {
 		status := http.StatusInternalServerError
 		if err.Error() == "email and password are required" || err.Error() == "email already in use" {
@@ -39,6 +40,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 	utils.WriteJSON(w, http.StatusCreated, map[string]any{
 		"id":    user.ID,
+		"name":  user.Name,
 		"email": user.Email,
 		"role":  user.Role,
 	})

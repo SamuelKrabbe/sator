@@ -98,6 +98,7 @@ type Event struct {
 
 type User struct {
 	ID           pgtype.UUID        `json:"id"`
+	Name         pgtype.Text        `json:"name"`
 	Email        string             `json:"email"`
 	PasswordHash string             `json:"password_hash"`
 	Role         string             `json:"role"`
