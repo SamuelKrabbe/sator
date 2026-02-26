@@ -103,9 +103,8 @@ export default function Sidebar() {
                         )}
                         {isOpen && (
                             <IconButton
-                                aria-label="Fechar menu"
-                                variant="ghost"
-                                size="sm"
+                                size="sm" variant="ghost" color="muted"
+                                w={7} h={7} minW={7} aria-label="Fechar menu" _hover={{ bg: "border" }}
                                 onClick={() => toggle()}
                             >
                                 <MdClose />
