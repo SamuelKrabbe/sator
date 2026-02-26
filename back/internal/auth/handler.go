@@ -84,6 +84,7 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 
 	utils.WriteJSON(w, http.StatusOK, map[string]any{
 		"id":    claims.UserID,
+		"name":  claims.Name,
 		"email": claims.Email,
 		"role":  claims.Role,
 	})

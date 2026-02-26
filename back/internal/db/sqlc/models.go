@@ -93,6 +93,7 @@ type Event struct {
 	Entity    string             `json:"entity"`
 	EntityID  pgtype.UUID        `json:"entity_id"`
 	Payload   []byte             `json:"payload"`
+	CreatedBy pgtype.UUID        `json:"created_by"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 

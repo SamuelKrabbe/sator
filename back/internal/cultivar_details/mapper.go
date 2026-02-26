@@ -56,7 +56,7 @@ func boundType(inclusive bool) pgtype.BoundType {
 	return pgtype.Exclusive
 }
 
-// resolvedCultivarDetails holds the converted pgtype values from CultivarDetailsFields.
+// resolvedCultivarDetails holds the converted pgtype values from CultivarDetaisDTO.
 type resolvedCultivarDetails struct {
 	GrowthForm                  pgtype.Text
 	HeightCm                    pgtype.Range[pgtype.Numeric]
@@ -74,7 +74,7 @@ type resolvedCultivarDetails struct {
 	IndSpittlebugTolerance      pgtype.Int4
 }
 
-func resolveFields(f *CultivarDetailsFields) (resolvedCultivarDetails, error) {
+func resolveFields(f *CultivarDetailsDTO) (resolvedCultivarDetails, error) {
 	var r resolvedCultivarDetails
 	var err error
 
@@ -111,17 +111,18 @@ func resolveFields(f *CultivarDetailsFields) (resolvedCultivarDetails, error) {
 	return r, nil
 }
 
-func (req *CreateCultivarDetailsRequest) ToParams(cultivarID string, userID pgtype.UUID) (sqlc.CreateCultivarDetailsParams, error) {
+func (dto *CultivarDetailsDTO) ToCreateParams(cultivarID string, userID pgtype.UUID) (sqlc.CreateCultivarDetailsParams, error) {
 	var params sqlc.CreateCultivarDetailsParams
 
 	if cultivarID == "" {
 		return params, errors.New("cultivar_id is required")
 	}
+
 	if err := params.CultivarID.Scan(cultivarID); err != nil {
 		return params, err
 	}
 
-	r, err := resolveFields(&req.CultivarDetailsFields)
+	r, err := resolveFields(dto)
 	if err != nil {
 		return params, err
 	}
@@ -146,17 +147,18 @@ func (req *CreateCultivarDetailsRequest) ToParams(cultivarID string, userID pgty
 	return params, nil
 }
 
-func (req *UpdateCultivarDetailsRequest) ToParams(cultivarID string, userID pgtype.UUID) (sqlc.UpdateCultivarDetailsParams, error) {
+func (dto *CultivarDetailsDTO) ToUpdateParams(cultivarID string, userID pgtype.UUID) (sqlc.UpdateCultivarDetailsParams, error) {
 	var params sqlc.UpdateCultivarDetailsParams
 
 	if cultivarID == "" {
 		return params, errors.New("cultivar_id is required")
 	}
+
 	if err := params.CultivarID.Scan(cultivarID); err != nil {
 		return params, err
 	}
 
-	r, err := resolveFields(&req.CultivarDetailsFields)
+	r, err := resolveFields(dto)
 	if err != nil {
 		return params, err
 	}

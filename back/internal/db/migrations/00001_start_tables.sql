@@ -19,8 +19,8 @@ CREATE TABLE IF NOT EXISTS cultivars (
     pms_golden TEXT NOT NULL DEFAULT '0.0',
     pms_podium TEXT NOT NULL DEFAULT '0.0',
 
-    created_by UUID REFERENCES users(id),
-    updated_by UUID REFERENCES users(id),
+    created_by UUID NOT NULL REFERENCES users(id),
+    updated_by UUID NOT NULL REFERENCES users(id),
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS events (
     entity TEXT NOT NULL,
     entity_id UUID NOT NULL,
     payload JSONB NOT NULL,
+    created_by UUID NOT NULL REFERENCES users(id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 -- +goose StatementEnd

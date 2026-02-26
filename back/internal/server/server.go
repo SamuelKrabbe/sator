@@ -47,8 +47,8 @@ func (s *Server) Run(ctx context.Context) error {
 	httpServer := &http.Server{
 		Addr:         ":" + strconv.Itoa(s.cfg.ServerPort),
 		Handler:      s.handler,
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 10 * time.Second,
+		ReadTimeout:  s.cfg.ServerReadTimeout,
+		WriteTimeout: s.cfg.ServerWriteTimeout,
 		IdleTimeout:  60 * time.Second,
 	}
 
