@@ -23,19 +23,19 @@ func (h *CultivarDetailsHandler) CreateCultivarDetails(w http.ResponseWriter, r 
 		return
 	}
 
-	id, err := utils.ParseUUID(r)
+	cultivarID, err := utils.ParseUUID(r)
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	var req CreateCultivarDetailsRequest
-	if err := utils.ParseJSON(r, &req); err != nil {
+	var dto CultivarDetailsDTO
+	if err := utils.ParseJSON(r, &dto); err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	params, err := req.ToParams(id.String(), userID)
+	params, err := dto.ToCreateParams(cultivarID.String(), userID)
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
@@ -61,19 +61,19 @@ func (h *CultivarDetailsHandler) UpdateCultivarDetails(w http.ResponseWriter, r 
 		return
 	}
 
-	id, err := utils.ParseUUID(r)
+	cultivarID, err := utils.ParseUUID(r)
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	var req UpdateCultivarDetailsRequest
-	if err := utils.ParseJSON(r, &req); err != nil {
+	var dto CultivarDetailsDTO
+	if err := utils.ParseJSON(r, &dto); err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	params, err := req.ToParams(id.String(), userID)
+	params, err := dto.ToUpdateParams(cultivarID.String(), userID)
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
@@ -93,13 +93,13 @@ func (h *CultivarDetailsHandler) UpdateCultivarDetails(w http.ResponseWriter, r 
 }
 
 func (h *CultivarDetailsHandler) GetCultivarDetailsByCultivarID(w http.ResponseWriter, r *http.Request) {
-	id, err := utils.ParseUUID(r)
+	cultivarID, err := utils.ParseUUID(r)
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	details, err := h.s.GetCultivarDetailsByCultivarID(r.Context(), id)
+	details, err := h.s.GetCultivarDetailsByCultivarID(r.Context(), cultivarID)
 	if err != nil {
 		utils.WriteError(w, http.StatusNotFound, err)
 		return
@@ -109,13 +109,19 @@ func (h *CultivarDetailsHandler) GetCultivarDetailsByCultivarID(w http.ResponseW
 }
 
 func (h *CultivarDetailsHandler) DeleteCultivarDetails(w http.ResponseWriter, r *http.Request) {
-	id, err := utils.ParseUUID(r)
+	userID, err := auth.GetUserIDFromContext(r.Context())
+	if err != nil {
+		utils.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+
+	cultivarID, err := utils.ParseUUID(r)
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	if err := h.s.DeleteCultivarDetails(r.Context(), id); err != nil {
+	if err := h.s.DeleteCultivarDetails(r.Context(), userID, cultivarID); err != nil {
 		utils.WriteError(w, http.StatusInternalServerError, err)
 		return
 	}

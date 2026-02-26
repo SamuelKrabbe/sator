@@ -12,16 +12,17 @@ import (
 )
 
 const createEvent = `-- name: CreateEvent :one
-INSERT INTO events (type, entity, entity_id, payload)
-VALUES ($1, $2, $3, $4)
-RETURNING id, type, entity, entity_id, payload, created_at
+INSERT INTO events (type, entity, entity_id, payload, created_by)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, type, entity, entity_id, payload, created_by, created_at
 `
 
 type CreateEventParams struct {
-	Type     string      `json:"type"`
-	Entity   string      `json:"entity"`
-	EntityID pgtype.UUID `json:"entity_id"`
-	Payload  []byte      `json:"payload"`
+	Type      string      `json:"type"`
+	Entity    string      `json:"entity"`
+	EntityID  pgtype.UUID `json:"entity_id"`
+	Payload   []byte      `json:"payload"`
+	CreatedBy pgtype.UUID `json:"created_by"`
 }
 
 func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error) {
@@ -30,6 +31,7 @@ func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event
 		arg.Entity,
 		arg.EntityID,
 		arg.Payload,
+		arg.CreatedBy,
 	)
 	var i Event
 	err := row.Scan(
@@ -38,13 +40,14 @@ func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event
 		&i.Entity,
 		&i.EntityID,
 		&i.Payload,
+		&i.CreatedBy,
 		&i.CreatedAt,
 	)
 	return i, err
 }
 
 const getEventsByEntitySinceID = `-- name: GetEventsByEntitySinceID :many
-SELECT id, type, entity, entity_id, payload, created_at
+SELECT id, type, entity, entity_id, payload, created_by, created_at
 FROM events
 WHERE entity = $1 AND entity_id = $2 AND id > $3
 ORDER BY id ASC
@@ -71,6 +74,7 @@ func (q *Queries) GetEventsByEntitySinceID(ctx context.Context, arg GetEventsByE
 			&i.Entity,
 			&i.EntityID,
 			&i.Payload,
+			&i.CreatedBy,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err
@@ -84,7 +88,7 @@ func (q *Queries) GetEventsByEntitySinceID(ctx context.Context, arg GetEventsByE
 }
 
 const getEventsSinceID = `-- name: GetEventsSinceID :many
-SELECT id, type, entity, entity_id, payload, created_at
+SELECT id, type, entity, entity_id, payload, created_by, created_at
 FROM events
 WHERE id > $1
 ORDER BY id ASC
@@ -105,6 +109,7 @@ func (q *Queries) GetEventsSinceID(ctx context.Context, id int64) ([]Event, erro
 			&i.Entity,
 			&i.EntityID,
 			&i.Payload,
+			&i.CreatedBy,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err
@@ -118,7 +123,7 @@ func (q *Queries) GetEventsSinceID(ctx context.Context, id int64) ([]Event, erro
 }
 
 const getLatestEvents = `-- name: GetLatestEvents :many
-SELECT id, type, entity, entity_id, payload, created_at
+SELECT id, type, entity, entity_id, payload, created_by, created_at
 FROM events
 ORDER BY id DESC
 LIMIT $1
@@ -139,6 +144,7 @@ func (q *Queries) GetLatestEvents(ctx context.Context, limit int32) ([]Event, er
 			&i.Entity,
 			&i.EntityID,
 			&i.Payload,
+			&i.CreatedBy,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err
@@ -152,7 +158,7 @@ func (q *Queries) GetLatestEvents(ctx context.Context, limit int32) ([]Event, er
 }
 
 const getLatestEventsByEntity = `-- name: GetLatestEventsByEntity :many
-SELECT id, type, entity, entity_id, payload, created_at
+SELECT id, type, entity, entity_id, payload, created_by, created_at
 FROM events
 WHERE entity = $1 AND entity_id = $2
 ORDER BY id DESC
@@ -180,6 +186,7 @@ func (q *Queries) GetLatestEventsByEntity(ctx context.Context, arg GetLatestEven
 			&i.Entity,
 			&i.EntityID,
 			&i.Payload,
+			&i.CreatedBy,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err

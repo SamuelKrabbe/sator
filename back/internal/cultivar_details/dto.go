@@ -7,7 +7,7 @@ type NumericRangeRequest struct {
 	UpperType string  `json:"upper_type"` // "inclusive" | "exclusive"
 }
 
-type CultivarDetailsFields struct {
+type CultivarDetailsDTO struct {
 	GrowthForm                  *string              `json:"growth_form"`
 	HeightCm                    *NumericRangeRequest `json:"height_cm"`
 	Usage                       *string              `json:"usage"`
@@ -22,12 +22,4 @@ type CultivarDetailsFields struct {
 	IndDroughtTolerance         *int32               `json:"ind_drought_tolerance"`
 	IndColdTolerance            *int32               `json:"ind_cold_tolerance"`
 	IndSpittlebugTolerance      *int32               `json:"ind_spittlebug_tolerance"`
-}
-
-type CreateCultivarDetailsRequest struct {
-	CultivarDetailsFields
-}
-
-type UpdateCultivarDetailsRequest struct {
-	CultivarDetailsFields
 }

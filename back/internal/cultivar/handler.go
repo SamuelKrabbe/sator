@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/utils"
 )
 
@@ -19,17 +18,18 @@ func NewCultivarHandler(s *CultivarService) *CultivarHandler {
 
 func (h *CultivarHandler) CreateCultivar(w http.ResponseWriter, r *http.Request) {
 	userID, err := auth.GetUserIDFromContext(r.Context())
+	if err != nil {
+		utils.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
 
-	var params sqlc.CreateCultivarParams
-	if err := utils.ParseJSON(r, &params); err != nil {
+	var dto CultivarDTO
+	if err := utils.ParseJSON(r, &dto); err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	params.CreatedBy = userID
-	params.UpdatedBy = userID
-
-	cultivar, err := h.s.CreateCultivar(r.Context(), params)
+	cultivar, err := h.s.CreateCultivar(r.Context(), dto.ToCreateParams(userID))
 	if err != nil {
 		status := http.StatusInternalServerError
 		if err.Error() == "name is required" || err.Error() == "cultivar already exists" {
@@ -38,28 +38,30 @@ func (h *CultivarHandler) CreateCultivar(w http.ResponseWriter, r *http.Request)
 		utils.WriteError(w, status, err)
 		return
 	}
+
 	utils.WriteJSON(w, http.StatusCreated, cultivar)
 }
 
 func (h *CultivarHandler) UpdateCultivar(w http.ResponseWriter, r *http.Request) {
 	userID, err := auth.GetUserIDFromContext(r.Context())
+	if err != nil {
+		utils.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
 
-	id, err := utils.ParseUUID(r)
+	cultivarID, err := utils.ParseUUID(r)
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	var params sqlc.UpdateCultivarParams
-	if err := utils.ParseJSON(r, &params); err != nil {
+	var dto CultivarDTO
+	if err := utils.ParseJSON(r, &dto); err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	params.ID = id
-	params.UpdatedBy = userID
-
-	cultivar, err := h.s.UpdateCultivar(r.Context(), params)
+	cultivar, err := h.s.UpdateCultivar(r.Context(), dto.ToUpdateParams(cultivarID, userID))
 	if err != nil {
 		status := http.StatusInternalServerError
 		if err.Error() == "name is required" || err.Error() == "cultivar already exists" {
@@ -81,12 +83,12 @@ func (h *CultivarHandler) ListCultivars(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *CultivarHandler) GetCultivarByID(w http.ResponseWriter, r *http.Request) {
-	id, err := utils.ParseUUID(r)
+	cultivarID, err := utils.ParseUUID(r)
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
-	cultivar, err := h.s.GetCultivarByID(r.Context(), id)
+	cultivar, err := h.s.GetCultivarByID(r.Context(), cultivarID)
 	if err != nil {
 		utils.WriteError(w, http.StatusNotFound, errors.New("cultivar not found"))
 		return
@@ -95,12 +97,19 @@ func (h *CultivarHandler) GetCultivarByID(w http.ResponseWriter, r *http.Request
 }
 
 func (h *CultivarHandler) DeleteCultivar(w http.ResponseWriter, r *http.Request) {
-	id, err := utils.ParseUUID(r)
+	userID, err := auth.GetUserIDFromContext(r.Context())
+	if err != nil {
+		utils.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+
+	cultivarID, err := utils.ParseUUID(r)
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
-	if err := h.s.DeleteCultivar(r.Context(), id); err != nil {
+
+	if err := h.s.DeleteCultivar(r.Context(), userID, cultivarID); err != nil {
 		utils.WriteError(w, http.StatusInternalServerError, err)
 		return
 	}
