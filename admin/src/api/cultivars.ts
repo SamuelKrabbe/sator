@@ -38,7 +38,7 @@ export async function updateCultivar(
   data: { name: string; pms_podium: string; pms_golden: string }
 ): Promise<Cultivar> {
   const res = await fetch(`${API_BASE}/cultivars/${id}`, {
-    method: "PUT",
+    method: "PATCH",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
     body: JSON.stringify(data),

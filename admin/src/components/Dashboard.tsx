@@ -3,8 +3,8 @@ import { type ReactNode } from "react";
 import { MdOutlineGrass } from "react-icons/md";
 import { FiEdit, FiTrash2, FiPlus, FiUsers } from "react-icons/fi";
 import { useCultivars } from "@/hooks/cultivars";
+import { useEvents } from "@/contexts/events";
 // import { useUsers } from "@/hooks/users";
-// import { useActivity } from "@/hooks/activity";
 
 interface StatCardProps {
     label: string;
@@ -27,30 +27,16 @@ function StatCard({ label, value, icon, bg = "surface", color = "text" }: StatCa
 }
 
 const activityIcons: Record<string, ReactNode> = {
-    create: <FiPlus />,
-    update: <FiEdit />,
-    delete: <FiTrash2 />,
+    cultivar_created: <FiPlus />,
+    cultivar_updated: <FiEdit />,
+    cultivar_deleted: <FiTrash2 />,
 };
-
-// Replace with your real activity hook shape
-interface Activity {
-    id: string;
-    type: "create" | "update" | "delete";
-    user: string;
-    description: string;
-    timestamp: string;
-}
 
 export default function Dashboard() {
     const { cultivarsCount, isLoading: loadingCultivars, error: cultivarsError } = useCultivars();
     // Replace these with your real hooks:
     const usersCount = 12; // useUsers()
-    const activity: Activity[] = [
-        { id: "1", type: "create", user: "Ana Silva", description: "Adicionou a cultivar 'Golden Harvest'", timestamp: "há 2h" },
-        { id: "2", type: "update", user: "Carlos Mendes", description: "Atualizou 'Sunshine Delight'", timestamp: "há 5h" },
-        { id: "3", type: "delete", user: "Ana Silva", description: "Removeu a cultivar 'Autumn Blaze'", timestamp: "ontem" },
-        { id: "4", type: "create", user: "João Pereira", description: "Adicionou a cultivar 'Red Storm'", timestamp: "ontem" },
-    ];
+    const events = useEvents();
 
     const statValue = (loading: boolean, error: unknown, value: ReactNode) =>
         loading ? <Spinner size="sm" /> : error ? "—" : value;
@@ -80,7 +66,7 @@ export default function Dashboard() {
                 />
                 <StatCard
                     label="Ações registradas"
-                    value={activity.length}
+                    value={events.length}
                     icon={<FiEdit />}
                 />
             </SimpleGrid>
@@ -89,12 +75,12 @@ export default function Dashboard() {
             <Box bg="surface" borderRadius="2xl" p={6} border="1px solid" borderColor="border" shadow="sm">
                 <Text fontSize="sm" fontWeight="600" color="text" mb={4}>Atividade recente</Text>
                 <Stack gap={0}>
-                    {activity.map((item, i) => (
+                    {events.map((item, i) => (
                         <HStack
                             key={item.id}
                             gap={4}
                             py={3}
-                            borderBottom={i < activity.length - 1 ? "1px solid" : "none"}
+                            borderBottom={i < events.length - 1 ? "1px solid" : "none"}
                             borderColor="border"
                             align="center"
                         >
@@ -106,13 +92,14 @@ export default function Dashboard() {
                                 fontSize="md"
                                 flexShrink={0}
                             >
-                                {activityIcons[item.type]}
+                                {activityIcons[item.type] ?? <FiEdit />}
                             </Box>
                             <Box flex="1">
-                                <Text fontSize="sm" color="text" fontWeight="500">{item.description}</Text>
-                                <Text fontSize="xs" color="muted">{item.user}</Text>
+                                <Text fontSize="sm" color="text" fontWeight="500">{item.payload.name}</Text>
+                                <Text fontSize="xs" color="muted">{item.type}</Text>
+                                <Text fontSize="xs" color="muted">{item.created_by}</Text>
                             </Box>
-                            <Text fontSize="xs" color="muted" flexShrink={0}>{item.timestamp}</Text>
+                            <Text fontSize="xs" color="muted" flexShrink={0}>{item.created_at}</Text>
                         </HStack>
                     ))}
                 </Stack>
