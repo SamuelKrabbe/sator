@@ -13,11 +13,13 @@ import { LuSearch } from "react-icons/lu";
 import { useCultivars } from "@/hooks/cultivars";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { CultivarModal } from "@/components/CultivarModal";
+import { CultivarDetailsDrawer } from "@/components/CultivarDetailsDrawer";
 
 const PAGE_SIZE = 10;
 
 export default function CultivarsTable() {
     const { cultivars, isLoading, error, create, update, remove } = useCultivars();
+    const [cultivarDetails, setCultivarDetails] = useState<Cultivar | null>(null);
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
     const [modalOpen, setModalOpen] = useState(false);
@@ -166,6 +168,14 @@ export default function CultivarsTable() {
                                                 <HStack gap={3}>
                                                     <Button
                                                         size="xs"
+                                                        variant="ghost"
+                                                        color="muted"
+                                                        onClick={() => setCultivarDetails(cultivar)}
+                                                    >
+                                                        Detalhes
+                                                    </Button>
+                                                    <Button
+                                                        size="xs"
                                                         bg="pasture.100"
                                                         color="pasture.800"
                                                         borderRadius="md"
@@ -229,6 +239,12 @@ export default function CultivarsTable() {
                     </Flex>
                 </Box>
             </Box>
+
+            <CultivarDetailsDrawer
+                cultivar={cultivarDetails}
+                open={!!cultivarDetails}
+                onClose={() => setCultivarDetails(null)}
+            />
 
             <CultivarModal
                 open={modalOpen}
