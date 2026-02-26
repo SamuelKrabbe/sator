@@ -29,7 +29,7 @@ func (h *CultivarDetailsHandler) CreateCultivarDetails(w http.ResponseWriter, r 
 		return
 	}
 
-	var dto CultivarDetailsDTO
+	var dto CultivarDetailsRequest
 	if err := utils.ParseJSON(r, &dto); err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
@@ -51,7 +51,7 @@ func (h *CultivarDetailsHandler) CreateCultivarDetails(w http.ResponseWriter, r 
 		return
 	}
 
-	utils.WriteJSON(w, http.StatusCreated, details)
+	utils.WriteJSON(w, http.StatusCreated, ToCultivarDetailsResponse(details))
 }
 
 func (h *CultivarDetailsHandler) UpdateCultivarDetails(w http.ResponseWriter, r *http.Request) {
@@ -67,7 +67,7 @@ func (h *CultivarDetailsHandler) UpdateCultivarDetails(w http.ResponseWriter, r 
 		return
 	}
 
-	var dto CultivarDetailsDTO
+	var dto CultivarDetailsRequest
 	if err := utils.ParseJSON(r, &dto); err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
@@ -89,7 +89,7 @@ func (h *CultivarDetailsHandler) UpdateCultivarDetails(w http.ResponseWriter, r 
 		return
 	}
 
-	utils.WriteJSON(w, http.StatusOK, details)
+	utils.WriteJSON(w, http.StatusOK, ToCultivarDetailsResponse(details))
 }
 
 func (h *CultivarDetailsHandler) GetCultivarDetailsByCultivarID(w http.ResponseWriter, r *http.Request) {
@@ -105,7 +105,7 @@ func (h *CultivarDetailsHandler) GetCultivarDetailsByCultivarID(w http.ResponseW
 		return
 	}
 
-	utils.WriteJSON(w, http.StatusOK, details)
+	utils.WriteJSON(w, http.StatusOK, ToCultivarDetailsResponse(details))
 }
 
 func (h *CultivarDetailsHandler) DeleteCultivarDetails(w http.ResponseWriter, r *http.Request) {
