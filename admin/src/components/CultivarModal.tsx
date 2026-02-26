@@ -91,7 +91,7 @@ export function CultivarModal({ open, onClose, onSubmit, cultivar }: Props) {
                             Cancelar
                         </Button>
                         <Button
-                            bg="primary"
+                            bg="pasture.500"
                             color="white"
                             _hover={{ bg: "primaryHover" }}
                             onClick={handleSubmit}

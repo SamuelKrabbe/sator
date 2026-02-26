@@ -49,5 +49,5 @@ export function useCultivars() {
     setCultivarsCount((prev) => prev - 1);
   };
 
-  return { cultivars, cultivarsCount, isLoading, error, create, update, remove };
+  return { cultivars, cultivarsCount, isLoading, error, create, update, remove, refetch };
 }

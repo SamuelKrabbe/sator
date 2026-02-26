@@ -7,30 +7,33 @@ import {
     HStack,
     Input,
     Table,
+    IconButton,
 } from "@chakra-ui/react";
 import type { Cultivar } from "@/types";
-import { LuSearch } from "react-icons/lu";
+import { LuSearch, LuTrash2, LuPencil, LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import { MdAdd, MdOutlineListAlt } from "react-icons/md";
 import { useCultivars } from "@/hooks/cultivars";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { CultivarModal } from "@/components/CultivarModal";
-import { CultivarDetailsDrawer } from "@/components/CultivarDetailsDrawer";
+import { CultivarDetailsDrawer } from "@/components/CultivarDetailsDrawer/index";
 
 const PAGE_SIZE = 10;
 
 export default function CultivarsTable() {
-    const { cultivars, isLoading, error, create, update, remove } = useCultivars();
+    const { cultivars, isLoading, error, create, update, remove, refetch } = useCultivars();
     const [cultivarDetails, setCultivarDetails] = useState<Cultivar | null>(null);
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
     const [modalOpen, setModalOpen] = useState(false);
     const [editingCultivar, setEditingCultivar] = useState<Cultivar | null>(null);
+    const [deletingId, setDeletingId] = useState<string | null>(null);
 
     const filtered: Cultivar[] = cultivars.filter((c) =>
         c.name.toLowerCase().includes(search.toLowerCase())
     );
 
-    const totalPages: number = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    const paginated: Cultivar[] = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
     const handleSubmit = async (data: { name: string; pms_podium: string; pms_golden: string }) => {
         if (editingCultivar) {
@@ -38,21 +41,19 @@ export default function CultivarsTable() {
         } else {
             await create(data);
         }
-        // refetch or update local state
+        refetch();
     };
 
-    const handleAdd = () => {
-        setEditingCultivar(null);
-        setModalOpen(true);
-    }
+    const handleAdd = () => { setEditingCultivar(null); setModalOpen(true); };
+    const handleEdit = (cultivar: Cultivar) => { setEditingCultivar(cultivar); setModalOpen(true); };
 
-    const handleEdit = (cultivar: Cultivar) => {
-        setEditingCultivar(cultivar);
-        setModalOpen(true);
-    }
-
-    const handleDelete = (id: string): void => {
-        remove(id)
+    const handleDeleteClick = (id: string) => {
+        if (deletingId === id) {
+            remove(id);
+            setDeletingId(null);
+        } else {
+            setDeletingId(id);
+        }
     };
 
     if (isLoading) return <LoadingSpinner />;
@@ -66,14 +67,10 @@ export default function CultivarsTable() {
                     <Flex justify="space-between" align="center" mb={6}>
                         <Box position="relative" w="300px">
                             <Box
-                                position="absolute"
-                                left={3}
-                                top="50%"
-                                transform="translateY(-50%)"
-                                color="muted"
-                                zIndex={1}
+                                position="absolute" left={3} top="50%"
+                                transform="translateY(-50%)" color="muted" zIndex={1} pointerEvents="none"
                             >
-                                <LuSearch />
+                                <LuSearch size={14} />
                             </Box>
                             <Input
                                 pl={9}
@@ -83,79 +80,56 @@ export default function CultivarsTable() {
                                     setSearch(e.target.value);
                                     setPage(1);
                                 }}
-                                bg="surface"
-                                border="1px solid"
-                                borderColor="border"
-                                borderRadius="lg"
-                                fontSize="sm"
-                                color="text"
+                                bg="surface" border="1px solid" borderColor="border"
+                                borderRadius="lg" fontSize="sm" color="text"
                                 _placeholder={{ color: "muted" }}
-                                _focus={{ borderColor: "primary", boxShadow: "0 0 0 1px {colors.pasture.600}" }}
+                                _focus={{ borderColor: "pasture.500", boxShadow: "0 0 0 1px {colors.pasture.600}" }}
                             />
                         </Box>
                         <Button
-                            bg="pasture.100"
-                            color="pasture.800"
-                            borderRadius="full"
-                            size="sm"
-                            px={5}
-                            fontWeight="600"
-                            _hover={{ bg: "pasture.200" }}
+                            bg="pasture.500" color="white"
+                            size="md" px={5} fontWeight="600"
+                            _hover={{ bg: "pasture.600" }}
                             onClick={handleAdd}
                         >
+                            <MdAdd />
                             Adicionar cultivar
                         </Button>
                     </Flex>
 
                     {/* Table */}
                     <Box
-                        bg="surface"
-                        borderRadius="2xl"
-                        border="1px solid"
-                        borderColor="border"
-                        shadow="sm"
-                        overflow="hidden"
+                        bg="surface" borderRadius="2xl" border="1px solid"
+                        borderColor="border" shadow="sm" overflow="hidden"
                     >
                         <Table.Root>
                             <Table.Header>
                                 <Table.Row bg="pasture.50">
-                                    <Table.ColumnHeader px={6} py={4} fontSize="sm" fontWeight="600" color="text" w="40%">
-                                        Nome
-                                    </Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="sm" fontWeight="600" color="text" w="20%">
-                                        PMS Podium
-                                    </Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="sm" fontWeight="600" color="text" w="20%">
-                                        PMS Golden
-                                    </Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="sm" fontWeight="600" color="text">
-                                        Ações
-                                    </Table.ColumnHeader>
+                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="40%">Nome</Table.ColumnHeader>
+                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="20%">PMS Podium</Table.ColumnHeader>
+                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="20%">PMS Golden</Table.ColumnHeader>
+                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide">Ações</Table.ColumnHeader>
                                 </Table.Row>
                             </Table.Header>
                             <Table.Body>
                                 {paginated.length === 0 ? (
                                     <Table.Row>
-                                        <Table.Cell
-                                            colSpan={4}
-                                            px={6}
-                                            py={8}
-                                            textAlign="center"
-                                            color="muted"
-                                            fontSize="sm"
-                                        >
-                                            Nenhuma cultivar encontrada.
+                                        <Table.Cell colSpan={4} px={6} py={12} textAlign="center">
+                                            <Flex direction="column" align="center" gap={2}>
+                                                <Box color="pasture.300" fontSize="28px"><MdOutlineListAlt /></Box>
+                                                <Text color="muted" fontSize="sm">Nenhuma cultivar encontrada.</Text>
+                                            </Flex>
                                         </Table.Cell>
                                     </Table.Row>
                                 ) : (
                                     paginated.map((cultivar) => (
                                         <Table.Row
                                             key={cultivar.id}
-                                            borderTop="1px solid"
-                                            borderColor="border"
-                                            _hover={{ bg: "pasture.50" }}
+                                            borderTop="1px solid" borderColor="border"
+                                            _hover={{ bg: "pasture.50/40" }}
+                                            transition="background 0.15s"
                                         >
-                                            <Table.Cell px={6} py={4} fontSize="sm" color="text">
+                                            <Table.Cell px={6} py={4} fontSize="sm" fontWeight="500" color="text">
                                                 {cultivar.name}
                                             </Table.Cell>
                                             <Table.Cell px={6} py={4} fontSize="sm" color="muted">
@@ -165,36 +139,40 @@ export default function CultivarsTable() {
                                                 {cultivar.pms_golden}
                                             </Table.Cell>
                                             <Table.Cell px={6} py={4}>
-                                                <HStack gap={3}>
+                                                <HStack gap={2}>
                                                     <Button
-                                                        size="xs"
-                                                        variant="ghost"
-                                                        color="muted"
+                                                        size="xs" variant="outline"
+                                                        borderColor="pasture.200" color="pasture.700"
+                                                        borderRadius="full" px={3} fontWeight="600"
+                                                        _hover={{ bg: "pasture.50" }}
                                                         onClick={() => setCultivarDetails(cultivar)}
                                                     >
                                                         Detalhes
                                                     </Button>
-                                                    <Button
-                                                        size="xs"
-                                                        bg="pasture.100"
-                                                        color="pasture.800"
-                                                        borderRadius="md"
-                                                        px={3}
-                                                        fontWeight="600"
-                                                        _hover={{ bg: "pasture.200" }}
+                                                    <IconButton
+                                                        size="xs" variant="ghost" color="muted"
+                                                        borderRadius="md" aria-label="Editar"
+                                                        _hover={{ color: "pasture.700", bg: "pasture.50" }}
                                                         onClick={() => handleEdit(cultivar)}
                                                     >
-                                                        Editar
-                                                    </Button>
+                                                        <LuPencil />
+                                                    </IconButton>
                                                     <Button
                                                         size="xs"
                                                         variant="ghost"
-                                                        color="muted"
+                                                        borderRadius="md"
+                                                        px={2}
                                                         fontWeight="500"
-                                                        _hover={{ color: "danger", bg: "transparent" }}
-                                                        onClick={() => handleDelete(cultivar.id)}
+                                                        color={deletingId === cultivar.id ? "white" : "muted"}
+                                                        bg={deletingId === cultivar.id ? "red.500" : "transparent"}
+                                                        _hover={{
+                                                            color: deletingId === cultivar.id ? "white" : "red.500",
+                                                            bg: deletingId === cultivar.id ? "red.600" : "red.50",
+                                                        }}
+                                                        onClick={() => handleDeleteClick(cultivar.id)}
+                                                        onBlur={() => setDeletingId(null)}
                                                     >
-                                                        Deletar
+                                                        {deletingId === cultivar.id ? "Confirmar?" : <LuTrash2 />}
                                                     </Button>
                                                 </HStack>
                                             </Table.Cell>
@@ -208,33 +186,28 @@ export default function CultivarsTable() {
                     {/* Pagination */}
                     <Flex justify="space-between" align="center" mt={4}>
                         <Text fontSize="sm" color="muted">
-                            Mostrando {filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1} até{" "}
-                            {Math.min(page * PAGE_SIZE, filtered.length)} de {filtered.length} registros
+                            Mostrando {filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} de {filtered.length} registros
                         </Text>
-                        <HStack gap={2}>
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                color="muted"
-                                _hover={{ color: "gray.800", bg: "transparent" }}
-                                disabled={page === 1}
+                        <HStack gap={1}>
+                            <IconButton
+                                size="sm" variant="ghost" color="muted" borderRadius="full"
+                                aria-label="Anterior" disabled={page === 1}
                                 onClick={() => setPage((p) => p - 1)}
+                                _hover={{ bg: "pasture.50", color: "pasture.700" }}
                             >
-                                Anterior
-                            </Button>
-                            <Button
-                                size="sm"
-                                bg="pasture.100"
-                                color="pasture.800"
-                                borderRadius="full"
-                                px={4}
-                                fontWeight="600"
-                                _hover={{ bg: "pasture.200" }}
-                                disabled={page === totalPages}
+                                <LuChevronLeft />
+                            </IconButton>
+                            <Text fontSize="sm" color="text" px={2}>
+                                {page} / {totalPages}
+                            </Text>
+                            <IconButton
+                                size="sm" variant="ghost" color="muted" borderRadius="full"
+                                aria-label="Próxima" disabled={page === totalPages}
                                 onClick={() => setPage((p) => p + 1)}
+                                _hover={{ bg: "pasture.50", color: "pasture.700" }}
                             >
-                                Próxima
-                            </Button>
+                                <LuChevronRight />
+                            </IconButton>
                         </HStack>
                     </Flex>
                 </Box>
@@ -245,7 +218,6 @@ export default function CultivarsTable() {
                 open={!!cultivarDetails}
                 onClose={() => setCultivarDetails(null)}
             />
-
             <CultivarModal
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}

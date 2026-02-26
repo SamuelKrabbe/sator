@@ -5,7 +5,7 @@ import {
 } from "@chakra-ui/react";
 import { useCultivarDetails } from "@/hooks/cultivarDetails";
 import { toaster } from "@/components/ui/toaster";
-import type { Cultivar, CultivarDetails, CultivarDetailsDTO, GrowthCycleEnum, NumericRange } from "@/types";
+import type { Cultivar, CultivarDetailsDTO, GrowthCycleEnum, NumericRange } from "@/types";
 
 interface Props {
     cultivar: Cultivar | null;
