@@ -1,7 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
 
-CREATE TYPE growth_cycle_enum AS ENUM ('Perene', 'Anual');
+CREATE TYPE growth_cycle_enum AS ENUM ('perene', 'anual');
 
 CREATE TABLE cultivar_details (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -2,6 +2,7 @@ package cultivardetails
 
 import (
 	"errors"
+	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -56,7 +57,7 @@ func boundType(inclusive bool) pgtype.BoundType {
 	return pgtype.Exclusive
 }
 
-// resolvedCultivarDetails holds the converted pgtype values from CultivarDetaisDTO.
+// resolvedCultivarDetails holds the converted pgtype values from CultivarDetailsRequest
 type resolvedCultivarDetails struct {
 	GrowthForm                  pgtype.Text
 	HeightCm                    pgtype.Range[pgtype.Numeric]
@@ -74,7 +75,7 @@ type resolvedCultivarDetails struct {
 	IndSpittlebugTolerance      pgtype.Int4
 }
 
-func resolveFields(f *CultivarDetailsDTO) (resolvedCultivarDetails, error) {
+func resolveFields(f *CultivarDetailsRequest) (resolvedCultivarDetails, error) {
 	var r resolvedCultivarDetails
 	var err error
 
@@ -111,7 +112,7 @@ func resolveFields(f *CultivarDetailsDTO) (resolvedCultivarDetails, error) {
 	return r, nil
 }
 
-func (dto *CultivarDetailsDTO) ToCreateParams(cultivarID string, userID pgtype.UUID) (sqlc.CreateCultivarDetailsParams, error) {
+func (req *CultivarDetailsRequest) ToCreateParams(cultivarID string, userID pgtype.UUID) (sqlc.CreateCultivarDetailsParams, error) {
 	var params sqlc.CreateCultivarDetailsParams
 
 	if cultivarID == "" {
@@ -122,7 +123,7 @@ func (dto *CultivarDetailsDTO) ToCreateParams(cultivarID string, userID pgtype.U
 		return params, err
 	}
 
-	r, err := resolveFields(dto)
+	r, err := resolveFields(req)
 	if err != nil {
 		return params, err
 	}
@@ -147,7 +148,7 @@ func (dto *CultivarDetailsDTO) ToCreateParams(cultivarID string, userID pgtype.U
 	return params, nil
 }
 
-func (dto *CultivarDetailsDTO) ToUpdateParams(cultivarID string, userID pgtype.UUID) (sqlc.UpdateCultivarDetailsParams, error) {
+func (req *CultivarDetailsRequest) ToUpdateParams(cultivarID string, userID pgtype.UUID) (sqlc.UpdateCultivarDetailsParams, error) {
 	var params sqlc.UpdateCultivarDetailsParams
 
 	if cultivarID == "" {
@@ -158,7 +159,7 @@ func (dto *CultivarDetailsDTO) ToUpdateParams(cultivarID string, userID pgtype.U
 		return params, err
 	}
 
-	r, err := resolveFields(dto)
+	r, err := resolveFields(req)
 	if err != nil {
 		return params, err
 	}
@@ -180,4 +181,97 @@ func (dto *CultivarDetailsDTO) ToUpdateParams(cultivarID string, userID pgtype.U
 	params.UpdatedBy = userID
 
 	return params, nil
+}
+
+func toRangeResponse(r pgtype.Range[pgtype.Numeric]) *NumericRangeResponse {
+	if !r.Valid {
+		return nil
+	}
+	lowerType := "inclusive"
+	if r.LowerType == pgtype.Exclusive {
+		lowerType = "exclusive"
+	}
+	upperType := "inclusive"
+	if r.UpperType == pgtype.Exclusive {
+		upperType = "exclusive"
+	}
+	lower := ""
+	if r.Lower.Valid {
+		lower = r.Lower.Int.String()
+	}
+	upper := ""
+	if r.Upper.Valid {
+		upper = r.Upper.Int.String()
+	}
+	return &NumericRangeResponse{
+		Lower:     lower,
+		Upper:     upper,
+		LowerType: lowerType,
+		UpperType: upperType,
+	}
+}
+
+func ToCultivarDetailsResponse(d sqlc.CultivarDetail) CultivarDetailsResponse {
+	var growthForm *string
+	if d.GrowthForm.Valid {
+		growthForm = &d.GrowthForm.String
+	}
+	var usage *string
+	if d.Usage.Valid {
+		usage = &d.Usage.String
+	}
+	var growthCycle *string
+	if d.GrowthCycle.Valid {
+		s := string(d.GrowthCycle.GrowthCycleEnum)
+		growthCycle = &s
+	}
+	var rainfallMinMm *int32
+	if d.RainfallMinMm.Valid {
+		rainfallMinMm = &d.RainfallMinMm.Int32
+	}
+	var indSoilFertility *int32
+	if d.IndSoilFertility.Valid {
+		indSoilFertility = &d.IndSoilFertility.Int32
+	}
+	var indDigestibility *int32
+	if d.IndDigestibility.Valid {
+		indDigestibility = &d.IndDigestibility.Int32
+	}
+	var indPalatability *int32
+	if d.IndPalatability.Valid {
+		indPalatability = &d.IndPalatability.Int32
+	}
+	var indDroughtTolerance *int32
+	if d.IndDroughtTolerance.Valid {
+		indDroughtTolerance = &d.IndDroughtTolerance.Int32
+	}
+	var indColdTolerance *int32
+	if d.IndColdTolerance.Valid {
+		indColdTolerance = &d.IndColdTolerance.Int32
+	}
+	var indSpittlebugTolerance *int32
+	if d.IndSpittlebugTolerance.Valid {
+		indSpittlebugTolerance = &d.IndSpittlebugTolerance.Int32
+	}
+
+	return CultivarDetailsResponse{
+		ID:                          d.ID.String(),
+		CultivarID:                  d.CultivarID.String(),
+		GrowthForm:                  growthForm,
+		HeightCm:                    toRangeResponse(d.HeightCm),
+		Usage:                       usage,
+		RainfallMinMm:               rainfallMinMm,
+		DryMatterProteinPercent:     toRangeResponse(d.DryMatterProteinPercent),
+		SowingDepthCm:               toRangeResponse(d.SowingDepthCm),
+		GrowthCycle:                 growthCycle,
+		ForageProductionTonMsHaYear: toRangeResponse(d.ForageProductionTonMsHaYear),
+		IndSoilFertility:            indSoilFertility,
+		IndDigestibility:            indDigestibility,
+		IndPalatability:             indPalatability,
+		IndDroughtTolerance:         indDroughtTolerance,
+		IndColdTolerance:            indColdTolerance,
+		IndSpittlebugTolerance:      indSpittlebugTolerance,
+		CreatedAt:                   d.CreatedAt.Time.Format(time.RFC3339),
+		UpdatedAt:                   d.UpdatedAt.Time.Format(time.RFC3339),
+	}
 }

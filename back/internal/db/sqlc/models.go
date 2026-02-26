@@ -14,8 +14,8 @@ import (
 type GrowthCycleEnum string
 
 const (
-	GrowthCycleEnumPerene GrowthCycleEnum = "Perene"
-	GrowthCycleEnumAnual  GrowthCycleEnum = "Anual"
+	GrowthCycleEnumPerene GrowthCycleEnum = "perene"
+	GrowthCycleEnumAnual  GrowthCycleEnum = "anual"
 )
 
 func (e *GrowthCycleEnum) Scan(src interface{}) error {
