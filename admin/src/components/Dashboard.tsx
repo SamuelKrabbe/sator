@@ -74,7 +74,12 @@ export default function Dashboard() {
             {/* Recent Activity */}
             <Box bg="surface" borderRadius="2xl" p={6} border="1px solid" borderColor="border" shadow="sm">
                 <Text fontSize="sm" fontWeight="600" color="text" mb={4}>Atividade recente</Text>
-                <Stack gap={0}>
+                <Stack
+                    gap={0}
+                    maxH="calc(100vh - 395px)"
+                    overflowY="auto"
+                    css={{ "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}
+                >
                     {events.map((item, i) => (
                         <HStack
                             key={item.id}
