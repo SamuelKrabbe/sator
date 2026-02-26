@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { getCultivars, createCultivar, updateCultivar, deleteCultivar, countCultivars } from "@/api/cultivars";
+import { useEvents } from "@/contexts/events";
 import type { Cultivar } from "@/types";
 
 export function useCultivars() {
@@ -7,8 +8,9 @@ export function useCultivars() {
   const [cultivarsCount, setCultivarsCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const events = useEvents();
 
-  useEffect(() => {
+  const refetch = useCallback(() => {
     Promise.all([getCultivars(), countCultivars()])
       .then(([data, count]) => {
         setCultivars(data ?? []);
@@ -17,6 +19,18 @@ export function useCultivars() {
       .catch(setError)
       .finally(() => setIsLoading(false));
   }, []);
+
+  useEffect(() => {
+    refetch();
+  }, [refetch]);
+
+  useEffect(() => {
+    const last = events[0]; // newest is first
+    if (!last) return;
+    if (last.entity === "cultivar") {
+      refetch();
+    }
+  }, [events, refetch]);
 
   const create = async (data: { name: string; pms_podium: string; pms_golden: string }) => {
     const newCultivar = await createCultivar(data);

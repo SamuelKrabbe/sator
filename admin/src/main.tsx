@@ -7,13 +7,13 @@ import { EventsProvider } from "@/components/EventsProvider";
 // import './index.css'
 
 createRoot(document.getElementById('root')!).render(
-    <EventsProvider>
-        <AuthProvider>
+    <AuthProvider>
+        <EventsProvider>
             <BrowserRouter>
                 <Provider>
                     <App />
                 </Provider>
             </BrowserRouter>
-        </AuthProvider>
-    </EventsProvider>
+        </EventsProvider>
+    </AuthProvider>
 )

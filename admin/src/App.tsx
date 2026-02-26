@@ -1,5 +1,5 @@
 import { Routes, Route } from 'react-router-dom'
-import { Flex } from '@chakra-ui/react'
+import { Flex, Box } from '@chakra-ui/react'
 import Sidebar from '@/components/Sidebar'
 import Dashboard from '@/components/Dashboard'
 import CultivarsTable from '@/components/CultivarsTable'
@@ -11,10 +11,12 @@ function Layout() {
     return (
         <Flex minH="100vh">
             <Sidebar />
-            <Routes>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/cultivars" element={<CultivarsTable />} />
-            </Routes>
+            <Box flex="1" overflow="auto">
+                <Routes>
+                    <Route path="/" element={<Dashboard />} />
+                    <Route path="/cultivars" element={<CultivarsTable />} />
+                </Routes>
+            </Box>
         </Flex>
     )
 }
