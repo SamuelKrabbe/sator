@@ -1,7 +1,6 @@
-import type { Cultivar } from "@/types";
+import type { Cultivar, CultivarDTO } from "@/types";
 
 const API_BASE = import.meta.env.VITE_API_BASE;
-
 
 export async function countCultivars(): Promise<number> {
   const res = await fetch(`${API_BASE}/cultivars/count`, { credentials: "include" });
@@ -17,11 +16,7 @@ export async function getCultivars(): Promise<Cultivar[]> {
   return json.data ?? [];
 }
 
-export async function createCultivar(data: {
-  name: string;
-  pms_podium: string;
-  pms_golden: string;
-}): Promise<Cultivar> {
+export async function createCultivar(data: CultivarDTO): Promise<Cultivar> {
   const res = await fetch(`${API_BASE}/cultivars`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -33,10 +28,7 @@ export async function createCultivar(data: {
   return json.data;
 }
 
-export async function updateCultivar(
-  id: string,
-  data: { name: string; pms_podium: string; pms_golden: string }
-): Promise<Cultivar> {
+export async function updateCultivar(id: string, data: CultivarDTO): Promise<Cultivar> {
   const res = await fetch(`${API_BASE}/cultivars/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
