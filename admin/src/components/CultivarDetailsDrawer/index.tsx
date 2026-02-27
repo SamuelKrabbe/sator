@@ -2,14 +2,14 @@ import { useState, useEffect } from "react";
 import { Box, Flex, Text, Button, HStack, Spinner, Badge, Drawer, IconButton } from "@chakra-ui/react";
 import { useCultivarDetails } from "@/hooks/cultivarDetails";
 import { toaster } from "@/components/ui/toaster";
-import type { Cultivar } from "@/types";
+import type { CultivarResponse } from "@/types";
 import { emptyDetailsForm, detailsToForm, cleanDetailsDTO } from "@/types/cultivarDetails";
 import { DetailsView } from "./DetailsView";
 import { DetailsForm } from "./DetailsForm";
 import { MdClose } from "react-icons/md";
 
 interface Props {
-    cultivar: Cultivar | null;
+    cultivar: CultivarResponse | null;
     open: boolean;
     onClose: () => void;
 }

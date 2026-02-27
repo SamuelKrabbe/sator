@@ -6,13 +6,13 @@ import {
     Field,
 } from "@chakra-ui/react";
 import { useState, useEffect } from "react";
-import type { Cultivar } from "@/types";
+import type { CultivarResponse } from "@/types";
 
 interface Props {
     open: boolean;
     onClose: () => void;
     onSubmit: (data: { name: string; pms_podium: string; pms_golden: string }) => Promise<void>;
-    cultivar?: Cultivar | null; // if provided, it's edit mode
+    cultivar?: CultivarResponse | null; // if provided, it's edit mode
 }
 
 export function CultivarModal({ open, onClose, onSubmit, cultivar }: Props) {

@@ -98,11 +98,13 @@ type Event struct {
 }
 
 type User struct {
-	ID           pgtype.UUID        `json:"id"`
-	Name         pgtype.Text        `json:"name"`
-	Email        string             `json:"email"`
-	PasswordHash string             `json:"password_hash"`
-	Role         string             `json:"role"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	ID                   pgtype.UUID        `json:"id"`
+	Name                 pgtype.Text        `json:"name"`
+	Email                string             `json:"email"`
+	PasswordHash         string             `json:"password_hash"`
+	Role                 string             `json:"role"`
+	CreatedAt            pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+	InviteToken          pgtype.UUID        `json:"invite_token"`
+	InviteTokenExpiresAt pgtype.Timestamptz `json:"invite_token_expires_at"`
 }

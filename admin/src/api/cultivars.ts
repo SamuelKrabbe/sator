@@ -1,49 +1,38 @@
-import type { Cultivar, CultivarDTO } from "@/types";
+import type { CultivarRequest, CultivarResponse } from "@/types";
+import { parseResponse, jsonFetch } from "@/api/helpers";
 
 const API_BASE = import.meta.env.VITE_API_BASE;
 
 export async function countCultivars(): Promise<number> {
-  const res = await fetch(`${API_BASE}/cultivars/count`, { credentials: "include" });
-  if (!res.ok) throw new Error("Failed to count cultivars");
-  const json = await res.json();
-  return json.data?.count ?? 0;
+  const res = await jsonFetch(`${API_BASE}/cultivars/count`, "GET");
+  const json = await parseResponse<{ count: number }>(res, "Failed to count cultivars");
+  return json.count ?? 0;
 }
 
-export async function getCultivars(): Promise<Cultivar[]> {
-  const res = await fetch(`${API_BASE}/cultivars`, { credentials: "include" });
-  if (!res.ok) throw new Error("Failed to fetch cultivars");
-  const json = await res.json();
-  return json.data ?? [];
+export async function getCultivars(): Promise<CultivarResponse[]> {
+  const res = await jsonFetch(`${API_BASE}/cultivars`, "GET");
+  return parseResponse<CultivarResponse[]>(res, "Failed to fetch cultivars");
 }
 
-export async function createCultivar(data: CultivarDTO): Promise<Cultivar> {
-  const res = await fetch(`${API_BASE}/cultivars`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) throw new Error("Failed to create cultivar");
-  const json = await res.json();
-  return json.data;
+export async function getCultivarByID(id: string): Promise<CultivarResponse> {
+  const res = await jsonFetch(`${API_BASE}/cultivars/${id}`, "GET");
+  return parseResponse<CultivarResponse>(res, "Failed to fetch cultivar");
 }
 
-export async function updateCultivar(id: string, data: CultivarDTO): Promise<Cultivar> {
-  const res = await fetch(`${API_BASE}/cultivars/${id}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) throw new Error("Failed to update cultivar");
-  const json = await res.json();
-  return json.data;
+export async function createCultivar(data: CultivarRequest): Promise<CultivarResponse> {
+  const res = await jsonFetch(`${API_BASE}/cultivars`, "POST", data);
+  return parseResponse<CultivarResponse>(res, "Failed to create cultivar");
+}
+
+export async function updateCultivar(id: string, data: CultivarRequest): Promise<CultivarResponse> {
+  const res = await jsonFetch(`${API_BASE}/cultivars/${id}`, "PATCH", data);
+  return parseResponse<CultivarResponse>(res, "Failed to update cultivar");
 }
 
 export async function deleteCultivar(id: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/cultivars/${id}`, {
-    method: "DELETE",
-    credentials: "include",
-  });
-  if (!res.ok) throw new Error("Failed to delete cultivar");
+  const res = await jsonFetch(`${API_BASE}/cultivars/${id}`, "DELETE");
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.error ?? "Failed to delete cultivar");
+  }
 }

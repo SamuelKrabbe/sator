@@ -29,25 +29,21 @@ func NewAuthService(q sqlc.Querier, cfg *config.Config) *AuthService {
 	return &AuthService{q: q, cfg: cfg}
 }
 
-func (s *AuthService) Register(ctx context.Context, name, email, password, role string) (sqlc.CreateUserRow, error) {
+func (s *AuthService) Register(ctx context.Context, name, email, password, role string) (sqlc.RegisterUserRow, error) {
 	if email == "" || password == "" {
-		return sqlc.CreateUserRow{}, errors.New("email and password are required")
+		return sqlc.RegisterUserRow{}, errors.New("email and password are required")
 	}
 
 	if _, err := s.q.GetUserByEmailForAuth(ctx, email); err == nil {
-		return sqlc.CreateUserRow{}, errors.New("email already in use")
+		return sqlc.RegisterUserRow{}, errors.New("email already in use")
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
-		return sqlc.CreateUserRow{}, errors.New("failed to hash password")
+		return sqlc.RegisterUserRow{}, errors.New("failed to hash password")
 	}
 
-	if role == "" {
-		role = "admin"
-	}
-
-	return s.q.CreateUser(ctx, sqlc.CreateUserParams{
+	return s.q.RegisterUser(ctx, sqlc.RegisterUserParams{
 		Name:         StringToText(name),
 		Email:        email,
 		PasswordHash: string(hash),
