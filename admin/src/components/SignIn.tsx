@@ -193,29 +193,16 @@ export default function SignIn() {
                     </form>
 
                     <Text fontSize="sm" color="muted" textAlign="center">
-                        <Flex justify="center" gap={4} mt={-2}>
-                            <Button
-                                type="button"
-                                variant="plain"
-                                fontSize="xs"
-                                color="muted"
-                                fontWeight="500"
-                                _hover={{ color: "pasture.700" }}
-                            >
-                                Esqueceu a senha?
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="plain"
-                                fontSize="xs"
-                                color="pasture.600"
-                                fontWeight="600"
-                                _hover={{ color: "pasture.700" }}
-                                onClick={() => navigate("/sign-up")}
-                            >
-                                Não tem conta? Registre-se
-                            </Button>
-                        </Flex>
+                        <Button
+                            type="button"
+                            variant="plain"
+                            fontSize="xs"
+                            color="pasture.600"
+                            fontWeight="600"
+                            _hover={{ color: "pasture.700" }}
+                        >
+                            Esqueceu a senha?
+                        </Button>
                     </Text>
                 </VStack>
             </Box>
