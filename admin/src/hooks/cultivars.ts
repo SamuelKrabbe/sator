@@ -1,10 +1,10 @@
 import { useEffect, useState, useCallback } from "react";
 import { getCultivars, createCultivar, updateCultivar, deleteCultivar, countCultivars } from "@/api/cultivars";
 import { useEvents } from "@/contexts/events";
-import type { Cultivar } from "@/types";
+import type { CultivarResponse } from "@/types";
 
 export function useCultivars() {
-  const [cultivars, setCultivars] = useState<Cultivar[]>([]);
+  const [cultivars, setCultivars] = useState<CultivarResponse[]>([]);
   const [cultivarsCount, setCultivarsCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
