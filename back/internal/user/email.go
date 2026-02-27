@@ -5,7 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"os"
+
+	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 )
 
 const resendAPIURL = "https://api.resend.com/emails"
@@ -14,13 +15,20 @@ type EmailService struct {
 	apiKey   string
 	fromAddr string
 	appURL   string
+	cfg      *config.Config
 }
 
-func NewEmailService() *EmailService {
+func NewEmailService(cfg *config.Config) *EmailService {
+	appURL := cfg.AppURL
+
+	if cfg.IsDev {
+		appURL = cfg.DevURL
+	}
+
 	return &EmailService{
-		apiKey:   os.Getenv("RESEND_API_KEY"),
-		fromAddr: os.Getenv("EMAIL_FROM"),
-		appURL:   os.Getenv("APP_URL"),
+		apiKey:   cfg.ResendAPIKey,
+		fromAddr: cfg.EmailFrom,
+		appURL:   appURL,
 	}
 }
 
