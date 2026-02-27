@@ -11,6 +11,7 @@ import (
 )
 
 type Querier interface {
+	AcceptInvite(ctx context.Context, arg AcceptInviteParams) error
 	CountCultivars(ctx context.Context) (int64, error)
 	CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error)
 	CreateCultivarDetails(ctx context.Context, arg CreateCultivarDetailsParams) (CultivarDetail, error)
@@ -32,12 +33,15 @@ type Querier interface {
 	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
 	GetUserByEmailForAuth(ctx context.Context, email string) (GetUserByEmailForAuthRow, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDRow, error)
+	GetUserByInviteToken(ctx context.Context, inviteToken pgtype.UUID) (GetUserByInviteTokenRow, error)
 	GetUsersByRole(ctx context.Context, role string) ([]GetUsersByRoleRow, error)
 	ListCultivarsPaginated(ctx context.Context, arg ListCultivarsPaginatedParams) ([]Cultivar, error)
+	RegisterUser(ctx context.Context, arg RegisterUserParams) (RegisterUserRow, error)
 	SearchCultivarsByName(ctx context.Context, dollar_1 pgtype.Text) ([]Cultivar, error)
 	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)
 	UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (UpdateUserRow, error)
+	UpdateUserRole(ctx context.Context, arg UpdateUserRoleParams) (UpdateUserRoleRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

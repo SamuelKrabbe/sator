@@ -1,4 +1,4 @@
-export interface Cultivar {
+export interface CultivarResponse {
   id: string;
   name: string;
   pms_podium: string;
@@ -7,7 +7,7 @@ export interface Cultivar {
   updated_at: string;
 }
 
-export interface CultivarDTO {
+export interface CultivarRequest {
   name: string;
   pms_podium: string;
   pms_golden: string;

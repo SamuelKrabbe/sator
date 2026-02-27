@@ -1,3 +1,4 @@
-export * from "./cultivar";
+export * from "./cultivars";
 export * from "./cultivarDetails";
 export * from "./events";
+export * from "./users";

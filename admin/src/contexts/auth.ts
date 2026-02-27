@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 
 export interface User {
   id: string;
+  name: string;
   email: string;
   role: string;
 }
@@ -11,6 +12,7 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   setUser: (user: User | null) => void;
+  refetchUser: () => void;
 }
 
 export const AuthContext = createContext<AuthContextValue>({
@@ -18,6 +20,7 @@ export const AuthContext = createContext<AuthContextValue>({
   isAuthenticated: false,
   isLoading: true,
   setUser: () => { },
+  refetchUser: () => { },
 });
 
 export function useAuth() {

@@ -32,8 +32,9 @@ type Config struct {
 
 	AllowedOrigins []string
 
-	IsDev    bool
-	LogLevel string
+	IsDev                 bool
+	LogLevel              string
+	AllowUserRegistration bool
 }
 
 func LoadConfig() *Config {
@@ -97,8 +98,9 @@ func LoadConfig() *Config {
 
 		AllowedOrigins: parseStringSlice("ALLOWED_ORIGINS"),
 
-		IsDev:    parseBool("IS_DEV"),
-		LogLevel: os.Getenv("LOG_LEVEL"),
+		IsDev:                 parseBool("IS_DEV"),
+		LogLevel:              os.Getenv("LOG_LEVEL"),
+		AllowUserRegistration: parseBool("ALLOW_USER_REGISTRATION"),
 	}
 }
 

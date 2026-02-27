@@ -7,54 +7,72 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar_details"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/user"
 	"github.com/SamuelKrabbe/calculadora-spv/back/utils"
 )
 
 func (s *Server) MapHandlers() error {
+	// --- Services ---
 	eventService := sse.NewEventService(s.queries)
-	eventHandler := sse.NewEventHandler(eventService)
 	authService := auth.NewAuthService(s.queries, s.cfg)
-	authHandler := auth.NewAuthHandler(authService)
+	emailService := user.NewEmailService()
+	userService := user.NewUserService(s.queries, eventService, emailService)
 	cultivarService := cultivar.NewCultivarService(s.queries, eventService)
-	cultivarHandler := cultivar.NewCultivarHandler(cultivarService)
 	cultivarDetailsService := cultivardetails.NewCultivarDetailsService(s.queries, eventService)
+
+	// --- Handlers ---
+	eventHandler := sse.NewEventHandler(eventService)
+	authHandler := auth.NewAuthHandler(authService)
+	userHandler := user.NewUserHandler(userService)
+	cultivarHandler := cultivar.NewCultivarHandler(cultivarService)
 	cultivarDetailsHandler := cultivardetails.NewCultivarDetailsHandler(cultivarDetailsService)
 
+	// --- Middleware ---
 	requireAuth := auth.RequireAuth(authService)
 	requireAdmin := auth.RequireRole("admin")
 	cors := auth.CorsMiddleware(s.cfg.AllowedOrigins)
 
-	adminOnly := func(h http.HandlerFunc) http.Handler {
-		return requireAuth(requireAdmin(h))
+	protected := func(h http.HandlerFunc) http.Handler { return requireAuth(h) }
+	adminOnly := func(h http.HandlerFunc) http.Handler { return requireAuth(requireAdmin(h)) }
+
+	handle := func(pattern string, h http.Handler) {
+		s.router.Handle(pattern, h)
 	}
 
-	// Health
-	s.router.HandleFunc("GET /api/v1/health", func(w http.ResponseWriter, r *http.Request) {
+	// --- Public routes ---
+	s.router.HandleFunc("GET  /api/v1/health", func(w http.ResponseWriter, r *http.Request) {
 		utils.WriteJSON(w, http.StatusOK, map[string]string{"status": "healthy"})
 	})
-
-	// Public routes
-	s.router.HandleFunc("POST /api/v1/auth/register", authHandler.Register)
 	s.router.HandleFunc("POST /api/v1/auth/login", authHandler.Login)
-	s.router.HandleFunc("POST /api/v1/auth/logout", authHandler.Logout)
-	s.router.HandleFunc("GET /api/v1/auth/me", authHandler.Me)
+	s.router.HandleFunc("GET  /api/v1/auth/me", authHandler.Me)
+	s.router.HandleFunc("GET  /api/v1/events", eventHandler.ServeEvents)
 
-	s.router.HandleFunc("GET /api/v1/events", eventHandler.ServeEvents)
 	s.router.HandleFunc("GET /api/v1/cultivars", cultivarHandler.ListCultivars)
-	s.router.HandleFunc("GET /api/v1/cultivars/{id}/details", cultivarDetailsHandler.GetCultivarDetailsByCultivarID)
 	s.router.HandleFunc("GET /api/v1/cultivars/count", cultivarHandler.CountCultivars)
+	s.router.HandleFunc("GET /api/v1/cultivars/{id}/details", cultivarDetailsHandler.GetCultivarDetailsByCultivarID)
 
-	// Protected routes (admin only)
-	s.router.Handle("GET /api/v1/cultivars/{id}", adminOnly(cultivarHandler.GetCultivarByID))
-	s.router.Handle("POST /api/v1/cultivars", adminOnly(cultivarHandler.CreateCultivar))
-	s.router.Handle("PATCH /api/v1/cultivars/{id}", adminOnly(cultivarHandler.UpdateCultivar))
-	s.router.Handle("DELETE /api/v1/cultivars/{id}", adminOnly(cultivarHandler.DeleteCultivar))
+	if s.cfg.AllowUserRegistration {
+		s.router.HandleFunc("POST /api/v1/auth/register", authHandler.Register)
+	}
 
-	s.router.Handle("POST /api/v1/cultivars/{id}/details", adminOnly(cultivarDetailsHandler.CreateCultivarDetails))
-	s.router.Handle("PATCH /api/v1/cultivars/{id}/details", adminOnly(cultivarDetailsHandler.UpdateCultivarDetails))
-	s.router.Handle("DELETE /api/v1/cultivars/{id}/details", adminOnly(cultivarDetailsHandler.DeleteCultivarDetails))
+	// --- Protected routes ---
+	handle("POST /api/v1/auth/logout", protected(authHandler.Logout))
+
+	handle("GET    /api/v1/cultivars/{id}", protected(cultivarHandler.GetCultivarByID))
+	handle("POST   /api/v1/cultivars", protected(cultivarHandler.CreateCultivar))
+	handle("PATCH  /api/v1/cultivars/{id}", protected(cultivarHandler.UpdateCultivar))
+	handle("DELETE /api/v1/cultivars/{id}", protected(cultivarHandler.DeleteCultivar))
+
+	handle("POST   /api/v1/cultivars/{id}/details", protected(cultivarDetailsHandler.CreateCultivarDetails))
+	handle("PATCH  /api/v1/cultivars/{id}/details", protected(cultivarDetailsHandler.UpdateCultivarDetails))
+	handle("DELETE /api/v1/cultivars/{id}/details", protected(cultivarDetailsHandler.DeleteCultivarDetails))
+
+	// --- Admin-only routes ---
+	handle("GET    /api/v1/users", adminOnly(userHandler.ListUsers))
+	handle("POST   /api/v1/users", adminOnly(userHandler.CreateUser))
+	handle("PATCH  /api/v1/users/{id}", adminOnly(userHandler.UpdateUser))
+	handle("DELETE /api/v1/users/{id}", adminOnly(userHandler.DeleteUser))
 
 	s.handler = cors(s.router)
-
 	return nil
 }

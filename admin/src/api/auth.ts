@@ -1,3 +1,6 @@
+import { parseResponse, jsonFetch } from "@/api/helpers";
+import type { UserResponse } from "@/types";
+
 const API_BASE = import.meta.env.VITE_API_BASE;
 
 interface AuthResponse {
@@ -15,44 +18,21 @@ interface RegisterPayload {
   role: string;
 }
 
-async function handleResponse<T>(res: Response): Promise<T> {
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({ message: "Erro desconhecido" }));
-    throw new Error(error.message ?? "Erro na requisição");
-  }
-  return res.json();
-}
-
 export async function login(payload: LoginPayload): Promise<AuthResponse> {
-  const res = await fetch(`${API_BASE}/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify(payload),
-  });
-  return handleResponse<AuthResponse>(res);
+  const res = await jsonFetch(`${API_BASE}/auth/login`, "POST", payload);
+  return parseResponse<AuthResponse>(res, "Failed to login");
 }
 
 export async function register(payload: RegisterPayload): Promise<AuthResponse> {
-  const res = await fetch(`${API_BASE}/auth/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify(payload),
-  });
-  return handleResponse<AuthResponse>(res);
+  const res = await jsonFetch(`${API_BASE}/auth/register`, "POST", payload);
+  return parseResponse<AuthResponse>(res, "Failed to register");
 }
 
 export async function logout(): Promise<void> {
-  await fetch(`${API_BASE}/auth/logout`, {
-    method: "POST",
-    credentials: "include",
-  });
+  await jsonFetch(`${API_BASE}/auth/logout`, "POST");
 }
 
-export async function getMe() {
-  const res = await fetch(`${API_BASE}/auth/me`, { credentials: "include" });
-  if (!res.ok) throw new Error("Unauthenticated");
-  const json = await res.json();
-  return json.data as { id: string; email: string; role: string };
+export async function getMe(): Promise<UserResponse> {
+  const res = await jsonFetch(`${API_BASE}/auth/me`, "GET");
+  return parseResponse<UserResponse>(res, "Unauthenticated");
 }
