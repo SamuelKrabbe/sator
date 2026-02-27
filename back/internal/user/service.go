@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
@@ -68,7 +69,7 @@ func (s *UserService) CreateUser(ctx context.Context, actorID pgtype.UUID, email
 
 	// Send invite email — non-fatal: log but don't fail the request
 	tokenStr := uuid.UUID(inviteToken.Bytes).String()
-	inviteExpiryInHours := int64(time.Until(inviteExpiry.Time).Hours())
+	inviteExpiryInHours := int64(math.Round(time.Until(inviteExpiry.Time).Hours()))
 	if emailErr := s.m.SendInvite(email, tokenStr, inviteExpiryInHours); emailErr != nil {
 		fmt.Printf("warn: failed to send invite email to %s: %v\n", email, emailErr)
 	}

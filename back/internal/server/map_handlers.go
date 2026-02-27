@@ -15,7 +15,7 @@ func (s *Server) MapHandlers() error {
 	// --- Services ---
 	eventService := sse.NewEventService(s.queries)
 	authService := auth.NewAuthService(s.queries, s.cfg)
-	emailService := user.NewEmailService()
+	emailService := user.NewEmailService(s.cfg)
 	userService := user.NewUserService(s.queries, eventService, emailService)
 	cultivarService := cultivar.NewCultivarService(s.queries, eventService)
 	cultivarDetailsService := cultivardetails.NewCultivarDetailsService(s.queries, eventService)

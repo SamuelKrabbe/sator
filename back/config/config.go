@@ -35,6 +35,11 @@ type Config struct {
 	IsDev                 bool
 	LogLevel              string
 	AllowUserRegistration bool
+
+	ResendAPIKey string
+	EmailFrom    string
+	AppURL       string
+	DevURL       string
 }
 
 func LoadConfig() *Config {
@@ -101,6 +106,11 @@ func LoadConfig() *Config {
 		IsDev:                 parseBool("IS_DEV"),
 		LogLevel:              os.Getenv("LOG_LEVEL"),
 		AllowUserRegistration: parseBool("ALLOW_USER_REGISTRATION"),
+
+		ResendAPIKey: os.Getenv("RESEND_API_KEY"),
+		EmailFrom:    os.Getenv("EMAIL_FROM"),
+		AppURL:       os.Getenv("APP_URL"),
+		DevURL:       os.Getenv("DEV_URL"),
 	}
 }
 
