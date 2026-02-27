@@ -8,6 +8,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -20,27 +21,27 @@ func NewCultivarService(q sqlc.Querier, e *sse.EventService) *CultivarService {
 	return &CultivarService{q: q, e: e}
 }
 
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+}
+
 func (s *CultivarService) CreateCultivar(ctx context.Context, params sqlc.CreateCultivarParams) (sqlc.Cultivar, error) {
 	if params.Name == "" {
 		return sqlc.Cultivar{}, errors.New("name is required")
 	}
 
-	_, err := s.q.GetCultivarByName(ctx, params.Name)
-	if err == nil {
-		return sqlc.Cultivar{}, errors.New("cultivar already exists")
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return sqlc.Cultivar{}, fmt.Errorf("checking cultivar existence: %w", err)
-	}
-
 	cultivar, err := s.q.CreateCultivar(ctx, params)
 	if err != nil {
+		if isUniqueViolation(err) {
+			return sqlc.Cultivar{}, errors.New("cultivar already exists")
+		}
 		return sqlc.Cultivar{}, fmt.Errorf("creating cultivar: %w", err)
 	}
 
 	payload, err := json.Marshal(map[string]string{"name": params.Name})
 	if err != nil {
-		return sqlc.Cultivar{}, fmt.Errorf("marshaling event payload: %w", err)
+		return cultivar, fmt.Errorf("marshaling event payload: %w", err)
 	}
 
 	event, err := s.q.CreateEvent(ctx, sqlc.CreateEventParams{
@@ -63,16 +64,11 @@ func (s *CultivarService) UpdateCultivar(ctx context.Context, params sqlc.Update
 		return sqlc.Cultivar{}, errors.New("name is required")
 	}
 
-	existing, err := s.q.GetCultivarByName(ctx, params.Name)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return sqlc.Cultivar{}, fmt.Errorf("checking cultivar name: %w", err)
-	}
-	if err == nil && existing.ID != params.ID {
-		return sqlc.Cultivar{}, errors.New("name already in use by another cultivar")
-	}
-
 	cultivar, err := s.q.UpdateCultivar(ctx, params)
 	if err != nil {
+		if isUniqueViolation(err) {
+			return sqlc.Cultivar{}, errors.New("name already in use by another cultivar")
+		}
 		return sqlc.Cultivar{}, fmt.Errorf("updating cultivar: %w", err)
 	}
 
@@ -110,14 +106,20 @@ func (s *CultivarService) ListCultivars(ctx context.Context) ([]sqlc.Cultivar, e
 func (s *CultivarService) GetCultivarByID(ctx context.Context, cultivarID pgtype.UUID) (sqlc.Cultivar, error) {
 	cultivar, err := s.q.GetCultivarByID(ctx, cultivarID)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return sqlc.Cultivar{}, errors.New("cultivar not found")
+		}
 		return sqlc.Cultivar{}, fmt.Errorf("getting cultivar: %w", err)
 	}
 	return cultivar, nil
 }
 
-func (s *CultivarService) DeleteCultivar(ctx context.Context, userID, cultivarID pgtype.UUID) error {
+func (s *CultivarService) DeleteCultivar(ctx context.Context, actorID, cultivarID pgtype.UUID) error {
 	cultivar, err := s.q.GetCultivarByID(ctx, cultivarID)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errors.New("cultivar not found")
+		}
 		return fmt.Errorf("getting cultivar: %w", err)
 	}
 
@@ -135,7 +137,7 @@ func (s *CultivarService) DeleteCultivar(ctx context.Context, userID, cultivarID
 		Entity:    "cultivar",
 		EntityID:  cultivarID,
 		Payload:   payload,
-		CreatedBy: userID,
+		CreatedBy: actorID,
 	})
 	if err != nil {
 		return fmt.Errorf("creating event: %w", err)

@@ -159,7 +159,7 @@ func (s *CultivarDetailsService) GetCultivarDetailsByCultivarID(
 
 func (s *CultivarDetailsService) DeleteCultivarDetails(
 	ctx context.Context,
-	userID,
+	actorID,
 	cultivarID pgtype.UUID,
 ) error {
 	if !cultivarID.Valid {
@@ -185,7 +185,7 @@ func (s *CultivarDetailsService) DeleteCultivarDetails(
 		Entity:    "cultivar_details",
 		EntityID:  cultivarDetails.ID,
 		Payload:   payload,
-		CreatedBy: userID,
+		CreatedBy: actorID,
 	})
 	if err != nil {
 		return fmt.Errorf("creating event: %w", err)

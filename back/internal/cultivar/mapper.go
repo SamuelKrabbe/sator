@@ -5,22 +5,22 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func (dto *CultivarDTO) ToCreateParams(userID pgtype.UUID) sqlc.CreateCultivarParams {
+func (req *CultivarRequest) ToCreateParams(actorID pgtype.UUID) sqlc.CreateCultivarParams {
 	return sqlc.CreateCultivarParams{
-		Name:      dto.Name,
-		PmsGolden: dto.PmsGolden,
-		PmsPodium: dto.PmsPodium,
-		CreatedBy: userID,
-		UpdatedBy: userID,
+		Name:      req.Name,
+		PmsGolden: req.PmsGolden,
+		PmsPodium: req.PmsPodium,
+		CreatedBy: actorID,
+		UpdatedBy: actorID,
 	}
 }
 
-func (dto *CultivarDTO) ToUpdateParams(cultivarID pgtype.UUID, userID pgtype.UUID) sqlc.UpdateCultivarParams {
+func (dto *CultivarRequest) ToUpdateParams(cultivarID pgtype.UUID, actorID pgtype.UUID) sqlc.UpdateCultivarParams {
 	return sqlc.UpdateCultivarParams{
 		ID:        cultivarID,
 		Name:      dto.Name,
 		PmsGolden: dto.PmsGolden,
 		PmsPodium: dto.PmsPodium,
-		UpdatedBy: userID,
+		UpdatedBy: actorID,
 	}
 }

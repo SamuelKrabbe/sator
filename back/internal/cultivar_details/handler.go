@@ -17,7 +17,7 @@ func NewCultivarDetailsHandler(s *CultivarDetailsService) *CultivarDetailsHandle
 }
 
 func (h *CultivarDetailsHandler) CreateCultivarDetails(w http.ResponseWriter, r *http.Request) {
-	userID, err := auth.GetUserIDFromContext(r.Context())
+	actorID, err := auth.GetUserIDFromContext(r.Context())
 	if err != nil {
 		utils.WriteError(w, http.StatusUnauthorized, err)
 		return
@@ -35,7 +35,7 @@ func (h *CultivarDetailsHandler) CreateCultivarDetails(w http.ResponseWriter, r 
 		return
 	}
 
-	params, err := dto.ToCreateParams(cultivarID.String(), userID)
+	params, err := dto.ToCreateParams(cultivarID.String(), actorID)
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
@@ -55,7 +55,7 @@ func (h *CultivarDetailsHandler) CreateCultivarDetails(w http.ResponseWriter, r 
 }
 
 func (h *CultivarDetailsHandler) UpdateCultivarDetails(w http.ResponseWriter, r *http.Request) {
-	userID, err := auth.GetUserIDFromContext(r.Context())
+	actorID, err := auth.GetUserIDFromContext(r.Context())
 	if err != nil {
 		utils.WriteError(w, http.StatusUnauthorized, err)
 		return
@@ -73,7 +73,7 @@ func (h *CultivarDetailsHandler) UpdateCultivarDetails(w http.ResponseWriter, r 
 		return
 	}
 
-	params, err := dto.ToUpdateParams(cultivarID.String(), userID)
+	params, err := dto.ToUpdateParams(cultivarID.String(), actorID)
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err)
 		return
@@ -109,7 +109,7 @@ func (h *CultivarDetailsHandler) GetCultivarDetailsByCultivarID(w http.ResponseW
 }
 
 func (h *CultivarDetailsHandler) DeleteCultivarDetails(w http.ResponseWriter, r *http.Request) {
-	userID, err := auth.GetUserIDFromContext(r.Context())
+	actorID, err := auth.GetUserIDFromContext(r.Context())
 	if err != nil {
 		utils.WriteError(w, http.StatusUnauthorized, err)
 		return
@@ -121,7 +121,7 @@ func (h *CultivarDetailsHandler) DeleteCultivarDetails(w http.ResponseWriter, r 
 		return
 	}
 
-	if err := h.s.DeleteCultivarDetails(r.Context(), userID, cultivarID); err != nil {
+	if err := h.s.DeleteCultivarDetails(r.Context(), actorID, cultivarID); err != nil {
 		utils.WriteError(w, http.StatusInternalServerError, err)
 		return
 	}
