@@ -1,17 +1,10 @@
 import { createContext, useContext } from "react";
+import { type SSEEvent } from "@/types";
 
-export interface SSEEvent {
-  id: number;
-  type: string;
-  entity: string;
-  entity_id: string;
-  payload: Record<string, string>;
-  created_by: string;
-  created_at: string;
+interface EventsContextValue {
+  events: SSEEvent[];
+  lastEvent: SSEEvent | null;
 }
 
-export const EventsContext = createContext<SSEEvent[]>([]);
-
-export function useEvents() {
-  return useContext(EventsContext);
-}
+export const EventsContext = createContext<EventsContextValue>({ events: [], lastEvent: null });
+export const useEvents = () => useContext(EventsContext);

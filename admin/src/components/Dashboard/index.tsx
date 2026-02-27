@@ -1,9 +1,10 @@
 import { Box, Flex, Text, Heading, Stack, HStack, Spinner, SimpleGrid } from "@chakra-ui/react";
 import { type ReactNode } from "react";
 import { MdOutlineGrass, MdOutlineListAlt } from "react-icons/md";
-import { FiEdit, FiTrash2, FiPlus, FiUsers } from "react-icons/fi";
+import { FiEdit, FiUsers } from "react-icons/fi";
 import { useCultivars } from "@/hooks/cultivars";
 import { useEvents } from "@/contexts/events";
+import { getActivityMeta, formatDate } from "@/components/Dashboard/helpers";
 
 interface StatCardProps {
     label: string;
@@ -25,52 +26,10 @@ function StatCard({ label, value, icon, bg = "surface", color = "text" }: StatCa
     );
 }
 
-function getActivityMeta(type: string): { icon: ReactNode; label: string } {
-    const action = type.endsWith("_created") ? "created"
-        : type.endsWith("_updated") ? "updated"
-            : type.endsWith("_deleted") ? "deleted"
-                : null;
-
-    const icon = action === "created" ? <FiPlus />
-        : action === "updated" ? <FiEdit />
-            : action === "deleted" ? <FiTrash2 />
-                : <FiEdit />;
-
-    const entityRaw = type.replace(/_created|_updated|_deleted/, "").replace(/_/g, " ");
-    const entityLabels: Record<string, string> = {
-        "cultivar": "Cultivar",
-        "cultivar details": "Detalhes do cultivar",
-        "user": "Usuário",
-        "partner": "Parceiro",
-    };
-    const entity = entityLabels[entityRaw] ?? entityRaw;
-
-    const actionLabels: Record<string, string> = {
-        created: "criado",
-        updated: "atualizado",
-        deleted: "deletado",
-    };
-
-    return {
-        icon,
-        label: action ? `${entity} ${actionLabels[action]}` : type,
-    };
-}
-
-function formatDate(raw: string) {
-    try {
-        return new Intl.DateTimeFormat("pt-BR", {
-            day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit"
-        }).format(new Date(raw));
-    } catch {
-        return raw;
-    }
-}
-
 export default function Dashboard() {
     const { cultivarsCount, isLoading: loadingCultivars, error: cultivarsError } = useCultivars();
     const usersCount = 12;
-    const events = useEvents();
+    const { events } = useEvents();
 
     const statValue = (loading: boolean, error: unknown, value: ReactNode) =>
         loading ? <Spinner size="sm" /> : error ? "—" : value;

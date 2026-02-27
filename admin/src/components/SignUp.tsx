@@ -229,7 +229,7 @@ export default function SignUp() {
                             _hover={{ color: "pasture.700" }}
                             onClick={() => navigate("/sign-in")}
                         >
-                            Já tem uma conta? Entrar
+                            Já tem uma conta?
                         </Button>
                     </Text>
                 </VStack>
