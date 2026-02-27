@@ -29,7 +29,7 @@ func (s *EventService) RegisterClient(
 	w http.ResponseWriter,
 	r *http.Request,
 	lastEventID string,
-	replay bool,
+	admin bool,
 ) {
 	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -43,7 +43,6 @@ func (s *EventService) RegisterClient(
 
 	ch := make(chan sqlc.Event, 10)
 
-	// Register client
 	s.clientsSemaphore.Lock()
 	s.clients[ch] = true
 	s.clientsSemaphore.Unlock()
@@ -55,64 +54,49 @@ func (s *EventService) RegisterClient(
 		close(ch)
 	}()
 
-	// fmt.Println("Client connected, starting replay...")
-	if replay {
-		s.sendReplay(w, flusher, r.Context(), 0)
-	} else if lastEventID != "" {
-		if id, err := strconv.ParseInt(lastEventID, 10, 64); err == nil {
-			s.sendReplay(w, flusher, r.Context(), id)
-		}
-	}
-	// fmt.Println("Replay done, entering live loop")
-
 	ctx := r.Context()
+
+	if admin {
+		if lastEventID == "" {
+			// First connection: replay all events
+			s.replayEvents(w, flusher, ctx, 0)
+		} else {
+			id, err := strconv.ParseInt(lastEventID, 10, 64)
+			if err != nil {
+				http.Error(w, "invalid lastEventID", http.StatusBadRequest)
+				return
+			}
+			// Reconnection: replay only missed events
+			s.replayEvents(w, flusher, ctx, id)
+		}
+	} else if lastEventID != "" {
+		// Normal client reconnected: just send latest snapshot
+		s.sendSyncEvent(w, flusher, ctx)
+	}
+
 	heartbeat := time.NewTicker(30 * time.Second)
 	defer heartbeat.Stop()
 
 	for {
 		select {
 		case <-ctx.Done():
-			// fmt.Println("Context Done, returning")
 			return
-
 		case <-heartbeat.C:
-			// SSE comment (keep-alive)
 			fmt.Fprintf(w, ": heartbeat\n\n")
 			flusher.Flush()
-
 		case e, ok := <-ch:
 			if !ok {
 				return
 			}
-
-			data, err := json.Marshal(e)
-			if err != nil {
+			if err := writeEvent(w, e); err != nil {
 				continue
 			}
-
-			fmt.Fprintf(w, "id: %d\ndata: %s\n\n", e.ID, data)
 			flusher.Flush()
 		}
 	}
 }
 
-func (s *EventService) sendReplay(w http.ResponseWriter, flusher http.Flusher, ctx context.Context, lastEventID int64) {
-	events, err := s.q.GetEventsSinceID(ctx, lastEventID)
-	if err != nil {
-		return
-	}
-	for _, e := range events {
-		data, err := json.Marshal(e)
-		if err != nil {
-			continue
-		}
-		fmt.Fprintf(w, "id: %d\ndata: %s\n\n", e.ID, data)
-	}
-	flusher.Flush()
-}
-
 func (s *EventService) Broadcast(e sqlc.Event) {
-	// Copy clients under lock
 	s.clientsSemaphore.Lock()
 	clients := make([]chan sqlc.Event, 0, len(s.clients))
 	for ch := range s.clients {
@@ -129,21 +113,38 @@ func (s *EventService) Broadcast(e sqlc.Event) {
 	}
 }
 
-func (s *EventService) SendMissedEvents(
-	ctx context.Context,
-	ch chan sqlc.Event,
-	lastEventID int64,
-) {
-	events, err := s.q.GetEventsSinceID(ctx, lastEventID)
+// replayEvents fetches all events with ID > sinceID and writes them to w.
+// Pass sinceID=0 to replay everything.
+func (s *EventService) replayEvents(w http.ResponseWriter, flusher http.Flusher, ctx context.Context, sinceID int64) {
+	events, err := s.q.GetEventsSinceID(ctx, sinceID)
 	if err != nil {
 		return
 	}
-
 	for _, e := range events {
-		select {
-		case <-ctx.Done():
+		if ctx.Err() != nil {
 			return
-		case ch <- e:
 		}
+		writeEvent(w, e) //nolint:errcheck
 	}
+	flusher.Flush()
+}
+
+// sendSyncEvent sends only the most recent event as a snapshot.
+func (s *EventService) sendSyncEvent(w http.ResponseWriter, flusher http.Flusher, ctx context.Context) {
+	latest, err := s.q.GetLatestEvents(ctx, 1)
+	if err != nil || len(latest) == 0 {
+		return
+	}
+	writeEvent(w, latest[0]) //nolint:errcheck
+	flusher.Flush()
+}
+
+// writeEvent serializes a single event in SSE format.
+func writeEvent(w http.ResponseWriter, e sqlc.Event) error {
+	data, err := json.Marshal(e)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(w, "id: %d\ndata: %s\n\n", e.ID, data)
+	return err
 }

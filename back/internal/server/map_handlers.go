@@ -34,24 +34,22 @@ func (s *Server) MapHandlers() error {
 	})
 
 	// Public routes
-	s.router.HandleFunc("GET /api/v1/public/events", eventHandler.ServePublicEvents) // users, no auth, no replay
-
 	s.router.HandleFunc("POST /api/v1/auth/register", authHandler.Register)
 	s.router.HandleFunc("POST /api/v1/auth/login", authHandler.Login)
 	s.router.HandleFunc("POST /api/v1/auth/logout", authHandler.Logout)
 	s.router.HandleFunc("GET /api/v1/auth/me", authHandler.Me)
 
-	// Protected routes (admin only)
-	s.router.Handle("GET /api/v1/events", adminOnly(eventHandler.ServeEvents)) // admin, with replay
+	s.router.HandleFunc("GET /api/v1/events", eventHandler.ServeEvents)
+	s.router.HandleFunc("GET /api/v1/cultivars", cultivarHandler.ListCultivars)
+	s.router.HandleFunc("GET /api/v1/cultivars/{id}/details", cultivarDetailsHandler.GetCultivarDetailsByCultivarID)
+	s.router.HandleFunc("GET /api/v1/cultivars/count", cultivarHandler.CountCultivars)
 
-	s.router.Handle("GET /api/v1/cultivars", adminOnly(cultivarHandler.ListCultivars))
+	// Protected routes (admin only)
 	s.router.Handle("GET /api/v1/cultivars/{id}", adminOnly(cultivarHandler.GetCultivarByID))
 	s.router.Handle("POST /api/v1/cultivars", adminOnly(cultivarHandler.CreateCultivar))
 	s.router.Handle("PATCH /api/v1/cultivars/{id}", adminOnly(cultivarHandler.UpdateCultivar))
 	s.router.Handle("DELETE /api/v1/cultivars/{id}", adminOnly(cultivarHandler.DeleteCultivar))
-	s.router.Handle("GET /api/v1/cultivars/count", adminOnly(cultivarHandler.CountCultivars))
 
-	s.router.Handle("GET /api/v1/cultivars/{id}/details", adminOnly(cultivarDetailsHandler.GetCultivarDetailsByCultivarID))
 	s.router.Handle("POST /api/v1/cultivars/{id}/details", adminOnly(cultivarDetailsHandler.CreateCultivarDetails))
 	s.router.Handle("PATCH /api/v1/cultivars/{id}/details", adminOnly(cultivarDetailsHandler.UpdateCultivarDetails))
 	s.router.Handle("DELETE /api/v1/cultivars/{id}/details", adminOnly(cultivarDetailsHandler.DeleteCultivarDetails))
