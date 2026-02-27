@@ -29,18 +29,18 @@ func NewAuthService(q sqlc.Querier, cfg *config.Config) *AuthService {
 	return &AuthService{q: q, cfg: cfg}
 }
 
-func (s *AuthService) Register(ctx context.Context, name, email, password, role string) (sqlc.User, error) {
+func (s *AuthService) Register(ctx context.Context, name, email, password, role string) (sqlc.CreateUserRow, error) {
 	if email == "" || password == "" {
-		return sqlc.User{}, errors.New("email and password are required")
+		return sqlc.CreateUserRow{}, errors.New("email and password are required")
 	}
 
-	if _, err := s.q.GetUserByEmail(ctx, email); err == nil {
-		return sqlc.User{}, errors.New("email already in use")
+	if _, err := s.q.GetUserByEmailForAuth(ctx, email); err == nil {
+		return sqlc.CreateUserRow{}, errors.New("email already in use")
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
-		return sqlc.User{}, errors.New("failed to hash password")
+		return sqlc.CreateUserRow{}, errors.New("failed to hash password")
 	}
 
 	if role == "" {
@@ -56,7 +56,7 @@ func (s *AuthService) Register(ctx context.Context, name, email, password, role 
 }
 
 func (s *AuthService) Login(ctx context.Context, email, password string) (string, error) {
-	user, err := s.q.GetUserByEmail(ctx, email)
+	user, err := s.q.GetUserByEmailForAuth(ctx, email)
 	if err != nil {
 		return "", errors.New("invalid credentials")
 	}
@@ -68,7 +68,7 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (string
 	return s.GenerateToken(user)
 }
 
-func (s *AuthService) GenerateToken(user sqlc.User) (string, error) {
+func (s *AuthService) GenerateToken(user sqlc.GetUserByEmailForAuthRow) (string, error) {
 	claims := Claims{
 		UserID: user.ID.String(),
 		Name:   TextToString(user.Name),
