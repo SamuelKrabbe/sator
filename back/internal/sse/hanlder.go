@@ -1,8 +1,9 @@
 package sse
 
 import (
-	"fmt"
 	"net/http"
+
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 )
 
 type EventHandler struct {
@@ -13,13 +14,12 @@ func NewEventHandler(s *EventService) *EventHandler {
 	return &EventHandler{s: s}
 }
 
-func (h *EventHandler) ServePublicEvents(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("Registering Normal Client...")
-	lastEventID := r.Header.Get("Last-Event-ID")
-	h.s.RegisterClient(w, r, lastEventID, false) // no replay, but uses lastEventID to sync
-}
-
 func (h *EventHandler) ServeEvents(w http.ResponseWriter, r *http.Request) {
-	// fmt.Println("Registering Admin Client...")
-	h.s.RegisterClient(w, r, "", true) // always full replay, ignore Last-Event-ID
+	lastEventID := r.Header.Get("Last-Event-ID")
+	if lastEventID == "" {
+		lastEventID = r.URL.Query().Get("lastEventID")
+	}
+	claims, ok := r.Context().Value(auth.ClaimsKey).(*auth.Claims)
+	isAdmin := ok && claims.Role == "admin"
+	h.s.RegisterClient(w, r, lastEventID, isAdmin)
 }
