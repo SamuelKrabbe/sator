@@ -8,6 +8,8 @@ import CultivarsTable from '@/components/CultivarsTable'
 import UsersTable from '@/components/UsersTable'
 import SignIn from '@/components/SignIn'
 import AcceptInvitePage from '@/components/AcceptInvitePage'
+import ProfilePage from '@/components/ProfilePage'
+import WorkInProgress from '@/components/WorkInProgress'
 // import SignUp from '@/components/SignUp'
 
 function Layout() {
@@ -20,7 +22,8 @@ function Layout() {
                         <Route path="/" element={<Dashboard />} />
                         <Route path="/cultivars" element={<CultivarsTable />} />
                         <Route path="/users" element={<UsersTable />} />
-                        <Route path="/accept-invite" element={<AcceptInvitePage />} />
+                        <Route path="/profile" element={<ProfilePage />} />
+                        <Route path="/partners" element={<WorkInProgress />} />
                     </Routes>
                 </Box>
             </Flex>
@@ -33,6 +36,7 @@ function App() {
         <Routes>
             <Route element={<GuestRoute />}>
                 <Route path="/sign-in" element={<SignIn />} />
+                <Route path="/accept-invite" element={<AcceptInvitePage />} />
             </Route>
 
             <Route element={<ProtectedRoute />}>

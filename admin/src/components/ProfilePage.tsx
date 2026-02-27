@@ -8,12 +8,76 @@ import {
     Stack,
     Field,
     Separator,
+    Grid,
 } from "@chakra-ui/react";
-import { updateUser } from "@/api/users";
+import { MdOutlineAccountCircle, MdLockOutline, MdCheckCircleOutline, MdErrorOutline } from "react-icons/md";
+import { useUsers } from "@/hooks/users";
 import { useAuth } from "@/contexts/auth";
+
+function SectionCard({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+    return (
+        <Box
+            bg="surface"
+            borderRadius="2xl"
+            border="1px solid"
+            borderColor="border"
+            overflow="hidden"
+        >
+            <Flex
+                align="center"
+                gap={3}
+                px={6}
+                py={4}
+                borderBottom="1px solid"
+                borderColor="border"
+                bg="gray.50"
+            >
+                <Flex
+                    align="center"
+                    justify="center"
+                    w={8}
+                    h={8}
+                    borderRadius="lg"
+                    bg="pasture.50"
+                    color="pasture.600"
+                >
+                    {icon}
+                </Flex>
+                <Text fontWeight="600" fontSize="sm" color="text" letterSpacing="-0.01em">
+                    {title}
+                </Text>
+            </Flex>
+            <Box p={6}>{children}</Box>
+        </Box>
+    );
+}
+
+function StatusBanner({ type, message }: { type: "success" | "error"; message: string }) {
+    const isSuccess = type === "success";
+    return (
+        <Flex
+            align="center"
+            gap={2.5}
+            px={4}
+            py={3}
+            borderRadius="lg"
+            bg={isSuccess ? "pasture.50" : "red.50"}
+            border="1px solid"
+            borderColor={isSuccess ? "pasture.200" : "red.200"}
+        >
+            <Box color={isSuccess ? "pasture.600" : "red.500"} flexShrink={0}>
+                {isSuccess ? <MdCheckCircleOutline size={16} /> : <MdErrorOutline size={16} />}
+            </Box>
+            <Text fontSize="sm" color={isSuccess ? "pasture.700" : "red.600"} fontWeight="500">
+                {message}
+            </Text>
+        </Flex>
+    );
+}
 
 export default function ProfilePage() {
     const { user, refetchUser } = useAuth();
+    const { update } = useUsers();
 
     const [name, setName] = useState(user?.name ?? "");
     const [nameLoading, setNameLoading] = useState(false);
@@ -27,6 +91,13 @@ export default function ProfilePage() {
     const [pwSuccess, setPwSuccess] = useState(false);
     const [pwError, setPwError] = useState<string | null>(null);
 
+    const initials = (user?.name ?? user?.email ?? "?")
+        .split(" ")
+        .map((w: string) => w[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase();
+
     const handleNameSave = async () => {
         setNameError(null);
         setNameSuccess(false);
@@ -36,7 +107,7 @@ export default function ProfilePage() {
         }
         setNameLoading(true);
         try {
-            await updateUser(user!.id, { name: name.trim(), email: user!.email, password: "" });
+            await update(user!.id, { name: name.trim(), email: user!.email, password: "" });
             setNameSuccess(true);
             refetchUser?.();
             setTimeout(() => setNameSuccess(false), 3000);
@@ -64,7 +135,7 @@ export default function ProfilePage() {
         }
         setPwLoading(true);
         try {
-            await updateUser(user!.id, { name: user?.name ?? "", email: user!.email, password: newPassword });
+            await update(user!.id, { name: user?.name ?? "", email: user!.email, password: newPassword });
             setPwSuccess(true);
             setCurrentPassword("");
             setNewPassword("");
@@ -79,120 +150,226 @@ export default function ProfilePage() {
 
     return (
         <Box flex="1" minH="100vh" bg="bg">
-            <Box px={8} py={8} maxW="560px">
-                <Stack gap={8}>
-                    <Stack gap={1}>
-                        <Text fontSize="xl" fontWeight="700" color="text">Meu perfil</Text>
-                        <Text fontSize="sm" color="muted">{user?.email}</Text>
+            {/* Page header */}
+            <Box
+                px={10} py={6}
+                borderBottom="1px solid"
+                borderColor="border"
+                bg="surface"
+            >
+                <Text fontSize="lg" fontWeight="700" color="text" letterSpacing="-0.02em">
+                    Meu perfil
+                </Text>
+                <Text fontSize="sm" color="muted" mt={0.5}>
+                    Gerencie suas informações pessoais e segurança
+                </Text>
+            </Box>
+
+            <Box px={10} py={8}>
+                <Grid templateColumns="300px 1fr" gap={8} alignItems="start">
+
+                    {/* Left: Identity card — sticky */}
+                    <Box position="sticky" top={8}>
+                        <Box
+                            bg="surface"
+                            borderRadius="2xl"
+                            border="1px solid"
+                            borderColor="border"
+                            overflow="hidden"
+                        >
+                            {/* Avatar area */}
+                            <Flex
+                                direction="column"
+                                align="center"
+                                gap={3}
+                                px={6}
+                                py={8}
+                                bg="pasture.600"
+                            >
+                                <Flex
+                                    align="center"
+                                    justify="center"
+                                    w={16}
+                                    h={16}
+                                    borderRadius="full"
+                                    bg="whiteAlpha.200"
+                                    color="white"
+                                    fontWeight="700"
+                                    fontSize="xl"
+                                    letterSpacing="-0.02em"
+                                    border="2px solid"
+                                    borderColor="whiteAlpha.400"
+                                >
+                                    {initials}
+                                </Flex>
+                                <Box textAlign="center">
+                                    <Text fontWeight="700" fontSize="md" color="white" letterSpacing="-0.01em">
+                                        {user?.name || "—"}
+                                    </Text>
+                                    <Text fontSize="sm" color="whiteAlpha.700" mt={0.5}>
+                                        {user?.email}
+                                    </Text>
+                                </Box>
+                                <Box
+                                    px={3}
+                                    py={1}
+                                    borderRadius="full"
+                                    bg="whiteAlpha.200"
+                                    border="1px solid"
+                                    borderColor="whiteAlpha.300"
+                                >
+                                    <Text fontSize="xs" fontWeight="600" color="white" textTransform="capitalize">
+                                        {user?.role ?? "usuário"}
+                                    </Text>
+                                </Box>
+                            </Flex>
+
+                            {/* Info rows */}
+                            <Stack gap={0} divideY="1px" divideColor="border">
+                                <Flex px={5} py={3.5} justify="space-between" align="center">
+                                    <Text fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
+                                        Nome
+                                    </Text>
+                                    <Text fontSize="sm" color="text" fontWeight="500">
+                                        {user?.name || "—"}
+                                    </Text>
+                                </Flex>
+                                <Flex px={5} py={3.5} justify="space-between" align="center">
+                                    <Text fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
+                                        Função
+                                    </Text>
+                                    <Text fontSize="sm" color="text" fontWeight="500" textTransform="capitalize">
+                                        {user?.role ?? "—"}
+                                    </Text>
+                                </Flex>
+                            </Stack>
+                        </Box>
+                    </Box>
+
+                    {/* Right: Edit forms */}
+                    <Stack gap={6}>
+                        <SectionCard icon={<MdOutlineAccountCircle size={16} />} title="Nome de exibição">
+                            <Stack gap={4}>
+                                <Field.Root>
+                                    <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
+                                        Nome
+                                    </Field.Label>
+                                    <Input
+                                        value={name}
+                                        onChange={(e) => setName(e.target.value)}
+                                        placeholder="Seu nome completo"
+                                        onKeyDown={(e) => e.key === "Enter" && handleNameSave()}
+                                    />
+                                </Field.Root>
+
+                                {nameError && <StatusBanner type="error" message={nameError} />}
+                                {nameSuccess && <StatusBanner type="success" message="Nome atualizado com sucesso!" />}
+
+                                <Flex justify="flex-end">
+                                    <Button
+                                        bg="pasture.600"
+                                        color="white"
+                                        _hover={{ bg: "pasture.700" }}
+                                        size="sm"
+                                        px={5}
+                                        fontWeight="600"
+                                        fontSize="sm"
+                                        borderRadius="lg"
+                                        onClick={handleNameSave}
+                                        loading={nameLoading}
+                                    >
+                                        Salvar alterações
+                                    </Button>
+                                </Flex>
+                            </Stack>
+                        </SectionCard>
+
+                        <SectionCard icon={<MdLockOutline size={16} />} title="Alterar senha">
+                            <Stack gap={4}>
+                                <Field.Root>
+                                    <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
+                                        Senha atual
+                                    </Field.Label>
+                                    <Input
+                                        type="password"
+                                        value={currentPassword}
+                                        onChange={(e) => setCurrentPassword(e.target.value)}
+                                        placeholder="••••••••"
+                                    />
+                                </Field.Root>
+
+                                <Separator />
+
+                                <Field.Root>
+                                    <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
+                                        Nova senha
+                                    </Field.Label>
+                                    <Input
+                                        type="password"
+                                        value={newPassword}
+                                        onChange={(e) => setNewPassword(e.target.value)}
+                                        placeholder="Mínimo 8 caracteres"
+                                    />
+                                </Field.Root>
+
+                                <Field.Root>
+                                    <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
+                                        Confirmar nova senha
+                                    </Field.Label>
+                                    <Input
+                                        type="password"
+                                        value={confirmPassword}
+                                        onChange={(e) => setConfirmPassword(e.target.value)}
+                                        placeholder="Repita a nova senha"
+                                        onKeyDown={(e) => e.key === "Enter" && handlePasswordSave()}
+                                    />
+                                </Field.Root>
+
+                                {newPassword.length > 0 && (
+                                    <Flex gap={1.5} align="center">
+                                        {[...Array(4)].map((_, i) => {
+                                            const strength = Math.min(Math.floor(newPassword.length / 3), 4);
+                                            const colors = ["red.400", "orange.400", "yellow.400", "pasture.500"];
+                                            return (
+                                                <Box
+                                                    key={i}
+                                                    h="3px"
+                                                    flex={1}
+                                                    borderRadius="full"
+                                                    bg={i < strength ? colors[strength - 1] : "gray.200"}
+                                                    transition="background 0.2s"
+                                                />
+                                            );
+                                        })}
+                                        <Text fontSize="xs" color="muted" ml={1} whiteSpace="nowrap">
+                                            {newPassword.length < 4 ? "Fraca" : newPassword.length < 8 ? "Razoável" : newPassword.length < 12 ? "Boa" : "Forte"}
+                                        </Text>
+                                    </Flex>
+                                )}
+
+                                {pwError && <StatusBanner type="error" message={pwError} />}
+                                {pwSuccess && <StatusBanner type="success" message="Senha alterada com sucesso!" />}
+
+                                <Flex justify="flex-end">
+                                    <Button
+                                        bg="pasture.600"
+                                        color="white"
+                                        _hover={{ bg: "pasture.700" }}
+                                        size="sm"
+                                        px={5}
+                                        fontWeight="600"
+                                        fontSize="sm"
+                                        borderRadius="lg"
+                                        onClick={handlePasswordSave}
+                                        loading={pwLoading}
+                                    >
+                                        Alterar senha
+                                    </Button>
+                                </Flex>
+                            </Stack>
+                        </SectionCard>
                     </Stack>
-
-                    {/* Name section */}
-                    <Box
-                        bg="surface" borderRadius="2xl"
-                        border="1px solid" borderColor="border"
-                        shadow="sm" p={6}
-                    >
-                        <Stack gap={4}>
-                            <Text fontWeight="600" color="text" fontSize="sm">Nome de exibição</Text>
-                            <Field.Root>
-                                <Input
-                                    value={name}
-                                    onChange={(e) => setName(e.target.value)}
-                                    placeholder="Seu nome"
-                                    onKeyDown={(e) => e.key === "Enter" && handleNameSave()}
-                                />
-                            </Field.Root>
-
-                            {nameError && (
-                                <Box bg="red.50" border="1px solid" borderColor="red.200" borderRadius="lg" px={4} py={3}>
-                                    <Text fontSize="sm" color="red.600">{nameError}</Text>
-                                </Box>
-                            )}
-                            {nameSuccess && (
-                                <Box bg="pasture.50" border="1px solid" borderColor="pasture.200" borderRadius="lg" px={4} py={3}>
-                                    <Text fontSize="sm" color="pasture.700" fontWeight="500">Nome atualizado!</Text>
-                                </Box>
-                            )}
-
-                            <Flex justify="flex-end">
-                                <Button
-                                    bg="pasture.500" color="white"
-                                    _hover={{ bg: "pasture.600" }}
-                                    size="sm" px={5} fontWeight="600"
-                                    onClick={handleNameSave}
-                                    loading={nameLoading}
-                                >
-                                    Salvar nome
-                                </Button>
-                            </Flex>
-                        </Stack>
-                    </Box>
-
-                    <Separator />
-
-                    {/* Password section */}
-                    <Box
-                        bg="surface" borderRadius="2xl"
-                        border="1px solid" borderColor="border"
-                        shadow="sm" p={6}
-                    >
-                        <Stack gap={4}>
-                            <Text fontWeight="600" color="text" fontSize="sm">Alterar senha</Text>
-
-                            <Field.Root>
-                                <Field.Label>Senha atual</Field.Label>
-                                <Input
-                                    type="password"
-                                    value={currentPassword}
-                                    onChange={(e) => setCurrentPassword(e.target.value)}
-                                    placeholder="••••••••"
-                                />
-                            </Field.Root>
-                            <Field.Root>
-                                <Field.Label>Nova senha</Field.Label>
-                                <Input
-                                    type="password"
-                                    value={newPassword}
-                                    onChange={(e) => setNewPassword(e.target.value)}
-                                    placeholder="Mínimo 8 caracteres"
-                                />
-                            </Field.Root>
-                            <Field.Root>
-                                <Field.Label>Confirmar nova senha</Field.Label>
-                                <Input
-                                    type="password"
-                                    value={confirmPassword}
-                                    onChange={(e) => setConfirmPassword(e.target.value)}
-                                    placeholder="Repita a nova senha"
-                                    onKeyDown={(e) => e.key === "Enter" && handlePasswordSave()}
-                                />
-                            </Field.Root>
-
-                            {pwError && (
-                                <Box bg="red.50" border="1px solid" borderColor="red.200" borderRadius="lg" px={4} py={3}>
-                                    <Text fontSize="sm" color="red.600">{pwError}</Text>
-                                </Box>
-                            )}
-                            {pwSuccess && (
-                                <Box bg="pasture.50" border="1px solid" borderColor="pasture.200" borderRadius="lg" px={4} py={3}>
-                                    <Text fontSize="sm" color="pasture.700" fontWeight="500">Senha alterada com sucesso!</Text>
-                                </Box>
-                            )}
-
-                            <Flex justify="flex-end">
-                                <Button
-                                    bg="pasture.500" color="white"
-                                    _hover={{ bg: "pasture.600" }}
-                                    size="sm" px={5} fontWeight="600"
-                                    onClick={handlePasswordSave}
-                                    loading={pwLoading}
-                                >
-                                    Alterar senha
-                                </Button>
-                            </Flex>
-                        </Stack>
-                    </Box>
-                </Stack>
+                </Grid>
             </Box>
         </Box>
     );
