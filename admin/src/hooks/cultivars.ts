@@ -8,7 +8,7 @@ export function useCultivars() {
   const [cultivarsCount, setCultivarsCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const events = useEvents();
+  const { events } = useEvents();
 
   const refetch = useCallback(() => {
     Promise.all([getCultivars(), countCultivars()])

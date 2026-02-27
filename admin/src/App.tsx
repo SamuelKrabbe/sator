@@ -7,7 +7,6 @@ import SignIn from '@/components/SignIn'
 // import SignUp from '@/components/SignUp'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { GuestRoute } from '@/components/GuestRoute'
-import { Toaster } from "@/components/ui/toaster"
 
 function Layout() {
     return (
@@ -21,7 +20,6 @@ function Layout() {
                     </Routes>
                 </Box>
             </Flex>
-            <Toaster />
         </>
     )
 }
