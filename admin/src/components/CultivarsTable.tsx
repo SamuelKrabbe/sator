@@ -9,7 +9,7 @@ import {
     Table,
     IconButton,
 } from "@chakra-ui/react";
-import type { Cultivar } from "@/types";
+import type { CultivarResponse } from "@/types";
 import { LuSearch, LuTrash2, LuPencil, LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { MdAdd, MdOutlineListAlt } from "react-icons/md";
 import { useCultivars } from "@/hooks/cultivars";
@@ -21,14 +21,14 @@ const PAGE_SIZE = 10;
 
 export default function CultivarsTable() {
     const { cultivars, isLoading, error, create, update, remove, refetch } = useCultivars();
-    const [cultivarDetails, setCultivarDetails] = useState<Cultivar | null>(null);
+    const [cultivarDetails, setCultivarDetails] = useState<CultivarResponse | null>(null);
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
     const [modalOpen, setModalOpen] = useState(false);
-    const [editingCultivar, setEditingCultivar] = useState<Cultivar | null>(null);
+    const [editingCultivar, setEditingCultivar] = useState<CultivarResponse | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
-    const filtered: Cultivar[] = cultivars.filter((c) =>
+    const filtered: CultivarResponse[] = cultivars.filter((c) =>
         c.name.toLowerCase().includes(search.toLowerCase())
     );
 
@@ -45,7 +45,7 @@ export default function CultivarsTable() {
     };
 
     const handleAdd = () => { setEditingCultivar(null); setModalOpen(true); };
-    const handleEdit = (cultivar: Cultivar) => { setEditingCultivar(cultivar); setModalOpen(true); };
+    const handleEdit = (cultivar: CultivarResponse) => { setEditingCultivar(cultivar); setModalOpen(true); };
 
     const handleDeleteClick = (id: string) => {
         if (deletingId === id) {
