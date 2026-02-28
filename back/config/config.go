@@ -27,8 +27,9 @@ type Config struct {
 	ServerSSL          bool
 	ServerDebug        bool
 
-	JWTSecret     string
-	JWTExpiration time.Duration
+	JWTSecret              string
+	JWTExpiration          time.Duration
+	RefreshTokenExpiration time.Duration
 
 	AllowedOrigins []string
 
@@ -63,6 +64,15 @@ func LoadConfig() *Config {
 
 	parseDuration := func(key string) time.Duration {
 		v := os.Getenv(key)
+
+		if strings.HasSuffix(v, "d") {
+			days, err := strconv.Atoi(strings.TrimSuffix(v, "d"))
+			if err != nil {
+				log.Fatalf("Invalid duration for %s: %v", key, err)
+			}
+			return time.Duration(days) * 24 * time.Hour
+		}
+
 		t, err := time.ParseDuration(v)
 		if err != nil {
 			log.Fatalf("Invalid duration for %s: %v", key, err)
@@ -98,8 +108,9 @@ func LoadConfig() *Config {
 		ServerSSL:          parseBool("SERVER_SSL"),
 		ServerDebug:        parseBool("SERVER_DEBUG"),
 
-		JWTSecret:     os.Getenv("JWT_SECRET"),
-		JWTExpiration: parseDuration("JWT_EXPIRATION"),
+		JWTSecret:              os.Getenv("JWT_SECRET"),
+		JWTExpiration:          parseDuration("JWT_EXPIRATION"),
+		RefreshTokenExpiration: parseDuration("REFRESH_TOKEN_EXPIRATION"),
 
 		AllowedOrigins: parseStringSlice("ALLOWED_ORIGINS"),
 

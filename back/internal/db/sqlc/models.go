@@ -97,6 +97,14 @@ type Event struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
+type RefreshToken struct {
+	ID        pgtype.UUID        `json:"id"`
+	UserID    pgtype.UUID        `json:"user_id"`
+	TokenHash string             `json:"token_hash"`
+	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
 type User struct {
 	ID                   pgtype.UUID        `json:"id"`
 	Name                 pgtype.Text        `json:"name"`
@@ -107,4 +115,5 @@ type User struct {
 	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
 	InviteToken          pgtype.UUID        `json:"invite_token"`
 	InviteTokenExpiresAt pgtype.Timestamptz `json:"invite_token_expires_at"`
+	DeletedAt            pgtype.Timestamptz `json:"deleted_at"`
 }

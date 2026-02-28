@@ -76,19 +76,10 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateU
 	return i, err
 }
 
-const deleteUser = `-- name: DeleteUser :exec
-DELETE FROM users
-WHERE id = $1
-`
-
-func (q *Queries) DeleteUser(ctx context.Context, id pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, deleteUser, id)
-	return err
-}
-
 const getAllUsers = `-- name: GetAllUsers :many
 SELECT id, name, email, role, created_at, updated_at
 FROM users
+WHERE deleted_at IS NULL
 ORDER BY created_at ASC
 `
 
@@ -129,18 +120,19 @@ func (q *Queries) GetAllUsers(ctx context.Context) ([]GetAllUsersRow, error) {
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, name, email, role, created_at, updated_at
+SELECT id, name, email, password_hash, role, created_at, updated_at
 FROM users
-WHERE email = $1
+WHERE email = $1 AND deleted_at IS NULL
 `
 
 type GetUserByEmailRow struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      pgtype.Text        `json:"name"`
-	Email     string             `json:"email"`
-	Role      string             `json:"role"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID           pgtype.UUID        `json:"id"`
+	Name         pgtype.Text        `json:"name"`
+	Email        string             `json:"email"`
+	PasswordHash string             `json:"password_hash"`
+	Role         string             `json:"role"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 }
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error) {
@@ -150,6 +142,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 		&i.ID,
 		&i.Name,
 		&i.Email,
+		&i.PasswordHash,
 		&i.Role,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -160,7 +153,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 const getUserByEmailForAuth = `-- name: GetUserByEmailForAuth :one
 SELECT id, password_hash, name, email, role, created_at, updated_at
 FROM users
-WHERE email = $1
+WHERE email = $1 AND deleted_at IS NULL
 `
 
 type GetUserByEmailForAuthRow struct {
@@ -191,7 +184,7 @@ func (q *Queries) GetUserByEmailForAuth(ctx context.Context, email string) (GetU
 const getUserByID = `-- name: GetUserByID :one
 SELECT id, name, email, role, created_at, updated_at
 FROM users
-WHERE id = $1
+WHERE id = $1 AND deleted_at IS NULL
 `
 
 type GetUserByIDRow struct {
@@ -246,7 +239,7 @@ func (q *Queries) GetUserByInviteToken(ctx context.Context, inviteToken pgtype.U
 const getUsersByRole = `-- name: GetUsersByRole :many
 SELECT id, name, email, role, created_at, updated_at
 FROM users
-WHERE role = $1
+WHERE role = $1 AND deleted_at IS NULL
 ORDER BY created_at ASC
 `
 
@@ -284,6 +277,16 @@ func (q *Queries) GetUsersByRole(ctx context.Context, role string) ([]GetUsersBy
 		return nil, err
 	}
 	return items, nil
+}
+
+const hardDeleteUser = `-- name: HardDeleteUser :exec
+DELETE FROM users
+WHERE id = $1
+`
+
+func (q *Queries) HardDeleteUser(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, hardDeleteUser, id)
+	return err
 }
 
 const registerUser = `-- name: RegisterUser :one
@@ -325,6 +328,15 @@ func (q *Queries) RegisterUser(ctx context.Context, arg RegisterUserParams) (Reg
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const softDeleteUser = `-- name: SoftDeleteUser :exec
+UPDATE users SET deleted_at = NOW() WHERE id = $1
+`
+
+func (q *Queries) SoftDeleteUser(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, softDeleteUser, id)
+	return err
 }
 
 const updateUser = `-- name: UpdateUser :one

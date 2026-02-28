@@ -26,11 +26,15 @@ func WriteError(w http.ResponseWriter, status int, err error) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 
-	resp := Response{
-		Status: status,
-		Error:  err.Error(),
+	msg := "unknown error"
+	if err != nil {
+		msg = err.Error()
 	}
 
+	resp := Response{
+		Status: status,
+		Error:  msg,
+	}
 	_ = json.NewEncoder(w).Encode(resp)
 }
 

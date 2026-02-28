@@ -22,8 +22,3 @@ type UpdateUserRequest struct {
 type UpdateUserRoleRequest struct {
 	Role string `json:"role"`
 }
-
-type AcceptInviteRequest struct {
-	Token    string `json:"token"`
-	Password string `json:"password"`
-}

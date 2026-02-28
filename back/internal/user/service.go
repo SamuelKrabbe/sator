@@ -195,7 +195,7 @@ func (s *UserService) DeleteUser(ctx context.Context, actorID, userID pgtype.UUI
 		return fmt.Errorf("getting user: %w", err)
 	}
 
-	if err := s.q.DeleteUser(ctx, userID); err != nil {
+	if err := s.q.SoftDeleteUser(ctx, userID); err != nil {
 		return fmt.Errorf("deleting user: %w", err)
 	}
 
@@ -216,36 +216,6 @@ func (s *UserService) DeleteUser(ctx context.Context, actorID, userID pgtype.UUI
 	}
 
 	s.e.Broadcast(event)
-	return nil
-}
-
-func (s *UserService) AcceptInvite(ctx context.Context, token, password string) error {
-	if token == "" || password == "" {
-		return errors.New("token and password are required")
-	}
-
-	inviteToken := pgtype.UUID{}
-	if err := inviteToken.Scan(token); err != nil {
-		return errors.New("invalid token format")
-	}
-
-	user, err := s.q.GetUserByInviteToken(ctx, inviteToken)
-	if err != nil {
-		return errors.New("invalid or expired invite token")
-	}
-
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	if err != nil {
-		return errors.New("failed to hash password")
-	}
-
-	if err := s.q.AcceptInvite(ctx, sqlc.AcceptInviteParams{
-		ID:           user.ID,
-		PasswordHash: string(hash),
-	}); err != nil {
-		return fmt.Errorf("accepting invite: %w", err)
-	}
-
 	return nil
 }
 
