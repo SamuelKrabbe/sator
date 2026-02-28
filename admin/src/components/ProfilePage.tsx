@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     Box,
     Flex,
@@ -13,6 +13,11 @@ import {
 import { MdOutlineAccountCircle, MdLockOutline, MdCheckCircleOutline, MdErrorOutline } from "react-icons/md";
 import { useUsers } from "@/hooks/users";
 import { useAuth } from "@/contexts/auth";
+
+const ROLES_LABELS: Record<string, string> = {
+    admin: "Administrador",
+    user: "Gerente",
+};
 
 function SectionCard({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
     return (
@@ -112,7 +117,8 @@ export default function ProfilePage() {
             refetchUser?.();
             setTimeout(() => setNameSuccess(false), 3000);
         } catch (err) {
-            setNameError(err instanceof Error ? err.message : "Erro ao atualizar nome.");
+            console.log(err instanceof Error ? err.message : "")
+            setNameError("Erro ao atualizar nome.");
         } finally {
             setNameLoading(false);
         }
@@ -142,7 +148,8 @@ export default function ProfilePage() {
             setConfirmPassword("");
             setTimeout(() => setPwSuccess(false), 3000);
         } catch (err) {
-            setPwError(err instanceof Error ? err.message : "Erro ao atualizar senha.");
+            console.log(err instanceof Error ? err.message : "")
+            setPwError("Erro ao atualizar senha.");
         } finally {
             setPwLoading(false);
         }
@@ -219,7 +226,7 @@ export default function ProfilePage() {
                                     borderColor="whiteAlpha.300"
                                 >
                                     <Text fontSize="xs" fontWeight="600" color="white" textTransform="capitalize">
-                                        {user?.role ?? "usuário"}
+                                        {ROLES_LABELS[user?.role ?? ""] ?? user?.role ?? "Usuário"}
                                     </Text>
                                 </Box>
                             </Flex>
@@ -239,7 +246,7 @@ export default function ProfilePage() {
                                         Função
                                     </Text>
                                     <Text fontSize="sm" color="text" fontWeight="500" textTransform="capitalize">
-                                        {user?.role ?? "—"}
+                                        {ROLES_LABELS[user?.role ?? ""] ?? user?.role ?? "Usuário"}
                                     </Text>
                                 </Flex>
                             </Stack>
