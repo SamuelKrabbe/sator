@@ -3,8 +3,9 @@ import { saveEvent, getLastEventID, getAllEvents } from "@/stores/eventStore";
 import { EventsContext } from "@/contexts/events";
 import { type SSEEvent } from "@/types";
 import { useAuth } from "@/contexts/auth";
+import { apiURL } from "@/api/config";
 
-const API_BASE = import.meta.env.VITE_API_BASE;
+const API_URL = apiURL("");
 
 export function EventsProvider({ children }: { children: ReactNode }) {
     const [events, setEvents] = useState<SSEEvent[]>([]);
@@ -31,7 +32,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
             const lastID = await getLastEventID();
             if (cancelled) return;
 
-            const url = new URL(`${API_BASE}/events`);
+            const url = new URL(`${API_URL}/events`);
             if (lastID !== null) url.searchParams.set("lastEventID", String(lastID));
 
             es = new EventSource(url.toString(), { withCredentials: true });

@@ -5,6 +5,7 @@ import { FiEdit, FiUsers } from "react-icons/fi";
 import { useCultivars } from "@/hooks/cultivars";
 import { useEvents } from "@/contexts/events";
 import { getActivityMeta, formatDate } from "@/components/Dashboard/helpers";
+import { useUsers } from "@/hooks/users";
 
 interface StatCardProps {
     label: string;
@@ -28,7 +29,7 @@ function StatCard({ label, value, icon, bg = "surface", color = "text" }: StatCa
 
 export default function Dashboard() {
     const { cultivarsCount, isLoading: loadingCultivars, error: cultivarsError } = useCultivars();
-    const usersCount = 12;
+    const { users } = useUsers();
     const { events } = useEvents();
 
     const statValue = (loading: boolean, error: unknown, value: ReactNode) =>
@@ -54,7 +55,7 @@ export default function Dashboard() {
                 />
                 <StatCard
                     label="Usuários ativos"
-                    value={usersCount}
+                    value={users.length}
                     icon={<FiUsers />}
                 />
                 <StatCard

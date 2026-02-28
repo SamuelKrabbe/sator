@@ -27,8 +27,7 @@ export default function SignIn() {
         e.preventDefault();
         setLoading(true);
         try {
-            const { auth_token } = await login({ email, password });
-            localStorage.setItem("auth_token", auth_token);
+            await login({ email, password });
             const me = await getMe();
             setUser(me);
             navigate("/");

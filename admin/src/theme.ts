@@ -14,6 +14,9 @@ const config = defineConfig({
       boxSizing: "border-box",
       colorScheme: "light",
     },
+    "[data-part='badge']": {
+      colorScheme: "light",
+    },
   },
   theme: {
     tokens: {

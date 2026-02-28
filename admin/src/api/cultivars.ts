@@ -1,11 +1,12 @@
 import type { CultivarRequest, CultivarResponse } from "@/types";
+import { fetchWithRefresh } from "@/api/auth";
 import { parseResponse, jsonFetch } from "@/api/helpers";
+import { API_BASE } from "@/api/config";
 
-const API_BASE = import.meta.env.VITE_API_BASE;
-
+// Public
 export async function countCultivars(): Promise<number> {
   const res = await jsonFetch(`${API_BASE}/cultivars/count`, "GET");
-  const json = await parseResponse<{ count: number }>(res, "Failed to count cultivars");
+  const json = await parseResponse<{ count: number }>(res, "Failed to fetch cultivars");
   return json.count ?? 0;
 }
 
@@ -14,25 +15,19 @@ export async function getCultivars(): Promise<CultivarResponse[]> {
   return parseResponse<CultivarResponse[]>(res, "Failed to fetch cultivars");
 }
 
+// Protected
 export async function getCultivarByID(id: string): Promise<CultivarResponse> {
-  const res = await jsonFetch(`${API_BASE}/cultivars/${id}`, "GET");
-  return parseResponse<CultivarResponse>(res, "Failed to fetch cultivar");
+  return fetchWithRefresh<CultivarResponse>(`${API_BASE}/cultivars/${id}`, "GET");
 }
 
 export async function createCultivar(data: CultivarRequest): Promise<CultivarResponse> {
-  const res = await jsonFetch(`${API_BASE}/cultivars`, "POST", data);
-  return parseResponse<CultivarResponse>(res, "Failed to create cultivar");
+  return fetchWithRefresh<CultivarResponse>(`${API_BASE}/cultivars`, "POST", data);
 }
 
 export async function updateCultivar(id: string, data: CultivarRequest): Promise<CultivarResponse> {
-  const res = await jsonFetch(`${API_BASE}/cultivars/${id}`, "PATCH", data);
-  return parseResponse<CultivarResponse>(res, "Failed to update cultivar");
+  return fetchWithRefresh<CultivarResponse>(`${API_BASE}/cultivars/${id}`, "PATCH", data);
 }
 
 export async function deleteCultivar(id: string): Promise<void> {
-  const res = await jsonFetch(`${API_BASE}/cultivars/${id}`, "DELETE");
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    throw new Error(body?.error ?? "Failed to delete cultivar");
-  }
+  return fetchWithRefresh<void>(`${API_BASE}/cultivars/${id}`, "DELETE");
 }

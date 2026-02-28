@@ -16,14 +16,14 @@ window.addEventListener('error', (e) => {
 });
 
 createRoot(document.getElementById('root')!).render(
-    <AuthProvider>
-        <EventsProvider>
-            <BrowserRouter>
+    <BrowserRouter>
+        <AuthProvider>
+            <EventsProvider>
                 <Provider>
                     <App />
                     <Toaster />
                 </Provider>
-            </BrowserRouter>
-        </EventsProvider>
-    </AuthProvider>
+            </EventsProvider>
+        </AuthProvider>
+    </BrowserRouter>
 )

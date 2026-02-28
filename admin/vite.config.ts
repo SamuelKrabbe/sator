@@ -23,26 +23,15 @@ export default defineConfig({
       },
     },
   },
-  // server: {
-  //   proxy: {
-  //     "/api": {
-  //       target: "http://localhost:8080",
-  //       changeOrigin: true,
-  //       secure: false,
-  //       proxyTimeout: 0,
-  //       timeout: 0,
-  //       selfHandleResponse: false,
-  //       configure: (proxy) => {
-  //         proxy.on('proxyReq', (proxyReq) => {
-  //           proxyReq.setHeader('connection', 'keep-alive');
-  //         });
-  //         proxy.on('proxyRes', (proxyRes) => {
-  //           // Force disable buffering for SSE
-  //           proxyRes.headers['x-accel-buffering'] = 'no';
-  //           proxyRes.headers['cache-control'] = 'no-cache';
-  //         });
-  //       }
-  //     }
-  //   },
-  // },
+  server: {
+    proxy: {
+      "/api": {
+        target: "http://localhost:8080",
+        changeOrigin: true,
+        secure: false,
+        proxyTimeout: 0,
+        timeout: 0,
+      }
+    },
+  },
 })

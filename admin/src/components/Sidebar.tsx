@@ -1,7 +1,6 @@
 import {
     Box, Flex, HStack, Separator, Text, VStack, IconButton,
 } from "@chakra-ui/react";
-import { Tooltip } from "@/components/ui/tooltip"
 import {
     MdOutlineAdminPanelSettings, MdOutlineDashboard, MdOutlineGrass,
     MdLogout, MdOutlineAccountCircle, MdOutlinePerson,
@@ -76,19 +75,6 @@ export default function Sidebar() {
 
     return (
         <>
-            {/* Mobile overlay */}
-            {isOpen && (
-                <Box
-                    display={{ base: "block", xl: "none" }}
-                    position="fixed"
-                    inset={0}
-                    zIndex="overlay"
-                    bg="blackAlpha.400"
-                    backdropFilter="blur(2px)"
-                    onClick={toggle}
-                />
-            )}
-
             <Flex
                 direction="column"
                 w={isOpen ? "260px" : "68px"}
@@ -226,9 +212,7 @@ export default function Sidebar() {
                                     return isOpen ? (
                                         <Box key={item.path}>{inner}</Box>
                                     ) : (
-                                        <Tooltip key={item.path} content={item.label} showArrow={true} >
-                                            <Box>{inner}</Box>
-                                        </Tooltip>
+                                        <Box key={item.path}>{inner}</Box>
                                     );
                                 })}
                             </VStack>
@@ -309,58 +293,52 @@ export default function Sidebar() {
                     )}
 
                     {/* Account trigger */}
-                    <Tooltip
-                        content={!isOpen ? (user?.name ?? "Conta") : undefined}
-                        showArrow={true}
-                        disabled={isOpen}
+                    <HStack
+                        gap={3}
+                        px={2}
+                        py={2}
+                        borderRadius="lg"
+                        cursor="pointer"
+                        color="gray.600"
+                        transition="all 0.12s ease"
+                        justify={isOpen ? "flex-start" : "center"}
+                        _hover={{ bg: "gray.50", color: "gray.900" }}
+                        onClick={() => setAccountMenuOpen((v) => !v)}
+                        bg={accountMenuOpen ? "gray.50" : "transparent"}
+                        role="button"
+                        aria-label="Menu da conta"
                     >
-                        <HStack
-                            gap={3}
-                            px={2}
-                            py={2}
-                            borderRadius="lg"
-                            cursor="pointer"
-                            color="gray.600"
-                            transition="all 0.12s ease"
-                            justify={isOpen ? "flex-start" : "center"}
-                            _hover={{ bg: "gray.50", color: "gray.900" }}
-                            onClick={() => setAccountMenuOpen((v) => !v)}
-                            bg={accountMenuOpen ? "gray.50" : "transparent"}
-                            role="button"
-                            aria-label="Menu da conta"
+                        {/* Avatar circle */}
+                        <Flex
+                            align="center"
+                            justify="center"
+                            w={8}
+                            h={8}
+                            borderRadius="full"
+                            bg="green.100"
+                            color="green.700"
+                            flexShrink={0}
+                            fontWeight="700"
+                            fontSize="xs"
+                            letterSpacing="0.05em"
                         >
-                            {/* Avatar circle */}
-                            <Flex
-                                align="center"
-                                justify="center"
-                                w={8}
-                                h={8}
-                                borderRadius="full"
-                                bg="green.100"
-                                color="green.700"
-                                flexShrink={0}
-                                fontWeight="700"
-                                fontSize="xs"
-                                letterSpacing="0.05em"
-                            >
-                                {user?.name
-                                    ? user.name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
-                                    : <MdOutlineAccountCircle size={18} />
-                                }
-                            </Flex>
+                            {user?.name
+                                ? user.name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
+                                : <MdOutlineAccountCircle size={18} />
+                            }
+                        </Flex>
 
-                            {isOpen && (
-                                <Box overflow="hidden" flex={1}>
-                                    <Text fontWeight="600" fontSize="sm" color="gray.800" lineClamp={1}>
-                                        {user?.name ?? "—"}
-                                    </Text>
-                                    <Text fontSize="11px" color="gray.400" lineClamp={1}>
-                                        {user?.email ?? "—"}
-                                    </Text>
-                                </Box>
-                            )}
-                        </HStack>
-                    </Tooltip>
+                        {isOpen && (
+                            <Box overflow="hidden" flex={1}>
+                                <Text fontWeight="600" fontSize="sm" color="gray.800" lineClamp={1}>
+                                    {user?.name ?? "—"}
+                                </Text>
+                                <Text fontSize="11px" color="gray.400" lineClamp={1}>
+                                    {user?.email ?? "—"}
+                                </Text>
+                            </Box>
+                        )}
+                    </HStack>
                 </Box>
             </Flex>
         </>

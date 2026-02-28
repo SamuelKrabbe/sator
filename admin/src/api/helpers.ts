@@ -3,6 +3,9 @@ export async function parseResponse<T>(res: Response, errorMsg: string): Promise
     const body = await res.json().catch(() => null);
     throw new Error(body?.error ?? errorMsg);
   }
+  if (res.status === 204 || res.headers.get("content-length") === "0") {
+    return undefined as T;
+  }
   const json = await res.json();
   return json.data ?? json;
 }
@@ -14,3 +17,4 @@ export const jsonFetch = (url: string, method: string, data?: unknown) =>
     headers: data ? { "Content-Type": "application/json" } : undefined,
     body: data ? JSON.stringify(data) : undefined,
   });
+
