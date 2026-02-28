@@ -1,7 +1,7 @@
-import { Box, Flex, Text, Heading, Stack, HStack, Spinner, SimpleGrid, Button } from "@chakra-ui/react";
+import { Box, Flex, Text, Heading, Stack, HStack, Spinner, SimpleGrid } from "@chakra-ui/react";
 import { type ReactNode } from "react";
 import { MdOutlineGrass, MdOutlineListAlt } from "react-icons/md";
-import { FiEdit, FiUsers, FiAlertCircle, FiArrowRight } from "react-icons/fi";
+import { FiEdit, FiUsers, FiAlertCircle } from "react-icons/fi";
 import { useCultivars } from "@/hooks/cultivars";
 import { useEvents } from "@/contexts/events";
 import { getActivityMeta, getEventName, getUserLabel, formatTime, groupByDate } from "@/components/Dashboard/helpers";
