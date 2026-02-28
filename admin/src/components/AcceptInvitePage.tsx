@@ -41,7 +41,7 @@ export default function AcceptInvitePage() {
         try {
             await acceptInvite(token, password);
             setSuccess(true);
-            setTimeout(() => navigate("/login"), 2500);
+            setTimeout(() => navigate("/sign-in"), 2500);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Erro ao aceitar convite.");
         } finally {
