@@ -2,6 +2,7 @@ package user
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"net/mail"
 
@@ -165,25 +166,6 @@ func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.s.DeleteUser(r.Context(), actorID, userID); err != nil {
 		utils.WriteError(w, http.StatusInternalServerError, err)
-		return
-	}
-
-	w.WriteHeader(http.StatusNoContent)
-}
-
-func (h *UserHandler) AcceptInvite(w http.ResponseWriter, r *http.Request) {
-	var req AcceptInviteRequest
-	if err := utils.ParseJSON(r, &req); err != nil {
-		utils.WriteError(w, http.StatusBadRequest, err)
-		return
-	}
-
-	if err := h.s.AcceptInvite(r.Context(), req.Token, req.Password); err != nil {
-		status := http.StatusInternalServerError
-		if err.Error() == "invalid or expired invite token" || err.Error() == "invalid token format" || err.Error() == "token and password are required" {
-			status = http.StatusBadRequest
-		}
-		utils.WriteError(w, status, err)
 		return
 	}
 

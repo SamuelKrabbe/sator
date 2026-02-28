@@ -43,8 +43,12 @@ func (s *Server) MapHandlers() error {
 	s.router.HandleFunc("GET  /api/v1/health", func(w http.ResponseWriter, r *http.Request) {
 		utils.WriteJSON(w, http.StatusOK, map[string]string{"status": "healthy"})
 	})
+
 	s.router.HandleFunc("POST /api/v1/auth/login", authHandler.Login)
+	s.router.HandleFunc("POST /api/v1/auth/accept-invite", authHandler.AcceptInvite)
 	s.router.HandleFunc("GET  /api/v1/auth/me", authHandler.Me)
+	s.router.HandleFunc("POST /api/v1/auth/refresh", authHandler.Refresh)
+
 	s.router.HandleFunc("GET  /api/v1/events", eventHandler.ServeEvents)
 
 	s.router.HandleFunc("GET /api/v1/cultivars", cultivarHandler.ListCultivars)

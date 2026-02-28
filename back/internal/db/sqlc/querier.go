@@ -16,10 +16,12 @@ type Querier interface {
 	CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error)
 	CreateCultivarDetails(ctx context.Context, arg CreateCultivarDetailsParams) (CultivarDetail, error)
 	CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error)
+	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) error
 	CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error)
 	DeleteCultivar(ctx context.Context, id pgtype.UUID) error
 	DeleteCultivarDetails(ctx context.Context, cultivarID pgtype.UUID) error
-	DeleteUser(ctx context.Context, id pgtype.UUID) error
+	DeleteRefreshToken(ctx context.Context, tokenHash string) error
+	DeleteUserRefreshTokens(ctx context.Context, userID pgtype.UUID) error
 	GetAllCultivars(ctx context.Context) ([]Cultivar, error)
 	GetAllUsers(ctx context.Context) ([]GetAllUsersRow, error)
 	GetCultivarByID(ctx context.Context, id pgtype.UUID) (Cultivar, error)
@@ -30,14 +32,17 @@ type Querier interface {
 	GetEventsSinceID(ctx context.Context, id int64) ([]Event, error)
 	GetLatestEvents(ctx context.Context, limit int32) ([]Event, error)
 	GetLatestEventsByEntity(ctx context.Context, arg GetLatestEventsByEntityParams) ([]Event, error)
+	GetRefreshToken(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
 	GetUserByEmailForAuth(ctx context.Context, email string) (GetUserByEmailForAuthRow, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDRow, error)
 	GetUserByInviteToken(ctx context.Context, inviteToken pgtype.UUID) (GetUserByInviteTokenRow, error)
 	GetUsersByRole(ctx context.Context, role string) ([]GetUsersByRoleRow, error)
+	HardDeleteUser(ctx context.Context, id pgtype.UUID) error
 	ListCultivarsPaginated(ctx context.Context, arg ListCultivarsPaginatedParams) ([]Cultivar, error)
 	RegisterUser(ctx context.Context, arg RegisterUserParams) (RegisterUserRow, error)
 	SearchCultivarsByName(ctx context.Context, dollar_1 pgtype.Text) ([]Cultivar, error)
+	SoftDeleteUser(ctx context.Context, id pgtype.UUID) error
 	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)
 	UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (UpdateUserRow, error)

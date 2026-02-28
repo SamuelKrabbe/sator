@@ -23,30 +23,34 @@ SET
     updated_at               = NOW()
 WHERE id = $1;
 
--- name: GetUserByID :one
-SELECT id, name, email, role, created_at, updated_at
-FROM users
-WHERE id = $1;
-
--- name: GetUserByEmail :one
-SELECT id, name, email, role, created_at, updated_at
-FROM users
-WHERE email = $1;
-
 -- name: GetUserByEmailForAuth :one
 SELECT id, password_hash, name, email, role, created_at, updated_at
 FROM users
-WHERE email = $1;
+WHERE email = $1 AND deleted_at IS NULL;
+
+-- name: SoftDeleteUser :exec
+UPDATE users SET deleted_at = NOW() WHERE id = $1;
 
 -- name: GetAllUsers :many
 SELECT id, name, email, role, created_at, updated_at
 FROM users
+WHERE deleted_at IS NULL
 ORDER BY created_at ASC;
+
+-- name: GetUserByID :one
+SELECT id, name, email, role, created_at, updated_at
+FROM users
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: GetUserByEmail :one
+SELECT id, name, email, password_hash, role, created_at, updated_at
+FROM users
+WHERE email = $1 AND deleted_at IS NULL;
 
 -- name: GetUsersByRole :many
 SELECT id, name, email, role, created_at, updated_at
 FROM users
-WHERE role = $1
+WHERE role = $1 AND deleted_at IS NULL
 ORDER BY created_at ASC;
 
 -- name: UpdateUser :one
@@ -65,6 +69,6 @@ SET role = $2, updated_at = NOW()
 WHERE id = $1
 RETURNING id, name, email, role, created_at, updated_at;
 
--- name: DeleteUser :exec
+-- name: HardDeleteUser :exec
 DELETE FROM users
 WHERE id = $1;
