@@ -72,10 +72,11 @@ func (s *Server) MapHandlers() error {
 	handle("DELETE /api/v1/cultivars/{id}/details", protected(cultivarDetailsHandler.DeleteCultivarDetails))
 
 	handle("GET    /api/v1/users", protected(userHandler.ListUsers))
+	handle("PATCH  /api/v1/users/{id}", protected(userHandler.UpdateUser))
 
 	// --- Admin-only routes ---
 	handle("POST   /api/v1/users", adminOnly(userHandler.CreateUser))
-	handle("PATCH  /api/v1/users/{id}", adminOnly(userHandler.UpdateUser))
+	handle("PATCH  /api/v1/users/{id}/role", adminOnly(userHandler.UpdateUserRole))
 	handle("DELETE /api/v1/users/{id}", adminOnly(userHandler.DeleteUser))
 
 	s.handler = cors(s.router)
