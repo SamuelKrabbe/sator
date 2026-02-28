@@ -114,7 +114,7 @@ export default function ProfilePage() {
         try {
             await update(user!.id, { name: name.trim(), email: user!.email, password: "" });
             setNameSuccess(true);
-            refetchUser?.();
+            refetchUser();
             setTimeout(() => setNameSuccess(false), 3000);
         } catch (err) {
             console.log(err instanceof Error ? err.message : "")

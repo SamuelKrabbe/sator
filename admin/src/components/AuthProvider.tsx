@@ -6,11 +6,9 @@ import { useLocation } from "react-router-dom";
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    const [initialized, setInitialized] = useState(false);
     const location = useLocation();
 
     const loadUser = useCallback(async () => {
-        if (!initialized) setIsLoading(true);
         try {
             const user = await getMe();
             setUser(user);
@@ -18,9 +16,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser(null);
         } finally {
             setIsLoading(false);
-            setInitialized(true);
         }
-    }, [initialized]);
+    }, []);
 
     useEffect(() => {
         loadUser();

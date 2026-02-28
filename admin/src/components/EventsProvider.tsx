@@ -10,61 +10,86 @@ const API_URL = apiURL("");
 export function EventsProvider({ children }: { children: ReactNode }) {
     const [events, setEvents] = useState<SSEEvent[]>([]);
     const [lastEvent, setLastEvent] = useState<SSEEvent | null>(null);
-    const { isAuthenticated, isLoading } = useAuth();
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<Error | null>(null);
+
+    const { isAuthenticated, isLoading: authLoading } = useAuth();
     const eventIDsRef = useRef<Set<number>>(new Set());
 
+    // Load persisted events from IndexedDB on mount
     useEffect(() => {
-        getAllEvents().then((stored) => {
-            const typed = stored as SSEEvent[];
-            typed.forEach((e) => eventIDsRef.current.add(e.id));
-            setEvents(typed);
-        });
+        getAllEvents()
+            .then((stored) => {
+                const typed = stored as SSEEvent[];
+                typed.forEach((e) => eventIDsRef.current.add(e.id));
+                setEvents(typed);
+            })
+            .catch((err) => setError(err instanceof Error ? err : new Error(String(err))))
+            .finally(() => setIsLoading(false));
     }, []);
 
+    // SSE connection
     useEffect(() => {
-        if (!isAuthenticated || isLoading) return;
+        if (!isAuthenticated || authLoading) return;
 
         let es: EventSource | undefined;
         let cancelled = false;
 
         async function connect() {
             if (cancelled) return;
-            const lastID = await getLastEventID();
-            if (cancelled) return;
+            setError(null);
 
-            const url = new URL(`${API_URL}/events`);
-            if (lastID !== null) url.searchParams.set("lastEventID", String(lastID));
+            try {
+                const lastID = await getLastEventID();
+                if (cancelled) return;
 
-            es = new EventSource(url.toString(), { withCredentials: true });
+                const url = new URL(`${API_URL}/events`);
+                if (lastID !== null) url.searchParams.set("lastEventID", String(lastID));
 
-            es.onmessage = async (e) => {
-                const raw = JSON.parse(e.data);
-                const payload = JSON.parse(atob(raw.payload));
-                const event: SSEEvent = { ...raw, payload };
+                es = new EventSource(url.toString(), { withCredentials: true });
 
-                if (eventIDsRef.current.has(event.id)) return;
-                eventIDsRef.current.add(event.id);
+                es.onmessage = async (e) => {
+                    try {
+                        const raw = JSON.parse(e.data);
+                        const payload = JSON.parse(atob(raw.payload));
+                        const event: SSEEvent = { ...raw, payload };
 
-                await saveEvent(event);
-                setEvents((prev) => [event, ...prev]);
-                setLastEvent(event);
-            };
+                        if (eventIDsRef.current.has(event.id)) return;
+                        eventIDsRef.current.add(event.id);
 
-            es.onerror = () => {
-                es?.close();
-                if (!cancelled) setTimeout(connect, 3000);
-            };
+                        await saveEvent(event);
+                        setEvents((prev) => [event, ...prev]);
+                        setLastEvent(event);
+                    } catch (err) {
+                        console.error("[EventsProvider] Failed to process event:", err);
+                    }
+                };
+
+                es.onerror = () => {
+                    es?.close();
+                    if (!cancelled) {
+                        setError(new Error("Conexão com o servidor perdida. Reconectando…"));
+                        setTimeout(connect, 3000);
+                    }
+                };
+            } catch (err) {
+                if (!cancelled) {
+                    setError(err instanceof Error ? err : new Error(String(err)));
+                    setTimeout(connect, 3000);
+                }
+            }
         }
 
         connect();
+
         return () => {
             cancelled = true;
             es?.close();
         };
-    }, [isAuthenticated, isLoading]);
+    }, [isAuthenticated, authLoading]);
 
     return (
-        <EventsContext.Provider value={{ events, lastEvent }}>
+        <EventsContext.Provider value={{ events, lastEvent, isLoading, error }}>
             {children}
         </EventsContext.Provider>
     );

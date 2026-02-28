@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/utils"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AuthHandler struct {
@@ -126,11 +127,21 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 		utils.WriteError(w, http.StatusUnauthorized, err)
 		return
 	}
+	var userID pgtype.UUID
+	if err := userID.Scan(claims.UserID); err != nil {
+		utils.WriteError(w, http.StatusBadRequest, errors.New("invalid user id"))
+		return
+	}
+	user, err := h.s.q.GetUserByID(r.Context(), userID)
+	if err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, err)
+		return
+	}
 	utils.WriteJSON(w, http.StatusOK, map[string]any{
-		"id":    claims.UserID,
-		"name":  claims.Name,
-		"email": claims.Email,
-		"role":  claims.Role,
+		"id":    user.ID,
+		"name":  user.Name,
+		"email": user.Email,
+		"role":  user.Role,
 	})
 }
 

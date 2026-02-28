@@ -15,6 +15,7 @@ import { MdAdd, MdOutlinePeopleAlt } from "react-icons/md";
 import { useUsers } from "@/hooks/users";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { UserModal } from "@/components/UserModal";
+import { toaster } from "@/components/ui/toaster";
 
 const PAGE_SIZE = 10;
 
@@ -48,9 +49,43 @@ export default function UsersTable() {
 
     const handleSubmit = async (data: { email?: string; role: string }) => {
         if (editingUser) {
-            await updateRole(editingUser.id, { role: data.role } as UserRoleRequest);
+            try {
+                await updateRole(editingUser.id, { role: data.role } as UserRoleRequest);
+                toaster.create({
+                    title: "Perfil atualizado",
+                    description: `O perfil de ${editingUser.name ?? editingUser.email} foi atualizado com sucesso.`,
+                    type: "success",
+                    duration: 3000,
+                });
+            } catch {
+                toaster.create({
+                    title: "Erro ao atualizar perfil",
+                    description: "Não foi possível atualizar o perfil do usuário. Tente novamente.",
+                    type: "error",
+                    duration: 4000,
+                });
+            }
         } else {
-            await create({ email: data.email!, role: data.role } as UserRequest);
+            try {
+                await create({ email: data.email!, role: data.role } as UserRequest);
+                toaster.create({
+                    title: "Convite enviado",
+                    description: `Um convite foi enviado para ${data.email}.`,
+                    type: "success",
+                    duration: 3000,
+                });
+            } catch (err) {
+                const message = err instanceof Error ? err.message : null;
+                const knownErrors: Record<string, string> = {
+                    "email already in use": "Este e-mail já está cadastrado no sistema.",
+                };
+                toaster.create({
+                    title: "Erro ao convidar usuário",
+                    description: (message && knownErrors[message]) ?? "Não foi possível enviar o convite. Verifique o e-mail e tente novamente.",
+                    type: "error",
+                    duration: 4000,
+                });
+            }
         }
         refetch();
     };
@@ -58,10 +93,27 @@ export default function UsersTable() {
     const handleInvite = () => { setEditingUser(null); setModalOpen(true); };
     const handleEdit = (user: UserResponse) => { setEditingUser(user); setModalOpen(true); };
 
-    const handleDeleteClick = (id: string) => {
+    const handleDeleteClick = async (id: string) => {
         if (deletingId === id) {
-            remove(id);
-            setDeletingId(null);
+            const user = users.find((u) => u.id === id);
+            try {
+                await remove(id);
+                setDeletingId(null);
+                toaster.create({
+                    title: "Usuário removido",
+                    description: `${user?.name ?? user?.email ?? "Usuário"} foi removido do sistema.`,
+                    type: "success",
+                    duration: 3000,
+                });
+            } catch {
+                setDeletingId(null);
+                toaster.create({
+                    title: "Erro ao remover usuário",
+                    description: "Não foi possível remover o usuário. Tente novamente.",
+                    type: "error",
+                    duration: 4000,
+                });
+            }
         } else {
             setDeletingId(id);
         }

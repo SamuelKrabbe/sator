@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function CultivarDetailsDrawer({ cultivar, open, onClose }: Props) {
-    const { details, isLoading, error, save } = useCultivarDetails(cultivar?.id ?? null);
+    const { details, isLoading, error, save, refetch } = useCultivarDetails(cultivar?.id ?? null);
     const [editing, setEditing] = useState(false);
     const [form, setForm] = useState(emptyDetailsForm());
     const [saving, setSaving] = useState(false);
@@ -27,6 +27,7 @@ export function CultivarDetailsDrawer({ cultivar, open, onClose }: Props) {
         setSaving(true);
         try {
             await save(cleanDetailsDTO(form));
+            await refetch();
             setEditing(false);
             toaster.create({ title: "Detalhes salvos com sucesso.", type: "success", duration: 3000 });
         } catch {
