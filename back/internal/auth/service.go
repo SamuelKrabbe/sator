@@ -44,9 +44,11 @@ func (s *AuthService) Register(ctx context.Context, name, email, password, role 
 	if email == "" || password == "" {
 		return sqlc.RegisterUserRow{}, errors.New("email and password are required")
 	}
-
 	if _, err := s.q.GetUserByEmailForAuth(ctx, email); err == nil {
 		return sqlc.RegisterUserRow{}, errors.New("email already in use")
+	}
+	if role == "" {
+		role = "user"
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)

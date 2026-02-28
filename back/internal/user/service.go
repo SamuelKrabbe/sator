@@ -34,6 +34,9 @@ func (s *UserService) CreateUser(ctx context.Context, actorID pgtype.UUID, email
 	if _, err := s.q.GetUserByEmail(ctx, email); err == nil {
 		return sqlc.CreateUserRow{}, errors.New("email already in use")
 	}
+	if role == "" {
+		role = "user"
+	}
 
 	tempPassword := make([]byte, 32)
 	if _, err := rand.Read(tempPassword); err != nil {

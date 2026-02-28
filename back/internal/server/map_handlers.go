@@ -71,8 +71,9 @@ func (s *Server) MapHandlers() error {
 	handle("PATCH  /api/v1/cultivars/{id}/details", protected(cultivarDetailsHandler.UpdateCultivarDetails))
 	handle("DELETE /api/v1/cultivars/{id}/details", protected(cultivarDetailsHandler.DeleteCultivarDetails))
 
+	handle("GET    /api/v1/users", protected(userHandler.ListUsers))
+
 	// --- Admin-only routes ---
-	handle("GET    /api/v1/users", adminOnly(userHandler.ListUsers))
 	handle("POST   /api/v1/users", adminOnly(userHandler.CreateUser))
 	handle("PATCH  /api/v1/users/{id}", adminOnly(userHandler.UpdateUser))
 	handle("DELETE /api/v1/users/{id}", adminOnly(userHandler.DeleteUser))
