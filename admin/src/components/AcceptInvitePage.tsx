@@ -9,7 +9,7 @@ import {
     Stack,
     Field,
 } from "@chakra-ui/react";
-import { acceptInvite } from "@/api/users";
+import { acceptInvite } from "@/api/auth";
 
 export default function AcceptInvitePage() {
     const [searchParams] = useSearchParams();

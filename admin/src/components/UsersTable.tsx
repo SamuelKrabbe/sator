@@ -8,7 +8,6 @@ import {
     Input,
     Table,
     IconButton,
-    Badge,
 } from "@chakra-ui/react";
 import type { UserResponse, UserRequest, UserRoleRequest } from "@/types";
 import { LuSearch, LuTrash2, LuPencil, LuChevronLeft, LuChevronRight } from "react-icons/lu";
@@ -19,11 +18,12 @@ import { UserModal } from "@/components/UserModal";
 
 const PAGE_SIZE = 10;
 
-const ROLE_COLORS: Record<string, string> = {
-    admin: "red",
-    manager: "orange",
-    user: "green",
+const ROLE_STYLES: Record<string, { bg: string; color: string }> = {
+    admin: { bg: "#FEE2E2", color: "#B91C1C" },
+    manager: { bg: "#FEF9C3", color: "#A16207" },
+    user: { bg: "#DCFCE7", color: "#15803D" },
 };
+
 const ROLES_LABELS: Record<string, string> = {
     admin: "Administrador",
     user: "Gerente",
@@ -147,16 +147,22 @@ export default function UsersTable() {
                                                 {user.email}
                                             </Table.Cell>
                                             <Table.Cell px={6} py={4}>
-                                                <Badge
-                                                    colorPalette={ROLE_COLORS[user.role] ?? "gray"}
+                                                <Box
+                                                    as="span"
+                                                    display="inline-flex"
+                                                    alignItems="center"
+                                                    px="10px"
+                                                    py="2px"
                                                     borderRadius="full"
-                                                    px={3} py={0.5}
                                                     fontSize="xs"
                                                     fontWeight="600"
-                                                    textTransform="capitalize"
+                                                    style={{
+                                                        backgroundColor: ROLE_STYLES[user.role]?.bg ?? "#F3F4F6",
+                                                        color: ROLE_STYLES[user.role]?.color ?? "#374151",
+                                                    }}
                                                 >
-                                                    {ROLES_LABELS[user.role]}
-                                                </Badge>
+                                                    {ROLES_LABELS[user.role] ?? user.role}
+                                                </Box>
                                             </Table.Cell>
                                             <Table.Cell px={6} py={4}>
                                                 <HStack gap={2}>
