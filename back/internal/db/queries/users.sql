@@ -1,73 +1,63 @@
--- name: RegisterUser :one
-INSERT INTO users (name, email, password_hash, role)
-VALUES ($1, $2, $3, $4)
-RETURNING id, name, email, role, created_at, updated_at;
-
 -- name: CreateUser :one
-INSERT INTO users (name, email, password_hash, role, invite_token, invite_token_expires_at)
+INSERT INTO users ( name, email, password_hash, avatar_url, invite_token, invite_token_expires_at)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, name, email, role, created_at, updated_at;
+RETURNING *;
 
 -- name: GetUserByInviteToken :one
-SELECT id, name, email, role
+SELECT *
 FROM users
 WHERE invite_token = $1
-  AND invite_token_expires_at > NOW();
-
--- name: AcceptInvite :exec
-UPDATE users
-SET
-    password_hash            = $2,
-    invite_token             = NULL,
-    invite_token_expires_at  = NULL,
-    updated_at               = NOW()
-WHERE id = $1;
+  AND invite_token_expires_at > NOW()
+  AND deleted_at IS NULL;
 
 -- name: GetUserByEmailForAuth :one
-SELECT id, password_hash, name, email, role, created_at, updated_at
+SELECT id, password_hash
 FROM users
 WHERE email = $1 AND deleted_at IS NULL;
 
--- name: SoftDeleteUser :exec
-UPDATE users SET deleted_at = NOW() WHERE id = $1;
-
 -- name: GetAllUsers :many
-SELECT id, name, email, role, created_at, updated_at
+SELECT *
 FROM users
 WHERE deleted_at IS NULL
 ORDER BY created_at ASC;
 
 -- name: GetUserByID :one
-SELECT id, name, email, role, created_at, updated_at
+SELECT *
 FROM users
 WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: GetUserByEmail :one
-SELECT id, name, email, password_hash, role, created_at, updated_at
+SELECT *
 FROM users
 WHERE email = $1 AND deleted_at IS NULL;
-
--- name: GetUsersByRole :many
-SELECT id, name, email, role, created_at, updated_at
-FROM users
-WHERE role = $1 AND deleted_at IS NULL
-ORDER BY created_at ASC;
 
 -- name: UpdateUser :one
 UPDATE users
 SET
-    name          = CASE WHEN @name::text IS NOT NULL AND @name::text != '' THEN @name::text ELSE name END,
-    email         = CASE WHEN @email::text IS NOT NULL AND @email::text != '' THEN @email::text ELSE email END,
-    password_hash = CASE WHEN @password_hash::text IS NOT NULL AND @password_hash::text != '' THEN @password_hash::text ELSE password_hash END,
+    name          = COALESCE(@name, name),
+    email         = COALESCE(@email, email),
+    password_hash = COALESCE(@password_hash, password_hash),
+    avatar_url    = COALESCE(@avatar_url, avatar_url),
     updated_at    = NOW()
-WHERE id = @id::uuid
-RETURNING id, name, email, role, created_at, updated_at;
+WHERE id = @id
+  AND deleted_at IS NULL
+RETURNING *;
 
--- name: UpdateUserRole :one
+-- name: CountUsers :one
+SELECT COUNT(*) FROM users WHERE deleted_at IS NULL;
+
+-- name: AcceptInvite :exec
 UPDATE users
-SET role = $2, updated_at = NOW()
+SET
+    password_hash           = $2,
+    invite_token            = NULL,
+    invite_token_expires_at = NULL,
+    updated_at              = NOW()
 WHERE id = $1
-RETURNING id, name, email, role, created_at, updated_at;
+  AND deleted_at IS NULL;
+
+-- name: SoftDeleteUser :exec
+UPDATE users SET deleted_at = NOW() WHERE id = $1;
 
 -- name: HardDeleteUser :exec
 DELETE FROM users

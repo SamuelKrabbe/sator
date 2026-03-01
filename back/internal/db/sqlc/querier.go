@@ -7,46 +7,47 @@ package sqlc
 import (
 	"context"
 
-	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/google/uuid"
 )
 
 type Querier interface {
 	AcceptInvite(ctx context.Context, arg AcceptInviteParams) error
 	CountCultivars(ctx context.Context) (int64, error)
+	CountUsers(ctx context.Context) (int64, error)
 	CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error)
 	CreateCultivarDetails(ctx context.Context, arg CreateCultivarDetailsParams) (CultivarDetail, error)
 	CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) error
-	CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error)
-	DeleteCultivar(ctx context.Context, id pgtype.UUID) error
-	DeleteCultivarDetails(ctx context.Context, cultivarID pgtype.UUID) error
+	CreateSystemConfig(ctx context.Context, ownerID uuid.UUID) error
+	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
+	DeleteCultivar(ctx context.Context, id uuid.UUID) error
+	DeleteCultivarDetails(ctx context.Context, cultivarID uuid.UUID) error
 	DeleteRefreshToken(ctx context.Context, tokenHash string) error
-	DeleteUserRefreshTokens(ctx context.Context, userID pgtype.UUID) error
+	DeleteUserRefreshTokens(ctx context.Context, userID uuid.UUID) error
 	GetAllCultivars(ctx context.Context) ([]Cultivar, error)
-	GetAllUsers(ctx context.Context) ([]GetAllUsersRow, error)
-	GetCultivarByID(ctx context.Context, id pgtype.UUID) (Cultivar, error)
+	GetAllUsers(ctx context.Context) ([]User, error)
+	GetCultivarByID(ctx context.Context, id uuid.UUID) (Cultivar, error)
 	GetCultivarByName(ctx context.Context, name string) (Cultivar, error)
-	GetCultivarDetailsByCultivarID(ctx context.Context, cultivarID pgtype.UUID) (CultivarDetail, error)
-	GetCultivarWithDetails(ctx context.Context, id pgtype.UUID) (GetCultivarWithDetailsRow, error)
+	GetCultivarDetailsByCultivarID(ctx context.Context, cultivarID uuid.UUID) (CultivarDetail, error)
+	GetCultivarWithDetails(ctx context.Context, id uuid.UUID) (GetCultivarWithDetailsRow, error)
 	GetEventsByEntitySinceID(ctx context.Context, arg GetEventsByEntitySinceIDParams) ([]Event, error)
 	GetEventsSinceID(ctx context.Context, id int64) ([]Event, error)
 	GetLatestEvents(ctx context.Context, limit int32) ([]Event, error)
 	GetLatestEventsByEntity(ctx context.Context, arg GetLatestEventsByEntityParams) ([]Event, error)
+	GetOwnerID(ctx context.Context) (uuid.UUID, error)
 	GetRefreshToken(ctx context.Context, tokenHash string) (RefreshToken, error)
-	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
+	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByEmailForAuth(ctx context.Context, email string) (GetUserByEmailForAuthRow, error)
-	GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDRow, error)
-	GetUserByInviteToken(ctx context.Context, inviteToken pgtype.UUID) (GetUserByInviteTokenRow, error)
-	GetUsersByRole(ctx context.Context, role string) ([]GetUsersByRoleRow, error)
-	HardDeleteUser(ctx context.Context, id pgtype.UUID) error
+	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
+	GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UUID) (User, error)
+	HardDeleteUser(ctx context.Context, id uuid.UUID) error
 	ListCultivarsPaginated(ctx context.Context, arg ListCultivarsPaginatedParams) ([]Cultivar, error)
-	RegisterUser(ctx context.Context, arg RegisterUserParams) (RegisterUserRow, error)
-	SearchCultivarsByName(ctx context.Context, dollar_1 pgtype.Text) ([]Cultivar, error)
-	SoftDeleteUser(ctx context.Context, id pgtype.UUID) error
+	SearchCultivarsByName(ctx context.Context, dollar_1 *string) ([]Cultivar, error)
+	SoftDeleteUser(ctx context.Context, id uuid.UUID) error
+	TransferOwnership(ctx context.Context, ownerID uuid.UUID) (uuid.UUID, error)
 	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)
 	UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error)
-	UpdateUser(ctx context.Context, arg UpdateUserParams) (UpdateUserRow, error)
-	UpdateUserRole(ctx context.Context, arg UpdateUserRoleParams) (UpdateUserRoleRow, error)
+	UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error)
 }
 
 var _ Querier = (*Queries)(nil)

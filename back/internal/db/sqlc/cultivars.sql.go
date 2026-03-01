@@ -8,7 +8,7 @@ package sqlc
 import (
 	"context"
 
-	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/google/uuid"
 )
 
 const countCultivars = `-- name: CountCultivars :one
@@ -29,11 +29,11 @@ RETURNING id, name, pms_golden, pms_podium, created_by, updated_by, created_at, 
 `
 
 type CreateCultivarParams struct {
-	Name      string      `json:"name"`
-	PmsGolden string      `json:"pms_golden"`
-	PmsPodium string      `json:"pms_podium"`
-	CreatedBy pgtype.UUID `json:"created_by"`
-	UpdatedBy pgtype.UUID `json:"updated_by"`
+	Name      string    `json:"name"`
+	PmsGolden string    `json:"pms_golden"`
+	PmsPodium string    `json:"pms_podium"`
+	CreatedBy uuid.UUID `json:"created_by"`
+	UpdatedBy uuid.UUID `json:"updated_by"`
 }
 
 func (q *Queries) CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error) {
@@ -63,7 +63,7 @@ DELETE FROM cultivars
 WHERE id = $1
 `
 
-func (q *Queries) DeleteCultivar(ctx context.Context, id pgtype.UUID) error {
+func (q *Queries) DeleteCultivar(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteCultivar, id)
 	return err
 }
@@ -109,7 +109,7 @@ FROM cultivars
 WHERE id = $1
 `
 
-func (q *Queries) GetCultivarByID(ctx context.Context, id pgtype.UUID) (Cultivar, error) {
+func (q *Queries) GetCultivarByID(ctx context.Context, id uuid.UUID) (Cultivar, error) {
 	row := q.db.QueryRow(ctx, getCultivarByID, id)
 	var i Cultivar
 	err := row.Scan(
@@ -195,7 +195,7 @@ WHERE name ILIKE '%' || $1 || '%'
 ORDER BY name ASC
 `
 
-func (q *Queries) SearchCultivarsByName(ctx context.Context, dollar_1 pgtype.Text) ([]Cultivar, error) {
+func (q *Queries) SearchCultivarsByName(ctx context.Context, dollar_1 *string) ([]Cultivar, error) {
 	rows, err := q.db.Query(ctx, searchCultivarsByName, dollar_1)
 	if err != nil {
 		return nil, err
@@ -237,11 +237,11 @@ RETURNING id, name, pms_golden, pms_podium, created_by, updated_by, created_at, 
 `
 
 type UpdateCultivarParams struct {
-	ID        pgtype.UUID `json:"id"`
-	Name      string      `json:"name"`
-	PmsGolden string      `json:"pms_golden"`
-	PmsPodium string      `json:"pms_podium"`
-	UpdatedBy pgtype.UUID `json:"updated_by"`
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	PmsGolden string    `json:"pms_golden"`
+	PmsPodium string    `json:"pms_podium"`
+	UpdatedBy uuid.UUID `json:"updated_by"`
 }
 
 func (q *Queries) UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error) {

@@ -5,7 +5,9 @@ import (
 	"net/http"
 
 	"errors"
+
 	"github.com/SamuelKrabbe/calculadora-spv/back/utils"
+	"github.com/google/uuid"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -86,8 +88,8 @@ func CorsMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {
 	}
 }
 
-func GetUserIDFromContext(ctx context.Context) (pgtype.UUID, error) {
-	var uid pgtype.UUID
+func GetUserIDFromContext(ctx context.Context) (uuid.UUID, error) {
+	var uid uuid.UUID
 	claims, ok := ctx.Value(ClaimsKey).(*Claims)
 	if !ok || claims == nil {
 		return uid, errors.New("unauthenticated")
