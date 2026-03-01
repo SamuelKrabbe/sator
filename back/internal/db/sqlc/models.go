@@ -7,7 +7,9 @@ package sqlc
 import (
 	"database/sql/driver"
 	"fmt"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -54,66 +56,70 @@ func (ns NullGrowthCycleEnum) Value() (driver.Value, error) {
 }
 
 type Cultivar struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      string             `json:"name"`
-	PmsGolden string             `json:"pms_golden"`
-	PmsPodium string             `json:"pms_podium"`
-	CreatedBy pgtype.UUID        `json:"created_by"`
-	UpdatedBy pgtype.UUID        `json:"updated_by"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	PmsGolden string    `json:"pms_golden"`
+	PmsPodium string    `json:"pms_podium"`
+	CreatedBy uuid.UUID `json:"created_by"`
+	UpdatedBy uuid.UUID `json:"updated_by"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type CultivarDetail struct {
-	ID                          pgtype.UUID                  `json:"id"`
-	CultivarID                  pgtype.UUID                  `json:"cultivar_id"`
-	GrowthForm                  pgtype.Text                  `json:"growth_form"`
+	ID                          uuid.UUID                    `json:"id"`
+	CultivarID                  uuid.UUID                    `json:"cultivar_id"`
+	GrowthForm                  *string                      `json:"growth_form"`
 	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
-	Usage                       pgtype.Text                  `json:"usage"`
-	RainfallMinMm               pgtype.Int4                  `json:"rainfall_min_mm"`
+	Usage                       *string                      `json:"usage"`
+	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
 	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
 	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
 	GrowthCycle                 NullGrowthCycleEnum          `json:"growth_cycle"`
 	ForageProductionTonMsHaYear pgtype.Range[pgtype.Numeric] `json:"forage_production_ton_ms_ha_year"`
-	IndSoilFertility            pgtype.Int4                  `json:"ind_soil_fertility"`
-	IndDigestibility            pgtype.Int4                  `json:"ind_digestibility"`
-	IndPalatability             pgtype.Int4                  `json:"ind_palatability"`
-	IndDroughtTolerance         pgtype.Int4                  `json:"ind_drought_tolerance"`
-	IndColdTolerance            pgtype.Int4                  `json:"ind_cold_tolerance"`
-	IndSpittlebugTolerance      pgtype.Int4                  `json:"ind_spittlebug_tolerance"`
-	CreatedBy                   pgtype.UUID                  `json:"created_by"`
-	UpdatedBy                   pgtype.UUID                  `json:"updated_by"`
-	CreatedAt                   pgtype.Timestamptz           `json:"created_at"`
-	UpdatedAt                   pgtype.Timestamptz           `json:"updated_at"`
+	IndSoilFertility            *int32                       `json:"ind_soil_fertility"`
+	IndDigestibility            *int32                       `json:"ind_digestibility"`
+	IndPalatability             *int32                       `json:"ind_palatability"`
+	IndDroughtTolerance         *int32                       `json:"ind_drought_tolerance"`
+	IndColdTolerance            *int32                       `json:"ind_cold_tolerance"`
+	IndSpittlebugTolerance      *int32                       `json:"ind_spittlebug_tolerance"`
+	CreatedBy                   uuid.UUID                    `json:"created_by"`
+	UpdatedBy                   uuid.UUID                    `json:"updated_by"`
+	CreatedAt                   time.Time                    `json:"created_at"`
+	UpdatedAt                   time.Time                    `json:"updated_at"`
 }
 
 type Event struct {
-	ID        int64              `json:"id"`
-	Type      string             `json:"type"`
-	Entity    string             `json:"entity"`
-	EntityID  pgtype.UUID        `json:"entity_id"`
-	Payload   []byte             `json:"payload"`
-	CreatedBy pgtype.UUID        `json:"created_by"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	ID        int64     `json:"id"`
+	Type      string    `json:"type"`
+	Entity    string    `json:"entity"`
+	EntityID  uuid.UUID `json:"entity_id"`
+	Payload   []byte    `json:"payload"`
+	CreatedBy uuid.UUID `json:"created_by"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type RefreshToken struct {
-	ID        pgtype.UUID        `json:"id"`
-	UserID    pgtype.UUID        `json:"user_id"`
-	TokenHash string             `json:"token_hash"`
-	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	ID        uuid.UUID `json:"id"`
+	UserID    uuid.UUID `json:"user_id"`
+	TokenHash string    `json:"token_hash"`
+	ExpiresAt time.Time `json:"expires_at"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type SystemConfig struct {
+	OwnerID uuid.UUID `json:"owner_id"`
 }
 
 type User struct {
-	ID                   pgtype.UUID        `json:"id"`
-	Name                 pgtype.Text        `json:"name"`
-	Email                string             `json:"email"`
-	PasswordHash         string             `json:"password_hash"`
-	Role                 string             `json:"role"`
-	CreatedAt            pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
-	InviteToken          pgtype.UUID        `json:"invite_token"`
-	InviteTokenExpiresAt pgtype.Timestamptz `json:"invite_token_expires_at"`
-	DeletedAt            pgtype.Timestamptz `json:"deleted_at"`
+	ID                   uuid.UUID  `json:"id"`
+	Name                 *string    `json:"name"`
+	Email                string     `json:"email"`
+	PasswordHash         string     `json:"password_hash"`
+	CreatedAt            time.Time  `json:"created_at"`
+	UpdatedAt            time.Time  `json:"updated_at"`
+	InviteToken          *uuid.UUID `json:"invite_token"`
+	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
+	DeletedAt            *time.Time `json:"deleted_at"`
+	AvatarUrl            *string    `json:"avatar_url"`
 }

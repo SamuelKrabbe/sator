@@ -1,4 +1,5 @@
 version: "2"
+
 sql:
   - engine: "postgresql"
     schema: "internal/db/migrations"
@@ -10,4 +11,35 @@ sql:
         emit_json_tags: true
         emit_prepared_queries: false
         emit_interface: true
+        emit_pointers_for_null_types: true
         sql_package: "pgx/v5"
+        overrides:
+          # UUID NOT NULL
+          - db_type: "uuid"
+            nullable: false
+            go_type:
+              import: "github.com/google/uuid"
+              type: "UUID"
+
+              # UUID NULL
+          - db_type: "uuid"
+            nullable: true
+            go_type:
+              import: "github.com/google/uuid"
+              type: "UUID"
+              pointer: true
+
+              # TIMESTAMPTZ NOT NULL
+          - db_type: "timestamptz"
+            nullable: false
+            go_type:
+              import: "time"
+              type: "Time"
+
+              # TIMESTAMPTZ NULL
+          - db_type: "timestamptz"
+            nullable: true
+            go_type:
+              import: "time"
+              type: "Time"
+              pointer: true

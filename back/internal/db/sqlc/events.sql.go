@@ -8,7 +8,7 @@ package sqlc
 import (
 	"context"
 
-	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/google/uuid"
 )
 
 const createEvent = `-- name: CreateEvent :one
@@ -18,11 +18,11 @@ RETURNING id, type, entity, entity_id, payload, created_by, created_at
 `
 
 type CreateEventParams struct {
-	Type      string      `json:"type"`
-	Entity    string      `json:"entity"`
-	EntityID  pgtype.UUID `json:"entity_id"`
-	Payload   []byte      `json:"payload"`
-	CreatedBy pgtype.UUID `json:"created_by"`
+	Type      string    `json:"type"`
+	Entity    string    `json:"entity"`
+	EntityID  uuid.UUID `json:"entity_id"`
+	Payload   []byte    `json:"payload"`
+	CreatedBy uuid.UUID `json:"created_by"`
 }
 
 func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error) {
@@ -54,9 +54,9 @@ ORDER BY id ASC
 `
 
 type GetEventsByEntitySinceIDParams struct {
-	Entity   string      `json:"entity"`
-	EntityID pgtype.UUID `json:"entity_id"`
-	ID       int64       `json:"id"`
+	Entity   string    `json:"entity"`
+	EntityID uuid.UUID `json:"entity_id"`
+	ID       int64     `json:"id"`
 }
 
 func (q *Queries) GetEventsByEntitySinceID(ctx context.Context, arg GetEventsByEntitySinceIDParams) ([]Event, error) {
@@ -166,9 +166,9 @@ LIMIT $3
 `
 
 type GetLatestEventsByEntityParams struct {
-	Entity   string      `json:"entity"`
-	EntityID pgtype.UUID `json:"entity_id"`
-	Limit    int32       `json:"limit"`
+	Entity   string    `json:"entity"`
+	EntityID uuid.UUID `json:"entity_id"`
+	Limit    int32     `json:"limit"`
 }
 
 func (q *Queries) GetLatestEventsByEntity(ctx context.Context, arg GetLatestEventsByEntityParams) ([]Event, error) {

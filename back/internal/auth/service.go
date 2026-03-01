@@ -11,24 +11,15 @@ import (
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
 
 type Claims struct {
 	UserID string `json:"user_id"`
-	Name   string `json:"name"`
-	Email  string `json:"email"`
-	Role   string `json:"role"`
 	jwt.RegisteredClaims
-}
-
-type UserAuth struct {
-	ID    string `json:"user_id"`
-	Name  string `json:"name"`
-	Email string `json:"email"`
-	Role  string `json:"role"`
 }
 
 type AuthService struct {
@@ -40,28 +31,31 @@ func NewAuthService(q sqlc.Querier, cfg *config.Config) *AuthService {
 	return &AuthService{q: q, cfg: cfg}
 }
 
-func (s *AuthService) Register(ctx context.Context, name, email, password, role string) (sqlc.RegisterUserRow, error) {
+func (s *AuthService) Register(ctx context.Context, email, password string) (AuthUserModel, error) {
 	if email == "" || password == "" {
-		return sqlc.RegisterUserRow{}, errors.New("email and password are required")
+		return AuthUserModel{}, errors.New("email and password are required")
 	}
 	if _, err := s.q.GetUserByEmailForAuth(ctx, email); err == nil {
-		return sqlc.RegisterUserRow{}, errors.New("email already in use")
-	}
-	if role == "" {
-		role = "user"
+		return AuthUserModel{}, errors.New("email already in use")
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
-		return sqlc.RegisterUserRow{}, errors.New("failed to hash password")
+		return AuthUserModel{}, errors.New("failed to hash password")
 	}
 
-	return s.q.RegisterUser(ctx, sqlc.RegisterUserParams{
-		Name:         StringToText(name),
+	dbUser, err := s.q.CreateUser(ctx, sqlc.CreateUserParams{
 		Email:        email,
 		PasswordHash: string(hash),
-		Role:         role,
 	})
+	if err != nil {
+		if helpers.IsUniqueViolation(err) {
+			return AuthUserModel{}, errors.New("email already in use")
+		}
+		return AuthUserModel{}, fmt.Errorf("creating user: %w", err)
+	}
+
+	return FromDBToAuthUserModel(dbUser), nil
 }
 
 func (s *AuthService) Login(ctx context.Context, email, password string) (string, error) {
@@ -74,15 +68,10 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (string
 		return "", errors.New("invalid credentials")
 	}
 
-	return s.GenerateToken(UserAuth{
-		ID:    user.ID.String(),
-		Name:  user.Name.String,
-		Email: user.Email,
-		Role:  user.Role,
-	})
+	return s.GenerateToken(user.ID.String())
 }
 
-func (s *AuthService) GenerateRefreshToken(ctx context.Context, userID pgtype.UUID) (string, error) {
+func (s *AuthService) GenerateRefreshToken(ctx context.Context, userID uuid.UUID) (string, error) {
 	raw := make([]byte, 32)
 	if _, err := rand.Read(raw); err != nil {
 		return "", err
@@ -95,7 +84,7 @@ func (s *AuthService) GenerateRefreshToken(ctx context.Context, userID pgtype.UU
 	err := s.q.CreateRefreshToken(ctx, sqlc.CreateRefreshTokenParams{
 		UserID:    userID,
 		TokenHash: hashStr,
-		ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(s.cfg.RefreshTokenExpiration), Valid: true},
+		ExpiresAt: time.Now().Add(s.cfg.RefreshTokenExpiration),
 	})
 	return token, err
 }
@@ -119,12 +108,7 @@ func (s *AuthService) RefreshAccessToken(ctx context.Context, rawToken string) (
 		return "", "", err
 	}
 
-	newAccessToken, err := s.GenerateToken(UserAuth{
-		ID:    user.ID.String(),
-		Name:  user.Name.String,
-		Email: user.Email,
-		Role:  user.Role,
-	})
+	newAccessToken, err := s.GenerateToken(user.ID.String())
 	if err != nil {
 		return "", "", err
 	}
@@ -143,12 +127,9 @@ func (s *AuthService) RevokeRefreshToken(ctx context.Context, rawToken string) e
 	return s.q.DeleteRefreshToken(ctx, hashStr)
 }
 
-func (s *AuthService) GenerateToken(user UserAuth) (string, error) {
+func (s *AuthService) GenerateToken(userID string) (string, error) {
 	claims := Claims{
-		UserID: user.ID,
-		Name:   user.Name,
-		Email:  user.Email,
-		Role:   user.Role,
+		UserID: userID,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(s.cfg.JWTExpiration)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -180,12 +161,12 @@ func (s *AuthService) AcceptInvite(ctx context.Context, token, password string) 
 		return errors.New("token and password are required")
 	}
 
-	inviteToken := pgtype.UUID{}
+	inviteToken := uuid.UUID{}
 	if err := inviteToken.Scan(token); err != nil {
 		return errors.New("invalid token format")
 	}
 
-	user, err := s.q.GetUserByInviteToken(ctx, inviteToken)
+	user, err := s.q.GetUserByInviteToken(ctx, &inviteToken)
 	if err != nil {
 		return errors.New("invalid or expired invite token")
 	}
@@ -208,17 +189,3 @@ func (s *AuthService) AcceptInvite(ctx context.Context, token, password string) 
 func (s *AuthService) IsSecure() bool                        { return !s.cfg.IsDev }
 func (s *AuthService) TokenExpiration() time.Duration        { return s.cfg.JWTExpiration }
 func (s *AuthService) RefreshTokenExpiration() time.Duration { return s.cfg.RefreshTokenExpiration }
-
-func StringToText(s string) pgtype.Text {
-	return pgtype.Text{
-		String: s,
-		Valid:  true,
-	}
-}
-
-func TextToString(t pgtype.Text) string {
-	if t.Valid {
-		return t.String
-	}
-	return ""
-}

@@ -1,17 +1,29 @@
 package user
 
 import (
-	// "time"
-
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 )
 
-func ToUserResponseParams(u sqlc.User) UserResponse {
+func ToUserResponse(u UserModel) UserResponse {
 	return UserResponse{
-		Name:  u.Name.String,
-		Email: u.Email,
-		Role:  u.Role,
-		// CreatedAt: u.CreatedAt.Time.Format(time.RFC3339),
-		// UpdatedAt: u.UpdatedAt.Time.Format(time.RFC3339),
+		ID:        u.ID.String(),
+		Name:      u.Name,
+		Email:     u.Email,
+		AvatarUrl: u.AvatarUrl,
+		CreatedAt: u.CreatedAt,
+	}
+}
+
+func FromDBToUserModel(dbUser sqlc.User) UserModel {
+	return UserModel{
+		ID:                   dbUser.ID,
+		Name:                 dbUser.Name,
+		Email:                dbUser.Email,
+		AvatarUrl:            dbUser.AvatarUrl,
+		CreatedAt:            dbUser.CreatedAt,
+		UpdatedAt:            dbUser.UpdatedAt,
+		InviteToken:          dbUser.InviteToken,
+		InviteTokenExpiresAt: dbUser.InviteTokenExpiresAt,
+		DeletedAt:            dbUser.DeletedAt,
 	}
 }

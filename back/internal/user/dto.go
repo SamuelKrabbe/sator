@@ -1,24 +1,22 @@
 package user
 
+import "time"
+
 type UserResponse struct {
-	Name  string `json:"name"`
-	Email string `json:"email"`
-	Role  string `json:"role"`
-	// CreatedAt string `json:"created_at"`
-	// UpdatedAt string `json:"updated_at"`
+	ID        string    `json:"id"`
+	Name      *string   `json:"name,omitempty"`
+	Email     string    `json:"email"`
+	AvatarUrl *string   `json:"avatar_url,omitempty"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type CreateUserRequest struct {
 	Email string `json:"email"`
-	Role  string `json:"role"`
 }
 
 type UpdateUserRequest struct {
-	Name     string `json:"name"`
-	Email    string `json:"email"`
-	Password string `json:"password"`
-}
-
-type UpdateUserRoleRequest struct {
-	Role string `json:"role"`
+	Name      *string `json:"name"`
+	Email     *string `json:"email"`
+	Password  *string `json:"password"`
+	AvatarUrl *string `json:"avatar_url"`
 }

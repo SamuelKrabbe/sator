@@ -7,23 +7,25 @@ package sqlc
 
 import (
 	"context"
+	"time"
 
-	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/google/uuid"
 )
 
 const acceptInvite = `-- name: AcceptInvite :exec
 UPDATE users
 SET
-    password_hash            = $2,
-    invite_token             = NULL,
-    invite_token_expires_at  = NULL,
-    updated_at               = NOW()
+    password_hash           = $2,
+    invite_token            = NULL,
+    invite_token_expires_at = NULL,
+    updated_at              = NOW()
 WHERE id = $1
+  AND deleted_at IS NULL
 `
 
 type AcceptInviteParams struct {
-	ID           pgtype.UUID `json:"id"`
-	PasswordHash string      `json:"password_hash"`
+	ID           uuid.UUID `json:"id"`
+	PasswordHash string    `json:"password_hash"`
 }
 
 func (q *Queries) AcceptInvite(ctx context.Context, arg AcceptInviteParams) error {
@@ -31,83 +33,84 @@ func (q *Queries) AcceptInvite(ctx context.Context, arg AcceptInviteParams) erro
 	return err
 }
 
+const countUsers = `-- name: CountUsers :one
+SELECT COUNT(*) FROM users WHERE deleted_at IS NULL
+`
+
+func (q *Queries) CountUsers(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countUsers)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (name, email, password_hash, role, invite_token, invite_token_expires_at)
+INSERT INTO users ( name, email, password_hash, avatar_url, invite_token, invite_token_expires_at)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, name, email, role, created_at, updated_at
+RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
 `
 
 type CreateUserParams struct {
-	Name                 pgtype.Text        `json:"name"`
-	Email                string             `json:"email"`
-	PasswordHash         string             `json:"password_hash"`
-	Role                 string             `json:"role"`
-	InviteToken          pgtype.UUID        `json:"invite_token"`
-	InviteTokenExpiresAt pgtype.Timestamptz `json:"invite_token_expires_at"`
+	Name                 *string    `json:"name"`
+	Email                string     `json:"email"`
+	PasswordHash         string     `json:"password_hash"`
+	AvatarUrl            *string    `json:"avatar_url"`
+	InviteToken          *uuid.UUID `json:"invite_token"`
+	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
 }
 
-type CreateUserRow struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      pgtype.Text        `json:"name"`
-	Email     string             `json:"email"`
-	Role      string             `json:"role"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-}
-
-func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error) {
+func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
 	row := q.db.QueryRow(ctx, createUser,
 		arg.Name,
 		arg.Email,
 		arg.PasswordHash,
-		arg.Role,
+		arg.AvatarUrl,
 		arg.InviteToken,
 		arg.InviteTokenExpiresAt,
 	)
-	var i CreateUserRow
+	var i User
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Email,
-		&i.Role,
+		&i.PasswordHash,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.InviteToken,
+		&i.InviteTokenExpiresAt,
+		&i.DeletedAt,
+		&i.AvatarUrl,
 	)
 	return i, err
 }
 
 const getAllUsers = `-- name: GetAllUsers :many
-SELECT id, name, email, role, created_at, updated_at
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
 FROM users
 WHERE deleted_at IS NULL
 ORDER BY created_at ASC
 `
 
-type GetAllUsersRow struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      pgtype.Text        `json:"name"`
-	Email     string             `json:"email"`
-	Role      string             `json:"role"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-}
-
-func (q *Queries) GetAllUsers(ctx context.Context) ([]GetAllUsersRow, error) {
+func (q *Queries) GetAllUsers(ctx context.Context) ([]User, error) {
 	rows, err := q.db.Query(ctx, getAllUsers)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []GetAllUsersRow
+	var items []User
 	for rows.Next() {
-		var i GetAllUsersRow
+		var i User
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
 			&i.Email,
-			&i.Role,
+			&i.PasswordHash,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.InviteToken,
+			&i.InviteTokenExpiresAt,
+			&i.DeletedAt,
+			&i.AvatarUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -120,163 +123,95 @@ func (q *Queries) GetAllUsers(ctx context.Context) ([]GetAllUsersRow, error) {
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, name, email, password_hash, role, created_at, updated_at
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
 FROM users
 WHERE email = $1 AND deleted_at IS NULL
 `
 
-type GetUserByEmailRow struct {
-	ID           pgtype.UUID        `json:"id"`
-	Name         pgtype.Text        `json:"name"`
-	Email        string             `json:"email"`
-	PasswordHash string             `json:"password_hash"`
-	Role         string             `json:"role"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
-}
-
-func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error) {
+func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
 	row := q.db.QueryRow(ctx, getUserByEmail, email)
-	var i GetUserByEmailRow
+	var i User
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Email,
 		&i.PasswordHash,
-		&i.Role,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.InviteToken,
+		&i.InviteTokenExpiresAt,
+		&i.DeletedAt,
+		&i.AvatarUrl,
 	)
 	return i, err
 }
 
 const getUserByEmailForAuth = `-- name: GetUserByEmailForAuth :one
-SELECT id, password_hash, name, email, role, created_at, updated_at
+SELECT id, password_hash
 FROM users
 WHERE email = $1 AND deleted_at IS NULL
 `
 
 type GetUserByEmailForAuthRow struct {
-	ID           pgtype.UUID        `json:"id"`
-	PasswordHash string             `json:"password_hash"`
-	Name         pgtype.Text        `json:"name"`
-	Email        string             `json:"email"`
-	Role         string             `json:"role"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	ID           uuid.UUID `json:"id"`
+	PasswordHash string    `json:"password_hash"`
 }
 
 func (q *Queries) GetUserByEmailForAuth(ctx context.Context, email string) (GetUserByEmailForAuthRow, error) {
 	row := q.db.QueryRow(ctx, getUserByEmailForAuth, email)
 	var i GetUserByEmailForAuthRow
-	err := row.Scan(
-		&i.ID,
-		&i.PasswordHash,
-		&i.Name,
-		&i.Email,
-		&i.Role,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
+	err := row.Scan(&i.ID, &i.PasswordHash)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, name, email, role, created_at, updated_at
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
 FROM users
 WHERE id = $1 AND deleted_at IS NULL
 `
 
-type GetUserByIDRow struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      pgtype.Text        `json:"name"`
-	Email     string             `json:"email"`
-	Role      string             `json:"role"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-}
-
-func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDRow, error) {
+func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 	row := q.db.QueryRow(ctx, getUserByID, id)
-	var i GetUserByIDRow
+	var i User
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Email,
-		&i.Role,
+		&i.PasswordHash,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.InviteToken,
+		&i.InviteTokenExpiresAt,
+		&i.DeletedAt,
+		&i.AvatarUrl,
 	)
 	return i, err
 }
 
 const getUserByInviteToken = `-- name: GetUserByInviteToken :one
-SELECT id, name, email, role
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
 FROM users
 WHERE invite_token = $1
   AND invite_token_expires_at > NOW()
+  AND deleted_at IS NULL
 `
 
-type GetUserByInviteTokenRow struct {
-	ID    pgtype.UUID `json:"id"`
-	Name  pgtype.Text `json:"name"`
-	Email string      `json:"email"`
-	Role  string      `json:"role"`
-}
-
-func (q *Queries) GetUserByInviteToken(ctx context.Context, inviteToken pgtype.UUID) (GetUserByInviteTokenRow, error) {
+func (q *Queries) GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UUID) (User, error) {
 	row := q.db.QueryRow(ctx, getUserByInviteToken, inviteToken)
-	var i GetUserByInviteTokenRow
+	var i User
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Email,
-		&i.Role,
+		&i.PasswordHash,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.InviteToken,
+		&i.InviteTokenExpiresAt,
+		&i.DeletedAt,
+		&i.AvatarUrl,
 	)
 	return i, err
-}
-
-const getUsersByRole = `-- name: GetUsersByRole :many
-SELECT id, name, email, role, created_at, updated_at
-FROM users
-WHERE role = $1 AND deleted_at IS NULL
-ORDER BY created_at ASC
-`
-
-type GetUsersByRoleRow struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      pgtype.Text        `json:"name"`
-	Email     string             `json:"email"`
-	Role      string             `json:"role"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-}
-
-func (q *Queries) GetUsersByRole(ctx context.Context, role string) ([]GetUsersByRoleRow, error) {
-	rows, err := q.db.Query(ctx, getUsersByRole, role)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []GetUsersByRoleRow
-	for rows.Next() {
-		var i GetUsersByRoleRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.Email,
-			&i.Role,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const hardDeleteUser = `-- name: HardDeleteUser :exec
@@ -284,57 +219,16 @@ DELETE FROM users
 WHERE id = $1
 `
 
-func (q *Queries) HardDeleteUser(ctx context.Context, id pgtype.UUID) error {
+func (q *Queries) HardDeleteUser(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, hardDeleteUser, id)
 	return err
-}
-
-const registerUser = `-- name: RegisterUser :one
-INSERT INTO users (name, email, password_hash, role)
-VALUES ($1, $2, $3, $4)
-RETURNING id, name, email, role, created_at, updated_at
-`
-
-type RegisterUserParams struct {
-	Name         pgtype.Text `json:"name"`
-	Email        string      `json:"email"`
-	PasswordHash string      `json:"password_hash"`
-	Role         string      `json:"role"`
-}
-
-type RegisterUserRow struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      pgtype.Text        `json:"name"`
-	Email     string             `json:"email"`
-	Role      string             `json:"role"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-}
-
-func (q *Queries) RegisterUser(ctx context.Context, arg RegisterUserParams) (RegisterUserRow, error) {
-	row := q.db.QueryRow(ctx, registerUser,
-		arg.Name,
-		arg.Email,
-		arg.PasswordHash,
-		arg.Role,
-	)
-	var i RegisterUserRow
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Email,
-		&i.Role,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
 }
 
 const softDeleteUser = `-- name: SoftDeleteUser :exec
 UPDATE users SET deleted_at = NOW() WHERE id = $1
 `
 
-func (q *Queries) SoftDeleteUser(ctx context.Context, id pgtype.UUID) error {
+func (q *Queries) SoftDeleteUser(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, softDeleteUser, id)
 	return err
 }
@@ -342,80 +236,44 @@ func (q *Queries) SoftDeleteUser(ctx context.Context, id pgtype.UUID) error {
 const updateUser = `-- name: UpdateUser :one
 UPDATE users
 SET
-    name          = CASE WHEN $1::text IS NOT NULL AND $1::text != '' THEN $1::text ELSE name END,
-    email         = CASE WHEN $2::text IS NOT NULL AND $2::text != '' THEN $2::text ELSE email END,
-    password_hash = CASE WHEN $3::text IS NOT NULL AND $3::text != '' THEN $3::text ELSE password_hash END,
+    name          = COALESCE($1, name),
+    email         = COALESCE($2, email),
+    password_hash = COALESCE($3, password_hash),
+    avatar_url    = COALESCE($4, avatar_url),
     updated_at    = NOW()
-WHERE id = $4::uuid
-RETURNING id, name, email, role, created_at, updated_at
+WHERE id = $5
+  AND deleted_at IS NULL
+RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
 `
 
 type UpdateUserParams struct {
-	Name         string      `json:"name"`
-	Email        string      `json:"email"`
-	PasswordHash string      `json:"password_hash"`
-	ID           pgtype.UUID `json:"id"`
+	Name         *string   `json:"name"`
+	Email        string    `json:"email"`
+	PasswordHash string    `json:"password_hash"`
+	AvatarUrl    *string   `json:"avatar_url"`
+	ID           uuid.UUID `json:"id"`
 }
 
-type UpdateUserRow struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      pgtype.Text        `json:"name"`
-	Email     string             `json:"email"`
-	Role      string             `json:"role"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-}
-
-func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (UpdateUserRow, error) {
+func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error) {
 	row := q.db.QueryRow(ctx, updateUser,
 		arg.Name,
 		arg.Email,
 		arg.PasswordHash,
+		arg.AvatarUrl,
 		arg.ID,
 	)
-	var i UpdateUserRow
+	var i User
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Email,
-		&i.Role,
+		&i.PasswordHash,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const updateUserRole = `-- name: UpdateUserRole :one
-UPDATE users
-SET role = $2, updated_at = NOW()
-WHERE id = $1
-RETURNING id, name, email, role, created_at, updated_at
-`
-
-type UpdateUserRoleParams struct {
-	ID   pgtype.UUID `json:"id"`
-	Role string      `json:"role"`
-}
-
-type UpdateUserRoleRow struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      pgtype.Text        `json:"name"`
-	Email     string             `json:"email"`
-	Role      string             `json:"role"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-}
-
-func (q *Queries) UpdateUserRole(ctx context.Context, arg UpdateUserRoleParams) (UpdateUserRoleRow, error) {
-	row := q.db.QueryRow(ctx, updateUserRole, arg.ID, arg.Role)
-	var i UpdateUserRoleRow
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Email,
-		&i.Role,
-		&i.CreatedAt,
-		&i.UpdatedAt,
+		&i.InviteToken,
+		&i.InviteTokenExpiresAt,
+		&i.DeletedAt,
+		&i.AvatarUrl,
 	)
 	return i, err
 }

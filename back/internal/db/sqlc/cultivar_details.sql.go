@@ -7,7 +7,9 @@ package sqlc
 
 import (
 	"context"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -39,23 +41,23 @@ RETURNING id, cultivar_id, growth_form, height_cm, usage, rainfall_min_mm, dry_m
 `
 
 type CreateCultivarDetailsParams struct {
-	CultivarID                  pgtype.UUID                  `json:"cultivar_id"`
-	GrowthForm                  pgtype.Text                  `json:"growth_form"`
+	CultivarID                  uuid.UUID                    `json:"cultivar_id"`
+	GrowthForm                  *string                      `json:"growth_form"`
 	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
-	Usage                       pgtype.Text                  `json:"usage"`
-	RainfallMinMm               pgtype.Int4                  `json:"rainfall_min_mm"`
+	Usage                       *string                      `json:"usage"`
+	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
 	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
 	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
 	GrowthCycle                 NullGrowthCycleEnum          `json:"growth_cycle"`
 	ForageProductionTonMsHaYear pgtype.Range[pgtype.Numeric] `json:"forage_production_ton_ms_ha_year"`
-	IndSoilFertility            pgtype.Int4                  `json:"ind_soil_fertility"`
-	IndDigestibility            pgtype.Int4                  `json:"ind_digestibility"`
-	IndPalatability             pgtype.Int4                  `json:"ind_palatability"`
-	IndDroughtTolerance         pgtype.Int4                  `json:"ind_drought_tolerance"`
-	IndColdTolerance            pgtype.Int4                  `json:"ind_cold_tolerance"`
-	IndSpittlebugTolerance      pgtype.Int4                  `json:"ind_spittlebug_tolerance"`
-	CreatedBy                   pgtype.UUID                  `json:"created_by"`
-	UpdatedBy                   pgtype.UUID                  `json:"updated_by"`
+	IndSoilFertility            *int32                       `json:"ind_soil_fertility"`
+	IndDigestibility            *int32                       `json:"ind_digestibility"`
+	IndPalatability             *int32                       `json:"ind_palatability"`
+	IndDroughtTolerance         *int32                       `json:"ind_drought_tolerance"`
+	IndColdTolerance            *int32                       `json:"ind_cold_tolerance"`
+	IndSpittlebugTolerance      *int32                       `json:"ind_spittlebug_tolerance"`
+	CreatedBy                   uuid.UUID                    `json:"created_by"`
+	UpdatedBy                   uuid.UUID                    `json:"updated_by"`
 }
 
 func (q *Queries) CreateCultivarDetails(ctx context.Context, arg CreateCultivarDetailsParams) (CultivarDetail, error) {
@@ -109,7 +111,7 @@ DELETE FROM cultivar_details
 WHERE cultivar_id = $1
 `
 
-func (q *Queries) DeleteCultivarDetails(ctx context.Context, cultivarID pgtype.UUID) error {
+func (q *Queries) DeleteCultivarDetails(ctx context.Context, cultivarID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteCultivarDetails, cultivarID)
 	return err
 }
@@ -120,7 +122,7 @@ FROM cultivar_details
 WHERE cultivar_id = $1
 `
 
-func (q *Queries) GetCultivarDetailsByCultivarID(ctx context.Context, cultivarID pgtype.UUID) (CultivarDetail, error) {
+func (q *Queries) GetCultivarDetailsByCultivarID(ctx context.Context, cultivarID uuid.UUID) (CultivarDetail, error) {
 	row := q.db.QueryRow(ctx, getCultivarDetailsByCultivarID, cultivarID)
 	var i CultivarDetail
 	err := row.Scan(
@@ -185,35 +187,35 @@ WHERE c.id = $1
 `
 
 type GetCultivarWithDetailsRow struct {
-	ID                          pgtype.UUID                  `json:"id"`
+	ID                          uuid.UUID                    `json:"id"`
 	Name                        string                       `json:"name"`
 	PmsGolden                   string                       `json:"pms_golden"`
 	PmsPodium                   string                       `json:"pms_podium"`
-	CreatedBy                   pgtype.UUID                  `json:"created_by"`
-	UpdatedBy                   pgtype.UUID                  `json:"updated_by"`
-	CreatedAt                   pgtype.Timestamptz           `json:"created_at"`
-	UpdatedAt                   pgtype.Timestamptz           `json:"updated_at"`
-	GrowthForm                  pgtype.Text                  `json:"growth_form"`
+	CreatedBy                   uuid.UUID                    `json:"created_by"`
+	UpdatedBy                   uuid.UUID                    `json:"updated_by"`
+	CreatedAt                   time.Time                    `json:"created_at"`
+	UpdatedAt                   time.Time                    `json:"updated_at"`
+	GrowthForm                  *string                      `json:"growth_form"`
 	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
-	Usage                       pgtype.Text                  `json:"usage"`
-	RainfallMinMm               pgtype.Int4                  `json:"rainfall_min_mm"`
+	Usage                       *string                      `json:"usage"`
+	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
 	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
 	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
 	GrowthCycle                 NullGrowthCycleEnum          `json:"growth_cycle"`
 	ForageProductionTonMsHaYear pgtype.Range[pgtype.Numeric] `json:"forage_production_ton_ms_ha_year"`
-	IndSoilFertility            pgtype.Int4                  `json:"ind_soil_fertility"`
-	IndDigestibility            pgtype.Int4                  `json:"ind_digestibility"`
-	IndPalatability             pgtype.Int4                  `json:"ind_palatability"`
-	IndDroughtTolerance         pgtype.Int4                  `json:"ind_drought_tolerance"`
-	IndColdTolerance            pgtype.Int4                  `json:"ind_cold_tolerance"`
-	IndSpittlebugTolerance      pgtype.Int4                  `json:"ind_spittlebug_tolerance"`
-	CreatedBy_2                 pgtype.UUID                  `json:"created_by_2"`
-	UpdatedBy_2                 pgtype.UUID                  `json:"updated_by_2"`
-	CreatedAt_2                 pgtype.Timestamptz           `json:"created_at_2"`
-	UpdatedAt_2                 pgtype.Timestamptz           `json:"updated_at_2"`
+	IndSoilFertility            *int32                       `json:"ind_soil_fertility"`
+	IndDigestibility            *int32                       `json:"ind_digestibility"`
+	IndPalatability             *int32                       `json:"ind_palatability"`
+	IndDroughtTolerance         *int32                       `json:"ind_drought_tolerance"`
+	IndColdTolerance            *int32                       `json:"ind_cold_tolerance"`
+	IndSpittlebugTolerance      *int32                       `json:"ind_spittlebug_tolerance"`
+	CreatedBy_2                 *uuid.UUID                   `json:"created_by_2"`
+	UpdatedBy_2                 *uuid.UUID                   `json:"updated_by_2"`
+	CreatedAt_2                 *time.Time                   `json:"created_at_2"`
+	UpdatedAt_2                 *time.Time                   `json:"updated_at_2"`
 }
 
-func (q *Queries) GetCultivarWithDetails(ctx context.Context, id pgtype.UUID) (GetCultivarWithDetailsRow, error) {
+func (q *Queries) GetCultivarWithDetails(ctx context.Context, id uuid.UUID) (GetCultivarWithDetailsRow, error) {
 	row := q.db.QueryRow(ctx, getCultivarWithDetails, id)
 	var i GetCultivarWithDetailsRow
 	err := row.Scan(
@@ -271,22 +273,22 @@ RETURNING id, cultivar_id, growth_form, height_cm, usage, rainfall_min_mm, dry_m
 `
 
 type UpdateCultivarDetailsParams struct {
-	CultivarID                  pgtype.UUID                  `json:"cultivar_id"`
-	GrowthForm                  pgtype.Text                  `json:"growth_form"`
+	CultivarID                  uuid.UUID                    `json:"cultivar_id"`
+	GrowthForm                  *string                      `json:"growth_form"`
 	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
-	Usage                       pgtype.Text                  `json:"usage"`
-	RainfallMinMm               pgtype.Int4                  `json:"rainfall_min_mm"`
+	Usage                       *string                      `json:"usage"`
+	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
 	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
 	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
 	GrowthCycle                 NullGrowthCycleEnum          `json:"growth_cycle"`
 	ForageProductionTonMsHaYear pgtype.Range[pgtype.Numeric] `json:"forage_production_ton_ms_ha_year"`
-	IndSoilFertility            pgtype.Int4                  `json:"ind_soil_fertility"`
-	IndDigestibility            pgtype.Int4                  `json:"ind_digestibility"`
-	IndPalatability             pgtype.Int4                  `json:"ind_palatability"`
-	IndDroughtTolerance         pgtype.Int4                  `json:"ind_drought_tolerance"`
-	IndColdTolerance            pgtype.Int4                  `json:"ind_cold_tolerance"`
-	IndSpittlebugTolerance      pgtype.Int4                  `json:"ind_spittlebug_tolerance"`
-	UpdatedBy                   pgtype.UUID                  `json:"updated_by"`
+	IndSoilFertility            *int32                       `json:"ind_soil_fertility"`
+	IndDigestibility            *int32                       `json:"ind_digestibility"`
+	IndPalatability             *int32                       `json:"ind_palatability"`
+	IndDroughtTolerance         *int32                       `json:"ind_drought_tolerance"`
+	IndColdTolerance            *int32                       `json:"ind_cold_tolerance"`
+	IndSpittlebugTolerance      *int32                       `json:"ind_spittlebug_tolerance"`
+	UpdatedBy                   uuid.UUID                    `json:"updated_by"`
 }
 
 func (q *Queries) UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error) {
