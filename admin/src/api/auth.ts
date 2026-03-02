@@ -14,11 +14,11 @@ interface LoginPayload {
   password: string;
 }
 
-interface RegisterPayload {
-  email: string;
-  password: string;
-  role: string;
-}
+// interface RegisterPayload {
+//   email: string;
+//   password: string;
+//   role: string;
+// }
 
 // Deduplicates concurrent refresh calls into a single in-flight request
 let refreshPromise: Promise<boolean> | null = null;
@@ -39,16 +39,19 @@ async function withRefresh(fn: () => Promise<Response>): Promise<Response> {
   return fn();
 }
 
+// Protected
 export async function login(payload: LoginPayload): Promise<void> {
   const res = await jsonFetch(`${API_BASE}/auth/login`, "POST", payload);
   await parseResponse<void>(res, "Failed to login");
 }
 
-export async function register(payload: RegisterPayload): Promise<void> {
-  const res = await jsonFetch(`${API_BASE}/auth/register`, "POST", payload);
-  await parseResponse<void>(res, "Failed to register");
-}
+// There is no /register endpoint exposed anymore, just for backend internal usage
+// export async function register(payload: RegisterPayload): Promise<void> {
+//   const res = await jsonFetch(`${API_BASE}/auth/register`, "POST", payload);
+//   await parseResponse<void>(res, "Failed to register");
+// }
 
+// Public
 export async function logout(): Promise<void> {
   const res = await jsonFetch(`${API_BASE}/auth/logout`, "POST");
   await parseResponse<void>(res, "Failed to logout");

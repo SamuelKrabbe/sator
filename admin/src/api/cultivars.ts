@@ -6,7 +6,7 @@ import { API_BASE } from "@/api/config";
 // Public
 export async function countCultivars(): Promise<number> {
   const res = await jsonFetch(`${API_BASE}/cultivars/count`, "GET");
-  const json = await parseResponse<{ count: number }>(res, "Failed to fetch cultivars");
+  const json = await parseResponse<{ count: number }>(res, "Failed to count cultivars");
   return json.count ?? 0;
 }
 
@@ -15,11 +15,12 @@ export async function getCultivars(): Promise<CultivarResponse[]> {
   return parseResponse<CultivarResponse[]>(res, "Failed to fetch cultivars");
 }
 
-// Protected
 export async function getCultivarByID(id: string): Promise<CultivarResponse> {
-  return fetchWithRefresh<CultivarResponse>(`${API_BASE}/cultivars/${id}`, "GET");
+  const res = await jsonFetch(`${API_BASE}/cultivars/${id}`, "GET");
+  return parseResponse<CultivarResponse>(res, "Failed to fetch cultivar by id");
 }
 
+// Protected
 export async function createCultivar(data: CultivarRequest): Promise<CultivarResponse> {
   return fetchWithRefresh<CultivarResponse>(`${API_BASE}/cultivars`, "POST", data);
 }

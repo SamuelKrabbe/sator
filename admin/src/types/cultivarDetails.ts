@@ -1,13 +1,11 @@
 export interface NumericRange {
   lower: string | null;
   upper: string | null;
-  lower_type: "inclusive" | "exclusive";
-  upper_type: "inclusive" | "exclusive";
 }
 
 export type GrowthCycleEnum = "perene" | "anual";
 
-export interface CultivarDetails {
+export interface CultivarDetailsResponse {
   id: string;
   cultivar_id: string;
   growth_form?: string | null;
@@ -24,11 +22,13 @@ export interface CultivarDetails {
   ind_drought_tolerance?: number | null;
   ind_cold_tolerance?: number | null;
   ind_spittlebug_tolerance?: number | null;
+  created_by?: string;
+  updated_by?: string;
   created_at?: string;
   updated_at?: string;
 }
 
-export interface CultivarDetailsDTO {
+export interface CultivarDetailsRequest {
   growth_form?: string | null;
   height_cm?: NumericRange | null;
   usage?: string | null;
@@ -48,11 +48,9 @@ export interface CultivarDetailsDTO {
 export const emptyRange = (): NumericRange => ({
   lower: null,
   upper: null,
-  lower_type: "inclusive",
-  upper_type: "inclusive",
 });
 
-export const emptyDetailsForm = (): CultivarDetailsDTO => ({
+export const emptyDetailsForm = (): CultivarDetailsRequest => ({
   growth_form: null,
   height_cm: emptyRange(),
   usage: null,
@@ -69,7 +67,7 @@ export const emptyDetailsForm = (): CultivarDetailsDTO => ({
   ind_spittlebug_tolerance: null,
 });
 
-export function detailsToForm(d: CultivarDetails | null | undefined): CultivarDetailsDTO {
+export function detailsToForm(d: CultivarDetailsResponse | null | undefined): CultivarDetailsRequest {
   if (!d) return emptyDetailsForm();
   return {
     growth_form: d.growth_form ?? null,
@@ -89,7 +87,7 @@ export function detailsToForm(d: CultivarDetails | null | undefined): CultivarDe
   };
 }
 
-export function cleanDetailsDTO(form: CultivarDetailsDTO): CultivarDetailsDTO {
+export function cleanDetailsDTO(form: CultivarDetailsRequest): CultivarDetailsRequest {
   const cleanRange = (r: NumericRange | null | undefined) =>
     r?.lower == null && r?.upper == null ? null : r;
   return {

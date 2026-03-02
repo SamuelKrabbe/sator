@@ -1,18 +1,18 @@
 export interface UserResponse {
   id: string;
-  name: string;
+  name?: string | null;
   email: string;
-  role: string;
+  avatar_url?: string | null;
   created_at: string;
 }
 
-export interface UserRequest {
-  name?: string;
+export interface CreateUserRequest {
   email: string;
-  password?: string;
-  role?: string;
 }
 
-export interface UserRoleRequest {
-  role: "admin" | "user";
+export interface UpdateUserRequest {
+  name?: string | null;
+  email?: string | null;
+  password?: string | null;
+  avatar_url?: string | null;
 }
