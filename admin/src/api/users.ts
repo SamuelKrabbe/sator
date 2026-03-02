@@ -1,13 +1,9 @@
-import type { UserResponse, UserRequest, UserRoleRequest } from "@/types";
+import type { UserResponse, UserRequest } from "@/types";
 import { fetchWithRefresh } from "@/api/auth";
 import { API_BASE } from "@/api/config";
 
 export async function getUsers(): Promise<UserResponse[]> {
   return fetchWithRefresh<UserResponse[]>(`${API_BASE}/users`, "GET");
-}
-
-export async function getUsersByRole(role: string): Promise<UserResponse[]> {
-  return fetchWithRefresh<UserResponse[]>(`${API_BASE}/users?role=${encodeURIComponent(role)}`, "GET");
 }
 
 export async function getUserByEmail(email: string): Promise<UserResponse> {
@@ -20,10 +16,6 @@ export async function createUser(data: UserRequest): Promise<UserResponse> {
 
 export async function updateUser(id: string, data: UserRequest): Promise<UserResponse> {
   return fetchWithRefresh<UserResponse>(`${API_BASE}/users/${id}`, "PATCH", data);
-}
-
-export async function updateUserRole(id: string, data: UserRoleRequest): Promise<UserResponse> {
-  return fetchWithRefresh<UserResponse>(`${API_BASE}/users/${id}/role`, "PATCH", data);
 }
 
 export async function deleteUser(id: string): Promise<void> {
