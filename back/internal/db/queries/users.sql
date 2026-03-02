@@ -3,17 +3,23 @@ INSERT INTO users ( name, email, password_hash, avatar_url, invite_token, invite
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
+-- name: RestoreInvitedUser :one
+UPDATE users
+SET
+    deleted_at               = NULL,
+    password_hash            = $2,
+    invite_token             = $3,
+    invite_token_expires_at  = $4,
+    updated_at               = NOW()
+WHERE email = $1
+RETURNING *;
+
 -- name: GetUserByInviteToken :one
 SELECT *
 FROM users
 WHERE invite_token = $1
   AND invite_token_expires_at > NOW()
   AND deleted_at IS NULL;
-
--- name: GetUserByEmailForAuth :one
-SELECT id, password_hash
-FROM users
-WHERE email = $1 AND deleted_at IS NULL;
 
 -- name: GetAllUsers :many
 SELECT *
@@ -30,6 +36,16 @@ WHERE id = $1 AND deleted_at IS NULL;
 SELECT *
 FROM users
 WHERE email = $1 AND deleted_at IS NULL;
+
+-- name: GetUserByEmailForAuth :one
+SELECT id, password_hash
+FROM users
+WHERE email = $1 AND deleted_at IS NULL;
+
+-- name: GetUserByEmailIncludingDeleted :one
+SELECT *
+FROM users
+WHERE email = $1;
 
 -- name: UpdateUser :one
 UPDATE users
@@ -57,7 +73,16 @@ WHERE id = $1
   AND deleted_at IS NULL;
 
 -- name: SoftDeleteUser :exec
-UPDATE users SET deleted_at = NOW() WHERE id = $1;
+UPDATE users
+SET
+    name          = '',
+    password_hash = NULL,
+    avatar_url    = NULL,
+    invite_token  = NULL,
+    invite_token_expires_at = NULL,
+    updated_at    = NOW(),
+    deleted_at    = NOW()
+WHERE id = $1;
 
 -- name: HardDeleteUser :exec
 DELETE FROM users

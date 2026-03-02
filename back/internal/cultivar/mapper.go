@@ -23,6 +23,8 @@ func FromDBToCultivarModel(dbCultivar sqlc.Cultivar) CultivarModel {
 	return CultivarModel{
 		ID:        dbCultivar.ID,
 		Name:      dbCultivar.Name,
+		PmsGolden: dbCultivar.PmsGolden,
+		PmsPodium: dbCultivar.PmsPodium,
 		CreatedBy: dbCultivar.CreatedBy,
 		UpdatedBy: dbCultivar.UpdatedBy,
 		CreatedAt: dbCultivar.CreatedAt,

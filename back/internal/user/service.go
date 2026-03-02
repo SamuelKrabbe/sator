@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,7 +27,12 @@ func NewUserService(q sqlc.Querier, e *sse.EventService, m *EmailService) *UserS
 	return &UserService{q: q, e: e, m: m}
 }
 
-func (s *UserService) CreateInvitedUser(ctx context.Context, actorID uuid.UUID, email string) (UserModel, error) {
+func (s *UserService) CreateInvitedUser(
+	ctx context.Context,
+	actorID uuid.UUID,
+	email string,
+) (UserModel, error) {
+
 	if err := s.isOwner(ctx, actorID); err != nil {
 		return UserModel{}, err
 	}
@@ -39,6 +45,7 @@ func (s *UserService) CreateInvitedUser(ctx context.Context, actorID uuid.UUID, 
 	if _, err := rand.Read(tempPassword); err != nil {
 		return UserModel{}, errors.New("failed to generate temp password")
 	}
+
 	hash, err := bcrypt.GenerateFromPassword(tempPassword, bcrypt.DefaultCost)
 	if err != nil {
 		return UserModel{}, errors.New("failed to hash password")
@@ -47,6 +54,33 @@ func (s *UserService) CreateInvitedUser(ctx context.Context, actorID uuid.UUID, 
 	inviteToken := uuid.New()
 	inviteExpiry := time.Now().Add(48 * time.Hour)
 
+	existingUser, err := s.q.GetUserByEmailIncludingDeleted(ctx, email)
+
+	if err == nil {
+		// user exists
+
+		if existingUser.DeletedAt != nil {
+			dbUser, err := s.q.RestoreInvitedUser(ctx, sqlc.RestoreInvitedUserParams{
+				Email:                email,
+				PasswordHash:         string(hash),
+				InviteToken:          &inviteToken,
+				InviteTokenExpiresAt: &inviteExpiry,
+			})
+			if err != nil {
+				return UserModel{}, fmt.Errorf("restoring user: %w", err)
+			}
+
+			return s.finishInviteFlow(ctx, actorID, dbUser, email, inviteToken, inviteExpiry)
+		}
+
+		// already active
+		return UserModel{}, errors.New("email already in use")
+	}
+
+	if !errors.Is(err, sql.ErrNoRows) {
+		return UserModel{}, fmt.Errorf("checking existing user: %w", err)
+	}
+
 	dbUser, err := s.q.CreateUser(ctx, sqlc.CreateUserParams{
 		Email:                email,
 		PasswordHash:         string(hash),
@@ -54,38 +88,10 @@ func (s *UserService) CreateInvitedUser(ctx context.Context, actorID uuid.UUID, 
 		InviteTokenExpiresAt: &inviteExpiry,
 	})
 	if err != nil {
-		if helpers.IsUniqueViolation(err) {
-			return UserModel{}, errors.New("email already in use")
-		}
 		return UserModel{}, fmt.Errorf("creating user: %w", err)
 	}
 
-	createdUser := FromDBToUserModel(dbUser)
-
-	tokenStr := inviteToken.String()
-	inviteExpiryInHours := int64(math.Round(time.Until(inviteExpiry).Hours()))
-	if emailErr := s.m.SendInvite(email, tokenStr, inviteExpiryInHours); emailErr != nil {
-		fmt.Printf("warn: failed to send invite email to %s: %v\n", email, emailErr)
-	}
-
-	payload, err := json.Marshal(map[string]string{"email": email})
-	if err != nil {
-		return createdUser, fmt.Errorf("marshaling event payload: %w", err)
-	}
-
-	event, err := s.q.CreateEvent(ctx, sqlc.CreateEventParams{
-		Type:      "user_created",
-		Entity:    "user",
-		EntityID:  createdUser.ID,
-		Payload:   payload,
-		CreatedBy: actorID,
-	})
-	if err != nil {
-		return createdUser, fmt.Errorf("creating event: %w", err)
-	}
-
-	s.e.Broadcast(event)
-	return createdUser, nil
+	return s.finishInviteFlow(ctx, actorID, dbUser, email, inviteToken, inviteExpiry)
 }
 
 func (s *UserService) UpdateUser(ctx context.Context, id uuid.UUID, req UpdateUserRequest) (UserModel, error) {
@@ -161,6 +167,10 @@ func (s *UserService) DeleteUser(ctx context.Context, actorID uuid.UUID, userID 
 	if err := s.isOwner(ctx, actorID); err != nil {
 		return err
 	}
+	// Prevent deletion of the owner
+	if err := s.isOwner(ctx, userID); err == nil {
+		return fmt.Errorf("cannot delete the owner")
+	}
 
 	user, err := s.q.GetUserByID(ctx, userID)
 	if err != nil {
@@ -200,4 +210,42 @@ func (s *UserService) isOwner(ctx context.Context, actorID uuid.UUID) error {
 		return errors.New("forbidden")
 	}
 	return nil
+}
+
+func (s *UserService) finishInviteFlow(
+	ctx context.Context,
+	actorID uuid.UUID,
+	dbUser sqlc.User,
+	email string,
+	inviteToken uuid.UUID,
+	inviteExpiry time.Time,
+) (UserModel, error) {
+
+	createdUser := FromDBToUserModel(dbUser)
+
+	tokenStr := inviteToken.String()
+	inviteExpiryInHours := int64(math.Round(time.Until(inviteExpiry).Hours()))
+
+	if emailErr := s.m.SendInvite(email, tokenStr, inviteExpiryInHours); emailErr != nil {
+		fmt.Printf("warn: failed to send invite email to %s: %v\n", email, emailErr)
+	}
+
+	payload, err := json.Marshal(map[string]string{"email": email})
+	if err != nil {
+		return createdUser, fmt.Errorf("marshaling event payload: %w", err)
+	}
+
+	event, err := s.q.CreateEvent(ctx, sqlc.CreateEventParams{
+		Type:      "user_created",
+		Entity:    "user",
+		EntityID:  createdUser.ID,
+		Payload:   payload,
+		CreatedBy: actorID,
+	})
+	if err != nil {
+		return createdUser, fmt.Errorf("creating event: %w", err)
+	}
+
+	s.e.Broadcast(event)
+	return createdUser, nil
 }
