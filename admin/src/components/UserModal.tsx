@@ -4,57 +4,31 @@ import {
     Input,
     Stack,
     Field,
-    NativeSelect,
     Text,
 } from "@chakra-ui/react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import type { UserResponse } from "@/types";
 
 interface InviteUserData {
     email: string;
-    role: string;
-}
-
-interface UpdateUserRoleData {
-    role: string;
 }
 
 interface Props {
     open: boolean;
     onClose: () => void;
-    onSubmit: (data: InviteUserData | UpdateUserRoleData) => Promise<void>;
+    onSubmit: (data: InviteUserData) => Promise<void>;
     user?: UserResponse | null;
 }
-
-const ROLES = ["admin", "user"];
-const ROLES_LABELS: Record<string, string> = {
-    admin: "Administrador",
-    user: "Gerente",
-};
 
 export function UserModal({ open, onClose, onSubmit, user }: Props) {
     const isEdit = !!user;
     const [email, setEmail] = useState("");
-    const [role, setRole] = useState("user");
     const [isLoading, setIsLoading] = useState(false);
-
-    useEffect(() => {
-        if (user) {
-            setRole(user.role ?? "user");
-        } else {
-            setEmail("");
-            setRole("user");
-        }
-    }, [user, open]);
 
     const handleSubmit = async () => {
         setIsLoading(true);
         try {
-            if (isEdit) {
-                await onSubmit({ role });
-            } else {
-                await onSubmit({ email, role });
-            }
+            await onSubmit({ email });
             onClose();
         } finally {
             setIsLoading(false);
@@ -86,22 +60,6 @@ export function UserModal({ open, onClose, onSubmit, user }: Props) {
                                     />
                                 </Field.Root>
                             )}
-                            <Field.Root>
-                                <Field.Label>Perfil</Field.Label>
-                                <NativeSelect.Root>
-                                    <NativeSelect.Field
-                                        value={role}
-                                        onChange={(e) => setRole(e.target.value)}
-                                    >
-                                        {ROLES.map((r) => (
-                                            <option key={r} value={r}>
-                                                {ROLES_LABELS[r]}
-                                            </option>
-                                        ))}
-                                    </NativeSelect.Field>
-                                    <NativeSelect.Indicator />
-                                </NativeSelect.Root>
-                            </Field.Root>
                         </Stack>
                     </Dialog.Body>
                     <Dialog.Footer gap={3}>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import type { CultivarDetails, CultivarDetailsDTO } from "@/types";
+import type { CultivarDetailsResponse, CultivarDetailsRequest } from "@/types";
 import {
   getCultivarDetailsByCultivarID,
   createCultivarDetails,
@@ -8,7 +8,7 @@ import {
 } from "@/api/cultivarDetails";
 
 export function useCultivarDetails(cultivarId: string | null) {
-  const [details, setDetails] = useState<CultivarDetails | null>(null);
+  const [details, setDetails] = useState<CultivarDetailsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,7 +31,7 @@ export function useCultivarDetails(cultivarId: string | null) {
     fetch();
   }, [fetch]);
 
-  const save = async (data: CultivarDetailsDTO) => {
+  const save = async (data: CultivarDetailsRequest) => {
     if (!cultivarId) return;
     if (details) {
       const updated = await updateCultivarDetails(cultivarId, data);

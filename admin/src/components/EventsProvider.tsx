@@ -21,10 +21,22 @@ export function EventsProvider({ children }: { children: ReactNode }) {
         getAllEvents()
             .then((stored) => {
                 const typed = stored as SSEEvent[];
+
+                // sort newest → oldest
+                typed.sort(
+                    (a, b) =>
+                        new Date(b.created_at).getTime() -
+                        new Date(a.created_at).getTime()
+                );
+
+                // deduplication set
                 typed.forEach((e) => eventIDsRef.current.add(e.id));
+
                 setEvents(typed);
             })
-            .catch((err) => setError(err instanceof Error ? err : new Error(String(err))))
+            .catch((err) =>
+                setError(err instanceof Error ? err : new Error(String(err)))
+            )
             .finally(() => setIsLoading(false));
     }, []);
 

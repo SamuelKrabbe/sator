@@ -1,4 +1,4 @@
-import type { CultivarRequest, CultivarResponse } from "@/types";
+import type { CreateCultivarRequest, UpdateCultivarRequest, CultivarResponse } from "@/types";
 import { fetchWithRefresh } from "@/api/auth";
 import { parseResponse, jsonFetch } from "@/api/helpers";
 import { API_BASE } from "@/api/config";
@@ -21,11 +21,11 @@ export async function getCultivarByID(id: string): Promise<CultivarResponse> {
 }
 
 // Protected
-export async function createCultivar(data: CultivarRequest): Promise<CultivarResponse> {
+export async function createCultivar(data: CreateCultivarRequest): Promise<CultivarResponse> {
   return fetchWithRefresh<CultivarResponse>(`${API_BASE}/cultivars`, "POST", data);
 }
 
-export async function updateCultivar(id: string, data: CultivarRequest): Promise<CultivarResponse> {
+export async function updateCultivar(id: string, data: UpdateCultivarRequest): Promise<CultivarResponse> {
   return fetchWithRefresh<CultivarResponse>(`${API_BASE}/cultivars/${id}`, "PATCH", data);
 }
 

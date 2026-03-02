@@ -1,46 +1,91 @@
 import { type ReactNode } from "react";
 import { FiEdit, FiTrash2, FiPlus } from "react-icons/fi";
 
+type ActivityMeta = {
+    icon: ReactNode;
+    iconColor: string;
+    label: string;
+};
+
 export function getActivityMeta(
     type: string,
     payload?: Record<string, unknown>,
     cultivars?: { id: string; name: string }[]
-): { icon: ReactNode; label: string } {
-    const action = type.endsWith("_created") ? "created"
-        : type.endsWith("_updated") ? "updated"
-            : type.endsWith("_deleted") ? "deleted"
-                : null;
+): ActivityMeta {
 
-    const icon = action === "created" ? <FiPlus />
-        : action === "updated" ? <FiEdit />
-            : action === "deleted" ? <FiTrash2 />
-                : <FiEdit />;
+    // Resolve action from event type
+    const action =
+        type.endsWith("_created")
+            ? "created"
+            : type.endsWith("_updated")
+                ? "updated"
+                : type.endsWith("_deleted")
+                    ? "deleted"
+                    : undefined;
 
-    const entityRaw = type.replace(/_created|_updated|_deleted/, "").replace(/_/g, " ");
+    // Action metadata (icons + semantic colors)
+    const actionMeta = {
+        created: {
+            icon: <FiPlus />,
+            label: "criado",
+            iconColor: "pasture",
+        },
+        updated: {
+            icon: <FiEdit />,
+            label: "atualizado",
+            iconColor: "warning",
+        },
+        deleted: {
+            icon: <FiTrash2 />,
+            label: "deletado",
+            iconColor: "danger",
+        },
+    } as const;
+
+    const meta = action ? actionMeta[action] : undefined;
+
+    const icon = meta?.icon ?? <FiEdit />;
+    const iconColor = meta?.iconColor ?? "muted";
+    const actionLabel = meta?.label ?? null;
+
+    // Resolve entity name
+    const entityRaw = type
+        .replace(/_(created|updated|deleted)$/, "")
+        .replace(/_/g, " ");
+
     const entityLabels: Record<string, string> = {
-        "cultivar": "Cultivar",
+        cultivar: "Cultivar",
         "cultivar details": "Detalhes do cultivar",
-        "user": "Usuário",
-        "partner": "Parceiro",
+        user: "Usuário",
+        partner: "Parceiro",
     };
+
     const entity = entityLabels[entityRaw] ?? entityRaw;
 
-    const actionLabels: Record<string, string> = {
-        created: "criado",
-        updated: "atualizado",
-        deleted: "deletado",
-    };
-
+    // Optional entity instance name (cultivar lookup)
     let entityName = "";
-    const cultivarId = typeof payload?.cultivar_id === "string" ? payload.cultivar_id : null;
-    if (entityRaw === "cultivar details" && cultivarId && cultivars) {
+
+    const cultivarId =
+        typeof payload?.cultivar_id === "string"
+            ? payload.cultivar_id
+            : undefined;
+
+    if (entityRaw === "cultivar details" && cultivarId && cultivars?.length) {
         const cultivar = cultivars.find(c => c.id === cultivarId);
-        entityName = cultivar ? ` ${cultivar.name}` : "";
+        if (cultivar) {
+            entityName = ` ${cultivar.name}`;
+        }
     }
+
+    // Final label
+    const label = actionLabel
+        ? `${entity}${entityName} ${actionLabel}`
+        : type;
 
     return {
         icon,
-        label: action ? `${entity}${entityName} ${actionLabels[action]}` : type,
+        iconColor,
+        label,
     };
 }
 
@@ -49,11 +94,26 @@ export function getEventName(
     cultivars?: { id: string; name: string }[]
 ): string {
     if (!payload) return "—";
-    const cultivarId = typeof payload.cultivar_id === "string" ? payload.cultivar_id : null;
-    if (cultivarId && cultivars) {
-        return cultivars.find(c => c.id === cultivarId)?.name ?? "—";
+
+    const cultivarId =
+        typeof payload.cultivar_id === "string"
+            ? payload.cultivar_id
+            : undefined;
+
+    if (cultivarId && cultivars?.length) {
+        const cultivar = cultivars.find(c => c.id === cultivarId);
+        if (cultivar) return cultivar.name;
     }
-    return typeof payload.name === "string" ? payload.name : "—";
+
+    if (typeof payload.email === "string") {
+        return payload.email;
+    }
+
+    if (typeof payload.name === "string") {
+        return payload.name;
+    }
+
+    return "—";
 }
 
 export function getUserLabel(

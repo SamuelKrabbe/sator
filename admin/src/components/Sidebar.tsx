@@ -243,9 +243,11 @@ export default function Sidebar() {
                             {isOpen && (
                                 <>
                                     <Box px={3} py={3} bg="gray.50">
-                                        <Text fontWeight="600" fontSize="sm" color="gray.900" lineClamp={1}>
-                                            {user?.name ?? "—"}
-                                        </Text>
+                                        {user?.name && (
+                                            <Text fontWeight="600" fontSize="sm" color="gray.900" lineClamp={1}>
+                                                {user?.name ?? "—"}
+                                            </Text>
+                                        )}
                                         <Text fontSize="xs" color="gray.400" lineClamp={1}>
                                             {user?.email ?? "—"}
                                         </Text>
@@ -330,9 +332,11 @@ export default function Sidebar() {
 
                         {isOpen && (
                             <Box overflow="hidden" flex={1}>
-                                <Text fontWeight="600" fontSize="sm" color="gray.800" lineClamp={1}>
-                                    {user?.name ?? "—"}
-                                </Text>
+                                {user?.name && (
+                                    <Text fontWeight="600" fontSize="sm" color="gray.800" lineClamp={1}>
+                                        {user?.name ?? "—"}
+                                    </Text>
+                                )}
                                 <Text fontSize="11px" color="gray.400" lineClamp={1}>
                                     {user?.email ?? "—"}
                                 </Text>

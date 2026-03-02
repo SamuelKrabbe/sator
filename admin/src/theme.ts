@@ -33,6 +33,18 @@ const config = defineConfig({
           800: { value: "#174421" },
           900: { value: "#0C1D0C" },
         },
+        warning: {
+          50: { value: "#FFFBEA" },
+          100: { value: "#FFF3C4" },
+          200: { value: "#FCE588" },
+          300: { value: "#FADB5F" },
+          400: { value: "#F7C948" },
+          500: { value: "#F0B429" },
+          600: { value: "#DE911D" },
+          700: { value: "#CB6E17" },
+          800: { value: "#B44D12" },
+          900: { value: "#8D2B0B" },
+        },
         danger: {
           50: { value: "#FEF2F2" },
           100: { value: "#FEE2E2" },

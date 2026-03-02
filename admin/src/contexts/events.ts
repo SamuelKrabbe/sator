@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { type SSEEvent } from "@/types";
+import type { SSEEvent } from "@/types";
 
 interface EventsContextValue {
   events: SSEEvent[];

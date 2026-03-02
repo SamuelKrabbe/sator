@@ -29,7 +29,7 @@ export default function CultivarsTable() {
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
     const filtered: CultivarResponse[] = cultivars.filter((c) =>
-        c.name.toLowerCase().includes(search.toLowerCase())
+        c.name?.toLowerCase().includes(search.toLowerCase())
     );
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));

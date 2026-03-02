@@ -12,7 +12,7 @@ import {
 import { MdOutlineAdminPanelSettings, MdLock, MdMailOutline } from "react-icons/md";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { register } from "@/api/auth";
+// import { register } from "@/api/auth";
 import { toaster } from "@/components/ui/toaster";
 
 export default function SignUp() {
@@ -28,7 +28,7 @@ export default function SignUp() {
         e.preventDefault();
         setLoading(true);
         try {
-            await register({ email, password, role: "" });
+            // await register({ email, password, role: "" });
             navigate("/sign-in");
         } catch (err) {
             console.log(err)
