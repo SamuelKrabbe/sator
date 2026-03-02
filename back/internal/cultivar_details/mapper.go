@@ -208,7 +208,7 @@ func numRangeToPgRange(r *NumRange) pgtype.Range[pgtype.Numeric] {
 	}
 	if r.Upper != nil {
 		_ = result.Upper.Scan(fmt.Sprintf("%g", *r.Upper))
-		result.UpperType = pgtype.Exclusive
+		result.UpperType = pgtype.Inclusive
 	}
 	return result
 }
