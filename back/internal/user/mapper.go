@@ -13,6 +13,7 @@ func ToUserResponse(u UserModel) UserResponse {
 		Email:     u.Email,
 		AvatarUrl: u.AvatarUrl,
 		CreatedAt: u.CreatedAt.Format(time.RFC3339),
+		Pending:   u.InviteToken != nil && u.DeletedAt == nil,
 	}
 }
 

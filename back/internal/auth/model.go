@@ -8,6 +8,7 @@ import (
 
 type AuthUserModel struct {
 	ID                   uuid.UUID
+	IsOwner              bool
 	Name                 *string
 	Email                string
 	AvatarUrl            *string

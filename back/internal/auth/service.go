@@ -18,7 +18,8 @@ import (
 )
 
 type Claims struct {
-	UserID string `json:"user_id"`
+	UserID  string `json:"user_id"`
+	IsOwner bool   `json:"is_owner"`
 	jwt.RegisteredClaims
 }
 
@@ -55,7 +56,8 @@ func (s *AuthService) Register(ctx context.Context, email, password string) (Aut
 		return AuthUserModel{}, fmt.Errorf("creating user: %w", err)
 	}
 
-	return FromDBToAuthUserModel(dbUser), nil
+	ownerID, _ := s.q.GetOwnerID(ctx)
+	return FromDBToAuthUserModel(dbUser, (dbUser.ID == ownerID)), nil
 }
 
 func (s *AuthService) Login(ctx context.Context, email, password string) (string, error) {
@@ -68,7 +70,13 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (string
 		return "", errors.New("invalid credentials")
 	}
 
-	return s.GenerateToken(user.ID.String())
+	ownerID, _ := s.q.GetOwnerID(ctx)
+	authUser := AuthUserModel{
+		ID:      user.ID,
+		IsOwner: user.ID == ownerID,
+	}
+
+	return s.GenerateToken(authUser)
 }
 
 func (s *AuthService) GenerateRefreshToken(ctx context.Context, userID uuid.UUID) (string, error) {
@@ -108,7 +116,13 @@ func (s *AuthService) RefreshAccessToken(ctx context.Context, rawToken string) (
 		return "", "", err
 	}
 
-	newAccessToken, err := s.GenerateToken(user.ID.String())
+	ownerID, _ := s.q.GetOwnerID(ctx)
+	authUser := AuthUserModel{
+		ID:      user.ID,
+		IsOwner: user.ID == ownerID,
+	}
+
+	newAccessToken, err := s.GenerateToken(authUser)
 	if err != nil {
 		return "", "", err
 	}
@@ -127,9 +141,10 @@ func (s *AuthService) RevokeRefreshToken(ctx context.Context, rawToken string) e
 	return s.q.DeleteRefreshToken(ctx, hashStr)
 }
 
-func (s *AuthService) GenerateToken(userID string) (string, error) {
+func (s *AuthService) GenerateToken(authUser AuthUserModel) (string, error) {
 	claims := Claims{
-		UserID: userID,
+		UserID:  authUser.ID.String(),
+		IsOwner: authUser.IsOwner,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(s.cfg.JWTExpiration)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),

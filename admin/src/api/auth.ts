@@ -31,7 +31,7 @@ async function refresh(): Promise<boolean> {
   return refreshPromise;
 }
 
-async function withRefresh(fn: () => Promise<Response>): Promise<Response> {
+export async function withRefresh(fn: () => Promise<Response>): Promise<Response> {
   const res = await fn();
   if (res.status !== 401) return res;
   const refreshed = await refresh();
