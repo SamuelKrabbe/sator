@@ -1,17 +1,11 @@
 import { createContext, useContext } from "react";
-
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-}
+import type { UserResponse } from "@/types";
 
 export interface AuthContextValue {
-  user: User | null;
+  user: UserResponse | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  setUser: (user: User | null) => void;
+  setUser: (user: UserResponse | null) => void;
   refetchUser: () => void;
 }
 

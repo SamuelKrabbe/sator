@@ -138,7 +138,7 @@ export default function Dashboard() {
                                 </Text>
 
                                 {items.map((item, i) => {
-                                    const { icon, label } = getActivityMeta(item.type, item.payload, cultivars);
+                                    const { icon, iconColor, label } = getActivityMeta(item.type, item.payload, cultivars);
                                     const name = getEventName(item.payload, cultivars);
                                     return (
                                         <HStack
@@ -155,8 +155,8 @@ export default function Dashboard() {
                                             _hover={{ bg: "pasture.50" }}
                                         >
                                             <Box
-                                                color="pasture.700"
-                                                bg="pasture.100"
+                                                bg={`${iconColor}.100`}
+                                                color={`${iconColor}.700`}
                                                 borderRadius="lg"
                                                 p={2}
                                                 fontSize="md"

@@ -14,11 +14,6 @@ import { MdOutlineAccountCircle, MdLockOutline, MdCheckCircleOutline, MdErrorOut
 import { useUsers } from "@/hooks/users";
 import { useAuth } from "@/contexts/auth";
 
-const ROLES_LABELS: Record<string, string> = {
-    admin: "Administrador",
-    user: "Gerente",
-};
-
 function SectionCard({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
     return (
         <Box
@@ -217,18 +212,6 @@ export default function ProfilePage() {
                                         {user?.email}
                                     </Text>
                                 </Box>
-                                <Box
-                                    px={3}
-                                    py={1}
-                                    borderRadius="full"
-                                    bg="whiteAlpha.200"
-                                    border="1px solid"
-                                    borderColor="whiteAlpha.300"
-                                >
-                                    <Text fontSize="xs" fontWeight="600" color="white" textTransform="capitalize">
-                                        {ROLES_LABELS[user?.role ?? ""] ?? user?.role ?? "Usuário"}
-                                    </Text>
-                                </Box>
                             </Flex>
 
                             {/* Info rows */}
@@ -239,14 +222,6 @@ export default function ProfilePage() {
                                     </Text>
                                     <Text fontSize="sm" color="text" fontWeight="500">
                                         {user?.name || "—"}
-                                    </Text>
-                                </Flex>
-                                <Flex px={5} py={3.5} justify="space-between" align="center">
-                                    <Text fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
-                                        Função
-                                    </Text>
-                                    <Text fontSize="sm" color="text" fontWeight="500" textTransform="capitalize">
-                                        {ROLES_LABELS[user?.role ?? ""] ?? user?.role ?? "Usuário"}
                                     </Text>
                                 </Flex>
                             </Stack>

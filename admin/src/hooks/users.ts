@@ -1,10 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
-import type { UserResponse, UserRequest, UserRoleRequest } from "@/types";
+import type { UserResponse, CreateUserRequest, UpdateUserRequest } from "@/types";
 import {
   getUsers,
   createUser,
   updateUser,
-  updateUserRole,
   deleteUser,
 } from "@/api/users";
 
@@ -30,20 +29,14 @@ export function useUsers() {
     fetchUsers();
   }, [fetchUsers]);
 
-  const create = useCallback(async (data: UserRequest) => {
+  const create = useCallback(async (data: CreateUserRequest) => {
     const user = await createUser(data);
     setUsers((prev) => [...prev, user]);
     return user;
   }, []);
 
-  const update = useCallback(async (id: string, data: UserRequest) => {
+  const update = useCallback(async (id: string, data: UpdateUserRequest) => {
     const user = await updateUser(id, data);
-    setUsers((prev) => prev.map((u) => (u.id === id ? user : u)));
-    return user;
-  }, []);
-
-  const updateRole = useCallback(async (id: string, data: UserRoleRequest) => {
-    const user = await updateUserRole(id, data);
     setUsers((prev) => prev.map((u) => (u.id === id ? user : u)));
     return user;
   }, []);
@@ -60,7 +53,6 @@ export function useUsers() {
     refetch: fetchUsers,
     create,
     update,
-    updateRole,
     remove,
   };
 }

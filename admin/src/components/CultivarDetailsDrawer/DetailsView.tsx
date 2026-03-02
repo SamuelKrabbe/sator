@@ -1,12 +1,12 @@
 import { Box, Flex, Text, Button, Grid, GridItem } from "@chakra-ui/react";
-import type { CultivarDetails } from "@/types";
+import type { CultivarDetailsResponse } from "@/types";
 import { GROWTH_CYCLE_LABELS } from "@/types/cultivarDetails";
 import { Section, Field, FieldValue, RangeDisplay, IndicatorDisplay } from "./primitives";
 import { MdOutlineListAlt } from "react-icons/md";
 import { Icon } from "@chakra-ui/react"
 
 interface Props {
-    details: CultivarDetails | null | undefined;
+    details: CultivarDetailsResponse | null | undefined;
     onEdit: () => void;
 }
 

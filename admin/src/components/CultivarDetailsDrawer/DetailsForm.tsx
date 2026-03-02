@@ -1,18 +1,18 @@
 import { Flex, Input } from "@chakra-ui/react";
-import type { CultivarDetailsDTO, GrowthCycleEnum, NumericRange } from "@/types";
+import type { CultivarDetailsRequest, GrowthCycleEnum, NumericRange } from "@/types";
 import { emptyRange } from "@/types/cultivarDetails";
 import { Section, Field, RangeInput, IndicatorInput } from "./primitives";
 
 interface Props {
-    form: CultivarDetailsDTO;
-    onChange: (form: CultivarDetailsDTO) => void;
+    form: CultivarDetailsRequest;
+    onChange: (form: CultivarDetailsRequest) => void;
 }
 
 export function DetailsForm({ form, onChange }: Props) {
-    const set = <K extends keyof CultivarDetailsDTO>(key: K, val: CultivarDetailsDTO[K]) =>
+    const set = <K extends keyof CultivarDetailsRequest>(key: K, val: CultivarDetailsRequest[K]) =>
         onChange({ ...form, [key]: val });
 
-    const setRange = (key: keyof CultivarDetailsDTO, val: NumericRange) =>
+    const setRange = (key: keyof CultivarDetailsRequest, val: NumericRange) =>
         onChange({ ...form, [key]: val });
 
     return (

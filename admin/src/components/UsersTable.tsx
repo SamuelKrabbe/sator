@@ -9,34 +9,29 @@ import {
     Table,
     IconButton,
 } from "@chakra-ui/react";
-import type { UserResponse, UserRequest, UserRoleRequest } from "@/types";
-import { LuSearch, LuTrash2, LuPencil, LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import type { UserResponse, CreateUserRequest } from "@/types";
+import { LuSearch, LuTrash2, LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { MdAdd, MdOutlinePeopleAlt } from "react-icons/md";
 import { useUsers } from "@/hooks/users";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { UserModal } from "@/components/UserModal";
 import { toaster } from "@/components/ui/toaster";
+import { useAuth } from "@/contexts/auth";
 
 const PAGE_SIZE = 10;
 
-const ROLE_STYLES: Record<string, { bg: string; color: string }> = {
-    admin: { bg: "#FEE2E2", color: "#B91C1C" },
-    manager: { bg: "#FEF9C3", color: "#A16207" },
-    user: { bg: "#DCFCE7", color: "#15803D" },
-};
-
-const ROLES_LABELS: Record<string, string> = {
-    admin: "Administrador",
-    user: "Gerente",
-};
-
 export default function UsersTable() {
-    const { users, isLoading, error, create, updateRole, remove, refetch } = useUsers();
+    const { users, isLoading, error, create, remove, refetch } = useUsers();
+    const { user: me } = useAuth();
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
     const [modalOpen, setModalOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<UserResponse | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
+
+    const isMe = (user: UserResponse) => {
+        return user.id === me?.id;
+    }
 
     const filtered: UserResponse[] = users.filter(
         (u) =>
@@ -47,51 +42,31 @@ export default function UsersTable() {
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-    const handleSubmit = async (data: { email?: string; role: string }) => {
-        if (editingUser) {
-            try {
-                await updateRole(editingUser.id, { role: data.role } as UserRoleRequest);
-                toaster.create({
-                    title: "Perfil atualizado",
-                    description: `O perfil de ${editingUser.name ?? editingUser.email} foi atualizado com sucesso.`,
-                    type: "success",
-                    duration: 3000,
-                });
-            } catch {
-                toaster.create({
-                    title: "Erro ao atualizar perfil",
-                    description: "Não foi possível atualizar o perfil do usuário. Tente novamente.",
-                    type: "error",
-                    duration: 4000,
-                });
-            }
-        } else {
-            try {
-                await create({ email: data.email!, role: data.role } as UserRequest);
-                toaster.create({
-                    title: "Convite enviado",
-                    description: `Um convite foi enviado para ${data.email}.`,
-                    type: "success",
-                    duration: 3000,
-                });
-            } catch (err) {
-                const message = err instanceof Error ? err.message : null;
-                const knownErrors: Record<string, string> = {
-                    "email already in use": "Este e-mail já está cadastrado no sistema.",
-                };
-                toaster.create({
-                    title: "Erro ao convidar usuário",
-                    description: (message && knownErrors[message]) ?? "Não foi possível enviar o convite. Verifique o e-mail e tente novamente.",
-                    type: "error",
-                    duration: 4000,
-                });
-            }
+    const handleSubmit = async (data: { email?: string }) => {
+        try {
+            await create({ email: data.email! } as CreateUserRequest);
+            toaster.create({
+                title: "Convite enviado",
+                description: `Um convite foi enviado para ${data.email}.`,
+                type: "success",
+                duration: 3000,
+            });
+        } catch (err) {
+            const message = err instanceof Error ? err.message : null;
+            const knownErrors: Record<string, string> = {
+                "email already in use": "Este e-mail já está cadastrado no sistema.",
+            };
+            toaster.create({
+                title: "Erro ao convidar usuário",
+                description: (message && knownErrors[message]) ?? "Não foi possível enviar o convite. Verifique o e-mail e tente novamente.",
+                type: "error",
+                duration: 4000,
+            });
         }
         refetch();
     };
 
     const handleInvite = () => { setEditingUser(null); setModalOpen(true); };
-    const handleEdit = (user: UserResponse) => { setEditingUser(user); setModalOpen(true); };
 
     const handleDeleteClick = async (id: string) => {
         if (deletingId === id) {
@@ -170,7 +145,6 @@ export default function UsersTable() {
                                 <Table.Row bg="pasture.50">
                                     <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="30%">Nome</Table.ColumnHeader>
                                     <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="35%">E-mail</Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="15%">Perfil</Table.ColumnHeader>
                                     <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide">Ações</Table.ColumnHeader>
                                 </Table.Row>
                             </Table.Header>
@@ -188,8 +162,10 @@ export default function UsersTable() {
                                     paginated.map((user) => (
                                         <Table.Row
                                             key={user.id}
-                                            borderTop="1px solid" borderColor="border"
-                                            _hover={{ bg: "pasture.50/40" }}
+                                            borderTop="1px solid"
+                                            borderColor={isMe(user) ? "pasture.200" : "border"}
+                                            bg={isMe(user) ? "pasture.50/60" : undefined}
+                                            _hover={{ bg: isMe(user) ? "pasture.50" : "pasture.50/40" }}
                                             transition="background 0.15s"
                                         >
                                             <Table.Cell px={6} py={4} fontSize="sm" fontWeight="500" color="text">
@@ -199,33 +175,7 @@ export default function UsersTable() {
                                                 {user.email}
                                             </Table.Cell>
                                             <Table.Cell px={6} py={4}>
-                                                <Box
-                                                    as="span"
-                                                    display="inline-flex"
-                                                    alignItems="center"
-                                                    px="10px"
-                                                    py="2px"
-                                                    borderRadius="full"
-                                                    fontSize="xs"
-                                                    fontWeight="600"
-                                                    style={{
-                                                        backgroundColor: ROLE_STYLES[user.role]?.bg ?? "#F3F4F6",
-                                                        color: ROLE_STYLES[user.role]?.color ?? "#374151",
-                                                    }}
-                                                >
-                                                    {ROLES_LABELS[user.role] ?? user.role}
-                                                </Box>
-                                            </Table.Cell>
-                                            <Table.Cell px={6} py={4}>
                                                 <HStack gap={2}>
-                                                    <IconButton
-                                                        size="xs" variant="ghost" color="muted"
-                                                        borderRadius="md" aria-label="Editar"
-                                                        _hover={{ color: "pasture.700", bg: "pasture.50" }}
-                                                        onClick={() => handleEdit(user)}
-                                                    >
-                                                        <LuPencil />
-                                                    </IconButton>
                                                     <Button
                                                         size="xs"
                                                         variant="ghost"
