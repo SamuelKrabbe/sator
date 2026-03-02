@@ -6,6 +6,7 @@ type UserResponse struct {
 	Email     string  `json:"email"`
 	AvatarUrl *string `json:"avatar_url,omitempty"`
 	CreatedAt string  `json:"created_at"`
+	Pending   bool    `json:"pending"`
 }
 
 type CreateUserRequest struct {

@@ -3,6 +3,7 @@ import type { UserResponse } from "@/types";
 
 export interface AuthContextValue {
   user: UserResponse | null;
+  userIsOwner: boolean;
   isAuthenticated: boolean;
   isLoading: boolean;
   setUser: (user: UserResponse | null) => void;
@@ -11,6 +12,7 @@ export interface AuthContextValue {
 
 export const AuthContext = createContext<AuthContextValue>({
   user: null,
+  userIsOwner: false,
   isAuthenticated: false,
   isLoading: true,
   setUser: () => { },

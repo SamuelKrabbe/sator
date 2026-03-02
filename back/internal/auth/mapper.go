@@ -7,6 +7,7 @@ import (
 func ToAuthUserResponse(u AuthUserModel) AuthUserResponse {
 	return AuthUserResponse{
 		ID:        u.ID.String(),
+		IsOwner:   u.IsOwner,
 		Name:      u.Name,
 		Email:     u.Email,
 		AvatarUrl: u.AvatarUrl,
@@ -14,9 +15,10 @@ func ToAuthUserResponse(u AuthUserModel) AuthUserResponse {
 	}
 }
 
-func FromDBToAuthUserModel(dbUser sqlc.User) AuthUserModel {
+func FromDBToAuthUserModel(dbUser sqlc.User, isOwner bool) AuthUserModel {
 	return AuthUserModel{
 		ID:                   dbUser.ID,
+		IsOwner:              isOwner,
 		Name:                 dbUser.Name,
 		Email:                dbUser.Email,
 		AvatarUrl:            dbUser.AvatarUrl,

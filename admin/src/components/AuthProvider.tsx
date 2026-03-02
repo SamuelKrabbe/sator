@@ -6,6 +6,7 @@ import type { UserResponse } from "@/types";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<UserResponse | null>(null);
+    const [userIsOwner, setUserIsOwner] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const location = useLocation();
 
@@ -13,8 +14,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
             const user = await getMe();
             setUser(user);
+            setUserIsOwner(user?.is_owner ?? false)
         } catch {
             setUser(null);
+            setUserIsOwner(false);
         } finally {
             setIsLoading(false);
         }
@@ -25,7 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, [loadUser, location.pathname]);
 
     return (
-        <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, setUser, refetchUser: loadUser }}>
+        <AuthContext.Provider value={{ user, userIsOwner, isAuthenticated: !!user, isLoading, setUser, refetchUser: loadUser }}>
             {children}
         </AuthContext.Provider>
     );

@@ -22,7 +22,7 @@ const PAGE_SIZE = 10;
 
 export default function UsersTable() {
     const { users, isLoading, error, create, remove, refetch } = useUsers();
-    const { user: me } = useAuth();
+    const { user: me, userIsOwner } = useAuth();
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
     const [modalOpen, setModalOpen] = useState(false);
@@ -124,15 +124,20 @@ export default function UsersTable() {
                                 _focus={{ borderColor: "pasture.500", boxShadow: "0 0 0 1px {colors.pasture.600}" }}
                             />
                         </Box>
-                        <Button
-                            bg="pasture.500" color="white"
-                            size="md" px={5} fontWeight="600"
-                            _hover={{ bg: "pasture.600" }}
-                            onClick={handleInvite}
-                        >
-                            <MdAdd />
-                            Convidar usuário
-                        </Button>
+                        {userIsOwner && (
+                            <Button
+                                bg="pasture.500"
+                                color="white"
+                                size="md"
+                                px={5}
+                                fontWeight="600"
+                                _hover={{ bg: "pasture.600" }}
+                                onClick={handleInvite}
+                            >
+                                <MdAdd />
+                                Convidar usuário
+                            </Button>
+                        )}
                     </Flex>
 
                     {/* Table */}
@@ -143,15 +148,34 @@ export default function UsersTable() {
                         <Table.Root>
                             <Table.Header>
                                 <Table.Row bg="pasture.50">
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="30%">Nome</Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="35%">E-mail</Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide">Ações</Table.ColumnHeader>
+                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="25%">
+                                        Nome
+                                    </Table.ColumnHeader>
+                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="25%">
+                                        E-mail
+                                    </Table.ColumnHeader>
+                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="15%">
+                                        Status
+                                    </Table.ColumnHeader>
+                                    {userIsOwner && (
+                                        <Table.ColumnHeader
+                                            px={6}
+                                            py={4}
+                                            fontSize="xs"
+                                            fontWeight="700"
+                                            color="muted"
+                                            textTransform="uppercase"
+                                            letterSpacing="wide"
+                                        >
+                                            Ações
+                                        </Table.ColumnHeader>
+                                    )}
                                 </Table.Row>
                             </Table.Header>
                             <Table.Body>
                                 {paginated.length === 0 ? (
                                     <Table.Row>
-                                        <Table.Cell colSpan={4} px={6} py={12} textAlign="center">
+                                        <Table.Cell colSpan={userIsOwner ? 4 : 3} px={6} py={12} textAlign="center">
                                             <Flex direction="column" align="center" gap={2}>
                                                 <Box color="pasture.300" fontSize="28px"><MdOutlinePeopleAlt /></Box>
                                                 <Text color="muted" fontSize="sm">Nenhum usuário encontrado.</Text>
@@ -174,27 +198,32 @@ export default function UsersTable() {
                                             <Table.Cell px={6} py={4} fontSize="sm" color="muted">
                                                 {user.email}
                                             </Table.Cell>
-                                            <Table.Cell px={6} py={4}>
-                                                <HStack gap={2}>
-                                                    <Button
-                                                        size="xs"
-                                                        variant="ghost"
-                                                        borderRadius="md"
-                                                        px={2}
-                                                        fontWeight="500"
-                                                        color={deletingId === user.id ? "white" : "muted"}
-                                                        bg={deletingId === user.id ? "red.500" : "transparent"}
-                                                        _hover={{
-                                                            color: deletingId === user.id ? "white" : "red.500",
-                                                            bg: deletingId === user.id ? "red.600" : "red.50",
-                                                        }}
-                                                        onClick={() => handleDeleteClick(user.id)}
-                                                        onBlur={() => setDeletingId(null)}
-                                                    >
-                                                        {deletingId === user.id ? "Confirmar" : <LuTrash2 />}
-                                                    </Button>
-                                                </HStack>
+                                            <Table.Cell px={6} py={4} fontSize="sm" color={user.pending ? "warning.600" : "pasture.500"} fontWeight="500">
+                                                {user.pending ? "Pendente" : "Ativo"}
                                             </Table.Cell>
+                                            {userIsOwner && (
+                                                <Table.Cell px={6} py={4}>
+                                                    <HStack gap={2}>
+                                                        <Button
+                                                            size="xs"
+                                                            variant="ghost"
+                                                            borderRadius="md"
+                                                            px={2}
+                                                            fontWeight="500"
+                                                            color={deletingId === user.id ? "white" : "muted"}
+                                                            bg={deletingId === user.id ? "red.500" : "transparent"}
+                                                            _hover={{
+                                                                color: deletingId === user.id ? "white" : "red.500",
+                                                                bg: deletingId === user.id ? "red.600" : "red.50",
+                                                            }}
+                                                            onClick={() => handleDeleteClick(user.id)}
+                                                            onBlur={() => setDeletingId(null)}
+                                                        >
+                                                            {deletingId === user.id ? "Confirmar" : <LuTrash2 />}
+                                                        </Button>
+                                                    </HStack>
+                                                </Table.Cell>
+                                            )}
                                         </Table.Row>
                                     ))
                                 )}

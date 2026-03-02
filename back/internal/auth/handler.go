@@ -125,7 +125,9 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 		helpers.WriteError(w, http.StatusInternalServerError, err)
 		return
 	}
-	me := FromDBToAuthUserModel(dbUser)
+
+	ownerID, _ := h.s.q.GetOwnerID(r.Context())
+	me := FromDBToAuthUserModel(dbUser, dbUser.ID == ownerID)
 	helpers.WriteJSON(w, http.StatusOK, ToAuthUserResponse(me))
 }
 
