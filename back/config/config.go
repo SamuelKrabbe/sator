@@ -41,6 +41,9 @@ type Config struct {
 	EmailFrom    string
 	AppURL       string
 	DevURL       string
+
+	OwnerEmail    string
+	OwnerPassword string
 }
 
 func LoadConfig() *Config {
@@ -122,6 +125,9 @@ func LoadConfig() *Config {
 		EmailFrom:    os.Getenv("EMAIL_FROM"),
 		AppURL:       os.Getenv("APP_URL"),
 		DevURL:       os.Getenv("DEV_URL"),
+
+		OwnerEmail:    os.Getenv("OWNER_EMAIL"),
+		OwnerPassword: os.Getenv("OWNER_PASSWORD"),
 	}
 }
 

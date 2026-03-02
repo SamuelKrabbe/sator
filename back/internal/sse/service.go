@@ -29,7 +29,7 @@ func (s *EventService) RegisterClient(
 	w http.ResponseWriter,
 	r *http.Request,
 	lastEventID string,
-	admin bool,
+	isAdminApp bool,
 ) {
 	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -56,7 +56,7 @@ func (s *EventService) RegisterClient(
 
 	ctx := r.Context()
 
-	if admin {
+	if isAdminApp {
 		if lastEventID == "" {
 			// First connection: replay all events
 			s.replayEvents(w, flusher, ctx, 0)

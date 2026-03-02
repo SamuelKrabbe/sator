@@ -6,10 +6,8 @@ import (
 
 	"errors"
 
-	"github.com/SamuelKrabbe/calculadora-spv/back/utils"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/google/uuid"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type contextKey string
@@ -21,32 +19,18 @@ func RequireAuth(authService *AuthService) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			cookie, err := r.Cookie("auth_token")
 			if err != nil {
-				utils.WriteError(w, http.StatusUnauthorized, err)
+				helpers.WriteError(w, http.StatusUnauthorized, err)
 				return
 			}
 
 			claims, err := authService.ValidateToken(cookie.Value)
 			if err != nil {
-				utils.WriteError(w, http.StatusUnauthorized, err)
+				helpers.WriteError(w, http.StatusUnauthorized, err)
 				return
 			}
 
 			ctx := context.WithValue(r.Context(), ClaimsKey, claims)
 			next.ServeHTTP(w, r.WithContext(ctx))
-		})
-	}
-}
-
-// RequireRole usage: RequireRole("admin")(next)
-func RequireRole(role string) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			claims, ok := r.Context().Value(ClaimsKey).(*Claims)
-			if !ok || claims.Role != role {
-				utils.WriteError(w, http.StatusForbidden, nil)
-				return
-			}
-			next.ServeHTTP(w, r.WithContext(r.Context()))
 		})
 	}
 }
