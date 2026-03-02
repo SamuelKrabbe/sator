@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
-	"github.com/SamuelKrabbe/calculadora-spv/back/utils"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 )
 
 type CultivarDetailsHandler struct {
@@ -19,110 +19,110 @@ func NewCultivarDetailsHandler(s *CultivarDetailsService) *CultivarDetailsHandle
 func (h *CultivarDetailsHandler) CreateCultivarDetails(w http.ResponseWriter, r *http.Request) {
 	actorID, err := auth.GetUserIDFromContext(r.Context())
 	if err != nil {
-		utils.WriteError(w, http.StatusUnauthorized, err)
+		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return
 	}
 
-	cultivarID, err := utils.ParseUUID(r)
+	cultivarID, err := helpers.ParseUUID(r)
 	if err != nil {
-		utils.WriteError(w, http.StatusBadRequest, err)
+		helpers.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	var dto CultivarDetailsRequest
-	if err := utils.ParseJSON(r, &dto); err != nil {
-		utils.WriteError(w, http.StatusBadRequest, err)
+	var req CultivarDetailsRequest
+	if err := helpers.ParseJSON(r, &req); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	params, err := dto.ToCreateParams(cultivarID.String(), actorID)
+	model, err := req.FromRequestToCultivarDetailsModel(cultivarID, actorID)
 	if err != nil {
-		utils.WriteError(w, http.StatusBadRequest, err)
+		helpers.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	details, err := h.s.CreateCultivarDetails(r.Context(), params)
+	dbCultivarDetails, err := h.s.CreateCultivarDetails(r.Context(), model)
 	if err != nil {
 		status := http.StatusInternalServerError
 		if err.Error() == "cultivar_id is required" || isIndicatorError(err) {
 			status = http.StatusBadRequest
 		}
-		utils.WriteError(w, status, err)
+		helpers.WriteError(w, status, err)
 		return
 	}
 
-	utils.WriteJSON(w, http.StatusCreated, ToCultivarDetailsResponse(details))
+	helpers.WriteJSON(w, http.StatusCreated, ToCultivarDetailsResponse(dbCultivarDetails))
 }
 
 func (h *CultivarDetailsHandler) UpdateCultivarDetails(w http.ResponseWriter, r *http.Request) {
 	actorID, err := auth.GetUserIDFromContext(r.Context())
 	if err != nil {
-		utils.WriteError(w, http.StatusUnauthorized, err)
+		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return
 	}
 
-	cultivarID, err := utils.ParseUUID(r)
+	cultivarID, err := helpers.ParseUUID(r)
 	if err != nil {
-		utils.WriteError(w, http.StatusBadRequest, err)
+		helpers.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	var dto CultivarDetailsRequest
-	if err := utils.ParseJSON(r, &dto); err != nil {
-		utils.WriteError(w, http.StatusBadRequest, err)
+	var req CultivarDetailsRequest
+	if err := helpers.ParseJSON(r, &req); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	params, err := dto.ToUpdateParams(cultivarID.String(), actorID)
+	model, err := req.FromRequestToCultivarDetailsModel(cultivarID, actorID)
 	if err != nil {
-		utils.WriteError(w, http.StatusBadRequest, err)
+		helpers.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	details, err := h.s.UpdateCultivarDetails(r.Context(), params)
+	dbCultivarDetails, err := h.s.UpdateCultivarDetails(r.Context(), model)
 	if err != nil {
 		status := http.StatusInternalServerError
 		if err.Error() == "cultivar_id is required" || isIndicatorError(err) {
 			status = http.StatusBadRequest
 		}
-		utils.WriteError(w, status, err)
+		helpers.WriteError(w, status, err)
 		return
 	}
 
-	utils.WriteJSON(w, http.StatusOK, ToCultivarDetailsResponse(details))
+	helpers.WriteJSON(w, http.StatusOK, ToCultivarDetailsResponse(dbCultivarDetails))
 }
 
 func (h *CultivarDetailsHandler) GetCultivarDetailsByCultivarID(w http.ResponseWriter, r *http.Request) {
-	cultivarID, err := utils.ParseUUID(r)
+	cultivarID, err := helpers.ParseUUID(r)
 	if err != nil {
-		utils.WriteError(w, http.StatusBadRequest, err)
+		helpers.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	details, err := h.s.GetCultivarDetailsByCultivarID(r.Context(), cultivarID)
+	result, err := h.s.GetCultivarDetailsByCultivarID(r.Context(), cultivarID)
 	if err != nil {
-		utils.WriteError(w, http.StatusNotFound, err)
+		helpers.WriteError(w, http.StatusNotFound, err)
 		return
 	}
 
-	utils.WriteJSON(w, http.StatusOK, ToCultivarDetailsResponse(details))
+	helpers.WriteJSON(w, http.StatusOK, ToCultivarDetailsResponse(result))
 }
 
 func (h *CultivarDetailsHandler) DeleteCultivarDetails(w http.ResponseWriter, r *http.Request) {
 	actorID, err := auth.GetUserIDFromContext(r.Context())
 	if err != nil {
-		utils.WriteError(w, http.StatusUnauthorized, err)
+		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return
 	}
 
-	cultivarID, err := utils.ParseUUID(r)
+	cultivarID, err := helpers.ParseUUID(r)
 	if err != nil {
-		utils.WriteError(w, http.StatusBadRequest, err)
+		helpers.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
 	if err := h.s.DeleteCultivarDetails(r.Context(), actorID, cultivarID); err != nil {
-		utils.WriteError(w, http.StatusInternalServerError, err)
+		helpers.WriteError(w, http.StatusInternalServerError, err)
 		return
 	}
 

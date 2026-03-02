@@ -37,7 +37,7 @@ func NewServer(cfg *config.Config, pool *pgxpool.Pool, logger *slog.Logger) *Ser
 
 func InitServer(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, logger *slog.Logger) error {
 	server := NewServer(cfg, pool, logger)
-	if err := server.MapHandlers(); err != nil {
+	if err := server.MapHandlers(ctx); err != nil {
 		return fmt.Errorf("map handlers: %w", err)
 	}
 	return server.Run(ctx)

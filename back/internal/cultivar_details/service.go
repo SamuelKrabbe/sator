@@ -8,7 +8,7 @@ import (
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
-	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/google/uuid"
 )
 
 type CultivarDetailsService struct {
@@ -20,31 +20,24 @@ func NewCultivarDetailsService(q sqlc.Querier, e *sse.EventService) *CultivarDet
 	return &CultivarDetailsService{q: q, e: e}
 }
 
-func validateIndicator(i pgtype.Int4, field string) error {
-	if i.Valid && (i.Int32 < 0 || i.Int32 > 20) {
+func validateIndicator(i *int32, field string) error {
+	if i != nil && (*i < 0 || *i > 20) {
 		return fmt.Errorf("%s must be between 0 and 20", field)
 	}
 	return nil
 }
 
-func validateAllIndicators(
-	indSoilFertility,
-	indDigestibility,
-	indPalatability,
-	indDroughtTolerance,
-	indColdTolerance,
-	indSpittlebugTolerance pgtype.Int4,
-) error {
+func validateAllIndicators(m CultivarDetailsModel) error {
 	fields := []struct {
-		val  pgtype.Int4
+		val  *int32
 		name string
 	}{
-		{indSoilFertility, "ind_soil_fertility"},
-		{indDigestibility, "ind_digestibility"},
-		{indPalatability, "ind_palatability"},
-		{indDroughtTolerance, "ind_drought_tolerance"},
-		{indColdTolerance, "ind_cold_tolerance"},
-		{indSpittlebugTolerance, "ind_spittlebug_tolerance"},
+		{m.IndSoilFertility, "ind_soil_fertility"},
+		{m.IndDigestibility, "ind_digestibility"},
+		{m.IndPalatability, "ind_palatability"},
+		{m.IndDroughtTolerance, "ind_drought_tolerance"},
+		{m.IndColdTolerance, "ind_cold_tolerance"},
+		{m.IndSpittlebugTolerance, "ind_spittlebug_tolerance"},
 	}
 	for _, f := range fields {
 		if err := validateIndicator(f.val, f.name); err != nil {
@@ -56,31 +49,25 @@ func validateAllIndicators(
 
 func (s *CultivarDetailsService) CreateCultivarDetails(
 	ctx context.Context,
-	params sqlc.CreateCultivarDetailsParams,
-) (sqlc.CultivarDetail, error) {
-	if !params.CultivarID.Valid {
-		return sqlc.CultivarDetail{}, errors.New("cultivar_id is required")
+	m CultivarDetailsModel,
+) (CultivarDetailsModel, error) {
+	if m.CultivarID == (uuid.UUID{}) {
+		return CultivarDetailsModel{}, errors.New("cultivar_id is required")
 	}
 
-	if err := validateAllIndicators(
-		params.IndSoilFertility,
-		params.IndDigestibility,
-		params.IndPalatability,
-		params.IndDroughtTolerance,
-		params.IndColdTolerance,
-		params.IndSpittlebugTolerance,
-	); err != nil {
-		return sqlc.CultivarDetail{}, err
+	if err := validateAllIndicators(m); err != nil {
+		return CultivarDetailsModel{}, err
 	}
 
+	params := ToCreateParams(m)
 	cultivarDetails, err := s.q.CreateCultivarDetails(ctx, params)
 	if err != nil {
-		return sqlc.CultivarDetail{}, fmt.Errorf("creating cultivar details: %w", err)
+		return CultivarDetailsModel{}, fmt.Errorf("creating cultivar details: %w", err)
 	}
 
-	payload, err := json.Marshal(map[string]string{"cultivar_id": params.CultivarID.String()})
+	payload, err := json.Marshal(map[string]string{"cultivar_id": m.CultivarID.String()})
 	if err != nil {
-		return cultivarDetails, fmt.Errorf("marshaling event payload: %w", err)
+		return CultivarDetailsModel{}, fmt.Errorf("marshaling event payload: %w", err)
 	}
 
 	event, err := s.q.CreateEvent(ctx, sqlc.CreateEventParams{
@@ -91,40 +78,34 @@ func (s *CultivarDetailsService) CreateCultivarDetails(
 		CreatedBy: params.CreatedBy,
 	})
 	if err != nil {
-		return cultivarDetails, fmt.Errorf("creating event: %w", err)
+		return CultivarDetailsModel{}, fmt.Errorf("creating event: %w", err)
 	}
 
 	s.e.Broadcast(event)
-	return cultivarDetails, nil
+	return FromDBToCultivarDetailsModel(cultivarDetails), nil
 }
 
 func (s *CultivarDetailsService) UpdateCultivarDetails(
 	ctx context.Context,
-	params sqlc.UpdateCultivarDetailsParams,
-) (sqlc.CultivarDetail, error) {
-	if !params.CultivarID.Valid {
-		return sqlc.CultivarDetail{}, errors.New("cultivar_id is required")
+	m CultivarDetailsModel,
+) (CultivarDetailsModel, error) {
+	if m.CultivarID == (uuid.UUID{}) {
+		return CultivarDetailsModel{}, errors.New("cultivar_id is required")
 	}
 
-	if err := validateAllIndicators(
-		params.IndSoilFertility,
-		params.IndDigestibility,
-		params.IndPalatability,
-		params.IndDroughtTolerance,
-		params.IndColdTolerance,
-		params.IndSpittlebugTolerance,
-	); err != nil {
-		return sqlc.CultivarDetail{}, err
+	if err := validateAllIndicators(m); err != nil {
+		return CultivarDetailsModel{}, err
 	}
 
+	params := ToUpdateParams(m)
 	cultivarDetails, err := s.q.UpdateCultivarDetails(ctx, params)
 	if err != nil {
-		return sqlc.CultivarDetail{}, fmt.Errorf("updating cultivar details: %w", err)
+		return CultivarDetailsModel{}, fmt.Errorf("updating cultivar details: %w", err)
 	}
 
-	payload, err := json.Marshal(map[string]string{"cultivar_id": params.CultivarID.String()})
+	payload, err := json.Marshal(map[string]string{"cultivar_id": m.CultivarID.String()})
 	if err != nil {
-		return cultivarDetails, fmt.Errorf("marshaling event payload: %w", err)
+		return CultivarDetailsModel{}, fmt.Errorf("marshaling event payload: %w", err)
 	}
 
 	event, err := s.q.CreateEvent(ctx, sqlc.CreateEventParams{
@@ -135,34 +116,34 @@ func (s *CultivarDetailsService) UpdateCultivarDetails(
 		CreatedBy: params.UpdatedBy,
 	})
 	if err != nil {
-		return cultivarDetails, fmt.Errorf("creating event: %w", err)
+		return CultivarDetailsModel{}, fmt.Errorf("creating event: %w", err)
 	}
 
 	s.e.Broadcast(event)
-	return cultivarDetails, nil
+	return FromDBToCultivarDetailsModel(cultivarDetails), nil
 }
 
 func (s *CultivarDetailsService) GetCultivarDetailsByCultivarID(
 	ctx context.Context,
-	cultivarID pgtype.UUID,
-) (sqlc.CultivarDetail, error) {
-	if !cultivarID.Valid {
-		return sqlc.CultivarDetail{}, errors.New("cultivar_id is required")
+	cultivarID uuid.UUID,
+) (CultivarDetailsModel, error) {
+	if cultivarID == (uuid.UUID{}) {
+		return CultivarDetailsModel{}, errors.New("cultivar_id is required")
 	}
 
 	cultivarDetails, err := s.q.GetCultivarDetailsByCultivarID(ctx, cultivarID)
 	if err != nil {
-		return sqlc.CultivarDetail{}, fmt.Errorf("getting cultivar details: %w", err)
+		return CultivarDetailsModel{}, fmt.Errorf("getting cultivar details: %w", err)
 	}
-	return cultivarDetails, nil
+	return FromDBToCultivarDetailsModel(cultivarDetails), nil
 }
 
 func (s *CultivarDetailsService) DeleteCultivarDetails(
 	ctx context.Context,
 	actorID,
-	cultivarID pgtype.UUID,
+	cultivarID uuid.UUID,
 ) error {
-	if !cultivarID.Valid {
+	if cultivarID == (uuid.UUID{}) {
 		return errors.New("cultivar_id is required")
 	}
 

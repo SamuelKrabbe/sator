@@ -1,6 +1,8 @@
 package user
 
 import (
+	"time"
+
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 )
 
@@ -10,7 +12,7 @@ func ToUserResponse(u UserModel) UserResponse {
 		Name:      u.Name,
 		Email:     u.Email,
 		AvatarUrl: u.AvatarUrl,
-		CreatedAt: u.CreatedAt,
+		CreatedAt: u.CreatedAt.Format(time.RFC3339),
 	}
 }
 

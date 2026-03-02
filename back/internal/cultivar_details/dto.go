@@ -1,10 +1,8 @@
 package cultivardetails
 
 type NumericRangeRequest struct {
-	Lower     *string `json:"lower"`
-	Upper     *string `json:"upper"`
-	LowerType string  `json:"lower_type"` // "inclusive" | "exclusive"
-	UpperType string  `json:"upper_type"` // "inclusive" | "exclusive"
+	Lower *string `json:"lower"`
+	Upper *string `json:"upper"`
 }
 
 type CultivarDetailsRequest struct {
@@ -25,10 +23,8 @@ type CultivarDetailsRequest struct {
 }
 
 type NumericRangeResponse struct {
-	Lower     string `json:"lower"`
-	Upper     string `json:"upper"`
-	LowerType string `json:"lower_type"`
-	UpperType string `json:"upper_type"`
+	Lower string `json:"lower"`
+	Upper string `json:"upper"`
 }
 
 type CultivarDetailsResponse struct {
@@ -48,6 +44,8 @@ type CultivarDetailsResponse struct {
 	IndDroughtTolerance         *int32                `json:"ind_drought_tolerance"`
 	IndColdTolerance            *int32                `json:"ind_cold_tolerance"`
 	IndSpittlebugTolerance      *int32                `json:"ind_spittlebug_tolerance"`
+	CreatedBy                   string                `json:"created_by"`
+	UpdatedBy                   string                `json:"updated_by"`
 	CreatedAt                   string                `json:"created_at"`
 	UpdatedAt                   string                `json:"updated_at"`
 }

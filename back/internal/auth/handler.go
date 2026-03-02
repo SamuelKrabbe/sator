@@ -7,7 +7,6 @@ import (
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AuthHandler struct {
@@ -46,14 +45,12 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Login validates credentials and returns access token
 	accessToken, err := h.s.Login(r.Context(), req.Email, req.Password)
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return
 	}
 
-	// Get the user to generate refresh token
 	user, err := h.s.q.GetUserByEmailForAuth(r.Context(), req.Email)
 	if err != nil {
 		helpers.WriteError(w, http.StatusInternalServerError, err)

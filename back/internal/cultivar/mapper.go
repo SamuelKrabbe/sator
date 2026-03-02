@@ -1,26 +1,31 @@
 package cultivar
 
 import (
+	"time"
+
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func (req *CultivarRequest) ToCreateParams(actorID pgtype.UUID) sqlc.CreateCultivarParams {
-	return sqlc.CreateCultivarParams{
-		Name:      req.Name,
-		PmsGolden: req.PmsGolden,
-		PmsPodium: req.PmsPodium,
-		CreatedBy: actorID,
-		UpdatedBy: actorID,
+func ToCultivarResponse(c CultivarModel) CultivarResponse {
+	return CultivarResponse{
+		ID:        c.ID.String(),
+		Name:      c.Name,
+		PmsGolden: c.PmsGolden,
+		PmsPodium: c.PmsPodium,
+		CreatedBy: c.CreatedBy.String(),
+		UpdatedBy: c.CreatedBy.String(),
+		CreatedAt: c.CreatedAt.Format(time.RFC3339),
+		UpdatedAt: c.CreatedAt.Format(time.RFC3339),
 	}
 }
 
-func (dto *CultivarRequest) ToUpdateParams(cultivarID pgtype.UUID, actorID pgtype.UUID) sqlc.UpdateCultivarParams {
-	return sqlc.UpdateCultivarParams{
-		ID:        cultivarID,
-		Name:      dto.Name,
-		PmsGolden: dto.PmsGolden,
-		PmsPodium: dto.PmsPodium,
-		UpdatedBy: actorID,
+func FromDBToCultivarModel(dbCultivar sqlc.Cultivar) CultivarModel {
+	return CultivarModel{
+		ID:        dbCultivar.ID,
+		Name:      dbCultivar.Name,
+		CreatedBy: dbCultivar.CreatedBy,
+		UpdatedBy: dbCultivar.UpdatedBy,
+		CreatedAt: dbCultivar.CreatedAt,
+		UpdatedAt: dbCultivar.UpdatedAt,
 	}
 }

@@ -27,6 +27,10 @@ func NewUserService(q sqlc.Querier, e *sse.EventService, m *EmailService) *UserS
 }
 
 func (s *UserService) CreateInvitedUser(ctx context.Context, actorID uuid.UUID, email string) (UserModel, error) {
+	if err := s.isOwner(ctx, actorID); err != nil {
+		return UserModel{}, err
+	}
+
 	if email == "" {
 		return UserModel{}, errors.New("email is required")
 	}
@@ -154,6 +158,10 @@ func (s *UserService) GetUserByEmail(ctx context.Context, email string) (UserMod
 }
 
 func (s *UserService) DeleteUser(ctx context.Context, actorID uuid.UUID, userID uuid.UUID) error {
+	if err := s.isOwner(ctx, actorID); err != nil {
+		return err
+	}
+
 	user, err := s.q.GetUserByID(ctx, userID)
 	if err != nil {
 		return fmt.Errorf("getting user: %w", err)
@@ -180,5 +188,16 @@ func (s *UserService) DeleteUser(ctx context.Context, actorID uuid.UUID, userID 
 	}
 
 	s.e.Broadcast(event)
+	return nil
+}
+
+func (s *UserService) isOwner(ctx context.Context, actorID uuid.UUID) error {
+	ownerID, err := s.q.GetOwnerID(ctx)
+	if err != nil {
+		return errors.New("failed to get owner id")
+	}
+	if actorID != ownerID {
+		return errors.New("forbidden")
+	}
 	return nil
 }

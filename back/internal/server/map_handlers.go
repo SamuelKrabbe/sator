@@ -1,24 +1,36 @@
 package server
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar_details"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/system"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/user"
-	"github.com/SamuelKrabbe/calculadora-spv/back/utils"
 )
 
-func (s *Server) MapHandlers() error {
+func (s *Server) MapHandlers(ctx context.Context) error {
 	// --- Services ---
-	eventService := sse.NewEventService(s.queries)
 	authService := auth.NewAuthService(s.queries, s.cfg)
+	systemService := system.NewSystemService(s.queries, authService, s.cfg)
+	eventService := sse.NewEventService(s.queries)
 	emailService := user.NewEmailService(s.cfg)
 	userService := user.NewUserService(s.queries, eventService, emailService)
 	cultivarService := cultivar.NewCultivarService(s.queries, eventService)
 	cultivarDetailsService := cultivardetails.NewCultivarDetailsService(s.queries, eventService)
+
+	// --- Initialize System (Set Owner) ---
+	err := systemService.InitializeSystem(ctx)
+	if err != nil {
+		return fmt.Errorf("system initialization failed: %w", err)
+	} else {
+		s.logger.Info("system initialized successfully")
+	}
 
 	// --- Handlers ---
 	eventHandler := sse.NewEventHandler(eventService)
@@ -29,11 +41,9 @@ func (s *Server) MapHandlers() error {
 
 	// --- Middleware ---
 	requireAuth := auth.RequireAuth(authService)
-	requireAdmin := auth.RequireRole("admin")
 	cors := auth.CorsMiddleware(s.cfg.AllowedOrigins)
 
 	protected := func(h http.HandlerFunc) http.Handler { return requireAuth(h) }
-	adminOnly := func(h http.HandlerFunc) http.Handler { return requireAuth(requireAdmin(h)) }
 
 	handle := func(pattern string, h http.Handler) {
 		s.router.Handle(pattern, h)
@@ -41,7 +51,7 @@ func (s *Server) MapHandlers() error {
 
 	// --- Public routes ---
 	s.router.HandleFunc("GET  /api/v1/health", func(w http.ResponseWriter, r *http.Request) {
-		utils.WriteJSON(w, http.StatusOK, map[string]string{"status": "healthy"})
+		helpers.WriteJSON(w, http.StatusOK, map[string]string{"status": "healthy"})
 	})
 
 	s.router.HandleFunc("POST /api/v1/auth/login", authHandler.Login)
@@ -52,17 +62,14 @@ func (s *Server) MapHandlers() error {
 	s.router.HandleFunc("GET  /api/v1/events", eventHandler.ServeEvents)
 
 	s.router.HandleFunc("GET /api/v1/cultivars", cultivarHandler.ListCultivars)
+	s.router.HandleFunc("GET /api/v1/cultivars/{id}", cultivarHandler.GetCultivarByID)
 	s.router.HandleFunc("GET /api/v1/cultivars/count", cultivarHandler.CountCultivars)
-	s.router.HandleFunc("GET /api/v1/cultivars/{id}/details", cultivarDetailsHandler.GetCultivarDetailsByCultivarID)
 
-	if s.cfg.AllowUserRegistration {
-		s.router.HandleFunc("POST /api/v1/auth/register", authHandler.Register)
-	}
+	s.router.HandleFunc("GET /api/v1/cultivars/{id}/details", cultivarDetailsHandler.GetCultivarDetailsByCultivarID)
 
 	// --- Protected routes ---
 	handle("POST /api/v1/auth/logout", protected(authHandler.Logout))
 
-	handle("GET    /api/v1/cultivars/{id}", protected(cultivarHandler.GetCultivarByID))
 	handle("POST   /api/v1/cultivars", protected(cultivarHandler.CreateCultivar))
 	handle("PATCH  /api/v1/cultivars/{id}", protected(cultivarHandler.UpdateCultivar))
 	handle("DELETE /api/v1/cultivars/{id}", protected(cultivarHandler.DeleteCultivar))
@@ -73,11 +80,8 @@ func (s *Server) MapHandlers() error {
 
 	handle("GET    /api/v1/users", protected(userHandler.ListUsers))
 	handle("PATCH  /api/v1/users/{id}", protected(userHandler.UpdateUser))
-
-	// --- Admin-only routes ---
-	handle("POST   /api/v1/users", adminOnly(userHandler.CreateUser))
-	handle("PATCH  /api/v1/users/{id}/role", adminOnly(userHandler.UpdateUserRole))
-	handle("DELETE /api/v1/users/{id}", adminOnly(userHandler.DeleteUser))
+	handle("POST   /api/v1/users", protected(userHandler.CreateUser))
+	handle("DELETE /api/v1/users/{id}", protected(userHandler.DeleteUser))
 
 	s.handler = cors(s.router)
 	return nil
