@@ -79,7 +79,12 @@ func (h *CultivarHandler) ListCultivars(w http.ResponseWriter, r *http.Request) 
 		helpers.WriteError(w, http.StatusInternalServerError, err)
 		return
 	}
-	helpers.WriteJSON(w, http.StatusOK, cultivars)
+
+	response := make([]CultivarResponse, len(cultivars))
+	for i, c := range cultivars {
+		response[i] = ToCultivarResponse(c)
+	}
+	helpers.WriteJSON(w, http.StatusOK, response)
 }
 
 func (h *CultivarHandler) GetCultivarByID(w http.ResponseWriter, r *http.Request) {

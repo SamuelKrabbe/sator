@@ -164,6 +164,30 @@ func (q *Queries) GetUserByEmailForAuth(ctx context.Context, email string) (GetU
 	return i, err
 }
 
+const getUserByEmailIncludingDeleted = `-- name: GetUserByEmailIncludingDeleted :one
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
+FROM users
+WHERE email = $1
+`
+
+func (q *Queries) GetUserByEmailIncludingDeleted(ctx context.Context, email string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByEmailIncludingDeleted, email)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.PasswordHash,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.InviteToken,
+		&i.InviteTokenExpiresAt,
+		&i.DeletedAt,
+		&i.AvatarUrl,
+	)
+	return i, err
+}
+
 const getUserByID = `-- name: GetUserByID :one
 SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
 FROM users
@@ -222,6 +246,48 @@ WHERE id = $1
 func (q *Queries) HardDeleteUser(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, hardDeleteUser, id)
 	return err
+}
+
+const restoreInvitedUser = `-- name: RestoreInvitedUser :one
+UPDATE users
+SET
+    deleted_at               = NULL,
+    password_hash            = $2,
+    invite_token             = $3,
+    invite_token_expires_at  = $4,
+    updated_at               = NOW()
+WHERE email = $1
+RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
+`
+
+type RestoreInvitedUserParams struct {
+	Email                string     `json:"email"`
+	PasswordHash         string     `json:"password_hash"`
+	InviteToken          *uuid.UUID `json:"invite_token"`
+	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
+}
+
+func (q *Queries) RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, restoreInvitedUser,
+		arg.Email,
+		arg.PasswordHash,
+		arg.InviteToken,
+		arg.InviteTokenExpiresAt,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.PasswordHash,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.InviteToken,
+		&i.InviteTokenExpiresAt,
+		&i.DeletedAt,
+		&i.AvatarUrl,
+	)
+	return i, err
 }
 
 const softDeleteUser = `-- name: SoftDeleteUser :exec
