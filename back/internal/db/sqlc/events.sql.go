@@ -7,6 +7,7 @@ package sqlc
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/google/uuid"
 )
@@ -18,11 +19,11 @@ RETURNING id, type, entity, entity_id, payload, created_by, created_at
 `
 
 type CreateEventParams struct {
-	Type      string    `json:"type"`
-	Entity    string    `json:"entity"`
-	EntityID  uuid.UUID `json:"entity_id"`
-	Payload   []byte    `json:"payload"`
-	CreatedBy uuid.UUID `json:"created_by"`
+	Type      string          `json:"type"`
+	Entity    string          `json:"entity"`
+	EntityID  uuid.UUID       `json:"entity_id"`
+	Payload   json.RawMessage `json:"payload"`
+	CreatedBy uuid.UUID       `json:"created_by"`
 }
 
 func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error) {
