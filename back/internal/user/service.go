@@ -41,20 +41,15 @@ func (s *UserService) CreateInvitedUser(
 		return UserModel{}, errors.New("email is required")
 	}
 
-	tempPassword := make([]byte, 32)
-	if _, err := rand.Read(tempPassword); err != nil {
-		return UserModel{}, errors.New("failed to generate temp password")
-	}
-
-	hash, err := bcrypt.GenerateFromPassword(tempPassword, bcrypt.DefaultCost)
+	hash, err := s.generateTempPasswordHash()
 	if err != nil {
-		return UserModel{}, errors.New("failed to hash password")
+		return UserModel{}, errors.New(err.Error())
 	}
 
 	inviteToken := uuid.New()
 	inviteExpiry := time.Now().Add(48 * time.Hour)
 
-	existingUser, err := s.q.GetUserByEmailIncludingDeleted(ctx, email)
+	existingUser, err := s.q.GetUserByEmailIncludeDeleted(ctx, email)
 
 	if err == nil {
 		// user exists
@@ -147,6 +142,19 @@ func (s *UserService) ListUsers(ctx context.Context) ([]UserModel, error) {
 	return users, nil
 }
 
+func (s *UserService) ListUsersIncludeDeleted(ctx context.Context) ([]UserModel, error) {
+	dbUsers, err := s.q.GetAllUsersIncludeDeleted(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing users: %w", err)
+	}
+
+	users := make([]UserModel, 0, len(dbUsers))
+	for _, u := range dbUsers {
+		users = append(users, FromDBToUserModel(u))
+	}
+	return users, nil
+}
+
 func (s *UserService) GetUserByID(ctx context.Context, id uuid.UUID) (UserModel, error) {
 	dbUser, err := s.q.GetUserByID(ctx, id)
 	if err != nil {
@@ -163,25 +171,45 @@ func (s *UserService) GetUserByEmail(ctx context.Context, email string) (UserMod
 	return FromDBToUserModel(dbUser), nil
 }
 
-func (s *UserService) DeleteUser(ctx context.Context, actorID uuid.UUID, userID uuid.UUID) error {
-	if err := s.isOwner(ctx, actorID); err != nil {
-		return err
+func (s *UserService) GetUserByEmailIncludeDeleted(ctx context.Context, email string) (UserModel, error) {
+	dbUser, err := s.q.GetUserByEmailIncludeDeleted(ctx, email)
+	if err != nil {
+		return UserModel{}, fmt.Errorf("getting user by email: %w", err)
 	}
+	return FromDBToUserModel(dbUser), nil
+}
+
+func (s *UserService) DeleteUser(ctx context.Context, actorID uuid.UUID, userID uuid.UUID) error {
+	isSelf := actorID == userID
+
+	if !isSelf {
+		if err := s.isOwner(ctx, actorID); err != nil {
+			return err
+		}
+	}
+
 	// Prevent deletion of the owner
 	if err := s.isOwner(ctx, userID); err == nil {
 		return fmt.Errorf("cannot delete the owner")
 	}
 
-	user, err := s.q.GetUserByID(ctx, userID)
+	deletedName := fmt.Sprintf("Usuário deletado (%s)", time.Now().Format("02/01/2006"))
+	deletedEmail := fmt.Sprintf("usuario_deletado+%s@email.com", userID.String())
+	hash, err := s.generateTempPasswordHash()
 	if err != nil {
-		return fmt.Errorf("getting user: %w", err)
+		return fmt.Errorf("generating temporary password hash: %w", err)
 	}
 
-	if err := s.q.SoftDeleteUser(ctx, userID); err != nil {
-		return fmt.Errorf("deleting user: %w", err)
+	if err := s.q.SoftDeleteUser(ctx, sqlc.SoftDeleteUserParams{
+		ID:           userID,
+		Name:         &deletedName,
+		Email:        deletedEmail,
+		PasswordHash: string(hash),
+	}); err != nil {
+		return fmt.Errorf("soft deleting user: %w", err)
 	}
 
-	payload, err := json.Marshal(map[string]string{"email": user.Email})
+	payload, err := json.Marshal(map[string]string{"name": deletedName})
 	if err != nil {
 		return fmt.Errorf("marshaling event payload: %w", err)
 	}
@@ -248,4 +276,17 @@ func (s *UserService) finishInviteFlow(
 
 	s.e.Broadcast(event)
 	return createdUser, nil
+}
+
+func (s *UserService) generateTempPasswordHash() ([]byte, error) {
+	tempPassword := make([]byte, 32)
+	if _, err := rand.Read(tempPassword); err != nil {
+		return make([]byte, 0), errors.New("failed to generate temp password")
+	}
+
+	hash, err := bcrypt.GenerateFromPassword(tempPassword, bcrypt.DefaultCost)
+	if err != nil {
+		return make([]byte, 0), errors.New("failed to hash password")
+	}
+	return hash, nil
 }

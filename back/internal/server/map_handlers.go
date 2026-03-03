@@ -18,6 +18,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// --- Services ---
 	authService := auth.NewAuthService(s.queries, s.cfg)
 	systemService := system.NewSystemService(s.queries, authService, s.cfg)
+	systemHandler := system.NewSystemHandler(systemService)
 	eventService := sse.NewEventService(s.queries)
 	emailService := user.NewEmailService(s.cfg)
 	userService := user.NewUserService(s.queries, eventService, emailService)
@@ -79,9 +80,12 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("DELETE /api/v1/cultivars/{id}/details", protected(cultivarDetailsHandler.DeleteCultivarDetails))
 
 	handle("GET    /api/v1/users", protected(userHandler.ListUsers))
+	handle("GET    /api/v1/users/include-deleted", protected(userHandler.ListUsersIncludeDeleted))
 	handle("PATCH  /api/v1/users/{id}", protected(userHandler.UpdateUser))
 	handle("POST   /api/v1/users", protected(userHandler.CreateUser))
 	handle("DELETE /api/v1/users/{id}", protected(userHandler.DeleteUser))
+
+	handle("PATCH  /api/v1/system/transfer-ownership", protected(systemHandler.TransferOwnership))
 
 	s.handler = cors(s.router)
 	return nil
