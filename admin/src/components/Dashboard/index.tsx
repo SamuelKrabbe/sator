@@ -6,6 +6,7 @@ import { useCultivars } from "@/hooks/cultivars";
 import { useEvents } from "@/contexts/events";
 import { getActivityMeta, getEventName, getUserLabel, formatTime, groupByDate } from "@/components/Dashboard/helpers";
 import { useUsers } from "@/hooks/users";
+import type { UserResponse } from "@/types";
 
 // ---------------------------------------------------------------------------
 // StatCard
@@ -61,16 +62,13 @@ function ActivityEmpty() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Dashboard
-// ---------------------------------------------------------------------------
-
 export default function Dashboard() {
     const { cultivars, cultivarsCount, isLoading: loadingCultivars, error: cultivarsError } = useCultivars();
     const { users, isLoading: loadingUsers, error: usersError } = useUsers();
     const { events, isLoading: loadingEvents, error: eventsError } = useEvents();
 
     const groupedEvents = groupByDate(events);
+    const activeUsers = users.filter(u => u.pending === false)
 
     return (
         <Box px={8} py={8} flex="1" bg="bg" minH="100vh">
@@ -93,7 +91,7 @@ export default function Dashboard() {
                 />
                 <StatCard
                     label="Usuários ativos"
-                    value={statValue(loadingUsers, usersError, users.length)}
+                    value={statValue(loadingUsers, usersError, activeUsers.length)}
                     icon={<FiUsers />}
                 />
                 <StatCard
