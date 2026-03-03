@@ -49,6 +49,7 @@ export default function Sidebar() {
     const isOpen = manualOverride ?? isDesktop ?? false;
 
     const toggle = () => setManualOverride(!isOpen);
+    const openSidebar = () => setManualOverride(true);
 
     // Close account menu when clicking outside
     useEffect(() => {
@@ -60,6 +61,11 @@ export default function Sidebar() {
         document.addEventListener("mousedown", handler);
         return () => document.removeEventListener("mousedown", handler);
     }, []);
+
+    const handlerAccountClick = async () => {
+        openSidebar();
+        setAccountMenuOpen(!accountMenuOpen);
+    };
 
     const handleLogout = async () => {
         await logout();
@@ -305,7 +311,7 @@ export default function Sidebar() {
                         transition="all 0.12s ease"
                         justify={isOpen ? "flex-start" : "center"}
                         _hover={{ bg: "gray.50", color: "gray.900" }}
-                        onClick={() => setAccountMenuOpen((v) => !v)}
+                        onClick={handlerAccountClick}
                         bg={accountMenuOpen ? "gray.50" : "transparent"}
                         role="button"
                         aria-label="Menu da conta"
