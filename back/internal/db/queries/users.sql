@@ -27,6 +27,11 @@ FROM users
 WHERE deleted_at IS NULL
 ORDER BY created_at ASC;
 
+-- name: GetAllUsersIncludeDeleted :many
+SELECT *
+FROM users
+ORDER BY created_at ASC;
+
 -- name: GetUserByID :one
 SELECT *
 FROM users
@@ -42,7 +47,7 @@ SELECT id, password_hash
 FROM users
 WHERE email = $1 AND deleted_at IS NULL;
 
--- name: GetUserByEmailIncludingDeleted :one
+-- name: GetUserByEmailIncludeDeleted :one
 SELECT *
 FROM users
 WHERE email = $1;
@@ -75,13 +80,14 @@ WHERE id = $1
 -- name: SoftDeleteUser :exec
 UPDATE users
 SET
-    name          = '',
-    password_hash = NULL,
-    avatar_url    = NULL,
-    invite_token  = NULL,
+    name = $2,
+    email = $3,
+    password_hash = $4,
+    avatar_url = NULL,
+    invite_token = NULL,
     invite_token_expires_at = NULL,
-    updated_at    = NOW(),
-    deleted_at    = NOW()
+    updated_at = NOW(),
+    deleted_at = NOW()
 WHERE id = $1;
 
 -- name: HardDeleteUser :exec

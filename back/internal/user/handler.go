@@ -111,6 +111,31 @@ func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteJSON(w, http.StatusOK, response)
 }
 
+func (h *UserHandler) ListUsersIncludeDeleted(w http.ResponseWriter, r *http.Request) {
+	email := r.URL.Query().Get("email")
+	if email != "" {
+		user, err := h.s.GetUserByEmailIncludeDeleted(r.Context(), email)
+		if err != nil {
+			helpers.WriteError(w, http.StatusNotFound, errors.New("user not found"))
+			return
+		}
+		helpers.WriteJSON(w, http.StatusOK, ToUserResponse(user))
+		return
+	}
+
+	users, err := h.s.ListUsersIncludeDeleted(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusInternalServerError, err)
+		return
+	}
+
+	response := make([]UserResponse, len(users))
+	for i, u := range users {
+		response[i] = ToUserResponse(u)
+	}
+	helpers.WriteJSON(w, http.StatusOK, response)
+}
+
 func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	actorID, err := auth.GetUserIDFromContext(r.Context())
 	if err != nil {

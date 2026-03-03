@@ -122,6 +122,43 @@ func (q *Queries) GetAllUsers(ctx context.Context) ([]User, error) {
 	return items, nil
 }
 
+const getAllUsersIncludeDeleted = `-- name: GetAllUsersIncludeDeleted :many
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
+FROM users
+ORDER BY created_at ASC
+`
+
+func (q *Queries) GetAllUsersIncludeDeleted(ctx context.Context) ([]User, error) {
+	rows, err := q.db.Query(ctx, getAllUsersIncludeDeleted)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []User
+	for rows.Next() {
+		var i User
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Email,
+			&i.PasswordHash,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.InviteToken,
+			&i.InviteTokenExpiresAt,
+			&i.DeletedAt,
+			&i.AvatarUrl,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getUserByEmail = `-- name: GetUserByEmail :one
 SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
 FROM users
@@ -164,14 +201,14 @@ func (q *Queries) GetUserByEmailForAuth(ctx context.Context, email string) (GetU
 	return i, err
 }
 
-const getUserByEmailIncludingDeleted = `-- name: GetUserByEmailIncludingDeleted :one
+const getUserByEmailIncludeDeleted = `-- name: GetUserByEmailIncludeDeleted :one
 SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
 FROM users
 WHERE email = $1
 `
 
-func (q *Queries) GetUserByEmailIncludingDeleted(ctx context.Context, email string) (User, error) {
-	row := q.db.QueryRow(ctx, getUserByEmailIncludingDeleted, email)
+func (q *Queries) GetUserByEmailIncludeDeleted(ctx context.Context, email string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByEmailIncludeDeleted, email)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -291,11 +328,33 @@ func (q *Queries) RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUser
 }
 
 const softDeleteUser = `-- name: SoftDeleteUser :exec
-UPDATE users SET deleted_at = NOW() WHERE id = $1
+UPDATE users
+SET
+    name = $2,
+    email = $3,
+    password_hash = $4,
+    avatar_url = NULL,
+    invite_token = NULL,
+    invite_token_expires_at = NULL,
+    updated_at = NOW(),
+    deleted_at = NOW()
+WHERE id = $1
 `
 
-func (q *Queries) SoftDeleteUser(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, softDeleteUser, id)
+type SoftDeleteUserParams struct {
+	ID           uuid.UUID `json:"id"`
+	Name         *string   `json:"name"`
+	Email        string    `json:"email"`
+	PasswordHash string    `json:"password_hash"`
+}
+
+func (q *Queries) SoftDeleteUser(ctx context.Context, arg SoftDeleteUserParams) error {
+	_, err := q.db.Exec(ctx, softDeleteUser,
+		arg.ID,
+		arg.Name,
+		arg.Email,
+		arg.PasswordHash,
+	)
 	return err
 }
 

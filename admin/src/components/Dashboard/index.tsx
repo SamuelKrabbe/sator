@@ -64,7 +64,7 @@ function ActivityEmpty() {
 
 export default function Dashboard() {
     const { cultivars, cultivarsCount, isLoading: loadingCultivars, error: cultivarsError } = useCultivars();
-    const { users, isLoading: loadingUsers, error: usersError } = useUsers();
+    const { users, usersIncludeDeleted, isLoading: loadingUsers, error: usersError } = useUsers();
     const { events, isLoading: loadingEvents, error: eventsError } = useEvents();
 
     const groupedEvents = groupByDate(events);
@@ -167,7 +167,7 @@ export default function Dashboard() {
                                                     {name}
                                                 </Text>
                                                 <Text fontSize="xs" color="muted">
-                                                    {label} por {getUserLabel(users, item.created_by)}
+                                                    {label} por {getUserLabel(usersIncludeDeleted, item.created_by)}
                                                 </Text>
                                             </Box>
                                             <Text fontSize="xs" color="muted" flexShrink={0}>

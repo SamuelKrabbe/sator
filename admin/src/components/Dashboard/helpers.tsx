@@ -105,12 +105,12 @@ export function getEventName(
         if (cultivar) return cultivar.name;
     }
 
-    if (typeof payload.email === "string") {
-        return payload.email;
-    }
-
     if (typeof payload.name === "string") {
         return payload.name;
+    }
+
+    if (typeof payload.email === "string") {
+        return payload.email;
     }
 
     return "—";

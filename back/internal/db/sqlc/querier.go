@@ -26,6 +26,7 @@ type Querier interface {
 	DeleteUserRefreshTokens(ctx context.Context, userID uuid.UUID) error
 	GetAllCultivars(ctx context.Context) ([]Cultivar, error)
 	GetAllUsers(ctx context.Context) ([]User, error)
+	GetAllUsersIncludeDeleted(ctx context.Context) ([]User, error)
 	GetCultivarByID(ctx context.Context, id uuid.UUID) (Cultivar, error)
 	GetCultivarByName(ctx context.Context, name string) (Cultivar, error)
 	GetCultivarDetailsByCultivarID(ctx context.Context, cultivarID uuid.UUID) (CultivarDetail, error)
@@ -38,14 +39,14 @@ type Querier interface {
 	GetRefreshToken(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByEmailForAuth(ctx context.Context, email string) (GetUserByEmailForAuthRow, error)
-	GetUserByEmailIncludingDeleted(ctx context.Context, email string) (User, error)
+	GetUserByEmailIncludeDeleted(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
 	GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UUID) (User, error)
 	HardDeleteUser(ctx context.Context, id uuid.UUID) error
 	ListCultivarsPaginated(ctx context.Context, arg ListCultivarsPaginatedParams) ([]Cultivar, error)
 	RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUserParams) (User, error)
 	SearchCultivarsByName(ctx context.Context, dollar_1 *string) ([]Cultivar, error)
-	SoftDeleteUser(ctx context.Context, id uuid.UUID) error
+	SoftDeleteUser(ctx context.Context, arg SoftDeleteUserParams) error
 	TransferOwnership(ctx context.Context, ownerID uuid.UUID) (uuid.UUID, error)
 	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)
 	UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error)
