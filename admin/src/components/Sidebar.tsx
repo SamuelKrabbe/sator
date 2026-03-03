@@ -74,6 +74,7 @@ export default function Sidebar() {
     };
 
     const handleNavigation = (path: string) => {
+        setAccountMenuOpen(false);
         navigate(path);
         // Auto-close on mobile after navigation
         if (!isDesktop) setManualOverride(false);
@@ -270,7 +271,7 @@ export default function Sidebar() {
                                 color="gray.600"
                                 transition="all 0.12s ease"
                                 _hover={{ bg: "gray.50", color: "gray.900" }}
-                                onClick={() => { setAccountMenuOpen(false); navigate("/profile"); }}
+                                onClick={() => handleNavigation("/profile")}
                                 role="button"
                             >
                                 <HStack gap={2.5}>
