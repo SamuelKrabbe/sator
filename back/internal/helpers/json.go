@@ -13,7 +13,7 @@ type Response struct {
 }
 
 func WriteJSON(w http.ResponseWriter, status int, data any) error {
-	w.Header().Add("Content-Type", "application/json")
+	w.Header().Add("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	body := Response{
 		Data:   data,
@@ -23,7 +23,7 @@ func WriteJSON(w http.ResponseWriter, status int, data any) error {
 }
 
 func WriteError(w http.ResponseWriter, status int, err error) {
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 
 	msg := "unknown error"

@@ -14,7 +14,7 @@ export const jsonFetch = (url: string, method: string, data?: unknown) =>
   fetch(url, {
     method,
     credentials: "include",
-    headers: data ? { "Content-Type": "application/json" } : undefined,
+    headers: data ? { "Content-Type": "application/json; charset=utf-8" } : undefined,
     body: data ? JSON.stringify(data) : undefined,
   });
 

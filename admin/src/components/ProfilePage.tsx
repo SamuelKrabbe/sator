@@ -115,6 +115,7 @@ export default function ProfilePage() {
 
     const handleTransfer = async (data: TransferOwnershipRequest) => {
         await transferOwnership(data);
+        refetchUser();
         toaster.create({
             title: "Transferência feita com sucesso",
             description: `Propriedade transferida para ${users.find(u => u.id === data.to_id)?.email}.`,

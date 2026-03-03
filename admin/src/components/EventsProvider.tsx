@@ -62,9 +62,9 @@ export function EventsProvider({ children }: { children: ReactNode }) {
 
                 es.onmessage = async (e) => {
                     try {
-                        const raw = JSON.parse(e.data);
-                        const payload = JSON.parse(atob(raw.payload));
-                        const event: SSEEvent = { ...raw, payload };
+                        const parsed = JSON.parse(e.data);
+                        if (!parsed?.id) return;
+                        const event = parsed as SSEEvent;
 
                         if (eventIDsRef.current.has(event.id)) return;
                         eventIDsRef.current.add(event.id);

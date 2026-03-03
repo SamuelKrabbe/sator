@@ -6,6 +6,7 @@ package sqlc
 
 import (
 	"database/sql/driver"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -90,13 +91,13 @@ type CultivarDetail struct {
 }
 
 type Event struct {
-	ID        int64     `json:"id"`
-	Type      string    `json:"type"`
-	Entity    string    `json:"entity"`
-	EntityID  uuid.UUID `json:"entity_id"`
-	Payload   []byte    `json:"payload"`
-	CreatedBy uuid.UUID `json:"created_by"`
-	CreatedAt time.Time `json:"created_at"`
+	ID        int64           `json:"id"`
+	Type      string          `json:"type"`
+	Entity    string          `json:"entity"`
+	EntityID  uuid.UUID       `json:"entity_id"`
+	Payload   json.RawMessage `json:"payload"`
+	CreatedBy uuid.UUID       `json:"created_by"`
+	CreatedAt time.Time       `json:"created_at"`
 }
 
 type RefreshToken struct {
