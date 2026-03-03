@@ -68,7 +68,7 @@ export default function Dashboard() {
     const { events, isLoading: loadingEvents, error: eventsError } = useEvents();
 
     const groupedEvents = groupByDate(events);
-    const activeUsers = users.filter(u => u.pending === false)
+    const activeUsers: UserResponse[] = users.filter(u => u.pending === false)
 
     return (
         <Box px={8} py={8} flex="1" bg="bg" minH="100vh">
