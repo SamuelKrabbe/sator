@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/google/uuid"
 )
 
@@ -162,7 +163,7 @@ func (h *AuthHandler) AcceptInvite(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.s.AcceptInvite(r.Context(), req.Token, req.Password); err != nil {
 		status := http.StatusInternalServerError
-		if err.Error() == "invalid or expired invite token" || err.Error() == "invalid token format" || err.Error() == "token and password are required" {
+		if errors.Is(err, myerrors.ErrInvalidToken) || errors.Is(err, myerrors.ErrInvalidTokenFmt) || errors.Is(err, myerrors.ErrMissingFields) {
 			status = http.StatusBadRequest
 		}
 		helpers.WriteError(w, status, err)

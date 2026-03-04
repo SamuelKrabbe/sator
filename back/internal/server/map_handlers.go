@@ -19,7 +19,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	authService := auth.NewAuthService(s.queries, s.cfg)
 	systemService := system.NewSystemService(s.queries, authService, s.cfg)
 	systemHandler := system.NewSystemHandler(systemService)
-	eventService := sse.NewEventService(s.queries)
+	eventService := sse.NewEventService(s.queries, s.sseCtx)
 	emailService := user.NewEmailService(s.cfg)
 	userService := user.NewUserService(s.queries, eventService, emailService)
 	cultivarService := cultivar.NewCultivarService(s.queries, eventService)

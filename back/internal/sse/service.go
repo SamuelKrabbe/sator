@@ -16,12 +16,14 @@ type EventService struct {
 	clients          map[chan sqlc.Event]bool
 	clientsSemaphore sync.Mutex
 	q                sqlc.Querier
+	shutdownCtx      context.Context
 }
 
-func NewEventService(q sqlc.Querier) *EventService {
+func NewEventService(q sqlc.Querier, shutdownCtx context.Context) *EventService {
 	return &EventService{
-		clients: make(map[chan sqlc.Event]bool),
-		q:       q,
+		clients:     make(map[chan sqlc.Event]bool),
+		q:           q,
+		shutdownCtx: shutdownCtx,
 	}
 }
 
@@ -58,7 +60,6 @@ func (s *EventService) RegisterClient(
 
 	if isAdminApp {
 		if lastEventID == "" {
-			// First connection: replay all events
 			s.replayEvents(w, flusher, ctx, 0)
 		} else {
 			id, err := strconv.ParseInt(lastEventID, 10, 64)
@@ -66,11 +67,9 @@ func (s *EventService) RegisterClient(
 				http.Error(w, "invalid lastEventID", http.StatusBadRequest)
 				return
 			}
-			// Reconnection: replay only missed events
 			s.replayEvents(w, flusher, ctx, id)
 		}
 	} else if lastEventID != "" {
-		// Normal client reconnected: just send latest snapshot
 		s.sendSyncEvent(w, flusher, ctx)
 	}
 
@@ -79,7 +78,11 @@ func (s *EventService) RegisterClient(
 
 	for {
 		select {
+		case <-s.shutdownCtx.Done():
+			// Server is shutting down — close this SSE connection cleanly
+			return
 		case <-ctx.Done():
+			// Client disconnected
 			return
 		case <-heartbeat.C:
 			fmt.Fprintf(w, ": heartbeat\n\n")
@@ -113,8 +116,6 @@ func (s *EventService) Broadcast(e sqlc.Event) {
 	}
 }
 
-// replayEvents fetches all events with ID > sinceID and writes them to w.
-// Pass sinceID=0 to replay everything.
 func (s *EventService) replayEvents(w http.ResponseWriter, flusher http.Flusher, ctx context.Context, sinceID int64) {
 	events, err := s.q.GetEventsSinceID(ctx, sinceID)
 	if err != nil {
@@ -129,7 +130,6 @@ func (s *EventService) replayEvents(w http.ResponseWriter, flusher http.Flusher,
 	flusher.Flush()
 }
 
-// sendSyncEvent sends only the most recent event as a snapshot.
 func (s *EventService) sendSyncEvent(w http.ResponseWriter, flusher http.Flusher, ctx context.Context) {
 	latest, err := s.q.GetLatestEvents(ctx, 1)
 	if err != nil || len(latest) == 0 {
@@ -139,7 +139,6 @@ func (s *EventService) sendSyncEvent(w http.ResponseWriter, flusher http.Flusher
 	flusher.Flush()
 }
 
-// writeEvent serializes a single event in SSE format.
 func writeEvent(w http.ResponseWriter, e sqlc.Event) error {
 	data, err := json.Marshal(e)
 	if err != nil {

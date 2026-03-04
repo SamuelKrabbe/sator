@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 )
 
-const acceptInvite = `-- name: AcceptInvite :exec
+const acceptInvite = `-- name: AcceptInvite :one
 UPDATE users
 SET
     password_hash           = $2,
@@ -21,6 +21,7 @@ SET
     updated_at              = NOW()
 WHERE id = $1
   AND deleted_at IS NULL
+RETURNING id
 `
 
 type AcceptInviteParams struct {
@@ -28,13 +29,17 @@ type AcceptInviteParams struct {
 	PasswordHash string    `json:"password_hash"`
 }
 
-func (q *Queries) AcceptInvite(ctx context.Context, arg AcceptInviteParams) error {
-	_, err := q.db.Exec(ctx, acceptInvite, arg.ID, arg.PasswordHash)
-	return err
+func (q *Queries) AcceptInvite(ctx context.Context, arg AcceptInviteParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, acceptInvite, arg.ID, arg.PasswordHash)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const countUsers = `-- name: CountUsers :one
-SELECT COUNT(*) FROM users WHERE deleted_at IS NULL
+SELECT COUNT(*)
+FROM users
+WHERE deleted_at IS NULL
 `
 
 func (q *Queries) CountUsers(ctx context.Context) (int64, error) {
@@ -45,7 +50,7 @@ func (q *Queries) CountUsers(ctx context.Context) (int64, error) {
 }
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users ( name, email, password_hash, avatar_url, invite_token, invite_token_expires_at)
+INSERT INTO users (name, email, password_hash, avatar_url, invite_token, invite_token_expires_at)
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
 `
@@ -162,7 +167,8 @@ func (q *Queries) GetAllUsersIncludeDeleted(ctx context.Context) ([]User, error)
 const getUserByEmail = `-- name: GetUserByEmail :one
 SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
 FROM users
-WHERE email = $1 AND deleted_at IS NULL
+WHERE email = $1
+  AND deleted_at IS NULL
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -186,7 +192,8 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 const getUserByEmailForAuth = `-- name: GetUserByEmailForAuth :one
 SELECT id, password_hash
 FROM users
-WHERE email = $1 AND deleted_at IS NULL
+WHERE email = $1
+  AND deleted_at IS NULL
 `
 
 type GetUserByEmailForAuthRow struct {
@@ -228,7 +235,8 @@ func (q *Queries) GetUserByEmailIncludeDeleted(ctx context.Context, email string
 const getUserByID = `-- name: GetUserByID :one
 SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
 FROM users
-WHERE id = $1 AND deleted_at IS NULL
+WHERE id = $1
+  AND deleted_at IS NULL
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -275,24 +283,14 @@ func (q *Queries) GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UU
 	return i, err
 }
 
-const hardDeleteUser = `-- name: HardDeleteUser :exec
-DELETE FROM users
-WHERE id = $1
-`
-
-func (q *Queries) HardDeleteUser(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, hardDeleteUser, id)
-	return err
-}
-
 const restoreInvitedUser = `-- name: RestoreInvitedUser :one
 UPDATE users
 SET
-    deleted_at               = NULL,
-    password_hash            = $2,
-    invite_token             = $3,
-    invite_token_expires_at  = $4,
-    updated_at               = NOW()
+    deleted_at              = NULL,
+    password_hash           = $2,
+    invite_token            = $3,
+    invite_token_expires_at = $4,
+    updated_at              = NOW()
 WHERE email = $1
 RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
 `
@@ -330,62 +328,57 @@ func (q *Queries) RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUser
 const softDeleteUser = `-- name: SoftDeleteUser :exec
 UPDATE users
 SET
-    name = $2,
-    email = $3,
-    password_hash = $4,
-    avatar_url = NULL,
-    invite_token = NULL,
+    name                    = $1,
+    email                   = 'usuario_deletado+' || $2::text || '@email.com',
+    password_hash           = $3,
+    avatar_url              = 'https://placehold.co/200x200.png?text=Usuário+Deletado',
+    invite_token            = NULL,
     invite_token_expires_at = NULL,
-    updated_at = NOW(),
-    deleted_at = NOW()
-WHERE id = $1
+    updated_at              = NOW(),
+    deleted_at              = NOW()
+WHERE id = $2
+  AND deleted_at IS NULL
 `
 
 type SoftDeleteUserParams struct {
-	ID           uuid.UUID `json:"id"`
-	Name         *string   `json:"name"`
-	Email        string    `json:"email"`
-	PasswordHash string    `json:"password_hash"`
+	FakeName         *string `json:"fake_name"`
+	ID               string  `json:"id"`
+	FakePasswordHash string  `json:"fake_password_hash"`
 }
 
 func (q *Queries) SoftDeleteUser(ctx context.Context, arg SoftDeleteUserParams) error {
-	_, err := q.db.Exec(ctx, softDeleteUser,
-		arg.ID,
-		arg.Name,
-		arg.Email,
-		arg.PasswordHash,
-	)
+	_, err := q.db.Exec(ctx, softDeleteUser, arg.FakeName, arg.ID, arg.FakePasswordHash)
 	return err
 }
 
 const updateUser = `-- name: UpdateUser :one
 UPDATE users
 SET
-    name          = COALESCE($1, name),
-    email         = COALESCE($2, email),
-    password_hash = COALESCE($3, password_hash),
-    avatar_url    = COALESCE($4, avatar_url),
+    name          = COALESCE($2, name),
+    email         = COALESCE($3, email),
+    password_hash = COALESCE($4, password_hash),
+    avatar_url    = COALESCE($5, avatar_url),
     updated_at    = NOW()
-WHERE id = $5
+WHERE id = $1
   AND deleted_at IS NULL
 RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, deleted_at, avatar_url
 `
 
 type UpdateUserParams struct {
+	ID           uuid.UUID `json:"id"`
 	Name         *string   `json:"name"`
 	Email        string    `json:"email"`
 	PasswordHash string    `json:"password_hash"`
 	AvatarUrl    *string   `json:"avatar_url"`
-	ID           uuid.UUID `json:"id"`
 }
 
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error) {
 	row := q.db.QueryRow(ctx, updateUser,
+		arg.ID,
 		arg.Name,
 		arg.Email,
 		arg.PasswordHash,
 		arg.AvatarUrl,
-		arg.ID,
 	)
 	var i User
 	err := row.Scan(

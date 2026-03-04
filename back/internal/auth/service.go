@@ -191,7 +191,7 @@ func (s *AuthService) AcceptInvite(ctx context.Context, token, password string) 
 		return errors.New("failed to hash password")
 	}
 
-	if err := s.q.AcceptInvite(ctx, sqlc.AcceptInviteParams{
+	if _, err := s.q.AcceptInvite(ctx, sqlc.AcceptInviteParams{
 		ID:           user.ID,
 		PasswordHash: string(hash),
 	}); err != nil {
