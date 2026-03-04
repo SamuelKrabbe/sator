@@ -11,12 +11,14 @@ import (
 )
 
 type Querier interface {
-	AcceptInvite(ctx context.Context, arg AcceptInviteParams) error
+	AcceptInvite(ctx context.Context, arg AcceptInviteParams) (uuid.UUID, error)
 	CountCultivars(ctx context.Context) (int64, error)
+	CountPartners(ctx context.Context, arg CountPartnersParams) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
 	CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error)
 	CreateCultivarDetails(ctx context.Context, arg CreateCultivarDetailsParams) (CultivarDetail, error)
 	CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error)
+	CreatePartner(ctx context.Context, arg CreatePartnerParams) (Partner, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) error
 	CreateSystemConfig(ctx context.Context, ownerID uuid.UUID) error
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
@@ -36,20 +38,26 @@ type Querier interface {
 	GetLatestEvents(ctx context.Context, limit int32) ([]Event, error)
 	GetLatestEventsByEntity(ctx context.Context, arg GetLatestEventsByEntityParams) ([]Event, error)
 	GetOwnerID(ctx context.Context) (uuid.UUID, error)
+	GetPartnerByID(ctx context.Context, id uuid.UUID) (Partner, error)
+	GetPartnerBySlug(ctx context.Context, slug string) (Partner, error)
 	GetRefreshToken(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByEmailForAuth(ctx context.Context, email string) (GetUserByEmailForAuthRow, error)
 	GetUserByEmailIncludeDeleted(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
 	GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UUID) (User, error)
-	HardDeleteUser(ctx context.Context, id uuid.UUID) error
 	ListCultivarsPaginated(ctx context.Context, arg ListCultivarsPaginatedParams) ([]Cultivar, error)
+	ListPartners(ctx context.Context, arg ListPartnersParams) ([]Partner, error)
 	RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUserParams) (User, error)
+	RestorePartner(ctx context.Context, id uuid.UUID) (Partner, error)
 	SearchCultivarsByName(ctx context.Context, dollar_1 *string) ([]Cultivar, error)
+	SlugExists(ctx context.Context, arg SlugExistsParams) (bool, error)
+	SoftDeletePartner(ctx context.Context, arg SoftDeletePartnerParams) error
 	SoftDeleteUser(ctx context.Context, arg SoftDeleteUserParams) error
 	TransferOwnership(ctx context.Context, ownerID uuid.UUID) (uuid.UUID, error)
 	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)
 	UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error)
+	UpdatePartner(ctx context.Context, arg UpdatePartnerParams) (Partner, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error)
 }
 

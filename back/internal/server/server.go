@@ -17,21 +17,26 @@ import (
 )
 
 type Server struct {
-	cfg     *config.Config
-	pool    *pgxpool.Pool
-	queries sqlc.Querier
-	router  *http.ServeMux
-	handler http.Handler
-	logger  *slog.Logger
+	cfg       *config.Config
+	pool      *pgxpool.Pool
+	queries   sqlc.Querier
+	router    *http.ServeMux
+	handler   http.Handler
+	logger    *slog.Logger
+	sseCtx    context.Context
+	sseCancel context.CancelFunc
 }
 
 func NewServer(cfg *config.Config, pool *pgxpool.Pool, logger *slog.Logger) *Server {
+	sseCtx, sseCancel := context.WithCancel(context.Background())
 	return &Server{
-		cfg:     cfg,
-		pool:    pool,
-		queries: sqlc.New(pool),
-		router:  http.NewServeMux(),
-		logger:  logger,
+		cfg:       cfg,
+		pool:      pool,
+		queries:   sqlc.New(pool),
+		router:    http.NewServeMux(),
+		logger:    logger,
+		sseCtx:    sseCtx,
+		sseCancel: sseCancel,
 	}
 }
 
@@ -69,8 +74,10 @@ func (s *Server) Run(ctx context.Context) error {
 		return err
 	case <-shutdown:
 		s.logger.Warn("received shutdown signal")
+		s.sseCancel() // close all SSE connections first
 	case <-ctx.Done():
 		s.logger.Warn("context canceled")
+		s.sseCancel()
 	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

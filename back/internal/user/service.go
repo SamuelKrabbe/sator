@@ -194,17 +194,15 @@ func (s *UserService) DeleteUser(ctx context.Context, actorID uuid.UUID, userID 
 	}
 
 	deletedName := fmt.Sprintf("Usuário deletado (%s)", time.Now().Format("02/01/2006"))
-	deletedEmail := fmt.Sprintf("usuario_deletado+%s@email.com", userID.String())
 	hash, err := s.generateTempPasswordHash()
 	if err != nil {
 		return fmt.Errorf("generating temporary password hash: %w", err)
 	}
 
 	if err := s.q.SoftDeleteUser(ctx, sqlc.SoftDeleteUserParams{
-		ID:           userID,
-		Name:         &deletedName,
-		Email:        deletedEmail,
-		PasswordHash: string(hash),
+		ID:               userID.String(),
+		FakeName:         &deletedName,
+		FakePasswordHash: string(hash),
 	}); err != nil {
 		return fmt.Errorf("soft deleting user: %w", err)
 	}

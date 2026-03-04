@@ -100,6 +100,20 @@ type Event struct {
 	CreatedAt time.Time       `json:"created_at"`
 }
 
+type Partner struct {
+	ID          uuid.UUID  `json:"id"`
+	Name        string     `json:"name"`
+	Slug        string     `json:"slug"`
+	LogoUrl     string     `json:"logo_url"`
+	WebsiteUrl  *string    `json:"website_url"`
+	Description *string    `json:"description"`
+	IsActive    bool       `json:"is_active"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+	DeletedAt   *time.Time `json:"deleted_at"`
+	Metadata    []byte     `json:"metadata"`
+}
+
 type RefreshToken struct {
 	ID        uuid.UUID `json:"id"`
 	UserID    uuid.UUID `json:"user_id"`
