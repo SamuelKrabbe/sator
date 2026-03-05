@@ -16,16 +16,10 @@ SELECT COUNT(*)
 FROM partners
 WHERE deleted_at IS NULL
   AND ($1::boolean IS NULL OR is_active = $1::boolean)
-  AND ($2::text = '' OR name ILIKE '%' || $2 || '%')
 `
 
-type CountPartnersParams struct {
-	IsActive *bool  `json:"is_active"`
-	Search   string `json:"search"`
-}
-
-func (q *Queries) CountPartners(ctx context.Context, arg CountPartnersParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countPartners, arg.IsActive, arg.Search)
+func (q *Queries) CountPartners(ctx context.Context, isActive *bool) (int64, error) {
+	row := q.db.QueryRow(ctx, countPartners, isActive)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -147,25 +141,11 @@ SELECT id, name, slug, logo_url, website_url, description, is_active, created_at
 FROM partners
 WHERE deleted_at IS NULL
   AND ($1::boolean IS NULL OR is_active = $1::boolean)
-  AND ($2::text = '' OR name ILIKE '%' || $2 || '%')
 ORDER BY created_at DESC
-LIMIT $4 OFFSET $3
 `
 
-type ListPartnersParams struct {
-	IsActive  *bool  `json:"is_active"`
-	Search    string `json:"search"`
-	OffsetVal int32  `json:"offset_val"`
-	LimitVal  int32  `json:"limit_val"`
-}
-
-func (q *Queries) ListPartners(ctx context.Context, arg ListPartnersParams) ([]Partner, error) {
-	rows, err := q.db.Query(ctx, listPartners,
-		arg.IsActive,
-		arg.Search,
-		arg.OffsetVal,
-		arg.LimitVal,
-	)
+func (q *Queries) ListPartners(ctx context.Context, isActive *bool) ([]Partner, error) {
+	rows, err := q.db.Query(ctx, listPartners, isActive)
 	if err != nil {
 		return nil, err
 	}
@@ -223,28 +203,6 @@ func (q *Queries) RestorePartner(ctx context.Context, id uuid.UUID) (Partner, er
 		&i.Metadata,
 	)
 	return i, err
-}
-
-const slugExists = `-- name: SlugExists :one
-SELECT EXISTS (
-  SELECT 1
-  FROM partners
-  WHERE slug = $1
-    AND deleted_at IS NULL
-    AND ($2::uuid IS NULL OR id != $2::uuid)
-)
-`
-
-type SlugExistsParams struct {
-	Slug string     `json:"slug"`
-	ID   *uuid.UUID `json:"id"`
-}
-
-func (q *Queries) SlugExists(ctx context.Context, arg SlugExistsParams) (bool, error) {
-	row := q.db.QueryRow(ctx, slugExists, arg.Slug, arg.ID)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
 }
 
 const softDeletePartner = `-- name: SoftDeletePartner :exec

@@ -9,6 +9,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar_details"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/system"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/user"
@@ -24,6 +25,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	userService := user.NewUserService(s.queries, eventService, emailService)
 	cultivarService := cultivar.NewCultivarService(s.queries, eventService)
 	cultivarDetailsService := cultivardetails.NewCultivarDetailsService(s.queries, eventService)
+	partnerService := partner.NewPartnerService(s.queries, eventService)
 
 	// --- Initialize System (Set Owner) ---
 	err := systemService.InitializeSystem(ctx)
@@ -39,6 +41,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	userHandler := user.NewUserHandler(userService)
 	cultivarHandler := cultivar.NewCultivarHandler(cultivarService)
 	cultivarDetailsHandler := cultivardetails.NewCultivarDetailsHandler(cultivarDetailsService)
+	partnerHandler := partner.NewPartnerHandler(partnerService)
 
 	// --- Middleware ---
 	requireAuth := auth.RequireAuth(authService)
@@ -68,6 +71,10 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	s.router.HandleFunc("GET /api/v1/cultivars/{id}/details", cultivarDetailsHandler.GetCultivarDetailsByCultivarID)
 
+	s.router.HandleFunc("GET /api/v1/partners", partnerHandler.ListPartners)
+	s.router.HandleFunc("GET /api/v1/partners/{id}", partnerHandler.GetPartnerByID)
+	s.router.HandleFunc("GET /api/v1/partners/count", partnerHandler.CountPartners)
+
 	// --- Protected routes ---
 	handle("POST /api/v1/auth/logout", protected(authHandler.Logout))
 
@@ -78,6 +85,10 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("POST   /api/v1/cultivars/{id}/details", protected(cultivarDetailsHandler.CreateCultivarDetails))
 	handle("PATCH  /api/v1/cultivars/{id}/details", protected(cultivarDetailsHandler.UpdateCultivarDetails))
 	handle("DELETE /api/v1/cultivars/{id}/details", protected(cultivarDetailsHandler.DeleteCultivarDetails))
+
+	handle("POST   /api/v1/partners", protected(partnerHandler.CreatePartner))
+	handle("PATCH  /api/v1/partners/{id}", protected(partnerHandler.UpdatePartner))
+	handle("DELETE /api/v1/partners/{id}", protected(partnerHandler.DeletePartner))
 
 	handle("GET    /api/v1/users", protected(userHandler.ListUsers))
 	handle("GET    /api/v1/users/include-deleted", protected(userHandler.ListUsersIncludeDeleted))

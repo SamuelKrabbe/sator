@@ -15,7 +15,7 @@ interface Props {
     cultivar?: CultivarResponse | null; // if provided, it's edit mode
 }
 
-export function CultivarModal({ open, onClose, onSubmit, cultivar }: Props) {
+export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
     const isEdit = !!cultivar;
     const [name, setName] = useState("");
     const [pmsPodium, setPmsPodium] = useState("");

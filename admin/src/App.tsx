@@ -9,7 +9,8 @@ import UsersTable from '@/components/UsersTable'
 import SignIn from '@/components/SignIn'
 import AcceptInvitePage from '@/components/AcceptInvitePage'
 import ProfilePage from '@/components/ProfilePage'
-import WorkInProgress from '@/components/WorkInProgress'
+import PartnersGrid from '@/components/PartnersGrid'
+// import WorkInProgress from '@/components/WorkInProgress'
 // import SignUp from '@/components/SignUp'
 
 function Layout() {
@@ -23,7 +24,7 @@ function Layout() {
                         <Route path="/cultivars" element={<CultivarsTable />} />
                         <Route path="/users" element={<UsersTable />} />
                         <Route path="/profile" element={<ProfilePage />} />
-                        <Route path="/partners" element={<WorkInProgress />} />
+                        <Route path="/partners" element={<PartnersGrid />} />
                     </Routes>
                 </Box>
             </Flex>

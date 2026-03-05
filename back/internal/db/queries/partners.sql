@@ -15,16 +15,13 @@ SELECT *
 FROM partners
 WHERE deleted_at IS NULL
   AND (sqlc.narg('is_active')::boolean IS NULL OR is_active = sqlc.narg('is_active')::boolean)
-  AND (@search::text = '' OR name ILIKE '%' || @search || '%')
-ORDER BY created_at DESC
-LIMIT @limit_val OFFSET @offset_val;
+ORDER BY created_at DESC;
 
 -- name: CountPartners :one
 SELECT COUNT(*)
 FROM partners
 WHERE deleted_at IS NULL
-  AND (sqlc.narg('is_active')::boolean IS NULL OR is_active = sqlc.narg('is_active')::boolean)
-  AND (@search::text = '' OR name ILIKE '%' || @search || '%');
+  AND (sqlc.narg('is_active')::boolean IS NULL OR is_active = sqlc.narg('is_active')::boolean);
 
 -- name: CreatePartner :one
 INSERT INTO partners (
@@ -85,12 +82,3 @@ SET
 WHERE id = $1
   AND deleted_at IS NOT NULL
 RETURNING *;
-
--- name: SlugExists :one
-SELECT EXISTS (
-  SELECT 1
-  FROM partners
-  WHERE slug = @slug
-    AND deleted_at IS NULL
-    AND (sqlc.narg('id')::uuid IS NULL OR id != sqlc.narg('id')::uuid)
-);

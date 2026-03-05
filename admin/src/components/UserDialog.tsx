@@ -20,7 +20,7 @@ interface Props {
     user?: UserResponse | null;
 }
 
-export function UserModal({ open, onClose, onSubmit, user }: Props) {
+export function UserDialog({ open, onClose, onSubmit, user }: Props) {
     const isEdit = !!user;
     const [email, setEmail] = useState("");
     const [isLoading, setIsLoading] = useState(false);
