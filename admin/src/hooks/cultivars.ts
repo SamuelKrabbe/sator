@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { getCultivars, createCultivar, updateCultivar, deleteCultivar, countCultivars } from "@/api/cultivars";
 import { useEvents } from "@/contexts/events";
-import type { CultivarResponse } from "@/types";
+import type { CreateCultivarRequest, CultivarResponse, UpdateCultivarRequest } from "@/types";
 
 export function useCultivars() {
   const [cultivars, setCultivars] = useState<CultivarResponse[]>([]);
@@ -32,13 +32,13 @@ export function useCultivars() {
     }
   }, [events, refetch]);
 
-  const create = async (data: { name: string; pms_podium: string; pms_golden: string }) => {
+  const create = async (data: CreateCultivarRequest) => {
     const newCultivar = await createCultivar(data);
     setCultivars((prev) => [...prev, newCultivar]);
     setCultivarsCount((prev) => prev + 1);
   };
 
-  const update = async (id: string, data: { name: string; pms_podium: string; pms_golden: string }) => {
+  const update = async (id: string, data: UpdateCultivarRequest) => {
     const updated = await updateCultivar(id, data);
     setCultivars((prev) => prev.map((c) => (c.id === id ? updated : c)));
   };

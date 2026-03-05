@@ -22,24 +22,13 @@ func NewPartnerService(q sqlc.Querier, e *sse.EventService) *PartnerService {
 }
 
 func (s *PartnerService) CreatePartner(ctx context.Context, actorID uuid.UUID, req CreatePartnerRequest) (PartnerModel, error) {
-	slugTaken, err := s.q.SlugExists(ctx, sqlc.SlugExistsParams{
-		Slug: req.Slug,
-		ID:   nil,
-	})
-	if err != nil {
-		return PartnerModel{}, fmt.Errorf("checking slug: %w", err)
-	}
-	if slugTaken {
-		return PartnerModel{}, errors.New("slug already in use")
-	}
-
 	dbPartner, err := s.q.CreatePartner(ctx, sqlc.CreatePartnerParams{
 		Name:        req.Name,
 		Slug:        req.Slug,
 		LogoUrl:     req.LogoURL,
 		WebsiteUrl:  req.WebsiteURL,
 		Description: req.Description,
-		IsActive:    req.IsActive,
+		IsActive:    true,
 		Metadata:    req.Metadata,
 	})
 	if err != nil {
@@ -72,31 +61,36 @@ func (s *PartnerService) CreatePartner(ctx context.Context, actorID uuid.UUID, r
 }
 
 func (s *PartnerService) UpdatePartner(ctx context.Context, actorID uuid.UUID, id uuid.UUID, req UpdatePartnerRequest) (PartnerModel, error) {
-	if _, err := s.q.GetPartnerByID(ctx, id); err != nil {
+	existing, err := s.q.GetPartnerByID(ctx, id)
+	if err != nil {
 		return PartnerModel{}, errors.New("partner not found")
 	}
 
+	name := existing.Name
+	if req.Name != nil {
+		name = *req.Name
+	}
+	slug := existing.Slug
 	if req.Slug != nil {
-		slugTaken, err := s.q.SlugExists(ctx, sqlc.SlugExistsParams{
-			Slug: *req.Slug,
-			ID:   &id,
-		})
-		if err != nil {
-			return PartnerModel{}, fmt.Errorf("checking slug: %w", err)
-		}
-		if slugTaken {
-			return PartnerModel{}, errors.New("slug already in use")
-		}
+		slug = *req.Slug
+	}
+	logoURL := existing.LogoUrl
+	if req.LogoURL != nil {
+		logoURL = *req.LogoURL
+	}
+	isActive := existing.IsActive
+	if req.IsActive != nil {
+		isActive = *req.IsActive
 	}
 
 	dbPartner, err := s.q.UpdatePartner(ctx, sqlc.UpdatePartnerParams{
 		ID:          id,
-		Name:        *req.Name,
-		Slug:        *req.Slug,
-		LogoUrl:     *req.LogoURL,
+		Name:        name,
+		Slug:        slug,
+		LogoUrl:     logoURL,
 		WebsiteUrl:  req.WebsiteURL,
 		Description: req.Description,
-		IsActive:    *req.IsActive,
+		IsActive:    isActive,
 		Metadata:    req.Metadata,
 	})
 	if err != nil {
@@ -129,14 +123,7 @@ func (s *PartnerService) UpdatePartner(ctx context.Context, actorID uuid.UUID, i
 }
 
 func (s *PartnerService) ListPartners(ctx context.Context, req ListPartnersRequest) ([]PartnerModel, error) {
-	offset := (req.Page - 1) * req.PageSize
-
-	dbPartners, err := s.q.ListPartners(ctx, sqlc.ListPartnersParams{
-		IsActive:  req.IsActive,
-		Search:    req.Search,
-		LimitVal:  int32(req.PageSize),
-		OffsetVal: int32(offset),
-	})
+	dbPartners, err := s.q.ListPartners(ctx, req.IsActive)
 	if err != nil {
 		return nil, fmt.Errorf("listing partners: %w", err)
 	}
@@ -193,4 +180,12 @@ func (s *PartnerService) DeletePartner(ctx context.Context, actorID uuid.UUID, p
 
 	s.e.Broadcast(event)
 	return nil
+}
+
+func (s *PartnerService) CountPartners(ctx context.Context, isActive bool) (int64, error) {
+	count, err := s.q.CountPartners(ctx, &isActive)
+	if err != nil {
+		return 0, fmt.Errorf("counting cultivars: %w", err)
+	}
+	return count, nil
 }

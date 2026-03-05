@@ -34,13 +34,13 @@ func FromDBToPartnerModel(db sqlc.Partner) PartnerModel {
 		ID:          db.ID,
 		Name:        db.Name,
 		Slug:        db.Slug,
-		LogoURL:     db.LogoURL,
-		WebsiteURL:  db.WebsiteURL,
+		LogoURL:     db.LogoUrl,
+		WebsiteURL:  db.WebsiteUrl,
 		Description: db.Description,
 		IsActive:    db.IsActive,
-		CreatedAt:   db.CreatedAt.Time,
-		UpdatedAt:   db.UpdatedAt.Time,
-		DeletedAt:   &db.DeletedAt.Time,
+		CreatedAt:   db.CreatedAt,
+		UpdatedAt:   db.UpdatedAt,
+		DeletedAt:   db.DeletedAt,
 		Metadata:    db.Metadata,
 	}
 }

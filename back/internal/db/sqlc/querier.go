@@ -13,7 +13,7 @@ import (
 type Querier interface {
 	AcceptInvite(ctx context.Context, arg AcceptInviteParams) (uuid.UUID, error)
 	CountCultivars(ctx context.Context) (int64, error)
-	CountPartners(ctx context.Context, arg CountPartnersParams) (int64, error)
+	CountPartners(ctx context.Context, isActive *bool) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
 	CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error)
 	CreateCultivarDetails(ctx context.Context, arg CreateCultivarDetailsParams) (CultivarDetail, error)
@@ -47,11 +47,10 @@ type Querier interface {
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
 	GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UUID) (User, error)
 	ListCultivarsPaginated(ctx context.Context, arg ListCultivarsPaginatedParams) ([]Cultivar, error)
-	ListPartners(ctx context.Context, arg ListPartnersParams) ([]Partner, error)
+	ListPartners(ctx context.Context, isActive *bool) ([]Partner, error)
 	RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUserParams) (User, error)
 	RestorePartner(ctx context.Context, id uuid.UUID) (Partner, error)
 	SearchCultivarsByName(ctx context.Context, dollar_1 *string) ([]Cultivar, error)
-	SlugExists(ctx context.Context, arg SlugExistsParams) (bool, error)
 	SoftDeletePartner(ctx context.Context, arg SoftDeletePartnerParams) error
 	SoftDeleteUser(ctx context.Context, arg SoftDeleteUserParams) error
 	TransferOwnership(ctx context.Context, ownerID uuid.UUID) (uuid.UUID, error)

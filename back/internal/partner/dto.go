@@ -12,7 +12,6 @@ type CreatePartnerRequest struct {
 	LogoURL     string          `json:"logo_url"     validate:"required,url"`
 	WebsiteURL  *string         `json:"website_url"  validate:"omitempty,url"`
 	Description *string         `json:"description"`
-	IsActive    bool            `json:"is_active"`
 	Metadata    json.RawMessage `json:"metadata"     validate:"omitempty,json"`
 }
 
@@ -39,10 +38,6 @@ type PartnerResponse struct {
 	Metadata    json.RawMessage `json:"metadata,omitempty"`
 }
 
-// ListPartnersRequest holds pagination + filter params.
 type ListPartnersRequest struct {
-	IsActive *bool  `json:"is_active" form:"is_active"`
-	Page     int    `json:"page"      form:"page"      validate:"min=1"`
-	PageSize int    `json:"page_size" form:"page_size" validate:"min=1,max=100"`
-	Search   string `json:"search"    form:"search"`
+	IsActive *bool `json:"is_active" form:"is_active"`
 }

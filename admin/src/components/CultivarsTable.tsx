@@ -14,8 +14,9 @@ import { LuSearch, LuTrash2, LuPencil, LuChevronLeft, LuChevronRight } from "rea
 import { MdAdd, MdOutlineListAlt } from "react-icons/md";
 import { useCultivars } from "@/hooks/cultivars";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
-import { CultivarModal } from "@/components/CultivarModal";
+import { CultivarDialog } from "@/components/CultivarDialog";
 import { CultivarDetailsDrawer } from "@/components/CultivarDetailsDrawer/index";
+import { toaster } from "@/components/ui/toaster";
 
 const PAGE_SIZE = 10;
 
@@ -24,7 +25,7 @@ export default function CultivarsTable() {
     const [cultivarDetails, setCultivarDetails] = useState<CultivarResponse | null>(null);
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
-    const [modalOpen, setModalOpen] = useState(false);
+    const [dialogOpen, setDialogOpen] = useState(false);
     const [editingCultivar, setEditingCultivar] = useState<CultivarResponse | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -36,21 +37,59 @@ export default function CultivarsTable() {
     const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
     const handleSubmit = async (data: { name: string; pms_podium: string; pms_golden: string }) => {
-        if (editingCultivar) {
-            await update(editingCultivar.id, data);
-        } else {
-            await create(data);
+        try {
+            if (editingCultivar) {
+                await update(editingCultivar.id, data);
+                toaster.create({
+                    title: "Cultivar atualizada",
+                    description: `${data.name} foi atualizada com sucesso.`,
+                    type: "success",
+                    duration: 3000,
+                });
+            } else {
+                await create(data);
+                toaster.create({
+                    title: "Cultivar adicionada",
+                    description: `${data.name} foi adicionada com sucesso.`,
+                    type: "success",
+                    duration: 3000,
+                });
+            }
+            refetch();
+        } catch {
+            toaster.create({
+                title: editingCultivar ? "Erro ao atualizar cultivar" : "Erro ao adicionar cultivar",
+                description: "Não foi possível salvar a cultivar. Tente novamente.",
+                type: "error",
+                duration: 4000,
+            });
         }
-        refetch();
     };
 
-    const handleAdd = () => { setEditingCultivar(null); setModalOpen(true); };
-    const handleEdit = (cultivar: CultivarResponse) => { setEditingCultivar(cultivar); setModalOpen(true); };
+    const handleAdd = () => { setEditingCultivar(null); setDialogOpen(true); };
+    const handleEdit = (cultivar: CultivarResponse) => { setEditingCultivar(cultivar); setDialogOpen(true); };
 
-    const handleDeleteClick = (id: string) => {
+    const handleDeleteClick = async (id: string) => {
         if (deletingId === id) {
-            remove(id);
-            setDeletingId(null);
+            const cultivar = cultivars.find((c) => c.id === id);
+            try {
+                await remove(id);
+                setDeletingId(null);
+                toaster.create({
+                    title: "Cultivar removida",
+                    description: `${cultivar?.name ?? "Cultivar"} foi removida com sucesso.`,
+                    type: "success",
+                    duration: 3000,
+                });
+            } catch {
+                setDeletingId(null);
+                toaster.create({
+                    title: "Erro ao remover cultivar",
+                    description: "Não foi possível remover a cultivar. Tente novamente.",
+                    type: "error",
+                    duration: 4000,
+                });
+            }
         } else {
             setDeletingId(id);
         }
@@ -218,9 +257,9 @@ export default function CultivarsTable() {
                 open={!!cultivarDetails}
                 onClose={() => setCultivarDetails(null)}
             />
-            <CultivarModal
-                open={modalOpen}
-                onClose={() => setModalOpen(false)}
+            <CultivarDialog
+                open={dialogOpen}
+                onClose={() => setDialogOpen(false)}
                 onSubmit={handleSubmit}
                 cultivar={editingCultivar}
             />

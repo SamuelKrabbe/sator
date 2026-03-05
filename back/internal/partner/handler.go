@@ -89,10 +89,9 @@ func (h *PartnerHandler) ListPartners(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req ListPartnersRequest
-	err := helpers.ParseJSON(r, &req)
-	if err != nil {
-		helpers.WriteError(w, http.StatusBadRequest, err)
-		return
+	if isActive := r.URL.Query().Get("is_active"); isActive != "" {
+		val := isActive == "true"
+		req.IsActive = &val
 	}
 
 	partners, err := h.s.ListPartners(r.Context(), req)
@@ -104,7 +103,7 @@ func (h *PartnerHandler) ListPartners(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteJSON(w, http.StatusOK, ToPartnerResponseList(partners))
 }
 
-func (h *PartnerHandler) GetPartner(w http.ResponseWriter, r *http.Request) {
+func (h *PartnerHandler) GetPartnerByID(w http.ResponseWriter, r *http.Request) {
 	partnerID, err := helpers.ParseUUID(r)
 	if err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, err)
@@ -143,4 +142,13 @@ func (h *PartnerHandler) DeletePartner(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *PartnerHandler) CountPartners(w http.ResponseWriter, r *http.Request) {
+	count, err := h.s.CountPartners(r.Context(), true)
+	if err != nil {
+		helpers.WriteError(w, http.StatusInternalServerError, err)
+		return
+	}
+	helpers.WriteJSON(w, http.StatusOK, map[string]int64{"count": count})
 }

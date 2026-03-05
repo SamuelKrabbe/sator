@@ -14,7 +14,7 @@ import { LuSearch, LuTrash2, LuChevronLeft, LuChevronRight } from "react-icons/l
 import { MdAdd, MdOutlinePeopleAlt } from "react-icons/md";
 import { useUsers } from "@/hooks/users";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
-import { UserModal } from "@/components/UserModal";
+import { UserDialog } from "@/components/UserDialog";
 import { toaster } from "@/components/ui/toaster";
 import { useAuth } from "@/contexts/auth";
 
@@ -25,7 +25,7 @@ export default function UsersTable() {
     const { user: me, userIsOwner } = useAuth();
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
-    const [modalOpen, setModalOpen] = useState(false);
+    const [dialogOpen, setDialogOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<UserResponse | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -66,7 +66,7 @@ export default function UsersTable() {
         refetch();
     };
 
-    const handleInvite = () => { setEditingUser(null); setModalOpen(true); };
+    const handleInvite = () => { setEditingUser(null); setDialogOpen(true); };
 
     const handleDeleteClick = async (id: string) => {
         if (deletingId === id) {
@@ -198,8 +198,17 @@ export default function UsersTable() {
                                             <Table.Cell px={6} py={4} fontSize="sm" color="muted">
                                                 {user.email}
                                             </Table.Cell>
-                                            <Table.Cell px={6} py={4} fontSize="sm" color={user.pending ? "warning.600" : "pasture.500"} fontWeight="500">
-                                                {user.pending ? "Pendente" : "Ativo"}
+                                            <Table.Cell px={6} py={4}>
+                                                <HStack gap={1}>
+                                                    <Box
+                                                        w="6px" h="6px" borderRadius="full"
+                                                        bg={user.pending ? "warning.600" : "pasture.500"}
+                                                        flexShrink={0}
+                                                    />
+                                                    <Text fontSize="sm" fontWeight="500" color={user.pending ? "warning.600" : "pasture.500"}>
+                                                        {user.pending ? "Pendente" : "Ativo"}
+                                                    </Text>
+                                                </HStack>
                                             </Table.Cell>
                                             {userIsOwner && (
                                                 <Table.Cell px={6} py={4}>
@@ -261,9 +270,9 @@ export default function UsersTable() {
                 </Box>
             </Box>
 
-            <UserModal
-                open={modalOpen}
-                onClose={() => setModalOpen(false)}
+            <UserDialog
+                open={dialogOpen}
+                onClose={() => setDialogOpen(false)}
                 onSubmit={handleSubmit}
                 user={editingUser}
             />
