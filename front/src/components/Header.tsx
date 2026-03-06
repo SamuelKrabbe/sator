@@ -3,7 +3,7 @@ import { type FormState, type Result } from "@/types/index"
 import { lazy, Suspense } from "react"
 import { ToggleTip } from '@/components/ui/toggle-tip'
 
-const ClientPdfDialog = lazy(() => import("@/components/ClientPDFDialog"))
+const GeneratePdfDialog = lazy(() => import("@/components/GeneratePDFDialog"))
 const SupportDialog = lazy(() => import("@/components/SupportDialog"))
 
 type HeaderProps = {
@@ -50,7 +50,7 @@ export function Header({ spvResult, spvFormState }: HeaderProps) {
             <HStack gap={2}>
                 <Suspense fallback={null}>
                     <SupportDialog />
-                    <ClientPdfDialog
+                    <GeneratePdfDialog
                         spvResult={spvResult}
                         spvFormState={spvFormState}
                     />

@@ -1,0 +1,32 @@
+const DB_NAME = "calculadora-spv-db";
+const DB_VERSION = 2;
+
+let dbPromise: Promise<IDBDatabase> | null = null;
+
+export function openDB(): Promise<IDBDatabase> {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = (e.target as IDBOpenDBRequest).result;
+      if (!db.objectStoreNames.contains("events")) {
+        db.createObjectStore("events", { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains("cultivars")) {
+        db.createObjectStore("cultivars", { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains("cultivar_details")) {
+        db.createObjectStore("cultivar_details", { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains("partners")) {
+        db.createObjectStore("partners", { keyPath: "id" });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => {
+      dbPromise = null;
+      reject(req.error);
+    };
+  });
+  return dbPromise;
+}

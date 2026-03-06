@@ -1,14 +1,15 @@
 import { useState, lazy, Suspense, memo, useCallback } from 'react'
 import { Box, Card, Stack, Text, IconButton } from '@chakra-ui/react'
-import { cultivars } from '@/data/cultivars'
-import { type Cultivar } from '@/types/index'
+import { type CultivarResponse } from '@/types/index'
 import { FaChevronCircleRight } from "react-icons/fa"
 import { toDisplayFormat } from '@/utils'
 import { APP_LOCALE } from '@/i18n/locale'
+import { useCultivars } from '@/hooks/cultivars'
 
 const CultivarDetails = lazy(() => import('@/components/CultivarDetails'))
 
 export default function CultivarList() {
+    const { cultivars, cultivarsCount } = useCultivars();
     const [selectedCultivarId, setSelectedCultivarId] = useState<string | null>(null)
     const [isOpen, setIsOpen] = useState(false)
 
@@ -22,7 +23,7 @@ export default function CultivarList() {
             <Box maxW="md" mx="auto" minH="100vh">
                 <Box mb={4}>
                     <Text fontSize="xs" color="pasture.600">
-                        {cultivars.length} cultivares disponíveis
+                        {cultivarsCount} cultivares disponíveis
                     </Text>
                 </Box>
                 <Stack gap={2}>
@@ -49,7 +50,7 @@ export default function CultivarList() {
 }
 
 interface CultivarCardProps {
-    cultivar: Cultivar
+    cultivar: CultivarResponse
     onClick: () => void
 }
 
@@ -102,7 +103,7 @@ const CultivarCard = memo(function CultivarCard({ cultivar, onClick }: CultivarC
                                 PMS Podium
                             </Text>
                             <Text fontSize="sm" fontWeight="bold" color="pasture.800">
-                                {toDisplayFormat(cultivar.pmsPodium, APP_LOCALE, 1, 1)}
+                                {toDisplayFormat(cultivar.pms_podium, APP_LOCALE, 1, 1)}
                             </Text>
                         </Box>
 
@@ -111,7 +112,7 @@ const CultivarCard = memo(function CultivarCard({ cultivar, onClick }: CultivarC
                                 PMS Golden
                             </Text>
                             <Text fontSize="sm" fontWeight="bold" color="gray.800">
-                                {toDisplayFormat(cultivar.pmsGolden, APP_LOCALE, 1, 1)}
+                                {toDisplayFormat(cultivar.pms_golden, APP_LOCALE, 1, 1)}
                             </Text>
                         </Box>
                     </Stack>
