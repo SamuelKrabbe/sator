@@ -9,3 +9,7 @@ export interface CultivarResponse {
   updated_at: string;
 }
 
+export interface CultivarOptions {
+  label: string;
+  value: string;
+}

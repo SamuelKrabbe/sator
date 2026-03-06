@@ -1,6 +1,6 @@
 import { Box, Button, Input, Stack, Card, Text, Grid } from '@chakra-ui/react'
 import { FormSelect } from '@/components/FormSelect'
-import { cultivarOptions } from '@/data/cultivars'
+import { useCultivars } from '@/contexts/cultivars'
 import { useSPVCalculator } from '@/hooks/spvCalculator'
 import type { FormState, Result } from '@/types/index'
 import NumericFields from '@/components/NumericFields'
@@ -15,7 +15,8 @@ type SPVCalculatorProps = {
 }
 
 export default function SPVCalculator({ onResultChange, onFormStateChange }: SPVCalculatorProps) {
-    const { form, result, setForm, setResult, calculate, isInline } = useSPVCalculator()
+    const { form, result, setForm, setResult, calculate, isInline } = useSPVCalculator();
+    const { cultivarOptions } = useCultivars();
 
     const resultRef = useRef<HTMLDivElement | null>(null)
 

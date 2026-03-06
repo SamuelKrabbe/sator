@@ -1,8 +1,9 @@
 import { createContext, useContext } from "react";
-import type { CultivarResponse } from "@/types";
+import type { CultivarResponse, CultivarOptions } from "@/types";
 
 interface CultivarsContextValue {
   cultivars: CultivarResponse[];
+  cultivarOptions: CultivarOptions[];
   cultivarsCount: number;
   isLoading: boolean;
   error: Error | null;
@@ -11,6 +12,7 @@ interface CultivarsContextValue {
 
 export const CultivarsContext = createContext<CultivarsContextValue>({
   cultivars: [],
+  cultivarOptions: [],
   cultivarsCount: 0,
   isLoading: true,
   error: null,
