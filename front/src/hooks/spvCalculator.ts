@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import type { FormState, Result } from '@/types/index';
-import { cultivars } from '@/data/cultivars';
+import type { CultivarResponse, FormState, Result } from '@/types/index';
+import { useCultivars } from '@/contexts/cultivars';
 import { calculateResults, toInternationalFormat } from '@/utils';
 
 export function useSPVCalculator() {
+  const { cultivars } = useCultivars();
+
   const [form, setForm] = useState<FormState>({
     cultivarName: '',
     cultivarLine: '',
@@ -19,7 +21,7 @@ export function useSPVCalculator() {
   const [result, setResult] = useState<Result | null>(null);
 
   const calculate = () => {
-    const selectedCultivar = cultivars.find(c => c.name.toString() === form.cultivarName);
+    const selectedCultivar = cultivars.find((c: CultivarResponse) => c.name.toString() === form.cultivarName);
     if (!selectedCultivar || !form.cultivarLine) return;
 
     const sanitizedValues = {
