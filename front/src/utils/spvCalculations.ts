@@ -5,12 +5,8 @@ import { toInternationalFormat } from './formatting';
 function getPMS(cultivar: CultivarResponse, line: string): number {
   switch (line.toLowerCase()) {
     case 'podium':
-      console.log(toInternationalFormat(cultivar.pms_podium))
-      console.log(Number(toInternationalFormat(cultivar.pms_podium)))
       return Number(toInternationalFormat(cultivar.pms_podium))
     case 'golden':
-      console.log(toInternationalFormat(cultivar.pms_golden))
-      console.log(Number(toInternationalFormat(cultivar.pms_golden)))
       return Number(toInternationalFormat(cultivar.pms_golden))
     default:
       return 0
