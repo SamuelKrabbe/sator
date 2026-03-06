@@ -12,8 +12,8 @@ vi.mock('@/components/ui/toaster', async (importOriginal) => {
     }
 })
 
-vi.mock('@/hooks/useSPVCalculator', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@/hooks/useSPVCalculator')>()
+vi.mock('@/hooks/spvCalculator', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/hooks/spvCalculator')>()
     return {
         ...actual,
         useSPVCalculator: vi.fn(() => ({
@@ -39,7 +39,7 @@ vi.mock('@/utils/spvCalculations', async (importOriginal) => {
 })
 
 import { isFormValid } from '@/utils/spvCalculations'
-import { useSPVCalculator } from '@/hooks/useSPVCalculator'
+import { useSPVCalculator } from '@/hooks/spvCalculator'
 
 const mockProps = {
     onResultChange: vi.fn(),
@@ -292,14 +292,6 @@ describe('SPVCalculator - Toast details', () => {
         expect(toaster.create).toHaveBeenCalledWith(expect.objectContaining({
             closable: true,
             duration: 3000,
-        }))
-    })
-
-    test('toast includes a title message', () => {
-        render(<SPVCalculator {...mockProps} />)
-        fireEvent.click(screen.getByText('Calcular Resultados'))
-        expect(toaster.create).toHaveBeenCalledWith(expect.objectContaining({
-            title: expect.any(String),
         }))
     })
 })

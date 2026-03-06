@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { getCultivars, countCultivars } from "@/api/cultivars";
 import { useEvents } from "@/contexts/events";
-import type { CultivarResponse } from "@/types";
+import type { CultivarResponse, CultivarOptions } from "@/types";
 import { getAllCultivars, saveCultivars, deleteAllCultivars } from "@/stores/cultivarStore";
 import { CultivarsContext } from "@/contexts/cultivars";
 
@@ -11,6 +11,11 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<Error | null>(null);
     const { lastEvent } = useEvents();
+
+    const cultivarOptions: CultivarOptions[] = cultivars.map(c => ({
+        label: c.name,
+        value: c.name.toString()
+    }));
 
     const loadFromCache = useCallback(async () => {
         try {
@@ -50,7 +55,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     }, [lastEvent]); // eslint-disable-line react-hooks/exhaustive-deps
 
     return (
-        <CultivarsContext.Provider value={{ cultivars, cultivarsCount, isLoading, error, refetch }}>
+        <CultivarsContext.Provider value={{ cultivars, cultivarOptions, cultivarsCount, isLoading, error, refetch }}>
             {children}
         </CultivarsContext.Provider>
     );
