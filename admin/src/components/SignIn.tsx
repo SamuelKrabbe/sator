@@ -190,19 +190,6 @@ export default function SignIn() {
                             </Button>
                         </VStack>
                     </form>
-
-                    <Text fontSize="sm" color="muted" textAlign="center">
-                        <Button
-                            type="button"
-                            variant="plain"
-                            fontSize="xs"
-                            color="pasture.600"
-                            fontWeight="600"
-                            _hover={{ color: "pasture.700" }}
-                        >
-                            Esqueceu a senha?
-                        </Button>
-                    </Text>
                 </VStack>
             </Box>
         </Flex>
