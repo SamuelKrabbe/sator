@@ -33,7 +33,7 @@ const emptyClientData: ClientData = {
     farmName: ''
 };
 
-export default function ClientPdfDialog({
+export default function GeneratePdfDialog({
     spvResult,
     spvFormState,
     disabled = false

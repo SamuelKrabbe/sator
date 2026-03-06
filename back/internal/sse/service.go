@@ -131,6 +131,7 @@ func (s *EventService) replayEvents(w http.ResponseWriter, flusher http.Flusher,
 }
 
 func (s *EventService) sendSyncEvent(w http.ResponseWriter, flusher http.Flusher, ctx context.Context) {
+	fmt.Println("Sending Sync Event")
 	latest, err := s.q.GetLatestEvents(ctx, 1)
 	if err != nil || len(latest) == 0 {
 		return

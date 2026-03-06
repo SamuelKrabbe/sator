@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, useEffect } from 'react';
+import React, { memo, useMemo } from 'react';
 import {
     Box,
     Stack,
@@ -12,8 +12,8 @@ import {
     CloseButton,
     Separator
 } from '@chakra-ui/react';
-import { cultivars } from '@/data/cultivars';
-import { cultivarDetails } from '@/data/cultivar-details';
+import { useCultivars } from '@/hooks/cultivars';
+import { useCultivarDetails } from '@/hooks/cultivarDetails';
 
 interface CultivarDetailsProps {
     selectedCultivarId: string | null;
@@ -21,14 +21,16 @@ interface CultivarDetailsProps {
     onOpenChange: (open: boolean) => void;
 }
 
-const getIndicatorLevel = (value: number): { label: string; color: string } => {
+const getIndicatorLevel = (value: number | null | undefined): { label: string; color: string } => {
+    if (value == null) return { label: 'N/A', color: '#9ca3af' };
     if (value >= 15) return { label: 'Alta', color: '#22c55e' };
     if (value >= 10) return { label: 'Média', color: '#eab308' };
     return { label: 'Baixa', color: '#ef4444' };
 };
 
 // Segmented grid bar: 20 individual segments in a single row
-const IndicatorBar = memo(({ label, value }: { label: string; value: number }) => {
+const IndicatorBar = memo(({ label, value }: { label: string; value: number | null | undefined }) => {
+    const safeValue = value ?? 0;
     const { label: levelLabel, color } = getIndicatorLevel(value);
 
     return (
@@ -52,7 +54,7 @@ const IndicatorBar = memo(({ label, value }: { label: string; value: number }) =
                         key={i}
                         height="100%"
                         borderRadius="2px"
-                        bg={i < value ? color : 'gray.200'}
+                        bg={i < safeValue ? color : 'gray.200'}
                         transition="background-color 0.2s"
                         style={{ transitionDelay: `${i * 20}ms` }}
                     />
@@ -67,7 +69,7 @@ const SectionHeader = memo(({
     children
 }: {
     icon?: React.ReactNode;
-    children: React.ReactNode
+    children: React.ReactNode;
 }) => (
     <HStack gap={2} mb={5}>
         {icon}
@@ -77,7 +79,7 @@ const SectionHeader = memo(({
     </HStack>
 ));
 
-const DetailRow = memo(({ label, value }: { label: string; value: string }) => (
+const DetailRow = memo(({ label, value }: { label: string; value: string | null | undefined }) => (
     <Box py={3.5}>
         <Text
             fontSize="xs"
@@ -100,27 +102,12 @@ export default function CultivarDetails({
     isOpen,
     onOpenChange,
 }: CultivarDetailsProps) {
-    // Defer rendering heavy content until after the drawer open animation starts
-    const [shouldRender, setShouldRender] = useState(false);
+    const { cultivars } = useCultivars();
+    const { details } = useCultivarDetails(selectedCultivarId);
 
-    useEffect(() => {
-        if (isOpen) {
-            const timer = setTimeout(() => setShouldRender(true), 50);
-            return () => clearTimeout(timer);
-        } else {
-            setShouldRender(false);
-        }
-    }, [isOpen]);
-
-    // Memoize derived data — avoid recalculating on every render
     const selectedCultivar = useMemo(
         () => cultivars.find((c) => c.id === selectedCultivarId),
-        [selectedCultivarId]
-    );
-
-    const details = useMemo(
-        () => selectedCultivarId ? cultivarDetails[selectedCultivarId] : null,
-        [selectedCultivarId]
+        [cultivars, selectedCultivarId]
     );
 
     return (
@@ -132,7 +119,6 @@ export default function CultivarDetails({
             closeOnEscape={true}
         >
             <Portal>
-                <Drawer.Backdrop bg="blackAlpha.600" />
                 <Drawer.Positioner>
                     <Drawer.Content
                         pt="env(safe-area-inset-top)"
@@ -168,8 +154,7 @@ export default function CultivarDetails({
                             </HStack>
                         </Drawer.Header>
                         <Drawer.Body p={0} bg="white" overflowY="auto">
-                            {/* Only render body content after drawer animation starts */}
-                            {details && shouldRender && (
+                            {details && (
                                 <Stack gap={0} maxW="1200px" mx="auto">
                                     {/* Performance Indicators Section */}
                                     <Box p={6}>
@@ -179,27 +164,27 @@ export default function CultivarDetails({
                                         <Stack gap={5}>
                                             <IndicatorBar
                                                 label="Fertilidade do solo"
-                                                value={details.indicators.soilFertility}
+                                                value={details.ind_soil_fertility}
                                             />
                                             <IndicatorBar
                                                 label="Digestibilidade"
-                                                value={details.indicators.digestibility}
+                                                value={details.ind_digestibility}
                                             />
                                             <IndicatorBar
                                                 label="Palatabilidade"
-                                                value={details.indicators.palatability}
+                                                value={details.ind_palatability}
                                             />
                                             <IndicatorBar
                                                 label="Tolerância à seca"
-                                                value={details.indicators.droughtTolerance}
+                                                value={details.ind_drought_tolerance}
                                             />
                                             <IndicatorBar
                                                 label="Tolerância ao frio"
-                                                value={details.indicators.coldTolerance}
+                                                value={details.ind_cold_tolerance}
                                             />
                                             <IndicatorBar
                                                 label="Resistência à cigarrinha"
-                                                value={details.indicators.spittlebugTolerance}
+                                                value={details.ind_spittlebug_tolerance}
                                             />
                                         </Stack>
                                     </Box>
@@ -220,7 +205,7 @@ export default function CultivarDetails({
                                             <Stack gap={0} divideY="1px" divideColor="gray.100">
                                                 <DetailRow
                                                     label="Forma de Crescimento"
-                                                    value={details.growthForm}
+                                                    value={details.growth_form}
                                                 />
                                                 <DetailRow
                                                     label="Utilização"
@@ -228,27 +213,27 @@ export default function CultivarDetails({
                                                 />
                                                 <DetailRow
                                                     label="Ciclo Vegetativo"
-                                                    value={details.growthCycle}
+                                                    value={details.growth_cycle}
                                                 />
                                                 <DetailRow
                                                     label="Altura"
-                                                    value={`${details.height.minCm} a ${details.height.maxCm} cm`}
+                                                    value={`${details.height_cm?.lower} a ${details.height_cm?.upper} cm`}
                                                 />
                                                 <DetailRow
                                                     label="Precipitação pluviométrica"
-                                                    value={`Acima de ${details.rainfallRequirement.minMmPerYear} mm/ano`}
+                                                    value={`Acima de ${details.rainfall_min_mm} mm/ano`}
                                                 />
                                                 <DetailRow
                                                     label="Teor de proteína (MS)"
-                                                    value={`${details.dryMatterProtein.minPercent} a ${details.dryMatterProtein.maxPercent}%`}
+                                                    value={`${details.dry_matter_protein_percent?.lower} a ${details.dry_matter_protein_percent?.upper}%`}
                                                 />
                                                 <DetailRow
                                                     label="Profundidade de semeadura"
-                                                    value={`${details.sowingDepth.minCm} a ${details.sowingDepth.maxCm} cm`}
+                                                    value={`${details.sowing_depth_cm?.lower} a ${details.sowing_depth_cm?.upper} cm`}
                                                 />
                                                 <DetailRow
                                                     label="Produção de forragem"
-                                                    value={`${details.forageProduction.minTonMsHaYear} a ${details.forageProduction.maxTonMsHaYear} ton MS/ha/ano`}
+                                                    value={`${details.forage_production_ton_ms_ha_year?.lower} a ${details.forage_production_ton_ms_ha_year?.upper} ton MS/ha/ano`}
                                                 />
                                             </Stack>
                                         </Grid>

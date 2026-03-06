@@ -1,4 +1,3 @@
-import { Toaster } from "@/components/ui/toaster"
 import {
     Tabs,
     Box,
@@ -113,7 +112,6 @@ function App() {
                 </Box>
             </Tabs.Root>
             <ScrollToTopButton />
-            <Toaster />
             <Footer />
         </Flex>
     )

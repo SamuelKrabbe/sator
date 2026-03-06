@@ -1,7 +1,7 @@
 import { Box, Button, Input, Stack, Card, Text, Grid } from '@chakra-ui/react'
 import { FormSelect } from '@/components/FormSelect'
 import { cultivarOptions } from '@/data/cultivars'
-import { useSPVCalculator } from '@/hooks/useSPVCalculator'
+import { useSPVCalculator } from '@/hooks/spvCalculator'
 import type { FormState, Result } from '@/types/index'
 import NumericFields from '@/components/NumericFields'
 import SPVResultDisplay from '@/components/SPVResult'

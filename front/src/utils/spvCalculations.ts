@@ -1,12 +1,12 @@
 import { parseNumber, parsePercentage } from '@/utils/numbers';
-import type { Cultivar, FormState, Result } from '@/types/index';
+import type { CultivarResponse, FormState, Result } from '@/types/index';
 
-function getPMS(cultivar: Cultivar, line: string): number {
+function getPMS(cultivar: CultivarResponse, line: string): number {
   switch (line.toLowerCase()) {
     case 'podium':
-      return Number(cultivar.pmsPodium)
+      return Number(cultivar.pms_podium)
     case 'golden':
-      return Number(cultivar.pmsGolden)
+      return Number(cultivar.pms_golden)
     default:
       return 0
   }
@@ -14,7 +14,7 @@ function getPMS(cultivar: Cultivar, line: string): number {
 
 export function calculateResults(
   form: FormState,
-  cultivar: Cultivar
+  cultivar: CultivarResponse
 ): Result {
   const pms = getPMS(cultivar, form.cultivarLine)
   if (!pms) throw new Error('PMS inválido')
