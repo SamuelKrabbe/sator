@@ -12,7 +12,7 @@ import {
     Separator,
 } from "@chakra-ui/react";
 import type { PartnerResponse } from "@/types";
-import { LuSearch, LuTrash2, LuPencil, LuChevronLeft, LuChevronRight, LuExternalLink } from "react-icons/lu";
+import { LuSearch, LuTrash2, LuPencil, LuChevronLeft, LuChevronRight, LuExternalLink, LuPower, LuPowerOff } from "react-icons/lu";
 import { MdAdd, MdOutlineListAlt } from "react-icons/md";
 import { usePartners } from "@/hooks/partners";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
@@ -84,6 +84,26 @@ export default function PartnersGrid() {
 
     const handleAdd = () => { setEditingPartner(null); setDialogOpen(true); };
     const handleEdit = (partner: PartnerResponse) => { setEditingPartner(partner); setDialogOpen(true); };
+
+    const handleToggleActive = async (partner: PartnerResponse) => {
+        try {
+            await update(partner.id, { is_active: !partner.is_active });
+            refetch();
+            toaster.create({
+                title: partner.is_active ? "Parceiro desativado" : "Parceiro ativado",
+                description: `${partner.name} foi ${partner.is_active ? "desativado" : "ativado"} com sucesso.`,
+                type: "success",
+                duration: 3000,
+            });
+        } catch {
+            toaster.create({
+                title: "Erro ao atualizar parceiro",
+                description: "Não foi possível atualizar o status. Tente novamente.",
+                type: "error",
+                duration: 4000,
+            });
+        }
+    };
 
     const handleDeleteClick = async (id: string) => {
         if (deletingId === id) {
@@ -253,6 +273,18 @@ export default function PartnersGrid() {
                                             onClick={() => handleEdit(partner)}
                                         >
                                             <LuPencil />
+                                        </IconButton>
+                                        <IconButton
+                                            size="xs" variant="ghost" borderRadius="md"
+                                            flex="1" aria-label={partner.is_active ? "Desativar" : "Ativar"}
+                                            color={partner.is_active ? "muted" : "pasture.500"}
+                                            _hover={{
+                                                color: partner.is_active ? "warning.600" : "pasture.600",
+                                                bg: partner.is_active ? "warning.50" : "pasture.50",
+                                            }}
+                                            onClick={() => handleToggleActive(partner)}
+                                        >
+                                            {partner.is_active ? <LuPowerOff /> : <LuPower />}
                                         </IconButton>
                                         <Button
                                             size="xs"

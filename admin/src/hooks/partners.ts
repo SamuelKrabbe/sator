@@ -11,7 +11,7 @@ export function usePartners() {
   const { events } = useEvents();
 
   const refetch = useCallback(() => {
-    Promise.all([getPartners({ is_active: true }), countPartners()])
+    Promise.all([getPartners({}), countPartners()])
       .then(([data, count]) => {
         setPartners(data ?? []);
         setPartnersCount(count ?? 0);
