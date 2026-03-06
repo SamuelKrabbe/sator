@@ -1,12 +1,13 @@
 import { parseNumber, parsePercentage } from '@/utils/numbers';
 import type { CultivarResponse, FormState, Result } from '@/types/index';
+import { toInternationalFormat } from './formatting';
 
 function getPMS(cultivar: CultivarResponse, line: string): number {
   switch (line.toLowerCase()) {
     case 'podium':
-      return Number(cultivar.pms_podium)
+      return Number(toInternationalFormat(cultivar.pms_podium))
     case 'golden':
-      return Number(cultivar.pms_golden)
+      return Number(toInternationalFormat(cultivar.pms_golden))
     default:
       return 0
   }
