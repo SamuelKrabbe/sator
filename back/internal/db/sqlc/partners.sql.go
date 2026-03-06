@@ -15,7 +15,7 @@ const countPartners = `-- name: CountPartners :one
 SELECT COUNT(*)
 FROM partners
 WHERE deleted_at IS NULL
-  AND ($1::boolean IS NULL OR is_active = $1::boolean)
+AND ($1::boolean IS NULL OR is_active = $1::boolean)
 `
 
 func (q *Queries) CountPartners(ctx context.Context, isActive *bool) (int64, error) {
@@ -27,22 +27,22 @@ func (q *Queries) CountPartners(ctx context.Context, isActive *bool) (int64, err
 
 const createPartner = `-- name: CreatePartner :one
 INSERT INTO partners (
-  name,
-  slug,
-  logo_url,
-  website_url,
-  description,
-  is_active,
-  metadata
+    name,
+    slug,
+    logo_url,
+    website_url,
+    description,
+    is_active,
+    metadata
 )
 VALUES (
-  $1,
-  $2,
-  $3,
-  $4,
-  $5,
-  $6,
-  $7
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7
 )
 RETURNING id, name, slug, logo_url, website_url, description, is_active, created_at, updated_at, deleted_at, metadata
 `
@@ -88,7 +88,7 @@ const getPartnerByID = `-- name: GetPartnerByID :one
 SELECT id, name, slug, logo_url, website_url, description, is_active, created_at, updated_at, deleted_at, metadata
 FROM partners
 WHERE id = $1
-  AND deleted_at IS NULL
+AND deleted_at IS NULL
 `
 
 func (q *Queries) GetPartnerByID(ctx context.Context, id uuid.UUID) (Partner, error) {
@@ -114,7 +114,7 @@ const getPartnerBySlug = `-- name: GetPartnerBySlug :one
 SELECT id, name, slug, logo_url, website_url, description, is_active, created_at, updated_at, deleted_at, metadata
 FROM partners
 WHERE slug = $1
-  AND deleted_at IS NULL
+AND deleted_at IS NULL
 `
 
 func (q *Queries) GetPartnerBySlug(ctx context.Context, slug string) (Partner, error) {
@@ -140,7 +140,7 @@ const listPartners = `-- name: ListPartners :many
 SELECT id, name, slug, logo_url, website_url, description, is_active, created_at, updated_at, deleted_at, metadata
 FROM partners
 WHERE deleted_at IS NULL
-  AND ($1::boolean IS NULL OR is_active = $1::boolean)
+AND ($1::boolean IS NULL OR is_active = $1::boolean)
 ORDER BY created_at DESC
 `
 
@@ -179,10 +179,10 @@ func (q *Queries) ListPartners(ctx context.Context, isActive *bool) ([]Partner, 
 const restorePartner = `-- name: RestorePartner :one
 UPDATE partners
 SET
-  deleted_at = NULL,
-  updated_at = NOW()
+deleted_at = NULL,
+updated_at = NOW()
 WHERE id = $1
-  AND deleted_at IS NOT NULL
+AND deleted_at IS NOT NULL
 RETURNING id, name, slug, logo_url, website_url, description, is_active, created_at, updated_at, deleted_at, metadata
 `
 
@@ -208,17 +208,17 @@ func (q *Queries) RestorePartner(ctx context.Context, id uuid.UUID) (Partner, er
 const softDeletePartner = `-- name: SoftDeletePartner :exec
 UPDATE partners
 SET
-  name        = $1,
-  slug        = 'parceiro_deletado+' || $2::text,
-  logo_url    = 'https://placehold.co/200x200.png?text=Parceiro+Deletado',
-  website_url = NULL,
-  description = NULL,
-  is_active   = FALSE,
-  metadata    = NULL,
-  deleted_at  = NOW(),
-  updated_at  = NOW()
+name        = $1,
+slug = 'parceiro-deletado-' || $2::text,
+logo_url    = 'https://placehold.co/200x200.png?text=Parceiro+Deletado',
+website_url = NULL,
+description = NULL,
+is_active   = FALSE,
+metadata    = NULL,
+deleted_at  = NOW(),
+updated_at  = NOW()
 WHERE id = $2
-  AND deleted_at IS NULL
+AND deleted_at IS NULL
 `
 
 type SoftDeletePartnerParams struct {
@@ -234,16 +234,16 @@ func (q *Queries) SoftDeletePartner(ctx context.Context, arg SoftDeletePartnerPa
 const updatePartner = `-- name: UpdatePartner :one
 UPDATE partners
 SET
-  name        = COALESCE($2, name),
-  slug        = COALESCE($3, slug),
-  logo_url    = COALESCE($4, logo_url),
-  website_url = COALESCE($5, website_url),
-  description = COALESCE($6, description),
-  is_active   = COALESCE($7, is_active),
-  metadata    = COALESCE($8, metadata),
-  updated_at  = NOW()
+name        = COALESCE($2, name),
+slug        = COALESCE($3, slug),
+logo_url    = COALESCE($4, logo_url),
+website_url = COALESCE($5, website_url),
+description = COALESCE($6, description),
+is_active   = COALESCE($7, is_active),
+metadata    = COALESCE($8, metadata),
+updated_at  = NOW()
 WHERE id = $1
-  AND deleted_at IS NULL
+AND deleted_at IS NULL
 RETURNING id, name, slug, logo_url, website_url, description, is_active, created_at, updated_at, deleted_at, metadata
 `
 
