@@ -1,12 +1,13 @@
 import { openDB } from "./index";
 
 const STORE_NAME = "events";
+const LAST_EVENT_KEY = "lastEvent";
 
-export async function saveEvent(event: object): Promise<void> {
+export async function saveLastEvent(event: object): Promise<void> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).put(event);
+    tx.objectStore(STORE_NAME).put({ key: LAST_EVENT_KEY, ...event as object });
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
@@ -16,18 +17,8 @@ export async function getLastEventID(): Promise<number | null> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readonly");
-    const req = tx.objectStore(STORE_NAME).openCursor(null, "prev");
-    req.onsuccess = () => resolve(req.result ? req.result.value.id : null);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-export async function getAllEvents(): Promise<object[]> {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readonly");
-    const req = tx.objectStore(STORE_NAME).getAll();
-    req.onsuccess = () => resolve(req.result);
+    const req = tx.objectStore(STORE_NAME).get(LAST_EVENT_KEY);
+    req.onsuccess = () => resolve(req.result?.id ?? null);
     req.onerror = () => reject(req.error);
   });
 }

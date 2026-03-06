@@ -13,7 +13,7 @@ export function usePartners() {
   const [partnersCount, setPartnersCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const { events } = useEvents();
+  const { lastEvent } = useEvents();
 
   const loadFromCache = useCallback(async () => {
     try {
@@ -47,16 +47,15 @@ export function usePartners() {
   // On mount: serve cache immediately, then fetch fresh data
   useEffect(() => {
     loadFromCache().then(refetch);
-  }, [loadFromCache, refetch]);
+  }, [loadFromCache]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Invalidate on SSE partner events
   useEffect(() => {
-    const last = events[0];
-    if (!last) return;
-    if (last.entity === "partner") {
+    if (!lastEvent) return;
+    if (lastEvent.entity === "partner") {
       refetch();
     }
-  }, [events, refetch]);
+  }, [lastEvent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return { partners, partnersCount, isLoading, error, refetch };
 }
