@@ -4,7 +4,7 @@ import { type CultivarResponse } from '@/types/index'
 import { FaChevronCircleRight } from "react-icons/fa"
 import { toDisplayFormat } from '@/utils'
 import { APP_LOCALE } from '@/i18n/locale'
-import { useCultivars } from '@/hooks/cultivars'
+import { useCultivars } from '@/contexts/cultivars'
 
 const CultivarDetails = lazy(() => import('@/components/CultivarDetails'))
 

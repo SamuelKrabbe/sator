@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { saveEvent, getLastEventID, getAllEvents } from "@/stores/eventStore";
+import { saveLastEvent, getLastEventID } from "@/stores/eventStore";
 import { EventsContext } from "@/contexts/events";
 import { type SSEEvent } from "@/types";
 import { apiURL } from "@/api/config";
@@ -7,43 +7,19 @@ import { apiURL } from "@/api/config";
 const API_URL = apiURL("");
 
 export function EventsProvider({ children }: { children: ReactNode }) {
-    const [events, setEvents] = useState<SSEEvent[]>([]);
     const [lastEvent, setLastEvent] = useState<SSEEvent | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<Error | null>(null);
 
-    const eventIDsRef = useRef<Set<number>>(new Set());
     const esRef = useRef<EventSource | null>(null);
     const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const cancelledRef = useRef(false);
 
-    // Load persisted events from IndexedDB on mount
-    useEffect(() => {
-        getAllEvents()
-            .then((stored) => {
-                const typed = stored as SSEEvent[];
-                typed.sort(
-                    (a, b) =>
-                        new Date(b.created_at).getTime() -
-                        new Date(a.created_at).getTime()
-                );
-                typed.forEach((e) => eventIDsRef.current.add(e.id));
-                setEvents(typed);
-            })
-            .catch((err) =>
-                setError(err instanceof Error ? err : new Error(String(err)))
-            )
-            .finally(() => setIsLoading(false));
-    }, []);
-
-    // SSE connection
     useEffect(() => {
         cancelledRef.current = false;
 
         async function connect() {
             if (cancelledRef.current) return;
 
-            // Close any existing connection before opening a new one
             if (esRef.current) {
                 esRef.current.close();
                 esRef.current = null;
@@ -71,11 +47,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
                         if (!parsed?.id) return;
                         const event = parsed as SSEEvent;
 
-                        if (eventIDsRef.current.has(event.id)) return;
-                        eventIDsRef.current.add(event.id);
-
-                        await saveEvent(event);
-                        setEvents((prev) => [event, ...prev]);
+                        await saveLastEvent(event);
                         setLastEvent(event);
                     } catch (err) {
                         console.error("[EventsProvider] Failed to process event:", err);
@@ -98,8 +70,6 @@ export function EventsProvider({ children }: { children: ReactNode }) {
             }
         }
 
-        // Reconnect immediately when the device comes back online,
-        // replaying any missed events via lastEventID
         const handleOnline = () => {
             if (retryTimeoutRef.current) {
                 clearTimeout(retryTimeoutRef.current);
@@ -121,7 +91,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     }, []);
 
     return (
-        <EventsContext.Provider value={{ events, lastEvent, isLoading, error }}>
+        <EventsContext.Provider value={{ lastEvent, error }}>
             {children}
         </EventsContext.Provider>
     );
