@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
     Button,
     IconButton,
@@ -8,14 +8,17 @@ import {
     Field,
     Portal,
     Text,
-    useBreakpointValue
+    useBreakpointValue,
+    createListCollection,
+    Select,
 } from '@chakra-ui/react';
 import { ToggleTip } from '@/components/ui/toggle-tip';
-import { LuFileDown, LuInfo } from "react-icons/lu";
+import { LuFileDown, LuInfo, LuChevronDown } from "react-icons/lu";
 import { FaIdCard } from "react-icons/fa";
 import { toaster } from '@/components/ui/toaster';
 import { type FormState, type Result } from "@/types/index";
 import { isFormValid } from "@/utils"
+import { usePartners } from '@/hooks/partners';
 
 interface ClientPdfDialogProps {
     spvResult: Result | null;
@@ -33,17 +36,36 @@ const emptyClientData: ClientData = {
     farmName: ''
 };
 
+interface WatermarkData {
+    commercialPartner: string;
+    seedBrand: string;
+}
+
+const emptyWatermarkData: WatermarkData = {
+    commercialPartner: '',
+    seedBrand: ''
+};
+
 export default function GeneratePdfDialog({
     spvResult,
     spvFormState,
     disabled = false
 }: ClientPdfDialogProps) {
-
+    const { partners } = usePartners();
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [clientData, setClientData] = useState<ClientData>(emptyClientData);
+    const [watermarkData, setWatermarkData] = useState<WatermarkData>(emptyWatermarkData);
 
     const isMobile = useBreakpointValue({ base: true, md: false });
+
+    const partnersCollection = useMemo(() =>
+        createListCollection({
+            items: (partners ?? [])
+                .filter(p => p.is_active)
+                .map(p => ({ label: p.name, value: p.logo_url })),
+        }),
+        [partners]);
 
     const handleInputChange = (field: keyof ClientData) => (
         e: React.ChangeEvent<HTMLInputElement>
@@ -54,8 +76,18 @@ export default function GeneratePdfDialog({
         }));
     };
 
+    const handleWatermarkChange = (field: keyof WatermarkData) => (
+        details: { value: string[] }
+    ) => {
+        setWatermarkData(prev => ({
+            ...prev,
+            [field]: details.value[0] ?? ''
+        }));
+    };
+
     const resetForm = () => {
         setClientData(emptyClientData);
+        setWatermarkData(emptyWatermarkData);
         setIsOpen(false);
     };
 
@@ -94,7 +126,8 @@ export default function GeneratePdfDialog({
             await generateAndDownloadPDF(
                 spvResult,
                 spvFormState,
-                clientData
+                clientData,
+                watermarkData
             );
 
             toaster.create({
@@ -212,6 +245,62 @@ export default function GeneratePdfDialog({
                                             onChange={handleInputChange('farmName')}
                                             disabled={isLoading}
                                         />
+                                        <Field.HelperText>Opcional</Field.HelperText>
+                                    </Field.Root>
+
+                                    <Field.Root>
+                                        <Field.Label>Parceiro comercial</Field.Label>
+                                        <Select.Root
+                                            collection={partnersCollection}
+                                            onValueChange={handleWatermarkChange('commercialPartner')}
+                                            value={watermarkData.commercialPartner ? [watermarkData.commercialPartner] : []}
+                                            disabled={isLoading}
+                                        >
+                                            <Select.Trigger>
+                                                <Select.ValueText placeholder="Selecione um parceiro" />
+                                                <LuChevronDown />
+                                            </Select.Trigger>
+                                            <Portal>
+                                                <Select.Positioner>
+                                                    <Select.Content>
+                                                        {partnersCollection.items.map(item => (
+                                                            <Select.Item key={item.value} item={item}>
+                                                                <Select.ItemText>{item.label}</Select.ItemText>
+                                                                <Select.ItemIndicator />
+                                                            </Select.Item>
+                                                        ))}
+                                                    </Select.Content>
+                                                </Select.Positioner>
+                                            </Portal>
+                                        </Select.Root>
+                                        <Field.HelperText>Opcional</Field.HelperText>
+                                    </Field.Root>
+
+                                    <Field.Root>
+                                        <Field.Label>Marca da semente</Field.Label>
+                                        <Select.Root
+                                            collection={partnersCollection}
+                                            onValueChange={handleWatermarkChange('seedBrand')}
+                                            value={watermarkData.seedBrand ? [watermarkData.seedBrand] : []}
+                                            disabled={isLoading}
+                                        >
+                                            <Select.Trigger>
+                                                <Select.ValueText placeholder="Selecione uma marca" />
+                                                <LuChevronDown />
+                                            </Select.Trigger>
+                                            <Portal>
+                                                <Select.Positioner>
+                                                    <Select.Content>
+                                                        {partnersCollection.items.map(item => (
+                                                            <Select.Item key={item.value} item={item}>
+                                                                <Select.ItemText>{item.label}</Select.ItemText>
+                                                                <Select.ItemIndicator />
+                                                            </Select.Item>
+                                                        ))}
+                                                    </Select.Content>
+                                                </Select.Positioner>
+                                            </Portal>
+                                        </Select.Root>
                                         <Field.HelperText>Opcional</Field.HelperText>
                                     </Field.Root>
                                 </Stack>

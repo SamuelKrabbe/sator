@@ -1,7 +1,28 @@
 import type { FormState, Result } from '@/types/index';
 import { formatValue, formatPercentage, formatCurrency } from '@/utils/formatting';
+import { Cloudinary } from '@cloudinary/url-gen'
+import { scale } from '@cloudinary/url-gen/actions/resize'
+import { format } from '@cloudinary/url-gen/actions/delivery'
+import { png } from '@cloudinary/url-gen/qualifiers/format'
 
-async function fetchImage(path: string): Promise<string> {
+const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
+const cld = new Cloudinary({ cloud: { cloudName: CLOUDINARY_CLOUD_NAME } })
+
+function cloudinarySvgToPngUrl(svgUrl: string, width = 1600): string {
+  // Extract the public ID from the Cloudinary URL
+  const match = svgUrl.match(/\/upload\/(?:v\d+\/)?(.+?)(?:\.\w+)?$/)
+  if (!match) return svgUrl
+
+  const publicId = match[1]
+
+  return cld
+    .image(publicId)
+    .delivery(format(png()))
+    .resize(scale().width(width))
+    .toURL()
+}
+
+async function fetchImageAsDataUrl(path: string): Promise<string> {
   const res = await fetch(path)
   const blob = await res.blob()
   return new Promise((resolve) => {
@@ -11,10 +32,26 @@ async function fetchImage(path: string): Promise<string> {
   })
 }
 
+async function loadImage(url: string, width = 1600): Promise<string> {
+  const isSvg = url.endsWith('.svg')
+  const finalUrl = isSvg ? cloudinarySvgToPngUrl(url, width) : url
+  return fetchImageAsDataUrl(finalUrl)
+}
+
+async function getImageDimensions(dataUrl: string): Promise<{ width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight })
+    img.onerror = reject
+    img.src = dataUrl
+  })
+}
+
 export async function generateAndDownloadPDF(
   result: Result | null,
   form: FormState,
-  clientData: { clientName: string; farmName: string }
+  clientData: { clientName: string; farmName: string },
+  watermarkData: { commercialPartner: string; seedBrand: string }
 ) {
   if (!result) {
     alert('Faça o cálculo antes de gerar o PDF.')
@@ -279,33 +316,52 @@ export async function generateAndDownloadPDF(
   })
 
   // Watermark
-  let mhmW = 80
-  const mhmH = 28
-  let bassoW = 68
-  const bassoH = 28
-  const spacing = 20
-
-  const totalH = mhmH + spacing + bassoH
-  const startY = (pageHeight - totalH) / 2
-
-  try {
-    const mhmData = await fetchImage('/logos/mhm/mhm_160.png')
-    doc.saveGraphicsState()
-    doc.setGState(doc.GState({ opacity: 0.07 }))
-    doc.addImage(mhmData, 'PNG', (pageWidth - mhmW) / 2, startY, mhmW, mhmH)
-    doc.restoreGraphicsState()
-  } catch (e) {
-    console.warn('Could not load MHM watermark:', e)
+  type WatermarkConfig = {
+    url: string | null
+    fallback: string
   }
 
-  try {
-    const bassoData = await fetchImage('/logos/basso/basso_160.png')
-    doc.saveGraphicsState()
-    doc.setGState(doc.GState({ opacity: 0.07 }))
-    doc.addImage(bassoData, 'PNG', (pageWidth - bassoW) / 2, startY + mhmH + spacing, bassoW, bassoH)
-    doc.restoreGraphicsState()
-  } catch (e) {
-    console.warn('Could not load Basso watermark:', e)
+  const WATERMARK_TARGET_HEIGHT = 28
+  const WATERMARK_MAX_WIDTH = 90
+  const WATERMARK_SPACING = 20
+  const WATERMARK_OPACITY = 0.07
+
+  const watermarks: WatermarkConfig[] = [
+    {
+      url: watermarkData.commercialPartner || null,
+      fallback: '/logos/mhm/mhm_160.png',
+    },
+    {
+      url: watermarkData.seedBrand || null,
+      fallback: '/logos/basso/basso_160.png',
+    },
+  ]
+
+  const totalWatermarkH =
+    watermarks.length * WATERMARK_TARGET_HEIGHT +
+    (watermarks.length - 1) * WATERMARK_SPACING
+
+  let watermarkY = (pageHeight - totalWatermarkH) / 2
+
+  for (const wm of watermarks) {
+    try {
+      const data = wm.url
+        ? await loadImage(wm.url, 1600)
+        : await fetchImageAsDataUrl(wm.fallback)
+
+      const { width: naturalW, height: naturalH } = await getImageDimensions(data)
+      const renderH = WATERMARK_TARGET_HEIGHT
+      const renderW = Math.min((naturalW / naturalH) * renderH, WATERMARK_MAX_WIDTH)
+
+      doc.saveGraphicsState()
+      doc.setGState(doc.GState({ opacity: WATERMARK_OPACITY }))
+      doc.addImage(data, 'PNG', (pageWidth - renderW) / 2, watermarkY, renderW, renderH)
+      doc.restoreGraphicsState()
+
+      watermarkY += renderH + WATERMARK_SPACING
+    } catch (e) {
+      console.warn(`Could not load watermark (${wm.fallback}):`, e)
+    }
   }
 
   // Footer
@@ -324,20 +380,20 @@ export async function generateAndDownloadPDF(
   const logoH = 10
   const logoY = footerY - 1
   const gap = 7
-  mhmW = 28.5
-  bassoW = 24
+  const mhmW = 28.5
+  const bassoW = 24
   const totalW = mhmW + gap + bassoW
   const startX = (210 - totalW) / 2
 
   try {
-    const mhmData = await fetchImage('/logos/mhm/mhm_160.png')
+    const mhmData = await fetchImageAsDataUrl('/logos/mhm/mhm_160.png')
     doc.addImage(mhmData, 'PNG', startX, logoY, mhmW, logoH)
   } catch (e) {
     console.warn('Could not load MHM logo:', e)
   }
 
   try {
-    const bassoData = await fetchImage('/logos/basso/basso_160.png')
+    const bassoData = await fetchImageAsDataUrl('/logos/basso/basso_160.png')
     doc.addImage(bassoData, 'PNG', startX + mhmW + gap, logoY, bassoW, logoH)
   } catch (e) {
     console.warn('Could not load Basso logo:', e)
