@@ -9,6 +9,10 @@
 vendor/
 go.work
 go.work.sum
+internal/db/backups/
+
+# Binary output
+main
 
 # Node / Vite
 node_modules/
