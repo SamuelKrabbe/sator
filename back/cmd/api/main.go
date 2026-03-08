@@ -27,6 +27,12 @@ func main() {
 	}
 	logger.Info("database connected successfully")
 
+	if err := db.RunMigrations(cfg); err != nil {
+		logger.Error("failed to run migrations", "error", err)
+		os.Exit(1)
+	}
+	logger.Info("migrations applied successfully")
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 

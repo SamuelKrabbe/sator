@@ -20,6 +20,10 @@ type Config struct {
 	PostgresSSL      bool
 	PostgresDriver   string
 
+	GooseDBString     string
+	GooseDriver       string
+	GooseMigrationDir string
+
 	ServerPort         int
 	ServerReadTimeout  time.Duration
 	ServerWriteTimeout time.Duration
@@ -103,6 +107,10 @@ func LoadConfig() *Config {
 		PostgresDB:       os.Getenv("POSTGRES_DB"),
 		PostgresSSL:      parseBool("POSTGRES_SSL"),
 		PostgresDriver:   os.Getenv("POSTGRES_DRIVER"),
+
+		GooseDBString:     os.Getenv("GOOSE_DBSTRING"),
+		GooseDriver:       os.Getenv("GOOSE_DRIVER"),
+		GooseMigrationDir: os.Getenv("GOOSE_MIGRATION_DIR"),
 
 		ServerPort:         parseInt("SERVER_PORT"),
 		ServerReadTimeout:  parseDuration("SERVER_READ_TIMEOUT"),
