@@ -9,7 +9,7 @@
 vendor/
 go.work
 go.work.sum
-internal/db/backups/
+back/internal/db/backups/
 
 # Binary output
 main
