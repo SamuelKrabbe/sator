@@ -1,6 +1,9 @@
-export const API_BASE = import.meta.env.VITE_API_BASE as string;
+declare const __APP_VERSION__: string
+
+const major = __APP_VERSION__.split('.')[0]
+export const API_BASE = `/api/v${major}`
 
 export function apiURL(path: string): URL {
-  const absolute = API_BASE.startsWith("http") ? API_BASE : window.location.origin + API_BASE;
-  return new URL(path, absolute);
+  const absolute = API_BASE.startsWith("http") ? API_BASE : window.location.origin + API_BASE
+  return new URL(path, absolute)
 }

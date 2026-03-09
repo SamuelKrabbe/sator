@@ -15,6 +15,8 @@ import { logout } from "@/api/auth";
 import { useAuth } from "@/contexts/auth";
 import { useBreakpointValue } from "@chakra-ui/react";
 
+declare const __APP_VERSION__: string
+
 interface NavItem {
     label: string;
     path: string;
@@ -119,21 +121,28 @@ export default function Sidebar() {
                             </Flex>
 
                             {isOpen && (
-                                <Box minW={0}>
-                                    <Text
-                                        fontWeight="700"
-                                        fontSize="sm"
-                                        color="gray.900"
-                                        lineHeight="tight"
-                                        letterSpacing="-0.02em"
-                                        lineClamp={1}
-                                    >
+                                <VStack align="start" gap={0} minW={0}>
+                                    <Text fontWeight="700" fontSize="sm" color="gray.900" lineHeight="tight" letterSpacing="-0.02em" lineClamp={1}>
                                         Calculadora SPV
                                     </Text>
                                     <Text fontSize="11px" color="gray.400" fontWeight="500" letterSpacing="0.02em">
                                         Painel do administrador
                                     </Text>
-                                </Box>
+                                    <Text
+                                        fontSize="10px"
+                                        color="green.700"
+                                        bg="green.50"
+                                        border="1px solid"
+                                        borderColor="green.100"
+                                        borderRadius="full"
+                                        px={1.5}
+                                        lineHeight="taller"
+                                        display="inline-block"
+                                        mt="2px"
+                                    >
+                                        v{__APP_VERSION__}
+                                    </Text>
+                                </VStack>
                             )}
                         </HStack>
 
