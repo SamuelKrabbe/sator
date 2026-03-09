@@ -14,9 +14,80 @@ export default defineConfig({
       manifest: false,
       workbox: {
         navigateFallback: '/index.html',
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        navigateFallbackDenylist: [/^\/api/],
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        offlineGoogleAnalytics: false,
+        maximumFileSizeToCacheInBytes: 300000, // ~300kb
+
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json}'],
         // Don't precache PDF chunks — large and rarely used, cache on first use instead
         globIgnores: ['**/pdf-core-*.js', '**/pdf-autotable-*.js', '**/pdf-pako-*.js'],
+
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.origin === 'https://api.calculadoraspv.com.br',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'api-cache',
+              networkTimeoutSeconds: 5,
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+              expiration: {
+                maxEntries: 50,
+                maxAgeSeconds: 60 * 60 * 24, // 1 day
+              },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts',
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+            },
+          },
+          {
+            urlPattern: ({ request }) => request.destination === 'font',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'fonts',
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+            },
+          },
+          {
+            urlPattern: ({ request }) => request.destination === 'image',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'images',
+              expiration: {
+                maxEntries: 60,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+            },
+          },
+          {
+            urlPattern: ({ request }) =>
+              request.destination === 'script' ||
+              request.destination === 'style',
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'static-resources',
+              expiration: {
+                maxEntries: 30,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+            },
+          }
+        ],
       },
     }),
     visualizer({
@@ -28,7 +99,10 @@ export default defineConfig({
   ] as PluginOption[],
   build: {
     chunkSizeWarningLimit: 500,
-    target: 'esnext',
+    target: 'es2022',
+    modulePreload: {
+      polyfill: false
+    },
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -40,7 +114,7 @@ export default defineConfig({
           if (id.includes('@chakra-ui')) return 'chakra-ui';
           if (id.includes('@emotion')) return 'chakra-emotion';
 
-          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) return 'react';
+          if (id.includes('node_modules/react')) return 'react';
         },
       },
     },
@@ -51,8 +125,6 @@ export default defineConfig({
         target: "http://localhost:8080",
         changeOrigin: true,
         secure: false,
-        proxyTimeout: 0,
-        timeout: 0,
       }
     },
   },
