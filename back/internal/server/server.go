@@ -8,8 +8,11 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
+
+	_ "embed"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
@@ -93,4 +96,13 @@ func (s *Server) Run(ctx context.Context) error {
 
 	s.logger.Info("server stopped gracefully")
 	return nil
+}
+
+//go:embed VERSION
+var appVersion string
+
+func (s *Server) apiVersion() string {
+	// "1.0.0" → "v1"
+	major := strings.Split(strings.TrimSpace(appVersion), ".")[0]
+	return fmt.Sprintf("v%s", major)
 }

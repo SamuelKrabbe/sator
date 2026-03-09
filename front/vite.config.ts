@@ -5,7 +5,15 @@ import { VitePWA } from 'vite-plugin-pwa'
 import type { PluginOption } from 'vite'
 import { visualizer } from 'rollup-plugin-visualizer'
 
+import { readFileSync } from 'fs'
+import path from 'path'
+
+const version = readFileSync(path.resolve(__dirname, '../VERSION'), 'utf-8').trim()
+
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(version),
+  },
   plugins: [
     react(),
     tsconfigPaths(),

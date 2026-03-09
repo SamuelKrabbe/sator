@@ -6,6 +6,8 @@ import { ToggleTip } from '@/components/ui/toggle-tip'
 const GeneratePdfDialog = lazy(() => import("@/components/GeneratePDFDialog"))
 const SupportDialog = lazy(() => import("@/components/SupportDialog"))
 
+declare const __APP_VERSION__: string
+
 type HeaderProps = {
     spvResult: Result | null;
     spvFormState: FormState | null;
@@ -39,9 +41,24 @@ export function Header({ spvResult, spvFormState }: HeaderProps) {
                 }}
             >
                 <VStack align="start" gap={0}>
-                    <Heading size="md" color="pasture.800" lineHeight="shorter">
-                        Calculadora SPV
-                    </Heading>
+                    <HStack gap={2} align="center">
+                        <Heading size="md" color="pasture.800" lineHeight="shorter">
+                            Calculadora SPV
+                        </Heading>
+                        <Text
+                            fontSize="2xs"
+                            color="pasture.600"
+                            bg="pasture.50"
+                            border="1px solid"
+                            borderColor="pasture.100"
+                            borderRadius="full"
+                            px={2}
+                            py="1px"
+                            lineHeight="taller"
+                        >
+                            v{__APP_VERSION__}
+                        </Text>
+                    </HStack>
                     <Text fontSize="xs" color="pasture.600" mt="1px">
                         Análise de sementes puras e viáveis
                     </Text>
