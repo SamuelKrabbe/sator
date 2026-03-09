@@ -2,13 +2,14 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar_details"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/system"
@@ -16,6 +17,8 @@ import (
 )
 
 func (s *Server) MapHandlers(ctx context.Context) error {
+	api := "/api/" + s.apiVersion()
+
 	// --- Services ---
 	authService := auth.NewAuthService(s.queries, s.cfg)
 	systemService := system.NewSystemService(s.queries, authService, s.cfg)
@@ -54,51 +57,56 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	}
 
 	// --- Public routes ---
-	s.router.HandleFunc("GET  /api/v1/health", func(w http.ResponseWriter, r *http.Request) {
-		helpers.WriteJSON(w, http.StatusOK, map[string]string{"status": "healthy"})
+	s.router.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(map[string]string{
+			"status":  "healthy",
+			"version": strings.TrimSpace(appVersion),
+		})
 	})
 
-	s.router.HandleFunc("POST /api/v1/auth/login", authHandler.Login)
-	s.router.HandleFunc("POST /api/v1/auth/accept-invite", authHandler.AcceptInvite)
-	s.router.HandleFunc("GET  /api/v1/auth/me", authHandler.Me)
-	s.router.HandleFunc("POST /api/v1/auth/refresh", authHandler.Refresh)
+	s.router.HandleFunc("POST "+api+"/auth/login", authHandler.Login)
+	s.router.HandleFunc("POST "+api+"/auth/accept-invite", authHandler.AcceptInvite)
+	s.router.HandleFunc("GET  "+api+"/auth/me", authHandler.Me)
+	s.router.HandleFunc("POST "+api+"/auth/refresh", authHandler.Refresh)
 
-	s.router.HandleFunc("GET  /api/v1/public-events", eventHandler.ServePublicEvents)
+	s.router.HandleFunc("GET  "+api+"/public-events", eventHandler.ServePublicEvents)
 
-	s.router.HandleFunc("GET /api/v1/cultivars", cultivarHandler.ListCultivars)
-	s.router.HandleFunc("GET /api/v1/cultivars/{id}", cultivarHandler.GetCultivarByID)
-	s.router.HandleFunc("GET /api/v1/cultivars/count", cultivarHandler.CountCultivars)
+	s.router.HandleFunc("GET "+api+"/cultivars", cultivarHandler.ListCultivars)
+	s.router.HandleFunc("GET "+api+"/cultivars/{id}", cultivarHandler.GetCultivarByID)
+	s.router.HandleFunc("GET "+api+"/cultivars/count", cultivarHandler.CountCultivars)
 
-	s.router.HandleFunc("GET /api/v1/cultivars/{id}/details", cultivarDetailsHandler.GetCultivarDetailsByCultivarID)
+	s.router.HandleFunc("GET "+api+"/cultivars/{id}/details", cultivarDetailsHandler.GetCultivarDetailsByCultivarID)
 
-	s.router.HandleFunc("GET /api/v1/partners", partnerHandler.ListPartners)
-	s.router.HandleFunc("GET /api/v1/partners/{id}", partnerHandler.GetPartnerByID)
-	s.router.HandleFunc("GET /api/v1/partners/count", partnerHandler.CountPartners)
+	s.router.HandleFunc("GET "+api+"/partners", partnerHandler.ListPartners)
+	s.router.HandleFunc("GET "+api+"/partners/{id}", partnerHandler.GetPartnerByID)
+	s.router.HandleFunc("GET "+api+"/partners/count", partnerHandler.CountPartners)
 
 	// --- Protected routes ---
-	handle("POST /api/v1/auth/logout", protected(authHandler.Logout))
+	handle("POST "+api+"/auth/logout", protected(authHandler.Logout))
 
-	handle("GET  /api/v1/events", protected(eventHandler.ServeEvents))
+	handle("GET  "+api+"/events", protected(eventHandler.ServeEvents))
 
-	handle("POST   /api/v1/cultivars", protected(cultivarHandler.CreateCultivar))
-	handle("PATCH  /api/v1/cultivars/{id}", protected(cultivarHandler.UpdateCultivar))
-	handle("DELETE /api/v1/cultivars/{id}", protected(cultivarHandler.DeleteCultivar))
+	handle("POST   "+api+"/cultivars", protected(cultivarHandler.CreateCultivar))
+	handle("PATCH  "+api+"/cultivars/{id}", protected(cultivarHandler.UpdateCultivar))
+	handle("DELETE "+api+"/cultivars/{id}", protected(cultivarHandler.DeleteCultivar))
 
-	handle("POST   /api/v1/cultivars/{id}/details", protected(cultivarDetailsHandler.CreateCultivarDetails))
-	handle("PATCH  /api/v1/cultivars/{id}/details", protected(cultivarDetailsHandler.UpdateCultivarDetails))
-	handle("DELETE /api/v1/cultivars/{id}/details", protected(cultivarDetailsHandler.DeleteCultivarDetails))
+	handle("POST   "+api+"/cultivars/{id}/details", protected(cultivarDetailsHandler.CreateCultivarDetails))
+	handle("PATCH  "+api+"/cultivars/{id}/details", protected(cultivarDetailsHandler.UpdateCultivarDetails))
+	handle("DELETE "+api+"/cultivars/{id}/details", protected(cultivarDetailsHandler.DeleteCultivarDetails))
 
-	handle("POST   /api/v1/partners", protected(partnerHandler.CreatePartner))
-	handle("PATCH  /api/v1/partners/{id}", protected(partnerHandler.UpdatePartner))
-	handle("DELETE /api/v1/partners/{id}", protected(partnerHandler.DeletePartner))
+	handle("POST   "+api+"/partners", protected(partnerHandler.CreatePartner))
+	handle("PATCH  "+api+"/partners/{id}", protected(partnerHandler.UpdatePartner))
+	handle("DELETE "+api+"/partners/{id}", protected(partnerHandler.DeletePartner))
 
-	handle("GET    /api/v1/users", protected(userHandler.ListUsers))
-	handle("GET    /api/v1/users/include-deleted", protected(userHandler.ListUsersIncludeDeleted))
-	handle("PATCH  /api/v1/users/{id}", protected(userHandler.UpdateUser))
-	handle("POST   /api/v1/users", protected(userHandler.CreateUser))
-	handle("DELETE /api/v1/users/{id}", protected(userHandler.DeleteUser))
+	handle("GET    "+api+"/users", protected(userHandler.ListUsers))
+	handle("GET    "+api+"/users/include-deleted", protected(userHandler.ListUsersIncludeDeleted))
+	handle("PATCH  "+api+"/users/{id}", protected(userHandler.UpdateUser))
+	handle("POST   "+api+"/users", protected(userHandler.CreateUser))
+	handle("DELETE "+api+"/users/{id}", protected(userHandler.DeleteUser))
 
-	handle("PATCH  /api/v1/system/transfer-ownership", protected(systemHandler.TransferOwnership))
+	handle("PATCH  "+api+"/system/transfer-ownership", protected(systemHandler.TransferOwnership))
 
 	s.handler = cors(s.router)
 	return nil
