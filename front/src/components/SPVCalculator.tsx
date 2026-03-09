@@ -17,8 +17,9 @@ type SPVCalculatorProps = {
 export default function SPVCalculator({ onResultChange, onFormStateChange }: SPVCalculatorProps) {
     const { form, result, setForm, setResult, calculate, isInline } = useSPVCalculator();
     const { cultivarOptions } = useCultivars();
-
     const resultRef = useRef<HTMLDivElement | null>(null)
+
+    const isCustomLine = form.cultivarLine === 'other'
 
     const handleChange = (key: keyof FormState, value: string) => {
         const nextForm = { ...form, [key]: value }
@@ -26,7 +27,19 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
         setResult(null)
         onFormStateChange(nextForm)
         onResultChange(null)
-    };
+    }
+
+    const handleLineChange = (value: string) => {
+        const nextForm: FormState = {
+            ...form,
+            cultivarLine: value as FormState['cultivarLine'],
+            customPMS: value === 'other' ? (form.customPMS ?? '') : null,
+        }
+        setForm(nextForm)
+        setResult(null)
+        onFormStateChange(nextForm)
+        onResultChange(null)
+    }
 
     function handleCalculate() {
         if (!isFormValid(form)) {
@@ -45,10 +58,7 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
 
         setTimeout(() => {
             if (newResult) {
-                resultRef.current?.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'center'
-                })
+                resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
             }
         }, 150)
     }
@@ -62,11 +72,7 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
             mx={{ xl: 'auto' }}
         >
             <Box>
-                <Card.Root
-                    borderRadius="xl"
-                    overflow="hidden"
-                    bg="white"
-                >
+                <Card.Root borderRadius="xl" overflow="hidden" bg="white">
                     <Card.Body p={4}>
                         <Stack gap={3}>
                             <FormSelect
@@ -81,9 +87,38 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
                                 options={[
                                     { label: 'Podium', value: 'podium' },
                                     { label: 'Golden', value: 'golden' },
+                                    { label: 'Outro', value: 'other' },
                                 ]}
-                                onChange={(v) => handleChange('cultivarLine', v)}
+                                onChange={handleLineChange}
                             />
+
+                            {isCustomLine && (
+                                <Box>
+                                    <Text fontSize="xs" fontWeight="medium" color="gray.700" mb={1.5}>
+                                        PMS (g)
+                                    </Text>
+                                    <Input
+                                        inputMode="decimal"
+                                        placeholder="Digite o PMS"
+                                        value={form.customPMS ?? ''}
+                                        onChange={e => {
+                                            const value = e.target.value
+                                            if (value === '' || /^\d*[,.]?\d*$/.test(value)) {
+                                                handleChange('customPMS', value)
+                                            }
+                                        }}
+                                        size="sm"
+                                        px={2}
+                                        borderColor="pasture.200"
+                                        color="text"
+                                        _focus={{
+                                            borderColor: "pasture.500",
+                                            boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)"
+                                        }}
+                                    />
+                                </Box>
+                            )}
+
                             <FormSelect
                                 label="Método de Plantio"
                                 value={form.plantationMethod}
@@ -93,6 +128,7 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
                                 ]}
                                 onChange={(v) => handleChange('plantationMethod', v)}
                             />
+
                             {isInline && (
                                 <Box>
                                     <Text fontSize="xs" fontWeight="medium" color="gray.700" mb={1.5}>
@@ -103,12 +139,13 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
                                         placeholder="cm"
                                         value={form.plantationLineSpacing}
                                         onChange={e => {
-                                            const value = e.target.value;
+                                            const value = e.target.value
                                             if (value === '' || /^\d*[,.]?\d*$/.test(value)) {
-                                                handleChange('plantationLineSpacing', value);
+                                                handleChange('plantationLineSpacing', value)
                                             }
                                         }}
                                         size="sm"
+                                        px={2}
                                         borderColor="pasture.200"
                                         color="text"
                                         _focus={{
@@ -142,10 +179,7 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
 
             <Box ref={resultRef} display={{ base: result ? 'block' : 'none', xl: result ? 'block' : 'none' }}>
                 {result && form && (
-                    <SPVResultDisplay
-                        result={result}
-                        method={form.plantationMethod}
-                    />
+                    <SPVResultDisplay result={result} method={form.plantationMethod} />
                 )}
             </Box>
         </Grid>

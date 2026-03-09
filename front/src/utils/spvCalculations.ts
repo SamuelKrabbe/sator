@@ -2,14 +2,12 @@ import { parseNumber, parsePercentage } from '@/utils/numbers';
 import type { CultivarResponse, FormState, Result } from '@/types/index';
 import { toInternationalFormat } from './formatting';
 
-function getPMS(cultivar: CultivarResponse, line: string): number {
-  switch (line.toLowerCase()) {
-    case 'podium':
-      return Number(toInternationalFormat(cultivar.pms_podium))
-    case 'golden':
-      return Number(toInternationalFormat(cultivar.pms_golden))
-    default:
-      return 0
+function getPMS(cultivar: CultivarResponse, form: FormState): number {
+  switch (form.cultivarLine) {
+    case 'podium': return parseNumber(toInternationalFormat(cultivar.pms_podium.toString()))
+    case 'golden': return parseNumber(toInternationalFormat(cultivar.pms_golden.toString()))
+    case 'other': return parseNumber(form.customPMS ?? '')
+    default: return 0
   }
 }
 
@@ -17,36 +15,29 @@ export function calculateResults(
   form: FormState,
   cultivar: CultivarResponse
 ): Result {
-  const pms = getPMS(cultivar, form.cultivarLine)
+  const pms = getPMS(cultivar, form)
   if (!pms) throw new Error('PMS inválido')
 
   const viability = parsePercentage(form.viability)
   const germination = parsePercentage(form.germination)
   const purityPoint = parsePercentage(form.purityPoint)
-
   const weightPerHectare = parseNumber(form.weightPerHectare)
   const plantationLineSpacing = parseNumber(form.plantationLineSpacing) / 100
-
   const pricePerKg = parseNumber(form.pricePerKg)
 
   const pureSeedsPerGram = (1000 / pms) * purityPoint
   const pureAndViableSeedsPerGram = pureSeedsPerGram * viability
-
   const pureAndViableSeedsPerM2 =
     pureAndViableSeedsPerGram * weightPerHectare * 0.1
-
   const establishedPlantsPerM2 =
     pureAndViableSeedsPerM2 * germination
-
   const pureAndViableSeedsPerLinearM =
     (pureAndViableSeedsPerGram *
       weightPerHectare *
       plantationLineSpacing) /
     10
-
   const establishedPlantsPerLinearM =
     pureAndViableSeedsPerLinearM * germination
-
   const investmentPerHectare = pricePerKg * weightPerHectare
 
   return {
@@ -73,7 +64,9 @@ export function isFormValid(form: FormState | null): boolean {
 
   if (!commonFieldsValid) return false;
 
-  if (form.plantationMethod === "inline") {
+  if (form.cultivarLine === 'other' && !form.customPMS) return false;
+
+  if (form.plantationMethod === 'inline') {
     return !!form.plantationLineSpacing;
   }
 
