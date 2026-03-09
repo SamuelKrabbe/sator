@@ -49,6 +49,7 @@ const mockProps = {
 const baseForm: FormState = {
     cultivarName: '',
     cultivarLine: '',
+    customPMS: null,
     plantationMethod: '',
     plantationLineSpacing: '',
     purityPoint: '',

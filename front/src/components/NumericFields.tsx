@@ -26,7 +26,7 @@ export default function NumericFields({ form, onUpdate }: NumericFieldsProps) {
                     <Input
                         inputMode="decimal"
                         placeholder="Digite o valor"
-                        value={form[f.id]}
+                        value={form[f.id] ?? ''}
                         onChange={e => {
                             const value = e.target.value;
                             if (value === '' || /^\d*[,.]?\d*$/.test(value)) {
