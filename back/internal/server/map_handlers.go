@@ -63,7 +63,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	s.router.HandleFunc("GET  /api/v1/auth/me", authHandler.Me)
 	s.router.HandleFunc("POST /api/v1/auth/refresh", authHandler.Refresh)
 
-	s.router.HandleFunc("GET  /api/v1/events", eventHandler.ServeEvents)
+	s.router.HandleFunc("GET  /api/v1/public-events", eventHandler.ServePublicEvents)
 
 	s.router.HandleFunc("GET /api/v1/cultivars", cultivarHandler.ListCultivars)
 	s.router.HandleFunc("GET /api/v1/cultivars/{id}", cultivarHandler.GetCultivarByID)
@@ -77,6 +77,8 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	// --- Protected routes ---
 	handle("POST /api/v1/auth/logout", protected(authHandler.Logout))
+
+	handle("GET  /api/v1/events", protected(eventHandler.ServeEvents))
 
 	handle("POST   /api/v1/cultivars", protected(cultivarHandler.CreateCultivar))
 	handle("PATCH  /api/v1/cultivars/{id}", protected(cultivarHandler.UpdateCultivar))
