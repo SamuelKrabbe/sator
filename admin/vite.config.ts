@@ -3,7 +3,15 @@ import react from '@vitejs/plugin-react'
 import tsconfigPaths from 'vite-tsconfig-paths'
 import type { PluginOption } from 'vite'
 
+import { readFileSync } from 'fs'
+import path from 'path'
+
+const version = readFileSync(path.resolve(__dirname, '../VERSION'), 'utf-8').trim()
+
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(version),
+  },
   plugins: [
     react(),
     tsconfigPaths(),
