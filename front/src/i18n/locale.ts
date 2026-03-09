@@ -5,6 +5,6 @@ export function getUserLocale(): string {
 }
 
 export const APP_LOCALE =
-  import.meta.env.DEV
+  import.meta.env.VITE_DEV
     ? "pt-BR"
     : getUserLocale()

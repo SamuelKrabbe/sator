@@ -5,18 +5,19 @@ import {
     Text,
     Button,
     HStack,
-    Input,
     Table,
     IconButton,
 } from "@chakra-ui/react";
 import type { CultivarResponse } from "@/types";
-import { LuSearch, LuTrash2, LuPencil, LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import { LuTrash2, LuPencil } from "react-icons/lu";
 import { MdAdd, MdOutlineListAlt } from "react-icons/md";
 import { useCultivars } from "@/hooks/cultivars";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { CultivarDialog } from "@/components/CultivarDialog";
 import { CultivarDetailsDrawer } from "@/components/CultivarDetailsDrawer/index";
 import { toaster } from "@/components/ui/toaster";
+import { SearchBar } from "@/components/SearchBar";
+import { TablePagination } from "./TablePagination";
 
 const PAGE_SIZE = 10;
 
@@ -104,27 +105,11 @@ export default function CultivarsTable() {
                 <Box px={8} py={8}>
                     {/* Search + Add */}
                     <Flex justify="space-between" align="center" mb={6}>
-                        <Box position="relative" w="300px">
-                            <Box
-                                position="absolute" left={3} top="50%"
-                                transform="translateY(-50%)" color="muted" zIndex={1} pointerEvents="none"
-                            >
-                                <LuSearch size={14} />
-                            </Box>
-                            <Input
-                                pl={9}
-                                placeholder="Buscar cultivar..."
-                                value={search}
-                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                                    setSearch(e.target.value);
-                                    setPage(1);
-                                }}
-                                bg="surface" border="1px solid" borderColor="border"
-                                borderRadius="lg" fontSize="sm" color="text"
-                                _placeholder={{ color: "muted" }}
-                                _focus={{ borderColor: "pasture.500", boxShadow: "0 0 0 1px {colors.pasture.600}" }}
-                            />
-                        </Box>
+                        <SearchBar
+                            value={search}
+                            placeholder="Buscar cultivar..."
+                            onChange={(val) => { setSearch(val); setPage(1); }}
+                        />
                         <Button
                             bg="pasture.500" color="white"
                             size="md" px={5} fontWeight="600"
@@ -222,33 +207,13 @@ export default function CultivarsTable() {
                         </Table.Root>
                     </Box>
 
-                    {/* Pagination */}
-                    <Flex justify="space-between" align="center" mt={4}>
-                        <Text fontSize="sm" color="muted">
-                            Mostrando {filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} de {filtered.length} registros
-                        </Text>
-                        <HStack gap={1}>
-                            <IconButton
-                                size="sm" variant="ghost" color="muted" borderRadius="full"
-                                aria-label="Anterior" disabled={page === 1}
-                                onClick={() => setPage((p) => p - 1)}
-                                _hover={{ bg: "pasture.50", color: "pasture.700" }}
-                            >
-                                <LuChevronLeft />
-                            </IconButton>
-                            <Text fontSize="sm" color="text" px={2}>
-                                {page} / {totalPages}
-                            </Text>
-                            <IconButton
-                                size="sm" variant="ghost" color="muted" borderRadius="full"
-                                aria-label="Próxima" disabled={page === totalPages}
-                                onClick={() => setPage((p) => p + 1)}
-                                _hover={{ bg: "pasture.50", color: "pasture.700" }}
-                            >
-                                <LuChevronRight />
-                            </IconButton>
-                        </HStack>
-                    </Flex>
+                    <TablePagination
+                        page={page}
+                        totalPages={totalPages}
+                        totalRecords={filtered.length}
+                        pageSize={PAGE_SIZE}
+                        onPageChange={setPage}
+                    />
                 </Box>
             </Box>
 

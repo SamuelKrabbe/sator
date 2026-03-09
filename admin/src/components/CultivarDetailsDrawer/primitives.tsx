@@ -1,5 +1,8 @@
 import { Box, Flex, Text, Input, HStack } from "@chakra-ui/react";
 import type { NumericRange } from "@/types";
+import { useState } from "react";
+import { toDisplayFormat, toInternationalFormat } from "@/utils";
+import { APP_LOCALE } from "@/i18n/locale";
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
@@ -39,11 +42,13 @@ export function RangeDisplay({ range, unit }: { range?: NumericRange | null; uni
         return <Text fontSize="sm" color="muted">—</Text>;
     }
     const u = unit ? ` ${unit}` : "";
+    const fmt = (v: string | null) => v != null ? toDisplayFormat(v, APP_LOCALE, 0, 3) : "?";
+
     return (
         <Text fontSize="sm" color="text" fontWeight="500">
-            {range.lower ?? "?"}{u}
+            {fmt(range.lower)}{u}
             <Text as="span" color="muted" mx={1.5}>–</Text>
-            {range.upper ?? "?"}{u}
+            {fmt(range.upper)}{u}
         </Text>
     );
 }
@@ -53,20 +58,33 @@ export function RangeInput({ value, onChange, unit }: {
     onChange: (v: NumericRange) => void;
     unit?: string;
 }) {
+    const [lowerDisplay, setLowerDisplay] = useState(value.lower ?? "");
+    const [upperDisplay, setUpperDisplay] = useState(value.upper ?? "");
+
+    const handleChange = (
+        field: "lower" | "upper",
+        raw: string,
+        setDisplay: (v: string) => void
+    ) => {
+        setDisplay(raw);
+        const international = toInternationalFormat(raw);
+        onChange({ ...value, [field]: international || null });
+    };
+
     return (
         <HStack gap={2}>
             <Input
                 size="sm" borderRadius="md"
                 placeholder={`Mín${unit ? ` (${unit})` : ""}`}
-                value={value.lower ?? ""}
-                onChange={(e) => onChange({ ...value, lower: e.target.value || null })}
+                value={lowerDisplay}
+                onChange={(e) => handleChange("lower", e.target.value, setLowerDisplay)}
             />
             <Text color="muted" fontSize="sm" flexShrink={0}>–</Text>
             <Input
                 size="sm" borderRadius="md"
                 placeholder={`Máx${unit ? ` (${unit})` : ""}`}
-                value={value.upper ?? ""}
-                onChange={(e) => onChange({ ...value, upper: e.target.value || null })}
+                value={upperDisplay}
+                onChange={(e) => handleChange("upper", e.target.value, setUpperDisplay)}
             />
         </HStack>
     );
