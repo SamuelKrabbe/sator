@@ -170,33 +170,30 @@ export default function CultivarDetails({ selectedCultivarId, isOpen, onOpenChan
                                             </Stack>
                                         </Grid>
                                     </Box>
+                                    <Box px={4} py={3} borderTopWidth="1px" borderColor="gray.100">
+                                        <HStack justify="space-between" align="center" w="full">
+                                            <HStack gap={1.5} opacity={0.5}>
+                                                <Text fontSize="xs" color="gray.500">Fonte:</Text>
+                                                <Text fontSize="xs" color="gray.500" fontWeight="600">EMBRAPA</Text>
+                                            </HStack>
+                                            <HStack gap={4} opacity={0.6}>
+                                                <img
+                                                    src="/logos/embrapa/embrapa_28.svg"
+                                                    alt="EMBRAPA"
+                                                    loading="lazy"
+                                                    style={{ height: "28px", width: "auto" }}
+                                                />
+                                                <img
+                                                    src="/logos/unipasto/unipasto_28.svg"
+                                                    alt="Unipasto"
+                                                    loading="lazy"
+                                                    style={{ height: "28px", width: "auto" }}
+                                                />
+                                            </HStack>
+                                        </HStack>
+                                    </Box>
                                 </Stack>
                             )}
-                            <Box
-                                p={3}
-                                borderTopWidth="1px"
-                                borderColor="gray.100"
-                            >
-                                <HStack justify="space-between" align="center" w="full" gap={4}>
-                                    <Text fontSize="xs" color="gray.400" fontWeight="500">
-                                        Fonte: <strong>EMBRAPA</strong>
-                                    </Text>
-                                    <HStack gap={3} opacity={0.8}>
-                                        <img
-                                            src="/logos/embrapa/embrapa_28.svg"
-                                            alt="EMBRAPA Logo"
-                                            loading="lazy"
-                                            style={{ width: "auto", objectFit: "contain" }}
-                                        />
-                                        <img
-                                            src="/logos/unipasto/unipasto_28.svg"
-                                            alt="Unipasto Logo"
-                                            loading="lazy"
-                                            style={{ width: "auto", objectFit: "contain" }}
-                                        />
-                                    </HStack>
-                                </HStack>
-                            </Box>
                         </Drawer.Body>
 
                         <Drawer.Footer
