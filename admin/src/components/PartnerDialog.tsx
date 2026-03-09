@@ -141,9 +141,9 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
 
     return (
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
-            <Dialog.Positioner>
+            <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
                 <Dialog.Backdrop />
-                <Dialog.Content borderRadius="2xl" p={2}>
+                <Dialog.Content borderRadius="2xl" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
                     <Dialog.Header>
                         <Dialog.Title>{isEdit ? "Editar parceiro" : "Adicionar parceiro"}</Dialog.Title>
                     </Dialog.Header>
