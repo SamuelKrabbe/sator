@@ -18,3 +18,10 @@ export interface Result {
   establishedPlantsPerLinearM: string;
   investmentPerHectare: string;
 }
+
+export interface AreaResult {
+  areaHa: number;
+  totalSeeds: number;
+  totalInvestment: number;
+}
+

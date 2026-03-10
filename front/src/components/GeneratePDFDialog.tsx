@@ -16,13 +16,14 @@ import { ToggleTip } from '@/components/ui/toggle-tip';
 import { LuFileDown, LuInfo, LuChevronDown } from "react-icons/lu";
 import { FaIdCard } from "react-icons/fa";
 import { toaster } from '@/components/ui/toaster';
-import { type FormState, type Result } from "@/types/index";
+import { type AreaResult, type FormState, type Result } from "@/types/index";
 import { isFormValid } from "@/utils"
 import { usePartners } from '@/hooks/partners';
 
 interface ClientPdfDialogProps {
     spvResult: Result | null;
     spvFormState: FormState | null;
+    spvAreaResult?: AreaResult | null;
     disabled?: boolean;
 }
 
@@ -49,6 +50,7 @@ const emptyWatermarkData: WatermarkData = {
 export default function GeneratePdfDialog({
     spvResult,
     spvFormState,
+    spvAreaResult = null,
     disabled = false
 }: ClientPdfDialogProps) {
     const { partners } = usePartners();
@@ -127,7 +129,8 @@ export default function GeneratePdfDialog({
                 spvResult,
                 spvFormState,
                 clientData,
-                watermarkData
+                watermarkData,
+                spvAreaResult ?? undefined,
             );
 
             toaster.create({

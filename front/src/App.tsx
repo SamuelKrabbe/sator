@@ -8,7 +8,7 @@ import {
 import { LuCalculator } from "react-icons/lu"
 import { MdOutlineGrass } from "react-icons/md";
 import { Header } from "@/components/Header"
-import type { FormState, Result } from "@/types/index"
+import type { AreaResult, FormState, Result } from "@/types/index"
 import { useState, lazy, Suspense } from "react"
 import { ScrollToTopButton } from "@/components/ScrollToTopButton"
 import { Footer } from "@/components/Footer"
@@ -18,6 +18,7 @@ const CultivarList = lazy(() => import("@/components/CultivarList"))
 
 function App() {
     const [spvResult, setSpvResult] = useState<Result | null>(null)
+    const [spvAreaResult, setSpvAreaResult] = useState<AreaResult | null>(null)
     const [spvFormState, setSpvFormState] = useState<FormState | null>(null)
 
     return (
@@ -27,7 +28,7 @@ function App() {
             pt="env(safe-area-inset-top)"
             pb="env(safe-area-inset-bottom)"
         >
-            <Header spvResult={spvResult} spvFormState={spvFormState} />
+            <Header spvResult={spvResult} spvAreaResult={spvAreaResult} spvFormState={spvFormState} />
             <Tabs.Root
                 defaultValue="calculator"
                 variant="plain"
@@ -101,6 +102,7 @@ function App() {
                             <Tabs.Content value="calculator">
                                 <SPVCalculator
                                     onResultChange={setSpvResult}
+                                    onAreaResultChange={setSpvAreaResult}
                                     onFormStateChange={setSpvFormState}
                                 />
                             </Tabs.Content>
