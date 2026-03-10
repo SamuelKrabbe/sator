@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Box, Stack, Card, Text, Input } from '@chakra-ui/react'
 import type { AreaResult, FormState, Result } from '@/types/index'
-import { formatCurrency, toDisplayFormat } from '@/utils/formatting'
+import { formatCurrency } from '@/utils/formatting'
 import { parseNumber } from '@/utils/numbers'
 import { APP_LOCALE } from '@/i18n/locale'
 
@@ -105,7 +105,7 @@ export default function SPVResultDisplay({ result, method, onAreaResultChange, w
                             <Stack gap={2}>
                                 <SPVResultRow
                                     label="Sementes totais"
-                                    value={toDisplayFormat(totalSeedsKg.toString(), APP_LOCALE, 0, 1)}
+                                    value={totalSeedsKg.toLocaleString(APP_LOCALE, { maximumFractionDigits: 0 })}
                                     unit="Kg"
                                     isTotal
                                     bg="pasture.50"

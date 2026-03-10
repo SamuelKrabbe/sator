@@ -1,3 +1,4 @@
+import { APP_LOCALE } from "@/i18n/locale"
 import { parseNumber } from "@/utils/numbers"
 
 /**
@@ -55,7 +56,7 @@ export function formatValue(value: string | number, suffix = ''): string {
 export function formatCurrency(value: string | number): string {
   const num = typeof value === 'string' ? parseNumber(value) : value;
   if (Number.isNaN(num)) return 'R$ -';
-  return 'R$ ' + num.toLocaleString('pt-BR', {
+  return 'R$ ' + num.toLocaleString(APP_LOCALE, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
