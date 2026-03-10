@@ -207,11 +207,11 @@ export async function generateAndDownloadPDF(
   // Results
   currentY = doc.lastAutoTable.finalY + 10
   doc.setFillColor(...colors.primary)
-  doc.rect(10, currentY - 5, 190, 9, 'F')
+  doc.rect(14, currentY - 5, 182, 9, 'F')
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(12)
   doc.setTextColor(...colors.text)
-  doc.text('Resultados Calculados', 14, currentY)
+  doc.text('Resultados Calculados', 18, currentY + 1)
 
   autoTable(doc, {
     startY: currentY + 4,
@@ -240,11 +240,11 @@ export async function generateAndDownloadPDF(
   if (areaResult) {
     currentY = doc.lastAutoTable.finalY + 10
     doc.setFillColor(...colors.primary)
-    doc.rect(10, currentY - 5, 190, 9, 'F')
+    doc.rect(14, currentY - 5, 182, 9, 'F')
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
     doc.setTextColor(...colors.text)
-    doc.text('Resultados por Área Específica', 14, currentY)
+    doc.text('Resultados por Área Específica', 18, currentY + 1)
 
     autoTable(doc, {
       startY: currentY + 4,
