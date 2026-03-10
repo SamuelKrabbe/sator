@@ -1,5 +1,5 @@
 import { Flex, VStack, Heading, Text, HStack } from "@chakra-ui/react"
-import { type FormState, type Result } from "@/types/index"
+import { type AreaResult, type FormState, type Result } from "@/types/index"
 import { lazy, Suspense } from "react"
 import { ToggleTip } from '@/components/ui/toggle-tip'
 
@@ -10,10 +10,11 @@ declare const __APP_VERSION__: string
 
 type HeaderProps = {
     spvResult: Result | null;
+    spvAreaResult?: AreaResult | null;
     spvFormState: FormState | null;
 };
 
-export function Header({ spvResult, spvFormState }: HeaderProps) {
+export function Header({ spvResult, spvAreaResult, spvFormState }: HeaderProps) {
     return (
         <Flex
             as="header"
@@ -70,6 +71,7 @@ export function Header({ spvResult, spvFormState }: HeaderProps) {
                     <GeneratePdfDialog
                         spvResult={spvResult}
                         spvFormState={spvFormState}
+                        spvAreaResult={spvAreaResult}
                     />
                 </Suspense>
             </HStack>

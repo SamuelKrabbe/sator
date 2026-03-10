@@ -2,7 +2,7 @@ import { Box, Button, Input, Stack, Card, Text, Grid } from '@chakra-ui/react'
 import { FormSelect } from '@/components/FormSelect'
 import { useCultivars } from '@/contexts/cultivars'
 import { useSPVCalculator } from '@/hooks/spvCalculator'
-import type { FormState, Result } from '@/types/index'
+import type { AreaResult, FormState, Result } from '@/types/index'
 import NumericFields from '@/components/NumericFields'
 import SPVResultDisplay from '@/components/SPVResult'
 import { useRef } from 'react'
@@ -11,10 +11,11 @@ import { isFormValid } from '@/utils/spvCalculations'
 
 type SPVCalculatorProps = {
     onResultChange: (result: Result | null) => void
+    onAreaResultChange?: (areaResult: AreaResult | null) => void
     onFormStateChange: (formState: FormState | null) => void
 }
 
-export default function SPVCalculator({ onResultChange, onFormStateChange }: SPVCalculatorProps) {
+export default function SPVCalculator({ onResultChange, onAreaResultChange, onFormStateChange }: SPVCalculatorProps) {
     const { form, result, setForm, setResult, calculate, isInline } = useSPVCalculator();
     const { cultivarOptions } = useCultivars();
     const resultRef = useRef<HTMLDivElement | null>(null)
@@ -27,6 +28,7 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
         setResult(null)
         onFormStateChange(nextForm)
         onResultChange(null)
+        onAreaResultChange?.(null)
     }
 
     const handleLineChange = (value: string) => {
@@ -39,6 +41,7 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
         setResult(null)
         onFormStateChange(nextForm)
         onResultChange(null)
+        onAreaResultChange?.(null)
     }
 
     function handleCalculate() {
@@ -55,6 +58,7 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
         const newResult = calculate() ?? null
         onResultChange(newResult)
         onFormStateChange(form)
+        onAreaResultChange?.(null)
 
         setTimeout(() => {
             if (newResult) {
@@ -99,7 +103,7 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
                                     </Text>
                                     <Input
                                         inputMode="decimal"
-                                        placeholder="Digite o PMS"
+                                        placeholder="Digite o valor"
                                         value={form.customPMS ?? ''}
                                         onChange={e => {
                                             const value = e.target.value
@@ -132,11 +136,11 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
                             {isInline && (
                                 <Box>
                                     <Text fontSize="xs" fontWeight="medium" color="gray.700" mb={1.5}>
-                                        Espaçamento entre linhas
+                                        Espaçamento entre linhas (cm)
                                     </Text>
                                     <Input
                                         inputMode="decimal"
-                                        placeholder="cm"
+                                        placeholder="Digite o valor"
                                         value={form.plantationLineSpacing}
                                         onChange={e => {
                                             const value = e.target.value
@@ -179,7 +183,12 @@ export default function SPVCalculator({ onResultChange, onFormStateChange }: SPV
 
             <Box ref={resultRef} display={{ base: result ? 'block' : 'none', xl: result ? 'block' : 'none' }}>
                 {result && form && (
-                    <SPVResultDisplay result={result} method={form.plantationMethod} />
+                    <SPVResultDisplay
+                        result={result}
+                        method={form.plantationMethod}
+                        onAreaResultChange={onAreaResultChange}
+                        weightPerHectare={form.weightPerHectare}
+                    />
                 )}
             </Box>
         </Grid>

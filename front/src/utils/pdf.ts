@@ -1,4 +1,4 @@
-import type { FormState, Result } from '@/types/index';
+import type { AreaResult, FormState, Result } from '@/types/index';
 import { formatValue, formatPercentage, formatCurrency } from '@/utils/formatting';
 import { Cloudinary } from '@cloudinary/url-gen'
 import { scale } from '@cloudinary/url-gen/actions/resize'
@@ -9,12 +9,9 @@ const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
 const cld = new Cloudinary({ cloud: { cloudName: CLOUDINARY_CLOUD_NAME } })
 
 function cloudinarySvgToPngUrl(svgUrl: string, width = 1600): string {
-  // Extract the public ID from the Cloudinary URL
   const match = svgUrl.match(/\/upload\/(?:v\d+\/)?(.+?)(?:\.\w+)?$/)
   if (!match) return svgUrl
-
   const publicId = match[1]
-
   return cld
     .image(publicId)
     .delivery(format(png()))
@@ -51,7 +48,8 @@ export async function generateAndDownloadPDF(
   result: Result | null,
   form: FormState,
   clientData: { clientName: string; farmName: string },
-  watermarkData: { commercialPartner: string; seedBrand: string }
+  watermarkData: { commercialPartner: string; seedBrand: string },
+  areaResult?: AreaResult,
 ) {
   if (!result) {
     alert('Faça o cálculo antes de gerar o PDF.')
@@ -78,27 +76,22 @@ export async function generateAndDownloadPDF(
   const pageWidth = doc.internal.pageSize.width
   const pageHeight = doc.internal.pageSize.height
 
-  // Professional Header with gradient effect
   doc.setFillColor(...colors.primary)
   doc.rect(0, 0, 210, 50, 'F')
 
-  // Accent bar
   doc.setFillColor(...colors.primaryDark)
   doc.rect(0, 0, 210, 8, 'F')
 
-  // Company/System name
   doc.setTextColor(...colors.text)
   doc.setFontSize(24)
   doc.setFont('helvetica', 'bold')
   doc.text('RELATÓRIO SPV', 14, 22)
 
-  // Subtitle
   doc.setFontSize(10)
   doc.setFont('helvetica', 'normal')
   doc.setTextColor(...colors.textLight)
   doc.text('Análise de Sementes Puras e Viáveis', 14, 29)
 
-  // Client information box (right side)
   if (clientData.clientName || clientData.farmName) {
     const boxX = 120
     const boxY = 14
@@ -131,20 +124,12 @@ export async function generateAndDownloadPDF(
     }
   }
 
-  // Date
   doc.setTextColor(...colors.textLight)
   doc.setFontSize(8)
   doc.setFont('helvetica', 'normal')
   const now = new Date()
-  const dateStr = now.toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric'
-  })
-  const timeStr = now.toLocaleTimeString('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit'
-  })
+  const dateStr = now.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
+  const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
   doc.text(`Emitido em ${dateStr} às ${timeStr}`, 14, 45)
 
   let currentY = 60
@@ -167,26 +152,10 @@ export async function generateAndDownloadPDF(
         : []),
     ],
     theme: 'plain',
-    headStyles: {
-      fillColor: colors.neutralMedium,
-      textColor: colors.text,
-      fontSize: 9,
-      fontStyle: 'bold',
-      halign: 'left',
-      cellPadding: 3
-    },
-    bodyStyles: {
-      fontSize: 9,
-      textColor: colors.text,
-      cellPadding: 2.5
-    },
-    columnStyles: {
-      0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight },
-      1: { cellWidth: 'auto', halign: 'left' }
-    },
-    alternateRowStyles: {
-      fillColor: colors.neutral
-    },
+    headStyles: { fillColor: colors.neutralMedium, textColor: colors.text, fontSize: 9, fontStyle: 'bold', halign: 'left', cellPadding: 2.5 },
+    bodyStyles: { fontSize: 9, textColor: colors.text, cellPadding: 2 },
+    columnStyles: { 0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 1: { cellWidth: 'auto', halign: 'left' } },
+    alternateRowStyles: { fillColor: colors.neutral },
     margin: { left: 14, right: 14 },
   })
 
@@ -206,26 +175,10 @@ export async function generateAndDownloadPDF(
       ['Pegamento de Planta', formatPercentage(form.germination)],
     ],
     theme: 'plain',
-    headStyles: {
-      fillColor: colors.neutralMedium,
-      textColor: colors.text,
-      fontSize: 9,
-      fontStyle: 'bold',
-      halign: 'left',
-      cellPadding: 3
-    },
-    bodyStyles: {
-      fontSize: 9,
-      textColor: colors.text,
-      cellPadding: 2.5
-    },
-    columnStyles: {
-      0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight },
-      1: { cellWidth: 'auto', halign: 'left' }
-    },
-    alternateRowStyles: {
-      fillColor: colors.neutral
-    },
+    headStyles: { fillColor: colors.neutralMedium, textColor: colors.text, fontSize: 9, fontStyle: 'bold', halign: 'left', cellPadding: 2.5 },
+    bodyStyles: { fontSize: 9, textColor: colors.text, cellPadding: 2 },
+    columnStyles: { 0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 1: { cellWidth: 'auto', halign: 'left' } },
+    alternateRowStyles: { fillColor: colors.neutral },
     margin: { left: 14, right: 14 },
   })
 
@@ -244,26 +197,10 @@ export async function generateAndDownloadPDF(
       ['Preço por Kg', formatCurrency(form.pricePerKg)],
     ],
     theme: 'plain',
-    headStyles: {
-      fillColor: colors.neutralMedium,
-      textColor: colors.text,
-      fontSize: 9,
-      fontStyle: 'bold',
-      halign: 'left',
-      cellPadding: 3
-    },
-    bodyStyles: {
-      fontSize: 9,
-      textColor: colors.text,
-      cellPadding: 2.5
-    },
-    columnStyles: {
-      0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight },
-      1: { cellWidth: 'auto', halign: 'left' }
-    },
-    alternateRowStyles: {
-      fillColor: colors.neutral
-    },
+    headStyles: { fillColor: colors.neutralMedium, textColor: colors.text, fontSize: 9, fontStyle: 'bold', halign: 'left', cellPadding: 2.5 },
+    bodyStyles: { fontSize: 9, textColor: colors.text, cellPadding: 2 },
+    columnStyles: { 0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 1: { cellWidth: 'auto', halign: 'left' } },
+    alternateRowStyles: { fillColor: colors.neutral },
     margin: { left: 14, right: 14 },
   })
 
@@ -292,28 +229,39 @@ export async function generateAndDownloadPDF(
       ['Investimento por Hectare', formatCurrency(result.investmentPerHectare)],
     ],
     theme: 'plain',
-    headStyles: {
-      fillColor: colors.primaryDark,
-      textColor: colors.text,
-      fontSize: 9,
-      fontStyle: 'bold',
-      halign: 'left',
-      cellPadding: 3
-    },
-    bodyStyles: {
-      fontSize: 9,
-      textColor: colors.text,
-      cellPadding: 2.5
-    },
-    columnStyles: {
-      0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight },
-      1: { cellWidth: 'auto', halign: 'left', fontStyle: 'bold', textColor: colors.text }
-    },
-    alternateRowStyles: {
-      fillColor: colors.neutral
-    },
+    headStyles: { fillColor: colors.primaryDark, textColor: colors.text, fontSize: 9, fontStyle: 'bold', halign: 'left', cellPadding: 2.5 },
+    bodyStyles: { fontSize: 9, textColor: colors.text, cellPadding: 2 },
+    columnStyles: { 0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 1: { cellWidth: 'auto', halign: 'left', fontStyle: 'bold', textColor: colors.text } },
+    alternateRowStyles: { fillColor: colors.neutral },
     margin: { left: 14, right: 14 },
   })
+
+  // Area-specific results (optional)
+  if (areaResult) {
+    currentY = doc.lastAutoTable.finalY + 10
+    doc.setFillColor(...colors.primary)
+    doc.rect(10, currentY - 5, 190, 9, 'F')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(12)
+    doc.setTextColor(...colors.text)
+    doc.text('Resultados por Área Específica', 14, currentY)
+
+    autoTable(doc, {
+      startY: currentY + 4,
+      head: [['Métrica', 'Valor']],
+      body: [
+        ['Área', formatValue(areaResult.areaHa.toString(), ' ha')],
+        ['Sementes Totais', formatValue(areaResult.totalSeeds.toString(), ' kg')],
+        ['Investimento Total', formatCurrency(areaResult.totalInvestment)],
+      ],
+      theme: 'plain',
+      headStyles: { fillColor: colors.primaryDark, textColor: colors.text, fontSize: 9, fontStyle: 'bold', halign: 'left', cellPadding: 2.5 },
+      bodyStyles: { fontSize: 9, textColor: colors.text, cellPadding: 2 },
+      columnStyles: { 0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 1: { cellWidth: 'auto', halign: 'left', fontStyle: 'bold', textColor: colors.text } },
+      alternateRowStyles: { fillColor: colors.neutral },
+      margin: { left: 14, right: 14 },
+    })
+  }
 
   // Watermark
   type WatermarkConfig = {
@@ -327,28 +275,16 @@ export async function generateAndDownloadPDF(
   const WATERMARK_OPACITY = 0.07
 
   const watermarks: WatermarkConfig[] = [
-    {
-      url: watermarkData.commercialPartner || null,
-      fallback: '/logos/mhm/mhm_160.png',
-    },
-    {
-      url: watermarkData.seedBrand || null,
-      fallback: '/logos/basso/basso_160.png',
-    },
+    { url: watermarkData.commercialPartner || null, fallback: '/logos/mhm/mhm_160.png' },
+    { url: watermarkData.seedBrand || null, fallback: '/logos/basso/basso_160.png' },
   ]
 
-  const totalWatermarkH =
-    watermarks.length * WATERMARK_TARGET_HEIGHT +
-    (watermarks.length - 1) * WATERMARK_SPACING
-
+  const totalWatermarkH = watermarks.length * WATERMARK_TARGET_HEIGHT + (watermarks.length - 1) * WATERMARK_SPACING
   let watermarkY = (pageHeight - totalWatermarkH) / 2
 
   for (const wm of watermarks) {
     try {
-      const data = wm.url
-        ? await loadImage(wm.url, 1600)
-        : await fetchImageAsDataUrl(wm.fallback)
-
+      const data = wm.url ? await loadImage(wm.url, 1600) : await fetchImageAsDataUrl(wm.fallback)
       const { width: naturalW, height: naturalH } = await getImageDimensions(data)
       const renderH = WATERMARK_TARGET_HEIGHT
       const renderW = Math.min((naturalW / naturalH) * renderH, WATERMARK_MAX_WIDTH)
@@ -367,16 +303,13 @@ export async function generateAndDownloadPDF(
   // Footer
   const footerY = pageHeight - 18
 
-  // Footer separator line
   doc.setDrawColor(...colors.primaryDark)
   doc.setLineWidth(0.4)
   doc.line(14, footerY - 5, 196, footerY - 5)
 
-  // Footer background strip
   doc.setFillColor(...colors.neutral)
   doc.rect(0, footerY - 4, 210, 22, 'F')
 
-  // Logos side by side, centered with gap
   const logoH = 10
   const logoY = footerY - 1
   const gap = 7
@@ -399,7 +332,6 @@ export async function generateAndDownloadPDF(
     console.warn('Could not load Basso logo:', e)
   }
 
-  // Bottom text
   doc.setFontSize(7.5)
   doc.setTextColor(...colors.textLight)
   doc.setFont('helvetica', 'normal')
