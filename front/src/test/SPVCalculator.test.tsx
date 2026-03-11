@@ -44,6 +44,7 @@ import { useSPVCalculator } from '@/hooks/spvCalculator'
 const mockProps = {
     onResultChange: vi.fn(),
     onFormStateChange: vi.fn(),
+    onAreaResultChange: vi.fn(),
 }
 
 const baseForm: FormState = {
@@ -81,7 +82,7 @@ describe('SPVCalculator - Rendering', () => {
 
     test('does not render line spacing input when method is not inline', () => {
         render(<SPVCalculator {...mockProps} />)
-        expect(screen.queryByPlaceholderText('cm')).not.toBeInTheDocument()
+        expect(screen.queryByTestId('line-spacing-input')).not.toBeInTheDocument()
     })
 
     test('renders line spacing input when isInline is true', () => {
@@ -94,8 +95,27 @@ describe('SPVCalculator - Rendering', () => {
             isInline: true,
         })
         render(<SPVCalculator {...mockProps} />)
-        expect(screen.getByText('Espaçamento entre linhas')).toBeInTheDocument()
-        expect(screen.getByPlaceholderText('cm')).toBeInTheDocument()
+        expect(screen.getByText('Espaçamento entre linhas (cm)')).toBeInTheDocument()
+        expect(screen.getByTestId('line-spacing-input')).toBeInTheDocument()
+    })
+
+    test('does not render custom PMS input when cultivarLine is not other', () => {
+        render(<SPVCalculator {...mockProps} />)
+        expect(screen.queryByTestId('custom-pms-input')).not.toBeInTheDocument()
+    })
+
+    test('renders custom PMS input when cultivarLine is other', () => {
+        vi.mocked(useSPVCalculator).mockReturnValueOnce({
+            form: { ...baseForm, cultivarLine: 'other', customPMS: '' },
+            result: null,
+            setForm: vi.fn(),
+            setResult: vi.fn(),
+            calculate: vi.fn(),
+            isInline: false,
+        })
+        render(<SPVCalculator {...mockProps} />)
+        expect(screen.getByText('PMS (g)')).toBeInTheDocument()
+        expect(screen.getByTestId('custom-pms-input')).toBeInTheDocument()
     })
 
     test('result section is not rendered when result is null', () => {
@@ -169,7 +189,7 @@ describe('SPVCalculator - Callbacks', () => {
             isInline: true,
         })
         render(<SPVCalculator {...mockProps} />)
-        fireEvent.change(screen.getByPlaceholderText('cm'), { target: { value: '20' } })
+        fireEvent.change(screen.getByTestId('line-spacing-input'), { target: { value: '20' } })
         expect(mockProps.onResultChange).toHaveBeenCalledWith(null)
     })
 
@@ -183,8 +203,22 @@ describe('SPVCalculator - Callbacks', () => {
             isInline: true,
         })
         render(<SPVCalculator {...mockProps} />)
-        fireEvent.change(screen.getByPlaceholderText('cm'), { target: { value: '30' } })
+        fireEvent.change(screen.getByTestId('line-spacing-input'), { target: { value: '30' } })
         expect(mockProps.onFormStateChange).toHaveBeenCalled()
+    })
+
+    test('calls onAreaResultChange with null when a field changes', () => {
+        vi.mocked(useSPVCalculator).mockReturnValue({
+            form: { ...baseForm, cultivarName: 'A', cultivarLine: 'podium', plantationMethod: 'inline' },
+            result: null,
+            setForm: vi.fn(),
+            setResult: vi.fn(),
+            calculate: vi.fn(),
+            isInline: true,
+        })
+        render(<SPVCalculator {...mockProps} />)
+        fireEvent.change(screen.getByTestId('line-spacing-input'), { target: { value: '20' } })
+        expect(mockProps.onAreaResultChange).toHaveBeenCalledWith(null)
     })
 
     test('calls onResultChange and onFormStateChange with values after valid calculation', async () => {
@@ -202,6 +236,22 @@ describe('SPVCalculator - Callbacks', () => {
         await waitFor(() => {
             expect(mockProps.onResultChange).toHaveBeenCalledWith(fakeResult)
             expect(mockProps.onFormStateChange).toHaveBeenCalled()
+        })
+    })
+
+    test('resets onAreaResultChange to null on new calculation', async () => {
+        vi.mocked(useSPVCalculator).mockReturnValue({
+            form: { ...baseForm, cultivarName: 'A', cultivarLine: 'podium', plantationMethod: 'throw' },
+            result: null,
+            setForm: vi.fn(),
+            setResult: vi.fn(),
+            calculate: vi.fn(() => ({ ...baseResult })),
+            isInline: false,
+        })
+        render(<SPVCalculator {...mockProps} />)
+        fireEvent.click(screen.getByText('Calcular Resultados'))
+        await waitFor(() => {
+            expect(mockProps.onAreaResultChange).toHaveBeenCalledWith(null)
         })
     })
 
@@ -239,13 +289,13 @@ describe('SPVCalculator - Line spacing input', () => {
 
     test('accepts valid decimal input with dot', () => {
         render(<SPVCalculator {...mockProps} />)
-        fireEvent.change(screen.getByPlaceholderText('cm'), { target: { value: '17.5' } })
+        fireEvent.change(screen.getByTestId('line-spacing-input'), { target: { value: '17.5' } })
         expect(mockProps.onResultChange).toHaveBeenCalledWith(null)
     })
 
     test('accepts valid decimal input with comma', () => {
         render(<SPVCalculator {...mockProps} />)
-        fireEvent.change(screen.getByPlaceholderText('cm'), { target: { value: '17,5' } })
+        fireEvent.change(screen.getByTestId('line-spacing-input'), { target: { value: '17,5' } })
         expect(mockProps.onResultChange).toHaveBeenCalledWith(null)
     })
 
@@ -260,7 +310,7 @@ describe('SPVCalculator - Line spacing input', () => {
             isInline: true,
         })
         render(<SPVCalculator {...mockProps} />)
-        fireEvent.change(screen.getByPlaceholderText('cm'), { target: { value: 'abc' } })
+        fireEvent.change(screen.getByTestId('line-spacing-input'), { target: { value: 'abc' } })
         expect(setForm).not.toHaveBeenCalled()
     })
 
@@ -275,8 +325,57 @@ describe('SPVCalculator - Line spacing input', () => {
             isInline: true,
         })
         render(<SPVCalculator {...mockProps} />)
-        fireEvent.change(screen.getByPlaceholderText('cm'), { target: { value: '' } })
+        fireEvent.change(screen.getByTestId('line-spacing-input'), { target: { value: '' } })
         expect(setForm).toHaveBeenCalled()
+    })
+})
+
+// --- Custom PMS input ---
+
+describe('SPVCalculator - Custom PMS input', () => {
+    beforeEach(() => {
+        vi.mocked(isFormValid).mockReturnValue(false)
+        vi.mocked(useSPVCalculator).mockReturnValue({
+            form: { ...baseForm, cultivarLine: 'other', customPMS: '' },
+            result: null,
+            setForm: vi.fn(),
+            setResult: vi.fn(),
+            calculate: vi.fn(),
+            isInline: false,
+        })
+    })
+
+    test('accepts valid decimal input with dot', () => {
+        render(<SPVCalculator {...mockProps} />)
+        fireEvent.change(screen.getByTestId('custom-pms-input'), { target: { value: '3.5' } })
+        expect(mockProps.onResultChange).toHaveBeenCalledWith(null)
+    })
+
+    test('accepts valid decimal input with comma', () => {
+        render(<SPVCalculator {...mockProps} />)
+        fireEvent.change(screen.getByTestId('custom-pms-input'), { target: { value: '3,5' } })
+        expect(mockProps.onResultChange).toHaveBeenCalledWith(null)
+    })
+
+    test('rejects invalid characters', () => {
+        const setForm = vi.fn()
+        vi.mocked(useSPVCalculator).mockReturnValue({
+            form: { ...baseForm, cultivarLine: 'other', customPMS: '' },
+            result: null,
+            setForm,
+            setResult: vi.fn(),
+            calculate: vi.fn(),
+            isInline: false,
+        })
+        render(<SPVCalculator {...mockProps} />)
+        fireEvent.change(screen.getByTestId('custom-pms-input'), { target: { value: 'abc' } })
+        expect(setForm).not.toHaveBeenCalled()
+    })
+
+    test('resets onAreaResultChange to null when PMS changes', () => {
+        render(<SPVCalculator {...mockProps} />)
+        fireEvent.change(screen.getByTestId('custom-pms-input'), { target: { value: '4' } })
+        expect(mockProps.onAreaResultChange).toHaveBeenCalledWith(null)
     })
 })
 
