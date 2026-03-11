@@ -4,6 +4,7 @@ import { Cloudinary } from '@cloudinary/url-gen'
 import { scale } from '@cloudinary/url-gen/actions/resize'
 import { format } from '@cloudinary/url-gen/actions/delivery'
 import { png } from '@cloudinary/url-gen/qualifiers/format'
+import { APP_LOCALE } from '@/i18n/locale';
 
 const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
 const cld = new Cloudinary({ cloud: { cloudName: CLOUDINARY_CLOUD_NAME } })
@@ -128,8 +129,8 @@ export async function generateAndDownloadPDF(
   doc.setFontSize(8)
   doc.setFont('helvetica', 'normal')
   const now = new Date()
-  const dateStr = now.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
-  const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  const dateStr = now.toLocaleDateString(APP_LOCALE, { day: '2-digit', month: 'long', year: 'numeric' })
+  const timeStr = now.toLocaleTimeString(APP_LOCALE, { hour: '2-digit', minute: '2-digit' })
   doc.text(`Emitido em ${dateStr} às ${timeStr}`, 14, 45)
 
   let currentY = 60
@@ -140,13 +141,15 @@ export async function generateAndDownloadPDF(
   doc.setTextColor(...colors.text)
   doc.text('Dados da Cultivar', 14, currentY)
 
+  const isCustomPMS = form.cultivarLine === 'other';
+
   autoTable(doc, {
     startY: currentY + 3,
     head: [['Campo', 'Valor']],
     body: [
       ['Nome da Cultivar', form.cultivarName || '-'],
-      ['Linha', form.cultivarLine === 'podium' ? 'Podium' : form.cultivarLine === 'golden' ? 'Golden' : '-'],
-      ['Método de Plantio', form.plantationMethod === 'throw' ? 'A Lanço' : 'Em Linha'],
+      [isCustomPMS ? 'PMS' : 'Linha', form.cultivarLine === 'podium' ? 'Podium' : form.cultivarLine === 'golden' ? 'Golden' : isCustomPMS ? formatValue(form.customPMS ?? '-', ' g') : '-'],
+      ['Método de Plantio', form.plantationMethod === 'throw' ? 'A lanço' : 'Em linha'],
       ...(form.plantationMethod === 'inline'
         ? [['Espaçamento entre Linhas', formatValue(form.plantationLineSpacing, ' cm')]]
         : []),
@@ -301,7 +304,7 @@ export async function generateAndDownloadPDF(
   }
 
   // Footer
-  const footerY = pageHeight - 18
+  const footerY = pageHeight - 15
 
   doc.setDrawColor(...colors.primaryDark)
   doc.setLineWidth(0.4)
@@ -332,10 +335,10 @@ export async function generateAndDownloadPDF(
     console.warn('Could not load Basso logo:', e)
   }
 
-  doc.setFontSize(7.5)
+  doc.setFontSize(7)
   doc.setTextColor(...colors.textLight)
   doc.setFont('helvetica', 'normal')
-  doc.text('Calculadora SPV · Documento gerado automaticamente', 105, footerY + 14, { align: 'center' })
+  doc.text('Calculadora SPV · Documento gerado automaticamente', 105, footerY + 13, { align: 'center' })
 
   const year = now.getFullYear()
   const month = String(now.getMonth() + 1).padStart(2, '0')

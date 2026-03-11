@@ -49,7 +49,7 @@ export function toDisplayFormat(value: string, locale: string, minDecimals = 0, 
 export function formatValue(value: string | number, suffix = ''): string {
   const num = typeof value === 'string' ? parseNumber(value) : value;
   if (Number.isNaN(num)) return '-';
-  return toLocaleFormat(num, 'pt-BR') + suffix;
+  return toLocaleFormat(num, APP_LOCALE) + suffix;
 };
 
 // Helper function to format currency
@@ -66,5 +66,5 @@ export function formatCurrency(value: string | number): string {
 export function formatPercentage(value: string | number): string {
   const num = typeof value === 'string' ? parseNumber(value) : value;
   if (Number.isNaN(num)) return '-';
-  return toLocaleFormat(num, 'pt-BR') + '%';
+  return toLocaleFormat(num, APP_LOCALE) + '%';
 };

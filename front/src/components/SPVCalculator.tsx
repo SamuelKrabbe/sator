@@ -102,6 +102,7 @@ export default function SPVCalculator({ onResultChange, onAreaResultChange, onFo
                                         PMS (g)
                                     </Text>
                                     <Input
+                                        data-testid="custom-pms-input"
                                         inputMode="decimal"
                                         placeholder="Digite o valor"
                                         value={form.customPMS ?? ''}
@@ -139,6 +140,7 @@ export default function SPVCalculator({ onResultChange, onAreaResultChange, onFo
                                         Espaçamento entre linhas (cm)
                                     </Text>
                                     <Input
+                                        data-testid="line-spacing-input"
                                         inputMode="decimal"
                                         placeholder="Digite o valor"
                                         value={form.plantationLineSpacing}
