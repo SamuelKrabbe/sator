@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
 
 docker compose up -d 
-go run ./cmd/api/main.go
+
+cmd="$1"
+
+if [[ -z "$cmd" ]]; then
+    go run ./cmd/api/main.go
+else
+    go run ./cmd/api/main.go "$cmd"
+fi
+
