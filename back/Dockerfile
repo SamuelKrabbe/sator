@@ -11,4 +11,4 @@ WORKDIR /app
 COPY --from=builder /app/main .
 COPY --from=builder /app/internal/db/migrations ./internal/db/migrations
 EXPOSE 8080
-CMD ["./main"]
+CMD ["./main serve"]
