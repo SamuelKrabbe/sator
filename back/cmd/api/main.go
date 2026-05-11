@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"strings"
@@ -78,6 +79,7 @@ func main() {
 			runMigrations(cfg, logger)
 		default:
 			logger.Error("unknown command", "command", os.Args[1])
+			fmt.Fprintf(os.Stderr, "Usage: %s [serve|migrate]\n", os.Args[0])
 			os.Exit(1)
 		}
 		return
