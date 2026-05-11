@@ -13,15 +13,17 @@ FROM alpine:3.20
 
 RUN apk --no-cache add ca-certificates tzdata
 
+# Create non-root user
+RUN adduser -D appuser
+
 WORKDIR /app
 
 COPY --from=builder /app/main .
 COPY --from=builder /app/internal/db/migrations ./internal/db/migrations
 
-# Create non-root user
-RUN adduser -D appuser
 USER appuser
 
 EXPOSE 8080
 
-CMD ["./main", "serve"]
+ENTRYPOINT ["./main"]
+CMD ["serve"]
