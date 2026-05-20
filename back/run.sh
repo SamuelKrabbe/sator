@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-docker compose up -d 
+podman compose up -d
 
 cmd="$1"
 
@@ -9,4 +9,3 @@ if [[ -z "$cmd" ]]; then
 else
     go run ./cmd/api/main.go "$cmd"
 fi
-
