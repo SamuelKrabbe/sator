@@ -8,7 +8,6 @@ import {
     Stack,
     Field,
     Separator,
-    Grid,
 } from "@chakra-ui/react";
 import { MdOutlineAccountCircle, MdLockOutline, MdCheckCircleOutline, MdErrorOutline } from "react-icons/md";
 import { useUsers } from "@/hooks/users";
@@ -35,7 +34,7 @@ function SectionCard({ icon, title, children }: { icon: React.ReactNode; title: 
             <Flex
                 align="center"
                 gap={3}
-                px={6}
+                px={{ base: 4, md: 6 }}
                 py={4}
                 borderBottom="1px solid"
                 borderColor="border"
@@ -56,7 +55,7 @@ function SectionCard({ icon, title, children }: { icon: React.ReactNode; title: 
                     {title}
                 </Text>
             </Flex>
-            <Box p={6}>{children}</Box>
+            <Box p={{ base: 4, md: 6 }}>{children}</Box>
         </Box>
     );
 }
@@ -206,8 +205,8 @@ export default function ProfilePage() {
             <Box flex="1" minH="100vh" bg="bg">
                 {/* Page header */}
                 <Box
-                    px={10}
-                    py={6}
+                    px={{ base: 4, md: 10 }}
+                    py={{ base: 4, md: 6 }}
                     borderBottom="1px solid"
                     borderColor="border"
                     bg="surface"
@@ -216,16 +215,25 @@ export default function ProfilePage() {
                         Meu perfil
                     </Text>
                     <Text fontSize="sm" color="muted" mt={0.5}>
-                        Gerencie suas informações pessoais e seguranca
+                        Gerencie suas informações pessoais e segurança
                     </Text>
                 </Box>
 
-                <Box px={10} py={8}>
-                    <Grid templateColumns="300px 1fr" gap={8} alignItems="start">
-
-                        {/* Left: Identity card */}
-                        <Box position="sticky" top={8}>
-                            <Stack gap={4}>
+                <Box px={{ base: 4, md: 10 }} py={{ base: 6, md: 8 }}>
+                    <Flex 
+                        direction={{ base: "column", md: "row" }} 
+                        gap={{ base: 6, md: 8 }} 
+                        alignItems={{ base: "stretch", lg: "flex-start" }}
+                    >
+                        <Flex
+                            display={{ base: "contents", md: "flex" }}
+                            direction="column"
+                            flexShrink={0}
+                            position={{ md: "sticky" }}
+                            top={{ md: 8 }}
+                            gap={{ md: 4 }}
+                        >
+                            <Box order={{ base: 1, md: "unset" }} w="full">
                                 <Box
                                     bg="surface"
                                     borderRadius="2xl"
@@ -233,12 +241,11 @@ export default function ProfilePage() {
                                     borderColor="border"
                                     overflow="hidden"
                                 >
-                                    {/* Avatar area */}
                                     <Flex
                                         direction="column"
                                         align="center"
                                         gap={3}
-                                        px={6}
+                                        px={{ base: 4, md: 6 }}
                                         py={8}
                                         bg="pasture.600"
                                     >
@@ -262,13 +269,12 @@ export default function ProfilePage() {
                                             <Text fontWeight="700" fontSize="md" color="white" letterSpacing="-0.01em">
                                                 {user?.name || "—"}
                                             </Text>
-                                            <Text fontSize="sm" color="whiteAlpha.700" mt={0.5}>
+                                            <Text fontSize="sm" color="whiteAlpha.700" mt={0.5} wordBreak="break-all">
                                                 {user?.email}
                                             </Text>
                                         </Box>
                                     </Flex>
 
-                                    {/* Info rows */}
                                     <Stack gap={0} divideY="1px" divideColor="border">
                                         <Flex px={5} py={3.5} justify="space-between" align="center">
                                             <Text fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
@@ -280,7 +286,10 @@ export default function ProfilePage() {
                                         </Flex>
                                     </Stack>
                                 </Box>
+                            </Box>
 
+                            {/* Actions & Danger Zone - Last on Mobile (order 3), normal flow on Desktop */}
+                            <Stack order={{ base: 3, md: "unset" }} gap={{ base: 6, md: 4 }} w="full">
                                 {/* Actions */}
                                 <Stack gap={2}>
                                     {userIsOwner && (
@@ -351,11 +360,11 @@ export default function ProfilePage() {
                                     </Button>
                                 </Box>
                             </Stack>
-                        </Box>
+                        </Flex>
 
-                        {/* Right: Edit forms */}
-                        <Stack gap={6}>
-                            <SectionCard icon={<MdOutlineAccountCircle size={16} />} title="Nome de exibicao">
+                        {/* Right Side: Forms - Middle on Mobile (order 2), normal flow on Desktop */}
+                        <Stack order={{ base: 2, md: "unset" }} flex={1} w="full" gap={6}>
+                            <SectionCard icon={<MdOutlineAccountCircle size={16} />} title="Nome de exibição">
                                 <Stack gap={4}>
                                     <Field.Root>
                                         <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
@@ -372,7 +381,7 @@ export default function ProfilePage() {
                                     {nameError && <StatusBanner type="error" message={nameError} />}
                                     {nameSuccess && <StatusBanner type="success" message="Nome atualizado com sucesso!" />}
 
-                                    <Flex justify="flex-end">
+                                    <Flex justify={{ base: "stretch", md: "flex-end" }}>
                                         <Button
                                             bg="pasture.600"
                                             color="white"
@@ -384,6 +393,7 @@ export default function ProfilePage() {
                                             borderRadius="lg"
                                             onClick={handleNameSave}
                                             loading={nameLoading}
+                                            w={{ base: "full", md: "auto" }}
                                         >
                                             Salvar alterações
                                         </Button>
@@ -449,7 +459,7 @@ export default function ProfilePage() {
                                                 );
                                             })}
                                             <Text fontSize="xs" color="muted" ml={1} whiteSpace="nowrap">
-                                                {newPassword.length < 4 ? "Fraca" : newPassword.length < 8 ? "Razoavel" : newPassword.length < 12 ? "Boa" : "Forte"}
+                                                {newPassword.length < 4 ? "Fraca" : newPassword.length < 8 ? "Razoável" : newPassword.length < 12 ? "Boa" : "Forte"}
                                             </Text>
                                         </Flex>
                                     )}
@@ -457,7 +467,7 @@ export default function ProfilePage() {
                                     {pwError && <StatusBanner type="error" message={pwError} />}
                                     {pwSuccess && <StatusBanner type="success" message="Senha alterada com sucesso!" />}
 
-                                    <Flex justify="flex-end">
+                                    <Flex justify={{ base: "stretch", md: "flex-end" }}>
                                         <Button
                                             bg="pasture.600"
                                             color="white"
@@ -469,6 +479,7 @@ export default function ProfilePage() {
                                             borderRadius="lg"
                                             onClick={handlePasswordSave}
                                             loading={pwLoading}
+                                            w={{ base: "full", md: "auto" }}
                                         >
                                             Alterar senha
                                         </Button>
@@ -476,7 +487,7 @@ export default function ProfilePage() {
                                 </Stack>
                             </SectionCard>
                         </Stack>
-                    </Grid>
+                    </Flex>
                 </Box>
             </Box>
 

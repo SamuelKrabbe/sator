@@ -102,31 +102,93 @@ export default function CultivarsTable() {
     return (
         <>
             <Box flex="1" minH="100vh" bg="bg">
-                <Box px={8} py={8}>
+                <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
                     {/* Search + Add */}
-                    <Flex justify="space-between" align="center" mb={6}>
-                        <SearchBar
-                            value={search}
-                            placeholder="Buscar cultivar..."
-                            onChange={(val) => { setSearch(val); setPage(1); }}
-                        />
+                    <Flex align="center" gap={2} mb={6}>
+                        <Box flex="1" minW={0}>
+                            <SearchBar
+                                value={search}
+                                placeholder="Buscar cultivar..."
+                                onChange={(val) => { setSearch(val); setPage(1); }}
+                            />
+                        </Box>
                         <Button
-                            bg="pasture.500" color="white"
-                            size="md" px={5} fontWeight="600"
+                            bg="pasture.500"
+                            color="white"
+                            size="md"
+                            fontWeight="600"
+                            flexShrink={0}
                             _hover={{ bg: "pasture.600" }}
                             onClick={handleAdd}
                         >
                             <MdAdd />
-                            Adicionar cultivar
+                            <Box as="span" display={{ base: "none", sm: "inline" }}>
+                                Adicionar cultivar
+                            </Box>
                         </Button>
                     </Flex>
 
+                    {/* Mobile cards */}
+                    <Box display={{ base: "block", md: "none" }}>
+                        {filtered.map((cultivar) => (
+                            <Box key={cultivar.id} px={4} py={3} borderBottom="1px solid" borderColor="border">
+                                <Flex justify="space-between" align="center">
+                                    <Box>
+                                        <Text fontSize="sm" fontWeight="600" color="text">{cultivar.name}</Text>
+                                        <Text fontSize="xs" color="muted">Podium: {cultivar.pms_podium}</Text>
+                                        <Text fontSize="xs" color="muted">Golden: {cultivar.pms_golden}</Text>
+                                    </Box>
+                                    <HStack gap={1}>
+                                        <Button
+                                            size="xs" variant="outline"
+                                            borderColor="pasture.200" color="pasture.700"
+                                            borderRadius="full" px={2} fontWeight="600"
+                                            _hover={{ bg: "pasture.50" }}
+                                            onClick={() => setCultivarDetails(cultivar)}
+                                        >
+                                            <MdOutlineListAlt />
+                                            <Box as="span" display={{ base: "none", sm: "inline" }}>
+                                                Detalhes
+                                            </Box>
+                                        </Button>
+                                        <IconButton
+                                            size="xs" variant="ghost" color="muted"
+                                            borderRadius="md" aria-label="Editar"
+                                            _hover={{ color: "pasture.700", bg: "pasture.50" }}
+                                            onClick={() => handleEdit(cultivar)}
+                                        >
+                                            <LuPencil />
+                                        </IconButton>
+                                        <Button
+                                            size="xs"
+                                            variant="ghost"
+                                            borderRadius="md"
+                                            px={2}
+                                            fontWeight="500"
+                                            color={deletingId === cultivar.id ? "white" : "muted"}
+                                            bg={deletingId === cultivar.id ? "red.500" : "transparent"}
+                                            _hover={{
+                                                color: deletingId === cultivar.id ? "white" : "red.500",
+                                                bg: deletingId === cultivar.id ? "red.600" : "red.50",
+                                            }}
+                                            onClick={() => handleDeleteClick(cultivar.id)}
+                                            onBlur={() => setDeletingId(null)}
+                                        >
+                                            {deletingId === cultivar.id ? "Confirmar" : <LuTrash2 />}
+                                        </Button>
+                                    </HStack>
+                                </Flex>
+                            </Box>
+                        ))}
+                    </Box>
+
                     {/* Table */}
                     <Box
+                        display={{ base: "none", md: "block" }} 
                         bg="surface" borderRadius="2xl" border="1px solid"
-                        borderColor="border" shadow="sm" overflow="hidden"
+                        borderColor="border" shadow="sm" overflow="auto"
                     >
-                        <Table.Root>
+                        <Table.Root minW="600px">
                             <Table.Header>
                                 <Table.Row bg="pasture.50">
                                     <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="40%">Nome</Table.ColumnHeader>
@@ -163,15 +225,18 @@ export default function CultivarsTable() {
                                                 {cultivar.pms_golden}
                                             </Table.Cell>
                                             <Table.Cell px={6} py={4}>
-                                                <HStack gap={2}>
+                                                <HStack gap={1}>
                                                     <Button
                                                         size="xs" variant="outline"
                                                         borderColor="pasture.200" color="pasture.700"
-                                                        borderRadius="full" px={3} fontWeight="600"
+                                                        borderRadius="full" px={2} fontWeight="600"
                                                         _hover={{ bg: "pasture.50" }}
                                                         onClick={() => setCultivarDetails(cultivar)}
                                                     >
-                                                        Detalhes
+                                                        <MdOutlineListAlt />
+                                                        <Box as="span" display={{ base: "inline", md: "inline" }}>
+                                                            Detalhes
+                                                        </Box>
                                                     </Button>
                                                     <IconButton
                                                         size="xs" variant="ghost" color="muted"

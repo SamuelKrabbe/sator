@@ -1,8 +1,8 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tsconfigPaths from 'vite-tsconfig-paths'
-import { VitePWA } from 'vite-plugin-pwa'
 import type { PluginOption } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
 import { visualizer } from 'rollup-plugin-visualizer'
 
 import { readFileSync } from 'fs'
@@ -30,7 +30,6 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 300000, // ~300kb
 
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json}'],
-        // Don't precache PDF chunks — large and rarely used, cache on first use instead
         globIgnores: ['**/pdf-core-*.js', '**/pdf-autotable-*.js', '**/pdf-pako-*.js'],
 
         runtimeCaching: [
