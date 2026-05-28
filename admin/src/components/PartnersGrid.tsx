@@ -138,22 +138,29 @@ export default function PartnersGrid() {
     return (
         <>
             <Box flex="1" minH="100vh" bg="bg">
-                <Box px={8} py={8}>
+                <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
                     {/* Search + Add */}
-                    <Flex justify="space-between" align="center" mb={6}>
-                        <SearchBar
-                            value={search}
-                            placeholder="Buscar cultivar..."
-                            onChange={(val) => { setSearch(val); setPage(1); }}
-                        />
+                    <Flex align="center" gap={2} mb={6}>
+                        <Box flex="1" minW={0}>
+                            <SearchBar
+                                value={search}
+                                placeholder="Buscar parceiro..."
+                                onChange={(val) => { setSearch(val); setPage(1); }}
+                            />
+                        </Box>
                         <Button
-                            bg="pasture.500" color="white"
-                            size="md" px={5} fontWeight="600"
+                            bg="pasture.500"
+                            color="white"
+                            size="md"
+                            fontWeight="600"
+                            flexShrink={0}
                             _hover={{ bg: "pasture.600" }}
                             onClick={handleAdd}
                         >
                             <MdAdd />
-                            Adicionar parceiro
+                            <Box as="span" display={{ base: "none", sm: "inline" }}>
+                                Adicionar parceiro
+                            </Box>
                         </Button>
                     </Flex>
 

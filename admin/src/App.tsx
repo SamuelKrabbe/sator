@@ -15,7 +15,7 @@ import MobileNav from '@/components/MobileNav';
 function Layout() {
     return (
         <Flex minH="100vh" flexDirection={{ base: 'column', md: 'row' }}>
-            <Box display={{ base: 'none', md: 'block' }}>
+            <Box display={{ base: 'none', lg: 'block' }}>
                 <Sidebar />
             </Box>
 

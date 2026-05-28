@@ -12,7 +12,7 @@ export function SearchBar({ value, onChange, placeholder = "Buscar..." }: Search
     const inputRef = useRef<HTMLInputElement | null>(null);
 
     return (
-        <Box position="relative" w="300px">
+        <Box position="relative" w="auto" maxW="350px">
             <Box
                 position="absolute" left={3} top="50%"
                 transform="translateY(-50%)" color="muted" zIndex={1} pointerEvents="none"

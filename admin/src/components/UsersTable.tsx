@@ -5,7 +5,6 @@ import {
     Text,
     Button,
     HStack,
-    Table,
 } from "@chakra-ui/react";
 import type { UserResponse, CreateUserRequest } from "@/types";
 import { LuTrash2 } from "react-icons/lu";
@@ -16,31 +15,22 @@ import { UserDialog } from "@/components/UserDialog";
 import { toaster } from "@/components/ui/toaster";
 import { useAuth } from "@/contexts/auth";
 import { SearchBar } from "./SearchBar";
-import { TablePagination } from "./TablePagination";
-
-const PAGE_SIZE = 10;
 
 export default function UsersTable() {
     const { users, isLoading, error, create, remove, refetch } = useUsers();
     const { user: me, userIsOwner } = useAuth();
     const [search, setSearch] = useState("");
-    const [page, setPage] = useState(1);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<UserResponse | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
-    const isMe = (user: UserResponse) => {
-        return user.id === me?.id;
-    }
+    const isMe = (user: UserResponse) => user.id === me?.id;
 
     const filtered: UserResponse[] = users.filter(
         (u) =>
             u.name?.toLowerCase().includes(search.toLowerCase()) ||
             u.email?.toLowerCase().includes(search.toLowerCase())
     );
-
-    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
     const handleSubmit = async (data: { email?: string }) => {
         try {
@@ -100,137 +90,98 @@ export default function UsersTable() {
     return (
         <>
             <Box flex="1" minH="100vh" bg="bg">
-                <Box px={8} py={8}>
+                <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
                     {/* Search + Add */}
-                    <Flex justify="space-between" align="center" mb={6}>
-                        <SearchBar
-                            value={search}
-                            placeholder="Buscar cultivar..."
-                            onChange={(val) => { setSearch(val); setPage(1); }}
-                        />
+                    <Flex align="center" gap={2} mb={6}>
+                        <Box flex="1" minW={0}>
+                            <SearchBar
+                                value={search}
+                                placeholder="Buscar usuário..."
+                                onChange={(val) => setSearch(val)}
+                            />
+                        </Box>
                         {userIsOwner && (
                             <Button
                                 bg="pasture.500"
                                 color="white"
                                 size="md"
-                                px={5}
                                 fontWeight="600"
+                                flexShrink={0}
                                 _hover={{ bg: "pasture.600" }}
                                 onClick={handleInvite}
                             >
                                 <MdAdd />
-                                Convidar usuário
+                                <Box as="span" display={{ base: "none", sm: "inline" }}>
+                                    Convidar usuário
+                                </Box>
                             </Button>
                         )}
                     </Flex>
 
-                    {/* Table */}
-                    <Box
-                        bg="surface" borderRadius="2xl" border="1px solid"
-                        borderColor="border" shadow="sm" overflow="hidden"
-                    >
-                        <Table.Root>
-                            <Table.Header>
-                                <Table.Row bg="pasture.50">
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="25%">
-                                        Nome
-                                    </Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="25%">
-                                        E-mail
-                                    </Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="15%">
-                                        Status
-                                    </Table.ColumnHeader>
-                                    {userIsOwner && (
-                                        <Table.ColumnHeader
-                                            px={6}
-                                            py={4}
-                                            fontSize="xs"
-                                            fontWeight="700"
-                                            color="muted"
-                                            textTransform="uppercase"
-                                            letterSpacing="wide"
-                                        >
-                                            Ações
-                                        </Table.ColumnHeader>
-                                    )}
-                                </Table.Row>
-                            </Table.Header>
-                            <Table.Body>
-                                {paginated.length === 0 ? (
-                                    <Table.Row>
-                                        <Table.Cell colSpan={userIsOwner ? 4 : 3} px={6} py={12} textAlign="center">
-                                            <Flex direction="column" align="center" gap={2}>
-                                                <Box color="pasture.300" fontSize="28px"><MdOutlinePeopleAlt /></Box>
-                                                <Text color="muted" fontSize="sm">Nenhum usuário encontrado.</Text>
-                                            </Flex>
-                                        </Table.Cell>
-                                    </Table.Row>
-                                ) : (
-                                    paginated.map((user) => (
-                                        <Table.Row
-                                            key={user.id}
-                                            borderTop="1px solid"
-                                            borderColor={isMe(user) ? "pasture.200" : "border"}
-                                            bg={isMe(user) ? "pasture.50/60" : undefined}
-                                            _hover={{ bg: isMe(user) ? "pasture.50" : "pasture.50/40" }}
-                                            transition="background 0.15s"
-                                        >
-                                            <Table.Cell px={6} py={4} fontSize="sm" fontWeight="500" color="text">
+                    {filtered.length === 0 ? (
+                        <Flex direction="column" align="center" gap={2} py={12}>
+                            <Box color="pasture.300" fontSize="28px"><MdOutlinePeopleAlt /></Box>
+                            <Text color="muted" fontSize="sm">Nenhum usuário encontrado.</Text>
+                        </Flex>
+                    ) : (
+                        <Flex direction="column" gap={3}>
+                            {filtered.map((user) => (
+                                <Box
+                                    key={user.id}
+                                    bg={isMe(user) ? "pasture.50/60" : "surface"}
+                                    border="1px solid"
+                                    borderColor={isMe(user) ? "pasture.200" : "border"}
+                                    borderRadius="2xl"
+                                    px={4}
+                                    py={3}
+                                    shadow="sm"
+                                >
+                                    <Flex justify="space-between" align="center" gap={2}>
+                                        <Box minW={0}>
+                                            <Text fontSize="sm" fontWeight="600" color="text" truncate>
                                                 {user.name ?? "—"}
-                                            </Table.Cell>
-                                            <Table.Cell px={6} py={4} fontSize="sm" color="muted">
+                                            </Text>
+                                            <Text fontSize="xs" color="muted" truncate>
                                                 {user.email}
-                                            </Table.Cell>
-                                            <Table.Cell px={6} py={4}>
-                                                <HStack gap={1}>
-                                                    <Box
-                                                        w="6px" h="6px" borderRadius="full"
-                                                        bg={user.pending ? "warning.600" : "pasture.500"}
-                                                        flexShrink={0}
-                                                    />
-                                                    <Text fontSize="sm" fontWeight="500" color={user.pending ? "warning.600" : "pasture.500"}>
-                                                        {user.pending ? "Pendente" : "Ativo"}
-                                                    </Text>
-                                                </HStack>
-                                            </Table.Cell>
-                                            {userIsOwner && (
-                                                <Table.Cell px={6} py={4}>
-                                                    <HStack gap={2}>
-                                                        <Button
-                                                            size="xs"
-                                                            variant="ghost"
-                                                            borderRadius="md"
-                                                            px={2}
-                                                            fontWeight="500"
-                                                            color={deletingId === user.id ? "white" : "muted"}
-                                                            bg={deletingId === user.id ? "red.500" : "transparent"}
-                                                            _hover={{
-                                                                color: deletingId === user.id ? "white" : "red.500",
-                                                                bg: deletingId === user.id ? "red.600" : "red.50",
-                                                            }}
-                                                            onClick={() => handleDeleteClick(user.id)}
-                                                            onBlur={() => setDeletingId(null)}
-                                                        >
-                                                            {deletingId === user.id ? "Confirmar" : <LuTrash2 />}
-                                                        </Button>
-                                                    </HStack>
-                                                </Table.Cell>
+                                            </Text>
+                                        </Box>
+                                        <HStack gap={2} flexShrink={0}>
+                                            {!isMe(user) && (
+                                              <HStack gap={1}>
+                                                  <Box
+                                                      w="6px" h="6px" borderRadius="full"
+                                                      bg={user.pending ? "warning.600" : "pasture.500"}
+                                                  />
+                                                  <Text fontSize="xs" fontWeight="500" color={user.pending ? "warning.600" : "pasture.500"}>
+                                                      {user.pending ? "Pendente" : "Ativo"}
+                                                  </Text>
+                                              </HStack>
                                             )}
-                                        </Table.Row>
-                                    ))
-                                )}
-                            </Table.Body>
-                        </Table.Root>
-                    </Box>
-
-                    <TablePagination
-                        page={page}
-                        totalPages={totalPages}
-                        totalRecords={filtered.length}
-                        pageSize={PAGE_SIZE}
-                        onPageChange={setPage}
-                    />
+                                            {userIsOwner && !isMe(user) && (
+                                                <Button
+                                                    size="xs"
+                                                    variant="ghost"
+                                                    borderRadius="md"
+                                                    px={2}
+                                                    fontWeight="500"
+                                                    color={deletingId === user.id ? "white" : "muted"}
+                                                    bg={deletingId === user.id ? "red.500" : "transparent"}
+                                                    _hover={{
+                                                        color: deletingId === user.id ? "white" : "red.500",
+                                                        bg: deletingId === user.id ? "red.600" : "red.50",
+                                                    }}
+                                                    onClick={() => handleDeleteClick(user.id)}
+                                                    onBlur={() => setDeletingId(null)}
+                                                >
+                                                    {deletingId === user.id ? "Confirmar" : <LuTrash2 />}
+                                                </Button>
+                                            )}
+                                        </HStack>
+                                    </Flex>
+                                </Box>
+                            ))}
+                        </Flex>
+                    )}
                 </Box>
             </Box>
 
