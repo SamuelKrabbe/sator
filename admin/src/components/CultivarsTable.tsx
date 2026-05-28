@@ -7,6 +7,7 @@ import {
     HStack,
     Table,
     IconButton,
+    Heading,
 } from "@chakra-ui/react";
 import type { CultivarResponse } from "@/types";
 import { LuTrash2, LuPencil } from "react-icons/lu";
@@ -103,6 +104,19 @@ export default function CultivarsTable() {
         <>
             <Box flex="1" minH="100vh" bg="bg">
                 <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
+                    {/* Header */}
+                    <Flex
+                      direction={{ base: "column", md: "row" }}
+                      justify="space-between"
+                      align={{ base: "flex-start", md: "center" }}
+                      gap={3}
+                      mb={{ base: 5, md: 8 }}
+                    >
+                      <Heading fontSize={{ base: "xl", md: "2xl" }} fontWeight="700" color="text">
+                        Cultivares
+                      </Heading>
+                    </Flex>
+
                     {/* Search + Add */}
                     <Flex align="center" gap={2} mb={6}>
                         <Box flex="1" minW={0}>
