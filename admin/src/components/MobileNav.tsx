@@ -7,7 +7,7 @@ export default function MobileNav() {
 
   return (
     <Flex
-    display={{ base: 'flex', md: 'none' }}
+    display={{ base: 'flex', lg: 'none' }}
     position="fixed"
     bottom="0"
     left="0"
@@ -26,25 +26,25 @@ export default function MobileNav() {
 
       return (
         <Box key={item.path} flex="1" height="100%">
-        <RouterLink 
-        to={item.path} 
-        style={{ 
-          display: 'flex', 
-          height: '100%', 
-          width: '100%', 
-          justifyContent: 'center', 
-          alignItems: 'center',
-          textDecoration: 'none' 
-        }}
-        >
-        <Icon 
-        as={item.icon} 
-        boxSize="24px" 
-        color={isActive ? 'blue.500' : 'gray.400'} 
-        transition="all 0.2s"
-        transform={isActive ? 'scale(1.15)' : 'scale(1)'}
-        />
-        </RouterLink>
+            <RouterLink 
+              to={item.path} 
+              style={{ 
+                display: 'flex', 
+                height: '100%', 
+                width: '100%', 
+                justifyContent: 'center', 
+                alignItems: 'center',
+                textDecoration: 'none' 
+              }}
+            >
+                <Icon 
+                as={item.icon} 
+                boxSize="24px" 
+                color={isActive ? 'blue.500' : 'gray.400'} 
+                transition="all 0.2s"
+                transform={isActive ? 'scale(1.15)' : 'scale(1)'}
+                />
+            </RouterLink>
         </Box>
       );
     })}
