@@ -2,41 +2,27 @@ import {
     Box, Flex, HStack, Separator, Text, VStack, IconButton,
 } from "@chakra-ui/react";
 import {
-    MdOutlineAdminPanelSettings, MdOutlineDashboard, MdOutlineGrass,
+    MdOutlineAdminPanelSettings,
     MdLogout, MdOutlineAccountCircle, MdOutlinePerson,
     MdChevronLeft, MdChevronRight,
 } from "react-icons/md";
 import { useState, useRef, useEffect } from "react";
-import { FiUsers } from "react-icons/fi";
-import { FaRegHandshake } from "react-icons/fa";
 import { useNavigate, useLocation } from "react-router-dom";
-import { type IconType } from "react-icons";
 import { logout } from "@/api/auth";
 import { useAuth } from "@/contexts/auth";
 import { useBreakpointValue } from "@chakra-ui/react";
+import { NAV_ITEMS, type NavItem } from '@/constants/navigation';
 
 declare const __APP_VERSION__: string
 
-interface NavItem {
-    label: string;
-    path: string;
-    icon: IconType;
-    section?: string;
-}
-
-const navItems: NavItem[] = [
-    { label: "Visão geral", path: "/", icon: MdOutlineDashboard, section: "Principal" },
-    { label: "Usuários", path: "/users", icon: FiUsers, section: "Gestão" },
-    { label: "Cultivares", path: "/cultivars", icon: MdOutlineGrass, section: "Gestão" },
-    { label: "Parceiros", path: "/partners", icon: FaRegHandshake, section: "Gestão" },
-];
-
 // Group items by section
-const groupedNav = navItems.reduce<Record<string, NavItem[]>>((acc, item) => {
+const groupedNav = NAV_ITEMS.reduce<Record<string, NavItem[]>>((acc, item) => {
+  if (item.section !== "mobile") {
     const key = item.section ?? "Outros";
     if (!acc[key]) acc[key] = [];
     acc[key].push(item);
-    return acc;
+  }
+  return acc;
 }, {});
 
 export default function Sidebar() {

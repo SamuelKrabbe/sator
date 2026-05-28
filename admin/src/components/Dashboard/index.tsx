@@ -8,10 +8,6 @@ import { getActivityMeta, getEventName, getUserLabel, formatTime, groupByDate } 
 import { useUsers } from "@/hooks/users";
 import type { UserResponse } from "@/types";
 
-// ---------------------------------------------------------------------------
-// StatCard
-// ---------------------------------------------------------------------------
-
 interface StatCardProps {
     label: string;
     value: ReactNode;
@@ -33,10 +29,6 @@ function StatCard({ label, value, icon, bg = "surface", color = "text" }: StatCa
         </Box>
     );
 }
-
-// ---------------------------------------------------------------------------
-// Shared loading / error / empty helpers
-// ---------------------------------------------------------------------------
 
 function statValue(loading: boolean, error: unknown, value: ReactNode): ReactNode {
     if (loading) return <Spinner size="sm" mt={2} />;
