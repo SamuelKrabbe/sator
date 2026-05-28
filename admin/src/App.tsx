@@ -1,5 +1,5 @@
 import { Routes, Route } from 'react-router-dom'
-import { Flex, Box } from '@chakra-ui/react'
+import { Box, Flex } from '@chakra-ui/react';
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { GuestRoute } from '@/components/GuestRoute'
 import Sidebar from '@/components/Sidebar'
@@ -10,26 +10,33 @@ import SignIn from '@/components/SignIn'
 import AcceptInvitePage from '@/components/AcceptInvitePage'
 import ProfilePage from '@/components/ProfilePage'
 import PartnersGrid from '@/components/PartnersGrid'
-// import WorkInProgress from '@/components/WorkInProgress'
-// import SignUp from '@/components/SignUp'
+import MobileNav from '@/components/MobileNav';
 
 function Layout() {
     return (
-        <>
-            <Flex minH="100vh">
+        <Flex minH="100vh" flexDirection={{ base: 'column', md: 'row' }}>
+            <Box display={{ base: 'none', lg: 'block' }}>
                 <Sidebar />
-                <Box flex="1" overflow="auto">
-                    <Routes>
-                        <Route path="/" element={<Dashboard />} />
-                        <Route path="/cultivars" element={<CultivarsTable />} />
-                        <Route path="/users" element={<UsersTable />} />
-                        <Route path="/profile" element={<ProfilePage />} />
-                        <Route path="/partners" element={<PartnersGrid />} />
-                    </Routes>
-                </Box>
-            </Flex>
-        </>
-    )
+            </Box>
+
+            <Box 
+                flex="1" 
+                overflow="auto" 
+                p={{ base: 4, md: 8 }}
+                pb={{ base: '70px', md: 8 }}
+            >
+                <Routes>
+                    <Route path="/" element={<Dashboard />} />
+                    <Route path="/cultivars" element={<CultivarsTable />} />
+                    <Route path="/users" element={<UsersTable />} />
+                    <Route path="/profile" element={<ProfilePage />} />
+                    <Route path="/partners" element={<PartnersGrid />} />
+                </Routes>
+            </Box>
+
+            <MobileNav />
+        </Flex>
+    );
 }
 
 function App() {

@@ -8,10 +8,6 @@ import { getActivityMeta, getEventName, getUserLabel, formatTime, groupByDate } 
 import { useUsers } from "@/hooks/users";
 import type { UserResponse } from "@/types";
 
-// ---------------------------------------------------------------------------
-// StatCard
-// ---------------------------------------------------------------------------
-
 interface StatCardProps {
     label: string;
     value: ReactNode;
@@ -22,21 +18,36 @@ interface StatCardProps {
 
 function StatCard({ label, value, icon, bg = "surface", color = "text" }: StatCardProps) {
     return (
-        <Box bg={bg} borderRadius="2xl" p={6} border="1px solid" borderColor="border" shadow="sm">
-            <HStack justify="space-between" align="flex-start" mb={4}>
-                <Text fontSize="sm" fontWeight="500" color="muted">{label}</Text>
-                <Box color={color} fontSize="xl">{icon}</Box>
+        <Box bg={bg} borderRadius="2xl" p={{ base: 3, md: 6 }} border="1px solid" borderColor="border" shadow="sm">
+
+            {/* base–xs: icon + number */}
+            <HStack justify="space-between" align="center" display={{ base: "flex", sm: "none", md: "none" }}>
+                <Box color={color} fontSize="lg">{icon}</Box>
+                <Heading fontSize="xl" fontWeight="800" color="text" lineHeight="1">{value}</Heading>
             </HStack>
-            <Heading fontSize="3xl" fontWeight="800" color="text" lineHeight="1">
-                {value}
-            </Heading>
+
+            {/* xs–md */}
+            <Box display={{ base: "none", sm: "flex", md: "none" }} flexDirection="column" h="full">
+                <Text fontSize="xs" fontWeight="500" color="muted" lineHeight="tight">
+                    {label}
+                </Text>
+                <HStack justify="space-between" align="center" mt="auto" pt={2}>
+                    <Box color={color} fontSize="lg">{icon}</Box>
+                    <Heading fontSize="xl" fontWeight="800" color="text" lineHeight="1">{value}</Heading>
+                </HStack>
+            </Box>
+
+            {/* md+ */}
+            <Box display={{ base: "none", md: "flex" }} flexDirection="column" h="full">
+                <HStack justify="space-between" align="flex-start" mb={4}>
+                    <Text fontSize="sm" fontWeight="500" color="muted" lineHeight="tight">{label}</Text>
+                    <Box color={color} fontSize="xl">{icon}</Box>
+                </HStack>
+                <Heading fontSize="3xl" fontWeight="800" color="text" lineHeight="1" mt="auto">{value}</Heading>
+            </Box>
         </Box>
     );
 }
-
-// ---------------------------------------------------------------------------
-// Shared loading / error / empty helpers
-// ---------------------------------------------------------------------------
 
 function statValue(loading: boolean, error: unknown, value: ReactNode): ReactNode {
     if (loading) return <Spinner size="sm" mt={2} />;
@@ -57,7 +68,7 @@ function ActivityEmpty() {
     return (
         <Flex direction="column" align="center" gap={2} py={10}>
             <Box color="pasture.300" fontSize="28px"><MdOutlineListAlt /></Box>
-            <Text fontSize="sm" color="muted">Nenhuma atividade registrada.</Text>
+            <Text fontSize="sm" color="muted" textAlign="center">Nenhuma atividade registrada.</Text>
         </Flex>
     );
 }
@@ -68,20 +79,28 @@ export default function Dashboard() {
     const { events, isLoading: loadingEvents, error: eventsError } = useEvents();
 
     const groupedEvents = groupByDate(events);
-    const activeUsers: UserResponse[] = users.filter(u => u.pending === false)
+    const activeUsers: UserResponse[] = users.filter(u => u.pending === false);
 
     return (
-        <Box px={8} py={8} flex="1" bg="bg" minH="100vh">
+        <Box px={{ base: 2, md: 8 }} py={{ base: 5, md: 8 }} flex="1" bg="bg" minH="100vh">
             {/* Header */}
-            <Flex justify="space-between" align="center" mb={8}>
+            <Flex
+                direction={{ base: "column", md: "row" }}
+                justify="space-between"
+                align={{ base: "flex-start", md: "center" }}
+                gap={3}
+                mb={{ base: 5, md: 8 }}
+            >
                 <Box>
-                    <Heading fontSize="2xl" fontWeight="700" color="text">Visão geral</Heading>
+                    <Heading fontSize={{ base: "xl", md: "2xl" }} fontWeight="700" color="text">
+                        Visão geral
+                    </Heading>
                     <Text fontSize="sm" color="muted" mt={1}>Resumo dos dados do sistema</Text>
                 </Box>
             </Flex>
 
             {/* Stat Cards */}
-            <SimpleGrid columns={{ base: 1, md: 3 }} gap={4} mb={6}>
+            <SimpleGrid columns={3} gap={{ base: 2, md: 3 }} mb={{ base: 4, md: 6 }}>
                 <StatCard
                     label="Cultivares disponíveis"
                     value={statValue(loadingCultivars, cultivarsError, cultivarsCount)}
@@ -102,9 +121,11 @@ export default function Dashboard() {
             </SimpleGrid>
 
             {/* Recent Activity */}
-            <Box bg="surface" borderRadius="2xl" p={6} border="1px solid" borderColor="border" shadow="sm">
+            <Box bg="surface" borderRadius="2xl" p={{ base: 4, md: 6 }} border="1px solid" borderColor="border" shadow="sm">
                 <HStack justify="space-between" align="center" mb={4}>
-                    <Text fontSize="sm" fontWeight="600" color="text">Atividade recente</Text>
+                    <Text fontSize={{ base: "md", md: "sm" }} fontWeight="600" color="text">
+                        Atividade recente
+                    </Text>
                 </HStack>
 
                 {loadingEvents ? (
@@ -114,12 +135,12 @@ export default function Dashboard() {
                 ) : events.length === 0 ? (
                     <ActivityEmpty />
                 ) : (
-                    <Stack
-                        gap={0}
-                        maxH="calc(100vh - 420px)"
-                        overflowY="auto"
-                        css={{ "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}
-                    >
+                  <Stack
+                      gap={0}
+                      maxH={{ base: "60vh", md: "calc(100vh - 420px)" }}
+                      overflowY="auto"
+                      css={{ "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}
+                  >
                         {groupedEvents.map(({ label: dateLabel, items }) => (
                             <Box key={dateLabel}>
                                 {/* Date group header */}
@@ -141,9 +162,9 @@ export default function Dashboard() {
                                     return (
                                         <HStack
                                             key={item.id}
-                                            gap={4}
+                                            gap={{ base: 3, md: 4 }}
                                             py={3}
-                                            px={2}
+                                            px={{ base: 1, md: 2 }}
                                             borderRadius="lg"
                                             borderBottom={i < items.length - 1 ? "1px solid" : "none"}
                                             borderColor="border"
@@ -166,7 +187,7 @@ export default function Dashboard() {
                                                 <Text fontSize="sm" color="text" fontWeight="500" truncate>
                                                     {name}
                                                 </Text>
-                                                <Text fontSize="xs" color="muted">
+                                                <Text fontSize="xs" color="muted" truncate>
                                                     {label} por {getUserLabel(usersIncludeDeleted, item.created_by)}
                                                 </Text>
                                             </Box>

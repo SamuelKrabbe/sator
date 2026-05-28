@@ -1,7 +1,7 @@
 {
-  "name": "Calculadora SPV",
-  "short_name": "SPV",
-  "description": "Calculadora para análise de sementes puras e viáveis",
+  "name": "Calculadora SPV Admin",
+  "short_name": "SPV Admin",
+  "description": "Aplicativo para gestão do Calculadora SPV",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

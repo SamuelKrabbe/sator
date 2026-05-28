@@ -14,7 +14,7 @@ export function TablePagination({ page, totalPages, totalRecords, pageSize, onPa
     const to = Math.min(page * pageSize, totalRecords);
 
     return (
-        <Flex justify="space-between" align="center" mt={4}>
+        <Flex justify="space-between" align="center" mt={4} display={{ base: "none", md: "flex"}}>
             <Text fontSize="sm" color="muted">
                 Mostrando {from}–{to} de {totalRecords} registros
             </Text>
