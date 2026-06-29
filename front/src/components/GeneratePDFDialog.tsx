@@ -13,7 +13,8 @@ import {
     Select,
 } from '@chakra-ui/react';
 import { ToggleTip } from '@/components/ui/toggle-tip';
-import { LuFileDown, LuInfo, LuChevronDown } from "react-icons/lu";
+import { LuInfo, LuChevronDown } from "react-icons/lu";
+import { FaRegFilePdf } from "react-icons/fa6";
 import { FaIdCard } from "react-icons/fa";
 import { toaster } from '@/components/ui/toaster';
 import { type AreaResult, type FormState, type Result } from "@/types/index";
@@ -170,7 +171,7 @@ export default function GeneratePdfDialog({
                     disabled={disabled}
                     onClick={handleClick}
                 >
-                    <LuFileDown />
+                    <FaRegFilePdf />
                 </IconButton>
             ) : (
                 <Button
@@ -181,7 +182,7 @@ export default function GeneratePdfDialog({
                     disabled={disabled}
                     onClick={handleClick}
                 >
-                    <LuFileDown />
+                    <FaRegFilePdf />
                     Gerar PDF
                 </Button>
             )}

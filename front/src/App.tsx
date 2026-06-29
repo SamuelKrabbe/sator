@@ -113,7 +113,6 @@ function App() {
                     </Container>
                 </Box>
             </Tabs.Root>
-            <ScrollToTopButton />
             <Footer />
         </Flex>
     )

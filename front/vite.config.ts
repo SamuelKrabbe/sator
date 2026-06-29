@@ -105,7 +105,6 @@ export default defineConfig({
     })
   ] as PluginOption[],
   build: {
-    chunkSizeWarningLimit: 500,
     target: 'es2022',
     modulePreload: {
       polyfill: false
