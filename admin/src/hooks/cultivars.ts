@@ -8,7 +8,7 @@ export function useCultivars() {
   const [cultivarsCount, setCultivarsCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const { events } = useEvents();
+  const { lastEvent } = useEvents();
 
   const refetch = useCallback(() => {
     Promise.all([getCultivars(), countCultivars()])
@@ -25,12 +25,11 @@ export function useCultivars() {
   }, [refetch]);
 
   useEffect(() => {
-    const last = events[0]; // newest is first
-    if (!last) return;
-    if (last.entity === "cultivars") {
+    if (!lastEvent) return;
+    if (lastEvent.entity === "cultivars") {
       refetch();
     }
-  }, [events, refetch]);
+  }, [lastEvent, refetch]);
 
   const create = async (data: CreateCultivarRequest) => {
     const newCultivar = await createCultivar(data);

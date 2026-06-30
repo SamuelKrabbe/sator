@@ -4,13 +4,11 @@ import {
   createUser,
   updateUser,
   deleteUser,
-  getUsersIncludeDeleted,
   getUsers
 } from "@/api/users";
 
 export function useUsers() {
   const [users, setUsers] = useState<UserResponse[]>([]);
-  const [usersIncludeDeleted, setUsersIncludeDeleted] = useState<UserResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
@@ -20,8 +18,6 @@ export function useUsers() {
     try {
       const data = await getUsers();
       setUsers(data);
-      const dataIncludeDeleted = await getUsersIncludeDeleted();
-      setUsersIncludeDeleted(dataIncludeDeleted);
     } catch (err) {
       setError(err instanceof Error ? err : new Error("Unknown error"));
     } finally {
@@ -52,7 +48,6 @@ export function useUsers() {
 
   return {
     users,
-    usersIncludeDeleted,
     isLoading,
     error,
     refetch: fetchUsers,

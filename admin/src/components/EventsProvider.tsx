@@ -1,5 +1,4 @@
-import { useState, useEffect, useRef, type ReactNode } from "react";
-import { saveEvent, getLastEventID, getAllEvents } from "@/stores/eventStore";
+import { useState, useEffect, type ReactNode } from "react";
 import { EventsContext } from "@/contexts/events";
 import { type SSEEvent } from "@/types";
 import { useAuth } from "@/contexts/auth";
@@ -8,70 +7,34 @@ import { apiURL } from "@/api/config";
 const API_URL = apiURL("");
 
 export function EventsProvider({ children }: { children: ReactNode }) {
-    const [events, setEvents] = useState<SSEEvent[]>([]);
     const [lastEvent, setLastEvent] = useState<SSEEvent | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<Error | null>(null);
 
     const { isAuthenticated, isLoading: authLoading } = useAuth();
-    const eventIDsRef = useRef<Set<number>>(new Set());
 
-    // Load persisted events from IndexedDB on mount
     useEffect(() => {
-        getAllEvents()
-            .then((stored) => {
-                const typed = stored as SSEEvent[];
+        if (authLoading || !isAuthenticated) return;
 
-                // sort newest → oldest
-                typed.sort(
-                    (a, b) =>
-                        new Date(b.created_at).getTime() -
-                        new Date(a.created_at).getTime()
-                );
-
-                // deduplication set
-                typed.forEach((e) => eventIDsRef.current.add(e.id));
-
-                setEvents(typed);
-            })
-            .catch((err) =>
-                setError(err instanceof Error ? err : new Error(String(err)))
-            )
-            .finally(() => setIsLoading(false));
-    }, []);
-
-    // SSE connection
-    useEffect(() => {
-        if (!isAuthenticated || authLoading) return;
-
-        let es: EventSource | undefined;
+        let es: EventSource | null = null;
         let cancelled = false;
 
-        async function connect() {
+        function connect() {
             if (cancelled) return;
-            setError(null);
 
             try {
-                const lastID = await getLastEventID();
-                if (cancelled) return;
+                es = new EventSource(`${API_URL}/events`, {
+                    withCredentials: true,
+                });
 
-                const url = new URL(`${API_URL}/events`);
-                if (lastID !== null) url.searchParams.set("lastEventID", String(lastID));
+                es.onopen = () => setError(null);
 
-                es = new EventSource(url.toString(), { withCredentials: true });
-
-                es.onmessage = async (e) => {
+                es.onmessage = (e) => {
                     try {
                         const parsed = JSON.parse(e.data);
                         if (!parsed?.id) return;
-                        const event = parsed as SSEEvent;
-
-                        if (eventIDsRef.current.has(event.id)) return;
-                        eventIDsRef.current.add(event.id);
-
-                        await saveEvent(event);
-                        setEvents((prev) => [event, ...prev]);
-                        setLastEvent(event);
+                        
+                        // We only care about the most recent ping to trigger UI reactions
+                        setLastEvent(parsed as SSEEvent);
                     } catch (err) {
                         console.error("[EventsProvider] Failed to process event:", err);
                     }
@@ -101,7 +64,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     }, [isAuthenticated, authLoading]);
 
     return (
-        <EventsContext.Provider value={{ events, lastEvent, isLoading, error }}>
+        <EventsContext.Provider value={{ lastEvent, error }}>
             {children}
         </EventsContext.Provider>
     );

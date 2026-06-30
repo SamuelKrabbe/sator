@@ -99,7 +99,6 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("DELETE "+api+"/partners/{id}", protected(partnerHandler.DeletePartner))
 
 	handle("GET    "+api+"/users", protected(userHandler.ListUsers))
-	handle("GET    "+api+"/users/include-deleted", protected(userHandler.ListUsersIncludeDeleted))
 	handle("PATCH  "+api+"/users/{id}", protected(userHandler.UpdateUser))
 	handle("POST   "+api+"/users", protected(userHandler.CreateUser))
 	handle("DELETE "+api+"/users/{id}", protected(userHandler.DeleteUser))

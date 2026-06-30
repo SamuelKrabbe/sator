@@ -8,7 +8,7 @@ export function usePartners() {
   const [partnersCount, setPartnersCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const { events } = useEvents();
+  const { lastEvent } = useEvents();
 
   const refetch = useCallback(() => {
     Promise.all([getPartners({}), countPartners()])
@@ -25,12 +25,11 @@ export function usePartners() {
   }, [refetch]);
 
   useEffect(() => {
-    const last = events[0]; // newest is first
-    if (!last) return;
-    if (last.entity === "partners") {
+    if (!lastEvent) return;
+    if (lastEvent.entity === "partners") {
       refetch();
     }
-  }, [events, refetch]);
+  }, [lastEvent, refetch]);
 
   const create = async (data: CreatePartnerRequest) => {
     const newPartner = await createPartner(data);

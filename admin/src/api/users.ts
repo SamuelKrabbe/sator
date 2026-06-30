@@ -6,10 +6,6 @@ export async function getUsers(): Promise<UserResponse[]> {
   return fetchWithRefresh<UserResponse[]>(`${API_BASE}/users`, "GET");
 }
 
-export async function getUsersIncludeDeleted(): Promise<UserResponse[]> {
-  return fetchWithRefresh<UserResponse[]>(`${API_BASE}/users/include-deleted`, "GET");
-}
-
 export async function getUserByEmail(email: string): Promise<UserResponse> {
   return fetchWithRefresh<UserResponse>(`${API_BASE}/users?email=${encodeURIComponent(email)}`, "GET");
 }

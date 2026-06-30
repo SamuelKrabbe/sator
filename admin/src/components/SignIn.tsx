@@ -30,7 +30,7 @@ export default function SignIn() {
             await login({ email, password });
             const me = await getMe();
             setUser(me);
-            navigate("/");
+            navigate("/partners");
         } catch (err) {
             console.log(err);
             toaster.create({
