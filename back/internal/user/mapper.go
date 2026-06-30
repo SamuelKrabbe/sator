@@ -13,7 +13,7 @@ func ToUserResponse(u UserModel) UserResponse {
 		Email:     u.Email,
 		AvatarUrl: u.AvatarUrl,
 		CreatedAt: u.CreatedAt.Format(time.RFC3339),
-		Pending:   u.InviteToken != nil && u.DeletedAt == nil,
+		Pending:   u.InviteToken != nil,
 	}
 }
 
@@ -27,6 +27,5 @@ func FromDBToUserModel(dbUser sqlc.User) UserModel {
 		UpdatedAt:            dbUser.UpdatedAt,
 		InviteToken:          dbUser.InviteToken,
 		InviteTokenExpiresAt: dbUser.InviteTokenExpiresAt,
-		DeletedAt:            dbUser.DeletedAt,
 	}
 }

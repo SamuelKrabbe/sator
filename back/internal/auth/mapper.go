@@ -26,6 +26,5 @@ func FromDBToAuthUserModel(dbUser sqlc.User, isOwner bool) AuthUserModel {
 		UpdatedAt:            dbUser.UpdatedAt,
 		InviteToken:          dbUser.InviteToken,
 		InviteTokenExpiresAt: dbUser.InviteTokenExpiresAt,
-		DeletedAt:            dbUser.DeletedAt,
 	}
 }

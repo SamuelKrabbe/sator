@@ -103,6 +103,6 @@ var appVersion string
 
 func (s *Server) apiVersion() string {
 	// "1.0.0" → "v1"
-	major := strings.Split(strings.TrimSpace(appVersion), ".")[0]
+	major, _, _ := strings.Cut(strings.TrimSpace(appVersion), ".")
 	return fmt.Sprintf("v%s", major)
 }

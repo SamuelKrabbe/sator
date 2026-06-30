@@ -1,27 +1,23 @@
 -- name: GetPartnerByID :one
 SELECT *
 FROM partners
-WHERE id = $1
-AND deleted_at IS NULL;
+WHERE id = $1;
 
 -- name: GetPartnerBySlug :one
 SELECT *
 FROM partners
-WHERE slug = $1
-AND deleted_at IS NULL;
+WHERE slug = $1;
 
 -- name: ListPartners :many
 SELECT *
 FROM partners
-WHERE deleted_at IS NULL
-AND (sqlc.narg('is_active')::boolean IS NULL OR is_active = sqlc.narg('is_active')::boolean)
+WHERE (sqlc.narg('is_active')::boolean IS NULL OR is_active = sqlc.narg('is_active')::boolean)
 ORDER BY created_at DESC;
 
 -- name: CountPartners :one
 SELECT COUNT(*)
 FROM partners
-WHERE deleted_at IS NULL
-AND (sqlc.narg('is_active')::boolean IS NULL OR is_active = sqlc.narg('is_active')::boolean);
+WHERE (sqlc.narg('is_active')::boolean IS NULL OR is_active = sqlc.narg('is_active')::boolean);
 
 -- name: CreatePartner :one
 INSERT INTO partners (
@@ -56,29 +52,9 @@ is_active   = COALESCE($7, is_active),
 metadata    = COALESCE($8, metadata),
 updated_at  = NOW()
 WHERE id = $1
-AND deleted_at IS NULL
 RETURNING *;
 
--- name: SoftDeletePartner :exec
-UPDATE partners
-SET
-name        = @fake_name,
-slug = 'parceiro-deletado-' || @id::text,
-logo_url    = 'https://placehold.co/200x200.png?text=Parceiro+Deletado',
-website_url = NULL,
-description = NULL,
-is_active   = FALSE,
-metadata    = NULL,
-deleted_at  = NOW(),
-updated_at  = NOW()
-WHERE id = @id
-AND deleted_at IS NULL;
+-- name: DeletePartner :exec
+DELETE FROM partners
+WHERE id = $1;
 
--- name: RestorePartner :one
-UPDATE partners
-SET
-deleted_at = NULL,
-updated_at = NOW()
-WHERE id = $1
-AND deleted_at IS NOT NULL
-RETURNING *;

@@ -11,6 +11,6 @@ LIMIT 1;
 UPDATE system_config
 SET owner_id = $1
 WHERE EXISTS (
-    SELECT 1 FROM users WHERE id = $1 AND deleted_at IS NULL
+    SELECT 1 FROM users WHERE id = $1
 )
 RETURNING owner_id;

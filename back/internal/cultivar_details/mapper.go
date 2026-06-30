@@ -158,7 +158,7 @@ func requestToNumericRange(r *NumericRangeRequest) (pgtype.Range[pgtype.Numeric]
 		if err := result.Upper.Scan(*r.Upper); err != nil {
 			return result, err
 		}
-		result.UpperType = pgtype.Exclusive
+		result.UpperType = pgtype.Inclusive
 	}
 	result.Valid = true
 	return result, nil
@@ -213,27 +213,30 @@ func numRangeToPgRange(r *NumRange) pgtype.Range[pgtype.Numeric] {
 	return result
 }
 
-func int32PtrToPgInt4(v *int32) pgtype.Int4 {
-	if v == nil {
-		return pgtype.Int4{}
-	}
-	return pgtype.Int4{Int32: *v, Valid: true}
-}
+// func int32PtrToPgInt4(v *int32) pgtype.Int4 {
+// 	if v == nil {
+// 		return pgtype.Int4{}
+// 	}
+// 	return pgtype.Int4{Int32: *v, Valid: true}
+// }
 
-func stringPtrToGrowthCycle(s *string) sqlc.NullGrowthCycleEnum {
+func stringPtrToGrowthCycle(s *string) *sqlc.GrowthCycleEnum {
 	if s == nil {
-		return sqlc.NullGrowthCycleEnum{}
-	}
-	return sqlc.NullGrowthCycleEnum{
-		GrowthCycleEnum: sqlc.GrowthCycleEnum(*s),
-		Valid:           true,
-	}
-}
-
-func growthCyclePtrToStringPtr(g sqlc.NullGrowthCycleEnum) *string {
-	if !g.Valid {
 		return nil
 	}
-	s := string(g.GrowthCycleEnum)
+	switch sqlc.GrowthCycleEnum(*s) {
+	case sqlc.GrowthCycleEnumPerene, sqlc.GrowthCycleEnumAnual:
+		g := sqlc.GrowthCycleEnum(*s)
+		return &g
+	default:
+		return nil
+	}
+}
+
+func growthCyclePtrToStringPtr(g *sqlc.GrowthCycleEnum) *string {
+	if g == nil {
+		return nil
+	}
+	s := string(*g)
 	return &s
 }

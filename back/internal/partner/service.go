@@ -2,7 +2,6 @@ package partner
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -13,16 +12,35 @@ import (
 )
 
 type PartnerService struct {
-	q sqlc.Querier
-	e *sse.EventService
+	db helpers.PGXTransactor
+	q  sqlc.Querier
+	e  *sse.EventService
 }
 
-func NewPartnerService(q sqlc.Querier, e *sse.EventService) *PartnerService {
-	return &PartnerService{q: q, e: e}
+func NewPartnerService(
+	db helpers.PGXTransactor,
+	q sqlc.Querier,
+	e *sse.EventService,
+) *PartnerService {
+	return &PartnerService{db: db, q: q, e: e}
 }
 
-func (s *PartnerService) CreatePartner(ctx context.Context, actorID uuid.UUID, req CreatePartnerRequest) (PartnerModel, error) {
-	dbPartner, err := s.q.CreatePartner(ctx, sqlc.CreatePartnerParams{
+func (s *PartnerService) CreatePartner(
+	ctx context.Context,
+	actorID uuid.UUID,
+	req CreatePartnerRequest,
+) (PartnerModel, error) {
+
+	// START TRANSACTION
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return PartnerModel{}, fmt.Errorf("starting transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	qtx := sqlc.New(tx)
+
+	dbPartner, err := qtx.CreatePartner(ctx, sqlc.CreatePartnerParams{
 		Name:        req.Name,
 		Slug:        req.Slug,
 		LogoUrl:     req.LogoURL,
@@ -40,28 +58,41 @@ func (s *PartnerService) CreatePartner(ctx context.Context, actorID uuid.UUID, r
 
 	partner := FromDBToPartnerModel(dbPartner)
 
-	payload, err := json.Marshal(map[string]string{"name": partner.Name})
-	if err != nil {
-		return partner, fmt.Errorf("marshaling event payload: %w", err)
-	}
-
-	event, err := s.q.CreateEvent(ctx, sqlc.CreateEventParams{
+	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
 		Type:      "partner_created",
-		Entity:    "partner",
-		EntityID:  partner.ID,
-		Payload:   payload,
+		Entity:    "partners",
 		CreatedBy: actorID,
 	})
 	if err != nil {
 		return partner, fmt.Errorf("creating event: %w", err)
 	}
 
+	// COMMIT TRANSACTION
+	if err := tx.Commit(ctx); err != nil {
+		return PartnerModel{}, fmt.Errorf("committing transaction: %w", err)
+	}
+
 	s.e.Broadcast(event)
+
 	return partner, nil
 }
 
-func (s *PartnerService) UpdatePartner(ctx context.Context, actorID uuid.UUID, id uuid.UUID, req UpdatePartnerRequest) (PartnerModel, error) {
-	existing, err := s.q.GetPartnerByID(ctx, id)
+func (s *PartnerService) UpdatePartner(
+	ctx context.Context,
+	actorID, id uuid.UUID,
+	req UpdatePartnerRequest,
+) (PartnerModel, error) {
+
+	// START TRANSACTION
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return PartnerModel{}, fmt.Errorf("starting transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	qtx := sqlc.New(tx)
+
+	existing, err := qtx.GetPartnerByID(ctx, id)
 	if err != nil {
 		return PartnerModel{}, errors.New("partner not found")
 	}
@@ -83,7 +114,7 @@ func (s *PartnerService) UpdatePartner(ctx context.Context, actorID uuid.UUID, i
 		isActive = *req.IsActive
 	}
 
-	dbPartner, err := s.q.UpdatePartner(ctx, sqlc.UpdatePartnerParams{
+	dbPartner, err := qtx.UpdatePartner(ctx, sqlc.UpdatePartnerParams{
 		ID:          id,
 		Name:        name,
 		Slug:        slug,
@@ -102,27 +133,71 @@ func (s *PartnerService) UpdatePartner(ctx context.Context, actorID uuid.UUID, i
 
 	partner := FromDBToPartnerModel(dbPartner)
 
-	payload, err := json.Marshal(map[string]string{"name": partner.Name})
-	if err != nil {
-		return partner, fmt.Errorf("marshaling event payload: %w", err)
-	}
-
-	event, err := s.q.CreateEvent(ctx, sqlc.CreateEventParams{
+	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
 		Type:      "partner_updated",
-		Entity:    "partner",
-		EntityID:  partner.ID,
-		Payload:   payload,
+		Entity:    "partners",
 		CreatedBy: actorID,
 	})
 	if err != nil {
 		return partner, fmt.Errorf("creating event: %w", err)
 	}
 
+	// COMMIT TRANSACTION
+	if err := tx.Commit(ctx); err != nil {
+		return PartnerModel{}, fmt.Errorf("committing transaction: %w", err)
+	}
+
 	s.e.Broadcast(event)
+
 	return partner, nil
 }
 
-func (s *PartnerService) ListPartners(ctx context.Context, req ListPartnersRequest) ([]PartnerModel, error) {
+func (s *PartnerService) DeletePartner(
+	ctx context.Context,
+	actorID, partnerID uuid.UUID,
+) error {
+
+	// START TRANSACTION
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("starting transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	qtx := sqlc.New(tx)
+
+	partner, err := qtx.GetPartnerByID(ctx, partnerID)
+	if err != nil {
+		return errors.New("partner not found")
+	}
+
+	if err := qtx.DeletePartner(ctx, partner.ID); err != nil {
+		return fmt.Errorf("deleting partner: %w", err)
+	}
+
+	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
+		Type:      "partner_deleted",
+		Entity:    "partners",
+		CreatedBy: actorID,
+	})
+	if err != nil {
+		return fmt.Errorf("creating event: %w", err)
+	}
+
+	// COMMIT TRANSACTION
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("committing transaction: %w", err)
+	}
+
+	s.e.Broadcast(event)
+
+	return nil
+}
+
+func (s *PartnerService) ListPartners(
+	ctx context.Context,
+	req ListPartnersRequest,
+) ([]PartnerModel, error) {
 	dbPartners, err := s.q.ListPartners(ctx, req.IsActive)
 	if err != nil {
 		return nil, fmt.Errorf("listing partners: %w", err)
@@ -145,41 +220,6 @@ func (s *PartnerService) GetPartnerBySlug(ctx context.Context, slug string) (Par
 		return PartnerModel{}, fmt.Errorf("getting partner by slug: %w", err)
 	}
 	return FromDBToPartnerModel(dbPartner), nil
-}
-
-func (s *PartnerService) DeletePartner(ctx context.Context, actorID uuid.UUID, partnerID uuid.UUID) error {
-	existing, err := s.q.GetPartnerByID(ctx, partnerID)
-	if err != nil {
-		return errors.New("partner not found")
-	}
-
-	fakeName := fmt.Sprintf("Parceiro deletado (%s)", existing.ID)
-
-	if err := s.q.SoftDeletePartner(ctx, sqlc.SoftDeletePartnerParams{
-		ID:       partnerID.String(),
-		FakeName: fakeName,
-	}); err != nil {
-		return fmt.Errorf("deleting partner: %w", err)
-	}
-
-	payload, err := json.Marshal(map[string]string{"name": fakeName})
-	if err != nil {
-		return fmt.Errorf("marshaling event payload: %w", err)
-	}
-
-	event, err := s.q.CreateEvent(ctx, sqlc.CreateEventParams{
-		Type:      "partner_deleted",
-		Entity:    "partner",
-		EntityID:  partnerID,
-		Payload:   payload,
-		CreatedBy: actorID,
-	})
-	if err != nil {
-		return fmt.Errorf("creating event: %w", err)
-	}
-
-	s.e.Broadcast(event)
-	return nil
 }
 
 func (s *PartnerService) CountPartners(ctx context.Context, isActive bool) (int64, error) {

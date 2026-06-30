@@ -25,10 +25,10 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	systemHandler := system.NewSystemHandler(systemService)
 	eventService := sse.NewEventService(s.queries, s.sseCtx)
 	emailService := user.NewEmailService(s.cfg)
-	userService := user.NewUserService(s.queries, eventService, emailService)
-	cultivarService := cultivar.NewCultivarService(s.queries, eventService)
-	cultivarDetailsService := cultivardetails.NewCultivarDetailsService(s.queries, eventService)
-	partnerService := partner.NewPartnerService(s.queries, eventService)
+	userService := user.NewUserService(s.pool, s.queries, eventService, emailService)
+	cultivarService := cultivar.NewCultivarService(s.pool, s.queries, eventService)
+	cultivarDetailsService := cultivardetails.NewCultivarDetailsService(s.pool, s.queries, eventService)
+	partnerService := partner.NewPartnerService(s.pool, s.queries, eventService)
 
 	// --- Initialize System (Set Owner) ---
 	err := systemService.InitializeSystem(ctx)
@@ -71,7 +71,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	s.router.HandleFunc("GET  "+api+"/auth/me", authHandler.Me)
 	s.router.HandleFunc("POST "+api+"/auth/refresh", authHandler.Refresh)
 
-	s.router.HandleFunc("GET  "+api+"/public-events", eventHandler.ServePublicEvents)
+	s.router.HandleFunc("GET  "+api+"/events", eventHandler.ServeEvents)
 
 	s.router.HandleFunc("GET "+api+"/cultivars", cultivarHandler.ListCultivars)
 	s.router.HandleFunc("GET "+api+"/cultivars/{id}", cultivarHandler.GetCultivarByID)
@@ -85,8 +85,6 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	// --- Protected routes ---
 	handle("POST "+api+"/auth/logout", protected(authHandler.Logout))
-
-	handle("GET  "+api+"/events", protected(eventHandler.ServeEvents))
 
 	handle("POST   "+api+"/cultivars", protected(cultivarHandler.CreateCultivar))
 	handle("PATCH  "+api+"/cultivars/{id}", protected(cultivarHandler.UpdateCultivar))

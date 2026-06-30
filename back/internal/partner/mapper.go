@@ -40,7 +40,6 @@ func FromDBToPartnerModel(db sqlc.Partner) PartnerModel {
 		IsActive:    db.IsActive,
 		CreatedAt:   db.CreatedAt,
 		UpdatedAt:   db.UpdatedAt,
-		DeletedAt:   db.DeletedAt,
 		Metadata:    db.Metadata,
 	}
 }

@@ -114,7 +114,7 @@ func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 func (h *UserHandler) ListUsersIncludeDeleted(w http.ResponseWriter, r *http.Request) {
 	email := r.URL.Query().Get("email")
 	if email != "" {
-		user, err := h.s.GetUserByEmailIncludeDeleted(r.Context(), email)
+		user, err := h.s.GetUserByEmail(r.Context(), email)
 		if err != nil {
 			helpers.WriteError(w, http.StatusNotFound, errors.New("user not found"))
 			return
@@ -123,7 +123,7 @@ func (h *UserHandler) ListUsersIncludeDeleted(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	users, err := h.s.ListUsersIncludeDeleted(r.Context())
+	users, err := h.s.ListUsers(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusInternalServerError, err)
 		return

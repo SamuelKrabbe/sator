@@ -27,7 +27,7 @@ export function useCultivars() {
   useEffect(() => {
     const last = events[0]; // newest is first
     if (!last) return;
-    if (last.entity === "cultivar") {
+    if (last.entity === "cultivars") {
       refetch();
     }
   }, [events, refetch]);

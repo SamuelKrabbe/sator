@@ -6,7 +6,6 @@ RETURNING *;
 -- name: RestoreInvitedUser :one
 UPDATE users
 SET
-    deleted_at              = NULL,
     password_hash           = $2,
     invite_token            = $3,
     invite_token_expires_at = $4,
@@ -18,16 +17,9 @@ RETURNING *;
 SELECT *
 FROM users
 WHERE invite_token = $1
-  AND invite_token_expires_at > NOW()
-  AND deleted_at IS NULL;
+  AND invite_token_expires_at > NOW();
 
 -- name: GetAllUsers :many
-SELECT *
-FROM users
-WHERE deleted_at IS NULL
-ORDER BY created_at ASC;
-
--- name: GetAllUsersIncludeDeleted :many
 SELECT *
 FROM users
 ORDER BY created_at ASC;
@@ -35,23 +27,15 @@ ORDER BY created_at ASC;
 -- name: GetUserByID :one
 SELECT *
 FROM users
-WHERE id = $1
-  AND deleted_at IS NULL;
+WHERE id = $1;
 
 -- name: GetUserByEmail :one
 SELECT *
 FROM users
-WHERE email = $1
-  AND deleted_at IS NULL;
+WHERE email = $1;
 
 -- name: GetUserByEmailForAuth :one
 SELECT id, password_hash
-FROM users
-WHERE email = $1
-  AND deleted_at IS NULL;
-
--- name: GetUserByEmailIncludeDeleted :one
-SELECT *
 FROM users
 WHERE email = $1;
 
@@ -64,13 +48,11 @@ SET
     avatar_url    = COALESCE($5, avatar_url),
     updated_at    = NOW()
 WHERE id = $1
-  AND deleted_at IS NULL
 RETURNING *;
 
 -- name: CountUsers :one
 SELECT COUNT(*)
-FROM users
-WHERE deleted_at IS NULL;
+FROM users;
 
 -- name: AcceptInvite :one
 UPDATE users
@@ -80,19 +62,8 @@ SET
     invite_token_expires_at = NULL,
     updated_at              = NOW()
 WHERE id = $1
-  AND deleted_at IS NULL
 RETURNING id;
 
--- name: SoftDeleteUser :exec
-UPDATE users
-SET
-    name                    = @fake_name,
-    email                   = 'usuario_deletado+' || @id::text || '@email.com',
-    password_hash           = @fake_password_hash,
-    avatar_url              = 'https://placehold.co/200x200.png?text=Usuário+Deletado',
-    invite_token            = NULL,
-    invite_token_expires_at = NULL,
-    updated_at              = NOW(),
-    deleted_at              = NOW()
-WHERE id = @id
-  AND deleted_at IS NULL;
+-- name: DeleteUser :exec
+DELETE FROM users
+WHERE id = $1;
