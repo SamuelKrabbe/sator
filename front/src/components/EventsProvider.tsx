@@ -35,7 +35,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
                 const lastID = await getLastEventID();
                 if (cancelledRef.current) return;
 
-                const url = new URL(`${API_URL}/public-events`);
+                const url = new URL(`${API_URL}/events`);
                 if (lastID !== null) url.searchParams.set("lastEventID", String(lastID));
 
                 const es = new EventSource(url.toString(), { withCredentials: true });

@@ -37,14 +37,11 @@ export default function CultivarList() {
                 </Stack>
             </Box>
 
-            {/* Only loaded when a cultivar is first clicked */}
-            <Suspense fallback={null}>
                 <CultivarDetails
                     selectedCultivarId={selectedCultivarId}
                     isOpen={isOpen}
                     onOpenChange={setIsOpen}
                 />
-            </Suspense>
         </>
     )
 }

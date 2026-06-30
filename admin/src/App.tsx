@@ -3,7 +3,6 @@ import { Box, Flex } from '@chakra-ui/react';
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { GuestRoute } from '@/components/GuestRoute'
 import Sidebar from '@/components/Sidebar'
-import Dashboard from '@/components/Dashboard/index'
 import CultivarsTable from '@/components/CultivarsTable'
 import UsersTable from '@/components/UsersTable'
 import SignIn from '@/components/SignIn'
@@ -26,11 +25,10 @@ function Layout() {
                 pb={{ base: '70px', md: 8 }}
             >
                 <Routes>
-                    <Route path="/" element={<Dashboard />} />
+                    <Route path="/partners" element={<PartnersGrid />} />
                     <Route path="/cultivars" element={<CultivarsTable />} />
                     <Route path="/users" element={<UsersTable />} />
                     <Route path="/profile" element={<ProfilePage />} />
-                    <Route path="/partners" element={<PartnersGrid />} />
                 </Routes>
             </Box>
 

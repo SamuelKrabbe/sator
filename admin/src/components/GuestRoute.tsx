@@ -5,6 +5,6 @@ import { LoadingSpinner } from "@/components/LoadingSpinner";
 export function GuestRoute() {
     const { isAuthenticated, isLoading } = useAuth();
     if (isLoading) return <LoadingSpinner />;
-    if (isAuthenticated) return <Navigate to="/" replace />;
+    if (isAuthenticated) return <Navigate to="/partners" replace />;
     return <Outlet />;
 }
