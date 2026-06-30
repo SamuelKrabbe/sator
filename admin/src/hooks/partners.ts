@@ -27,7 +27,7 @@ export function usePartners() {
   useEffect(() => {
     const last = events[0]; // newest is first
     if (!last) return;
-    if (last.entity === "partner") {
+    if (last.entity === "partners") {
       refetch();
     }
   }, [events, refetch]);

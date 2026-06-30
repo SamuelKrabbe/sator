@@ -94,7 +94,6 @@ export default defineConfig({
     })
   ] as PluginOption[],
   build: {
-    chunkSizeWarningLimit: 500,
     target: 'es2022',
     modulePreload: {
       polyfill: false
@@ -117,8 +116,6 @@ export default defineConfig({
         target: "http://localhost:8080",
         changeOrigin: true,
         secure: false,
-        proxyTimeout: 0,
-        timeout: 0,
       }
     },
   },

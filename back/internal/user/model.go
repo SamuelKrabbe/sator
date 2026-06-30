@@ -15,5 +15,4 @@ type UserModel struct {
 	UpdatedAt            time.Time
 	InviteToken          *uuid.UUID
 	InviteTokenExpiresAt *time.Time
-	DeletedAt            *time.Time
 }

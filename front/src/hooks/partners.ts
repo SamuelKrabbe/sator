@@ -52,7 +52,7 @@ export function usePartners() {
   // Invalidate on SSE partner events
   useEffect(() => {
     if (!lastEvent) return;
-    if (lastEvent.entity === "partner") {
+    if (lastEvent.entity === "partners") {
       refetch();
     }
   }, [lastEvent]); // eslint-disable-line react-hooks/exhaustive-deps
