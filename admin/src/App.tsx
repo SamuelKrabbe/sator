@@ -1,15 +1,10 @@
 import { Routes, Route } from 'react-router-dom'
 import { Box, Flex } from '@chakra-ui/react';
-import { ProtectedRoute } from '@/components/ProtectedRoute'
-import { GuestRoute } from '@/components/GuestRoute'
-import Sidebar from '@/components/Sidebar'
-import CultivarsTable from '@/components/CultivarsTable'
-import UsersTable from '@/components/UsersTable'
-import SignIn from '@/components/SignIn'
-import AcceptInvitePage from '@/components/AcceptInvitePage'
-import ProfilePage from '@/components/ProfilePage'
-import PartnersGrid from '@/components/PartnersGrid'
-import MobileNav from '@/components/MobileNav';
+import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ProfilePage } from '@/features/auth/components'
+import { CultivarsTable } from '@/features/cultivars/components'
+import { UsersTable } from '@/features/users/components'
+import { PartnersGrid } from '@/features/partners/components'
+import { Sidebar, MobileNav } from '@/components/layout';
 
 function Layout() {
     return (

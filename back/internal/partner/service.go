@@ -79,7 +79,7 @@ func (s *PartnerService) CreatePartner(
 
 func (s *PartnerService) UpdatePartner(
 	ctx context.Context,
-	actorID, id uuid.UUID,
+	actorID, partnerID uuid.UUID,
 	req UpdatePartnerRequest,
 ) (PartnerModel, error) {
 
@@ -92,7 +92,7 @@ func (s *PartnerService) UpdatePartner(
 
 	qtx := sqlc.New(tx)
 
-	existing, err := qtx.GetPartnerByID(ctx, id)
+	existing, err := qtx.GetPartnerByID(ctx, partnerID)
 	if err != nil {
 		return PartnerModel{}, errors.New("partner not found")
 	}
@@ -101,21 +101,24 @@ func (s *PartnerService) UpdatePartner(
 	if req.Name != nil {
 		name = *req.Name
 	}
+
 	slug := existing.Slug
 	if req.Slug != nil {
 		slug = *req.Slug
 	}
+
 	logoURL := existing.LogoUrl
 	if req.LogoURL != nil {
 		logoURL = *req.LogoURL
 	}
+
 	isActive := existing.IsActive
 	if req.IsActive != nil {
 		isActive = *req.IsActive
 	}
 
 	dbPartner, err := qtx.UpdatePartner(ctx, sqlc.UpdatePartnerParams{
-		ID:          id,
+		ID:          partnerID,
 		Name:        name,
 		Slug:        slug,
 		LogoUrl:     logoURL,
@@ -206,8 +209,8 @@ func (s *PartnerService) ListPartners(
 	return FromDBToPartnerModelList(dbPartners), nil
 }
 
-func (s *PartnerService) GetPartnerByID(ctx context.Context, id uuid.UUID) (PartnerModel, error) {
-	dbPartner, err := s.q.GetPartnerByID(ctx, id)
+func (s *PartnerService) GetPartnerByID(ctx context.Context, partnerID uuid.UUID) (PartnerModel, error) {
+	dbPartner, err := s.q.GetPartnerByID(ctx, partnerID)
 	if err != nil {
 		return PartnerModel{}, fmt.Errorf("getting partner by id: %w", err)
 	}

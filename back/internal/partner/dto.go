@@ -9,8 +9,8 @@ import (
 type CreatePartnerRequest struct {
 	Name        string          `json:"name"         validate:"required"`
 	Slug        string          `json:"slug"         validate:"required,slug"`
-	LogoURL     string          `json:"logo_url"     validate:"required,url"`
-	WebsiteURL  *string         `json:"website_url"  validate:"omitempty,url"`
+	LogoURL     string          `json:"logo_url"     validate:"required,httpurl"`
+	WebsiteURL  *string         `json:"website_url"  validate:"omitempty,httpurl"`
 	Description *string         `json:"description"`
 	Metadata    json.RawMessage `json:"metadata"     validate:"omitempty,json"`
 }
@@ -18,8 +18,8 @@ type CreatePartnerRequest struct {
 type UpdatePartnerRequest struct {
 	Name        *string         `json:"name"         validate:"omitempty,min=1"`
 	Slug        *string         `json:"slug"         validate:"omitempty,slug"`
-	LogoURL     *string         `json:"logo_url"     validate:"omitempty,url"`
-	WebsiteURL  *string         `json:"website_url"  validate:"omitempty,url"`
+	LogoURL     *string         `json:"logo_url"     validate:"omitempty,httpurl"`
+	WebsiteURL  *string         `json:"website_url"  validate:"omitempty,httpurl"`
 	Description *string         `json:"description"`
 	IsActive    *bool           `json:"is_active"`
 	Metadata    json.RawMessage `json:"metadata"     validate:"omitempty,json"`

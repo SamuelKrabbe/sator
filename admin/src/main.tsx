@@ -1,11 +1,9 @@
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import { Provider } from '@/components/ui/provider'
+import { Provider, Toaster } from '@/components/ui'
+import { AuthProvider } from "@/features/auth/context";
+import { EventsProvider } from "@/lib/events";
 import App from './App.tsx'
-import { AuthProvider } from "@/components/AuthProvider";
-import { EventsProvider } from "@/components/EventsProvider";
-import { Toaster } from "@/components/ui/toaster"
-// import './index.css'
 
 window.addEventListener('error', (e) => {
     console.trace(e.message);

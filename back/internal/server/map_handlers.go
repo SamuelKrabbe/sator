@@ -11,6 +11,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar_details"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/system"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/user"
@@ -29,6 +30,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	cultivarService := cultivar.NewCultivarService(s.pool, s.queries, eventService)
 	cultivarDetailsService := cultivardetails.NewCultivarDetailsService(s.pool, s.queries, eventService)
 	partnerService := partner.NewPartnerService(s.pool, s.queries, eventService)
+	partnerBrandsService := partnerbrands.NewPartnerBrandService(s.pool, s.queries, eventService)
 
 	// --- Initialize System (Set Owner) ---
 	err := systemService.InitializeSystem(ctx)
@@ -45,6 +47,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	cultivarHandler := cultivar.NewCultivarHandler(cultivarService)
 	cultivarDetailsHandler := cultivardetails.NewCultivarDetailsHandler(cultivarDetailsService)
 	partnerHandler := partner.NewPartnerHandler(partnerService)
+	partnerBrandsHandler := partnerbrands.NewPartnerBrandHandler(partnerBrandsService)
 
 	// --- Middleware ---
 	requireAuth := auth.RequireAuth(authService)
@@ -79,9 +82,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	s.router.HandleFunc("GET "+api+"/cultivars/{id}/details", cultivarDetailsHandler.GetCultivarDetailsByCultivarID)
 
-	s.router.HandleFunc("GET "+api+"/partners", partnerHandler.ListPartners)
-	s.router.HandleFunc("GET "+api+"/partners/{id}", partnerHandler.GetPartnerByID)
-	s.router.HandleFunc("GET "+api+"/partners/count", partnerHandler.CountPartners)
+	s.router.HandleFunc("GET "+api+"/partnerbrands/code/{code}", partnerBrandsHandler.GetPartnerBrandByCode)
 
 	// --- Protected routes ---
 	handle("POST "+api+"/auth/logout", protected(authHandler.Logout))
@@ -94,9 +95,19 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("PATCH  "+api+"/cultivars/{id}/details", protected(cultivarDetailsHandler.UpdateCultivarDetails))
 	handle("DELETE "+api+"/cultivars/{id}/details", protected(cultivarDetailsHandler.DeleteCultivarDetails))
 
+	handle("GET    "+api+"/partners", protected(partnerHandler.ListPartners))
+	handle("GET    "+api+"/partners/{id}", protected(partnerHandler.GetPartnerByID))
+	handle("GET    "+api+"/partners/count", protected(partnerHandler.CountPartners))
 	handle("POST   "+api+"/partners", protected(partnerHandler.CreatePartner))
 	handle("PATCH  "+api+"/partners/{id}", protected(partnerHandler.UpdatePartner))
 	handle("DELETE "+api+"/partners/{id}", protected(partnerHandler.DeletePartner))
+
+	handle("GET    "+api+"/partners/{partner_id}/brands", protected(partnerBrandsHandler.ListBrandsByPartnerID))
+
+	handle("GET    "+api+"/partnerbrands/{id}", protected(partnerBrandsHandler.GetPartnerBrandByID))
+	handle("POST   "+api+"/partnerbrands", protected(partnerBrandsHandler.CreatePartnerBrand))
+	handle("PATCH  "+api+"/partnerbrands/{id}", protected(partnerBrandsHandler.UpdatePartnerBrand))
+	handle("DELETE "+api+"/partnerbrands/{id}", protected(partnerBrandsHandler.DeletePartnerBrand))
 
 	handle("GET    "+api+"/users", protected(userHandler.ListUsers))
 	handle("PATCH  "+api+"/users/{id}", protected(userHandler.UpdateUser))

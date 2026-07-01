@@ -4,6 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
+	"regexp"
+
+	"github.com/go-playground/validator/v10"
 )
 
 type Response struct {
@@ -42,8 +46,31 @@ func ParseJSON(r *http.Request, v any) error {
 	if r.Body == nil {
 		return fmt.Errorf("missing request body")
 	}
-
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
-	return dec.Decode(v)
+	if err := dec.Decode(v); err != nil {
+		return err
+	}
+	return validate.Struct(v)
+}
+
+var validate = validator.New()
+
+func init() {
+	validate.RegisterValidation("slug", validateSlug)
+	validate.RegisterValidation("httpurl", validateHTTPURL)
+}
+
+func validateSlug(fl validator.FieldLevel) bool {
+	matched, _ := regexp.MatchString(`^[a-z0-9]+(?:-[a-z0-9]+)*$`, fl.Field().String())
+	return matched
+}
+
+func validateHTTPURL(fl validator.FieldLevel) bool {
+	raw := fl.Field().String()
+	if raw == "" {
+		return true
+	}
+	u, err := url.ParseRequestURI(raw)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
