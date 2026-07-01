@@ -10,7 +10,6 @@ import { MdOutlineGrass } from "react-icons/md";
 import { Header } from "@/components/Header"
 import type { AreaResult, FormState, Result } from "@/types/index"
 import { useState, lazy, Suspense } from "react"
-import { ScrollToTopButton } from "@/components/ScrollToTopButton"
 import { Footer } from "@/components/Footer"
 
 const SPVCalculator = lazy(() => import("@/components/SPVCalculator"))
