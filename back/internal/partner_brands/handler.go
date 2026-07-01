@@ -75,10 +75,35 @@ func (h *PartnerBrandHandler) UpdatePartnerBrand(w http.ResponseWriter, r *http.
 	helpers.WriteJSON(w, http.StatusOK, ToPartnerBrandResponse(brand))
 }
 
-func (h *PartnerBrandHandler) ListBrandsByPartner(w http.ResponseWriter, r *http.Request) {
-	partnerIDStr := r.URL.Query().Get("partner_id")
+func (h *PartnerBrandHandler) DeletePartnerBrand(w http.ResponseWriter, r *http.Request) {
+	actorID, err := auth.GetUserIDFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+
+	brandID, err := helpers.ParseUUID(r)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	if err := h.s.DeletePartnerBrand(r.Context(), actorID, brandID); err != nil {
+		status := http.StatusInternalServerError
+		if err.Error() == "partner brand not found" {
+			status = http.StatusNotFound
+		}
+		helpers.WriteError(w, status, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *PartnerBrandHandler) ListBrandsByPartnerID(w http.ResponseWriter, r *http.Request) {
+	partnerIDStr := r.PathValue("partner_id")
 	if partnerIDStr == "" {
-		helpers.WriteError(w, http.StatusBadRequest, errors.New("partner_id query parameter is required"))
+		helpers.WriteError(w, http.StatusBadRequest, errors.New("partner_id path parameter is required"))
 		return
 	}
 
@@ -88,7 +113,7 @@ func (h *PartnerBrandHandler) ListBrandsByPartner(w http.ResponseWriter, r *http
 		return
 	}
 
-	brands, err := h.s.ListBrandsByPartner(r.Context(), partnerID)
+	brands, err := h.s.ListBrandsByPartnerID(r.Context(), partnerID)
 	if err != nil {
 		helpers.WriteError(w, http.StatusInternalServerError, err)
 		return
@@ -113,27 +138,18 @@ func (h *PartnerBrandHandler) GetPartnerBrandByID(w http.ResponseWriter, r *http
 	helpers.WriteJSON(w, http.StatusOK, ToPartnerBrandResponse(brand))
 }
 
-func (h *PartnerBrandHandler) DeletePartnerBrand(w http.ResponseWriter, r *http.Request) {
-	actorID, err := auth.GetUserIDFromContext(r.Context())
+func (h *PartnerBrandHandler) GetPartnerBrandByCode(w http.ResponseWriter, r *http.Request) {
+	brandCode := r.PathValue("code")
+	if brandCode == "" {
+		helpers.WriteError(w, http.StatusBadRequest, errors.New("code path parameter is required"))
+		return
+	}
+
+	brand, err := h.s.GetPartnerBrandByCode(r.Context(), brandCode)
 	if err != nil {
-		helpers.WriteError(w, http.StatusUnauthorized, err)
+		helpers.WriteError(w, http.StatusNotFound, errors.New("partner brand not found"))
 		return
 	}
 
-	brandID, err := helpers.ParseUUID(r)
-	if err != nil {
-		helpers.WriteError(w, http.StatusBadRequest, err)
-		return
-	}
-
-	if err := h.s.DeletePartnerBrand(r.Context(), actorID, brandID); err != nil {
-		status := http.StatusInternalServerError
-		if err.Error() == "partner brand not found" {
-			status = http.StatusNotFound
-		}
-		helpers.WriteError(w, status, err)
-		return
-	}
-
-	w.WriteHeader(http.StatusNoContent)
+	helpers.WriteJSON(w, http.StatusOK, ToPartnerBrandResponse(brand))
 }

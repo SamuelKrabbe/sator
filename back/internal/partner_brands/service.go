@@ -71,7 +71,11 @@ func (s *PartnerBrandService) CreatePartnerBrand(
 	return FromDBToPartnerBrandModel(dbBrand), nil
 }
 
-func (s *PartnerBrandService) UpdatePartnerBrand(ctx context.Context, actorID uuid.UUID, brandID uuid.UUID, req UpdatePartnerBrandRequest) (PartnerBrandModel, error) {
+func (s *PartnerBrandService) UpdatePartnerBrand(
+	ctx context.Context,
+	actorID, brandID uuid.UUID,
+	req UpdatePartnerBrandRequest,
+) (PartnerBrandModel, error) {
 
 	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
@@ -82,11 +86,31 @@ func (s *PartnerBrandService) UpdatePartnerBrand(ctx context.Context, actorID uu
 
 	qtx := sqlc.New(tx)
 
+	existingBrand, err := qtx.GetPartnerBrandByID(ctx, brandID)
+	if err != nil {
+		return PartnerBrandModel{}, fmt.Errorf("getting current brand: %w", err)
+	}
+
+	name := existingBrand.Name
+	if req.Name != nil {
+		name = *req.Name
+	}
+
+	logoURL := existingBrand.LogoUrl
+	if req.LogoURL != nil {
+		logoURL = *req.LogoURL
+	}
+
+	code := existingBrand.Code
+	if req.Code != nil {
+		code = *req.Code
+	}
+
 	dbBrand, err := qtx.UpdatePartnerBrand(ctx, sqlc.UpdatePartnerBrandParams{
 		ID:      brandID,
-		Name:    *req.Name,
-		LogoUrl: *req.LogoURL,
-		Code:    *req.Code,
+		Name:    name,
+		LogoUrl: logoURL,
+		Code:    code,
 	})
 	if err != nil {
 		if helpers.IsUniqueViolation(err) {
@@ -113,7 +137,10 @@ func (s *PartnerBrandService) UpdatePartnerBrand(ctx context.Context, actorID uu
 	return FromDBToPartnerBrandModel(dbBrand), nil
 }
 
-func (s *PartnerBrandService) DeletePartnerBrand(ctx context.Context, actorID, brandID uuid.UUID) error {
+func (s *PartnerBrandService) DeletePartnerBrand(
+	ctx context.Context,
+	actorID, brandID uuid.UUID,
+) error {
 
 	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
@@ -151,7 +178,10 @@ func (s *PartnerBrandService) DeletePartnerBrand(ctx context.Context, actorID, b
 	return nil
 }
 
-func (s *PartnerBrandService) ListBrandsByPartner(ctx context.Context, partnerID uuid.UUID) ([]PartnerBrandModel, error) {
+func (s *PartnerBrandService) ListBrandsByPartnerID(
+	ctx context.Context,
+	partnerID uuid.UUID,
+) ([]PartnerBrandModel, error) {
 	dbBrands, err := s.q.ListPartnerBrandsByPartnerID(ctx, partnerID)
 	if err != nil {
 		return nil, fmt.Errorf("listing partner brands: %w", err)
@@ -159,8 +189,22 @@ func (s *PartnerBrandService) ListBrandsByPartner(ctx context.Context, partnerID
 	return FromDBToPartnerBrandModelList(dbBrands), nil
 }
 
-func (s *PartnerBrandService) GetPartnerBrandByID(ctx context.Context, brandID uuid.UUID) (PartnerBrandModel, error) {
+func (s *PartnerBrandService) GetPartnerBrandByID(
+	ctx context.Context,
+	brandID uuid.UUID,
+) (PartnerBrandModel, error) {
 	dbBrand, err := s.q.GetPartnerBrandByID(ctx, brandID)
+	if err != nil {
+		return PartnerBrandModel{}, fmt.Errorf("getting partner brand: %w", err)
+	}
+	return FromDBToPartnerBrandModel(dbBrand), nil
+}
+
+func (s *PartnerBrandService) GetPartnerBrandByCode(
+	ctx context.Context,
+	brandCode string,
+) (PartnerBrandModel, error) {
+	dbBrand, err := s.q.GetPartnerBrandByCode(ctx, brandCode)
 	if err != nil {
 		return PartnerBrandModel{}, fmt.Errorf("getting partner brand: %w", err)
 	}
