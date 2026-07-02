@@ -19,17 +19,7 @@ import type {
     PartnerBrand,
     CreatePartnerBrandRequest,
 } from "@/features/partners/types";
-
-const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
-
-const ALLOWED_LOGO_TYPES = [
-    "image/png",
-    "image/svg+xml",
-    "image/webp",
-    "image/jpeg",
-];
-const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
+import { ALLOWED_LOGO_TYPES, MAX_LOGO_SIZE_BYTES, uploadToCloudinary } from "@/lib/cloudinary";
 
 const EMPTY_FORM: CreatePartnerBrandRequest = {
     name: "",
@@ -45,22 +35,6 @@ interface Props {
     brand?: PartnerBrand | null;
 }
 
-async function uploadToCloudinary(file: File): Promise<string> {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
-
-    const res = await fetch(
-        `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
-        { method: "POST", body: formData }
-    );
-
-    if (!res.ok) throw new Error("Upload failed");
-
-    const data = await res.json();
-    return data.secure_url as string;
-}
-
 export function PartnerBrandFormDialog({
     open,
     onClose,
@@ -70,6 +44,7 @@ export function PartnerBrandFormDialog({
 }: Props) {
     const isEdit = !!brand;
     const fileInputRef = useRef<HTMLInputElement>(null);
+
     const isMountedRef = useRef(false);
 
     const [form, setForm] = useState<CreatePartnerBrandRequest>(EMPTY_FORM);
@@ -218,6 +193,7 @@ export function PartnerBrandFormDialog({
         <Dialog.Root
             open={open}
             onOpenChange={({ open }) => !open && onClose()}
+            closeOnInteractOutside={false}
         >
             <Dialog.Positioner
                 overflowY="auto"
@@ -240,23 +216,8 @@ export function PartnerBrandFormDialog({
                     </Dialog.Header>
 
                     <Dialog.Body>
-                        {isInitializing ? (
-                            <Stack gap={4}>
-                                <Stack gap={2}>
-                                    <Skeleton h="14px" w="40px" />
-                                    <Skeleton h="40px" borderRadius="md" />
-                                </Stack>
-                                <Stack gap={2}>
-                                    <Skeleton h="14px" w="140px" />
-                                    <Skeleton h="40px" borderRadius="md" />
-                                </Stack>
-                                <Stack gap={2}>
-                                    <Skeleton h="14px" w="40px" />
-                                    <Skeleton h="88px" borderRadius="xl" />
-                                </Stack>
-                            </Stack>
-                        ) : (
-                            <Stack gap={4}>
+                        <Stack gap={4}>
+                            <Skeleton loading={isInitializing}>
                                 <Field.Root>
                                     <Field.Label>Nome</Field.Label>
 
@@ -271,7 +232,9 @@ export function PartnerBrandFormDialog({
                                         placeholder="Nome da marca"
                                     />
                                 </Field.Root>
+                            </Skeleton>
 
+                            <Skeleton loading={isInitializing}>
                                 <HStack align="end">
                                     <Field.Root invalid={!!codeError} flex="1">
                                         <Field.Label>
@@ -308,7 +271,9 @@ export function PartnerBrandFormDialog({
                                         <LuRefreshCw />
                                     </IconButton>
                                 </HStack>
+                            </Skeleton>
 
+                            <Skeleton loading={isInitializing}>
                                 <Field.Root invalid={!!uploadError}>
                                     <Field.Label>Logo</Field.Label>
 
@@ -408,8 +373,8 @@ export function PartnerBrandFormDialog({
                                         </Field.ErrorText>
                                     )}
                                 </Field.Root>
-                            </Stack>
-                        )}
+                            </Skeleton>
+                        </Stack>
                     </Dialog.Body>
 
                     <Dialog.Footer gap={3}>
