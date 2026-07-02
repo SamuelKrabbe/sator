@@ -24,6 +24,7 @@ COPY --from=builder /app/internal/db/migrations ./internal/db/migrations
 USER appuser
 
 EXPOSE 8080
+EXPOSE 8081
 
 ENTRYPOINT ["./main"]
 CMD ["serve"]
