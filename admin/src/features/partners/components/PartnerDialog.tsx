@@ -14,12 +14,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LuX, LuImageOff } from "react-icons/lu";
 import type { PartnerResponse } from "@/features/partners/types";
-
-const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
-
-const ALLOWED_LOGO_TYPES = ["image/png", "image/svg+xml", "image/webp", "image/jpeg"];
-const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
+import { ALLOWED_LOGO_TYPES, MAX_LOGO_SIZE_BYTES, uploadToCloudinary } from "@/lib/cloudinary";
 
 const EMPTY_FORM: PartnerFormData = {
     name: "",
@@ -52,21 +47,6 @@ function toSlug(name: string): string {
         .replace(/[\u0300-\u036f]/g, "") // strip accents
         .replace(/[^a-z0-9\s-]/g, "")
         .replace(/\s+/g, "-");
-}
-
-async function uploadToCloudinary(file: File): Promise<string> {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
-
-    const res = await fetch(
-        `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
-        { method: "POST", body: formData }
-    );
-
-    if (!res.ok) throw new Error("Upload failed");
-    const data = await res.json();
-    return data.secure_url as string;
 }
 
 export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
