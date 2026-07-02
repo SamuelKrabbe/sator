@@ -1,36 +1,59 @@
-import type { CreatePartnerRequest, UpdatePartnerRequest, PartnerResponse, ListPartnersRequest } from "@/features/partners/types";
+import type {
+  PartnerBrand,
+  CreatePartnerBrandRequest,
+  UpdatePartnerBrandRequest,
+} from "@/features/partners/types";
 import { fetchWithRefresh } from "@/features/auth/api";
 import { parseResponse, jsonFetch, API_BASE } from "@/lib/api";
 
+const PARTNERS_ENDPOINT = `${API_BASE}/partners`;
+const BRANDS_ENDPOINT = `${API_BASE}/partnerbrands`;
+
 // Public
-export async function countPartnerBrands(): Promise<number> {
-  const res = await jsonFetch(`${API_BASE}/partnerBrands/count`, "GET");
+
+export async function getPartnerBrandByCode(code: string): Promise<PartnerBrand> {
+  const res = await jsonFetch(`${BRANDS_ENDPOINT}/code/${code}`, "GET");
+  return parseResponse<PartnerBrand>(res, "Failed to fetch partner brand");
+}
+
+// Protected
+
+export async function getPartnerBrandByID(id: string): Promise<PartnerBrand> {
+  const res = await jsonFetch(`${BRANDS_ENDPOINT}/${id}`, "GET");
+  return parseResponse<PartnerBrand>(res, "Failed to fetch partner brand");
+}
+
+export async function countPartnerBrands(partnerId: string): Promise<number> {
+  const res = await jsonFetch(`${PARTNERS_ENDPOINT}/${partnerId}/brands/count`, "GET");
   const json = await parseResponse<{ count: number }>(res, "Failed to count partner brands");
   return json.count ?? 0;
 }
 
-export async function getPartnerBrands(data: ListPartnersRequest): Promise<PartnerResponse[]> {
-  const params = new URLSearchParams();
-  if (data.is_active !== undefined) params.set("is_active", String(data.is_active));
-
-  const res = await jsonFetch(`${API_BASE}/partnerBrands?${params.toString()}`, "GET");
-  return parseResponse<PartnerResponse[]>(res, "Failed to fetch partner brands");
+export async function getPartnerBrands(partnerId: string): Promise<PartnerBrand[]> {
+  const res = await jsonFetch(`${PARTNERS_ENDPOINT}/${partnerId}/brands`, "GET");
+  return parseResponse<PartnerBrand[]>(res, "Failed to fetch partner brands");
 }
 
-export async function getPartnerBrandByID(id: string): Promise<PartnerResponse> {
-  const res = await jsonFetch(`${API_BASE}/partnerBrands/${id}`, "GET");
-  return parseResponse<PartnerResponse>(res, "Failed to fetch partner brand by id");
+export async function createPartnerBrand(
+  partnerId: string,
+  data: CreatePartnerBrandRequest
+): Promise<PartnerBrand> {
+  return fetchWithRefresh<PartnerBrand>(`${PARTNERS_ENDPOINT}/${partnerId}/brands`, "POST", data);
 }
 
-// Protected
-export async function createPartnerBrand(data: CreatePartnerRequest): Promise<PartnerResponse> {
-  return fetchWithRefresh<PartnerResponse>(`${API_BASE}/partnerBrands`, "POST", data);
-}
-
-export async function updatePartnerBrand(id: string, data: UpdatePartnerRequest): Promise<PartnerResponse> {
-  return fetchWithRefresh<PartnerResponse>(`${API_BASE}/partnerBrands/${id}`, "PATCH", data);
+export async function updatePartnerBrand(
+  id: string,
+  data: UpdatePartnerBrandRequest
+): Promise<PartnerBrand> {
+  return fetchWithRefresh<PartnerBrand>(`${BRANDS_ENDPOINT}/${id}`, "PATCH", data);
 }
 
 export async function deletePartnerBrand(id: string): Promise<void> {
-  return fetchWithRefresh<void>(`${API_BASE}/partnerBrands/${id}`, "DELETE");
+  return fetchWithRefresh<void>(`${BRANDS_ENDPOINT}/${id}`, "DELETE");
+}
+
+export async function suggestPartnerBrandCode(): Promise<string> {
+  const res = await jsonFetch(`${BRANDS_ENDPOINT}/code/suggest`, "GET");
+  const json = await parseResponse<{ code: string }>(res, "Failed to suggest partner brand code");
+  return json.code;
 }

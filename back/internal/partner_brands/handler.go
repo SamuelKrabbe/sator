@@ -6,7 +6,6 @@ import (
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
-	"github.com/google/uuid"
 )
 
 type PartnerBrandHandler struct {
@@ -24,13 +23,19 @@ func (h *PartnerBrandHandler) CreatePartnerBrand(w http.ResponseWriter, r *http.
 		return
 	}
 
+	partnerID, err := helpers.ParseUUID(r)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, errors.New("invalid partner_id format"))
+		return
+	}
+
 	var req CreatePartnerBrandRequest
 	if err := helpers.ParseJSON(r, &req); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	brand, err := h.s.CreatePartnerBrand(r.Context(), actorID, req)
+	brand, err := h.s.CreatePartnerBrand(r.Context(), actorID, partnerID, req)
 	if err != nil {
 		status := http.StatusInternalServerError
 		if err.Error() == "brand code already in use" {
@@ -100,20 +105,14 @@ func (h *PartnerBrandHandler) DeletePartnerBrand(w http.ResponseWriter, r *http.
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *PartnerBrandHandler) ListBrandsByPartnerID(w http.ResponseWriter, r *http.Request) {
-	partnerIDStr := r.PathValue("partner_id")
-	if partnerIDStr == "" {
-		helpers.WriteError(w, http.StatusBadRequest, errors.New("partner_id path parameter is required"))
-		return
-	}
-
-	partnerID, err := uuid.Parse(partnerIDStr)
+func (h *PartnerBrandHandler) ListPartnerBrandsByPartnerID(w http.ResponseWriter, r *http.Request) {
+	partnerID, err := helpers.ParseUUID(r)
 	if err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, errors.New("invalid partner_id format"))
 		return
 	}
 
-	brands, err := h.s.ListBrandsByPartnerID(r.Context(), partnerID)
+	brands, err := h.s.ListPartnerBrandsByPartnerID(r.Context(), partnerID)
 	if err != nil {
 		helpers.WriteError(w, http.StatusInternalServerError, err)
 		return
@@ -152,4 +151,28 @@ func (h *PartnerBrandHandler) GetPartnerBrandByCode(w http.ResponseWriter, r *ht
 	}
 
 	helpers.WriteJSON(w, http.StatusOK, ToPartnerBrandResponse(brand))
+}
+
+func (h *PartnerBrandHandler) CountPartnerBrandsByPartnerID(w http.ResponseWriter, r *http.Request) {
+	partnerID, err := helpers.ParseUUID(r)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, errors.New("invalid partner_id format"))
+		return
+	}
+
+	count, err := h.s.CountPartnerBrandsByPartnerID(r.Context(), partnerID)
+	if err != nil {
+		helpers.WriteError(w, http.StatusInternalServerError, err)
+		return
+	}
+	helpers.WriteJSON(w, http.StatusOK, map[string]int64{"count": count})
+}
+
+func (h *PartnerBrandHandler) SuggestPartnerBrandCode(w http.ResponseWriter, r *http.Request) {
+	code, err := h.s.SuggestPartnerBrandCode(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusInternalServerError, err)
+		return
+	}
+	helpers.WriteJSON(w, http.StatusOK, map[string]string{"code": code})
 }

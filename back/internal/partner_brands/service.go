@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
@@ -27,7 +28,7 @@ func NewPartnerBrandService(
 
 func (s *PartnerBrandService) CreatePartnerBrand(
 	ctx context.Context,
-	actorID uuid.UUID,
+	actorID, partnerID uuid.UUID,
 	req CreatePartnerBrandRequest,
 ) (PartnerBrandModel, error) {
 
@@ -41,7 +42,7 @@ func (s *PartnerBrandService) CreatePartnerBrand(
 	qtx := sqlc.New(tx)
 
 	dbBrand, err := qtx.CreatePartnerBrand(ctx, sqlc.CreatePartnerBrandParams{
-		PartnerID: req.PartnerID,
+		PartnerID: partnerID,
 		Name:      req.Name,
 		LogoUrl:   req.LogoURL,
 		Code:      req.Code,
@@ -178,7 +179,7 @@ func (s *PartnerBrandService) DeletePartnerBrand(
 	return nil
 }
 
-func (s *PartnerBrandService) ListBrandsByPartnerID(
+func (s *PartnerBrandService) ListPartnerBrandsByPartnerID(
 	ctx context.Context,
 	partnerID uuid.UUID,
 ) ([]PartnerBrandModel, error) {
@@ -209,4 +210,37 @@ func (s *PartnerBrandService) GetPartnerBrandByCode(
 		return PartnerBrandModel{}, fmt.Errorf("getting partner brand: %w", err)
 	}
 	return FromDBToPartnerBrandModel(dbBrand), nil
+}
+
+func (s *PartnerBrandService) CountPartnerBrandsByPartnerID(
+	ctx context.Context,
+	partnerID uuid.UUID,
+) (int64, error) {
+	count, err := s.q.CountPartnerBrandsByPartnerID(ctx, partnerID)
+	if err != nil {
+		return 0, fmt.Errorf("counting partner brands: %w", err)
+	}
+	return count, nil
+}
+
+const (
+	brandCodeSpace = 10000 // Suggests codes from 0000 to 9999
+	maxAttempts    = 20
+)
+
+func (s *PartnerBrandService) SuggestPartnerBrandCode(ctx context.Context) (string, error) {
+	for range maxAttempts {
+		code := fmt.Sprintf("%04d", rand.IntN(brandCodeSpace))
+
+		exists, err := s.q.PartnerBrandCodeExists(ctx, code)
+		if err != nil {
+			return "", fmt.Errorf("checking partner brand code: %w", err)
+		}
+
+		if !exists {
+			return code, nil
+		}
+	}
+
+	return "", errors.New("could not suggest an available partner brand code")
 }

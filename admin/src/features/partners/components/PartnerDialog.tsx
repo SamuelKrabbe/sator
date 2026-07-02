@@ -11,12 +11,23 @@ import {
     Spinner,
     Icon,
 } from "@chakra-ui/react";
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LuX, LuImageOff } from "react-icons/lu";
 import type { PartnerResponse } from "@/features/partners/types";
 
 const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
 const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
+
+const ALLOWED_LOGO_TYPES = ["image/png", "image/svg+xml", "image/webp", "image/jpeg"];
+const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
+
+const EMPTY_FORM: PartnerFormData = {
+    name: "",
+    slug: "",
+    logo_url: "",
+    website_url: "",
+    description: "",
+};
 
 interface PartnerFormData {
     name: string;
@@ -61,19 +72,25 @@ async function uploadToCloudinary(file: File): Promise<string> {
 export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
     const isEdit = !!partner;
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const isMountedRef = useRef(false);
 
-    const [form, setForm] = useState<PartnerFormData>({
-        name: "",
-        slug: "",
-        logo_url: "",
-        website_url: "",
-        description: "",
-    });
+    const [form, setForm] = useState<PartnerFormData>(EMPTY_FORM);
     const [isLoading, setIsLoading] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
 
     useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+            isMountedRef.current = false;
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!open) return;
+
+        setUploadError(null);
+
         if (partner) {
             setForm({
                 name: partner.name,
@@ -83,61 +100,77 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
                 description: partner.description ?? "",
             });
         } else {
-            setForm({ name: "", slug: "", logo_url: "", website_url: "", description: "" });
+            setForm(EMPTY_FORM);
         }
-        setUploadError(null);
     }, [partner, open]);
 
-    const set = (field: keyof PartnerFormData) =>
-        (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-            setForm((prev) => ({ ...prev, [field]: e.target.value }));
+    const set = useCallback(
+        (field: keyof PartnerFormData) =>
+            (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+                setForm((prev) => ({ ...prev, [field]: e.target.value })),
+        []
+    );
 
-    const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const name = e.target.value;
-        setForm((prev) => ({
-            ...prev,
-            name,
-            // In edit mode keep the original slug to avoid breaking existing references
-            ...(!isEdit && { slug: toSlug(name) }),
-        }));
-    };
+    const handleNameChange = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) => {
+            const name = e.target.value;
+            setForm((prev) => ({
+                ...prev,
+                name,
+                // In edit mode keep the original slug to avoid breaking existing references
+                ...(!isEdit && { slug: toSlug(name) }),
+            }));
+        },
+        [isEdit]
+    );
 
-    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
+    const handleFileChange = useCallback(
+        async (e: React.ChangeEvent<HTMLInputElement>) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
 
-        const allowed = ["image/png", "image/svg+xml", "image/webp", "image/jpeg"];
-        if (!allowed.includes(file.type)) {
-            setUploadError("Formato inválido. Use PNG, SVG, WebP ou JPG.");
-            return;
-        }
-        if (file.size > 5 * 1024 * 1024) {
-            setUploadError("Arquivo muito grande. Máximo 5MB.");
-            return;
-        }
+            if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
+                setUploadError("Formato inválido. Use PNG, SVG, WebP ou JPG.");
+                return;
+            }
+            if (file.size > MAX_LOGO_SIZE_BYTES) {
+                setUploadError("Arquivo muito grande. Máximo 5MB.");
+                return;
+            }
 
-        setUploadError(null);
-        setIsUploading(true);
-        try {
-            const url = await uploadToCloudinary(file);
-            setForm((prev) => ({ ...prev, logo_url: url }));
-        } catch {
-            setUploadError("Falha no upload. Tente novamente.");
-        } finally {
-            setIsUploading(false);
-            if (fileInputRef.current) fileInputRef.current.value = "";
-        }
-    };
+            setUploadError(null);
+            setIsUploading(true);
 
-    const handleSubmit = async () => {
+            try {
+                const url = await uploadToCloudinary(file);
+                if (!isMountedRef.current) return;
+                setForm((prev) => ({ ...prev, logo_url: url }));
+            } catch {
+                if (isMountedRef.current) {
+                    setUploadError("Falha no upload. Tente novamente.");
+                }
+            } finally {
+                if (isMountedRef.current) setIsUploading(false);
+                if (fileInputRef.current) fileInputRef.current.value = "";
+            }
+        },
+        []
+    );
+
+    const handleRemoveLogo = useCallback((e: React.MouseEvent) => {
+        e.stopPropagation();
+        setForm((prev) => ({ ...prev, logo_url: "" }));
+    }, []);
+
+    const handleSubmit = useCallback(async () => {
         setIsLoading(true);
         try {
             await onSubmit(form);
             onClose();
         } finally {
-            setIsLoading(false);
+            if (isMountedRef.current) setIsLoading(false);
         }
-    };
+    }, [form, onSubmit, onClose]);
 
     return (
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
@@ -225,10 +258,7 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
                                             boxSize={4}
                                             color="muted"
                                             flexShrink={0}
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setForm((prev) => ({ ...prev, logo_url: "" }));
-                                            }}
+                                            onClick={handleRemoveLogo}
                                             _hover={{ color: "red.500" }}
                                             cursor="pointer"
                                         >

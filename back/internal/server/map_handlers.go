@@ -102,10 +102,12 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("PATCH  "+api+"/partners/{id}", protected(partnerHandler.UpdatePartner))
 	handle("DELETE "+api+"/partners/{id}", protected(partnerHandler.DeletePartner))
 
-	handle("GET    "+api+"/partners/{partner_id}/brands", protected(partnerBrandsHandler.ListBrandsByPartnerID))
+	handle("GET    "+api+"/partners/{id}/brands", protected(partnerBrandsHandler.ListPartnerBrandsByPartnerID))
+	handle("GET    "+api+"/partners/{id}/brands/count", protected(partnerBrandsHandler.CountPartnerBrandsByPartnerID))
+	handle("POST   "+api+"/partners/{id}/brands", protected(partnerBrandsHandler.CreatePartnerBrand))
 
+	handle("GET    "+api+"/partnerbrands/code/suggest", protected(partnerBrandsHandler.SuggestPartnerBrandCode))
 	handle("GET    "+api+"/partnerbrands/{id}", protected(partnerBrandsHandler.GetPartnerBrandByID))
-	handle("POST   "+api+"/partnerbrands", protected(partnerBrandsHandler.CreatePartnerBrand))
 	handle("PATCH  "+api+"/partnerbrands/{id}", protected(partnerBrandsHandler.UpdatePartnerBrand))
 	handle("DELETE "+api+"/partnerbrands/{id}", protected(partnerBrandsHandler.DeletePartnerBrand))
 

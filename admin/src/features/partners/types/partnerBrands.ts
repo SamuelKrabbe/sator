@@ -8,9 +8,14 @@ export interface PartnerBrand {
     updated_at: string;
 }
 
-export interface PartnerBrandFormData {
+export interface CreatePartnerBrandRequest {
     name: string;
     logo_url: string;
     code: string;
 }
 
+export interface UpdatePartnerBrandRequest {
+    name?: string;
+    logo_url?: string;
+    code?: string;
+}

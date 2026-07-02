@@ -8,11 +8,23 @@ SELECT *
 FROM partner_brands
 WHERE code = $1;
 
+-- name: PartnerBrandCodeExists :one
+SELECT EXISTS (
+    SELECT 1
+    FROM partner_brands
+    WHERE code = $1
+);
+
 -- name: ListPartnerBrandsByPartnerID :many
 SELECT *
 FROM partner_brands
 WHERE partner_id = $1
 ORDER BY created_at DESC;
+
+-- name: CountPartnerBrandsByPartnerID :one
+SELECT COUNT(*)
+FROM partner_brands
+WHERE partner_id = $1;
 
 -- name: CreatePartnerBrand :one
 INSERT INTO partner_brands (
