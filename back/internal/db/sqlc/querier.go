@@ -13,6 +13,7 @@ import (
 type Querier interface {
 	AcceptInvite(ctx context.Context, arg AcceptInviteParams) (uuid.UUID, error)
 	CountCultivars(ctx context.Context) (int64, error)
+	CountPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) (int64, error)
 	CountPartners(ctx context.Context, isActive *bool) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
 	CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error)
@@ -53,6 +54,7 @@ type Querier interface {
 	ListCultivarsPaginated(ctx context.Context, arg ListCultivarsPaginatedParams) ([]Cultivar, error)
 	ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]PartnerBrand, error)
 	ListPartners(ctx context.Context, isActive *bool) ([]Partner, error)
+	PartnerBrandCodeExists(ctx context.Context, code string) (bool, error)
 	RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUserParams) (User, error)
 	SearchCultivarsByName(ctx context.Context, dollar_1 *string) ([]Cultivar, error)
 	TransferOwnership(ctx context.Context, ownerID uuid.UUID) (uuid.UUID, error)

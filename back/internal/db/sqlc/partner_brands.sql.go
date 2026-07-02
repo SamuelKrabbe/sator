@@ -11,6 +11,19 @@ import (
 	"github.com/google/uuid"
 )
 
+const countPartnerBrandsByPartnerID = `-- name: CountPartnerBrandsByPartnerID :one
+SELECT COUNT(*)
+FROM partner_brands
+WHERE partner_id = $1
+`
+
+func (q *Queries) CountPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countPartnerBrandsByPartnerID, partnerID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createPartnerBrand = `-- name: CreatePartnerBrand :one
 INSERT INTO partner_brands (
     partner_id,
@@ -139,6 +152,21 @@ func (q *Queries) ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uu
 		return nil, err
 	}
 	return items, nil
+}
+
+const partnerBrandCodeExists = `-- name: PartnerBrandCodeExists :one
+SELECT EXISTS (
+    SELECT 1
+    FROM partner_brands
+    WHERE code = $1
+)
+`
+
+func (q *Queries) PartnerBrandCodeExists(ctx context.Context, code string) (bool, error) {
+	row := q.db.QueryRow(ctx, partnerBrandCodeExists, code)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const updatePartnerBrand = `-- name: UpdatePartnerBrand :one

@@ -228,7 +228,7 @@ func (s *PartnerService) GetPartnerBySlug(ctx context.Context, slug string) (Par
 func (s *PartnerService) CountPartners(ctx context.Context, isActive bool) (int64, error) {
 	count, err := s.q.CountPartners(ctx, &isActive)
 	if err != nil {
-		return 0, fmt.Errorf("counting cultivars: %w", err)
+		return 0, fmt.Errorf("counting partners: %w", err)
 	}
 	return count, nil
 }

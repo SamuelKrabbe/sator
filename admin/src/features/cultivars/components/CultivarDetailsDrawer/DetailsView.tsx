@@ -1,5 +1,5 @@
 import { Box, Flex, Text, Button, Grid, GridItem } from "@chakra-ui/react";
-import type { CultivarDetailsResponse, GROWTH_CYCLE_LABELS } from "@/features/cultivars/types";
+import { type CultivarDetailsResponse, GROWTH_CYCLE_LABELS } from "@/features/cultivars/types";
 import { Section, Field, FieldValue, RangeDisplay, IndicatorDisplay } from "./primitives";
 import { MdOutlineListAlt } from "react-icons/md";
 import { Icon } from "@chakra-ui/react"

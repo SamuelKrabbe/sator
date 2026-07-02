@@ -5,10 +5,9 @@ import (
 )
 
 type CreatePartnerBrandRequest struct {
-	PartnerID uuid.UUID `json:"partner_id" validate:"required"`
-	Name      string    `json:"name"       validate:"required,min=1"`
-	LogoURL   string    `json:"logo_url"   validate:"required,httpurl"`
-	Code      string    `json:"code"       validate:"required,numeric,len=4"`
+	Name    string `json:"name"       validate:"required,min=1"`
+	LogoURL string `json:"logo_url"   validate:"required,httpurl"`
+	Code    string `json:"code"       validate:"required,numeric,len=4"`
 }
 
 type UpdatePartnerBrandRequest struct {

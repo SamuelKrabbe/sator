@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense, memo, useCallback } from 'react'
+import { useState, lazy, memo, useCallback } from 'react'
 import { Box, Card, Stack, Text, IconButton } from '@chakra-ui/react'
 import { type CultivarResponse } from '@/types/index'
 import { FaChevronCircleRight } from "react-icons/fa"

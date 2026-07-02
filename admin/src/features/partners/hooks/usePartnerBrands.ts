@@ -1,50 +1,97 @@
-import { useCallback, useEffect, useState } from "react";
-import type { PartnerBrand, PartnerBrandFormData } from "@/features/partners/types";
-import { getPartnerBrands, createPartnerBrand, updatePartnerBrand, deletePartnerBrand, countPartnerBrands } from "@/features/partners/api";
+import { useEffect, useState, useCallback } from "react";
+import { useEvents } from "@/lib/events";
+import {
+  getPartnerBrands,
+  createPartnerBrand,
+  updatePartnerBrand,
+  deletePartnerBrand,
+  countPartnerBrands,
+  suggestPartnerBrandCode,
+} from "@/features/partners/api";
+import type {
+  PartnerBrand,
+  CreatePartnerBrandRequest,
+  UpdatePartnerBrandRequest,
+} from "@/features/partners/types";
 
 export function usePartnerBrands(partnerId: string | null) {
-    const [brands, setBrands] = useState<PartnerBrand[]>([]);
-    const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
+  const [brands, setBrands] = useState<PartnerBrand[]>([]);
+  const [brandsCount, setBrandsCount] = useState<number>(0);
+  const [isLoading, setIsLoading] = useState(!!partnerId);
+  const [error, setError] = useState<Error | null>(null);
+  const { lastEvent } = useEvents();
 
-    const refetch = useCallback(async () => {
-        if (!partnerId) {
-            setBrands([]);
-            return;
-        }
-        setIsLoading(true);
-        setError(null);
-        try {
-            const res = await api.get<PartnerBrand[]>(`/partners/${partnerId}/brands`);
-            setBrands(res.data);
-        } catch (err) {
-            setError(err instanceof Error ? err : new Error("Failed to load brands"));
-        } finally {
-            setIsLoading(false);
-        }
-    }, [partnerId]);
+  const [prevPartnerId, setPrevPartnerId] = useState(partnerId);
 
-    useEffect(() => {
-        refetch();
-    }, [refetch]);
+  if (partnerId !== prevPartnerId) {
+    setPrevPartnerId(partnerId);
+    setBrands([]);
+    setBrandsCount(0);
+    setIsLoading(!!partnerId); // True if there's a new ID, false if it's null
+    setError(null);
+  }
 
-    const create = useCallback(
-        async (data: PartnerBrandFormData) => {
-            if (!partnerId) throw new Error("No partner selected");
-            const res = await api.post<PartnerBrand>(`/partners/${partnerId}/brands`, data);
-            return res.data;
-        },
-        [partnerId]
-    );
+  const refetch = useCallback(async () => {
+    if (!partnerId) return;
 
-    const update = useCallback(async (brandId: string, data: Partial<PartnerBrandFormData>) => {
-        const res = await api.put<PartnerBrand>(`/brands/${brandId}`, data);
-        return res.data;
-    }, []);
+    setIsLoading(true);
+    try {
+      const [data, count] = await Promise.all([
+        getPartnerBrands(partnerId),
+        countPartnerBrands(partnerId),
+      ]);
+      setBrands(data ?? []);
+      setBrandsCount(count ?? 0);
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error("Failed to fetch data"));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [partnerId]);
 
-    const remove = useCallback(async (brandId: string) => {
-        await api.delete(`/brands/${brandId}`);
-    }, []);
+  useEffect(() => {
+    if (partnerId) {
+      refetch();
+    }
+  }, [partnerId, refetch]);
 
-    return { brands, isLoading, error, create, update, remove, refetch };
+  useEffect(() => {
+    if (!lastEvent) return;
+    if (lastEvent.entity === "partner_brands") {
+      refetch();
+    }
+  }, [lastEvent, refetch]);
+
+  const create = async (data: CreatePartnerBrandRequest) => {
+    if (!partnerId) throw new Error("No partner selected");
+
+    const brand = await createPartnerBrand(partnerId, data);
+    setBrands((prev) => [...prev, brand]);
+    setBrandsCount((prev) => prev + 1);
+  };
+
+  const update = async (id: string, data: UpdatePartnerBrandRequest) => {
+    const updated = await updatePartnerBrand(id, data);
+    setBrands((prev) => prev.map((b) => (b.id === id ? updated : b)));
+  };
+
+  const remove = async (id: string) => {
+    await deletePartnerBrand(id);
+    setBrands((prev) => prev.filter((b) => b.id !== id));
+    setBrandsCount((prev) => prev - 1);
+  };
+  
+  const suggestCode = async () => await suggestPartnerBrandCode();
+
+  return {
+    brands,
+    brandsCount,
+    isLoading,
+    error,
+    create,
+    update,
+    remove,
+    refetch,
+    suggestCode,
+  };
 }
