@@ -2,9 +2,8 @@ import { Box, Flex, Text, Heading, HStack, Spinner, SimpleGrid } from "@chakra-u
 import { type ReactNode } from "react";
 import { MdOutlineGrass } from "react-icons/md";
 import { FiUsers } from "react-icons/fi";
-import { useCultivars } from "@/features/cultivars/hooks";
-import { useUsers } from "@/features/users/hooks";
-import type { UserResponse } from "@/features/users/types";
+import { useCultivars } from "@/features/cultivars";
+import { type UserResponse, useUsers } from "@/features/users";
 
 interface StatCardProps {
     label: string;

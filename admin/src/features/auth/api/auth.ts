@@ -1,5 +1,5 @@
 import { parseResponse, jsonFetch, API_BASE } from "@/lib/api";
-import type { UserResponse } from "@/features/users/types";
+import { type UserResponse } from "@/features/users";
 
 const ENDPOINT = `${API_BASE}/auth`;
 

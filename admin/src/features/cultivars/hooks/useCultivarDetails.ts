@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
-import type { CultivarDetailsResponse, CultivarDetailsRequest } from "@/features/cultivars/types";
 import {
+  type CultivarDetailsResponse, 
+  type CultivarDetailsRequest, 
   getCultivarDetailsByCultivarID,
   createCultivarDetails,
   updateCultivarDetails,
   deleteCultivarDetails,
-} from "@/features/cultivars/api";
+} from "@/features/cultivars";
 
 export function useCultivarDetails(cultivarId: string | null) {
   const [details, setDetails] = useState<CultivarDetailsResponse | null>(null);

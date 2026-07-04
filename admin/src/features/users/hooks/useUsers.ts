@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
-import type { UserResponse, CreateUserRequest, UpdateUserRequest } from "@/features/users/types";
 import {
+  type UserResponse, 
+  type CreateUserRequest, 
+  type UpdateUserRequest,
   createUser,
   updateUser,
   deleteUser,
   getUsers
-} from "@/features/users/api";
+} from "@/features/users";
 
 export function useUsers() {
   const [users, setUsers] = useState<UserResponse[]>([]);

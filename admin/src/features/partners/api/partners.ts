@@ -1,11 +1,11 @@
+import { parseResponse, jsonFetch, API_BASE } from "@/lib/api";
+import { fetchWithRefresh } from "@/features/auth";
 import type { 
   CreatePartnerRequest, 
   UpdatePartnerRequest, 
   PartnerResponse, 
   ListPartnersRequest 
-} from "@/features/partners/types";
-import { fetchWithRefresh } from "@/features/auth/api";
-import { parseResponse, jsonFetch, API_BASE } from "@/lib/api";
+} from "@/features/partners";
 
 const ENDPOINT = `${API_BASE}/partners`;
 

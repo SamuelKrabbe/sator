@@ -1,6 +1,6 @@
-import type { CreateCultivarRequest, UpdateCultivarRequest, CultivarResponse } from "@/features/cultivars/types";
-import { fetchWithRefresh } from "@/features/auth/api";
 import { parseResponse, jsonFetch, API_BASE } from "@/lib/api";
+import type { CreateCultivarRequest, UpdateCultivarRequest, CultivarResponse } from "@/features/cultivars";
+import { fetchWithRefresh } from "@/features/auth";
 
 const ENDPOINT = `${API_BASE}/cultivars`;
 

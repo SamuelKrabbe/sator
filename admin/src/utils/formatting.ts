@@ -1,4 +1,4 @@
-import { parseNumber } from "@/utils/numbers"
+import { parseNumber } from "@/utils"
 
 /**
  * "1.234,56" → "1234.56"

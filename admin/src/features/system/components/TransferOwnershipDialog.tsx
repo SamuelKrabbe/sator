@@ -8,9 +8,9 @@ import {
     Box,
 } from "@chakra-ui/react";
 import { useState } from "react";
-import type { TransferOwnershipRequest } from "@/features/system/types";
-import { useAuth } from "@/features/auth/context";
-import { useUsers } from "@/features/users/hooks";
+import type { TransferOwnershipRequest } from "@/features/system";
+import { useAuth } from "@/features/auth";
+import { useUsers } from "@/features/users";
 
 interface Props {
     open: boolean;

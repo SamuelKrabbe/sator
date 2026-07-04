@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
     Box,
     Flex,
@@ -7,14 +6,18 @@ import {
     HStack,
     Heading,
 } from "@chakra-ui/react";
-import type { UserResponse, CreateUserRequest } from "@/features/users/types";
+import { useState } from "react";
 import { LuTrash2 } from "react-icons/lu";
 import { MdAdd, MdOutlinePeopleAlt } from "react-icons/md";
-import { useUsers } from "@/features/users/hooks";
 import { LoadingSpinner, SearchBar } from "@/components/common";
-import { UserDialog } from "@/features/users/components";
 import { toaster } from "@/components/ui";
-import { useAuth } from "@/features/auth/context";
+import { useAuth } from "@/features/auth";
+import { 
+  type UserResponse, 
+  type CreateUserRequest,
+  useUsers,
+  UserDialog
+} from "@/features/users";
 
 export function UsersTable() {
     const { users, isLoading, error, create, remove, refetch } = useUsers();

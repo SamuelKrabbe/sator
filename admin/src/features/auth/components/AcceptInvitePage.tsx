@@ -1,5 +1,3 @@
-import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
 import {
     Box,
     Flex,
@@ -9,7 +7,9 @@ import {
     Stack,
     Field,
 } from "@chakra-ui/react";
-import { acceptInvite } from "@/features/auth/api";
+import { useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { acceptInvite } from "@/features/auth";
 
 export function AcceptInvitePage() {
     const [searchParams] = useSearchParams();

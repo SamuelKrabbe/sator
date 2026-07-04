@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
     Box,
     Flex,
@@ -9,18 +8,19 @@ import {
     Field,
     Separator,
 } from "@chakra-ui/react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { MdOutlineAccountCircle, MdLockOutline, MdCheckCircleOutline, MdErrorOutline } from "react-icons/md";
-import { useUsers } from "@/features/users/hooks";
-import { useAuth } from "@/features/auth/context";
 import { TbArrowsTransferUp } from "react-icons/tb";
 import { FiTrash2, FiLogOut } from "react-icons/fi";
-import { useSystem } from "@/features/system/hooks";
-import type { TransferOwnershipRequest } from "@/features/system/types";
-import { TransferOwnershipDialog } from "@/features/system/components";
 import { toaster } from "@/components/ui";
-import { logout } from "@/features/auth/api";
-import { useNavigate } from "react-router-dom";
-import { DeleteAccountDialog } from "@/features/auth/components";
+import { useUsers } from "@/features/users";
+import { useAuth, logout, DeleteAccountDialog } from "@/features/auth";
+import {  
+  type TransferOwnershipRequest, 
+  useSystem, 
+  TransferOwnershipDialog 
+} from "@/features/system";
 
 function SectionCard({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
     return (
