@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { SSEEvent } from "@/lib/events";
+import { type SSEEvent } from "@/features/events";
 
 interface EventsContextValue {
   lastEvent: SSEEvent | null;

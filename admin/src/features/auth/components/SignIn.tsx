@@ -12,9 +12,8 @@ import {
 import { MdOutlineAdminPanelSettings, MdLock, MdMailOutline } from "react-icons/md";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { login, getMe } from "@/features/auth/api";
-import { useAuth } from "@/features/auth/context";
 import { toaster } from "@/components/ui";
+import { login, getMe, useAuth } from "@/features/auth";
 
 export function SignIn() {
     const navigate = useNavigate();

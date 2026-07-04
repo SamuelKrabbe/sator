@@ -1,7 +1,15 @@
 import { useEffect, useState, useCallback } from "react";
-import { useEvents } from "@/lib/events";
-import { getPartners, createPartner, updatePartner, deletePartner, countPartners } from "@/features/partners/api";
-import type { CreatePartnerRequest, PartnerResponse, UpdatePartnerRequest } from "@/features/partners/types";
+import { useEvents } from "@/features/events";
+import { 
+  type CreatePartnerRequest, 
+  type PartnerResponse, 
+  type UpdatePartnerRequest, 
+  getPartners, 
+  createPartner, 
+  updatePartner, 
+  deletePartner, 
+  countPartners 
+} from "@/features/partners";
 
 export function usePartners() {
   const [partners, setPartners] = useState<PartnerResponse[]>([]);

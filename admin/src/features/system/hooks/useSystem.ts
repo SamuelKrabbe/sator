@@ -1,8 +1,8 @@
 import { useCallback } from "react";
 import {
+  type TransferOwnershipRequest,
   transferOwnership,
-} from "@/features/system/api";
-import type { TransferOwnershipRequest } from "@/features/system/types";
+} from "@/features/system";
 
 export function useSystem() {
   const transfer = useCallback(async (data: TransferOwnershipRequest) => {

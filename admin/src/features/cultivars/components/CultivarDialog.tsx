@@ -6,7 +6,7 @@ import {
     Field,
 } from "@chakra-ui/react";
 import { useState, useEffect } from "react";
-import type { CultivarResponse } from "@/features/cultivars/types";
+import { type CultivarResponse } from "@/features/cultivars";
 
 interface Props {
     open: boolean;

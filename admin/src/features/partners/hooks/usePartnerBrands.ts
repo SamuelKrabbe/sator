@@ -1,18 +1,16 @@
 import { useEffect, useState, useCallback } from "react";
-import { useEvents } from "@/lib/events";
+import { useEvents } from "@/features/events";
 import {
+  type PartnerBrand,
+  type CreatePartnerBrandRequest,
+  type UpdatePartnerBrandRequest,
   getPartnerBrands,
   createPartnerBrand,
   updatePartnerBrand,
   deletePartnerBrand,
   countPartnerBrands,
   suggestPartnerBrandCode,
-} from "@/features/partners/api";
-import type {
-  PartnerBrand,
-  CreatePartnerBrandRequest,
-  UpdatePartnerBrandRequest,
-} from "@/features/partners/types";
+} from "@/features/partners";
 
 export function usePartnerBrands(partnerId: string | null) {
   const [brands, setBrands] = useState<PartnerBrand[]>([]);

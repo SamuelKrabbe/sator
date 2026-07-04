@@ -1,6 +1,6 @@
-import { useAuth } from "@/features/auth/context";
 import { Navigate, Outlet } from "react-router-dom";
 import { LoadingSpinner } from "@/components/common";
+import { useAuth } from "@/features/auth";
 
 const PUBLIC_REDIRECT = "/sign-in";
 

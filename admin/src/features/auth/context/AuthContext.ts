@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { UserResponse } from "@/features/users/types";
+import { type UserResponse } from "@/features/users";
 
 export interface AuthContextValue {
   user: UserResponse | null;

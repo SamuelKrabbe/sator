@@ -13,7 +13,7 @@ import {
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LuX, LuImageOff } from "react-icons/lu";
-import type { PartnerResponse } from "@/features/partners/types";
+import { type PartnerResponse } from "@/features/partners";
 import { ALLOWED_LOGO_TYPES, MAX_LOGO_SIZE_BYTES, uploadToCloudinary } from "@/lib/cloudinary";
 
 const EMPTY_FORM: PartnerFormData = {

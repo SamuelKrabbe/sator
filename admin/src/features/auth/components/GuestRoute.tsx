@@ -1,6 +1,6 @@
-import { useAuth } from "@/features/auth/context";
 import { Navigate, Outlet } from "react-router-dom";
 import { LoadingSpinner } from "@/components/common";
+import { useAuth } from "@/features/auth";
 
 export function GuestRoute() {
     const { isAuthenticated, isLoading } = useAuth();

@@ -7,7 +7,7 @@ import {
     Text,
 } from "@chakra-ui/react";
 import { useState } from "react";
-import type { UserResponse } from "@/features/users/types";
+import type { UserResponse } from "@/features/users";
 
 interface InviteUserData {
     email: string;

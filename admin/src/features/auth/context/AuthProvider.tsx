@@ -1,8 +1,7 @@
 import { useEffect, useState, useCallback, type ReactNode } from "react";
-import { getMe } from "@/features/auth/api";
-import { AuthContext } from "@/features/auth/context";
 import { useLocation } from "react-router-dom";
-import type { UserResponse } from "@/features/users/types";
+import { getMe, AuthContext } from "@/features/auth";
+import { type UserResponse } from "@/features/users";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<UserResponse | null>(null);

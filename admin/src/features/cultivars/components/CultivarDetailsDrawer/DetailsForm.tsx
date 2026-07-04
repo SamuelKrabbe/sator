@@ -1,7 +1,11 @@
 import { Flex, Input } from "@chakra-ui/react";
-import type { CultivarDetailsRequest, GrowthCycleEnum, NumericRange } from "@/features/cultivars/types";
-import { emptyRange } from "@/features/cultivars/types";
 import { Section, Field, RangeInput, IndicatorInput } from "./primitives";
+import { 
+  type CultivarDetailsRequest, 
+  type GrowthCycleEnum, 
+  type NumericRange ,
+  emptyRange, 
+} from "@/features/cultivars";
 
 interface Props {
     form: CultivarDetailsRequest;

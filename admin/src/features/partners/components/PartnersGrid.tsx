@@ -11,13 +11,16 @@ import {
     Separator,
     Heading,
 } from "@chakra-ui/react";
-import type { PartnerResponse } from "@/features/partners/types";
 import { LuTrash2, LuPencil, LuExternalLink, LuPower, LuPowerOff, LuTags } from "react-icons/lu";
 import { MdAdd, MdOutlineListAlt } from "react-icons/md";
-import { usePartners } from "@/features/partners/hooks";
 import { LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
-import { PartnerDialog, PartnerBrandsDialog } from "@/features/partners/components";
 import { toaster } from "@/components/ui";
+import { 
+  type PartnerResponse, 
+  usePartners,
+  PartnerDialog, 
+  PartnerBrandsDialog
+} from "@/features/partners";
 
 const PAGE_SIZE = 12;
 

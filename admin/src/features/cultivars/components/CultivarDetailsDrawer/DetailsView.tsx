@@ -1,8 +1,7 @@
-import { Box, Flex, Text, Button, Grid, GridItem } from "@chakra-ui/react";
-import { type CultivarDetailsResponse, GROWTH_CYCLE_LABELS } from "@/features/cultivars/types";
-import { Section, Field, FieldValue, RangeDisplay, IndicatorDisplay } from "./primitives";
+import { Box, Flex, Text, Button, Grid, GridItem, Icon } from "@chakra-ui/react";
 import { MdOutlineListAlt } from "react-icons/md";
-import { Icon } from "@chakra-ui/react"
+import { Section, Field, FieldValue, RangeDisplay, IndicatorDisplay } from "./primitives";
+import { type CultivarDetailsResponse, GROWTH_CYCLE_LABELS } from "@/features/cultivars";
 
 interface Props {
     details: CultivarDetailsResponse | null | undefined;

@@ -1,9 +1,9 @@
 import { Routes, Route } from 'react-router-dom'
 import { Box, Flex } from '@chakra-ui/react';
-import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ProfilePage } from '@/features/auth/components'
-import { CultivarsTable } from '@/features/cultivars/components'
-import { UsersTable } from '@/features/users/components'
-import { PartnersGrid } from '@/features/partners/components'
+import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ProfilePage } from '@/features/auth'
+import { CultivarsTable } from '@/features/cultivars'
+import { UsersTable } from '@/features/users'
+import { PartnersGrid } from '@/features/partners'
 import { Sidebar, MobileNav } from '@/components/layout';
 
 function Layout() {

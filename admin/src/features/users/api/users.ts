@@ -1,6 +1,6 @@
-import type { UserResponse, CreateUserRequest, UpdateUserRequest } from "@/features/users/types";
-import { fetchWithRefresh } from "@/features/auth/api";
 import { API_BASE } from "@/lib/api";
+import type { UserResponse, CreateUserRequest, UpdateUserRequest } from "@/features/users";
+import { fetchWithRefresh } from "@/features/auth";
 
 const ENDPOINT = `${API_BASE}/users`;
 

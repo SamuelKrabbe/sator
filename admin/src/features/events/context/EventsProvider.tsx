@@ -1,7 +1,7 @@
-import { useState, useEffect, type ReactNode } from "react";
-import { type SSEEvent, EventsContext } from "@/lib/events";
-import { useAuth } from "@/features/auth/context";
-import { apiURL } from "@/lib/api/config";
+import { type ReactNode, useState, useEffect  } from "react";
+import { type SSEEvent, EventsContext } from "@/features/events";
+import { useAuth } from "@/features/auth";
+import { apiURL } from "@/lib/api";
 
 const API_URL = apiURL("");
 

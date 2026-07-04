@@ -1,6 +1,6 @@
-import { fetchWithRefresh } from "@/features/auth/api";
 import { API_BASE } from "@/lib/api";
-import type { TransferOwnershipRequest, TransferOwnershipResponse } from "@/features/system/types";
+import { fetchWithRefresh } from "@/features/auth";
+import type { TransferOwnershipRequest, TransferOwnershipResponse } from "@/features/system";
 
 const ENDPOINT = `${API_BASE}/system`;
 

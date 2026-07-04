@@ -1,8 +1,8 @@
 import { Box, Flex, Text, Input, HStack } from "@chakra-ui/react";
-import type { NumericRange } from "@/features/cultivars/types";
 import { useState } from "react";
 import { toDisplayFormat, toInternationalFormat } from "@/utils";
 import { APP_LOCALE } from "@/i18n/locale";
+import { type NumericRange } from "@/features/cultivars";
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (

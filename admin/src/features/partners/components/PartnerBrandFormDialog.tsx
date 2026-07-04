@@ -15,10 +15,10 @@ import {
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LuX, LuImageOff, LuRefreshCw } from "react-icons/lu";
-import type {
-    PartnerBrand,
-    CreatePartnerBrandRequest,
-} from "@/features/partners/types";
+import {
+    type PartnerBrand,
+    type CreatePartnerBrandRequest,
+} from "@/features/partners";
 import { ALLOWED_LOGO_TYPES, MAX_LOGO_SIZE_BYTES, uploadToCloudinary } from "@/lib/cloudinary";
 
 const EMPTY_FORM: CreatePartnerBrandRequest = {

@@ -13,15 +13,15 @@ import {
 import { useState } from "react";
 import { LuPencil, LuTrash2, LuImageOff } from "react-icons/lu";
 import { MdAdd } from "react-icons/md";
-import type { PartnerResponse } from "@/features/partners/types";
-import type {
-    PartnerBrand,
-    CreatePartnerBrandRequest,
-} from "@/features/partners/types";
-import { usePartnerBrands } from "@/features/partners/hooks";
-import { PartnerBrandFormDialog } from "@/features/partners/components";
 import { toaster } from "@/components/ui";
 import { LoadingSpinner } from "@/components/common";
+import {
+    type PartnerResponse,
+    type PartnerBrand,
+    type CreatePartnerBrandRequest,
+    usePartnerBrands,
+    PartnerBrandFormDialog
+} from "@/features/partners";
 
 interface Props {
     open: boolean;
