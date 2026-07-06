@@ -1,5 +1,5 @@
 import { Box, Container, HStack, Separator } from '@chakra-ui/react';
-import { usePartners } from '@/hooks/partners';
+import { usePartners } from '@/features/partners';
 
 export function Footer() {
     const { partners } = usePartners();

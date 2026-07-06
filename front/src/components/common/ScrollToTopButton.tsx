@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
 import { IconButton, Box } from "@chakra-ui/react";
+import { useState, useEffect, useRef } from "react";
 import { FaArrowUp } from "react-icons/fa";
 
 export function ScrollToTopButton() {

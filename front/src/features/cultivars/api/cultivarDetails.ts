@@ -1,6 +1,5 @@
-import type { CultivarDetailsResponse } from "@/types";
-import { API_BASE } from "@/api/config";
-import { parseResponse, jsonFetch } from "@/api/helpers";
+import type { CultivarDetailsResponse } from "@/features/cultivars";
+import { parseResponse, jsonFetch, API_BASE } from "@/lib/api";
 
 // Public
 export async function getCultivarDetailsByCultivarID(id: string): Promise<CultivarDetailsResponse> {

@@ -1,10 +1,21 @@
 import { Flex, VStack, Heading, Text, HStack } from "@chakra-ui/react"
-import { type AreaResult, type FormState, type Result } from "@/types/index"
 import { lazy, Suspense } from "react"
-import { ToggleTip } from '@/components/ui/toggle-tip'
+import { ToggleTip } from '@/components/ui'
+import { 
+  type AreaResult, 
+  type FormState, 
+  type Result 
+} from "@/features/calculator"
 
-const GeneratePdfDialog = lazy(() => import("@/components/GeneratePDFDialog"))
-const SupportDialog = lazy(() => import("@/components/SupportDialog"))
+const GeneratePdfDialog = lazy(() => 
+  import("@/features/calculator")
+  .then(module => ({ default: module.GeneratePdfDialog }))
+);
+
+const SupportDialog = lazy(() => 
+  import("@/components/common")
+  .then(module => ({ default: module.SupportDialog }))
+);
 
 declare const __APP_VERSION__: string
 

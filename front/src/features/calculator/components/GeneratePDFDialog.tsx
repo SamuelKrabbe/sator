@@ -1,4 +1,3 @@
-import { useState, useMemo } from 'react';
 import {
     Button,
     IconButton,
@@ -12,14 +11,18 @@ import {
     createListCollection,
     Select,
 } from '@chakra-ui/react';
-import { ToggleTip } from '@/components/ui/toggle-tip';
+import { useState, useMemo } from 'react';
 import { LuInfo, LuChevronDown } from "react-icons/lu";
 import { FaRegFilePdf } from "react-icons/fa6";
 import { FaIdCard } from "react-icons/fa";
-import { toaster } from '@/components/ui/toaster';
-import { type AreaResult, type FormState, type Result } from "@/types/index";
-import { isFormValid } from "@/utils"
-import { usePartners } from '@/hooks/partners';
+import { ToggleTip, toaster } from '@/components/ui';
+import { isFormValid } from "@/features/calculator"
+import { usePartners } from '@/features/partners';
+import { 
+  type AreaResult, 
+  type FormState, 
+  type Result 
+} from "@/features/calculator";
 
 interface ClientPdfDialogProps {
     spvResult: Result | null;
@@ -48,7 +51,7 @@ const emptyWatermarkData: WatermarkData = {
     seedBrand: ''
 };
 
-export default function GeneratePdfDialog({
+export function GeneratePdfDialog({
     spvResult,
     spvFormState,
     spvAreaResult = null,
@@ -94,7 +97,7 @@ export default function GeneratePdfDialog({
         setIsOpen(false);
     };
 
-    const handleClick = () => {
+    const handleGenerate = async () => {
         if (!spvResult || !spvFormState) {
             toaster.create({
                 title: "Faça o cálculo antes de gerar o PDF.",
@@ -115,16 +118,10 @@ export default function GeneratePdfDialog({
             return;
         }
 
-        setIsOpen(true);
-    };
-
-    const handleGenerate = async () => {
-        if (!spvResult || !spvFormState) return;
-
         try {
             setIsLoading(true);
 
-            const { generateAndDownloadPDF } = await import("@/utils/pdf");
+            const { generateAndDownloadPDF } = await import("@/lib/pdf");
 
             await generateAndDownloadPDF(
                 spvResult,
@@ -169,7 +166,7 @@ export default function GeneratePdfDialog({
                     color="pasture.700"
                     _hover={{ bgColor: "pasture.50" }}
                     disabled={disabled}
-                    onClick={handleClick}
+                    onClick={() => setIsOpen(true)}
                 >
                     <FaRegFilePdf />
                 </IconButton>
@@ -180,7 +177,7 @@ export default function GeneratePdfDialog({
                     color="pasture.700"
                     _hover={{ bgColor: "pasture.50" }}
                     disabled={disabled}
-                    onClick={handleClick}
+                    onClick={() => setIsOpen(true)}
                 >
                     <FaRegFilePdf />
                     Gerar PDF
@@ -324,6 +321,7 @@ export default function GeneratePdfDialog({
                                     variant="ghost"
                                     color="primary"
                                     onClick={handleGenerate}
+                                    // disabled={spvResult && spvFormState ? false : true}
                                     loading={isLoading}
                                 >
                                     Gerar PDF

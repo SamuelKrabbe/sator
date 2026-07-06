@@ -1,8 +1,11 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { saveLastEvent, getLastEventID } from "@/stores/eventStore";
-import { EventsContext } from "@/contexts/events";
-import { type SSEEvent } from "@/types";
-import { apiURL } from "@/api/config";
+import { 
+  type SSEEvent,
+  saveLastEvent, 
+  getLastEventID, 
+  EventsContext 
+} from "@/features/events";
+import { apiURL } from "@/lib/api";
 
 const API_URL = apiURL("");
 

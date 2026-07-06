@@ -1,6 +1,5 @@
-import type { PartnerResponse, ListPartnersRequest } from "@/types";
-import { parseResponse, jsonFetch } from "@/api/helpers";
-import { API_BASE } from "@/api/config";
+import type { PartnerResponse, ListPartnersRequest } from "@/features/partners";
+import { parseResponse, jsonFetch, API_BASE } from "@/lib/api";
 
 // Public
 export async function countPartners(): Promise<number> {

@@ -1,5 +1,5 @@
-import type { CultivarDetailsResponse } from "@/types";
-import { openDB } from "./index";
+import type { CultivarDetailsResponse } from "@/features/cultivars";
+import { openDB } from "@/lib/db";
 
 const STORE = "cultivar_details";
 

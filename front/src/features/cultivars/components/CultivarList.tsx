@@ -1,14 +1,16 @@
-import { useState, lazy, memo, useCallback } from 'react'
 import { Box, Card, Stack, Text, IconButton } from '@chakra-ui/react'
-import { type CultivarResponse } from '@/types/index'
+import { useState, lazy, memo, useCallback } from 'react'
 import { FaChevronCircleRight } from "react-icons/fa"
-import { toDisplayFormat } from '@/utils'
+import { toDisplayFormat } from '@/utils/formatting'
 import { APP_LOCALE } from '@/i18n/locale'
-import { useCultivars } from '@/contexts/cultivars'
+import { type CultivarResponse, useCultivars } from '@/features/cultivars'
 
-const CultivarDetails = lazy(() => import('@/components/CultivarDetails'))
+const CultivarDetails = lazy(() => 
+  import('@/features/cultivars')
+  .then(module => ({ default: module.CultivarDetails }))
+);
 
-export default function CultivarList() {
+export function CultivarList() {
     const { cultivars, cultivarsCount } = useCultivars();
     const [selectedCultivarId, setSelectedCultivarId] = useState<string | null>(null)
     const [isOpen, setIsOpen] = useState(false)

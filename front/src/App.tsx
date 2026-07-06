@@ -5,15 +5,26 @@ import {
     Flex,
     Spinner,
 } from "@chakra-ui/react"
+import { useState, lazy, Suspense } from "react"
 import { LuCalculator } from "react-icons/lu"
 import { MdOutlineGrass } from "react-icons/md";
-import { Header } from "@/components/Header"
-import type { AreaResult, FormState, Result } from "@/types/index"
-import { useState, lazy, Suspense } from "react"
-import { Footer } from "@/components/Footer"
+import { Header, Footer } from "@/components/layout"
+import { 
+  type AreaResult, 
+  type FormState, 
+  type Result 
+} from "@/features/calculator"
 
-const SPVCalculator = lazy(() => import("@/components/SPVCalculator"))
-const CultivarList = lazy(() => import("@/components/CultivarList"))
+const SPVCalculator = lazy(() => 
+  import("@/features/calculator")
+  .then(module => ({ default: module.SPVCalculator }))
+);
+
+const CultivarList = lazy(() => 
+  import("@/features/cultivars")
+  .then(module => ({ default: module.CultivarList }))
+);
+
 
 function App() {
     const [spvResult, setSpvResult] = useState<Result | null>(null)

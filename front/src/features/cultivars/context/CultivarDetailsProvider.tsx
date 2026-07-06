@@ -1,13 +1,13 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
-import type { CultivarDetailsResponse } from "@/types";
-import { getCultivarDetailsByCultivarID } from "@/api/cultivarDetails";
-import { useEvents } from "@/contexts/events";
+import { useEvents } from "@/features/events";
 import {
-    getCultivarDetailsByCultivarID as getCachedDetailsByCultivarID,
+    type CultivarDetailsResponse,
+    getCultivarDetailsByCultivarID,
+    getCachedDetailsByCultivarID,
     saveCultivarDetails,
     deleteCultivarDetails,
-} from "@/stores/cultivarDetailsStore";
-import { CultivarDetailsContext } from "@/contexts/cultivarDetails";
+    CultivarDetailsContext
+} from "@/features/cultivars";
 
 export function CultivarDetailsProvider({ children }: { children: ReactNode }) {
     const [cultivarId, setCultivarId] = useState<string | null>(null);
