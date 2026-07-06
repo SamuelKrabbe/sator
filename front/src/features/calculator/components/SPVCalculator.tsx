@@ -1,13 +1,16 @@
 import { Box, Button, Input, Stack, Card, Text, Grid } from '@chakra-ui/react'
-import { FormSelect } from '@/components/FormSelect'
-import { useCultivars } from '@/contexts/cultivars'
-import { useSPVCalculator } from '@/hooks/spvCalculator'
-import type { AreaResult, FormState, Result } from '@/types/index'
-import NumericFields from '@/components/NumericFields'
-import SPVResultDisplay from '@/components/SPVResult'
 import { useRef } from 'react'
-import { toaster } from '@/components/ui/toaster'
-import { isFormValid } from '@/utils/spvCalculations'
+import { FormSelect } from '@/components/common'
+import { toaster } from '@/components/ui'
+import { useCultivars } from '@/features/cultivars'
+import { 
+  type AreaResult,
+  type FormState,
+  type Result,
+  NumericFields,
+  SPVResult,
+  isFormValid,
+  useSPVCalculator } from '@/features/calculator'
 
 type SPVCalculatorProps = {
     onResultChange: (result: Result | null) => void
@@ -15,7 +18,7 @@ type SPVCalculatorProps = {
     onFormStateChange: (formState: FormState | null) => void
 }
 
-export default function SPVCalculator({ onResultChange, onAreaResultChange, onFormStateChange }: SPVCalculatorProps) {
+export function SPVCalculator({ onResultChange, onAreaResultChange, onFormStateChange }: SPVCalculatorProps) {
     const { form, result, setForm, setResult, calculate, isInline } = useSPVCalculator();
     const { cultivarOptions } = useCultivars();
     const resultRef = useRef<HTMLDivElement | null>(null)
@@ -185,7 +188,7 @@ export default function SPVCalculator({ onResultChange, onAreaResultChange, onFo
 
             <Box ref={resultRef} display={{ base: result ? 'block' : 'none', xl: result ? 'block' : 'none' }}>
                 {result && form && (
-                    <SPVResultDisplay
+                    <SPVResult
                         result={result}
                         method={form.plantationMethod}
                         onAreaResultChange={onAreaResultChange}

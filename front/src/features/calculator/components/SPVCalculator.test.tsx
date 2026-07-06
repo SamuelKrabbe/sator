@@ -1,8 +1,11 @@
 import { render, screen, fireEvent, waitFor } from '@/test/utils'
-import SPVCalculator from '@/components/SPVCalculator'
-import { toaster } from '@/components/ui/toaster'
 import { vi } from 'vitest'
-import type { FormState, Result } from '@/types/index'
+import { toaster } from '@/components/ui'
+import { 
+  type FormState, 
+  type Result,
+  SPVCalculator
+} from '@/features/calculator'
 
 vi.mock('@/components/ui/toaster', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/components/ui/toaster')>()
@@ -12,8 +15,8 @@ vi.mock('@/components/ui/toaster', async (importOriginal) => {
     }
 })
 
-vi.mock('@/hooks/spvCalculator', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@/hooks/spvCalculator')>()
+vi.mock('@/features/calculator/hooks/useSpvCalculator', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/features/calculator/hooks/useSpvCalculator')>()
     return {
         ...actual,
         useSPVCalculator: vi.fn(() => ({
@@ -33,13 +36,12 @@ vi.mock('@/components/SPVResult', () => ({
     )
 }))
 
-vi.mock('@/utils/spvCalculations', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@/utils/spvCalculations')>()
+vi.mock('@/features/calculator/utils/spvCalculations', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/features/calculator/utils/spvCalculations')>()
     return { ...actual, isFormValid: vi.fn() }
 })
 
-import { isFormValid } from '@/utils/spvCalculations'
-import { useSPVCalculator } from '@/hooks/spvCalculator'
+import { isFormValid, useSPVCalculator } from '@/features/calculator'
 
 const mockProps = {
     onResultChange: vi.fn(),

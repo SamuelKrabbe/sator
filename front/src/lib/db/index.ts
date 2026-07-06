@@ -1,4 +1,4 @@
-const DB_NAME = "calculadora-spv-db";
+const DB_NAME = "db";
 const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBDatabase> | null = null;

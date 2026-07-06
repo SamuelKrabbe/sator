@@ -1,4 +1,3 @@
-import { useState, useEffect } from 'react';
 import {
     Button,
     Dialog,
@@ -8,11 +7,12 @@ import {
     Portal,
     useBreakpointValue
 } from "@chakra-ui/react";
-import { toaster } from '@/components/ui/toaster';
+import { useState, useEffect } from 'react';
 import { FaHeadset } from "react-icons/fa6";
 import { FaCommentDots } from "react-icons/fa";
+import { toaster } from '@/components/ui';
 
-export default function SupportDialog() {
+export function SupportDialog() {
     const email = import.meta.env.VITE_SUPPORT_EMAIL;
 
     if (!email) {

@@ -1,10 +1,14 @@
-import type { AreaResult, FormState, Result } from '@/types/index';
-import { formatValue, formatPercentage, formatCurrency } from '@/utils/formatting';
 import { Cloudinary } from '@cloudinary/url-gen'
 import { scale } from '@cloudinary/url-gen/actions/resize'
 import { format } from '@cloudinary/url-gen/actions/delivery'
 import { png } from '@cloudinary/url-gen/qualifiers/format'
+import { formatValue, formatPercentage, formatCurrency } from '@/utils/formatting';
 import { APP_LOCALE } from '@/i18n/locale';
+import { 
+  type AreaResult, 
+  type FormState, 
+  type Result 
+} from '@/features/calculator';
 
 const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
 const cld = new Cloudinary({ cloud: { cloudName: CLOUDINARY_CLOUD_NAME } })

@@ -1,5 +1,5 @@
 import { Box, Input, Text } from '@chakra-ui/react'
-import type { FormState } from '@/types/index'
+import type { FormState } from '@/features/calculator'
 
 type StringKeyOf<T> = Extract<keyof T, string>;
 
@@ -8,7 +8,7 @@ interface NumericFieldsProps {
     onUpdate: (key: StringKeyOf<FormState>, value: string) => void;
 }
 
-export default function NumericFields({ form, onUpdate }: NumericFieldsProps) {
+export function NumericFields({ form, onUpdate }: NumericFieldsProps) {
     const fields: { id: StringKeyOf<FormState>; label: string }[] = [
         { id: 'purityPoint', label: 'Ponto de pureza (%)' },
         { id: 'viability', label: 'Viabilidade (%)' },

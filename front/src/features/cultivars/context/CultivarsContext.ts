@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { CultivarResponse, CultivarOptions } from "@/types";
+import type { CultivarResponse, CultivarOptions } from "@/features/cultivars";
 
 interface CultivarsContextValue {
   cultivars: CultivarResponse[];

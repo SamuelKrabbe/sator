@@ -1,5 +1,5 @@
-import type { PartnerResponse } from "@/types";
-import { openDB } from "./index";
+import type { PartnerResponse } from "@/features/partners";
+import { openDB } from "@/lib/db";
 
 const STORE = "partners";
 

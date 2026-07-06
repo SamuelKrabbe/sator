@@ -1,7 +1,13 @@
 import { useState } from 'react';
-import type { CultivarResponse, FormState, Result } from '@/types/index';
-import { useCultivars } from '@/contexts/cultivars';
-import { calculateResults } from '@/utils';
+import { 
+  type FormState, 
+  type Result,
+  calculateResults
+} from '@/features/calculator';
+import { 
+  type CultivarResponse,
+  useCultivars
+} from '@/features/cultivars';
 
 export function useSPVCalculator() {
   const { cultivars } = useCultivars();

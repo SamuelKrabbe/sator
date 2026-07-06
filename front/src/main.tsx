@@ -1,13 +1,11 @@
-import { Provider } from "@/components/ui/provider"
+import App from './App.tsx'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App.tsx'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
-import { EventsProvider } from "@/components/EventsProvider";
-import { CultivarsProvider } from "@/components/CultivarsProvider";
-import { CultivarDetailsProvider } from "@/components/CultivarDetailsProvider";
-import { Toaster } from "@/components/ui/toaster"
+import { Provider, Toaster } from "@/components/ui"
+import { EventsProvider } from "@/features/events";
+import { CultivarsProvider, CultivarDetailsProvider } from "@/features/cultivars";
 // import './index.css'
 
 createRoot(document.getElementById('root')!).render(

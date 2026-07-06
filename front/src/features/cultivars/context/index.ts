@@ -1,4 +1,4 @@
 export * from './CultivarDetailsProvider';
-export * from './cultivarDetails';
+export * from './CultivarDetailsContext';
 export * from './CultivarsProvider';
-export * from './cultivars';
+export * from './CultivarsContext';

@@ -1,6 +1,7 @@
+import { toInternationalFormat } from '@/utils/formatting';
 import { parseNumber, parsePercentage } from '@/utils/numbers';
-import type { CultivarResponse, FormState, Result } from '@/types/index';
-import { toInternationalFormat } from './formatting';
+import type { FormState, Result } from '@/features/calculator';
+import type { CultivarResponse, } from '@/features/cultivars';
 
 function getPMS(cultivar: CultivarResponse, form: FormState): number {
   switch (form.cultivarLine) {

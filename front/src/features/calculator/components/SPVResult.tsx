@@ -1,9 +1,13 @@
-import { useState } from 'react'
 import { Box, Stack, Card, Text, Input } from '@chakra-ui/react'
-import type { AreaResult, FormState, Result } from '@/types/index'
+import { useState } from 'react'
 import { formatCurrency } from '@/utils/formatting'
 import { parseNumber } from '@/utils/numbers'
 import { APP_LOCALE } from '@/i18n/locale'
+import { 
+  type AreaResult, 
+  type FormState, 
+  type Result 
+} from '@/features/calculator'
 
 interface SPVResultDisplayProps {
     result: Result;
@@ -12,7 +16,7 @@ interface SPVResultDisplayProps {
     weightPerHectare: string;
 }
 
-export default function SPVResultDisplay({ result, method, onAreaResultChange, weightPerHectare }: SPVResultDisplayProps) {
+export function SPVResult({ result, method, onAreaResultChange, weightPerHectare }: SPVResultDisplayProps) {
     const isThrow = method === 'throw'
     const unit = isThrow ? 'm²' : 'm linear'
     const [areaInput, setAreaInput] = useState('')

@@ -1,4 +1,4 @@
-import { openDB } from "./index";
+import { openDB } from "@/lib/db";
 
 const STORE_NAME = "events";
 const LAST_EVENT_KEY = "lastEvent";

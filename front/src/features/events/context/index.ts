@@ -1,2 +1,2 @@
 export * from './EventsProvider';
-export * from './events';
+export * from './EventsContext';
