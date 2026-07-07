@@ -2,12 +2,10 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
-	"errors"
-
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
-	"github.com/google/uuid"
 )
 
 type contextKey string
@@ -22,13 +20,11 @@ func RequireAuth(authService *AuthService) func(http.Handler) http.Handler {
 				helpers.WriteError(w, http.StatusUnauthorized, err)
 				return
 			}
-
 			claims, err := authService.ValidateToken(cookie.Value)
 			if err != nil {
 				helpers.WriteError(w, http.StatusUnauthorized, err)
 				return
 			}
-
 			ctx := context.WithValue(r.Context(), ClaimsKey, claims)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
@@ -44,21 +40,19 @@ func CorsMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origin := r.Header.Get("Origin")
+			if origin == "" {
+				next.ServeHTTP(w, r)
+				return
+			}
 
 			w.Header().Add("Vary", "Origin")
-
 			if !allowed[origin] {
-				if r.Method == http.MethodOptions {
-					w.WriteHeader(http.StatusForbidden)
-					return
-				}
-				next.ServeHTTP(w, r)
+				http.Error(w, "CORS origin not allowed", http.StatusForbidden)
 				return
 			}
 
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Access-Control-Allow-Credentials", "true")
-
 			if r.Method == http.MethodOptions {
 				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 				w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
@@ -72,14 +66,10 @@ func CorsMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {
 	}
 }
 
-func GetUserIDFromContext(ctx context.Context) (uuid.UUID, error) {
-	var uid uuid.UUID
+func GetClaimsFromContext(ctx context.Context) (*Claims, error) {
 	claims, ok := ctx.Value(ClaimsKey).(*Claims)
 	if !ok || claims == nil {
-		return uid, errors.New("unauthenticated")
+		return nil, errors.New("unauthenticated")
 	}
-	if err := uid.Scan(claims.UserID); err != nil {
-		return uid, err
-	}
-	return uid, nil
+	return claims, nil
 }

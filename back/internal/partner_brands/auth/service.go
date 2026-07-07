@@ -1,0 +1,122 @@
+package partnerauth
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"time"
+
+	"github.com/SamuelKrabbe/calculadora-spv/back/config"
+	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+)
+
+const SubjectType = "partner_brand"
+
+var ErrRateLimitExceeded = errors.New("too many login attempts. please try again later")
+
+// Lightweight In-Memory IP Rate Limiter
+type loginAttempt struct {
+	count     int
+	expiresAt time.Time
+}
+
+type rateLimiter struct {
+	mut      sync.Mutex
+	attempts map[string]loginAttempt
+	maxTries int
+	window   time.Duration
+}
+
+func newRateLimiter(maxTries int, window time.Duration) *rateLimiter {
+	return &rateLimiter{
+		attempts: make(map[string]loginAttempt),
+		maxTries: maxTries,
+		window:   window,
+	}
+}
+
+func (rl *rateLimiter) allow(ip string) error {
+	rl.mut.Lock()
+	defer rl.mut.Unlock()
+
+	now := time.Now()
+	attempt, exists := rl.attempts[ip]
+
+	if !exists || now.After(attempt.expiresAt) {
+		rl.attempts[ip] = loginAttempt{count: 1, expiresAt: now.Add(rl.window)}
+		return nil
+	}
+
+	if attempt.count >= rl.maxTries {
+		return ErrRateLimitExceeded
+	}
+
+	attempt.count++
+	rl.attempts[ip] = attempt
+	return nil
+}
+
+func (rl *rateLimiter) reset(ip string) {
+	rl.mut.Lock()
+	defer rl.mut.Unlock()
+	delete(rl.attempts, ip)
+}
+
+type PartnerAuthService struct {
+	a   *genericauth.AuthService
+	q   sqlc.Querier
+	cfg *config.Config
+	rl  *rateLimiter
+}
+
+func NewPartnerAuthService(
+	a *genericauth.AuthService,
+	q sqlc.Querier,
+	cfg *config.Config,
+) *PartnerAuthService {
+	return &PartnerAuthService{
+		a:   a,
+		q:   q,
+		cfg: cfg,
+		rl:  newRateLimiter(5, 15*time.Minute), // 5 attempts per 15 minutes
+	}
+}
+
+func (s *PartnerAuthService) Login(
+	ctx context.Context,
+	code, clientIP string,
+) (string, string, error) {
+	if err := s.rl.allow(clientIP); err != nil {
+		return "", "", err
+	}
+
+	if len(code) != 4 {
+		return "", "", errors.New("code must be 4 digits")
+	}
+
+	brand, err := s.q.GetPartnerBrandByCode(ctx, code)
+	if err != nil {
+		return "", "", errors.New("invalid code")
+	}
+
+	s.rl.reset(clientIP)
+
+	subj := genericauth.Subject{
+		ID:      brand.ID.String(),
+		Type:    SubjectType,
+		IsOwner: false,
+	}
+
+	accessToken, err := s.a.GenerateToken(subj)
+	if err != nil {
+		return "", "", err
+	}
+
+	refreshToken, err := s.a.GenerateRefreshToken(ctx, brand.ID.String(), SubjectType)
+	if err != nil {
+		return "", "", err
+	}
+
+	return accessToken, refreshToken, nil
+}
