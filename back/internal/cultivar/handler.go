@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
+	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 )
 
@@ -17,7 +17,7 @@ func NewCultivarHandler(s *CultivarService) *CultivarHandler {
 }
 
 func (h *CultivarHandler) CreateCultivar(w http.ResponseWriter, r *http.Request) {
-	actorID, err := auth.GetUserIDFromContext(r.Context())
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return
@@ -43,7 +43,7 @@ func (h *CultivarHandler) CreateCultivar(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *CultivarHandler) UpdateCultivar(w http.ResponseWriter, r *http.Request) {
-	actorID, err := auth.GetUserIDFromContext(r.Context())
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return
@@ -61,7 +61,14 @@ func (h *CultivarHandler) UpdateCultivar(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	cultivar, err := h.s.UpdateCultivar(r.Context(), *req.Name, *req.PmsPodium, *req.PmsGolden, cultivarID, actorID)
+	cultivar, err := h.s.UpdateCultivar(
+		r.Context(),
+		*req.Name,
+		*req.PmsPodium,
+		*req.PmsGolden,
+		cultivarID,
+		actorID,
+	)
 	if err != nil {
 		status := http.StatusInternalServerError
 		if err.Error() == "name is required" || err.Error() == "cultivar already exists" {
@@ -102,7 +109,7 @@ func (h *CultivarHandler) GetCultivarByID(w http.ResponseWriter, r *http.Request
 }
 
 func (h *CultivarHandler) DeleteCultivar(w http.ResponseWriter, r *http.Request) {
-	actorID, err := auth.GetUserIDFromContext(r.Context())
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return

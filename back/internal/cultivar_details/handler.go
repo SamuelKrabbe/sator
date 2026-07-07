@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
+	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 )
 
@@ -17,7 +17,7 @@ func NewCultivarDetailsHandler(s *CultivarDetailsService) *CultivarDetailsHandle
 }
 
 func (h *CultivarDetailsHandler) CreateCultivarDetails(w http.ResponseWriter, r *http.Request) {
-	actorID, err := auth.GetUserIDFromContext(r.Context())
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return
@@ -55,7 +55,7 @@ func (h *CultivarDetailsHandler) CreateCultivarDetails(w http.ResponseWriter, r 
 }
 
 func (h *CultivarDetailsHandler) UpdateCultivarDetails(w http.ResponseWriter, r *http.Request) {
-	actorID, err := auth.GetUserIDFromContext(r.Context())
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return
@@ -109,7 +109,7 @@ func (h *CultivarDetailsHandler) GetCultivarDetailsByCultivarID(w http.ResponseW
 }
 
 func (h *CultivarDetailsHandler) DeleteCultivarDetails(w http.ResponseWriter, r *http.Request) {
-	actorID, err := auth.GetUserIDFromContext(r.Context())
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return

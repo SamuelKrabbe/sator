@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"net/mail"
 
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
+	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 )
 
@@ -25,7 +25,7 @@ func isValidEmail(email string) bool {
 }
 
 func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
-	actorID, err := auth.GetUserIDFromContext(r.Context())
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return
@@ -112,7 +112,7 @@ func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
-	actorID, err := auth.GetUserIDFromContext(r.Context())
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return

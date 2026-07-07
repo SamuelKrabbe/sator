@@ -1,4 +1,4 @@
-package auth
+package userauth
 
 import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"

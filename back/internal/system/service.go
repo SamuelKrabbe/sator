@@ -7,18 +7,22 @@ import (
 	"fmt"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	userauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/user/auth"
 	"github.com/google/uuid"
 )
 
 type SystemService struct {
 	q   sqlc.Querier
-	a   *auth.AuthService
+	a   *userauth.UserAuthService
 	cfg *config.Config
 }
 
-func NewSystemService(q sqlc.Querier, a *auth.AuthService, cfg *config.Config) *SystemService {
+func NewSystemService(
+	q sqlc.Querier,
+	a *userauth.UserAuthService,
+	cfg *config.Config,
+) *SystemService {
 	return &SystemService{q: q, a: a, cfg: cfg}
 }
 
@@ -51,7 +55,10 @@ func (s *SystemService) InitializeSystem(ctx context.Context) error {
 	return nil
 }
 
-func (s *SystemService) TransferOwnership(ctx context.Context, fromID, toID uuid.UUID) (string, error) {
+func (s *SystemService) TransferOwnership(
+	ctx context.Context,
+	fromID, toID uuid.UUID,
+) (string, error) {
 	currentOwnerID, err := s.q.GetOwnerID(ctx)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

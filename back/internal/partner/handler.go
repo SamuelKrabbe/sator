@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
+	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 )
 
@@ -17,7 +17,7 @@ func NewPartnerHandler(s *PartnerService) *PartnerHandler {
 }
 
 func (h *PartnerHandler) CreatePartner(w http.ResponseWriter, r *http.Request) {
-	actorID, err := auth.GetUserIDFromContext(r.Context())
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return
@@ -43,7 +43,7 @@ func (h *PartnerHandler) CreatePartner(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *PartnerHandler) UpdatePartner(w http.ResponseWriter, r *http.Request) {
-	actorID, err := auth.GetUserIDFromContext(r.Context())
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return
@@ -120,7 +120,7 @@ func (h *PartnerHandler) GetPartnerByID(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *PartnerHandler) DeletePartner(w http.ResponseWriter, r *http.Request) {
-	actorID, err := auth.GetUserIDFromContext(r.Context())
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return

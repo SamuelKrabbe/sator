@@ -29,8 +29,8 @@ type Querier interface {
 	DeletePartner(ctx context.Context, id uuid.UUID) error
 	DeletePartnerBrand(ctx context.Context, id uuid.UUID) error
 	DeleteRefreshToken(ctx context.Context, tokenHash string) error
+	DeleteSubjectRefreshTokens(ctx context.Context, arg DeleteSubjectRefreshTokensParams) error
 	DeleteUser(ctx context.Context, id uuid.UUID) error
-	DeleteUserRefreshTokens(ctx context.Context, userID uuid.UUID) error
 	GetAllCultivars(ctx context.Context) ([]Cultivar, error)
 	GetAllUsers(ctx context.Context) ([]User, error)
 	GetCultivarByID(ctx context.Context, id uuid.UUID) (Cultivar, error)

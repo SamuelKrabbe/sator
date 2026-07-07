@@ -13,23 +13,30 @@ import (
 )
 
 const createRefreshToken = `-- name: CreateRefreshToken :exec
-INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
-VALUES ($1, $2, $3)
+INSERT INTO refresh_tokens (subject_id, subject_type, token_hash, expires_at)
+VALUES ($1, $2, $3, $4)
 `
 
 type CreateRefreshTokenParams struct {
-	UserID    uuid.UUID `json:"user_id"`
-	TokenHash string    `json:"token_hash"`
-	ExpiresAt time.Time `json:"expires_at"`
+	SubjectID   uuid.UUID `json:"subject_id"`
+	SubjectType string    `json:"subject_type"`
+	TokenHash   string    `json:"token_hash"`
+	ExpiresAt   time.Time `json:"expires_at"`
 }
 
 func (q *Queries) CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) error {
-	_, err := q.db.Exec(ctx, createRefreshToken, arg.UserID, arg.TokenHash, arg.ExpiresAt)
+	_, err := q.db.Exec(ctx, createRefreshToken,
+		arg.SubjectID,
+		arg.SubjectType,
+		arg.TokenHash,
+		arg.ExpiresAt,
+	)
 	return err
 }
 
 const deleteRefreshToken = `-- name: DeleteRefreshToken :exec
-DELETE FROM refresh_tokens WHERE token_hash = $1
+DELETE FROM refresh_tokens 
+WHERE token_hash = $1
 `
 
 func (q *Queries) DeleteRefreshToken(ctx context.Context, tokenHash string) error {
@@ -37,17 +44,24 @@ func (q *Queries) DeleteRefreshToken(ctx context.Context, tokenHash string) erro
 	return err
 }
 
-const deleteUserRefreshTokens = `-- name: DeleteUserRefreshTokens :exec
-DELETE FROM refresh_tokens WHERE user_id = $1
+const deleteSubjectRefreshTokens = `-- name: DeleteSubjectRefreshTokens :exec
+DELETE FROM refresh_tokens 
+WHERE subject_id = $1 AND subject_type = $2
 `
 
-func (q *Queries) DeleteUserRefreshTokens(ctx context.Context, userID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteUserRefreshTokens, userID)
+type DeleteSubjectRefreshTokensParams struct {
+	SubjectID   uuid.UUID `json:"subject_id"`
+	SubjectType string    `json:"subject_type"`
+}
+
+func (q *Queries) DeleteSubjectRefreshTokens(ctx context.Context, arg DeleteSubjectRefreshTokensParams) error {
+	_, err := q.db.Exec(ctx, deleteSubjectRefreshTokens, arg.SubjectID, arg.SubjectType)
 	return err
 }
 
 const getRefreshToken = `-- name: GetRefreshToken :one
-SELECT id, user_id, token_hash, expires_at, created_at FROM refresh_tokens WHERE token_hash = $1 AND expires_at > now()
+SELECT id, subject_id, token_hash, expires_at, created_at, subject_type FROM refresh_tokens 
+WHERE token_hash = $1 AND expires_at > now()
 `
 
 func (q *Queries) GetRefreshToken(ctx context.Context, tokenHash string) (RefreshToken, error) {
@@ -55,10 +69,11 @@ func (q *Queries) GetRefreshToken(ctx context.Context, tokenHash string) (Refres
 	var i RefreshToken
 	err := row.Scan(
 		&i.ID,
-		&i.UserID,
+		&i.SubjectID,
 		&i.TokenHash,
 		&i.ExpiresAt,
 		&i.CreatedAt,
+		&i.SubjectType,
 	)
 	return i, err
 }
