@@ -14,6 +14,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
+  assetsInclude: ["**/*.md"],
   plugins: [
     react(),
     tsconfigPaths(),

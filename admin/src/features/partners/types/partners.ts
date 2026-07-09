@@ -1,3 +1,8 @@
+export interface PartnerMetadata {
+  brandsCount?: number;
+  [key: string]: unknown;
+}
+
 export interface PartnerResponse {
   id: string;
   name: string;
@@ -8,7 +13,7 @@ export interface PartnerResponse {
   is_active: boolean;
   created_at: string;
   updated_at: string;
-  metadata?: Record<string, unknown>;
+  metadata?: PartnerMetadata;
 }
 
 export interface CreatePartnerRequest {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     Box,
     Flex,
@@ -288,6 +288,14 @@ export function PartnersGrid() {
                                                             </Text>
                                                         </a>
                                                     )}
+
+                                                {/* Brands Count Meta Badge */}
+                                                <HStack gap={1} color="muted" fontSize="xs" mt={1}>
+                                                    <LuTags size={12} />
+                                                    <Text fontWeight="500">
+                                                        {partner.metadata?.brandsCount ?? 0} {partner.metadata?.brandsCount === 1 ? "marca" : "marcas"}
+                                                    </Text>
+                                                </HStack>
                                                 </Box>
 
                                                 {/* Actions */}
@@ -370,8 +378,9 @@ export function PartnersGrid() {
             />
             <PartnerBrandsDialog
                 open={brandsDialogOpen}
-                onClose={() => setBrandsDialogOpen(false)}
                 partner={brandsPartner}
+                onClose={() => setBrandsDialogOpen(false)}
+                onChange={refetch}
             />
         </>
     );

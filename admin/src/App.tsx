@@ -5,6 +5,7 @@ import { CultivarsTable } from '@/features/cultivars'
 import { UsersTable } from '@/features/users'
 import { PartnersGrid } from '@/features/partners'
 import { Sidebar, MobileNav } from '@/components/layout';
+import { LegalPage } from '@/features/legal';
 
 function Layout() {
     return (
@@ -24,6 +25,7 @@ function Layout() {
                     <Route path="/cultivars" element={<CultivarsTable />} />
                     <Route path="/users" element={<UsersTable />} />
                     <Route path="/profile" element={<ProfilePage />} />
+                    <Route path="/legal/:document" element={<LegalPage />} />
                 </Routes>
             </Box>
 

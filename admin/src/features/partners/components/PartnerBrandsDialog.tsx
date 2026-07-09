@@ -25,11 +25,12 @@ import {
 
 interface Props {
     open: boolean;
-    onClose: () => void;
     partner: PartnerResponse | null;
+    onClose: () => void;
+    onChange: () => void;
 }
 
-export function PartnerBrandsDialog({ open, onClose, partner }: Props) {
+export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props) {
     const {
         brands,
         isLoading,
@@ -107,6 +108,7 @@ export function PartnerBrandsDialog({ open, onClose, partner }: Props) {
                 await remove(id);
                 setDeletingId(null);
                 refetch();
+                onChange();
 
                 toaster.create({
                     title: "Marca removida",
@@ -338,10 +340,11 @@ export function PartnerBrandsDialog({ open, onClose, partner }: Props) {
 
             <PartnerBrandFormDialog
                 open={formOpen}
+                brand={editingBrand}
                 onClose={() => setFormOpen(false)}
+                onChange={onChange}
                 onSubmit={handleFormSubmit}
                 onSuggestCode={suggestCode}
-                brand={editingBrand}
             />
         </>
     );
