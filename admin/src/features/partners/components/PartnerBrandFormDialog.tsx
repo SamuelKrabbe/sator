@@ -29,18 +29,20 @@ const EMPTY_FORM: CreatePartnerBrandRequest = {
 
 interface Props {
     open: boolean;
+    brand?: PartnerBrand | null;
     onClose: () => void;
+    onChange: () => void;
     onSubmit: (data: CreatePartnerBrandRequest) => Promise<void>;
     onSuggestCode: () => Promise<string>;
-    brand?: PartnerBrand | null;
 }
 
 export function PartnerBrandFormDialog({
     open,
+    brand,
     onClose,
+    onChange,
     onSubmit,
     onSuggestCode,
-    brand,
 }: Props) {
     const isEdit = !!brand;
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -184,10 +186,11 @@ export function PartnerBrandFormDialog({
         try {
             await onSubmit(form);
             onClose();
+            onChange();
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }
-    }, [form, isValid, onSubmit, onClose]);
+    }, [form, isValid, onSubmit, onClose, onChange]);
 
     return (
         <Dialog.Root
