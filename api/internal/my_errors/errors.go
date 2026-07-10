@@ -1,8 +1,12 @@
 package myerrors
 
-import "errors"
+import (
+	"errors"
+	"net/http"
+)
 
 var (
+	// Auth & Tokens
 	ErrUnexpectedSignMethod = errors.New("unexpected signing method")
 	ErrInvalidToken         = errors.New("invalid or expired token")
 	ErrInvalidInviteToken   = errors.New("invalid or expired invite token")
@@ -12,22 +16,84 @@ var (
 	ErrMissingFields        = errors.New("token and password are required")
 	ErrUnauthenticated      = errors.New("unauthenticated")
 
-	// Cultivar
-	ErrNameRequired       = errors.New("name is required")
-	ErrNameUnavailable    = errors.New("name already in use by another cultivar")
-	ErrCultivarExists     = errors.New("cultivar already exists")
-	ErrCultivarNotFound   = errors.New("cultivar not found")
-	ErrCultivarIDRequired = errors.New("cultivar_id is required")
-
 	// Helpers
 	ErrIDRequired = errors.New("id path parameter is required")
 	ErrInvalidID  = errors.New("invalid id format")
 
+	// Cultivar
+	ErrCultivarNameRequired    = errors.New("cultivar name is required")
+	ErrCultivarNameUnavailable = errors.New("cultivar name already in use by another cultivar")
+	ErrCultivarExists          = errors.New("cultivar already exists")
+	ErrCultivarNotFound        = errors.New("cultivar not found")
+	ErrCultivarIDRequired      = errors.New("cultivar_id is required")
+
+	// Cultivar Details
+	ErrCultivarDetailsNotFound = errors.New("cultivar details not found")
+	ErrIndicatorOutOfRange     = errors.New("indicator must be between 0 and 20")
+
 	// Partner
-	ErrSlugUnavailable       = errors.New("slug already in use")
-	ErrPartnerNotFound       = errors.New("partner not found")
+	ErrSlugUnavailable            = errors.New("slug already in use")
+	ErrPartnerNameRequired        = errors.New("partner name is required")
+	ErrPartnerSlugRequired        = errors.New("partner slug is required")
+	ErrPartnerLogoRequired        = errors.New("partner logo is required")
+	ErrPartnerNotFound            = errors.New("partner not found")
+	ErrPartnerNameAndSlugRequired = errors.New("name and slug are required")
+
+	// Partner Brand
 	ErrBrandCodeUnavailable  = errors.New("brand code already in use")
 	ErrNoBrandCodeSuggestion = errors.New("could not suggest an available partner brand code")
 	ErrBrandNotFound         = errors.New("partner brand not found")
 	ErrBrandCodeRequired     = errors.New("code path parameter is required")
+
+	// System
+	// TODO: Add System errors here (e.g., ErrSystemConfigNotFound)
+
+	// User
+	// TODO: Add User errors here (e.g., ErrUserNotFound, ErrEmailUnavailable)
 )
+
+func HTTPStatus(err error) int {
+	switch {
+	// 400 Bad Request: Client syntax, malformed data, or missing required fields
+	case errors.Is(err, ErrCultivarNameRequired),
+		errors.Is(err, ErrCultivarIDRequired),
+		errors.Is(err, ErrIndicatorOutOfRange),
+		errors.Is(err, ErrIDRequired),
+		errors.Is(err, ErrInvalidID),
+		errors.Is(err, ErrMissingFields),
+		errors.Is(err, ErrInvalidTokenFmt),
+		errors.Is(err, ErrBrandCodeRequired),
+		errors.Is(err, ErrPartnerNameAndSlugRequired),
+		errors.Is(err, ErrPartnerNameRequired),
+		errors.Is(err, ErrPartnerSlugRequired),
+		errors.Is(err, ErrPartnerLogoRequired):
+		return http.StatusBadRequest
+
+	// 409 Conflict: Resource state conflicts (e.g., uniqueness constraints)
+	case errors.Is(err, ErrBrandCodeUnavailable),
+		errors.Is(err, ErrCultivarNameUnavailable),
+		errors.Is(err, ErrCultivarExists),
+		errors.Is(err, ErrSlugUnavailable):
+		return http.StatusConflict
+
+	// 401 Unauthorized: Authentication failures
+	case errors.Is(err, ErrUnauthenticated),
+		errors.Is(err, ErrInvalidToken),
+		errors.Is(err, ErrInvalidInviteToken),
+		errors.Is(err, ErrInvalidRefreshToken),
+		errors.Is(err, ErrInvalidTokenClaims),
+		errors.Is(err, ErrUnexpectedSignMethod):
+		return http.StatusUnauthorized
+
+	// 404 Not Found: Requested resource does not exist
+	case errors.Is(err, ErrCultivarNotFound),
+		errors.Is(err, ErrCultivarDetailsNotFound),
+		errors.Is(err, ErrPartnerNotFound),
+		errors.Is(err, ErrBrandNotFound):
+		return http.StatusNotFound
+
+	// 500 Internal Server Error: Catch-all for database errors, bugs, or unhandled states
+	default:
+		return http.StatusInternalServerError
+	}
+}

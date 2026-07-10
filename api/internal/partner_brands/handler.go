@@ -37,11 +37,7 @@ func (h *PartnerBrandHandler) CreatePartnerBrand(w http.ResponseWriter, r *http.
 
 	brand, err := h.s.CreatePartnerBrand(r.Context(), actorID, partnerID, req)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if err.Error() == myerrors.ErrBrandCodeUnavailable.Error() {
-			status = http.StatusConflict
-		}
-		helpers.WriteError(w, status, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -69,11 +65,7 @@ func (h *PartnerBrandHandler) UpdatePartnerBrand(w http.ResponseWriter, r *http.
 
 	brand, err := h.s.UpdatePartnerBrand(r.Context(), actorID, brandID, req)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if err.Error() == myerrors.ErrBrandCodeUnavailable.Error() {
-			status = http.StatusConflict
-		}
-		helpers.WriteError(w, status, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -94,11 +86,7 @@ func (h *PartnerBrandHandler) DeletePartnerBrand(w http.ResponseWriter, r *http.
 	}
 
 	if err := h.s.DeletePartnerBrand(r.Context(), actorID, brandID); err != nil {
-		status := http.StatusInternalServerError
-		if err.Error() == myerrors.ErrBrandNotFound.Error() {
-			status = http.StatusNotFound
-		}
-		helpers.WriteError(w, status, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -114,7 +102,7 @@ func (h *PartnerBrandHandler) ListPartnerBrandsByPartnerID(w http.ResponseWriter
 
 	brands, err := h.s.ListPartnerBrandsByPartnerID(r.Context(), partnerID)
 	if err != nil {
-		helpers.WriteError(w, http.StatusInternalServerError, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -130,7 +118,7 @@ func (h *PartnerBrandHandler) GetPartnerBrandByID(w http.ResponseWriter, r *http
 
 	brand, err := h.s.GetPartnerBrandByID(r.Context(), brandID)
 	if err != nil {
-		helpers.WriteError(w, http.StatusNotFound, myerrors.ErrBrandNotFound)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -146,7 +134,7 @@ func (h *PartnerBrandHandler) GetPartnerBrandByCode(w http.ResponseWriter, r *ht
 
 	brand, err := h.s.GetPartnerBrandByCode(r.Context(), brandCode)
 	if err != nil {
-		helpers.WriteError(w, http.StatusNotFound, myerrors.ErrBrandNotFound)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -162,7 +150,7 @@ func (h *PartnerBrandHandler) CountPartnerBrandsByPartnerID(w http.ResponseWrite
 
 	count, err := h.s.CountPartnerBrandsByPartnerID(r.Context(), partnerID)
 	if err != nil {
-		helpers.WriteError(w, http.StatusInternalServerError, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 	helpers.WriteJSON(w, http.StatusOK, map[string]int64{"count": count})
@@ -171,7 +159,7 @@ func (h *PartnerBrandHandler) CountPartnerBrandsByPartnerID(w http.ResponseWrite
 func (h *PartnerBrandHandler) SuggestPartnerBrandCode(w http.ResponseWriter, r *http.Request) {
 	code, err := h.s.SuggestPartnerBrandCode(r.Context())
 	if err != nil {
-		helpers.WriteError(w, http.StatusInternalServerError, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 	helpers.WriteJSON(w, http.StatusOK, map[string]string{"code": code})

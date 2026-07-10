@@ -29,14 +29,15 @@ func (h *CultivarHandler) CreateCultivar(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	cultivar, err := h.s.CreateCultivar(r.Context(), req.Name, req.PmsPodium, req.PmsGolden, actorID)
+	cultivar, err := h.s.CreateCultivar(
+		r.Context(),
+		req.Name,
+		req.PmsPodium,
+		req.PmsGolden,
+		actorID,
+	)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if err.Error() == myerrors.ErrNameRequired.Error() ||
-			err.Error() == myerrors.ErrCultivarExists.Error() {
-			status = http.StatusBadRequest
-		}
-		helpers.WriteError(w, status, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -64,19 +65,14 @@ func (h *CultivarHandler) UpdateCultivar(w http.ResponseWriter, r *http.Request)
 
 	cultivar, err := h.s.UpdateCultivar(
 		r.Context(),
-		*req.Name,
-		*req.PmsPodium,
-		*req.PmsGolden,
+		req.Name,
+		req.PmsPodium,
+		req.PmsGolden,
 		cultivarID,
 		actorID,
 	)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if err.Error() == myerrors.ErrNameRequired.Error() ||
-			err.Error() == myerrors.ErrCultivarExists.Error() {
-			status = http.StatusBadRequest
-		}
-		helpers.WriteError(w, status, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 	helpers.WriteJSON(w, http.StatusOK, cultivar)
@@ -85,7 +81,7 @@ func (h *CultivarHandler) UpdateCultivar(w http.ResponseWriter, r *http.Request)
 func (h *CultivarHandler) ListCultivars(w http.ResponseWriter, r *http.Request) {
 	cultivars, err := h.s.ListCultivars(r.Context())
 	if err != nil {
-		helpers.WriteError(w, http.StatusInternalServerError, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -104,7 +100,7 @@ func (h *CultivarHandler) GetCultivarByID(w http.ResponseWriter, r *http.Request
 	}
 	cultivar, err := h.s.GetCultivarByID(r.Context(), cultivarID)
 	if err != nil {
-		helpers.WriteError(w, http.StatusNotFound, myerrors.ErrCultivarNotFound)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 	helpers.WriteJSON(w, http.StatusOK, cultivar)
@@ -124,7 +120,7 @@ func (h *CultivarHandler) DeleteCultivar(w http.ResponseWriter, r *http.Request)
 	}
 
 	if err := h.s.DeleteCultivar(r.Context(), actorID, cultivarID); err != nil {
-		helpers.WriteError(w, http.StatusInternalServerError, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -133,7 +129,7 @@ func (h *CultivarHandler) DeleteCultivar(w http.ResponseWriter, r *http.Request)
 func (h *CultivarHandler) CountCultivars(w http.ResponseWriter, r *http.Request) {
 	count, err := h.s.CountCultivars(r.Context())
 	if err != nil {
-		helpers.WriteError(w, http.StatusInternalServerError, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 	helpers.WriteJSON(w, http.StatusOK, map[string]int64{"count": count})

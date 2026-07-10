@@ -2,6 +2,7 @@ package partner
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
@@ -9,6 +10,7 @@ import (
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 type PartnerService struct {
@@ -30,6 +32,10 @@ func (s *PartnerService) CreatePartner(
 	actorID uuid.UUID,
 	req PartnerCreateRequest,
 ) (PartnerModel, error) {
+
+	if req.Name == "" || req.Slug == "" {
+		return PartnerModel{}, myerrors.ErrNameAndSlugRequired
+	}
 
 	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
@@ -94,21 +100,33 @@ func (s *PartnerService) UpdatePartner(
 
 	existing, err := qtx.GetPartnerByID(ctx, partnerID)
 	if err != nil {
-		return PartnerModel{}, myerrors.ErrPartnerNotFound
+		if errors.Is(err, pgx.ErrNoRows) {
+			return PartnerModel{}, myerrors.ErrPartnerNotFound
+		}
+		return PartnerModel{}, fmt.Errorf("getting partner by id for update: %w", err)
 	}
 
 	name := existing.Name
 	if req.Name != nil {
+		if *req.Name == "" {
+			return PartnerModel{}, myerrors.ErrPartnerNameRequired
+		}
 		name = *req.Name
 	}
 
 	slug := existing.Slug
 	if req.Slug != nil {
+		if *req.Slug == "" {
+			return PartnerModel{}, myerrors.ErrPartnerSlugRequired
+		}
 		slug = *req.Slug
 	}
 
 	logoURL := existing.LogoUrl
 	if req.LogoURL != nil {
+		if *req.LogoURL == "" {
+			return PartnerModel{}, myerrors.ErrPartnerLogoRequired
+		}
 		logoURL = *req.LogoURL
 	}
 
@@ -171,7 +189,10 @@ func (s *PartnerService) DeletePartner(
 
 	partner, err := qtx.GetPartnerByID(ctx, partnerID)
 	if err != nil {
-		return myerrors.ErrPartnerNotFound
+		if errors.Is(err, pgx.ErrNoRows) {
+			return myerrors.ErrPartnerNotFound
+		}
+		return fmt.Errorf("getting partner by id for deletion: %w", err)
 	}
 
 	if err := qtx.DeletePartner(ctx, partner.ID); err != nil {
@@ -215,6 +236,9 @@ func (s *PartnerService) GetPartnerByID(
 ) (PartnerModel, error) {
 	dbPartner, err := s.q.GetPartnerByID(ctx, partnerID)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return PartnerModel{}, myerrors.ErrPartnerNotFound
+		}
 		return PartnerModel{}, fmt.Errorf("getting partner by id: %w", err)
 	}
 	return FromIDRow(dbPartner), nil
@@ -226,6 +250,9 @@ func (s *PartnerService) GetPartnerBySlug(
 ) (PartnerModel, error) {
 	dbPartner, err := s.q.GetPartnerBySlug(ctx, slug)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return PartnerModel{}, myerrors.ErrPartnerNotFound
+		}
 		return PartnerModel{}, fmt.Errorf("getting partner by slug: %w", err)
 	}
 	return FromSlugRow(dbPartner), nil

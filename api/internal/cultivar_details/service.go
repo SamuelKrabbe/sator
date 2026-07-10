@@ -2,6 +2,7 @@ package cultivardetails
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
@@ -9,6 +10,7 @@ import (
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 type CultivarDetailsService struct {
@@ -27,7 +29,7 @@ func NewCultivarDetailsService(
 
 func validateIndicator(i *int32, field string) error {
 	if i != nil && (*i < 0 || *i > 20) {
-		return fmt.Errorf("%s must be between 0 and 20", field)
+		return fmt.Errorf("%s: %w", field, myerrors.ErrIndicatorOutOfRange)
 	}
 	return nil
 }
@@ -164,6 +166,9 @@ func (s *CultivarDetailsService) DeleteCultivarDetails(
 
 	cultivarDetails, err := qtx.GetCultivarDetailsByCultivarID(ctx, cultivarID)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return myerrors.ErrCultivarDetailsNotFound
+		}
 		return fmt.Errorf("getting cultivar details: %w", err)
 	}
 
@@ -200,6 +205,9 @@ func (s *CultivarDetailsService) GetCultivarDetailsByCultivarID(
 
 	cultivarDetails, err := s.q.GetCultivarDetailsByCultivarID(ctx, cultivarID)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return CultivarDetailsModel{}, myerrors.ErrCultivarDetailsNotFound
+		}
 		return CultivarDetailsModel{}, fmt.Errorf("getting cultivar details: %w", err)
 	}
 	return FromDB(cultivarDetails), nil

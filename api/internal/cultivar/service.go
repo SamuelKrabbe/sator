@@ -80,13 +80,9 @@ func (s *CultivarService) CreateCultivar(
 
 func (s *CultivarService) UpdateCultivar(
 	ctx context.Context,
-	name, pmsPodium, pmsGolden string,
+	name, pmsPodium, pmsGolden *string,
 	cultivarID, actorID uuid.UUID,
 ) (CultivarModel, error) {
-	if name == "" {
-		return CultivarModel{}, myerrors.ErrNameRequired
-	}
-
 	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -96,11 +92,37 @@ func (s *CultivarService) UpdateCultivar(
 
 	qtx := sqlc.New(tx)
 
+	existing, err := qtx.GetCultivarByID(ctx, cultivarID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return CultivarModel{}, myerrors.ErrCultivarNotFound
+		}
+		return CultivarModel{}, fmt.Errorf("getting cultivar: %w", err)
+	}
+
+	updateName := existing.Name
+	if name != nil {
+		if *name == "" {
+			return CultivarModel{}, myerrors.ErrNameRequired
+		}
+		updateName = *name
+	}
+
+	updatePmsPodium := existing.PmsPodium
+	if pmsPodium != nil {
+		updatePmsPodium = *pmsPodium
+	}
+
+	updatePmsGolden := existing.PmsGolden
+	if pmsGolden != nil {
+		updatePmsGolden = *pmsGolden
+	}
+
 	dbCultivar, err := qtx.UpdateCultivar(ctx, sqlc.UpdateCultivarParams{
 		ID:        cultivarID,
-		Name:      name,
-		PmsPodium: pmsPodium,
-		PmsGolden: pmsGolden,
+		Name:      updateName,
+		PmsPodium: updatePmsPodium,
+		PmsGolden: updatePmsGolden,
 		UpdatedBy: actorID,
 	})
 	if err != nil {
