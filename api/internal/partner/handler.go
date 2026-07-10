@@ -31,11 +31,7 @@ func (h *PartnerHandler) CreatePartner(w http.ResponseWriter, r *http.Request) {
 
 	partner, err := h.s.CreatePartner(r.Context(), actorID, req)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if err.Error() == myerrors.ErrSlugUnavailable.Error() {
-			status = http.StatusConflict
-		}
-		helpers.WriteError(w, status, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -63,13 +59,7 @@ func (h *PartnerHandler) UpdatePartner(w http.ResponseWriter, r *http.Request) {
 
 	partner, err := h.s.UpdatePartner(r.Context(), actorID, partnerID, req)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if err.Error() == myerrors.ErrPartnerNotFound.Error() {
-			status = http.StatusNotFound
-		} else if err.Error() == myerrors.ErrSlugUnavailable.Error() {
-			status = http.StatusConflict
-		}
-		helpers.WriteError(w, status, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -96,7 +86,7 @@ func (h *PartnerHandler) ListPartners(w http.ResponseWriter, r *http.Request) {
 
 	partners, err := h.s.ListPartners(r.Context(), req)
 	if err != nil {
-		helpers.WriteError(w, http.StatusInternalServerError, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -112,7 +102,7 @@ func (h *PartnerHandler) GetPartnerByID(w http.ResponseWriter, r *http.Request) 
 
 	partner, err := h.s.GetPartnerByID(r.Context(), partnerID)
 	if err != nil {
-		helpers.WriteError(w, http.StatusNotFound, myerrors.ErrPartnerNotFound)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -133,11 +123,7 @@ func (h *PartnerHandler) DeletePartner(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.s.DeletePartner(r.Context(), actorID, partnerID); err != nil {
-		status := http.StatusInternalServerError
-		if err.Error() == myerrors.ErrPartnerNotFound.Error() {
-			status = http.StatusNotFound
-		}
-		helpers.WriteError(w, status, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -147,7 +133,7 @@ func (h *PartnerHandler) DeletePartner(w http.ResponseWriter, r *http.Request) {
 func (h *PartnerHandler) CountPartners(w http.ResponseWriter, r *http.Request) {
 	count, err := h.s.CountPartners(r.Context(), true)
 	if err != nil {
-		helpers.WriteError(w, http.StatusInternalServerError, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 	helpers.WriteJSON(w, http.StatusOK, map[string]int64{"count": count})

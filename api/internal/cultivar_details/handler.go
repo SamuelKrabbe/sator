@@ -2,7 +2,6 @@ package cultivardetails
 
 import (
 	"net/http"
-	"strings"
 
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
@@ -44,11 +43,7 @@ func (h *CultivarDetailsHandler) CreateCultivarDetails(w http.ResponseWriter, r 
 
 	dbCultivarDetails, err := h.s.CreateCultivarDetails(r.Context(), model)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if err.Error() == myerrors.ErrCultivarIDRequired.Error() || isIndicatorError(err) {
-			status = http.StatusBadRequest
-		}
-		helpers.WriteError(w, status, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -82,11 +77,7 @@ func (h *CultivarDetailsHandler) UpdateCultivarDetails(w http.ResponseWriter, r 
 
 	dbCultivarDetails, err := h.s.UpdateCultivarDetails(r.Context(), model)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if err.Error() == myerrors.ErrCultivarIDRequired.Error() || isIndicatorError(err) {
-			status = http.StatusBadRequest
-		}
-		helpers.WriteError(w, status, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -102,7 +93,7 @@ func (h *CultivarDetailsHandler) GetCultivarDetailsByCultivarID(w http.ResponseW
 
 	result, err := h.s.GetCultivarDetailsByCultivarID(r.Context(), cultivarID)
 	if err != nil {
-		helpers.WriteError(w, http.StatusNotFound, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -123,26 +114,9 @@ func (h *CultivarDetailsHandler) DeleteCultivarDetails(w http.ResponseWriter, r 
 	}
 
 	if err := h.s.DeleteCultivarDetails(r.Context(), actorID, cultivarID); err != nil {
-		helpers.WriteError(w, http.StatusInternalServerError, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
 	w.WriteHeader(http.StatusNoContent)
-}
-
-func isIndicatorError(err error) bool {
-	if err == nil {
-		return false
-	}
-	indicators := []string{
-		"ind_soil_fertility", "ind_digestibility", "ind_palatability",
-		"ind_drought_tolerance", "ind_cold_tolerance", "ind_spittlebug_tolerance",
-	}
-	msg := err.Error()
-	for _, ind := range indicators {
-		if strings.HasPrefix(msg, ind) {
-			return true
-		}
-	}
-	return false
 }
