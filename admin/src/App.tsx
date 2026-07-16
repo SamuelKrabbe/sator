@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { Box, Flex } from '@chakra-ui/react';
 import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ProfilePage } from '@/features/auth'
 import { CultivarsTable } from '@/features/cultivars'
@@ -21,6 +21,7 @@ function Layout() {
                 pb={{ base: '70px', md: 8 }}
             >
                 <Routes>
+                    <Route path="/" element={<Navigate to="/partners" replace />} />
                     <Route path="/partners" element={<PartnersGrid />} />
                     <Route path="/cultivars" element={<CultivarsTable />} />
                     <Route path="/users" element={<UsersTable />} />

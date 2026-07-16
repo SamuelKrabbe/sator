@@ -7,6 +7,8 @@ import {
     Table,
     IconButton,
     Heading,
+    Stack,
+    Card,
 } from "@chakra-ui/react";
 import { useState } from "react";
 import { LuTrash2, LuPencil } from "react-icons/lu";
@@ -144,56 +146,101 @@ export function CultivarsTable() {
 
                     {/* Mobile cards */}
                     <Box display={{ base: "block", md: "none" }}>
-                        {filtered.map((cultivar) => (
-                            <Box key={cultivar.id} px={4} py={3} borderBottom="1px solid" borderColor="border">
-                                <Flex justify="space-between" align="center">
-                                    <Box>
-                                        <Text fontSize="sm" fontWeight="600" color="text">{cultivar.name}</Text>
-                                        <Text fontSize="xs" color="muted">Podium: {cultivar.pms_podium}</Text>
-                                        <Text fontSize="xs" color="muted">Golden: {cultivar.pms_golden}</Text>
-                                    </Box>
-                                    <HStack gap={1}>
-                                        <Button
-                                            size="xs" variant="outline"
-                                            borderColor="pasture.200" color="pasture.700"
-                                            borderRadius="full" px={2} fontWeight="600"
-                                            _hover={{ bg: "pasture.50" }}
-                                            onClick={() => setCultivarDetails(cultivar)}
-                                        >
-                                            <MdOutlineListAlt />
-                                            <Box as="span" display={{ base: "none", sm: "inline" }}>
-                                                Detalhes
-                                            </Box>
-                                        </Button>
-                                        <IconButton
-                                            size="xs" variant="ghost" color="muted"
-                                            borderRadius="md" aria-label="Editar"
-                                            _hover={{ color: "pasture.700", bg: "pasture.50" }}
-                                            onClick={() => handleEdit(cultivar)}
-                                        >
-                                            <LuPencil />
-                                        </IconButton>
-                                        <Button
-                                            size="xs"
-                                            variant="ghost"
-                                            borderRadius="md"
-                                            px={2}
-                                            fontWeight="500"
-                                            color={deletingId === cultivar.id ? "white" : "muted"}
-                                            bg={deletingId === cultivar.id ? "red.500" : "transparent"}
-                                            _hover={{
-                                                color: deletingId === cultivar.id ? "white" : "red.500",
-                                                bg: deletingId === cultivar.id ? "red.600" : "red.50",
-                                            }}
-                                            onClick={() => handleDeleteClick(cultivar.id)}
-                                            onBlur={() => setDeletingId(null)}
-                                        >
-                                            {deletingId === cultivar.id ? "Confirmar" : <LuTrash2 />}
-                                        </Button>
-                                    </HStack>
+                        <Stack gap={2}>
+                            {filtered.map((cultivar) => (
+                                <Card.Root
+                                    key={cultivar.id}
+                                    role="button"
+                                    tabIndex={0}
+                                    borderRadius="lg"
+                                    bg="white"
+                                    border="1px solid"
+                                    borderColor="pasture.100"
+                                    cursor="pointer"
+                                    transition="all 0.15s ease"
+                                    _hover={{ borderColor: "pasture.300", boxShadow: "sm" }}
+                                    _active={{ transform: "scale(0.98)", bg: "gray.50" }}
+                                    onClick={() => setCultivarDetails(cultivar)}
+                                >
+                                    <Card.Body p={3}>
+                                        <Stack gap={2}>
+                                            {/* Title row */}
+                                            <Stack direction="row" justify="space-between" alignItems="center">
+                                                <Text fontSize="sm" fontWeight="semibold" color="pasture.800" translate="no">
+                                                    {cultivar.name}
+                                                </Text>
+
+                                                <HStack gap={1} flexShrink={0}>
+                                                    <IconButton
+                                                        size="xs" variant="ghost" color="muted"
+                                                        borderRadius="md" aria-label="Editar"
+                                                        _hover={{ color: "pasture.700", bg: "pasture.50" }}
+                                                        onClick={(e) => { e.stopPropagation(); handleEdit(cultivar); }}
+                                                    >
+                                                        <LuPencil />
+                                                    </IconButton>
+                                                    <Button
+                                                        size="xs"
+                                                        variant="ghost"
+                                                        borderRadius="md"
+                                                        px={2}
+                                                        fontWeight="500"
+                                                        color={deletingId === cultivar.id ? "white" : "muted"}
+                                                        bg={deletingId === cultivar.id ? "red.500" : "transparent"}
+                                                        _hover={{
+                                                            color: deletingId === cultivar.id ? "white" : "red.500",
+                                                            bg: deletingId === cultivar.id ? "red.600" : "red.50",
+                                                        }}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleDeleteClick(cultivar.id);
+                                                        }}
+                                                        onBlur={() => setDeletingId(null)}
+                                                    >
+                                                        {deletingId === cultivar.id ? "Confirmar" : <LuTrash2 />}
+                                                    </Button>
+                                                </HStack>
+                                            </Stack>
+
+                                            {/* Stats */}
+                                            <Stack direction="row" gap={3}>
+                                                <Box flex={1} bg="pasture.50" p={2} borderRadius="md">
+                                                    <Text fontSize="xs" color="pasture.700" mb={0.5} translate="no">
+                                                        PMS Podium
+                                                    </Text>
+                                                    <Text fontSize="sm" fontWeight="bold" color="pasture.800">
+                                                        {cultivar.pms_podium}
+                                                    </Text>
+                                                </Box>
+                                                <Box flex={1} bg="gray.50" p={2} borderRadius="md">
+                                                    <Text fontSize="xs" color="gray.700" mb={0.5} translate="no">
+                                                        PMS Golden
+                                                    </Text>
+                                                    <Text fontSize="sm" fontWeight="bold" color="gray.800">
+                                                        {cultivar.pms_golden}
+                                                    </Text>
+                                                </Box>
+                                            </Stack>
+
+                                            {/* Details affordance */}
+                                            <Stack direction="row" justify="flex-end" align="center" gap={1} color="pasture.700">
+                                                <MdOutlineListAlt size={14} />
+                                                <Text fontSize="xs" fontWeight="600">
+                                                    Detalhes
+                                                </Text>
+                                            </Stack>
+                                        </Stack>
+                                    </Card.Body>
+                                </Card.Root>
+                            ))}
+
+                            {filtered.length === 0 && (
+                                <Flex direction="column" align="center" gap={2} py={12}>
+                                    <Box color="pasture.300" fontSize="28px"><MdOutlineListAlt /></Box>
+                                    <Text color="muted" fontSize="sm">Nenhuma cultivar encontrada.</Text>
                                 </Flex>
-                            </Box>
-                        ))}
+                            )}
+                        </Stack>
                     </Box>
 
                     {/* Table */}
