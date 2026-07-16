@@ -77,7 +77,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(map[string]string{
-			"status":  "healthy",
+			"name":    s.cfg.AppName,
 			"version": strings.TrimSpace(appVersion),
 		})
 	})

@@ -10,6 +10,7 @@ import (
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -52,22 +53,21 @@ func (s *UserService) CreateInvitedUser(
 	}
 
 	if email == "" {
-		return UserModel{}, errors.New("email is required")
+		return UserModel{}, myerrors.ErrEmailRequired
 	}
 
 	hash, err := s.generateTempPasswordHash()
 	if err != nil {
-		return UserModel{}, errors.New(err.Error())
+		return UserModel{}, fmt.Errorf("generating temp password: %w", err)
 	}
 
 	inviteToken := uuid.New()
 	inviteExpiry := time.Now().Add(48 * time.Hour)
 
 	_, err = qtx.GetUserByEmail(ctx, email)
-
 	if err == nil {
 		// user exists
-		return UserModel{}, errors.New("email already in use")
+		return UserModel{}, myerrors.ErrEmailUnavailable
 	}
 
 	if !errors.Is(err, pgx.ErrNoRows) {
@@ -81,6 +81,9 @@ func (s *UserService) CreateInvitedUser(
 		InviteTokenExpiresAt: &inviteExpiry,
 	})
 	if err != nil {
+		if helpers.IsUniqueViolation(err) {
+			return UserModel{}, myerrors.ErrEmailUnavailable
+		}
 		return UserModel{}, fmt.Errorf("creating user: %w", err)
 	}
 
@@ -104,13 +107,16 @@ func (s *UserService) UpdateUser(
 
 	existing, err := qtx.GetUserByID(ctx, id)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return UserModel{}, myerrors.ErrUserNotFound
+		}
 		return UserModel{}, fmt.Errorf("getting user: %w", err)
 	}
 
 	email := existing.Email
 	if req.Email != nil {
 		if *req.Email == "" {
-			return UserModel{}, errors.New("email is required")
+			return UserModel{}, myerrors.ErrEmailRequired
 		}
 		email = *req.Email
 	}
@@ -119,7 +125,7 @@ func (s *UserService) UpdateUser(
 	if req.Password != nil && *req.Password != "" {
 		hash, err := bcrypt.GenerateFromPassword([]byte(*req.Password), bcrypt.DefaultCost)
 		if err != nil {
-			return UserModel{}, errors.New("failed to hash password")
+			return UserModel{}, fmt.Errorf("failed to hash password: %w", err)
 		}
 		hashStr = string(hash)
 	}
@@ -133,7 +139,7 @@ func (s *UserService) UpdateUser(
 	})
 	if err != nil {
 		if helpers.IsUniqueViolation(err) {
-			return UserModel{}, errors.New("email already in use")
+			return UserModel{}, myerrors.ErrEmailUnavailable
 		}
 		return UserModel{}, fmt.Errorf("updating user: %w", err)
 	}
@@ -161,6 +167,15 @@ func (s *UserService) DeleteUser(
 
 	qtx := sqlc.New(tx)
 
+	// Check if user exists before attempting deletion or authorization
+	_, err = qtx.GetUserByID(ctx, userID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return myerrors.ErrUserNotFound
+		}
+		return fmt.Errorf("getting user by id for deletion: %w", err)
+	}
+
 	if !isSelf {
 		if err := s.isOwner(qtx, ctx, actorID); err != nil {
 			return err
@@ -169,7 +184,7 @@ func (s *UserService) DeleteUser(
 
 	// Prevent deletion of the owner
 	if err := s.isOwner(qtx, ctx, userID); err == nil {
-		return fmt.Errorf("cannot delete the owner")
+		return myerrors.ErrCannotDeleteOwner
 	}
 
 	if err := qtx.DeleteUser(ctx, userID); err != nil {
@@ -214,6 +229,9 @@ func (s *UserService) GetUserByID(
 ) (UserModel, error) {
 	dbUser, err := s.q.GetUserByID(ctx, id)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return UserModel{}, myerrors.ErrUserNotFound
+		}
 		return UserModel{}, fmt.Errorf("getting user by id: %w", err)
 	}
 	return FromDB(dbUser), nil
@@ -225,6 +243,9 @@ func (s *UserService) GetUserByEmail(
 ) (UserModel, error) {
 	dbUser, err := s.q.GetUserByEmail(ctx, email)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return UserModel{}, myerrors.ErrUserNotFound
+		}
 		return UserModel{}, fmt.Errorf("getting user by email: %w", err)
 	}
 	return FromDB(dbUser), nil
@@ -237,10 +258,10 @@ func (s *UserService) isOwner(
 ) error {
 	ownerID, err := qtx.GetOwnerID(ctx)
 	if err != nil {
-		return errors.New("failed to get owner id")
+		return fmt.Errorf("getting owner id: %w", err)
 	}
 	if actorID != ownerID {
-		return errors.New("forbidden")
+		return myerrors.ErrForbidden
 	}
 	return nil
 }
@@ -287,12 +308,12 @@ func (s *UserService) finishInviteFlow(
 func (s *UserService) generateTempPasswordHash() ([]byte, error) {
 	tempPassword := make([]byte, 32)
 	if _, err := rand.Read(tempPassword); err != nil {
-		return make([]byte, 0), errors.New("failed to generate temp password")
+		return make([]byte, 0), fmt.Errorf("generating temp password: %w", err)
 	}
 
 	hash, err := bcrypt.GenerateFromPassword(tempPassword, bcrypt.DefaultCost)
 	if err != nil {
-		return make([]byte, 0), errors.New("failed to hash password")
+		return make([]byte, 0), fmt.Errorf("hashing password: %w", err)
 	}
 	return hash, nil
 }

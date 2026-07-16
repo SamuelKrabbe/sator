@@ -1,15 +1,13 @@
 package user
 
 import (
-	"errors"
 	"net/http"
 	"net/mail"
 
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 )
-
-var errInvalidEmail = errors.New("invalid email address")
 
 type UserHandler struct {
 	s *UserService
@@ -38,17 +36,13 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !isValidEmail(req.Email) {
-		helpers.WriteError(w, http.StatusBadRequest, errInvalidEmail)
+		helpers.WriteError(w, myerrors.HTTPStatus(myerrors.ErrInvalidEmail), myerrors.ErrInvalidEmail)
 		return
 	}
 
 	user, err := h.s.CreateInvitedUser(r.Context(), actorID, req.Email)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if err.Error() == "email already in use" {
-			status = http.StatusBadRequest
-		}
-		helpers.WriteError(w, status, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -69,17 +63,13 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Email != nil && !isValidEmail(*req.Email) {
-		helpers.WriteError(w, http.StatusBadRequest, errInvalidEmail)
+		helpers.WriteError(w, myerrors.HTTPStatus(myerrors.ErrInvalidEmail), myerrors.ErrInvalidEmail)
 		return
 	}
 
 	user, err := h.s.UpdateUser(r.Context(), userID, req)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if err.Error() == "email is required" || err.Error() == "email already in use" {
-			status = http.StatusBadRequest
-		}
-		helpers.WriteError(w, status, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -91,7 +81,7 @@ func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	if email != "" {
 		user, err := h.s.GetUserByEmail(r.Context(), email)
 		if err != nil {
-			helpers.WriteError(w, http.StatusNotFound, errors.New("user not found"))
+			helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 			return
 		}
 		helpers.WriteJSON(w, http.StatusOK, ToResponse(user))
@@ -100,7 +90,7 @@ func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 
 	users, err := h.s.ListUsers(r.Context())
 	if err != nil {
-		helpers.WriteError(w, http.StatusInternalServerError, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -125,7 +115,7 @@ func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.s.DeleteUser(r.Context(), actorID, userID); err != nil {
-		helpers.WriteError(w, http.StatusInternalServerError, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 

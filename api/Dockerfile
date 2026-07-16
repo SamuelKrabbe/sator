@@ -1,5 +1,7 @@
 FROM golang:1.25.0-alpine AS builder
 
+ARG APP_VERSION=dev
+
 WORKDIR /app
 
 COPY go.mod go.sum ./
@@ -7,7 +9,17 @@ RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o main ./cmd/api/main.go
+RUN ACTUAL_VERSION="${APP_VERSION}"; \
+    if [ "${ACTUAL_VERSION}" = "dev" ]; then \
+        if [ -f "./VERSION" ]; then \
+            ACTUAL_VERSION=$(cat ./VERSION); \
+        elif [ -f "../VERSION" ]; then \
+            ACTUAL_VERSION=$(cat ../VERSION); \
+        fi; \
+    fi; \
+    CGO_ENABLED=0 GOOS=linux go build \
+    -ldflags="-s -w -X 'github.com/SamuelKrabbe/calculadora-spv/back/internal/server.appVersion=${ACTUAL_VERSION}'" \
+    -o main ./cmd/api/main.go
 
 FROM alpine:3.20
 

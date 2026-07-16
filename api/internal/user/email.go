@@ -4,18 +4,24 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 )
 
 const resendAPIURL = "https://api.resend.com/emails"
 
+var emailHTTPClient = &http.Client{
+	Timeout: 10 * time.Second,
+}
+
 type EmailService struct {
 	apiKey   string
 	fromAddr string
 	appURL   string
-	cfg      *config.Config
+	appName  string
 }
 
 func NewEmailService(cfg *config.Config) *EmailService {
@@ -25,10 +31,17 @@ func NewEmailService(cfg *config.Config) *EmailService {
 		appURL = cfg.DevURL
 	}
 
+	// Dynamic fallback for the App Name
+	appName := cfg.AppName
+	if appName == "" {
+		appName = "Sator"
+	}
+
 	return &EmailService{
 		apiKey:   cfg.ResendAPIKey,
 		fromAddr: cfg.EmailFrom,
 		appURL:   appURL,
+		appName:  appName,
 	}
 }
 
@@ -62,10 +75,12 @@ func (e *EmailService) SendInvite(toEmail, inviteToken string, inviteExpiry int6
 	</body>
 	</html>`, inviteExpiry, inviteURL)
 
+	subject := fmt.Sprintf("Você foi convidado para o %s Admin", e.appName)
+
 	payload := resendRequest{
 		From:    e.fromAddr,
 		To:      []string{toEmail},
-		Subject: "Você foi convidado para o Calculadora SPV Admin",
+		Subject: subject,
 		HTML:    html,
 	}
 
@@ -81,14 +96,15 @@ func (e *EmailService) SendInvite(toEmail, inviteToken string, inviteExpiry int6
 	req.Header.Set("Authorization", "Bearer "+e.apiKey)
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := emailHTTPClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("sending email: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode >= 400 {
-		return fmt.Errorf("resend API error: status %d", resp.StatusCode)
+		respBody, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("resend API error: status %d, body: %s", resp.StatusCode, string(respBody))
 	}
 
 	return nil

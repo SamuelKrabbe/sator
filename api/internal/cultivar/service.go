@@ -33,7 +33,7 @@ func (s *CultivarService) CreateCultivar(
 	actorID uuid.UUID,
 ) (CultivarModel, error) {
 	if name == "" {
-		return CultivarModel{}, myerrors.ErrNameRequired
+		return CultivarModel{}, myerrors.ErrCultivarNameRequired
 	}
 
 	// START TRANSACTION
@@ -103,7 +103,7 @@ func (s *CultivarService) UpdateCultivar(
 	updateName := existing.Name
 	if name != nil {
 		if *name == "" {
-			return CultivarModel{}, myerrors.ErrNameRequired
+			return CultivarModel{}, myerrors.ErrCultivarNameRequired
 		}
 		updateName = *name
 	}
@@ -127,7 +127,7 @@ func (s *CultivarService) UpdateCultivar(
 	})
 	if err != nil {
 		if helpers.IsUniqueViolation(err) {
-			return CultivarModel{}, myerrors.ErrNameUnavailable
+			return CultivarModel{}, myerrors.ErrCultivarNameUnavailable
 		}
 		return CultivarModel{}, fmt.Errorf("updating cultivar: %w", err)
 	}

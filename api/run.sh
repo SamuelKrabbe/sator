@@ -10,10 +10,19 @@ done
 
 echo "Postgres is ready"
 
+VERSION="dev"
+if [ -f "VERSION" ]; then
+    VERSION=$(cat VERSION)
+elif [ -f "../VERSION" ]; then
+    VERSION=$(cat ../VERSION)
+fi
+
+LDFLAGS="-X 'github.com/SamuelKrabbe/calculadora-spv/back/internal/server.appVersion=${VERSION}'"
+
 cmd="$1"
 
 if [[ -z "$cmd" ]]; then
-    go run ./cmd/api/main.go
+    go run -ldflags="${LDFLAGS}" ./cmd/api/main.go
 else
-    go run ./cmd/api/main.go "$cmd"
+    go run -ldflags="${LDFLAGS}" ./cmd/api/main.go "$cmd"
 fi

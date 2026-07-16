@@ -2,14 +2,15 @@ package system
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	userauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/user/auth"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 type SystemService struct {
@@ -32,24 +33,24 @@ func (s *SystemService) InitializeSystem(ctx context.Context) error {
 		return nil
 	}
 
-	if !errors.Is(err, sql.ErrNoRows) {
-		return err
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("checking owner existence: %w", err)
 	}
 
 	email := s.cfg.OwnerEmail
 	password := s.cfg.OwnerPassword
 
 	if email == "" || password == "" {
-		return errors.New("owner not set and environment variables missing")
+		return myerrors.ErrEnvVarsMissing
 	}
 
 	owner, err := s.a.Register(ctx, email, password)
 	if err != nil {
-		return err
+		return fmt.Errorf("registering system owner: %w", err)
 	}
 
 	if err := s.q.CreateSystemConfig(ctx, owner.ID); err != nil {
-		return err
+		return fmt.Errorf("creating system config: %w", err)
 	}
 
 	return nil
@@ -61,14 +62,14 @@ func (s *SystemService) TransferOwnership(
 ) (string, error) {
 	currentOwnerID, err := s.q.GetOwnerID(ctx)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", errors.New("no owner exists to transfer from")
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", myerrors.ErrNoOwner
 		}
-		return "", err
+		return "", fmt.Errorf("getting current owner: %w", err)
 	}
 
 	if currentOwnerID != fromID {
-		return "", errors.New("only the current owner can transfer ownership")
+		return "", myerrors.ErrTransferUnauthorized
 	}
 
 	if _, err := s.q.TransferOwnership(ctx, toID); err != nil {
