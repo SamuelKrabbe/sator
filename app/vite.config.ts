@@ -11,7 +11,7 @@ import path from 'path'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
-  const version = readFileSync(path.resolve(__dirname, '../VERSION'), 'utf-8').trim()
+  const version = readFileSync(path.resolve(__dirname, './VERSION'), 'utf-8').trim()
   const apiOrigin = new URL(env.VITE_API_URL).origin 
 
   return {

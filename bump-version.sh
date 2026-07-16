@@ -23,8 +23,16 @@ main() {
 
     NEW="$MAJOR.$MINOR.$PATCH"
     echo "$NEW" > VERSION
-    cp VERSION back/internal/server/VERSION
-    echo "Bumped $CURRENT → $NEW"
+
+    # Update the master version
+    echo "$NEW" > VERSION
+    
+    # Sync version to subdirectories for isolated Railway and Vercel builds
+    echo "$NEW" > api/VERSION
+    echo "$NEW" > admin/VERSION
+    echo "$NEW" > app/VERSION
+    
+    echo "Bumped $CURRENT → $NEW (and synced monorepo directories)"
 }
 
 main "$@"

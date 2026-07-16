@@ -11,10 +11,8 @@ COPY . .
 
 RUN ACTUAL_VERSION="${APP_VERSION}"; \
     if [ "${ACTUAL_VERSION}" = "dev" ]; then \
-        if [ -f "./VERSION" ]; then \
-            ACTUAL_VERSION=$(cat ./VERSION); \
-        elif [ -f "../VERSION" ]; then \
-            ACTUAL_VERSION=$(cat ../VERSION); \
+        if [ -f "VERSION" ]; then \
+            ACTUAL_VERSION=$(cat VERSION); \
         fi; \
     fi; \
     CGO_ENABLED=0 GOOS=linux go build \
