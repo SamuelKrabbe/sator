@@ -1,10 +1,8 @@
-export interface PartnerBrand {
+export interface AuthBrandResponse {
     id: string;
-    partner_id: string;
-    name: string;
     logo_url: string;
+    name: string;
     code: string; // 4-digit code
     created_at: string;
-    updated_at: string;
 }
 

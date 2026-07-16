@@ -84,18 +84,18 @@ func NewPartnerAuthService(
 func (s *PartnerAuthService) Login(
 	ctx context.Context,
 	code, clientIP string,
-) (string, string, error) {
+) (AuthBrandModel, string, string, error) {
 	if err := s.rl.allow(clientIP); err != nil {
-		return "", "", err
+		return AuthBrandModel{}, "", "", err
 	}
 
 	if len(code) != 4 {
-		return "", "", myerrors.ErrBrandCodeLength
+		return AuthBrandModel{}, "", "", myerrors.ErrBrandCodeLength
 	}
 
 	brand, err := s.q.GetPartnerBrandByCode(ctx, code)
 	if err != nil {
-		return "", "", myerrors.ErrInvalidBrandCode
+		return AuthBrandModel{}, "", "", myerrors.ErrInvalidBrandCode
 	}
 
 	s.rl.reset(clientIP)
@@ -108,13 +108,13 @@ func (s *PartnerAuthService) Login(
 
 	accessToken, err := s.a.GenerateToken(subj)
 	if err != nil {
-		return "", "", err
+		return AuthBrandModel{}, "", "", err
 	}
 
 	refreshToken, err := s.a.GenerateRefreshToken(ctx, brand.ID.String(), SubjectType)
 	if err != nil {
-		return "", "", err
+		return AuthBrandModel{}, "", "", err
 	}
 
-	return accessToken, refreshToken, nil
+	return FromDBToAuthBrandModel(brand), accessToken, refreshToken, nil
 }

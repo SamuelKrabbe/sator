@@ -1,5 +1,5 @@
 import { parseResponse, jsonFetch, API_BASE } from "@/lib/api";
-import { type UserResponse } from "@/features/users";
+import { type AuthUserResponse, type UserResponse } from "@/features/users";
 
 const ENDPOINT = `${API_BASE}/auth`;
 
@@ -35,9 +35,9 @@ export async function withRefresh(fn: () => Promise<Response>): Promise<Response
 }
 
 // Protected
-export async function login(payload: LoginPayload): Promise<void> {
+export async function login(payload: LoginPayload): Promise<UserResponse> {
   const res = await jsonFetch(`${ENDPOINT}/login`, "POST", payload);
-  await parseResponse<void>(res, "Failed to login");
+  return parseResponse<UserResponse>(res, "Failed to login");
 }
 
 // Public
@@ -51,7 +51,7 @@ export async function acceptInvite(token: string, password: string): Promise<voi
   await parseResponse<void>(res, "Failed to accept invite");
 }
 
-export async function getMe(): Promise<UserResponse | null> {
+export async function getMe(): Promise<AuthUserResponse | null> {
   try {
     const res = await withRefresh(() => jsonFetch(`${ENDPOINT}/me`, "GET"));
     return parseResponse<UserResponse>(res, "Unauthenticated");

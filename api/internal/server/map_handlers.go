@@ -190,19 +190,15 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 		}
 
 		if claims.SubjectType == "partner_brand" {
-			brand, err := s.queries.GetPartnerBrandByID(r.Context(), uid)
+			dbBrand, err := s.queries.GetPartnerBrandByID(r.Context(), uid)
 			if err != nil {
 				helpers.WriteError(w, http.StatusNotFound, errors.New("partner brand profile not found"))
 				return
 			}
-			helpers.WriteJSON(w, http.StatusOK, map[string]any{
-				"id":       brand.ID.String(),
-				"type":     "partner_brand",
-				"name":     brand.Name,
-				"logo_url": brand.LogoUrl,
-				"code":     brand.Code,
-				"is_owner": false,
-			})
+			helpers.WriteJSON(
+				w,
+				http.StatusOK,
+				partnerauth.ToAuthBrandResponse(partnerauth.FromDBToAuthBrandModel(dbBrand)))
 			return
 		}
 
@@ -211,17 +207,12 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 			helpers.WriteError(w, http.StatusNotFound, errors.New("user profile not found"))
 			return
 		}
-		ownerID, _ := s.queries.GetOwnerID(r.Context())
 
-		helpers.WriteJSON(w, http.StatusOK, map[string]any{
-			"id":         dbUser.ID.String(),
-			"type":       "user",
-			"name":       dbUser.Name,
-			"email":      dbUser.Email,
-			"avatar_url": dbUser.AvatarUrl,
-			"is_owner":   dbUser.ID == ownerID,
-			"created_at": dbUser.CreatedAt,
-		})
+		helpers.WriteJSON(
+			w,
+			http.StatusOK,
+			userauth.ToAuthUserResponse(userauth.FromDBToAuthUserModel(dbUser, claims.IsOwner)),
+		)
 	}))
 
 	// Cultivars Write operations

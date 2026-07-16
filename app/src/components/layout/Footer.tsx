@@ -18,6 +18,9 @@ export function Footer() {
             borderTop="1px solid"
             borderColor="gray.200"
             mt="auto"
+            // Add 60px (MobileNav height) + 16px buffer to mobile bottom padding
+            pb={{ base: "76px", lg: 7 }} 
+            pt={{ base: 5, md: 7 }}
         >
             <Container
                 maxW={{ base: "full", md: "container.md", xl: "container.xl" }}

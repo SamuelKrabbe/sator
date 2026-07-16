@@ -1,14 +1,8 @@
-import {
-    Tabs,
-    Box,
-    Container,
-    Flex,
-    Spinner,
-} from "@chakra-ui/react"
+import { Box, Container, Flex, Spinner } from "@chakra-ui/react"
+import { Routes, Route, Navigate } from "react-router-dom"
 import { useState, lazy, Suspense } from "react"
-import { LuCalculator } from "react-icons/lu"
-import { MdOutlineGrass } from "react-icons/md";
-import { Header, Footer } from "@/components/layout"
+import { Header, DesktopNav, MobileNav } from "@/components/layout"
+import { ProtectedRoute, GuestRoute, SignIn } from "@/features/auth"
 import { 
   type AreaResult, 
   type FormState, 
@@ -25,8 +19,7 @@ const CultivarList = lazy(() =>
   .then(module => ({ default: module.CultivarList }))
 );
 
-
-function App() {
+function Layout() {
     const [spvResult, setSpvResult] = useState<Result | null>(null)
     const [spvAreaResult, setSpvAreaResult] = useState<AreaResult | null>(null)
     const [spvFormState, setSpvFormState] = useState<FormState | null>(null)
@@ -38,93 +31,57 @@ function App() {
             pt="env(safe-area-inset-top)"
             pb="env(safe-area-inset-bottom)"
         >
-            <Header spvResult={spvResult} spvAreaResult={spvAreaResult} spvFormState={spvFormState} />
-            <Tabs.Root
-                defaultValue="calculator"
-                variant="plain"
-                css={{
-                    "--tabs-indicator-bg": "colors.pasture.50.subtle",
-                    "--tabs-indicator-shadow": "shadows.xs",
-                    "--tabs-trigger-radius": "radii.full",
-                }}
-                flex="1"
-            >
-                {/* Sticky tab navigation */}
-                <Box
-                    position="sticky"
-                    top={{ base: "64px", md: "72px" }}
-                    zIndex="sticky"
-                    bg="white"
-                    borderBottom="1px solid"
-                    borderColor="gray.100"
-                    py={3}
-                >
-                    <Container
-                        maxW={{ base: "container.sm", md: "container.md", xl: "100%" }}
-                        px={{ base: 4, md: 6, xl: 8 }}
-                    >
-                        <Box display="flex" justifyContent="center">
-                            <Tabs.List gap={2}>
-                                <Tabs.Trigger
-                                    value="calculator"
-                                    color="muted"
-                                    px={4}
-                                    _selected={{
-                                        color: "primary",
-                                        bg: "pasture.50",
-                                        border: "1px solid",
-                                        borderColor: "pasture.100",
-                                    }}
-                                >
-                                    <LuCalculator />
-                                    Calculadora
-                                </Tabs.Trigger>
-                                <Tabs.Trigger
-                                    value="cultivars"
-                                    color="muted"
-                                    px={4}
-                                    _selected={{
-                                        color: "primary",
-                                        bg: "pasture.50",
-                                        border: "1px solid",
-                                        borderColor: "pasture.100",
-                                    }}
-                                >
-                                    <MdOutlineGrass />
-                                    Cultivares
-                                </Tabs.Trigger>
-                            </Tabs.List>
-                        </Box>
-                    </Container>
-                </Box>
+            <Header 
+                spvResult={spvResult} 
+                spvAreaResult={spvAreaResult} 
+                spvFormState={spvFormState} 
+            />
 
-                {/* Content area */}
-                <Box as="main" pb={7}>
-                    <Container
-                        maxW={{ base: "container.sm", md: "container.md", xl: "100%" }}
-                        px={{ base: 4, md: 6, xl: 8 }}
-                    >
-                        <Suspense fallback={
-                            <Box display="flex" justifyContent="center" py={16}>
-                                <Spinner color="pasture.500" />
-                            </Box>
-                        }>
-                            <Tabs.Content value="calculator">
+            <DesktopNav />
+
+            <Box as="main" flex="1" pb={{ base: "70px", lg: 7 }}>
+                <Container
+                    maxW={{ base: "container.sm", md: "container.md", xl: "100%" }}
+                    px={{ base: 4, md: 6, xl: 8 }}
+                    pt={4}
+                >
+
+                    <Suspense fallback={
+                        <Box display="flex" justifyContent="center" py={16}>
+                            <Spinner color="pasture.500" />
+                        </Box>
+                    }>
+                        <Routes>
+                            <Route path="/" element={
                                 <SPVCalculator
                                     onResultChange={setSpvResult}
                                     onAreaResultChange={setSpvAreaResult}
                                     onFormStateChange={setSpvFormState}
                                 />
-                            </Tabs.Content>
-                            <Tabs.Content value="cultivars">
-                                <CultivarList />
-                            </Tabs.Content>
-                        </Suspense>
-                    </Container>
-                </Box>
-            </Tabs.Root>
-            <Footer />
+                            } />
+                            <Route path="/cultivars" element={<CultivarList />} />
+                            <Route path="*" element={<Navigate to="/" replace />} />
+                        </Routes>
+                    </Suspense>
+                </Container>
+            </Box>
+
+            <MobileNav />
         </Flex>
+    );
+}
+
+function App() {
+    return (
+        <Routes>
+            <Route element={<GuestRoute />}>
+                <Route path="/sign-in" element={<SignIn />} />
+            </Route>
+
+            <Route element={<ProtectedRoute />}>
+                <Route path="/*" element={<Layout />} />
+            </Route>
+        </Routes>
     )
 }
 

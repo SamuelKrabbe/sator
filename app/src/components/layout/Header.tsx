@@ -1,4 +1,4 @@
-import { Flex, VStack, Heading, Text, HStack } from "@chakra-ui/react"
+import { Flex, Heading, Text, HStack } from "@chakra-ui/react"
 import { lazy, Suspense } from "react"
 import { ToggleTip } from '@/components/ui'
 import { 
@@ -18,6 +18,7 @@ const SupportDialog = lazy(() =>
 );
 
 declare const __APP_VERSION__: string
+declare const __APP_NAME__: string
 
 type HeaderProps = {
     spvResult: Result | null;
@@ -52,29 +53,24 @@ export function Header({ spvResult, spvAreaResult, spvFormState }: HeaderProps) 
                     textAlign: "center"
                 }}
             >
-                <VStack align="start" gap={0}>
-                    <HStack gap={2} align="center">
-                        <Heading size="md" color="pasture.800" lineHeight="shorter">
-                            Calculadora SPV
-                        </Heading>
-                        <Text
-                            fontSize="2xs"
-                            color="pasture.600"
-                            bg="pasture.50"
-                            border="1px solid"
-                            borderColor="pasture.100"
-                            borderRadius="full"
-                            px={2}
-                            py="1px"
-                            lineHeight="taller"
-                        >
-                            v{__APP_VERSION__}
-                        </Text>
-                    </HStack>
-                    <Text fontSize="xs" color="pasture.600" mt="1px">
-                        Análise de sementes puras e viáveis
-                    </Text>
-                </VStack>
+              <HStack gap={2} align="center">
+                  <Heading size="md" color="pasture.800" lineHeight="shorter">
+                    {__APP_NAME__}
+                  </Heading>
+                  <Text
+                      fontSize="2xs"
+                      color="pasture.600"
+                      bg="pasture.50"
+                      border="1px solid"
+                      borderColor="pasture.100"
+                      borderRadius="full"
+                      px={2}
+                      py="1px"
+                      lineHeight="taller"
+                  >
+                      v{__APP_VERSION__}
+                  </Text>
+              </HStack>
             </ToggleTip>
             <HStack gap={2}>
                 <Suspense fallback={null}>

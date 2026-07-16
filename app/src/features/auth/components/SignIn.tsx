@@ -1,42 +1,55 @@
 import {
     Box,
-    Button,
     Field,
     Flex,
     Heading,
-    Input,
+    PinInput,
     Separator,
     Text,
     VStack,
 } from "@chakra-ui/react";
-import { MdOutlineAdminPanelSettings, MdLock, MdMailOutline } from "react-icons/md";
+import { MdOutlineAdminPanelSettings } from "react-icons/md";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toaster } from "@/components/ui";
-import { login, getMe, useAuth } from "@/features/auth";
+import { login, useAuth } from "@/features/auth";
+
+declare const __APP_NAME__: string;
 
 export function SignIn() {
     const navigate = useNavigate();
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
+    const [code, setCode] = useState("");
     const [loading, setLoading] = useState(false);
-    const { setUser } = useAuth();
+    
+    const { setBrand } = useAuth();
 
-    async function handleSubmit(e: React.SyntheticEvent) {
-        e.preventDefault();
+    async function triggerLogin(fullCode: string) {
+        const cleanCode = fullCode.trim().toUpperCase();
+        if (cleanCode.length < 4 || loading) return;
+
         setLoading(true);
         try {
-            await login({ email, password });
-            const me = await getMe();
-            setUser(me);
-            navigate("/partners");
+            const partnerBrand = await login({ code });
+            setBrand(partnerBrand);
+            
+            toaster.create({
+                type: "success",
+                title: `Bem-vindo ao ${__APP_NAME__}!`,
+                description: "Acesso liberado com sucesso.",
+                closable: true,
+            });
+
+            navigate("/");
         } catch (err) {
-            console.log(err);
+            console.error(err);
             toaster.create({
                 type: "error",
                 title: "Falha ao entrar",
-                description: "E-mail ou senha incorretos.",
+                description: "Código incorreto.",
+                closable: true,
             });
+            // Resets the inputs cleanly if the API check fails
+            setCode("");
         } finally {
             setLoading(false);
         }
@@ -68,11 +81,10 @@ export function SignIn() {
                 boxShadow="0 8px 40px -8px rgba(0,0,0,0.12)"
                 overflow="hidden"
             >
-                {/* Top accent bar */}
                 <Box h="4px" bg="pasture.600" />
 
                 <VStack gap={8} p={8} align="stretch">
-                    {/* Logo */}
+                    {/* Header */}
                     <VStack gap={3} align="center">
                         <Flex
                             align="center"
@@ -92,103 +104,65 @@ export function SignIn() {
                                 color="text"
                                 letterSpacing="-0.02em"
                             >
-                                Calculadora SPV
+                                {__APP_NAME__}
                             </Heading>
-                            <Text fontSize="sm" color="muted">
-                                Entre na sua conta para continuar
+                            <Text fontSize="sm" color="muted" textAlign="center">
+                                Digite o código de acesso fornecido pela sua marca
                             </Text>
                         </VStack>
                     </VStack>
 
                     <Separator />
 
-                    {/* Form */}
-                    <form onSubmit={handleSubmit}>
-                        <VStack gap={5} align="stretch">
-                            <Field.Root required>
-                                <Field.Label
-                                    fontSize="sm"
-                                    fontWeight="500"
-                                    color="text"
-                                    mb={1.5}
-                                >
-                                    E-mail
-                                </Field.Label>
-                                <Box position="relative" w="full">
-                                    <Box
-                                        position="absolute"
-                                        left={3}
-                                        top="50%"
-                                        transform="translateY(-50%)"
-                                        color="muted"
-                                        pointerEvents="none"
-                                        zIndex={1}
-                                    >
-                                        <MdMailOutline size={16} />
-                                    </Box>
-                                    <Input
-                                        type="email"
-                                        placeholder="seu@email.com"
-                                        value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
-                                        pl={9}
-                                        fontSize="sm"
-                                        borderColor="border"
-                                        _focus={{ borderColor: "pasture.500", boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)" }}
-                                    />
-                                </Box>
-                            </Field.Root>
-
-                            <Field.Root required>
-                                <Flex justify="space-between" align="center" mb={1.5}>
-                                    <Field.Label fontSize="sm" fontWeight="500" color="text" mb={0}>
-                                        Senha
-                                    </Field.Label>
-                                </Flex>
-                                <Box position="relative" w="full">
-                                    <Box
-                                        position="absolute"
-                                        left={3}
-                                        top="50%"
-                                        transform="translateY(-50%)"
-                                        color="muted"
-                                        pointerEvents="none"
-                                        zIndex={1}
-                                    >
-                                        <MdLock size={16} />
-                                    </Box>
-                                    <Input
-                                        type="password"
-                                        placeholder="••••••••"
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        pl={9}
-                                        fontSize="sm"
-                                        borderColor="border"
-                                        _focus={{ borderColor: "pasture.500", boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)" }}
-                                    />
-                                </Box>
-                            </Field.Root>
-
-                            <Button
-                                type="submit"
-                                bg="pasture.600"
-                                color="white"
-                                size="md"
+                    {/* Pin Input Section */}
+                    <VStack gap={6} align="stretch">
+                        <Field.Root required>
+                            <Field.Label 
+                                fontSize="sm" 
+                                fontWeight="500" 
+                                color="text" 
+                                mb={3}
+                                textAlign="center"
                                 w="full"
-                                mt={1}
-                                loading={loading}
-                                loadingText="Entrando..."
-                                _hover={{ bg: "pasture.700" }}
-                                _active={{ bg: "pasture.800" }}
-                                fontWeight="600"
-                                fontSize="sm"
-                                borderRadius="lg"
                             >
-                                Entrar
-                            </Button>
-                        </VStack>
-                    </form>
+                                Código da Marca
+                            </Field.Label>
+                            
+                            <Flex justify="center">
+                                <PinInput.Root
+                                    autoFocus
+                                    disabled={loading}
+                                    // Guaranteed to ALWAYS pass an array of exactly 4 strings (never undefined!)
+                                    value={[code[0] || "", code[1] || "", code[2] || "", code[3] || ""]}
+                                    onValueChange={(details) => setCode(details.valueAsString.toUpperCase())}
+                                    onValueComplete={(details) => triggerLogin(details.valueAsString)}
+                                >
+                                    <PinInput.HiddenInput />
+                                    <PinInput.Control gap={3}>
+                                        {[0, 1, 2, 3].map((index) => (
+                                            <PinInput.Input
+                                                key={index}
+                                                index={index}
+                                                w="60px"
+                                                h="60px"
+                                                fontSize="xl"
+                                                fontWeight="bold"
+                                                textAlign="center"
+                                                borderRadius="xl"
+                                                borderColor="border"
+                                                bg="bg"
+                                                _focus={{ 
+                                                    borderColor: "pasture.500", 
+                                                    boxShadow: "0 0 0 2px var(--chakra-colors-pasture-500)",
+                                                    bg: "surface"
+                                                }}
+                                            />
+                                        ))}
+                                    </PinInput.Control>
+                                </PinInput.Root>
+                            </Flex>
+                        </Field.Root>
+                    </VStack>
                 </VStack>
             </Box>
         </Flex>

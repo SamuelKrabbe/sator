@@ -34,7 +34,7 @@ func (h *PartnerAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		clientIP = strings.TrimSpace(strings.Split(clientIP, ",")[0])
 	}
 
-	accessToken, refreshToken, err := h.s.Login(r.Context(), req.Code, clientIP)
+	brand, accessToken, refreshToken, err := h.s.Login(r.Context(), req.Code, clientIP)
 	if err != nil {
 		status := myerrors.HTTPStatus(err)
 		if status == http.StatusInternalServerError {
@@ -61,5 +61,5 @@ func (h *PartnerAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		int(h.s.a.RefreshTokenExpiration().Seconds()),
 	))
 
-	w.WriteHeader(http.StatusNoContent)
+	helpers.WriteJSON(w, http.StatusOK, ToAuthBrandResponse(brand))
 }

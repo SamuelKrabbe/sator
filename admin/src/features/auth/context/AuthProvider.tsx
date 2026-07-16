@@ -1,33 +1,71 @@
 import { useEffect, useState, useCallback, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { getMe, AuthContext } from "@/features/auth";
-import { type UserResponse } from "@/features/users";
+import { type AuthUserResponse } from "@/features/users";
+
+declare const __APP_NAME__: string;
+
+const APP_NAMESPACE = `@${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}`;
+const STORAGE_KEY = `${APP_NAMESPACE}:user`;
+
+function getCachedUser(): AuthUserResponse | null {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved ? JSON.parse(saved) : null;
+    } catch {
+        localStorage.removeItem(STORAGE_KEY);
+        return null;
+    }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-    const [user, setUser] = useState<UserResponse | null>(null);
-    const [userIsOwner, setUserIsOwner] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
+    const [user, setUserState] = useState<AuthUserResponse | null>(() => getCachedUser());
+    
+    const [userIsOwner, setUserIsOwner] = useState<boolean>(() => {
+        const cached = getCachedUser();
+        return cached?.is_owner ?? false;
+    });
+
+    const [isLoading, setIsLoading] = useState<boolean>(() => !getCachedUser());
     const location = useLocation();
+
+    const handleSetUser = useCallback((newUser: AuthUserResponse | null) => {
+        if (newUser) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(newUser));
+        } else {
+            localStorage.removeItem(STORAGE_KEY);
+        }
+        setUserState(newUser);
+        setUserIsOwner(newUser?.is_owner ?? false);
+    }, []);
 
     const loadUser = useCallback(async () => {
         try {
-            const user = await getMe();
-            setUser(user);
-            setUserIsOwner(user?.is_owner ?? false)
+            const userData = await getMe();
+            handleSetUser(userData);
         } catch {
-            setUser(null);
-            setUserIsOwner(false);
+            // If the token is invalid/expired, wipe the cache and log out
+            handleSetUser(null);
         } finally {
             setIsLoading(false);
         }
-    }, []);
+    }, [handleSetUser]);
 
     useEffect(() => {
         loadUser();
     }, [loadUser, location.pathname]);
 
     return (
-        <AuthContext.Provider value={{ user, userIsOwner, isAuthenticated: !!user, isLoading, setUser, refetchUser: loadUser }}>
+        <AuthContext.Provider 
+            value={{ 
+                user, 
+                userIsOwner, 
+                isAuthenticated: !!user, 
+                isLoading, 
+                setUser: handleSetUser, 
+                refetchUser: loadUser 
+            }}
+        >
             {children}
         </AuthContext.Provider>
     );

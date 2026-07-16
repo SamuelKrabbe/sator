@@ -60,32 +60,33 @@ func (s *UserAuthService) Login(
 	ctx context.Context,
 	email,
 	password string,
-) (string, string, error) {
-	user, err := s.q.GetUserByEmailForAuth(ctx, email)
+) (AuthUserModel, string, string, error) {
+	user, err := s.q.GetUserByEmail(ctx, email)
 	if err != nil {
-		return "", "", myerrors.ErrInvalidCredentials
+		return AuthUserModel{}, "", "", myerrors.ErrInvalidCredentials
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)); err != nil {
-		return "", "", myerrors.ErrInvalidCredentials
+		return AuthUserModel{}, "", "", myerrors.ErrInvalidCredentials
 	}
 
 	ownerID, _ := s.q.GetOwnerID(ctx)
+	isOwner := user.ID == ownerID
 	subj := genericauth.Subject{
 		ID:      user.ID.String(),
 		Type:    SubjectType,
-		IsOwner: user.ID == ownerID,
+		IsOwner: isOwner,
 	}
 
 	accessToken, err := s.a.GenerateToken(subj)
 	if err != nil {
-		return "", "", err
+		return AuthUserModel{}, "", "", err
 	}
 	refreshToken, err := s.a.GenerateRefreshToken(ctx, user.ID.String(), SubjectType)
 	if err != nil {
-		return "", "", err
+		return AuthUserModel{}, "", "", err
 	}
 
-	return accessToken, refreshToken, nil
+	return FromDBToAuthUserModel(user, isOwner), accessToken, refreshToken, nil
 }
 
 func (s *UserAuthService) GetAuthUser(
