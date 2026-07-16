@@ -46,10 +46,17 @@ var (
 	ErrBrandCodeRequired     = errors.New("code path parameter is required")
 
 	// System
-	// TODO: Add System errors here (e.g., ErrSystemConfigNotFound)
+	ErrEnvVarsMissing       = errors.New("owner not set and environment variables missing")
+	ErrNoOwner              = errors.New("no owner exists to transfer from")
+	ErrTransferUnauthorized = errors.New("only the current owner can transfer ownership")
 
 	// User
-	// TODO: Add User errors here (e.g., ErrUserNotFound, ErrEmailUnavailable)
+	ErrUserNotFound      = errors.New("user not found")
+	ErrEmailUnavailable  = errors.New("email already in use")
+	ErrEmailRequired     = errors.New("email is required")
+	ErrInvalidEmail      = errors.New("invalid email address")
+	ErrCannotDeleteOwner = errors.New("cannot delete the owner account")
+	ErrForbidden         = errors.New("forbidden: insufficient permissions")
 )
 
 func HTTPStatus(err error) int {
@@ -66,15 +73,12 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrPartnerNameAndSlugRequired),
 		errors.Is(err, ErrPartnerNameRequired),
 		errors.Is(err, ErrPartnerSlugRequired),
-		errors.Is(err, ErrPartnerLogoRequired):
+		errors.Is(err, ErrPartnerLogoRequired),
+		errors.Is(err, ErrEmailRequired),
+		errors.Is(err, ErrInvalidEmail),
+		errors.Is(err, ErrCannotDeleteOwner),
+		errors.Is(err, ErrNoOwner):
 		return http.StatusBadRequest
-
-	// 409 Conflict: Resource state conflicts (e.g., uniqueness constraints)
-	case errors.Is(err, ErrBrandCodeUnavailable),
-		errors.Is(err, ErrCultivarNameUnavailable),
-		errors.Is(err, ErrCultivarExists),
-		errors.Is(err, ErrSlugUnavailable):
-		return http.StatusConflict
 
 	// 401 Unauthorized: Authentication failures
 	case errors.Is(err, ErrUnauthenticated),
@@ -85,12 +89,26 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrUnexpectedSignMethod):
 		return http.StatusUnauthorized
 
+	// 403 Forbidden: Authorization / permission failures
+	case errors.Is(err, ErrForbidden),
+		errors.Is(err, ErrTransferUnauthorized):
+		return http.StatusForbidden
+
 	// 404 Not Found: Requested resource does not exist
 	case errors.Is(err, ErrCultivarNotFound),
 		errors.Is(err, ErrCultivarDetailsNotFound),
 		errors.Is(err, ErrPartnerNotFound),
-		errors.Is(err, ErrBrandNotFound):
+		errors.Is(err, ErrBrandNotFound),
+		errors.Is(err, ErrUserNotFound):
 		return http.StatusNotFound
+
+	// 409 Conflict: Resource state conflicts (e.g., uniqueness constraints)
+	case errors.Is(err, ErrBrandCodeUnavailable),
+		errors.Is(err, ErrCultivarNameUnavailable),
+		errors.Is(err, ErrCultivarExists),
+		errors.Is(err, ErrSlugUnavailable),
+		errors.Is(err, ErrEmailUnavailable):
+		return http.StatusConflict
 
 	// 500 Internal Server Error: Catch-all for database errors, bugs, or unhandled states
 	default:

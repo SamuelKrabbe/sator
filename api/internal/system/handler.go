@@ -1,10 +1,10 @@
 package system
 
 import (
-	"fmt"
 	"net/http"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/google/uuid"
 )
 
@@ -25,19 +25,19 @@ func (h *SystemHandler) TransferOwnership(w http.ResponseWriter, r *http.Request
 
 	fromUUID, err := uuid.Parse(req.FromID)
 	if err != nil {
-		helpers.WriteError(w, http.StatusBadRequest, fmt.Errorf("invalid fromID: %w", err))
+		helpers.WriteError(w, http.StatusBadRequest, myerrors.ErrInvalidID)
 		return
 	}
 
 	toUUID, err := uuid.Parse(req.ToID)
 	if err != nil {
-		helpers.WriteError(w, http.StatusBadRequest, fmt.Errorf("invalid toID: %w", err))
+		helpers.WriteError(w, http.StatusBadRequest, myerrors.ErrInvalidID)
 		return
 	}
 
 	msg, err := h.s.TransferOwnership(r.Context(), fromUUID, toUUID)
 	if err != nil {
-		helpers.WriteError(w, http.StatusInternalServerError, err)
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 

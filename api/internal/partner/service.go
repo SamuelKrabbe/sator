@@ -34,7 +34,7 @@ func (s *PartnerService) CreatePartner(
 ) (PartnerModel, error) {
 
 	if req.Name == "" || req.Slug == "" {
-		return PartnerModel{}, myerrors.ErrNameAndSlugRequired
+		return PartnerModel{}, myerrors.ErrPartnerNameAndSlugRequired
 	}
 
 	// START TRANSACTION

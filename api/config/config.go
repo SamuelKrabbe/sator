@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"log"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -12,6 +13,8 @@ import (
 )
 
 type Config struct {
+	AppName string
+
 	PostgresHost     string
 	PostgresPort     int
 	PostgresUser     string
@@ -55,34 +58,53 @@ func LoadConfig() *Config {
 		log.Println("Warning: .env file not found, using system environment variables")
 	}
 
-	parseBool := func(key string) bool {
+	parseString := func(key, fallback string) string {
+		if v := os.Getenv(key); v != "" {
+			return v
+		}
+		return fallback
+	}
+
+	parseBool := func(key string, fallback bool) bool {
 		v := os.Getenv(key)
+		if v == "" {
+			return fallback
+		}
 		return v == "true" || v == "1"
 	}
 
-	parseInt := func(key string) int {
+	parseInt := func(key string, fallback int) int {
 		v := os.Getenv(key)
+		if v == "" {
+			return fallback
+		}
 		i, err := strconv.Atoi(v)
 		if err != nil {
-			log.Fatalf("Invalid integer for %s: %v", key, err)
+			log.Printf("Warning: Invalid integer for %s (%q), using fallback %d", key, v, fallback)
+			return fallback
 		}
 		return i
 	}
 
-	parseDuration := func(key string) time.Duration {
+	parseDuration := func(key string, fallback time.Duration) time.Duration {
 		v := os.Getenv(key)
+		if v == "" {
+			return fallback
+		}
 
-		if strings.HasSuffix(v, "d") {
-			days, err := strconv.Atoi(strings.TrimSuffix(v, "d"))
+		if daysStr, found := strings.CutSuffix(v, "d"); found {
+			days, err := strconv.Atoi(daysStr)
 			if err != nil {
-				log.Fatalf("Invalid duration for %s: %v", key, err)
+				log.Printf("Warning: Invalid day duration for %s (%q), using fallback %v", key, v, fallback)
+				return fallback
 			}
 			return time.Duration(days) * 24 * time.Hour
 		}
 
 		t, err := time.ParseDuration(v)
 		if err != nil {
-			log.Fatalf("Invalid duration for %s: %v", key, err)
+			log.Printf("Warning: Invalid duration for %s (%q), using fallback %v", key, v, fallback)
+			return fallback
 		}
 		return t
 	}
@@ -100,39 +122,41 @@ func LoadConfig() *Config {
 	}
 
 	return &Config{
-		PostgresHost:     os.Getenv("POSTGRES_HOST"),
-		PostgresPort:     parseInt("POSTGRES_PORT"),
-		PostgresUser:     os.Getenv("POSTGRES_USER"),
+		AppName: parseString("APP_NAME", "Sator"),
+
+		PostgresHost:     parseString("POSTGRES_HOST", "localhost"),
+		PostgresPort:     parseInt("POSTGRES_PORT", 5432),
+		PostgresUser:     parseString("POSTGRES_USER", "postgres"),
 		PostgresPassword: os.Getenv("POSTGRES_PASSWORD"),
-		PostgresDB:       os.Getenv("POSTGRES_DB"),
-		PostgresSSL:      parseBool("POSTGRES_SSL"),
-		PostgresDriver:   os.Getenv("POSTGRES_DRIVER"),
+		PostgresDB:       parseString("POSTGRES_DB", "app_db"),
+		PostgresSSL:      parseBool("POSTGRES_SSL", false),
+		PostgresDriver:   parseString("POSTGRES_DRIVER", "pgx"),
 
 		GooseDBString:     os.Getenv("GOOSE_DBSTRING"),
-		GooseDriver:       os.Getenv("GOOSE_DRIVER"),
-		GooseMigrationDir: os.Getenv("GOOSE_MIGRATION_DIR"),
+		GooseDriver:       parseString("GOOSE_DRIVER", "postgres"),
+		GooseMigrationDir: parseString("GOOSE_MIGRATION_DIR", "./internal/db/migrations"),
 
-		ServerPort:         parseInt("SERVER_PORT"),
-		ServerReadTimeout:  parseDuration("SERVER_READ_TIMEOUT"),
-		ServerWriteTimeout: parseDuration("SERVER_WRITE_TIMEOUT"),
-		ServerCtxTimeout:   parseDuration("SERVER_CTX_TIMEOUT"),
-		ServerSSL:          parseBool("SERVER_SSL"),
-		ServerDebug:        parseBool("SERVER_DEBUG"),
+		ServerPort:         parseInt("SERVER_PORT", 8080),
+		ServerReadTimeout:  parseDuration("SERVER_READ_TIMEOUT", 5*time.Second),
+		ServerWriteTimeout: parseDuration("SERVER_WRITE_TIMEOUT", 10*time.Second),
+		ServerCtxTimeout:   parseDuration("SERVER_CTX_TIMEOUT", 5*time.Second),
+		ServerSSL:          parseBool("SERVER_SSL", false),
+		ServerDebug:        parseBool("SERVER_DEBUG", false),
 
 		JWTSecret:              os.Getenv("JWT_SECRET"),
-		JWTExpiration:          parseDuration("JWT_EXPIRATION"),
-		RefreshTokenExpiration: parseDuration("REFRESH_TOKEN_EXPIRATION"),
+		JWTExpiration:          parseDuration("JWT_EXPIRATION", 15*time.Minute),
+		RefreshTokenExpiration: parseDuration("REFRESH_TOKEN_EXPIRATION", 7*24*time.Hour),
 
 		AllowedOrigins: parseStringSlice("ALLOWED_ORIGINS"),
 
-		IsDev:                 parseBool("IS_DEV"),
-		LogLevel:              os.Getenv("LOG_LEVEL"),
-		AllowUserRegistration: parseBool("ALLOW_USER_REGISTRATION"),
+		IsDev:                 parseBool("IS_DEV", true),
+		LogLevel:              parseString("LOG_LEVEL", "info"),
+		AllowUserRegistration: parseBool("ALLOW_USER_REGISTRATION", false),
 
 		ResendAPIKey: os.Getenv("RESEND_API_KEY"),
 		EmailFrom:    os.Getenv("EMAIL_FROM"),
 		AppURL:       os.Getenv("APP_URL"),
-		DevURL:       os.Getenv("DEV_URL"),
+		DevURL:       parseString("DEV_URL", "http://localhost:3000"),
 
 		OwnerEmail:    os.Getenv("OWNER_EMAIL"),
 		OwnerPassword: os.Getenv("OWNER_PASSWORD"),
@@ -140,12 +164,20 @@ func LoadConfig() *Config {
 }
 
 func (cfg Config) GetDsn() string {
-	return fmt.Sprintf(
-		"postgres://%s:%s@%s:%d/%s",
-		cfg.PostgresUser,
-		cfg.PostgresPassword,
-		cfg.PostgresHost,
-		cfg.PostgresPort,
-		cfg.PostgresDB,
-	)
+	u := &url.URL{
+		Scheme: "postgres",
+		User:   url.UserPassword(cfg.PostgresUser, cfg.PostgresPassword),
+		Host:   fmt.Sprintf("%s:%d", cfg.PostgresHost, cfg.PostgresPort),
+		Path:   cfg.PostgresDB,
+	}
+
+	q := u.Query()
+	if cfg.PostgresSSL {
+		q.Set("sslmode", "require")
+	} else {
+		q.Set("sslmode", "disable")
+	}
+	u.RawQuery = q.Encode()
+
+	return u.String()
 }

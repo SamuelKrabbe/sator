@@ -98,8 +98,7 @@ func (s *Server) Run(ctx context.Context) error {
 	return nil
 }
 
-//go:embed VERSION
-var appVersion string
+var appVersion = "dev"
 
 func (s *Server) apiVersion() string {
 	// "1.0.0" → "v1"

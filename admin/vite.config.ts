@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tsconfigPaths from 'vite-tsconfig-paths'
 import type { PluginOption } from 'vite'
@@ -8,116 +8,121 @@ import { visualizer } from 'rollup-plugin-visualizer'
 import { readFileSync } from 'fs'
 import path from 'path'
 
-const version = readFileSync(path.resolve(__dirname, '../VERSION'), 'utf-8').trim()
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd())
+  const version = readFileSync(path.resolve(__dirname, '../VERSION'), 'utf-8').trim()
+  const apiOrigin = new URL(env.VITE_API_BASE).origin 
 
-export default defineConfig({
-  define: {
-    __APP_VERSION__: JSON.stringify(version),
-  },
-  assetsInclude: ["**/*.md"],
-  plugins: [
-    react(),
-    tsconfigPaths(),
-    VitePWA({
-      registerType: 'autoUpdate',
-      manifest: false,
-      workbox: {
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api/],
-        cleanupOutdatedCaches: true,
-        clientsClaim: true,
-        skipWaiting: true,
-        offlineGoogleAnalytics: false,
-        maximumFileSizeToCacheInBytes: 300000, // ~300kb
-
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json}'],
-        globIgnores: ['**/pdf-core-*.js', '**/pdf-autotable-*.js', '**/pdf-pako-*.js'],
-
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) => url.origin === 'https://api.calculadoraspv.com.br',
-            handler: 'NetworkOnly',
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts',
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365,
-              },
-            },
-          },
-          {
-            urlPattern: ({ request }) => request.destination === 'font',
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'fonts',
-              expiration: {
-                maxEntries: 20,
-                maxAgeSeconds: 60 * 60 * 24 * 365,
-              },
-            },
-          },
-          {
-            urlPattern: ({ request }) => request.destination === 'image',
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'images',
-              expiration: {
-                maxEntries: 60,
-                maxAgeSeconds: 60 * 60 * 24 * 30,
-              },
-            },
-          },
-          {
-            urlPattern: ({ request }) =>
-              request.destination === 'script' ||
-              request.destination === 'style',
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'static-resources',
-              expiration: {
-                maxEntries: 30,
-                maxAgeSeconds: 60 * 60 * 24 * 30,
-              },
-            },
-          }
-        ],
-      },
-    }),
-    visualizer({
-      open: false,
-      filename: 'stats.html',
-      gzipSize: true,
-      brotliSize: true,
-    })
-  ] as PluginOption[],
-  build: {
-    target: 'es2022',
-    modulePreload: {
-      polyfill: false
+  return {
+    define: {
+      __APP_VERSION__: JSON.stringify(version),
+      __APP_NAME__: JSON.stringify(env.VITE_APP_NAME),
     },
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('@zag-js')) return 'chakra-zag';
-          if (id.includes('@chakra-ui')) return 'chakra-ui';
-          if (id.includes('@emotion')) return 'chakra-emotion';
+    assetsInclude: ["**/*.md"],
+    plugins: [
+      react(),
+      tsconfigPaths(),
+      VitePWA({
+        registerType: 'autoUpdate',
+        manifest: false,
+        workbox: {
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api/],
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
+          offlineGoogleAnalytics: false,
+          maximumFileSizeToCacheInBytes: 400000, // ~400kb
 
-          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) return 'react';
+          globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json}'],
+          globIgnores: ['**/pdf-core-*.js', '**/pdf-autotable-*.js', '**/pdf-pako-*.js'],
+
+          runtimeCaching: [
+            {
+              urlPattern: ({ url }) => url.origin === apiOrigin,
+              handler: 'NetworkOnly',
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'google-fonts',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+              },
+            },
+            {
+              urlPattern: ({ request }) => request.destination === 'font',
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'fonts',
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+              },
+            },
+            {
+              urlPattern: ({ request }) => request.destination === 'image',
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'images',
+                expiration: {
+                  maxEntries: 60,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+              },
+            },
+            {
+              urlPattern: ({ request }) =>
+                request.destination === 'script' ||
+                request.destination === 'style',
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'static-resources',
+                expiration: {
+                  maxEntries: 30,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+              },
+            },
+          ],
+        },
+      }),
+      visualizer({
+        open: false,
+        filename: 'stats.html',
+        gzipSize: true,
+        brotliSize: true,
+      })
+    ] as PluginOption[],
+    build: {
+      target: 'es2022',
+      modulePreload: {
+        polyfill: false
+      },
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('@zag-js')) return 'chakra-zag';
+            if (id.includes('@chakra-ui')) return 'chakra-ui';
+            if (id.includes('@emotion')) return 'chakra-emotion';
+
+            if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) return 'react';
+          },
         },
       },
     },
-  },
-  server: {
-    proxy: {
-      "/api": {
-        target: "http://localhost:8080",
-        changeOrigin: true,
-        secure: false,
-      }
+    server: {
+      proxy: {
+        "/api": {
+          target: "http://localhost:8080",
+          changeOrigin: true,
+          secure: false,
+        }
+      },
     },
-  },
+  }
 })
