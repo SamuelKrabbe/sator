@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 )
 
 type PartnerAuthHandler struct {
@@ -35,9 +36,10 @@ func (h *PartnerAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	accessToken, refreshToken, err := h.s.Login(r.Context(), req.Code, clientIP)
 	if err != nil {
-		status := http.StatusUnauthorized
-		if errors.Is(err, ErrRateLimitExceeded) {
-			status = http.StatusTooManyRequests
+		status := myerrors.HTTPStatus(err)
+		if status == http.StatusInternalServerError {
+			helpers.WriteError(w, status, errors.New("internal server error"))
+			return
 		}
 		helpers.WriteError(w, status, err)
 		return

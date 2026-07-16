@@ -15,6 +15,10 @@ var (
 	ErrInvalidTokenFmt      = errors.New("invalid token format")
 	ErrMissingFields        = errors.New("token and password are required")
 	ErrUnauthenticated      = errors.New("unauthenticated")
+	ErrInvalidCredentials   = errors.New("invalid credentials")
+	ErrPasswordHash         = errors.New("failed to hash password")
+	ErrRateLimitExceeded    = errors.New("too many login attempts. please try again later")
+	ErrSubjectTypeMismatch  = errors.New("token subject type mismatch for this authentication service")
 
 	// Helpers
 	ErrIDRequired = errors.New("id path parameter is required")
@@ -44,6 +48,8 @@ var (
 	ErrNoBrandCodeSuggestion = errors.New("could not suggest an available partner brand code")
 	ErrBrandNotFound         = errors.New("partner brand not found")
 	ErrBrandCodeRequired     = errors.New("code path parameter is required")
+	ErrInvalidBrandCode      = errors.New("invalid brand code")
+	ErrBrandCodeLength       = errors.New("brand code must be exactly 4 digits")
 
 	// System
 	ErrEnvVarsMissing       = errors.New("owner not set and environment variables missing")
@@ -57,6 +63,7 @@ var (
 	ErrInvalidEmail      = errors.New("invalid email address")
 	ErrCannotDeleteOwner = errors.New("cannot delete the owner account")
 	ErrForbidden         = errors.New("forbidden: insufficient permissions")
+	ErrPasswordRequired  = errors.New("password is required")
 )
 
 func HTTPStatus(err error) int {
@@ -70,6 +77,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrMissingFields),
 		errors.Is(err, ErrInvalidTokenFmt),
 		errors.Is(err, ErrBrandCodeRequired),
+		errors.Is(err, ErrInvalidBrandCode),
+		errors.Is(err, ErrBrandCodeLength),
 		errors.Is(err, ErrPartnerNameAndSlugRequired),
 		errors.Is(err, ErrPartnerNameRequired),
 		errors.Is(err, ErrPartnerSlugRequired),
@@ -77,7 +86,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrEmailRequired),
 		errors.Is(err, ErrInvalidEmail),
 		errors.Is(err, ErrCannotDeleteOwner),
-		errors.Is(err, ErrNoOwner):
+		errors.Is(err, ErrNoOwner),
+		errors.Is(err, ErrPasswordRequired):
 		return http.StatusBadRequest
 
 	// 401 Unauthorized: Authentication failures
@@ -86,7 +96,9 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrInvalidInviteToken),
 		errors.Is(err, ErrInvalidRefreshToken),
 		errors.Is(err, ErrInvalidTokenClaims),
-		errors.Is(err, ErrUnexpectedSignMethod):
+		errors.Is(err, ErrUnexpectedSignMethod),
+		errors.Is(err, ErrInvalidCredentials),
+		errors.Is(err, ErrSubjectTypeMismatch):
 		return http.StatusUnauthorized
 
 	// 403 Forbidden: Authorization / permission failures
@@ -109,6 +121,10 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrSlugUnavailable),
 		errors.Is(err, ErrEmailUnavailable):
 		return http.StatusConflict
+
+	// 429 Too Many Requests
+	case errors.Is(err, ErrRateLimitExceeded):
+		return http.StatusTooManyRequests
 
 	// 500 Internal Server Error: Catch-all for database errors, bugs, or unhandled states
 	default:

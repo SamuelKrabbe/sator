@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 )
 
 type UserAuthHandler struct {
@@ -21,27 +21,18 @@ func (h *UserAuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var req RegisterUserRequest
 
 	if err := helpers.ParseJSON(r, &req); err != nil {
-		helpers.WriteError(w, http.StatusBadRequest, err)
+		helpers.WriteError(w, http.StatusBadRequest, errors.New("invalid request"))
 		return
 	}
 
 	user, err := h.s.Register(r.Context(), req.Email, req.Password)
 	if err != nil {
-		status := http.StatusInternalServerError
-
-		switch err.Error() {
-		case "email and password are required":
-			status = http.StatusBadRequest
-			helpers.WriteError(w, status, errors.New("missing required fields"))
-			return
-
-		case "email already in use":
-			status = http.StatusBadRequest
-			helpers.WriteError(w, status, errors.New("unable to create account"))
+		status := myerrors.HTTPStatus(err)
+		if status == http.StatusInternalServerError {
+			helpers.WriteError(w, status, errors.New("internal server error"))
 			return
 		}
-
-		helpers.WriteError(w, status, errors.New("internal server error"))
+		helpers.WriteError(w, status, err)
 		return
 	}
 
@@ -61,7 +52,12 @@ func (h *UserAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	accessToken, refreshToken, err := h.s.Login(r.Context(), req.Email, req.Password)
 	if err != nil {
-		helpers.WriteError(w, http.StatusUnauthorized, errors.New("invalid credentials"))
+		status := myerrors.HTTPStatus(err)
+		if status == http.StatusInternalServerError {
+			helpers.WriteError(w, status, errors.New("internal server error"))
+			return
+		}
+		helpers.WriteError(w, status, err)
 		return
 	}
 
@@ -93,17 +89,12 @@ func (h *UserAuthHandler) AcceptInvite(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.s.AcceptInvite(r.Context(), req.Token, req.Password); err != nil {
-		status := http.StatusInternalServerError
-
-		if errors.Is(err, myerrors.ErrInvalidToken) ||
-			errors.Is(err, myerrors.ErrInvalidTokenFmt) ||
-			errors.Is(err, myerrors.ErrMissingFields) {
-			status = http.StatusBadRequest
-			helpers.WriteError(w, status, errors.New("invalid invite token"))
+		status := myerrors.HTTPStatus(err)
+		if status == http.StatusInternalServerError {
+			helpers.WriteError(w, status, errors.New("internal server error"))
 			return
 		}
-
-		helpers.WriteError(w, status, errors.New("internal server error"))
+		helpers.WriteError(w, status, err)
 		return
 	}
 

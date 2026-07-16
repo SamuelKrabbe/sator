@@ -2,13 +2,13 @@ package userauth
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -26,16 +26,19 @@ func NewUserAuthService(a *genericauth.AuthService, q sqlc.Querier, cfg *config.
 }
 
 func (s *UserAuthService) Register(ctx context.Context, email, password string) (AuthUserModel, error) {
-	if email == "" || password == "" {
-		return AuthUserModel{}, errors.New("email and password are required")
+	if email == "" {
+		return AuthUserModel{}, myerrors.ErrEmailRequired
+	}
+	if password == "" {
+		return AuthUserModel{}, myerrors.ErrPasswordRequired
 	}
 	if _, err := s.q.GetUserByEmailForAuth(ctx, email); err == nil {
-		return AuthUserModel{}, errors.New("email already in use")
+		return AuthUserModel{}, myerrors.ErrEmailUnavailable
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
-		return AuthUserModel{}, errors.New("failed to hash password")
+		return AuthUserModel{}, myerrors.ErrPasswordHash
 	}
 
 	dbUser, err := s.q.CreateUser(ctx, sqlc.CreateUserParams{
@@ -44,7 +47,7 @@ func (s *UserAuthService) Register(ctx context.Context, email, password string) 
 	})
 	if err != nil {
 		if helpers.IsUniqueViolation(err) {
-			return AuthUserModel{}, errors.New("email already in use")
+			return AuthUserModel{}, myerrors.ErrEmailUnavailable
 		}
 		return AuthUserModel{}, fmt.Errorf("creating user: %w", err)
 	}
@@ -60,10 +63,10 @@ func (s *UserAuthService) Login(
 ) (string, string, error) {
 	user, err := s.q.GetUserByEmailForAuth(ctx, email)
 	if err != nil {
-		return "", "", errors.New("invalid credentials")
+		return "", "", myerrors.ErrInvalidCredentials
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)); err != nil {
-		return "", "", errors.New("invalid credentials")
+		return "", "", myerrors.ErrInvalidCredentials
 	}
 
 	ownerID, _ := s.q.GetOwnerID(ctx)
@@ -91,7 +94,7 @@ func (s *UserAuthService) GetAuthUser(
 ) (AuthUserModel, error) {
 	dbUser, err := s.q.GetUserByID(ctx, id)
 	if err != nil {
-		return AuthUserModel{}, errors.New("user not found")
+		return AuthUserModel{}, myerrors.ErrUserNotFound
 	}
 
 	ownerID, _ := s.q.GetOwnerID(ctx)
@@ -100,22 +103,22 @@ func (s *UserAuthService) GetAuthUser(
 
 func (s *UserAuthService) AcceptInvite(ctx context.Context, token, password string) error {
 	if token == "" || password == "" {
-		return errors.New("token and password are required")
+		return myerrors.ErrMissingFields
 	}
 
 	inviteToken := uuid.UUID{}
 	if err := inviteToken.Scan(token); err != nil {
-		return errors.New("invalid token format")
+		return myerrors.ErrInvalidTokenFmt
 	}
 
 	user, err := s.q.GetUserByInviteToken(ctx, &inviteToken)
 	if err != nil {
-		return errors.New("invalid or expired invite token")
+		return myerrors.ErrInvalidInviteToken
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
-		return errors.New("failed to hash password")
+		return myerrors.ErrPasswordHash
 	}
 
 	if _, err := s.q.AcceptInvite(ctx, sqlc.AcceptInviteParams{

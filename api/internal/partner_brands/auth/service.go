@@ -2,18 +2,16 @@ package partnerauth
 
 import (
 	"context"
-	"errors"
 	"sync"
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 )
 
 const SubjectType = "partner_brand"
-
-var ErrRateLimitExceeded = errors.New("too many login attempts. please try again later")
 
 // Lightweight In-Memory IP Rate Limiter
 type loginAttempt struct {
@@ -49,7 +47,7 @@ func (rl *rateLimiter) allow(ip string) error {
 	}
 
 	if attempt.count >= rl.maxTries {
-		return ErrRateLimitExceeded
+		return myerrors.ErrRateLimitExceeded
 	}
 
 	attempt.count++
@@ -92,12 +90,12 @@ func (s *PartnerAuthService) Login(
 	}
 
 	if len(code) != 4 {
-		return "", "", errors.New("code must be 4 digits")
+		return "", "", myerrors.ErrBrandCodeLength
 	}
 
 	brand, err := s.q.GetPartnerBrandByCode(ctx, code)
 	if err != nil {
-		return "", "", errors.New("invalid code")
+		return "", "", myerrors.ErrInvalidBrandCode
 	}
 
 	s.rl.reset(clientIP)
