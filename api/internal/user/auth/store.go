@@ -2,11 +2,11 @@ package userauth
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/google/uuid"
 )
 
@@ -57,9 +57,7 @@ func (s *Store) ResolveSubject(
 	subjectID, subjectType string,
 ) (genericauth.Subject, error) {
 	if subjectType != SubjectType {
-		return genericauth.Subject{}, errors.New(
-			"token subject type mismatch for this authentication service",
-		)
+		return genericauth.Subject{}, myerrors.ErrSubjectTypeMismatch
 	}
 
 	uid, err := uuid.Parse(subjectID)
