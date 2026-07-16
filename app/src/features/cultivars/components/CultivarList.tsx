@@ -1,6 +1,6 @@
-import { Box, Card, Stack, Text, IconButton } from '@chakra-ui/react'
+import { Box, Card, Stack, Text } from '@chakra-ui/react'
 import { useState, lazy, memo, useCallback } from 'react'
-import { FaChevronCircleRight } from "react-icons/fa"
+import { MdOutlineListAlt } from "react-icons/md";
 import { toDisplayFormat } from '@/utils/formatting'
 import { APP_LOCALE } from '@/i18n/locale'
 import { type CultivarResponse, useCultivars } from '@/features/cultivars'
@@ -75,24 +75,15 @@ const CultivarCard = memo(function CultivarCard({ cultivar, onClick }: CultivarC
                 <Stack gap={2}>
                     {/* Title row */}
                     <Stack direction="row" justify="space-between" alignItems="center">
-                        <Text
-                            fontSize="sm"
-                            fontWeight="semibold"
-                            color="pasture.800"
-                            translate="no"
-                        >
-                            {cultivar.name}
-                        </Text>
-
-                        <IconButton
-                            aria-label="Ver detalhes"
-                            size="sm"
-                            variant="ghost"
-                            color="pasture.400"
-                            _hover={{ bgColor: "pasture.50" }}
-                        >
-                            <FaChevronCircleRight />
-                        </IconButton>
+                      <Text fontSize="sm" fontWeight="semibold" color="pasture.800" translate="no">
+                          {cultivar.name}
+                      </Text>
+                      <Stack direction="row" align="center" gap={1} color="pasture.400">
+                          <MdOutlineListAlt size={14} />
+                          <Text fontSize="xs" fontWeight="600">
+                              Detalhes
+                          </Text>
+                      </Stack>
                     </Stack>
 
                     {/* Stats */}
