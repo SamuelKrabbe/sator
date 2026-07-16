@@ -2,7 +2,6 @@ package userauth
 
 import (
 	"errors"
-	"log"
 	"net/http"
 	"time"
 
