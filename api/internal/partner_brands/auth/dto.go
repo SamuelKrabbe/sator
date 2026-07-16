@@ -10,7 +10,6 @@ type LoginRequest struct {
 
 type AuthBrandResponse struct {
 	ID        string    `json:"id"`
-	PartnerID string    `json:"partner_id"`
 	LogoUrl   string    `json:"logo_url"`
 	Name      string    `json:"name"`
 	Code      string    `json:"code"`

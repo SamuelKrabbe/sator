@@ -13,7 +13,9 @@ import { MdOutlineAdminPanelSettings, MdLock, MdMailOutline } from "react-icons/
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toaster } from "@/components/ui";
-import { login, getMe, useAuth } from "@/features/auth";
+import { login, useAuth } from "@/features/auth";
+
+declare const __APP_NAME__: string
 
 export function SignIn() {
     const navigate = useNavigate();
@@ -26,9 +28,16 @@ export function SignIn() {
         e.preventDefault();
         setLoading(true);
         try {
-            await login({ email, password });
-            const me = await getMe();
-            setUser(me);
+            const user = await login({ email, password });
+            setUser(user);
+
+            toaster.create({
+                type: "success",
+                title: `Bem-vindo ao ${__APP_NAME__}!`,
+                description: "Acesso liberado com sucesso.",
+                closable: true,
+            });
+
             navigate("/partners");
         } catch (err) {
             console.log(err);
@@ -36,6 +45,7 @@ export function SignIn() {
                 type: "error",
                 title: "Falha ao entrar",
                 description: "E-mail ou senha incorretos.",
+                closable: true,
             });
         } finally {
             setLoading(false);
@@ -92,7 +102,7 @@ export function SignIn() {
                                 color="text"
                                 letterSpacing="-0.02em"
                             >
-                                Calculadora SPV
+                                {__APP_NAME__}
                             </Heading>
                             <Text fontSize="sm" color="muted">
                                 Entre na sua conta para continuar

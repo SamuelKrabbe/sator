@@ -14,8 +14,8 @@ import { useBreakpointValue } from "@chakra-ui/react";
 import { NAV_ITEMS, type NavItem } from '@/constants/navigation';
 
 declare const __APP_VERSION__: string
+declare const __APP_NAME__: string
 
-// Group items by section
 const groupedNav = NAV_ITEMS.reduce<Record<string, NavItem[]>>((acc, item) => {
   if (item.section !== "mobile") {
     const key = item.section ?? "Outros";
@@ -109,7 +109,7 @@ export function Sidebar() {
                             {isOpen && (
                                 <VStack align="start" gap={0} minW={0}>
                                     <Text fontWeight="700" fontSize="sm" color="gray.900" lineHeight="tight" letterSpacing="-0.02em" lineClamp={1}>
-                                        Calculadora SPV
+                                      {__APP_NAME__}
                                     </Text>
                                     <Text fontSize="11px" color="gray.400" fontWeight="500" letterSpacing="0.02em">
                                         Painel do administrador

@@ -1,16 +1,16 @@
 import { createContext, useContext } from "react";
-import { type UserResponse } from "@/features/users";
+import { type AuthUserResponse } from "@/features/users";
 
-export interface AuthContextValue {
-  user: UserResponse | null;
+export interface AuthContextType {
+  user: AuthUserResponse | null;
   userIsOwner: boolean;
   isAuthenticated: boolean;
   isLoading: boolean;
-  setUser: (user: UserResponse | null) => void;
+  setUser: (user: AuthUserResponse | null) => void;
   refetchUser: () => void;
 }
 
-export const AuthContext = createContext<AuthContextValue>({
+export const AuthContext = createContext<AuthContextType>({
   user: null,
   userIsOwner: false,
   isAuthenticated: false,
@@ -20,5 +20,9 @@ export const AuthContext = createContext<AuthContextValue>({
 });
 
 export function useAuth() {
-  return useContext(AuthContext);
+    const context = useContext(AuthContext);
+    if (!context) {
+        throw new Error("useAuth must be used within a AuthProvider");
+    }
+    return context;
 }

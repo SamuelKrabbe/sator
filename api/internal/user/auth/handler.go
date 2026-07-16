@@ -50,7 +50,7 @@ func (h *UserAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	accessToken, refreshToken, err := h.s.Login(r.Context(), req.Email, req.Password)
+	user, accessToken, refreshToken, err := h.s.Login(r.Context(), req.Email, req.Password)
 	if err != nil {
 		status := myerrors.HTTPStatus(err)
 		if status == http.StatusInternalServerError {
@@ -77,7 +77,7 @@ func (h *UserAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		int(h.s.a.RefreshTokenExpiration().Seconds()),
 	))
 
-	helpers.WriteJSON(w, http.StatusOK, map[string]string{"message": "login successful"})
+	helpers.WriteJSON(w, http.StatusOK, ToAuthUserResponse(user))
 }
 
 func (h *UserAuthHandler) AcceptInvite(w http.ResponseWriter, r *http.Request) {
