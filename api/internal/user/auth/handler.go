@@ -55,9 +55,6 @@ func (h *UserAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		status := myerrors.HTTPStatus(err)
 		if status == http.StatusInternalServerError {
-			// Add this log line to print the exact crash reasons to Railway's console
-			log.Printf("[LOGIN ERROR] Internal server error occurred: %v", err)
-
 			helpers.WriteError(w, status, errors.New("internal server error"))
 			return
 		}
