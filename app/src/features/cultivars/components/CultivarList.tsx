@@ -25,7 +25,8 @@ export function CultivarList() {
             <Box maxW="md" mx="auto" minH="100vh">
                 <Box mb={4}>
                     <Text fontSize="xs" color="pasture.600">
-                        {cultivarsCount} cultivares disponíveis
+                        {cultivarsCount} 
+                        {cultivarsCount === 1 ? " cultivar disponível" : " cultivares disponíveis"}
                     </Text>
                 </Box>
                 <Stack gap={2}>
@@ -61,7 +62,7 @@ const CultivarCard = memo(function CultivarCard({ cultivar, onClick }: CultivarC
             borderRadius="lg"
             bg="white"
             border="1px solid"
-            borderColor="pasture.100"
+            borderColor="gray.200"
             cursor="pointer"
             transition="all 0.15s ease"
             _hover={{ borderColor: "pasture.300", boxShadow: "sm" }}
@@ -78,7 +79,7 @@ const CultivarCard = memo(function CultivarCard({ cultivar, onClick }: CultivarC
                       <Text fontSize="sm" fontWeight="semibold" color="pasture.800" translate="no">
                           {cultivar.name}
                       </Text>
-                      <Stack direction="row" align="center" gap={1} color="pasture.400">
+                      <Stack direction="row" align="center" gap={1} color="pasture.600">
                           <MdOutlineListAlt size={14} />
                           <Text fontSize="xs" fontWeight="600">
                               Detalhes
