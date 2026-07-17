@@ -9,12 +9,12 @@ interface NumericFieldsProps {
 }
 
 export function NumericFields({ form, onUpdate }: NumericFieldsProps) {
-    const fields: { id: StringKeyOf<FormState>; label: string }[] = [
-        { id: 'purityPoint', label: 'Ponto de pureza (%)' },
-        { id: 'viability', label: 'Viabilidade (%)' },
-        { id: 'germination', label: 'Pegamento de Planta (%)' },
-        { id: 'weightPerHectare', label: 'Kg por hectare' },
-        { id: 'pricePerKg', label: 'Preço por Kg (R$)' },
+    const fields: { id: StringKeyOf<FormState>; label: string; last: boolean }[] = [
+        { id: 'purityPoint', label: 'Ponto de pureza (%)', last: false },
+        { id: 'viability', label: 'Viabilidade (%)', last: false },
+        { id: 'germination', label: 'Pegamento de Planta (%)', last: false },
+        { id: 'weightPerHectare', label: 'Kg por hectare', last: false },
+        { id: 'pricePerKg', label: 'Preço por Kg (R$)', last: true },
     ];
     return (
         <>
@@ -26,6 +26,7 @@ export function NumericFields({ form, onUpdate }: NumericFieldsProps) {
                     <Input
                         inputMode="decimal"
                         placeholder="Digite o valor"
+                        enterKeyHint={f.last ? "done" : "next"}
                         value={form[f.id] ?? ''}
                         onChange={e => {
                             const value = e.target.value;
