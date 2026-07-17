@@ -4,11 +4,16 @@ import { format } from '@cloudinary/url-gen/actions/delivery'
 import { png } from '@cloudinary/url-gen/qualifiers/format'
 import { formatValue, formatPercentage, formatCurrency } from '@/utils/formatting';
 import { APP_LOCALE } from '@/i18n/locale';
-import { 
-  type AreaResult, 
-  type FormState, 
-  type Result 
+import type { 
+  AreaResult, 
+  ClientData, 
+  FormState, 
+  Result, 
+  WatermarkData
 } from '@/features/calculator';
+
+declare const __APP_NAME__: string
+declare const __APP_VERSION__: string
 
 const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
 const cld = new Cloudinary({ cloud: { cloudName: CLOUDINARY_CLOUD_NAME } })
@@ -52,8 +57,8 @@ async function getImageDimensions(dataUrl: string): Promise<{ width: number; hei
 export async function generateAndDownloadPDF(
   result: Result | null,
   form: FormState,
-  clientData: { clientName: string; farmName: string },
-  watermarkData: { commercialPartner: string; seedBrand: string },
+  clientData: ClientData,
+  watermarkData: WatermarkData,
   areaResult?: AreaResult,
 ) {
   if (!result) {
@@ -90,7 +95,7 @@ export async function generateAndDownloadPDF(
   doc.setTextColor(...colors.text)
   doc.setFontSize(24)
   doc.setFont('helvetica', 'bold')
-  doc.text('RELATÓRIO SPV', 14, 22)
+  doc.text(`${__APP_NAME__}`, 14, 22)
 
   doc.setFontSize(10)
   doc.setFont('helvetica', 'normal')
@@ -100,6 +105,7 @@ export async function generateAndDownloadPDF(
   if (clientData.clientName || clientData.farmName) {
     const boxX = 120
     const boxY = 14
+    const maxTextWidth = 70
 
     doc.setDrawColor(...colors.primaryDark)
     doc.setLineWidth(0.5)
@@ -109,14 +115,16 @@ export async function generateAndDownloadPDF(
     doc.setFont('helvetica', 'bold')
     doc.setTextColor(...colors.text)
 
-    let infoY = boxY + 6
+    let infoY = boxY + 5
 
     if (clientData.clientName) {
       doc.text('CLIENTE', boxX + 3, infoY)
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(9)
-      doc.text(clientData.clientName, boxX + 3, infoY + 5)
-      infoY += 11
+
+      const clientLines = doc.splitTextToSize(clientData.clientName, maxTextWidth)
+      doc.text(clientLines, boxX + 3, infoY + 4)
+      infoY += 4 + (clientLines.length * 3.5) + 2
     }
 
     if (clientData.farmName) {
@@ -125,7 +133,9 @@ export async function generateAndDownloadPDF(
       doc.text('FAZENDA', boxX + 3, infoY)
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(9)
-      doc.text(clientData.farmName, boxX + 3, infoY + 5)
+
+      const farmLines = doc.splitTextToSize(clientData.farmName, maxTextWidth)
+      doc.text(farmLines, boxX + 3, infoY + 4)
     }
   }
 
@@ -133,8 +143,14 @@ export async function generateAndDownloadPDF(
   doc.setFontSize(8)
   doc.setFont('helvetica', 'normal')
   const now = new Date()
-  const dateStr = now.toLocaleDateString(APP_LOCALE, { day: '2-digit', month: 'long', year: 'numeric' })
-  const timeStr = now.toLocaleTimeString(APP_LOCALE, { hour: '2-digit', minute: '2-digit' })
+  const dateStr = now.toLocaleDateString(
+    APP_LOCALE, 
+    { day: '2-digit', month: 'long', year: 'numeric' }
+  )
+  const timeStr = now.toLocaleTimeString(
+    APP_LOCALE, 
+    { hour: '2-digit', minute: '2-digit' }
+  )
   doc.text(`Emitido em ${dateStr} às ${timeStr}`, 14, 45)
 
   let currentY = 60
@@ -145,29 +161,43 @@ export async function generateAndDownloadPDF(
   doc.setTextColor(...colors.text)
   doc.text('Dados da Cultivar', 14, currentY)
 
-  const isCustomPMS = form.cultivarLine === 'other';
-
   autoTable(doc, {
     startY: currentY + 3,
-    head: [['Campo', 'Valor']],
     body: [
       ['Nome da Cultivar', form.cultivarName || '-'],
-      [isCustomPMS ? 'PMS' : 'Linha', form.cultivarLine === 'podium' ? 'Podium' : form.cultivarLine === 'golden' ? 'Golden' : isCustomPMS ? formatValue(form.customPMS ?? '-', ' g') : '-'],
+      [
+        'Linha', 
+        form.cultivarLine === 'podium' 
+          ? 'Podium' 
+          : form.cultivarLine === 'golden' 
+            ? 'Golden' 
+            : 'Outro'
+      ],
+      [
+          'Peso de Mil Sementes (PMS)', 
+          formatValue(result.pms || form.customPMS || '-', ' g') 
+      ],
       ['Método de Plantio', form.plantationMethod === 'throw' ? 'A lanço' : 'Em linha'],
       ...(form.plantationMethod === 'inline'
         ? [['Espaçamento entre Linhas', formatValue(form.plantationLineSpacing, ' cm')]]
         : []),
     ],
     theme: 'plain',
-    headStyles: { fillColor: colors.neutralMedium, textColor: colors.text, fontSize: 9, fontStyle: 'bold', halign: 'left', cellPadding: 2.5 },
-    bodyStyles: { fontSize: 9, textColor: colors.text, cellPadding: 2 },
-    columnStyles: { 0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 1: { cellWidth: 'auto', halign: 'left' } },
+    bodyStyles: {
+      fontSize: 9.5, 
+      textColor: colors.text, 
+      cellPadding: 2.8 
+    },
+    columnStyles: { 
+      0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 
+      1: { cellWidth: 'auto', halign: 'right' }
+    },
     alternateRowStyles: { fillColor: colors.neutral },
     margin: { left: 14, right: 14 },
   })
 
   // Seed Quality
-  currentY = doc.lastAutoTable.finalY + 10
+  currentY = doc.lastAutoTable.finalY + 6
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(12)
   doc.setTextColor(...colors.text)
@@ -175,22 +205,27 @@ export async function generateAndDownloadPDF(
 
   autoTable(doc, {
     startY: currentY + 3,
-    head: [['Parâmetro', 'Valor']],
     body: [
       ['Pureza', formatPercentage(form.purityPoint)],
       ['Viabilidade', formatPercentage(form.viability)],
       ['Pegamento de Planta', formatPercentage(form.germination)],
     ],
     theme: 'plain',
-    headStyles: { fillColor: colors.neutralMedium, textColor: colors.text, fontSize: 9, fontStyle: 'bold', halign: 'left', cellPadding: 2.5 },
-    bodyStyles: { fontSize: 9, textColor: colors.text, cellPadding: 2 },
-    columnStyles: { 0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 1: { cellWidth: 'auto', halign: 'left' } },
+    bodyStyles: {
+      fontSize: 9.5, 
+      textColor: colors.text, 
+      cellPadding: 2.8 
+    },
+    columnStyles: { 
+      0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 
+      1: { cellWidth: 'auto', halign: 'right' } 
+    },
     alternateRowStyles: { fillColor: colors.neutral },
     margin: { left: 14, right: 14 },
   })
 
   // Economic Info
-  currentY = doc.lastAutoTable.finalY + 10
+  currentY = doc.lastAutoTable.finalY + 6
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(12)
   doc.setTextColor(...colors.text)
@@ -198,21 +233,26 @@ export async function generateAndDownloadPDF(
 
   autoTable(doc, {
     startY: currentY + 3,
-    head: [['Campo', 'Valor']],
     body: [
       ['Peso por Hectare', formatValue(form.weightPerHectare, ' kg')],
       ['Preço por Kg', formatCurrency(form.pricePerKg)],
     ],
     theme: 'plain',
-    headStyles: { fillColor: colors.neutralMedium, textColor: colors.text, fontSize: 9, fontStyle: 'bold', halign: 'left', cellPadding: 2.5 },
-    bodyStyles: { fontSize: 9, textColor: colors.text, cellPadding: 2 },
-    columnStyles: { 0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 1: { cellWidth: 'auto', halign: 'left' } },
+    bodyStyles: { 
+      fontSize: 9.5, 
+      textColor: colors.text, 
+      cellPadding: 2.8 
+    },
+    columnStyles: { 
+      0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 
+      1: { cellWidth: 'auto', halign: 'right' } 
+    },
     alternateRowStyles: { fillColor: colors.neutral },
     margin: { left: 14, right: 14 },
   })
 
   // Results
-  currentY = doc.lastAutoTable.finalY + 10
+  currentY = doc.lastAutoTable.finalY + 8
   doc.setFillColor(...colors.primary)
   doc.rect(14, currentY - 5, 182, 9, 'F')
   doc.setFont('helvetica', 'bold')
@@ -222,30 +262,46 @@ export async function generateAndDownloadPDF(
 
   autoTable(doc, {
     startY: currentY + 4,
-    head: [['Métrica', 'Valor']],
     body: [
       ...(form.plantationMethod === 'throw'
         ? [
           ['Sementes Puras e Viáveis por m²', formatValue(result.pureAndViableSeedsPerM2)],
           ['Plantas Estabelecidas por m²', formatValue(result.establishedPlantsPerM2)],
         ]
-        : [
-          ['Sementes Puras e Viáveis por Metro Linear', formatValue(result.pureAndViableSeedsPerLinearM)],
-          ['Plantas Estabelecidas por Metro Linear', formatValue(result.establishedPlantsPerLinearM)],
-        ]),
+        : [[
+            'Sementes Puras e Viáveis por Metro Linear', 
+            formatValue(result.pureAndViableSeedsPerLinearM)
+          ], 
+          [
+            'Plantas Estabelecidas por Metro Linear', 
+            formatValue(result.establishedPlantsPerLinearM)
+          ]]),
       ['Investimento por Hectare', formatCurrency(result.investmentPerHectare)],
     ],
     theme: 'plain',
-    headStyles: { fillColor: colors.primaryDark, textColor: colors.text, fontSize: 9, fontStyle: 'bold', halign: 'left', cellPadding: 2.5 },
-    bodyStyles: { fontSize: 9, textColor: colors.text, cellPadding: 2 },
-    columnStyles: { 0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 1: { cellWidth: 'auto', halign: 'left', fontStyle: 'bold', textColor: colors.text } },
+    bodyStyles: { 
+      fontSize: 10.5,
+      textColor: colors.text, 
+      cellPadding: 3.5
+    },
+    columnStyles: { 
+      0: { cellWidth: 120, fontStyle: 'bold', textColor: colors.text }, 
+      1: { cellWidth: 'auto', halign: 'right', fontStyle: 'bold', textColor: colors.text } 
+    },
+    didParseCell: (data) => {
+      if (data.section === 'body' && data.row.index === data.table.body.length - 1) {
+        data.cell.styles.fillColor = colors.primary;
+        data.cell.styles.textColor = [20, 80, 40];
+        data.cell.styles.fontStyle = 'bold';
+      }
+    },
     alternateRowStyles: { fillColor: colors.neutral },
     margin: { left: 14, right: 14 },
   })
 
   // Area-specific results (optional)
   if (areaResult) {
-    currentY = doc.lastAutoTable.finalY + 10
+    currentY = doc.lastAutoTable.finalY + 8
     doc.setFillColor(...colors.primary)
     doc.rect(14, currentY - 5, 182, 9, 'F')
     doc.setFont('helvetica', 'bold')
@@ -255,16 +311,21 @@ export async function generateAndDownloadPDF(
 
     autoTable(doc, {
       startY: currentY + 4,
-      head: [['Métrica', 'Valor']],
       body: [
         ['Área', formatValue(areaResult.areaHa.toString(), ' ha')],
         ['Sementes Totais', formatValue(areaResult.totalSeeds.toString(), ' kg')],
         ['Investimento Total', formatCurrency(areaResult.totalInvestment)],
       ],
       theme: 'plain',
-      headStyles: { fillColor: colors.primaryDark, textColor: colors.text, fontSize: 9, fontStyle: 'bold', halign: 'left', cellPadding: 2.5 },
-      bodyStyles: { fontSize: 9, textColor: colors.text, cellPadding: 2 },
-      columnStyles: { 0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 1: { cellWidth: 'auto', halign: 'left', fontStyle: 'bold', textColor: colors.text } },
+      bodyStyles: { 
+        fontSize: 9.5, 
+        textColor: colors.text, 
+        cellPadding: 3
+      },
+      columnStyles: { 
+        0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 
+        1: { cellWidth: 'auto', halign: 'right', fontStyle: 'bold', textColor: colors.text } 
+      },
       alternateRowStyles: { fillColor: colors.neutral },
       margin: { left: 14, right: 14 },
     })
@@ -282,11 +343,13 @@ export async function generateAndDownloadPDF(
   const WATERMARK_OPACITY = 0.07
 
   const watermarks: WatermarkConfig[] = [
-    { url: watermarkData.commercialPartner || null, fallback: '/logos/mhm/mhm_160.png' },
-    { url: watermarkData.seedBrand || null, fallback: '/logos/basso/basso_160.png' },
+    { url: watermarkData.partnerLogoUrl || null, fallback: '/logos/mhm/mhm_160.png' },
+    { url: watermarkData.partnerBrandLogoUrl || null, fallback: '/logos/basso/basso_160.png' },
   ]
 
-  const totalWatermarkH = watermarks.length * WATERMARK_TARGET_HEIGHT + (watermarks.length - 1) * WATERMARK_SPACING
+  const totalWatermarkH = (
+    watermarks.length * WATERMARK_TARGET_HEIGHT + (watermarks.length - 1) * WATERMARK_SPACING
+  )
   let watermarkY = (pageHeight - totalWatermarkH) / 2
 
   for (const wm of watermarks) {
@@ -342,22 +405,75 @@ export async function generateAndDownloadPDF(
   doc.setFontSize(7)
   doc.setTextColor(...colors.textLight)
   doc.setFont('helvetica', 'normal')
-  doc.text('Calculadora SPV · Documento gerado automaticamente', 105, footerY + 13, { align: 'center' })
+  doc.text(
+    `${__APP_NAME__} (v${__APP_VERSION__}) · Documento gerado automaticamente`, 
+    105, 
+    footerY + 13, 
+    { align: 'center' }
+  )
+
+  // Filename Generation
+  const sanitizeForFilename = (text: string): string => {
+    return text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9\s-_]/g, '')
+      .trim()
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-');
+  }
+
+  const appName = __APP_NAME__ ? sanitizeForFilename(__APP_NAME__) : "Relatorio"
 
   const year = now.getFullYear()
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
-  const timestamp = `${day}-${month}-${year}`
-  const cultivarSlug = form.cultivarName.toLowerCase().replace(/\s+/g, '-') || 'cultivar'
-  const methodSlug = form.plantationMethod === 'throw' ? 'lanço' : 'linha'
+  const pdfDateStr = `${day}-${month}-${year}`
 
   const { clientName, farmName } = clientData
-  const nameParts = [clientName, farmName].filter(Boolean)
 
-  const filename = nameParts.length > 0
-    ? `relatório-spv_${nameParts.join('_')}_${timestamp}.pdf`
-    : `relatório-spv_${cultivarSlug}_${methodSlug}_${timestamp}.pdf`
+  const cleanClient = clientName ? sanitizeForFilename(clientName) : null
+  const cleanFarm = farmName ? sanitizeForFilename(farmName) : null
+  
+  const cleanCultivar = sanitizeForFilename(form.cultivarName || 'Cultivar')
+  const cleanMethod = form.plantationMethod === 'throw' ? 'Lanco' : 'Linha'
 
+  const customParts = [cleanClient, cleanFarm].filter(Boolean)
+
+  let filename: string
+
+  if (customParts.length > 0) {
+    filename = `${appName}_${customParts.join('_')}_${pdfDateStr}.pdf`
+  } else {
+    filename = `${appName}_${cleanCultivar}_${cleanMethod}_${pdfDateStr}.pdf`
+  }
+
+  // Hybrid System: Native Mobile Sharing or PC Download
+  try {
+    const pdfBlob = doc.output('blob')
+    const file = new File([pdfBlob], filename, { type: 'application/pdf' })
+
+    // Checks if the device supports sending files via the share sheet
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+          title: `${__APP_NAME__} - Relatório`,
+          text: `
+              Segue a análise de Sementes Puras e Viáveis (SPV) da cultivar 
+              ${form.cultivarName || 'selecionada'}, gerada em ${dateStr} 
+              pelo aplicativo ${__APP_NAME__}.
+            `,
+          files: [file],
+      })
+      return Promise.resolve()
+    }
+  } catch (error) {
+    if ((error as Error).name === 'AbortError') {
+      return Promise.resolve()
+    }
+    console.warn('Falha ao acionar compartilhamento nativo, caindo para download padrão:', error)
+  }
+
+  // Fallback: If it's not mobile or if the sharing API isn't available, download it instead
   doc.save(filename)
   return Promise.resolve()
 }

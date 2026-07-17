@@ -9,7 +9,7 @@ import type {
 
 const ENDPOINT = `${API_BASE}/partners`;
 
-// Public
+// Protected
 export async function countPartners(): Promise<number> {
   const res = await jsonFetch(`${ENDPOINT}/count`, "GET");
   const json = await parseResponse<{ count: number }>(res, "Failed to count partners");
@@ -29,7 +29,6 @@ export async function getPartnerByID(id: string): Promise<PartnerResponse> {
   return parseResponse<PartnerResponse>(res, "Failed to fetch partner by id");
 }
 
-// Protected
 export async function createPartner(data: CreatePartnerRequest): Promise<PartnerResponse> {
   return fetchWithRefresh<PartnerResponse>(`${ENDPOINT}`, "POST", data);
 }

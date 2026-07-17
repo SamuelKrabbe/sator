@@ -4,21 +4,13 @@ import { FormSelect } from '@/components/common'
 import { toaster } from '@/components/ui'
 import { useCultivars } from '@/features/cultivars'
 import { 
-  type AreaResult,
   type FormState,
-  type Result,
   NumericFields,
   SPVResult,
   isFormValid,
   useSPVCalculator } from '@/features/calculator'
 
-type SPVCalculatorProps = {
-    onResultChange: (result: Result | null) => void
-    onAreaResultChange?: (areaResult: AreaResult | null) => void
-    onFormStateChange: (formState: FormState | null) => void
-}
-
-export function SPVCalculator({ onResultChange, onAreaResultChange, onFormStateChange }: SPVCalculatorProps) {
+export function SPVCalculator() {
     const { form, result, setForm, setResult, calculate, isInline } = useSPVCalculator();
     const { cultivarOptions } = useCultivars();
     const resultRef = useRef<HTMLDivElement | null>(null)
@@ -29,9 +21,6 @@ export function SPVCalculator({ onResultChange, onAreaResultChange, onFormStateC
         const nextForm = { ...form, [key]: value }
         setForm(nextForm)
         setResult(null)
-        onFormStateChange(nextForm)
-        onResultChange(null)
-        onAreaResultChange?.(null)
     }
 
     const handleLineChange = (value: string) => {
@@ -42,9 +31,6 @@ export function SPVCalculator({ onResultChange, onAreaResultChange, onFormStateC
         }
         setForm(nextForm)
         setResult(null)
-        onFormStateChange(nextForm)
-        onResultChange(null)
-        onAreaResultChange?.(null)
     }
 
     function handleCalculate() {
@@ -59,9 +45,6 @@ export function SPVCalculator({ onResultChange, onAreaResultChange, onFormStateC
         }
 
         const newResult = calculate() ?? null
-        onResultChange(newResult)
-        onFormStateChange(form)
-        onAreaResultChange?.(null)
 
         setTimeout(() => {
             if (newResult) {
@@ -190,8 +173,7 @@ export function SPVCalculator({ onResultChange, onAreaResultChange, onFormStateC
                 {result && form && (
                     <SPVResult
                         result={result}
-                        method={form.plantationMethod}
-                        onAreaResultChange={onAreaResultChange}
+                        formState={form}
                         weightPerHectare={form.weightPerHectare}
                     />
                 )}

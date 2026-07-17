@@ -14,7 +14,7 @@ import {
     MarkdownViewer,
 } from "@/features/legal";
 
-function BackButton() {
+function BackButton({ label = "Voltar" }: { label?: string }) {
     const navigate = useNavigate();
     return (
         <Button
@@ -25,7 +25,7 @@ function BackButton() {
             size="sm"
             onClick={() => navigate(-1)}
         >
-            <LuArrowLeft /> Voltar
+            <LuArrowLeft /> {label}
         </Button>
     );
 }
@@ -38,10 +38,10 @@ export function LegalPage() {
 
     if (!doc) {
         return (
-            <Container maxW="4xl" py={10}>
+            <Container maxW="4xl" px={{ base: 4, md: 6 }} py={{ base: 6, md: 10 }}>
                 <Stack gap={4}>
-                    <Heading size="lg">Documento não encontrado</Heading>
-                    <Text color="fg.muted">
+                    <Heading size={{ base: "md", md: "lg" }}>Documento não encontrado</Heading>
+                    <Text color="fg.muted" fontSize="sm">
                         O documento solicitado não existe.
                     </Text>
                     <BackButton />
@@ -51,22 +51,30 @@ export function LegalPage() {
     }
 
     return (
-        <Container maxW="4xl" py={10}>
-            <Stack gap={6}>
-                <BackButton />
-                <Heading size="2xl" letterSpacing="-0.02em">
-                    {doc.title}
-                </Heading>
-                <Box
-                    borderWidth="1px"
-                    borderColor="border"
-                    bg="bg.panel"
-                    rounded="lg"
-                    p={{ base: 5, md: 8 }}
-                >
-                    <MarkdownViewer>{doc.markdown}</MarkdownViewer>
-                </Box>
-            </Stack>
-        </Container>
+        <Box>
+            <Container maxW="4xl" px={{ base: 4, md: 6 }} >
+                <Stack gap={{ base: 4, md: 6 }}>
+                    <Box display={{ base: "none", md: "block" }}>
+                        <BackButton />
+                    </Box>
+                    <Heading
+                        size={{ base: "xl", md: "2xl" }}
+                        letterSpacing="-0.02em"
+                        display={{ base: "none", md: "block" }}
+                    >
+                        {doc.title}
+                    </Heading>
+                    <Box
+                        borderWidth={{ base: "0", md: "1px" }}
+                        borderColor="border"
+                        bg={{ base: "transparent", md: "bg.panel" }}
+                        rounded="lg"
+                        p={{ base: 0, md: 8 }}
+                    >
+                        <MarkdownViewer>{doc.markdown}</MarkdownViewer>
+                    </Box>
+                </Stack>
+            </Container>
+        </Box>
     );
 }

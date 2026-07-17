@@ -1,29 +1,12 @@
-import { Box, Container, Flex, Spinner } from "@chakra-ui/react"
-import { Routes, Route, Navigate } from "react-router-dom"
-import { useState, lazy, Suspense } from "react"
+import { Box, Container, Flex } from "@chakra-ui/react"
+import { Routes, Route, Navigate, useLocation } from "react-router-dom"
 import { Header, DesktopNav, MobileNav } from "@/components/layout"
-import { ProtectedRoute, GuestRoute, SignIn } from "@/features/auth"
-import { 
-  type AreaResult, 
-  type FormState, 
-  type Result 
-} from "@/features/calculator"
-
-const SPVCalculator = lazy(() => 
-  import("@/features/calculator")
-  .then(module => ({ default: module.SPVCalculator }))
-);
-
-const CultivarList = lazy(() => 
-  import("@/features/cultivars")
-  .then(module => ({ default: module.CultivarList }))
-);
+import { ProtectedRoute, GuestRoute, SignIn, ProfilePage } from "@/features/auth"
+import { LegalPage, useLegalAcceptance, AcceptTerms } from "@/features/legal"
+import { SPVCalculator } from "@/features/calculator"
+import { CultivarList } from "@/features/cultivars"
 
 function Layout() {
-    const [spvResult, setSpvResult] = useState<Result | null>(null)
-    const [spvAreaResult, setSpvAreaResult] = useState<AreaResult | null>(null)
-    const [spvFormState, setSpvFormState] = useState<FormState | null>(null)
-
     return (
         <Flex
             direction="column"
@@ -31,11 +14,7 @@ function Layout() {
             pt="env(safe-area-inset-top)"
             pb="env(safe-area-inset-bottom)"
         >
-            <Header 
-                spvResult={spvResult} 
-                spvAreaResult={spvAreaResult} 
-                spvFormState={spvFormState} 
-            />
+            <Header />
 
             <DesktopNav />
 
@@ -45,24 +24,14 @@ function Layout() {
                     px={{ base: 4, md: 6, xl: 8 }}
                     pt={4}
                 >
-
-                    <Suspense fallback={
-                        <Box display="flex" justifyContent="center" py={16}>
-                            <Spinner color="pasture.500" />
-                        </Box>
-                    }>
-                        <Routes>
-                            <Route path="/" element={
-                                <SPVCalculator
-                                    onResultChange={setSpvResult}
-                                    onAreaResultChange={setSpvAreaResult}
-                                    onFormStateChange={setSpvFormState}
-                                />
-                            } />
-                            <Route path="/cultivars" element={<CultivarList />} />
-                            <Route path="*" element={<Navigate to="/" replace />} />
-                        </Routes>
-                    </Suspense>
+                  <Routes>
+                      <Route path="/" element={
+                          <SPVCalculator />
+                      } />
+                      <Route path="/cultivars" element={<CultivarList />} />
+                      <Route path="/profile" element={<ProfilePage />} />
+                      <Route path="*" element={<Navigate to="/" replace />} />
+                  </Routes>
                 </Container>
             </Box>
 
@@ -72,8 +41,18 @@ function Layout() {
 }
 
 function App() {
+    const { accepted, accept } = useLegalAcceptance();
+    const location = useLocation();
+    const isLegalRoute = location.pathname.startsWith("/legal/");
+
+    if (!accepted && !isLegalRoute) {
+        return <AcceptTerms onAccept={accept} />;
+    }
+
     return (
         <Routes>
+            <Route path="/legal/:document" element={<LegalPage />} />
+
             <Route element={<GuestRoute />}>
                 <Route path="/sign-in" element={<SignIn />} />
             </Route>

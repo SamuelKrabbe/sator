@@ -8,20 +8,19 @@ import {
     Portal,
     Text,
     useBreakpointValue,
-    createListCollection,
-    Select,
 } from '@chakra-ui/react';
-import { useState, useMemo } from 'react';
-import { LuInfo, LuChevronDown } from "react-icons/lu";
+import { useState } from 'react';
+import { LuInfo } from "react-icons/lu";
 import { FaRegFilePdf } from "react-icons/fa6";
 import { FaIdCard } from "react-icons/fa";
 import { ToggleTip, toaster } from '@/components/ui';
-import { isFormValid } from "@/features/calculator"
-import { usePartners } from '@/features/partners';
+import { useAuth } from '@/features/auth';
+import { getPartnerByID } from "@/features/partners";
 import { 
-  type AreaResult, 
-  type FormState, 
-  type Result 
+    type AreaResult, 
+    type FormState, 
+    type Result,
+    isFormValid
 } from "@/features/calculator";
 
 interface ClientPdfDialogProps {
@@ -31,7 +30,7 @@ interface ClientPdfDialogProps {
     disabled?: boolean;
 }
 
-interface ClientData {
+export interface ClientData {
     clientName: string;
     farmName: string;
 }
@@ -41,15 +40,10 @@ const emptyClientData: ClientData = {
     farmName: ''
 };
 
-interface WatermarkData {
-    commercialPartner: string;
-    seedBrand: string;
-}
-
-const emptyWatermarkData: WatermarkData = {
-    commercialPartner: '',
-    seedBrand: ''
-};
+ export interface WatermarkData {
+    partnerLogoUrl: string;
+    partnerBrandLogoUrl: string;
+} 
 
 export function GeneratePdfDialog({
     spvResult,
@@ -57,21 +51,13 @@ export function GeneratePdfDialog({
     spvAreaResult = null,
     disabled = false
 }: ClientPdfDialogProps) {
-    const { partners } = usePartners();
+    const { brand } = useAuth();
+    
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [clientData, setClientData] = useState<ClientData>(emptyClientData);
-    const [watermarkData, setWatermarkData] = useState<WatermarkData>(emptyWatermarkData);
 
     const isMobile = useBreakpointValue({ base: true, md: false });
-
-    const partnersCollection = useMemo(() =>
-        createListCollection({
-            items: (partners ?? [])
-                .filter(p => p.is_active)
-                .map(p => ({ label: p.name, value: p.logo_url })),
-        }),
-        [partners]);
 
     const handleInputChange = (field: keyof ClientData) => (
         e: React.ChangeEvent<HTMLInputElement>
@@ -82,18 +68,8 @@ export function GeneratePdfDialog({
         }));
     };
 
-    const handleWatermarkChange = (field: keyof WatermarkData) => (
-        details: { value: string[] }
-    ) => {
-        setWatermarkData(prev => ({
-            ...prev,
-            [field]: details.value[0] ?? ''
-        }));
-    };
-
     const resetForm = () => {
         setClientData(emptyClientData);
-        setWatermarkData(emptyWatermarkData);
         setIsOpen(false);
     };
 
@@ -121,6 +97,24 @@ export function GeneratePdfDialog({
         try {
             setIsLoading(true);
 
+            let partnerLogoUrl = '';
+            if (brand?.partner_id) {
+                try {
+                    const partnerData = await getPartnerByID(brand.partner_id);
+                    partnerLogoUrl = partnerData?.logo_url || '';
+                } catch (apiError) {
+                    console.warn(
+                      "Unable to retrieve partner data for the watermark:", 
+                      apiError
+                    );
+                }
+            }
+
+            const watermarkData: WatermarkData = {
+                partnerLogoUrl: partnerLogoUrl,
+                partnerBrandLogoUrl: brand?.logo_url || ''
+            };
+
             const { generateAndDownloadPDF } = await import("@/lib/pdf");
 
             await generateAndDownloadPDF(
@@ -139,7 +133,6 @@ export function GeneratePdfDialog({
             });
 
             resetForm();
-
         } catch (error) {
             toaster.create({
                 title: "Erro ao gerar PDF",
@@ -148,9 +141,7 @@ export function GeneratePdfDialog({
                 duration: 3000,
                 closable: true,
             });
-
             console.error(error);
-
         } finally {
             setIsLoading(false);
         }
@@ -248,62 +239,6 @@ export function GeneratePdfDialog({
                                         />
                                         <Field.HelperText>Opcional</Field.HelperText>
                                     </Field.Root>
-
-                                    <Field.Root>
-                                        <Field.Label>Parceiro comercial</Field.Label>
-                                        <Select.Root
-                                            collection={partnersCollection}
-                                            onValueChange={handleWatermarkChange('commercialPartner')}
-                                            value={watermarkData.commercialPartner ? [watermarkData.commercialPartner] : []}
-                                            disabled={isLoading}
-                                        >
-                                            <Select.Trigger>
-                                                <Select.ValueText placeholder="Selecione um parceiro" />
-                                                <LuChevronDown />
-                                            </Select.Trigger>
-                                            <Portal>
-                                                <Select.Positioner>
-                                                    <Select.Content>
-                                                        {partnersCollection.items.map(item => (
-                                                            <Select.Item key={item.value} item={item}>
-                                                                <Select.ItemText>{item.label}</Select.ItemText>
-                                                                <Select.ItemIndicator />
-                                                            </Select.Item>
-                                                        ))}
-                                                    </Select.Content>
-                                                </Select.Positioner>
-                                            </Portal>
-                                        </Select.Root>
-                                        <Field.HelperText>Opcional</Field.HelperText>
-                                    </Field.Root>
-
-                                    <Field.Root>
-                                        <Field.Label>Marca da semente</Field.Label>
-                                        <Select.Root
-                                            collection={partnersCollection}
-                                            onValueChange={handleWatermarkChange('seedBrand')}
-                                            value={watermarkData.seedBrand ? [watermarkData.seedBrand] : []}
-                                            disabled={isLoading}
-                                        >
-                                            <Select.Trigger>
-                                                <Select.ValueText placeholder="Selecione uma marca" />
-                                                <LuChevronDown />
-                                            </Select.Trigger>
-                                            <Portal>
-                                                <Select.Positioner>
-                                                    <Select.Content>
-                                                        {partnersCollection.items.map(item => (
-                                                            <Select.Item key={item.value} item={item}>
-                                                                <Select.ItemText>{item.label}</Select.ItemText>
-                                                                <Select.ItemIndicator />
-                                                            </Select.Item>
-                                                        ))}
-                                                    </Select.Content>
-                                                </Select.Positioner>
-                                            </Portal>
-                                        </Select.Root>
-                                        <Field.HelperText>Opcional</Field.HelperText>
-                                    </Field.Root>
                                 </Stack>
                             </Dialog.Body>
 
@@ -321,7 +256,6 @@ export function GeneratePdfDialog({
                                     variant="ghost"
                                     color="primary"
                                     onClick={handleGenerate}
-                                    // disabled={spvResult && spvFormState ? false : true}
                                     loading={isLoading}
                                 >
                                     Gerar PDF

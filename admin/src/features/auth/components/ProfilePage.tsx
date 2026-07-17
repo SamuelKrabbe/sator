@@ -15,7 +15,7 @@ import { TbArrowsTransferUp } from "react-icons/tb";
 import { FiTrash2, FiLogOut } from "react-icons/fi";
 import { toaster } from "@/components/ui";
 import { useUsers } from "@/features/users";
-import { useAuth, logout, DeleteAccountDialog } from "@/features/auth";
+import { useAuth, DeleteAccountDialog } from "@/features/auth";
 import {  
   type TransferOwnershipRequest, 
   useSystem, 
@@ -85,7 +85,7 @@ function StatusBanner({ type, message }: { type: "success" | "error"; message: s
 
 export function ProfilePage() {
     const navigate = useNavigate();
-    const { user, setUser, userIsOwner, refetchUser } = useAuth();
+    const { user, setUser, userIsOwner, refetchUser, handleLogout } = useAuth();
     const { users, update, remove } = useUsers();
 
     const { transfer: transferOwnership } = useSystem();
@@ -127,7 +127,7 @@ export function ProfilePage() {
         setDeleteLoading(true);
         try {
             await remove(user?.id ?? "");
-            await logout();
+            handleLogout();
             setUser(null);
             navigate("/sign-in");
         } catch {
@@ -140,12 +140,6 @@ export function ProfilePage() {
         } finally {
             setDeleteLoading(false);
         }
-    };
-
-    const handleLogout = async () => {
-        await logout();
-        setUser(null);
-        navigate("/sign-in");
     };
 
     const handleNameSave = async () => {

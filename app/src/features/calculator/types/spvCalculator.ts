@@ -17,6 +17,7 @@ export interface Result {
   establishedPlantsPerM2: string;
   establishedPlantsPerLinearM: string;
   investmentPerHectare: string;
+  pms: string;
 }
 
 export interface AreaResult {

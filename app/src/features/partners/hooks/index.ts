@@ -1,2 +1,1 @@
-export * from './usePartners';
-export * from './usePartnerBrands';
+export * from "./usePartners";

@@ -6,7 +6,7 @@ type AuthContextType = {
     isAuthenticated: boolean;
     isLoading: boolean;
     setBrand: (brand: AuthBrandResponse | null) => void;
-    logout: () => void;
+    handleLogout: () => void;
 };
 
 export const AuthContext = createContext<AuthContextType>({
@@ -14,7 +14,7 @@ export const AuthContext = createContext<AuthContextType>({
     isAuthenticated: false,
     isLoading: false,
     setBrand: () => {},
-    logout: () => {},
+    handleLogout: () => {},
 });
 
 export function useAuth() {
