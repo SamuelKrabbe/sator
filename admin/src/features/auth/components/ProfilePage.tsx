@@ -241,7 +241,9 @@ export function ProfilePage() {
                                         gap={3}
                                         px={{ base: 4, md: 6 }}
                                         py={8}
-                                        bg="pasture.600"
+                                        bgGradient="to-b"
+                                        gradientFrom="pasture.600"
+                                        gradientTo="pasture.700"
                                     >
                                         <Flex
                                             align="center"
@@ -253,6 +255,8 @@ export function ProfilePage() {
                                             color="white"
                                             fontWeight="700"
                                             fontSize="xl"
+                                            p={2.5}
+                                            boxShadow="lg"
                                             letterSpacing="-0.02em"
                                             border="2px solid"
                                             borderColor="whiteAlpha.400"
@@ -263,7 +267,7 @@ export function ProfilePage() {
                                             <Text fontWeight="700" fontSize="md" color="white" letterSpacing="-0.01em">
                                                 {user?.name || "—"}
                                             </Text>
-                                            <Text fontSize="sm" color="whiteAlpha.700" mt={0.5} wordBreak="break-all">
+                                            <Text fontSize="sm" color="whiteAlpha.700" mt={0.5} wordBreak="auto-phrase">
                                                 {user?.email}
                                             </Text>
                                         </Box>

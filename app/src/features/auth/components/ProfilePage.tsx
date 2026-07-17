@@ -128,7 +128,6 @@ export function ProfilePage() {
           border="1px solid"
           borderColor="border"
           overflow="hidden"
-          boxShadow="sm"
         >
           {/* Top Banner: Partner Authority Badge */}
           <Flex
@@ -284,7 +283,6 @@ export function ProfilePage() {
             borderColor="border" 
             borderRadius="2xl" 
             p={1.5} 
-            boxShadow="xs"
           >
             <Stack gap={1}>
               <LegalLink
@@ -317,7 +315,6 @@ export function ProfilePage() {
           fontSize="sm"
           borderRadius="lg"
           transition="all 0.2s"
-          boxShadow="xs"
           _hover={{ bg: 'red.700' }}
         >
           <Icon as={FiLogOut} fontSize="sm" />
