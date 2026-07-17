@@ -155,7 +155,7 @@ export function CultivarsTable() {
                                     borderRadius="lg"
                                     bg="white"
                                     border="1px solid"
-                                    borderColor="pasture.100"
+                                    borderColor="border"
                                     cursor="pointer"
                                     transition="all 0.15s ease"
                                     _hover={{ borderColor: "pasture.300", boxShadow: "sm" }}
@@ -223,7 +223,7 @@ export function CultivarsTable() {
                                             </Stack>
 
                                             {/* Details affordance */}
-                                            <Stack direction="row" justify="flex-end" align="center" gap={1} color="pasture.700">
+                                            <Stack direction="row" justify="flex-end" align="center" gap={1} color="pasture.600">
                                                 <MdOutlineListAlt size={14} />
                                                 <Text fontSize="xs" fontWeight="600">
                                                     Detalhes

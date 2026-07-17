@@ -150,7 +150,6 @@ export function UsersTable() {
                                     borderRadius="2xl"
                                     px={4}
                                     py={3}
-                                    shadow="sm"
                                 >
                                     <Flex justify="space-between" align="center" gap={2}>
                                         <Box minW={0}>

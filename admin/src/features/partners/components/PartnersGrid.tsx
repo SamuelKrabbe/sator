@@ -204,7 +204,6 @@ export function PartnersGrid() {
                                             border="1px solid"
                                             borderColor="border"
                                             borderRadius="2xl"
-                                            shadow="sm"
                                             overflow="hidden"
                                             display="flex"
                                             flexDirection={{ base: "row", sm: "column" }}
