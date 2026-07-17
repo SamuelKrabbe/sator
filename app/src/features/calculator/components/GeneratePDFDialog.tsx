@@ -176,13 +176,18 @@ export function GeneratePdfDialog({
             )}
 
             <Dialog.Root
+                scrollBehavior="inside"
                 open={isOpen}
                 onOpenChange={(e) => !isLoading && setIsOpen(e.open)}
             >
                 <Portal>
                     <Dialog.Backdrop />
                     <Dialog.Positioner>
-                        <Dialog.Content>
+                        <Dialog.Content
+                          maxH="85dvh"
+                          my="auto"
+                          overflowY="auto"
+                        >
                             <Dialog.Header display="flex" alignItems="center" gap={2}>
                                 <FaIdCard />
                                 <Text fontWeight="semibold">

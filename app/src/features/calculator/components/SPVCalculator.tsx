@@ -8,7 +8,8 @@ import {
   NumericFields,
   SPVResult,
   isFormValid,
-  useSPVCalculator } from '@/features/calculator'
+  useSPVCalculator 
+} from '@/features/calculator'
 
 export function SPVCalculator() {
     const { form, result, setForm, setResult, calculate, isInline } = useSPVCalculator();
@@ -33,7 +34,9 @@ export function SPVCalculator() {
         setResult(null)
     }
 
-    function handleCalculate() {
+    function handleCalculate(e?: React.FormEvent) {
+        if (e) e.preventDefault();
+
         if (!isFormValid(form)) {
             toaster.create({
                 title: "Preencha todos os campos para calcular o resultado.",
@@ -64,7 +67,7 @@ export function SPVCalculator() {
             <Box>
                 <Card.Root borderRadius="xl" overflow="hidden" bg="white">
                     <Card.Body p={4}>
-                        <Stack gap={3}>
+                        <Stack as="form" onSubmit={handleCalculate} gap={3}>
                             <FormSelect
                                 label="Cultivar"
                                 value={form.cultivarName}
@@ -90,6 +93,7 @@ export function SPVCalculator() {
                                     <Input
                                         data-testid="custom-pms-input"
                                         inputMode="decimal"
+                                        enterKeyHint="next"
                                         placeholder="Digite o valor"
                                         value={form.customPMS ?? ''}
                                         onChange={e => {
@@ -128,6 +132,7 @@ export function SPVCalculator() {
                                     <Input
                                         data-testid="line-spacing-input"
                                         inputMode="decimal"
+                                        enterKeyHint="next"
                                         placeholder="Digite o valor"
                                         value={form.plantationLineSpacing}
                                         onChange={e => {
@@ -151,6 +156,7 @@ export function SPVCalculator() {
                             <NumericFields form={form} onUpdate={handleChange} />
 
                             <Button
+                                type="submit"
                                 size="md"
                                 width="full"
                                 bg="pasture.600"
@@ -159,7 +165,6 @@ export function SPVCalculator() {
                                 borderRadius="lg"
                                 _hover={{ bg: 'pasture.700' }}
                                 _active={{ bg: 'pasture.800' }}
-                                onClick={handleCalculate}
                                 mt={2}
                             >
                                 Calcular Resultados
