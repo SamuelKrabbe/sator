@@ -1,4 +1,5 @@
-import { parseResponse, jsonFetch, API_BASE } from "@/lib/api";
+import { API_BASE } from "@/lib/api";
+import { fetchWithRefresh } from "@/features/auth";
 import type { 
   PartnerResponse, 
   ListPartnersRequest 
@@ -11,12 +12,9 @@ export async function getPartners(data: ListPartnersRequest): Promise<PartnerRes
   const params = new URLSearchParams();
   if (data.is_active !== undefined) params.set("is_active", String(data.is_active));
 
-  const res = await jsonFetch(`${ENDPOINT}?${params.toString()}`, "GET");
-  return parseResponse<PartnerResponse[]>(res, "Failed to fetch partners");
+  return fetchWithRefresh<PartnerResponse[]>(`${ENDPOINT}?${params.toString()}`, "GET");
 }
 
 export async function getPartnerByID(id: string): Promise<PartnerResponse> {
-  const res = await jsonFetch(`${ENDPOINT}/${id}`, "GET");
-  return parseResponse<PartnerResponse>(res, "Failed to fetch partner by id");
+  return fetchWithRefresh<PartnerResponse>(`${ENDPOINT}/${id}`, "GET");
 }
-
