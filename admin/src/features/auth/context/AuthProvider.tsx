@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, type ReactNode } from "react";
-import { useLocation } from "react-router-dom";
-import { getMe, AuthContext } from "@/features/auth";
+import { useLocation, useNavigate } from "react-router-dom";
+import { getMe, AuthContext, logout } from "@/features/auth";
 import { type AuthUserResponse } from "@/features/users";
 
 declare const __APP_NAME__: string;
@@ -19,6 +19,7 @@ function getCachedUser(): AuthUserResponse | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+    const navigate = useNavigate();
     const [user, setUserState] = useState<AuthUserResponse | null>(() => getCachedUser());
     
     const [userIsOwner, setUserIsOwner] = useState<boolean>(() => {
@@ -38,6 +39,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUserState(newUser);
         setUserIsOwner(newUser?.is_owner ?? false);
     }, []);
+
+    const handleLogout = async () => {
+        await logout();
+        handleSetUser(null);
+        navigate("/sign-in");
+    };
 
     const loadUser = useCallback(async () => {
         try {
@@ -62,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 userIsOwner, 
                 isAuthenticated: !!user, 
                 isLoading, 
+                handleLogout,
                 setUser: handleSetUser, 
                 refetchUser: loadUser 
             }}

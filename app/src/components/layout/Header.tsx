@@ -1,16 +1,6 @@
 import { Flex, Heading, Text, HStack } from "@chakra-ui/react"
 import { lazy, Suspense } from "react"
 import { ToggleTip } from '@/components/ui'
-import { 
-  type AreaResult, 
-  type FormState, 
-  type Result 
-} from "@/features/calculator"
-
-const GeneratePdfDialog = lazy(() => 
-  import("@/features/calculator")
-  .then(module => ({ default: module.GeneratePdfDialog }))
-);
 
 const SupportDialog = lazy(() => 
   import("@/components/common")
@@ -20,13 +10,7 @@ const SupportDialog = lazy(() =>
 declare const __APP_VERSION__: string
 declare const __APP_NAME__: string
 
-type HeaderProps = {
-    spvResult: Result | null;
-    spvAreaResult?: AreaResult | null;
-    spvFormState: FormState | null;
-};
-
-export function Header({ spvResult, spvAreaResult, spvFormState }: HeaderProps) {
+export function Header() {
     return (
         <Flex
             as="header"
@@ -75,11 +59,6 @@ export function Header({ spvResult, spvAreaResult, spvFormState }: HeaderProps) 
             <HStack gap={2}>
                 <Suspense fallback={null}>
                     <SupportDialog />
-                    <GeneratePdfDialog
-                        spvResult={spvResult}
-                        spvFormState={spvFormState}
-                        spvAreaResult={spvAreaResult}
-                    />
                 </Suspense>
             </HStack>
         </Flex>

@@ -47,6 +47,7 @@ export function calculateResults(
     establishedPlantsPerM2: Math.round(establishedPlantsPerM2).toString(),
     establishedPlantsPerLinearM: Math.round(establishedPlantsPerLinearM).toString(),
     investmentPerHectare: Number(investmentPerHectare.toFixed(2)).toString(),
+    pms: pms.toString(),
   }
 }
 

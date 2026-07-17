@@ -1,5 +1,5 @@
 import { Box, Stack, Card, Text, Input } from '@chakra-ui/react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { formatCurrency } from '@/utils/formatting'
 import { parseNumber } from '@/utils/numbers'
 import { APP_LOCALE } from '@/i18n/locale'
@@ -9,39 +9,36 @@ import {
   type Result 
 } from '@/features/calculator'
 
+const GeneratePdfDialog = lazy(() => 
+  import("@/features/calculator")
+  .then(module => ({ default: module.GeneratePdfDialog }))
+);
+
 interface SPVResultDisplayProps {
     result: Result;
-    method: FormState['plantationMethod'];
-    onAreaResultChange?: (areaResult: AreaResult | null) => void;
+    formState: FormState;
     weightPerHectare: string;
 }
 
-export function SPVResult({ result, method, onAreaResultChange, weightPerHectare }: SPVResultDisplayProps) {
-    const isThrow = method === 'throw'
+export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisplayProps) {
+    const isThrow = formState.plantationMethod === 'throw'
     const unit = isThrow ? 'm²' : 'm linear'
     const [areaInput, setAreaInput] = useState('')
 
     const investmentPerHaRaw = parseNumber(result.investmentPerHectare)
-
     const areaHa = parseNumber(areaInput)
     const validArea = !isNaN(areaHa) && areaHa > 0
-    const totalSeedsKg = validArea ? areaHa * parseNumber(weightPerHectare) : null
-    const totalInvestment = validArea ? areaHa * investmentPerHaRaw : null
+
+    const currentAreaResult: AreaResult | null = validArea ? {
+        areaHa,
+        totalSeeds: Math.round(areaHa * parseNumber(weightPerHectare)),
+        totalInvestment: areaHa * investmentPerHaRaw,
+    } : null
 
     const handleAreaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value
         if (value === '' || /^\d*[,.]?\d*$/.test(value)) {
             setAreaInput(value)
-            const ha = parseNumber(value)
-            if (!isNaN(ha) && ha > 0) {
-                onAreaResultChange?.({
-                    areaHa: ha,
-                    totalSeeds: Math.round(ha * parseNumber(weightPerHectare)),
-                    totalInvestment: ha * investmentPerHaRaw,
-                })
-            } else {
-                onAreaResultChange?.(null)
-            }
         }
     }
 
@@ -54,29 +51,45 @@ export function SPVResult({ result, method, onAreaResultChange, weightPerHectare
             position={{ xl: 'sticky' }}
             top={{ xl: 4 }}
         >
-            <Box bg="pasture.50" px={4} py={3} borderBottom="1px solid" borderColor="pasture.100">
+            {/* Added flex properties here to properly align title and PDF button */}
+            <Box 
+                bg="pasture.50" 
+                px={4} 
+                py={3} 
+                borderBottom="1px solid" 
+                borderColor="pasture.100"
+                display="flex"
+                alignItems="center"
+                justifyContent="space-between"
+            >
                 <Text fontSize="md" fontWeight="semibold" color="pasture.800">
                     Resultados da Análise
                 </Text>
+
+                <Suspense fallback={null}>
+                  <GeneratePdfDialog
+                      spvResult={result}
+                      spvFormState={formState}
+                      spvAreaResult={currentAreaResult}
+                  />
+                </Suspense>
             </Box>
+            
             <Card.Body bg="white" p={4}>
                 <Stack gap={3}>
                     <SPVResultRow
                         label={`Sementes Puras Viáveis / ${unit}`}
                         value={isThrow ? result.pureAndViableSeedsPerM2 : result.pureAndViableSeedsPerLinearM}
-                    // icon="🌱"
                     />
                     <SPVResultRow
                         label={`Plantas Estabelecidas / ${unit}`}
                         value={isThrow ? result.establishedPlantsPerM2 : result.establishedPlantsPerLinearM}
-                    // icon="🌿"
                     />
                     <Box mt={1} pt={3} borderTop="1px solid" borderColor="pasture.100">
                         <SPVResultRow
                             label="Investimento Total / ha"
                             value={formatCurrency(result.investmentPerHectare)}
                             isTotal
-                        // icon="💵"
                         />
                     </Box>
 
@@ -105,22 +118,20 @@ export function SPVResult({ result, method, onAreaResultChange, weightPerHectare
                             />
                         </Box>
 
-                        {validArea && totalSeedsKg !== null && totalInvestment !== null && (
+                        {currentAreaResult && (
                             <Stack gap={2}>
                                 <SPVResultRow
                                     label="Sementes totais"
-                                    value={totalSeedsKg.toLocaleString(APP_LOCALE, { maximumFractionDigits: 0 })}
+                                    value={currentAreaResult.totalSeeds.toLocaleString(APP_LOCALE, { maximumFractionDigits: 0 })}
                                     unit="Kg"
                                     isTotal
                                     bg="pasture.50"
-                                // icon="🌾"
                                 />
                                 <SPVResultRow
                                     label="Investimento total"
-                                    value={formatCurrency(totalInvestment)}
+                                    value={formatCurrency(currentAreaResult.totalInvestment)}
                                     isTotal
                                     bg="pasture.50"
-                                // icon="💰"
                                 />
                             </Stack>
                         )}

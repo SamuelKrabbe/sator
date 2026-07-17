@@ -1,11 +1,11 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Box, Flex } from '@chakra-ui/react';
+import { Sidebar, MobileNav } from '@/components/layout';
 import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ProfilePage } from '@/features/auth'
 import { CultivarsTable } from '@/features/cultivars'
 import { UsersTable } from '@/features/users'
 import { PartnersGrid } from '@/features/partners'
-import { Sidebar, MobileNav } from '@/components/layout';
-import { LegalPage } from '@/features/legal';
+import { AcceptTerms, LegalPage, useLegalAcceptance } from '@/features/legal';
 
 function Layout() {
     return (
@@ -26,7 +26,6 @@ function Layout() {
                     <Route path="/cultivars" element={<CultivarsTable />} />
                     <Route path="/users" element={<UsersTable />} />
                     <Route path="/profile" element={<ProfilePage />} />
-                    <Route path="/legal/:document" element={<LegalPage />} />
                 </Routes>
             </Box>
 
@@ -36,8 +35,18 @@ function Layout() {
 }
 
 function App() {
+    const { accepted, accept } = useLegalAcceptance();
+    const location = useLocation();
+    const isLegalRoute = location.pathname.startsWith("/legal/");
+
+    if (!accepted && !isLegalRoute) {
+        return <AcceptTerms onAccept={accept} />;
+    }
+
     return (
         <Routes>
+            <Route path="/legal/:document" element={<LegalPage />} />
+
             <Route element={<GuestRoute />}>
                 <Route path="/sign-in" element={<SignIn />} />
                 <Route path="/accept-invite" element={<AcceptInvitePage />} />

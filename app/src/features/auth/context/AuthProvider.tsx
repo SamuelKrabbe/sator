@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import type { AuthBrandResponse } from "@/features/partners";
-import { AuthContext } from "@/features/auth";
+import { AuthContext, logout } from "@/features/auth";
+import { useNavigate } from "react-router-dom";
 
 declare const __APP_NAME__: string
 
@@ -18,6 +19,7 @@ function getCachedBrand(): AuthBrandResponse | null {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+    const navigate = useNavigate();
     const [brand, setBrandState] = useState<AuthBrandResponse | null>(() => getCachedBrand());
     const [isLoading] = useState<boolean>(false);
 
@@ -30,8 +32,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setBrandState(newBrand);
     };
 
-    const logout = () => {
+    const handleLogout = async () => {
+        await logout();
         setBrand(null);
+        navigate("/sign-in");
     };
 
     return (
@@ -41,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 isAuthenticated: !!brand, 
                 isLoading, 
                 setBrand, 
-                logout 
+                handleLogout
             }}
         >
             {children}

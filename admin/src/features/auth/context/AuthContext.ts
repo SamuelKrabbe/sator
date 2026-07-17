@@ -6,6 +6,7 @@ export interface AuthContextType {
   userIsOwner: boolean;
   isAuthenticated: boolean;
   isLoading: boolean;
+  handleLogout: () => void;
   setUser: (user: AuthUserResponse | null) => void;
   refetchUser: () => void;
 }
@@ -15,6 +16,7 @@ export const AuthContext = createContext<AuthContextType>({
   userIsOwner: false,
   isAuthenticated: false,
   isLoading: true,
+  handleLogout: () => { },
   setUser: () => { },
   refetchUser: () => { },
 });
