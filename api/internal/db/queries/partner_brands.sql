@@ -30,7 +30,7 @@ WHERE partner_id = $1;
 INSERT INTO partner_brands (
     partner_id,
     name,
-    logo_url,
+    logo_image_id,
     code
 )
 VALUES (
@@ -45,7 +45,7 @@ RETURNING *;
 UPDATE partner_brands
 SET
     name       = COALESCE($2, name),
-    logo_url   = COALESCE($3, logo_url),
+    logo_image_id   = COALESCE($3, logo_image_id),
     code       = COALESCE($4, code),
     updated_at = NOW()
 WHERE id = $1

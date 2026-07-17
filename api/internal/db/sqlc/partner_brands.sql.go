@@ -28,7 +28,7 @@ const createPartnerBrand = `-- name: CreatePartnerBrand :one
 INSERT INTO partner_brands (
     partner_id,
     name,
-    logo_url,
+    logo_image_id,
     code
 )
 VALUES (
@@ -37,32 +37,32 @@ VALUES (
     $3,
     $4
 )
-RETURNING id, partner_id, logo_url, name, code, created_at, updated_at
+RETURNING id, partner_id, name, code, created_at, updated_at, logo_image_id
 `
 
 type CreatePartnerBrandParams struct {
-	PartnerID uuid.UUID `json:"partner_id"`
-	Name      string    `json:"name"`
-	LogoUrl   string    `json:"logo_url"`
-	Code      string    `json:"code"`
+	PartnerID   uuid.UUID `json:"partner_id"`
+	Name        string    `json:"name"`
+	LogoImageID uuid.UUID `json:"logo_image_id"`
+	Code        string    `json:"code"`
 }
 
 func (q *Queries) CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrandParams) (PartnerBrand, error) {
 	row := q.db.QueryRow(ctx, createPartnerBrand,
 		arg.PartnerID,
 		arg.Name,
-		arg.LogoUrl,
+		arg.LogoImageID,
 		arg.Code,
 	)
 	var i PartnerBrand
 	err := row.Scan(
 		&i.ID,
 		&i.PartnerID,
-		&i.LogoUrl,
 		&i.Name,
 		&i.Code,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LogoImageID,
 	)
 	return i, err
 }
@@ -78,7 +78,7 @@ func (q *Queries) DeletePartnerBrand(ctx context.Context, id uuid.UUID) error {
 }
 
 const getPartnerBrandByCode = `-- name: GetPartnerBrandByCode :one
-SELECT id, partner_id, logo_url, name, code, created_at, updated_at
+SELECT id, partner_id, name, code, created_at, updated_at, logo_image_id
 FROM partner_brands
 WHERE code = $1
 `
@@ -89,17 +89,17 @@ func (q *Queries) GetPartnerBrandByCode(ctx context.Context, code string) (Partn
 	err := row.Scan(
 		&i.ID,
 		&i.PartnerID,
-		&i.LogoUrl,
 		&i.Name,
 		&i.Code,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LogoImageID,
 	)
 	return i, err
 }
 
 const getPartnerBrandByID = `-- name: GetPartnerBrandByID :one
-SELECT id, partner_id, logo_url, name, code, created_at, updated_at
+SELECT id, partner_id, name, code, created_at, updated_at, logo_image_id
 FROM partner_brands
 WHERE id = $1
 `
@@ -110,17 +110,17 @@ func (q *Queries) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (Partne
 	err := row.Scan(
 		&i.ID,
 		&i.PartnerID,
-		&i.LogoUrl,
 		&i.Name,
 		&i.Code,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LogoImageID,
 	)
 	return i, err
 }
 
 const listPartnerBrandsByPartnerID = `-- name: ListPartnerBrandsByPartnerID :many
-SELECT id, partner_id, logo_url, name, code, created_at, updated_at
+SELECT id, partner_id, name, code, created_at, updated_at, logo_image_id
 FROM partner_brands
 WHERE partner_id = $1
 ORDER BY created_at DESC
@@ -138,11 +138,11 @@ func (q *Queries) ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uu
 		if err := rows.Scan(
 			&i.ID,
 			&i.PartnerID,
-			&i.LogoUrl,
 			&i.Name,
 			&i.Code,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.LogoImageID,
 		); err != nil {
 			return nil, err
 		}
@@ -173,36 +173,36 @@ const updatePartnerBrand = `-- name: UpdatePartnerBrand :one
 UPDATE partner_brands
 SET
     name       = COALESCE($2, name),
-    logo_url   = COALESCE($3, logo_url),
+    logo_image_id   = COALESCE($3, logo_image_id),
     code       = COALESCE($4, code),
     updated_at = NOW()
 WHERE id = $1
-RETURNING id, partner_id, logo_url, name, code, created_at, updated_at
+RETURNING id, partner_id, name, code, created_at, updated_at, logo_image_id
 `
 
 type UpdatePartnerBrandParams struct {
-	ID      uuid.UUID `json:"id"`
-	Name    string    `json:"name"`
-	LogoUrl string    `json:"logo_url"`
-	Code    string    `json:"code"`
+	ID          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	LogoImageID uuid.UUID `json:"logo_image_id"`
+	Code        string    `json:"code"`
 }
 
 func (q *Queries) UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrandParams) (PartnerBrand, error) {
 	row := q.db.QueryRow(ctx, updatePartnerBrand,
 		arg.ID,
 		arg.Name,
-		arg.LogoUrl,
+		arg.LogoImageID,
 		arg.Code,
 	)
 	var i PartnerBrand
 	err := row.Scan(
 		&i.ID,
 		&i.PartnerID,
-		&i.LogoUrl,
 		&i.Name,
 		&i.Code,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LogoImageID,
 	)
 	return i, err
 }

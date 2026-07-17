@@ -48,16 +48,16 @@ func (q *Queries) CountUsers(ctx context.Context) (int64, error) {
 }
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (name, email, password_hash, avatar_url, invite_token, invite_token_expires_at)
+INSERT INTO users (name, email, password_hash, avatar_image_id, invite_token, invite_token_expires_at)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_url
+RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
 `
 
 type CreateUserParams struct {
 	Name                 *string    `json:"name"`
 	Email                string     `json:"email"`
 	PasswordHash         string     `json:"password_hash"`
-	AvatarUrl            *string    `json:"avatar_url"`
+	AvatarImageID        *uuid.UUID `json:"avatar_image_id"`
 	InviteToken          *uuid.UUID `json:"invite_token"`
 	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
 }
@@ -67,7 +67,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		arg.Name,
 		arg.Email,
 		arg.PasswordHash,
-		arg.AvatarUrl,
+		arg.AvatarImageID,
 		arg.InviteToken,
 		arg.InviteTokenExpiresAt,
 	)
@@ -81,7 +81,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.UpdatedAt,
 		&i.InviteToken,
 		&i.InviteTokenExpiresAt,
-		&i.AvatarUrl,
+		&i.AvatarImageID,
 	)
 	return i, err
 }
@@ -97,7 +97,7 @@ func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) error {
 }
 
 const getAllUsers = `-- name: GetAllUsers :many
-SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_url
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
 FROM users
 ORDER BY created_at ASC
 `
@@ -120,7 +120,7 @@ func (q *Queries) GetAllUsers(ctx context.Context) ([]User, error) {
 			&i.UpdatedAt,
 			&i.InviteToken,
 			&i.InviteTokenExpiresAt,
-			&i.AvatarUrl,
+			&i.AvatarImageID,
 		); err != nil {
 			return nil, err
 		}
@@ -133,7 +133,7 @@ func (q *Queries) GetAllUsers(ctx context.Context) ([]User, error) {
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_url
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
 FROM users
 WHERE email = $1
 `
@@ -150,7 +150,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.UpdatedAt,
 		&i.InviteToken,
 		&i.InviteTokenExpiresAt,
-		&i.AvatarUrl,
+		&i.AvatarImageID,
 	)
 	return i, err
 }
@@ -174,7 +174,7 @@ func (q *Queries) GetUserByEmailForAuth(ctx context.Context, email string) (GetU
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_url
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
 FROM users
 WHERE id = $1
 `
@@ -191,13 +191,13 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.UpdatedAt,
 		&i.InviteToken,
 		&i.InviteTokenExpiresAt,
-		&i.AvatarUrl,
+		&i.AvatarImageID,
 	)
 	return i, err
 }
 
 const getUserByInviteToken = `-- name: GetUserByInviteToken :one
-SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_url
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
 FROM users
 WHERE invite_token = $1
   AND invite_token_expires_at > NOW()
@@ -215,7 +215,7 @@ func (q *Queries) GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UU
 		&i.UpdatedAt,
 		&i.InviteToken,
 		&i.InviteTokenExpiresAt,
-		&i.AvatarUrl,
+		&i.AvatarImageID,
 	)
 	return i, err
 }
@@ -228,7 +228,7 @@ SET
     invite_token_expires_at = $4,
     updated_at              = NOW()
 WHERE email = $1
-RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_url
+RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
 `
 
 type RestoreInvitedUserParams struct {
@@ -255,7 +255,7 @@ func (q *Queries) RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUser
 		&i.UpdatedAt,
 		&i.InviteToken,
 		&i.InviteTokenExpiresAt,
-		&i.AvatarUrl,
+		&i.AvatarImageID,
 	)
 	return i, err
 }
@@ -266,18 +266,18 @@ SET
     name          = COALESCE($2, name),
     email         = COALESCE($3, email),
     password_hash = COALESCE($4, password_hash),
-    avatar_url    = COALESCE($5, avatar_url),
+    avatar_image_id    = COALESCE($5, avatar_image_id),
     updated_at    = NOW()
 WHERE id = $1
-RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_url
+RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
 `
 
 type UpdateUserParams struct {
-	ID           uuid.UUID `json:"id"`
-	Name         *string   `json:"name"`
-	Email        string    `json:"email"`
-	PasswordHash string    `json:"password_hash"`
-	AvatarUrl    *string   `json:"avatar_url"`
+	ID            uuid.UUID  `json:"id"`
+	Name          *string    `json:"name"`
+	Email         string     `json:"email"`
+	PasswordHash  string     `json:"password_hash"`
+	AvatarImageID *uuid.UUID `json:"avatar_image_id"`
 }
 
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error) {
@@ -286,7 +286,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		arg.Name,
 		arg.Email,
 		arg.PasswordHash,
-		arg.AvatarUrl,
+		arg.AvatarImageID,
 	)
 	var i User
 	err := row.Scan(
@@ -298,7 +298,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.UpdatedAt,
 		&i.InviteToken,
 		&i.InviteTokenExpiresAt,
-		&i.AvatarUrl,
+		&i.AvatarImageID,
 	)
 	return i, err
 }

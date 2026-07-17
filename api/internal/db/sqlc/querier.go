@@ -19,6 +19,7 @@ type Querier interface {
 	CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error)
 	CreateCultivarDetails(ctx context.Context, arg CreateCultivarDetailsParams) (CultivarDetail, error)
 	CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error)
+	CreateImage(ctx context.Context, arg CreateImageParams) (Image, error)
 	CreatePartner(ctx context.Context, arg CreatePartnerParams) (Partner, error)
 	CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrandParams) (PartnerBrand, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) error
@@ -26,6 +27,7 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteCultivar(ctx context.Context, id uuid.UUID) error
 	DeleteCultivarDetails(ctx context.Context, cultivarID uuid.UUID) error
+	DeleteImage(ctx context.Context, id uuid.UUID) error
 	DeletePartner(ctx context.Context, id uuid.UUID) error
 	DeletePartnerBrand(ctx context.Context, id uuid.UUID) error
 	DeleteRefreshToken(ctx context.Context, tokenHash string) error
@@ -39,6 +41,8 @@ type Querier interface {
 	GetCultivarWithDetails(ctx context.Context, id uuid.UUID) (GetCultivarWithDetailsRow, error)
 	GetEventsByEntitySinceID(ctx context.Context, arg GetEventsByEntitySinceIDParams) ([]Event, error)
 	GetEventsSinceID(ctx context.Context, id int64) ([]Event, error)
+	GetImageByHash(ctx context.Context, hash string) (Image, error)
+	GetImageByID(ctx context.Context, id uuid.UUID) (Image, error)
 	GetLatestEvents(ctx context.Context, limit int32) ([]Event, error)
 	GetLatestEventsByEntity(ctx context.Context, arg GetLatestEventsByEntityParams) ([]Event, error)
 	GetOwnerID(ctx context.Context) (uuid.UUID, error)
@@ -51,6 +55,7 @@ type Querier interface {
 	GetUserByEmailForAuth(ctx context.Context, email string) (GetUserByEmailForAuthRow, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
 	GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UUID) (User, error)
+	IsImageReferenced(ctx context.Context, imageID uuid.UUID) (bool, error)
 	ListCultivarsPaginated(ctx context.Context, arg ListCultivarsPaginatedParams) ([]Cultivar, error)
 	ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]PartnerBrand, error)
 	ListPartners(ctx context.Context, isActive *bool) ([]ListPartnersRow, error)
