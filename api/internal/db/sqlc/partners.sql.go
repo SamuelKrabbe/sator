@@ -30,7 +30,7 @@ const createPartner = `-- name: CreatePartner :one
 INSERT INTO partners (
     name,
     slug,
-    logo_url,
+    logo_image_id,
     website_url,
     description,
     is_active,
@@ -45,24 +45,24 @@ VALUES (
     $6,
     $7
 )
-RETURNING id, name, slug, logo_url, website_url, description, is_active, created_at, updated_at, metadata
+RETURNING id, name, slug, website_url, description, is_active, created_at, updated_at, metadata, logo_image_id
 `
 
 type CreatePartnerParams struct {
-	Name        string  `json:"name"`
-	Slug        string  `json:"slug"`
-	LogoUrl     string  `json:"logo_url"`
-	WebsiteUrl  *string `json:"website_url"`
-	Description *string `json:"description"`
-	IsActive    bool    `json:"is_active"`
-	Metadata    []byte  `json:"metadata"`
+	Name        string    `json:"name"`
+	Slug        string    `json:"slug"`
+	LogoImageID uuid.UUID `json:"logo_image_id"`
+	WebsiteUrl  *string   `json:"website_url"`
+	Description *string   `json:"description"`
+	IsActive    bool      `json:"is_active"`
+	Metadata    []byte    `json:"metadata"`
 }
 
 func (q *Queries) CreatePartner(ctx context.Context, arg CreatePartnerParams) (Partner, error) {
 	row := q.db.QueryRow(ctx, createPartner,
 		arg.Name,
 		arg.Slug,
-		arg.LogoUrl,
+		arg.LogoImageID,
 		arg.WebsiteUrl,
 		arg.Description,
 		arg.IsActive,
@@ -73,13 +73,13 @@ func (q *Queries) CreatePartner(ctx context.Context, arg CreatePartnerParams) (P
 		&i.ID,
 		&i.Name,
 		&i.Slug,
-		&i.LogoUrl,
 		&i.WebsiteUrl,
 		&i.Description,
 		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Metadata,
+		&i.LogoImageID,
 	)
 	return i, err
 }
@@ -99,7 +99,7 @@ SELECT
     p.id, 
     p.name, 
     p.slug, 
-    p.logo_url, 
+    p.logo_image_id, 
     p.website_url, 
     p.description, 
     p.is_active, 
@@ -116,7 +116,7 @@ type GetPartnerByIDRow struct {
 	ID          uuid.UUID       `json:"id"`
 	Name        string          `json:"name"`
 	Slug        string          `json:"slug"`
-	LogoUrl     string          `json:"logo_url"`
+	LogoImageID uuid.UUID       `json:"logo_image_id"`
 	WebsiteUrl  *string         `json:"website_url"`
 	Description *string         `json:"description"`
 	IsActive    bool            `json:"is_active"`
@@ -132,7 +132,7 @@ func (q *Queries) GetPartnerByID(ctx context.Context, id uuid.UUID) (GetPartnerB
 		&i.ID,
 		&i.Name,
 		&i.Slug,
-		&i.LogoUrl,
+		&i.LogoImageID,
 		&i.WebsiteUrl,
 		&i.Description,
 		&i.IsActive,
@@ -148,7 +148,7 @@ SELECT
     p.id, 
     p.name, 
     p.slug, 
-    p.logo_url, 
+    p.logo_image_id, 
     p.website_url, 
     p.description, 
     p.is_active, 
@@ -165,7 +165,7 @@ type GetPartnerBySlugRow struct {
 	ID          uuid.UUID       `json:"id"`
 	Name        string          `json:"name"`
 	Slug        string          `json:"slug"`
-	LogoUrl     string          `json:"logo_url"`
+	LogoImageID uuid.UUID       `json:"logo_image_id"`
 	WebsiteUrl  *string         `json:"website_url"`
 	Description *string         `json:"description"`
 	IsActive    bool            `json:"is_active"`
@@ -181,7 +181,7 @@ func (q *Queries) GetPartnerBySlug(ctx context.Context, slug string) (GetPartner
 		&i.ID,
 		&i.Name,
 		&i.Slug,
-		&i.LogoUrl,
+		&i.LogoImageID,
 		&i.WebsiteUrl,
 		&i.Description,
 		&i.IsActive,
@@ -197,7 +197,7 @@ SELECT
     p.id, 
     p.name, 
     p.slug, 
-    p.logo_url, 
+    p.logo_image_id, 
     p.website_url, 
     p.description, 
     p.is_active, 
@@ -215,7 +215,7 @@ type ListPartnersRow struct {
 	ID          uuid.UUID       `json:"id"`
 	Name        string          `json:"name"`
 	Slug        string          `json:"slug"`
-	LogoUrl     string          `json:"logo_url"`
+	LogoImageID uuid.UUID       `json:"logo_image_id"`
 	WebsiteUrl  *string         `json:"website_url"`
 	Description *string         `json:"description"`
 	IsActive    bool            `json:"is_active"`
@@ -237,7 +237,7 @@ func (q *Queries) ListPartners(ctx context.Context, isActive *bool) ([]ListPartn
 			&i.ID,
 			&i.Name,
 			&i.Slug,
-			&i.LogoUrl,
+			&i.LogoImageID,
 			&i.WebsiteUrl,
 			&i.Description,
 			&i.IsActive,
@@ -260,21 +260,21 @@ UPDATE partners
 SET
 name        = COALESCE($2, name),
 slug        = COALESCE($3, slug),
-logo_url    = COALESCE($4, logo_url),
+logo_image_id    = COALESCE($4, logo_image_id),
 website_url = COALESCE($5, website_url),
 description = COALESCE($6, description),
 is_active   = COALESCE($7, is_active),
 metadata    = COALESCE($8, metadata),
 updated_at  = NOW()
 WHERE id = $1
-RETURNING id, name, slug, logo_url, website_url, description, is_active, created_at, updated_at, metadata
+RETURNING id, name, slug, website_url, description, is_active, created_at, updated_at, metadata, logo_image_id
 `
 
 type UpdatePartnerParams struct {
 	ID          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
 	Slug        string    `json:"slug"`
-	LogoUrl     string    `json:"logo_url"`
+	LogoImageID uuid.UUID `json:"logo_image_id"`
 	WebsiteUrl  *string   `json:"website_url"`
 	Description *string   `json:"description"`
 	IsActive    bool      `json:"is_active"`
@@ -286,7 +286,7 @@ func (q *Queries) UpdatePartner(ctx context.Context, arg UpdatePartnerParams) (P
 		arg.ID,
 		arg.Name,
 		arg.Slug,
-		arg.LogoUrl,
+		arg.LogoImageID,
 		arg.WebsiteUrl,
 		arg.Description,
 		arg.IsActive,
@@ -297,13 +297,13 @@ func (q *Queries) UpdatePartner(ctx context.Context, arg UpdatePartnerParams) (P
 		&i.ID,
 		&i.Name,
 		&i.Slug,
-		&i.LogoUrl,
 		&i.WebsiteUrl,
 		&i.Description,
 		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Metadata,
+		&i.LogoImageID,
 	)
 	return i, err
 }

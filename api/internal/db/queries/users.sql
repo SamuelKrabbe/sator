@@ -1,5 +1,5 @@
 -- name: CreateUser :one
-INSERT INTO users (name, email, password_hash, avatar_url, invite_token, invite_token_expires_at)
+INSERT INTO users (name, email, password_hash, avatar_image_id, invite_token, invite_token_expires_at)
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
@@ -45,7 +45,7 @@ SET
     name          = COALESCE($2, name),
     email         = COALESCE($3, email),
     password_hash = COALESCE($4, password_hash),
-    avatar_url    = COALESCE($5, avatar_url),
+    avatar_image_id    = COALESCE($5, avatar_image_id),
     updated_at    = NOW()
 WHERE id = $1
 RETURNING *;

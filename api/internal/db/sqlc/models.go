@@ -97,27 +97,37 @@ type Event struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+type Image struct {
+	ID         uuid.UUID `json:"id"`
+	StorageKey string    `json:"storage_key"`
+	MimeType   string    `json:"mime_type"`
+	Width      int32     `json:"width"`
+	Height     int32     `json:"height"`
+	Hash       string    `json:"hash"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
 type Partner struct {
 	ID          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
 	Slug        string    `json:"slug"`
-	LogoUrl     string    `json:"logo_url"`
 	WebsiteUrl  *string   `json:"website_url"`
 	Description *string   `json:"description"`
 	IsActive    bool      `json:"is_active"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 	Metadata    []byte    `json:"metadata"`
+	LogoImageID uuid.UUID `json:"logo_image_id"`
 }
 
 type PartnerBrand struct {
-	ID        uuid.UUID `json:"id"`
-	PartnerID uuid.UUID `json:"partner_id"`
-	LogoUrl   string    `json:"logo_url"`
-	Name      string    `json:"name"`
-	Code      string    `json:"code"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID          uuid.UUID `json:"id"`
+	PartnerID   uuid.UUID `json:"partner_id"`
+	Name        string    `json:"name"`
+	Code        string    `json:"code"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+	LogoImageID uuid.UUID `json:"logo_image_id"`
 }
 
 type RefreshToken struct {
@@ -142,5 +152,5 @@ type User struct {
 	UpdatedAt            time.Time  `json:"updated_at"`
 	InviteToken          *uuid.UUID `json:"invite_token"`
 	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
-	AvatarUrl            *string    `json:"avatar_url"`
+	AvatarImageID        *uuid.UUID `json:"avatar_image_id"`
 }
