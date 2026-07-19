@@ -1,12 +1,16 @@
 package user
 
+import (
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
+)
+
 type UserResponse struct {
-	ID        string  `json:"id"`
-	Name      *string `json:"name,omitempty"`
-	Email     string  `json:"email"`
-	AvatarUrl *string `json:"avatar_url,omitempty"`
-	CreatedAt string  `json:"created_at"`
-	Pending   bool    `json:"pending"`
+	ID          string                      `json:"id"`
+	Name        *string                     `json:"name,omitempty"`
+	Email       string                      `json:"email"`
+	AvatarImage *image.ImageSummaryResponse `json:"avatar_image,omitempty"`
+	CreatedAt   string                      `json:"created_at"`
+	Pending     bool                        `json:"pending"`
 }
 
 type UserCreateRequest struct {
@@ -14,8 +18,7 @@ type UserCreateRequest struct {
 }
 
 type UserUpdateRequest struct {
-	Name      *string `json:"name"`
-	Email     *string `json:"email"`
-	Password  *string `json:"password"`
-	AvatarUrl *string `json:"avatar_url"`
+	Name     *string `json:"name"`
+	Email    *string `json:"email"`
+	Password *string `json:"password"`
 }

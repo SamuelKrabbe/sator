@@ -1,6 +1,9 @@
 package partner
 
 import (
+	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"strconv"
 
@@ -24,13 +27,36 @@ func (h *PartnerHandler) CreatePartner(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req PartnerCreateRequest
-	if err := helpers.ParseJSON(r, &req); err != nil {
-		helpers.WriteError(w, http.StatusBadRequest, err)
+	// Cap form parsing at 10MB to protect server memory
+	r.Body = http.MaxBytesReader(w, r.Body, 10<<20)
+	if err := r.ParseMultipartForm(10 << 20); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, errors.New("file upload too large or invalid multipart form"))
 		return
 	}
+	defer r.MultipartForm.RemoveAll()
 
-	partner, err := h.s.CreatePartner(r.Context(), actorID, req)
+	// Extract the uploaded file stream
+	file, _, err := r.FormFile("logo")
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, myerrors.ErrPartnerLogoRequired)
+		return
+	}
+	defer file.Close()
+
+	var req PartnerCreateRequest
+	req.Name = r.FormValue("name")
+	req.Slug = r.FormValue("slug")
+	if val := r.FormValue("website_url"); val != "" {
+		req.WebsiteURL = &val
+	}
+	if val := r.FormValue("description"); val != "" {
+		req.Description = &val
+	}
+	if val := r.FormValue("metadata"); val != "" {
+		req.Metadata = json.RawMessage(val)
+	}
+
+	partner, err := h.s.CreatePartner(r.Context(), actorID, req, file)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
@@ -52,13 +78,44 @@ func (h *PartnerHandler) UpdatePartner(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req PartnerUpdateRequest
-	if err := helpers.ParseJSON(r, &req); err != nil {
-		helpers.WriteError(w, http.StatusBadRequest, err)
+	// Cap form parsing at 10MB
+	r.Body = http.MaxBytesReader(w, r.Body, 10<<20)
+	if err := r.ParseMultipartForm(10 << 20); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, errors.New("file upload too large or invalid multipart form"))
 		return
 	}
+	defer r.MultipartForm.RemoveAll()
 
-	partner, err := h.s.UpdatePartner(r.Context(), actorID, partnerID, req)
+	// Extract file stream (optional on update)
+	var file io.Reader
+	if f, _, err := r.FormFile("logo"); err == nil {
+		defer f.Close()
+		file = f
+	}
+
+	var req PartnerUpdateRequest
+	if val := r.FormValue("name"); val != "" {
+		req.Name = &val
+	}
+	if val := r.FormValue("slug"); val != "" {
+		req.Slug = &val
+	}
+	if val := r.FormValue("website_url"); val != "" {
+		req.WebsiteURL = &val
+	}
+	if val := r.FormValue("description"); val != "" {
+		req.Description = &val
+	}
+	if val := r.FormValue("is_active"); val != "" {
+		if parsed, err := strconv.ParseBool(val); err == nil {
+			req.IsActive = &parsed
+		}
+	}
+	if val := r.FormValue("metadata"); val != "" {
+		req.Metadata = json.RawMessage(val)
+	}
+
+	partner, err := h.s.UpdatePartner(r.Context(), actorID, partnerID, req, file)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
@@ -81,11 +138,7 @@ func (h *PartnerHandler) ListPartners(w http.ResponseWriter, r *http.Request) {
 
 	var req PartnerListRequest
 	if isActive := r.URL.Query().Get("is_active"); isActive != "" {
-		val, err := strconv.ParseBool(isActive)
-		if err != nil {
-			helpers.WriteError(w, http.StatusBadRequest, err)
-			return
-		}
+		val := isActive == "true"
 		req.IsActive = &val
 	}
 
@@ -101,11 +154,7 @@ func (h *PartnerHandler) ListPartners(w http.ResponseWriter, r *http.Request) {
 func (h *PartnerHandler) ListPartnersWithBrands(w http.ResponseWriter, r *http.Request) {
 	var req PartnerListRequest
 	if isActive := r.URL.Query().Get("is_active"); isActive != "" {
-		val, err := strconv.ParseBool(isActive)
-		if err != nil {
-			helpers.WriteError(w, http.StatusBadRequest, err)
-			return
-		}
+		val := isActive == "true"
 		req.IsActive = &val
 	}
 

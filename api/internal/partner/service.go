@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/google/uuid"
@@ -14,26 +16,37 @@ import (
 )
 
 type PartnerService struct {
-	db helpers.PGXTransactor
-	q  sqlc.Querier
-	e  *sse.EventService
+	db  helpers.PGXTransactor
+	q   sqlc.Querier
+	e   *sse.EventService
+	img *image.ImageService
 }
 
 func NewPartnerService(
 	db helpers.PGXTransactor,
 	q sqlc.Querier,
 	e *sse.EventService,
+	img *image.ImageService,
 ) *PartnerService {
-	return &PartnerService{db: db, q: q, e: e}
+	return &PartnerService{db: db, q: q, e: e, img: img}
 }
 
 func (s *PartnerService) CreatePartner(
 	ctx context.Context,
 	actorID uuid.UUID,
 	req PartnerCreateRequest,
+	logoFile io.Reader,
 ) (PartnerModel, error) {
 	if req.Name == "" || req.Slug == "" {
 		return PartnerModel{}, myerrors.ErrPartnerNameAndSlugRequired
+	}
+	if logoFile == nil {
+		return PartnerModel{}, myerrors.ErrPartnerLogoRequired
+	}
+
+	imgModel, err := s.img.UploadAndSave(ctx, logoFile)
+	if err != nil {
+		return PartnerModel{}, fmt.Errorf("processing partner logo: %w", err)
 	}
 
 	tx, err := s.db.Begin(ctx)
@@ -47,13 +60,17 @@ func (s *PartnerService) CreatePartner(
 	dbPartner, err := qtx.CreatePartner(ctx, sqlc.CreatePartnerParams{
 		Name:        req.Name,
 		Slug:        req.Slug,
-		LogoImageID: req.LogoImageID,
+		LogoImageID: imgModel.ID,
 		WebsiteUrl:  req.WebsiteURL,
 		Description: req.Description,
 		IsActive:    true,
 		Metadata:    req.Metadata,
 	})
 	if err != nil {
+		// If partner creation fails, attempt to delete the image just created.
+		// If another entity already uses this deduplicated image, DeleteImage safely aborts!
+		_ = s.img.DeleteImage(ctx, imgModel.ID)
+
 		if helpers.IsUniqueViolation(err) {
 			return PartnerModel{}, myerrors.ErrSlugUnavailable
 		}
@@ -61,6 +78,13 @@ func (s *PartnerService) CreatePartner(
 	}
 
 	partner := FromDB(dbPartner)
+	partner.LogoImage = &image.ImageSummaryModel{
+		StorageKey: imgModel.StorageKey,
+		MimeType:   imgModel.MimeType,
+		Width:      &imgModel.Width,
+		Height:     &imgModel.Height,
+		Hash:       &imgModel.Hash,
+	}
 
 	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
 		Type:      "partner_created",
@@ -83,7 +107,30 @@ func (s *PartnerService) UpdatePartner(
 	ctx context.Context,
 	actorID, partnerID uuid.UUID,
 	req PartnerUpdateRequest,
+	logoFile io.Reader,
 ) (PartnerModel, error) {
+	existing, err := s.q.GetPartnerByID(ctx, partnerID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return PartnerModel{}, myerrors.ErrPartnerNotFound
+		}
+		return PartnerModel{}, fmt.Errorf("getting partner by id for update: %w", err)
+	}
+
+	logoImageID := existing.LogoImageID
+	oldLogoID := existing.LogoImageID
+	var newImgModel *image.ImageModel
+
+	// If a new logo was uploaded, process and save it first
+	if logoFile != nil {
+		img, err := s.img.UploadAndSave(ctx, logoFile)
+		if err != nil {
+			return PartnerModel{}, fmt.Errorf("processing new partner logo: %w", err)
+		}
+		logoImageID = img.ID
+		newImgModel = &img
+	}
+
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return PartnerModel{}, fmt.Errorf("starting transaction: %w", err)
@@ -91,14 +138,6 @@ func (s *PartnerService) UpdatePartner(
 	defer tx.Rollback(ctx)
 
 	qtx := sqlc.New(tx)
-
-	existing, err := qtx.GetPartnerByID(ctx, partnerID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return PartnerModel{}, myerrors.ErrPartnerNotFound
-		}
-		return PartnerModel{}, fmt.Errorf("getting partner by id for update: %w", err)
-	}
 
 	name := existing.Name
 	if req.Name != nil {
@@ -114,14 +153,6 @@ func (s *PartnerService) UpdatePartner(
 			return PartnerModel{}, myerrors.ErrPartnerSlugRequired
 		}
 		slug = *req.Slug
-	}
-
-	logoImageID := existing.LogoImageID
-	if req.LogoImageID != nil {
-		if *req.LogoImageID == uuid.Nil {
-			return PartnerModel{}, myerrors.ErrPartnerLogoRequired
-		}
-		logoImageID = *req.LogoImageID
 	}
 
 	isActive := existing.IsActive
@@ -140,6 +171,9 @@ func (s *PartnerService) UpdatePartner(
 		Metadata:    req.Metadata,
 	})
 	if err != nil {
+		if newImgModel != nil {
+			_ = s.img.DeleteImage(ctx, newImgModel.ID)
+		}
 		if helpers.IsUniqueViolation(err) {
 			return PartnerModel{}, myerrors.ErrSlugUnavailable
 		}
@@ -147,6 +181,15 @@ func (s *PartnerService) UpdatePartner(
 	}
 
 	partner := FromDB(dbPartner)
+	if newImgModel != nil {
+		partner.LogoImage = &image.ImageSummaryModel{
+			StorageKey: newImgModel.StorageKey,
+			MimeType:   newImgModel.MimeType,
+			Width:      &newImgModel.Width,
+			Height:     &newImgModel.Height,
+			Hash:       &newImgModel.Hash,
+		}
+	}
 
 	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
 		Type:      "partner_updated",
@@ -162,6 +205,13 @@ func (s *PartnerService) UpdatePartner(
 	}
 
 	s.e.Broadcast(event)
+
+	// Automatic Cleanup: If logo changed, attempt to delete the old logo!
+	// If another partner, brand, or user still uses oldLogoID, DeleteImage safely ignores it.
+	if logoFile != nil && oldLogoID != logoImageID {
+		_ = s.img.DeleteImage(ctx, oldLogoID)
+	}
+
 	return partner, nil
 }
 
@@ -169,6 +219,14 @@ func (s *PartnerService) DeletePartner(
 	ctx context.Context,
 	actorID, partnerID uuid.UUID,
 ) error {
+	partner, err := s.q.GetPartnerByID(ctx, partnerID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return myerrors.ErrPartnerNotFound
+		}
+		return fmt.Errorf("getting partner by id for deletion: %w", err)
+	}
+
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("starting transaction: %w", err)
@@ -176,14 +234,6 @@ func (s *PartnerService) DeletePartner(
 	defer tx.Rollback(ctx)
 
 	qtx := sqlc.New(tx)
-
-	partner, err := qtx.GetPartnerByID(ctx, partnerID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return myerrors.ErrPartnerNotFound
-		}
-		return fmt.Errorf("getting partner by id for deletion: %w", err)
-	}
 
 	if err := qtx.DeletePartner(ctx, partner.ID); err != nil {
 		return fmt.Errorf("deleting partner: %w", err)
@@ -203,6 +253,11 @@ func (s *PartnerService) DeletePartner(
 	}
 
 	s.e.Broadcast(event)
+
+	// Automatic Cleanup: Attempt to delete the partner's logo from R2 and Postgres.
+	// CheckImageIsReferenced will abort if a brand or user still shares this image.
+	_ = s.img.DeleteImage(ctx, partner.LogoImageID)
+
 	return nil
 }
 

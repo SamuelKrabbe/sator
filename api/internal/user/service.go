@@ -5,11 +5,13 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/google/uuid"
@@ -18,10 +20,11 @@ import (
 )
 
 type UserService struct {
-	db helpers.PGXTransactor
-	q  sqlc.Querier
-	e  *sse.EventService
-	m  *EmailService
+	db  helpers.PGXTransactor
+	q   sqlc.Querier
+	e   *sse.EventService
+	m   *EmailService
+	img *image.ImageService
 }
 
 func NewUserService(
@@ -29,8 +32,9 @@ func NewUserService(
 	q sqlc.Querier,
 	e *sse.EventService,
 	m *EmailService,
+	img *image.ImageService,
 ) *UserService {
-	return &UserService{db: db, q: q, e: e, m: m}
+	return &UserService{db: db, q: q, e: e, m: m, img: img}
 }
 
 func (s *UserService) CreateInvitedUser(
@@ -66,7 +70,6 @@ func (s *UserService) CreateInvitedUser(
 
 	_, err = qtx.GetUserByEmail(ctx, email)
 	if err == nil {
-		// user exists
 		return UserModel{}, myerrors.ErrEmailUnavailable
 	}
 
@@ -94,11 +97,24 @@ func (s *UserService) UpdateUser(
 	ctx context.Context,
 	id uuid.UUID,
 	req UserUpdateRequest,
+	avatarFile io.Reader,
 ) (UserModel, error) {
+	var newImgModel *image.ImageModel
+
+	if avatarFile != nil {
+		img, err := s.img.UploadAndSave(ctx, avatarFile)
+		if err != nil {
+			return UserModel{}, fmt.Errorf("processing user avatar: %w", err)
+		}
+		newImgModel = &img
+	}
 
 	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
+		if newImgModel != nil {
+			_ = s.img.DeleteImage(ctx, newImgModel.ID) // Cleanup on system failure
+		}
 		return UserModel{}, fmt.Errorf("starting transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
@@ -107,6 +123,9 @@ func (s *UserService) UpdateUser(
 
 	existing, err := qtx.GetUserByID(ctx, id)
 	if err != nil {
+		if newImgModel != nil {
+			_ = s.img.DeleteImage(ctx, newImgModel.ID)
+		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			return UserModel{}, myerrors.ErrUserNotFound
 		}
@@ -116,6 +135,9 @@ func (s *UserService) UpdateUser(
 	email := existing.Email
 	if req.Email != nil {
 		if *req.Email == "" {
+			if newImgModel != nil {
+				_ = s.img.DeleteImage(ctx, newImgModel.ID)
+			}
 			return UserModel{}, myerrors.ErrEmailRequired
 		}
 		email = *req.Email
@@ -125,19 +147,31 @@ func (s *UserService) UpdateUser(
 	if req.Password != nil && *req.Password != "" {
 		hash, err := bcrypt.GenerateFromPassword([]byte(*req.Password), bcrypt.DefaultCost)
 		if err != nil {
+			if newImgModel != nil {
+				_ = s.img.DeleteImage(ctx, newImgModel.ID)
+			}
 			return UserModel{}, fmt.Errorf("failed to hash password: %w", err)
 		}
 		hashStr = string(hash)
 	}
 
+	avatarImageID := existing.AvatarImageID
+	oldAvatarID := existing.AvatarImageID
+	if newImgModel != nil {
+		avatarImageID = &newImgModel.ID
+	}
+
 	dbUser, err := qtx.UpdateUser(ctx, sqlc.UpdateUserParams{
-		ID:           id,
-		Name:         req.Name,
-		Email:        email,
-		PasswordHash: hashStr,
-		AvatarUrl:    req.AvatarUrl,
+		ID:            id,
+		Name:          req.Name,
+		Email:         email,
+		PasswordHash:  hashStr,
+		AvatarImageID: avatarImageID,
 	})
 	if err != nil {
+		if newImgModel != nil {
+			_ = s.img.DeleteImage(ctx, newImgModel.ID)
+		}
 		if helpers.IsUniqueViolation(err) {
 			return UserModel{}, myerrors.ErrEmailUnavailable
 		}
@@ -146,10 +180,33 @@ func (s *UserService) UpdateUser(
 
 	// COMMIT TRANSACTION
 	if err := tx.Commit(ctx); err != nil {
+		if newImgModel != nil {
+			_ = s.img.DeleteImage(ctx, newImgModel.ID)
+		}
 		return UserModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
 
-	return FromDB(dbUser), nil
+	// Trigger automated cleanup of obsolete avatar file if replaced
+	if avatarFile != nil && oldAvatarID != nil && (newImgModel == nil || *oldAvatarID != newImgModel.ID) {
+		_ = s.img.DeleteImage(ctx, *oldAvatarID)
+	}
+
+	user := FromCreateOrUpdateRow(dbUser)
+	if newImgModel != nil {
+		user.AvatarImage = &image.ImageSummaryModel{
+			StorageKey: newImgModel.StorageKey,
+			MimeType:   newImgModel.MimeType,
+			Width:      &newImgModel.Width,
+			Height:     &newImgModel.Height,
+			Hash:       &newImgModel.Hash,
+		}
+	} else {
+		user.AvatarImage = image.SummaryFromJoinFields(
+			existing.AvatarStorageKey, existing.AvatarMimeType, existing.AvatarWidth, existing.AvatarHeight, existing.AvatarHash,
+		)
+	}
+
+	return user, nil
 }
 
 func (s *UserService) DeleteUser(
@@ -167,8 +224,8 @@ func (s *UserService) DeleteUser(
 
 	qtx := sqlc.New(tx)
 
-	// Check if user exists before attempting deletion or authorization
-	_, err = qtx.GetUserByID(ctx, userID)
+	// Capture user record to check if an avatar exists before attempting deletion
+	user, err := qtx.GetUserByID(ctx, userID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return myerrors.ErrUserNotFound
@@ -182,7 +239,6 @@ func (s *UserService) DeleteUser(
 		}
 	}
 
-	// Prevent deletion of the owner
 	if err := s.isOwner(qtx, ctx, userID); err == nil {
 		return myerrors.ErrCannotDeleteOwner
 	}
@@ -207,26 +263,24 @@ func (s *UserService) DeleteUser(
 
 	s.e.Broadcast(event)
 
+	// Automatic Cleanup: Remove user avatar from storage if they had one.
+	// Deduplication engine checks automatically if another entity shares this image.
+	if user.AvatarImageID != nil {
+		_ = s.img.DeleteImage(ctx, *user.AvatarImageID)
+	}
+
 	return nil
 }
 
 func (s *UserService) ListUsers(ctx context.Context) ([]UserModel, error) {
-	dbUsers, err := s.q.GetAllUsers(ctx)
+	dbUsers, err := s.q.ListUsers(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("listing users: %w", err)
 	}
-
-	users := make([]UserModel, 0, len(dbUsers))
-	for _, u := range dbUsers {
-		users = append(users, FromDB(u))
-	}
-	return users, nil
+	return FromListRows(dbUsers), nil
 }
 
-func (s *UserService) GetUserByID(
-	ctx context.Context,
-	id uuid.UUID,
-) (UserModel, error) {
+func (s *UserService) GetUserByID(ctx context.Context, id uuid.UUID) (UserModel, error) {
 	dbUser, err := s.q.GetUserByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -234,13 +288,10 @@ func (s *UserService) GetUserByID(
 		}
 		return UserModel{}, fmt.Errorf("getting user by id: %w", err)
 	}
-	return FromDB(dbUser), nil
+	return FromGetByIDRow(dbUser), nil
 }
 
-func (s *UserService) GetUserByEmail(
-	ctx context.Context,
-	email string,
-) (UserModel, error) {
+func (s *UserService) GetUserByEmail(ctx context.Context, email string) (UserModel, error) {
 	dbUser, err := s.q.GetUserByEmail(ctx, email)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -248,15 +299,11 @@ func (s *UserService) GetUserByEmail(
 		}
 		return UserModel{}, fmt.Errorf("getting user by email: %w", err)
 	}
-	return FromDB(dbUser), nil
+	return FromGetByEmailRow(dbUser), nil
 }
 
-func (s *UserService) isOwner(
-	qtx *sqlc.Queries,
-	ctx context.Context,
-	actorID uuid.UUID,
-) error {
-	ownerID, err := qtx.GetOwnerID(ctx)
+func (s *UserService) isOwner(qtx *sqlc.Queries, ctx context.Context, actorID uuid.UUID) error {
+	ownerID, err := qtx.GetSystemOwnerID(ctx)
 	if err != nil {
 		return fmt.Errorf("getting owner id: %w", err)
 	}
@@ -276,9 +323,7 @@ func (s *UserService) finishInviteFlow(
 	inviteToken uuid.UUID,
 	inviteExpiry time.Time,
 ) (UserModel, error) {
-
-	createdUser := FromDB(dbUser)
-
+	createdUser := FromCreateOrUpdateRow(dbUser)
 	tokenStr := inviteToken.String()
 	inviteExpiryInHours := int64(math.Round(time.Until(inviteExpiry).Hours()))
 
@@ -291,7 +336,6 @@ func (s *UserService) finishInviteFlow(
 		return createdUser, fmt.Errorf("creating event: %w", err)
 	}
 
-	// COMMIT TRANSACTION
 	if err := tx.Commit(ctx); err != nil {
 		return UserModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
@@ -301,7 +345,6 @@ func (s *UserService) finishInviteFlow(
 	}
 
 	s.e.Broadcast(event)
-
 	return createdUser, nil
 }
 
@@ -310,7 +353,6 @@ func (s *UserService) generateTempPasswordHash() ([]byte, error) {
 	if _, err := rand.Read(tempPassword); err != nil {
 		return make([]byte, 0), fmt.Errorf("generating temp password: %w", err)
 	}
-
 	hash, err := bcrypt.GenerateFromPassword(tempPassword, bcrypt.DefaultCost)
 	if err != nil {
 		return make([]byte, 0), fmt.Errorf("hashing password: %w", err)

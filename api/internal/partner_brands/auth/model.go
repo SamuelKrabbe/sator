@@ -3,22 +3,15 @@ package partnerauth
 import (
 	"time"
 
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 	"github.com/google/uuid"
 )
-
-type BrandLogoImageModel struct {
-	StorageKey string
-	MimeType   string
-	Width      *int32
-	Height     *int32
-	Hash       *string
-}
 
 type AuthBrandModel struct {
 	ID          uuid.UUID
 	PartnerID   uuid.UUID
 	LogoImageID uuid.UUID
-	LogoImage   *BrandLogoImageModel
+	LogoImage   *image.ImageSummaryModel
 	Name        string
 	Code        string
 	CreatedAt   time.Time

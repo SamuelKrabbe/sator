@@ -129,7 +129,7 @@ func (s *EventService) replayMissedEvents(
 	ctx context.Context,
 	sinceID int64,
 ) int64 {
-	events, err := s.q.GetEventsSinceID(ctx, sinceID)
+	events, err := s.q.ListEventsSinceID(ctx, sinceID)
 	if err != nil {
 		return sinceID
 	}
@@ -155,26 +155,3 @@ func writeEvent(w http.ResponseWriter, e sqlc.Event) error {
 	_, err = fmt.Fprintf(w, "id: %d\ndata: %s\n\n", e.ID, data)
 	return err
 }
-
-// func (s *EventService) replayEvents(w http.ResponseWriter, flusher http.Flusher, ctx context.Context, sinceID int64) {
-// 	events, err := s.q.GetEventsSinceID(ctx, sinceID)
-// 	if err != nil {
-// 		return
-// 	}
-// 	for _, e := range events {
-// 		if ctx.Err() != nil {
-// 			return
-// 		}
-// 		writeEvent(w, e) //nolint:errcheck
-// 	}
-// 	flusher.Flush()
-// }
-
-// func (s *EventService) sendSyncEvent(w http.ResponseWriter, flusher http.Flusher, ctx context.Context) {
-// 	latest, err := s.q.GetLatestEvents(ctx, 1)
-// 	if err != nil || len(latest) == 0 {
-// 		return
-// 	}
-// 	writeEvent(w, sqlc.Event{ID: latest[0].ID, Entity: "sync"})
-// 	flusher.Flush()
-// }

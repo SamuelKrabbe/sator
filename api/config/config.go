@@ -51,6 +51,12 @@ type Config struct {
 
 	OwnerEmail    string
 	OwnerPassword string
+
+	StorageEndpoint  string
+	StorageAccessKey string
+	StorageSecretKey string
+	StorageBucket    string
+	StorageRegion    string
 }
 
 func LoadConfig() *Config {
@@ -160,6 +166,12 @@ func LoadConfig() *Config {
 
 		OwnerEmail:    os.Getenv("OWNER_EMAIL"),
 		OwnerPassword: os.Getenv("OWNER_PASSWORD"),
+
+		StorageEndpoint:  os.Getenv("STORAGE_ENDPOINT"),
+		StorageAccessKey: os.Getenv("STORAGE_ACCESS_KEY"),
+		StorageSecretKey: os.Getenv("STORAGE_SECRET_KEY"),
+		StorageBucket:    os.Getenv("STORAGE_BUCKET"),
+		StorageRegion:    parseString("STORAGE_REGION", "auto"),
 	}
 }
 

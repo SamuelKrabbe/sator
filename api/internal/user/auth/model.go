@@ -3,16 +3,9 @@ package userauth
 import (
 	"time"
 
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 	"github.com/google/uuid"
 )
-
-type AvatarImageModel struct {
-	StorageKey string
-	MimeType   string
-	Width      *int32
-	Height     *int32
-	Hash       *string
-}
 
 type AuthUserModel struct {
 	ID                   uuid.UUID
@@ -20,7 +13,7 @@ type AuthUserModel struct {
 	Name                 *string
 	Email                string
 	AvatarImageID        *uuid.UUID
-	AvatarImage          *AvatarImageModel
+	AvatarImage          *image.ImageSummaryModel
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 	InviteToken          *uuid.UUID

@@ -1,6 +1,8 @@
 package user
 
 import (
+	"errors"
+	"io"
 	"net/http"
 	"net/mail"
 
@@ -56,18 +58,37 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Cap form parsing at 10MB to protect server memory
+	r.Body = http.MaxBytesReader(w, r.Body, 10<<20)
+	if err := r.ParseMultipartForm(10 << 20); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, errors.New("file upload too large or invalid multipart form"))
+		return
+	}
+	defer r.MultipartForm.RemoveAll()
+
+	// Extract optional avatar modification file stream
+	var file io.Reader
+	if f, _, err := r.FormFile("avatar"); err == nil {
+		defer f.Close()
+		file = f
+	}
+
 	var req UserUpdateRequest
-	if err := helpers.ParseJSON(r, &req); err != nil {
-		helpers.WriteError(w, http.StatusBadRequest, err)
-		return
+	if val := r.FormValue("name"); val != "" {
+		req.Name = &val
+	}
+	if val := r.FormValue("email"); val != "" {
+		if !isValidEmail(val) {
+			helpers.WriteError(w, myerrors.HTTPStatus(myerrors.ErrInvalidEmail), myerrors.ErrInvalidEmail)
+			return
+		}
+		req.Email = &val
+	}
+	if val := r.FormValue("password"); val != "" {
+		req.Password = &val
 	}
 
-	if req.Email != nil && !isValidEmail(*req.Email) {
-		helpers.WriteError(w, myerrors.HTTPStatus(myerrors.ErrInvalidEmail), myerrors.ErrInvalidEmail)
-		return
-	}
-
-	user, err := h.s.UpdateUser(r.Context(), userID, req)
+	user, err := h.s.UpdateUser(r.Context(), userID, req, file)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return

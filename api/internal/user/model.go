@@ -3,6 +3,7 @@ package user
 import (
 	"time"
 
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 	"github.com/google/uuid"
 )
 
@@ -10,7 +11,8 @@ type UserModel struct {
 	ID                   uuid.UUID
 	Name                 *string
 	Email                string
-	AvatarUrl            *string
+	AvatarImageID        *uuid.UUID
+	AvatarImage          *image.ImageSummaryModel
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 	InviteToken          *uuid.UUID
