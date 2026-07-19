@@ -21,20 +21,20 @@ func (q *Queries) CreateSystemConfig(ctx context.Context, ownerID uuid.UUID) err
 	return err
 }
 
-const getOwnerID = `-- name: GetOwnerID :one
+const getSystemOwnerID = `-- name: GetSystemOwnerID :one
 SELECT owner_id
 FROM system_config
 LIMIT 1
 `
 
-func (q *Queries) GetOwnerID(ctx context.Context) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, getOwnerID)
+func (q *Queries) GetSystemOwnerID(ctx context.Context) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getSystemOwnerID)
 	var owner_id uuid.UUID
 	err := row.Scan(&owner_id)
 	return owner_id, err
 }
 
-const transferOwnership = `-- name: TransferOwnership :one
+const transferSystemOwnership = `-- name: TransferSystemOwnership :one
 UPDATE system_config
 SET owner_id = $1
 WHERE EXISTS (
@@ -43,8 +43,8 @@ WHERE EXISTS (
 RETURNING owner_id
 `
 
-func (q *Queries) TransferOwnership(ctx context.Context, ownerID uuid.UUID) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, transferOwnership, ownerID)
+func (q *Queries) TransferSystemOwnership(ctx context.Context, ownerID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, transferSystemOwnership, ownerID)
 	var owner_id uuid.UUID
 	err := row.Scan(&owner_id)
 	return owner_id, err

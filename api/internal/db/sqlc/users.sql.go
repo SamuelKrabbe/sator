@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 )
 
-const acceptInvite = `-- name: AcceptInvite :one
+const acceptUserInvite = `-- name: AcceptUserInvite :one
 UPDATE users
 SET
     password_hash           = $2,
@@ -23,28 +23,16 @@ WHERE id = $1
 RETURNING id
 `
 
-type AcceptInviteParams struct {
+type AcceptUserInviteParams struct {
 	ID           uuid.UUID `json:"id"`
 	PasswordHash string    `json:"password_hash"`
 }
 
-func (q *Queries) AcceptInvite(ctx context.Context, arg AcceptInviteParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, acceptInvite, arg.ID, arg.PasswordHash)
+func (q *Queries) AcceptUserInvite(ctx context.Context, arg AcceptUserInviteParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, acceptUserInvite, arg.ID, arg.PasswordHash)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
-}
-
-const countUsers = `-- name: CountUsers :one
-SELECT COUNT(*)
-FROM users
-`
-
-func (q *Queries) CountUsers(ctx context.Context) (int64, error) {
-	row := q.db.QueryRow(ctx, countUsers)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
 }
 
 const createUser = `-- name: CreateUser :one
@@ -87,8 +75,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 }
 
 const deleteUser = `-- name: DeleteUser :exec
-DELETE FROM users
-WHERE id = $1
+DELETE FROM users WHERE id = $1
 `
 
 func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) error {
@@ -96,68 +83,60 @@ func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
-const getAllUsers = `-- name: GetAllUsers :many
-SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
-FROM users
-ORDER BY created_at ASC
+const getUserByEmail = `-- name: GetUserByEmail :one
+SELECT 
+    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
+    i.storage_key AS avatar_storage_key,
+    i.mime_type   AS avatar_mime_type,
+    i.width       AS avatar_width,
+    i.height      AS avatar_height,
+    i.hash        AS avatar_hash
+FROM users u
+LEFT JOIN images i ON u.avatar_image_id = i.id
+WHERE u.email = $1
 `
 
-func (q *Queries) GetAllUsers(ctx context.Context) ([]User, error) {
-	rows, err := q.db.Query(ctx, getAllUsers)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []User
-	for rows.Next() {
-		var i User
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.Email,
-			&i.PasswordHash,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.InviteToken,
-			&i.InviteTokenExpiresAt,
-			&i.AvatarImageID,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
+type GetUserByEmailRow struct {
+	ID                   uuid.UUID  `json:"id"`
+	Name                 *string    `json:"name"`
+	Email                string     `json:"email"`
+	PasswordHash         string     `json:"password_hash"`
+	AvatarImageID        *uuid.UUID `json:"avatar_image_id"`
+	InviteToken          *uuid.UUID `json:"invite_token"`
+	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
+	CreatedAt            time.Time  `json:"created_at"`
+	UpdatedAt            time.Time  `json:"updated_at"`
+	AvatarStorageKey     *string    `json:"avatar_storage_key"`
+	AvatarMimeType       *string    `json:"avatar_mime_type"`
+	AvatarWidth          *int32     `json:"avatar_width"`
+	AvatarHeight         *int32     `json:"avatar_height"`
+	AvatarHash           *string    `json:"avatar_hash"`
 }
 
-const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
-FROM users
-WHERE email = $1
-`
-
-func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
+func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error) {
 	row := q.db.QueryRow(ctx, getUserByEmail, email)
-	var i User
+	var i GetUserByEmailRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Email,
 		&i.PasswordHash,
-		&i.CreatedAt,
-		&i.UpdatedAt,
+		&i.AvatarImageID,
 		&i.InviteToken,
 		&i.InviteTokenExpiresAt,
-		&i.AvatarImageID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.AvatarStorageKey,
+		&i.AvatarMimeType,
+		&i.AvatarWidth,
+		&i.AvatarHeight,
+		&i.AvatarHash,
 	)
 	return i, err
 }
 
 const getUserByEmailForAuth = `-- name: GetUserByEmailForAuth :one
-SELECT id, password_hash
-FROM users
+SELECT id, password_hash FROM users
 WHERE email = $1
 `
 
@@ -174,33 +153,60 @@ func (q *Queries) GetUserByEmailForAuth(ctx context.Context, email string) (GetU
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
-FROM users
-WHERE id = $1
+SELECT 
+    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
+    i.storage_key AS avatar_storage_key,
+    i.mime_type   AS avatar_mime_type,
+    i.width       AS avatar_width,
+    i.height      AS avatar_height,
+    i.hash        AS avatar_hash
+FROM users u
+LEFT JOIN images i ON u.avatar_image_id = i.id
+WHERE u.id = $1
 `
 
-func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
+type GetUserByIDRow struct {
+	ID                   uuid.UUID  `json:"id"`
+	Name                 *string    `json:"name"`
+	Email                string     `json:"email"`
+	PasswordHash         string     `json:"password_hash"`
+	AvatarImageID        *uuid.UUID `json:"avatar_image_id"`
+	InviteToken          *uuid.UUID `json:"invite_token"`
+	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
+	CreatedAt            time.Time  `json:"created_at"`
+	UpdatedAt            time.Time  `json:"updated_at"`
+	AvatarStorageKey     *string    `json:"avatar_storage_key"`
+	AvatarMimeType       *string    `json:"avatar_mime_type"`
+	AvatarWidth          *int32     `json:"avatar_width"`
+	AvatarHeight         *int32     `json:"avatar_height"`
+	AvatarHash           *string    `json:"avatar_hash"`
+}
+
+func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow, error) {
 	row := q.db.QueryRow(ctx, getUserByID, id)
-	var i User
+	var i GetUserByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Email,
 		&i.PasswordHash,
-		&i.CreatedAt,
-		&i.UpdatedAt,
+		&i.AvatarImageID,
 		&i.InviteToken,
 		&i.InviteTokenExpiresAt,
-		&i.AvatarImageID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.AvatarStorageKey,
+		&i.AvatarMimeType,
+		&i.AvatarWidth,
+		&i.AvatarHeight,
+		&i.AvatarHash,
 	)
 	return i, err
 }
 
 const getUserByInviteToken = `-- name: GetUserByInviteToken :one
-SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
-FROM users
-WHERE invite_token = $1
-  AND invite_token_expires_at > NOW()
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id FROM users
+WHERE invite_token = $1 AND invite_token_expires_at > NOW()
 `
 
 func (q *Queries) GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UUID) (User, error) {
@@ -218,6 +224,71 @@ func (q *Queries) GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UU
 		&i.AvatarImageID,
 	)
 	return i, err
+}
+
+const listUsers = `-- name: ListUsers :many
+SELECT 
+    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
+    i.storage_key AS avatar_storage_key,
+    i.mime_type   AS avatar_mime_type,
+    i.width       AS avatar_width,
+    i.height      AS avatar_height,
+    i.hash        AS avatar_hash
+FROM users u
+LEFT JOIN images i ON u.avatar_image_id = i.id
+ORDER BY u.created_at ASC
+`
+
+type ListUsersRow struct {
+	ID                   uuid.UUID  `json:"id"`
+	Name                 *string    `json:"name"`
+	Email                string     `json:"email"`
+	PasswordHash         string     `json:"password_hash"`
+	AvatarImageID        *uuid.UUID `json:"avatar_image_id"`
+	InviteToken          *uuid.UUID `json:"invite_token"`
+	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
+	CreatedAt            time.Time  `json:"created_at"`
+	UpdatedAt            time.Time  `json:"updated_at"`
+	AvatarStorageKey     *string    `json:"avatar_storage_key"`
+	AvatarMimeType       *string    `json:"avatar_mime_type"`
+	AvatarWidth          *int32     `json:"avatar_width"`
+	AvatarHeight         *int32     `json:"avatar_height"`
+	AvatarHash           *string    `json:"avatar_hash"`
+}
+
+func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
+	rows, err := q.db.Query(ctx, listUsers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUsersRow
+	for rows.Next() {
+		var i ListUsersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Email,
+			&i.PasswordHash,
+			&i.AvatarImageID,
+			&i.InviteToken,
+			&i.InviteTokenExpiresAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.AvatarStorageKey,
+			&i.AvatarMimeType,
+			&i.AvatarWidth,
+			&i.AvatarHeight,
+			&i.AvatarHash,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const restoreInvitedUser = `-- name: RestoreInvitedUser :one
@@ -263,11 +334,11 @@ func (q *Queries) RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUser
 const updateUser = `-- name: UpdateUser :one
 UPDATE users
 SET
-    name          = COALESCE($2, name),
-    email         = COALESCE($3, email),
-    password_hash = COALESCE($4, password_hash),
-    avatar_image_id    = COALESCE($5, avatar_image_id),
-    updated_at    = NOW()
+    name            = COALESCE($2, name),
+    email           = COALESCE($3, email),
+    password_hash   = COALESCE($4, password_hash),
+    avatar_image_id = COALESCE($5, avatar_image_id),
+    updated_at      = NOW()
 WHERE id = $1
 RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
 `

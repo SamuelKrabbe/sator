@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
@@ -20,7 +21,7 @@ func RequireAuth(authService *AuthService) func(http.Handler) http.Handler {
 				helpers.WriteError(w, http.StatusUnauthorized, err)
 				return
 			}
-			claims, err := authService.ValidateToken(cookie.Value)
+			claims, err := authService.ValidateAccessToken(cookie.Value)
 			if err != nil {
 				helpers.WriteError(w, http.StatusUnauthorized, err)
 				return
@@ -61,6 +62,34 @@ func CorsMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {
 				return
 			}
 
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+func CSRFProtect(allowedOrigins []string) func(http.Handler) http.Handler {
+	allowed := make(map[string]bool, len(allowedOrigins))
+	for _, o := range allowedOrigins {
+		allowed[o] = true
+	}
+	unsafeMethods := map[string]bool{
+		http.MethodPost:   true,
+		http.MethodPut:    true,
+		http.MethodPatch:  true,
+		http.MethodDelete: true,
+	}
+
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !unsafeMethods[r.Method] {
+				next.ServeHTTP(w, r)
+				return
+			}
+			origin := r.Header.Get("Origin")
+			if origin == "" || !allowed[origin] {
+				helpers.WriteError(w, http.StatusForbidden, errors.New("csrf: origin not allowed"))
+				return
+			}
 			next.ServeHTTP(w, r)
 		})
 	}

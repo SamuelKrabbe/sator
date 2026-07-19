@@ -27,6 +27,8 @@ func NewCultivarService(
 	return &CultivarService{db: db, q: q, e: e}
 }
 
+// --- Cultivar Operations ---
+
 func (s *CultivarService) CreateCultivar(
 	ctx context.Context,
 	name, pmsPodium, pmsGolden string,
@@ -36,7 +38,6 @@ func (s *CultivarService) CreateCultivar(
 		return CultivarModel{}, myerrors.ErrCultivarNameRequired
 	}
 
-	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return CultivarModel{}, fmt.Errorf("starting transaction: %w", err)
@@ -68,13 +69,11 @@ func (s *CultivarService) CreateCultivar(
 		return FromDB(dbCultivar), fmt.Errorf("creating event: %w", err)
 	}
 
-	// COMMIT TRANSACTION
 	if err := tx.Commit(ctx); err != nil {
 		return CultivarModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
 
 	s.e.Broadcast(event)
-
 	return FromDB(dbCultivar), nil
 }
 
@@ -83,7 +82,6 @@ func (s *CultivarService) UpdateCultivar(
 	name, pmsPodium, pmsGolden *string,
 	cultivarID, actorID uuid.UUID,
 ) (CultivarModel, error) {
-	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return CultivarModel{}, fmt.Errorf("starting transaction: %w", err)
@@ -141,13 +139,11 @@ func (s *CultivarService) UpdateCultivar(
 		return FromDB(dbCultivar), fmt.Errorf("creating event: %w", err)
 	}
 
-	// COMMIT TRANSACTION
 	if err := tx.Commit(ctx); err != nil {
 		return CultivarModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
 
 	s.e.Broadcast(event)
-
 	return FromDB(dbCultivar), nil
 }
 
@@ -155,8 +151,6 @@ func (s *CultivarService) DeleteCultivar(
 	ctx context.Context,
 	actorID, cultivarID uuid.UUID,
 ) error {
-
-	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("starting transaction: %w", err)
@@ -165,7 +159,6 @@ func (s *CultivarService) DeleteCultivar(
 
 	qtx := sqlc.New(tx)
 
-	// Verify existence inside transaction boundaries
 	cultivar, err := qtx.GetCultivarByID(ctx, cultivarID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -187,18 +180,16 @@ func (s *CultivarService) DeleteCultivar(
 		return fmt.Errorf("creating event: %w", err)
 	}
 
-	// COMMIT TRANSACTION
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("committing transaction: %w", err)
 	}
 
 	s.e.Broadcast(event)
-
 	return nil
 }
 
 func (s *CultivarService) ListCultivars(ctx context.Context) ([]CultivarModel, error) {
-	dbCultivars, err := s.q.GetAllCultivars(ctx)
+	dbCultivars, err := s.q.ListCultivars(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("listing cultivars: %w", err)
 	}
@@ -206,6 +197,19 @@ func (s *CultivarService) ListCultivars(ctx context.Context) ([]CultivarModel, e
 	cultivars := make([]CultivarModel, 0, len(dbCultivars))
 	for _, c := range dbCultivars {
 		cultivars = append(cultivars, FromDB(c))
+	}
+	return cultivars, nil
+}
+
+func (s *CultivarService) ListCultivarsWithDetails(ctx context.Context) ([]CultivarWithDetailsModel, error) {
+	dbRows, err := s.q.ListCultivarsWithDetails(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing cultivars with details: %w", err)
+	}
+
+	cultivars := make([]CultivarWithDetailsModel, 0, len(dbRows))
+	for _, row := range dbRows {
+		cultivars = append(cultivars, FromListWithDetailsRow(row))
 	}
 	return cultivars, nil
 }
@@ -224,10 +228,194 @@ func (s *CultivarService) GetCultivarByID(
 	return FromDB(dbCultivar), nil
 }
 
-func (s *CultivarService) CountCultivars(ctx context.Context) (int64, error) {
-	count, err := s.q.CountCultivars(ctx)
+func (s *CultivarService) GetCultivarWithDetailsByID(
+	ctx context.Context,
+	cultivarID uuid.UUID,
+) (CultivarWithDetailsModel, error) {
+	dbRow, err := s.q.GetCultivarWithDetailsByID(ctx, cultivarID)
 	if err != nil {
-		return 0, fmt.Errorf("counting cultivars: %w", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return CultivarWithDetailsModel{}, myerrors.ErrCultivarNotFound
+		}
+		return CultivarWithDetailsModel{}, fmt.Errorf("getting cultivar with details: %w", err)
 	}
-	return count, nil
+	return FromWithDetailsRow(dbRow), nil
+}
+
+// --- Cultivar Details Operations ---
+
+func validateIndicator(i *int32, field string) error {
+	if i != nil && (*i < 0 || *i > 20) {
+		return fmt.Errorf("%s: %w", field, myerrors.ErrIndicatorOutOfRange)
+	}
+	return nil
+}
+
+func validateAllIndicators(m CultivarDetailsModel) error {
+	fields := []struct {
+		val  *int32
+		name string
+	}{
+		{m.IndSoilFertility, "ind_soil_fertility"},
+		{m.IndDigestibility, "ind_digestibility"},
+		{m.IndPalatability, "ind_palatability"},
+		{m.IndDroughtTolerance, "ind_drought_tolerance"},
+		{m.IndColdTolerance, "ind_cold_tolerance"},
+		{m.IndSpittlebugTolerance, "ind_spittlebug_tolerance"},
+	}
+	for _, f := range fields {
+		if err := validateIndicator(f.val, f.name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *CultivarService) CreateCultivarDetails(
+	ctx context.Context,
+	m CultivarDetailsModel,
+) (CultivarDetailsModel, error) {
+	if m.CultivarID == (uuid.UUID{}) {
+		return CultivarDetailsModel{}, myerrors.ErrCultivarIDRequired
+	}
+
+	if err := validateAllIndicators(m); err != nil {
+		return CultivarDetailsModel{}, err
+	}
+
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return CultivarDetailsModel{}, fmt.Errorf("starting transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	qtx := sqlc.New(tx)
+	params := ToDetailsCreateParams(m)
+
+	cultivarDetails, err := qtx.CreateCultivarDetails(ctx, params)
+	if err != nil {
+		return CultivarDetailsModel{}, fmt.Errorf("creating cultivar details: %w", err)
+	}
+
+	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
+		Type:      "cultivar_details_created",
+		Entity:    "cultivar_details",
+		CreatedBy: params.CreatedBy,
+	})
+	if err != nil {
+		return CultivarDetailsModel{}, fmt.Errorf("creating event: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return CultivarDetailsModel{}, fmt.Errorf("committing transaction: %w", err)
+	}
+
+	s.e.Broadcast(event)
+	return FromDetailsDB(cultivarDetails), nil
+}
+
+func (s *CultivarService) UpdateCultivarDetails(
+	ctx context.Context,
+	m CultivarDetailsModel,
+) (CultivarDetailsModel, error) {
+	if m.CultivarID == (uuid.UUID{}) {
+		return CultivarDetailsModel{}, myerrors.ErrCultivarIDRequired
+	}
+
+	if err := validateAllIndicators(m); err != nil {
+		return CultivarDetailsModel{}, err
+	}
+
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return CultivarDetailsModel{}, fmt.Errorf("starting transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	qtx := sqlc.New(tx)
+	params := ToDetailsUpdateParams(m)
+
+	cultivarDetails, err := qtx.UpdateCultivarDetails(ctx, params)
+	if err != nil {
+		return CultivarDetailsModel{}, fmt.Errorf("updating cultivar details: %w", err)
+	}
+
+	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
+		Type:      "cultivar_details_updated",
+		Entity:    "cultivar_details",
+		CreatedBy: params.UpdatedBy,
+	})
+	if err != nil {
+		return CultivarDetailsModel{}, fmt.Errorf("creating event: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return CultivarDetailsModel{}, fmt.Errorf("committing transaction: %w", err)
+	}
+
+	s.e.Broadcast(event)
+	return FromDetailsDB(cultivarDetails), nil
+}
+
+func (s *CultivarService) GetCultivarDetailsByCultivarID(
+	ctx context.Context,
+	cultivarID uuid.UUID,
+) (CultivarDetailsModel, error) {
+	if cultivarID == (uuid.UUID{}) {
+		return CultivarDetailsModel{}, myerrors.ErrCultivarIDRequired
+	}
+
+	cultivarDetails, err := s.q.GetCultivarDetailsByCultivarID(ctx, cultivarID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return CultivarDetailsModel{}, myerrors.ErrCultivarDetailsNotFound
+		}
+		return CultivarDetailsModel{}, fmt.Errorf("getting cultivar details: %w", err)
+	}
+	return FromDetailsDB(cultivarDetails), nil
+}
+
+func (s *CultivarService) DeleteCultivarDetails(
+	ctx context.Context,
+	actorID, cultivarID uuid.UUID,
+) error {
+	if cultivarID == (uuid.UUID{}) {
+		return myerrors.ErrCultivarIDRequired
+	}
+
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("starting transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	qtx := sqlc.New(tx)
+
+	cultivarDetails, err := qtx.GetCultivarDetailsByCultivarID(ctx, cultivarID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return myerrors.ErrCultivarDetailsNotFound
+		}
+		return fmt.Errorf("getting cultivar details: %w", err)
+	}
+
+	if err := qtx.DeleteCultivarDetails(ctx, cultivarDetails.ID); err != nil {
+		return fmt.Errorf("deleting cultivar details: %w", err)
+	}
+
+	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
+		Type:      "cultivar_details_deleted",
+		Entity:    "cultivar_details",
+		CreatedBy: actorID,
+	})
+	if err != nil {
+		return fmt.Errorf("creating event: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("committing transaction: %w", err)
+	}
+
+	s.e.Broadcast(event)
+	return nil
 }

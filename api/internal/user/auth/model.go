@@ -6,12 +6,21 @@ import (
 	"github.com/google/uuid"
 )
 
+type AvatarImageModel struct {
+	StorageKey string
+	MimeType   string
+	Width      *int32
+	Height     *int32
+	Hash       *string
+}
+
 type AuthUserModel struct {
 	ID                   uuid.UUID
 	IsOwner              bool
 	Name                 *string
 	Email                string
-	AvatarUrl            *string
+	AvatarImageID        *uuid.UUID
+	AvatarImage          *AvatarImageModel
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 	InviteToken          *uuid.UUID

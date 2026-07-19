@@ -11,6 +11,33 @@ import (
 	"github.com/google/uuid"
 )
 
+const checkImageIsReferenced = `-- name: CheckImageIsReferenced :one
+SELECT EXISTS (
+    SELECT 1
+    FROM partners p
+    WHERE p.logo_image_id = $1
+
+    UNION ALL
+
+    SELECT 1
+    FROM partner_brands pb
+    WHERE pb.logo_image_id = $1
+
+    UNION ALL
+
+    SELECT 1
+    FROM users u
+    WHERE u.avatar_image_id = $1
+) AS is_referenced
+`
+
+func (q *Queries) CheckImageIsReferenced(ctx context.Context, imageID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, checkImageIsReferenced, imageID)
+	var is_referenced bool
+	err := row.Scan(&is_referenced)
+	return is_referenced, err
+}
+
 const createImage = `-- name: CreateImage :one
 INSERT INTO images (
     storage_key,
@@ -112,29 +139,34 @@ func (q *Queries) GetImageByID(ctx context.Context, id uuid.UUID) (Image, error)
 	return i, err
 }
 
-const isImageReferenced = `-- name: IsImageReferenced :one
-SELECT EXISTS (
-    SELECT 1
-    FROM partners p
-    WHERE p.logo_image_id = $1
-
-    UNION ALL
-
-    SELECT 1
-    FROM partner_brands pb
-    WHERE pb.logo_image_id = $1
-
-    UNION ALL
-
-    SELECT 1
-    FROM users u
-    WHERE u.avatar_image_id = $1
-) AS is_referenced
+const listImages = `-- name: ListImages :many
+SELECT id, storage_key, mime_type, width, height, hash, created_at FROM images
 `
 
-func (q *Queries) IsImageReferenced(ctx context.Context, imageID uuid.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, isImageReferenced, imageID)
-	var is_referenced bool
-	err := row.Scan(&is_referenced)
-	return is_referenced, err
+func (q *Queries) ListImages(ctx context.Context) ([]Image, error) {
+	rows, err := q.db.Query(ctx, listImages)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Image
+	for rows.Next() {
+		var i Image
+		if err := rows.Scan(
+			&i.ID,
+			&i.StorageKey,
+			&i.MimeType,
+			&i.Width,
+			&i.Height,
+			&i.Hash,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

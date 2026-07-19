@@ -7,7 +7,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-func (s *AuthService) GenerateToken(subj Subject) (string, error) {
+func (s *AuthService) GenerateAccessToken(subj Subject) (string, error) {
 	claims := Claims{
 		SubjectID:   subj.ID,
 		SubjectType: subj.Type,
@@ -21,7 +21,7 @@ func (s *AuthService) GenerateToken(subj Subject) (string, error) {
 	return token.SignedString([]byte(s.cfg.JWTSecret))
 }
 
-func (s *AuthService) ValidateToken(tokenStr string) (*Claims, error) {
+func (s *AuthService) ValidateAccessToken(tokenStr string) (*Claims, error) {
 	token, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, myerrors.ErrUnexpectedSignMethod
@@ -38,4 +38,4 @@ func (s *AuthService) ValidateToken(tokenStr string) (*Claims, error) {
 	return claims, nil
 }
 
-func (s *AuthService) TokenExpiration() time.Duration { return s.cfg.JWTExpiration }
+func (s *AuthService) AccessTokenExpiration() time.Duration { return s.cfg.JWTExpiration }

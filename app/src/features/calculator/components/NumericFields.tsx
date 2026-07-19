@@ -16,6 +16,33 @@ export function NumericFields({ form, onUpdate }: NumericFieldsProps) {
         { id: 'weightPerHectare', label: 'Kg por hectare', last: false },
         { id: 'pricePerKg', label: 'Preço por Kg (R$)', last: true },
     ];
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, isLast: boolean) => {
+        if (e.key === 'Enter') {
+            if (!isLast) {
+                e.preventDefault();
+                
+                // Find and focus the next input or select element in the form
+                const formElement = e.currentTarget.form;
+                if (formElement) {
+                    const focusableElements = Array.from(
+                        formElement.querySelectorAll(
+                          `input:not([disabled]), 
+                          select:not([disabled]), 
+                          button[type="submit"]`
+                        )
+                    ) as HTMLElement[];
+                    
+                    const currentIndex = focusableElements.indexOf(e.currentTarget);
+                    if (currentIndex > -1 && focusableElements[currentIndex + 1]) {
+                        focusableElements[currentIndex + 1].focus();
+                    }
+                }
+            }
+            // If isLast is true, allow the default Enter behavior to submit the form
+        }
+    };
+
     return (
         <>
             {fields.map(f => (
@@ -28,6 +55,7 @@ export function NumericFields({ form, onUpdate }: NumericFieldsProps) {
                         placeholder="Digite o valor"
                         enterKeyHint={f.last ? "done" : "next"}
                         value={form[f.id] ?? ''}
+                        onKeyDown={e => handleKeyDown(e, f.last)}
                         onChange={e => {
                             const value = e.target.value;
                             if (value === '' || /^\d*[,.]?\d*$/.test(value)) {

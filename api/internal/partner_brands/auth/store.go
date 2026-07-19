@@ -33,11 +33,11 @@ func (s *Store) CreateRefreshToken(
 	})
 }
 
-func (s *Store) GetRefreshToken(
+func (s *Store) GetRefreshTokenByHash(
 	ctx context.Context,
 	tokenHash string,
 ) (genericauth.RefreshTokenRecord, error) {
-	rt, err := s.q.GetRefreshToken(ctx, tokenHash)
+	rt, err := s.q.GetRefreshTokenByHash(ctx, tokenHash)
 	if err != nil {
 		return genericauth.RefreshTokenRecord{}, err
 	}
@@ -48,8 +48,19 @@ func (s *Store) GetRefreshToken(
 	}, nil
 }
 
-func (s *Store) DeleteRefreshToken(ctx context.Context, tokenHash string) error {
-	return s.q.DeleteRefreshToken(ctx, tokenHash)
+func (s *Store) DeleteRefreshTokenByHash(ctx context.Context, tokenHash string) error {
+	return s.q.DeleteRefreshTokenByHash(ctx, tokenHash)
+}
+
+func (s *Store) DeleteRefreshTokensBySubject(ctx context.Context, subjectID, subjectType string) error {
+	uid, err := uuid.Parse(subjectID)
+	if err != nil {
+		return err
+	}
+	return s.q.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
+		SubjectID:   uid,
+		SubjectType: subjectType,
+	})
 }
 
 func (s *Store) ResolveSubject(

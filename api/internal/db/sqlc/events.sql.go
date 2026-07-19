@@ -36,20 +36,20 @@ func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event
 	return i, err
 }
 
-const getEventsByEntitySinceID = `-- name: GetEventsByEntitySinceID :many
+const listEventsByEntitySinceID = `-- name: ListEventsByEntitySinceID :many
 SELECT id, type, entity, created_by, created_at
 FROM events
 WHERE entity = $1 AND id > $2
 ORDER BY id ASC
 `
 
-type GetEventsByEntitySinceIDParams struct {
+type ListEventsByEntitySinceIDParams struct {
 	Entity string `json:"entity"`
 	ID     int64  `json:"id"`
 }
 
-func (q *Queries) GetEventsByEntitySinceID(ctx context.Context, arg GetEventsByEntitySinceIDParams) ([]Event, error) {
-	rows, err := q.db.Query(ctx, getEventsByEntitySinceID, arg.Entity, arg.ID)
+func (q *Queries) ListEventsByEntitySinceID(ctx context.Context, arg ListEventsByEntitySinceIDParams) ([]Event, error) {
+	rows, err := q.db.Query(ctx, listEventsByEntitySinceID, arg.Entity, arg.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -74,15 +74,15 @@ func (q *Queries) GetEventsByEntitySinceID(ctx context.Context, arg GetEventsByE
 	return items, nil
 }
 
-const getEventsSinceID = `-- name: GetEventsSinceID :many
+const listEventsSinceID = `-- name: ListEventsSinceID :many
 SELECT id, type, entity, created_by, created_at
 FROM events
 WHERE id > $1
 ORDER BY id ASC
 `
 
-func (q *Queries) GetEventsSinceID(ctx context.Context, id int64) ([]Event, error) {
-	rows, err := q.db.Query(ctx, getEventsSinceID, id)
+func (q *Queries) ListEventsSinceID(ctx context.Context, id int64) ([]Event, error) {
+	rows, err := q.db.Query(ctx, listEventsSinceID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -107,15 +107,15 @@ func (q *Queries) GetEventsSinceID(ctx context.Context, id int64) ([]Event, erro
 	return items, nil
 }
 
-const getLatestEvents = `-- name: GetLatestEvents :many
+const listLatestEvents = `-- name: ListLatestEvents :many
 SELECT id, type, entity, created_by, created_at
 FROM events
 ORDER BY id DESC
 LIMIT $1
 `
 
-func (q *Queries) GetLatestEvents(ctx context.Context, limit int32) ([]Event, error) {
-	rows, err := q.db.Query(ctx, getLatestEvents, limit)
+func (q *Queries) ListLatestEvents(ctx context.Context, limit int32) ([]Event, error) {
+	rows, err := q.db.Query(ctx, listLatestEvents, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +140,7 @@ func (q *Queries) GetLatestEvents(ctx context.Context, limit int32) ([]Event, er
 	return items, nil
 }
 
-const getLatestEventsByEntity = `-- name: GetLatestEventsByEntity :many
+const listLatestEventsByEntity = `-- name: ListLatestEventsByEntity :many
 SELECT id, type, entity, created_by, created_at
 FROM events
 WHERE entity = $1
@@ -148,13 +148,13 @@ ORDER BY id DESC
 LIMIT $2
 `
 
-type GetLatestEventsByEntityParams struct {
+type ListLatestEventsByEntityParams struct {
 	Entity string `json:"entity"`
 	Limit  int32  `json:"limit"`
 }
 
-func (q *Queries) GetLatestEventsByEntity(ctx context.Context, arg GetLatestEventsByEntityParams) ([]Event, error) {
-	rows, err := q.db.Query(ctx, getLatestEventsByEntity, arg.Entity, arg.Limit)
+func (q *Queries) ListLatestEventsByEntity(ctx context.Context, arg ListLatestEventsByEntityParams) ([]Event, error) {
+	rows, err := q.db.Query(ctx, listLatestEventsByEntity, arg.Entity, arg.Limit)
 	if err != nil {
 		return nil, err
 	}

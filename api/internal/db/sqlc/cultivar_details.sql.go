@@ -7,7 +7,6 @@ package sqlc
 
 import (
 	"context"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -15,27 +14,15 @@ import (
 
 const createCultivarDetails = `-- name: CreateCultivarDetails :one
 INSERT INTO cultivar_details (
-    cultivar_id,
-    growth_form,
-    height_cm,
-    usage,
-    rainfall_min_mm,
-    dry_matter_protein_percent,
-    sowing_depth_cm,
-    growth_cycle,
-    forage_production_ton_ms_ha_year,
-    ind_soil_fertility,
-    ind_digestibility,
-    ind_palatability,
-    ind_drought_tolerance,
-    ind_cold_tolerance,
-    ind_spittlebug_tolerance,
-    created_by,
-    updated_by
+    cultivar_id, growth_form, height_cm, usage, rainfall_min_mm,
+    dry_matter_protein_percent, sowing_depth_cm, growth_cycle,
+    forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility,
+    ind_palatability, ind_drought_tolerance, ind_cold_tolerance,
+    ind_spittlebug_tolerance, created_by, updated_by
 )
 VALUES (
-    $1,$2,$3,$4,$5,$6,$7,$8,$9,
-    $10,$11,$12,$13,$14,$15,$16,$17
+    $1, $2, $3, $4, $5, $6, $7, $8, $9,
+    $10, $11, $12, $13, $14, $15, $16, $17
 )
 RETURNING id, cultivar_id, growth_form, height_cm, usage, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at
 `
@@ -107,8 +94,7 @@ func (q *Queries) CreateCultivarDetails(ctx context.Context, arg CreateCultivarD
 }
 
 const deleteCultivarDetails = `-- name: DeleteCultivarDetails :exec
-DELETE FROM cultivar_details
-WHERE cultivar_id = $1
+DELETE FROM cultivar_details WHERE cultivar_id = $1
 `
 
 func (q *Queries) DeleteCultivarDetails(ctx context.Context, cultivarID uuid.UUID) error {
@@ -117,8 +103,7 @@ func (q *Queries) DeleteCultivarDetails(ctx context.Context, cultivarID uuid.UUI
 }
 
 const getCultivarDetailsByCultivarID = `-- name: GetCultivarDetailsByCultivarID :one
-SELECT id, cultivar_id, growth_form, height_cm, usage, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at
-FROM cultivar_details
+SELECT id, cultivar_id, growth_form, height_cm, usage, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at FROM cultivar_details
 WHERE cultivar_id = $1
 `
 
@@ -150,124 +135,70 @@ func (q *Queries) GetCultivarDetailsByCultivarID(ctx context.Context, cultivarID
 	return i, err
 }
 
-const getCultivarWithDetails = `-- name: GetCultivarWithDetails :one
-SELECT
-c.id,
-c.name,
-c.pms_golden,
-c.pms_podium,
-c.created_by,
-c.updated_by,
-c.created_at,
-c.updated_at,
-
-d.growth_form,
-d.height_cm,
-d.usage,
-d.rainfall_min_mm,
-d.dry_matter_protein_percent,
-d.sowing_depth_cm,
-d.growth_cycle,
-d.forage_production_ton_ms_ha_year,
-d.ind_soil_fertility,
-d.ind_digestibility,
-d.ind_palatability,
-d.ind_drought_tolerance,
-d.ind_cold_tolerance,
-d.ind_spittlebug_tolerance,
-d.created_by,
-d.updated_by,
-d.created_at,
-d.updated_at
-
-FROM cultivars c
-LEFT JOIN cultivar_details d
-ON d.cultivar_id = c.id
-WHERE c.id = $1
+const listCultivarDetails = `-- name: ListCultivarDetails :many
+SELECT id, cultivar_id, growth_form, height_cm, usage, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at FROM cultivar_details
 `
 
-type GetCultivarWithDetailsRow struct {
-	ID                          uuid.UUID                    `json:"id"`
-	Name                        string                       `json:"name"`
-	PmsGolden                   string                       `json:"pms_golden"`
-	PmsPodium                   string                       `json:"pms_podium"`
-	CreatedBy                   uuid.UUID                    `json:"created_by"`
-	UpdatedBy                   uuid.UUID                    `json:"updated_by"`
-	CreatedAt                   time.Time                    `json:"created_at"`
-	UpdatedAt                   time.Time                    `json:"updated_at"`
-	GrowthForm                  *string                      `json:"growth_form"`
-	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
-	Usage                       *string                      `json:"usage"`
-	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
-	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
-	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
-	GrowthCycle                 *GrowthCycleEnum             `json:"growth_cycle"`
-	ForageProductionTonMsHaYear pgtype.Range[pgtype.Numeric] `json:"forage_production_ton_ms_ha_year"`
-	IndSoilFertility            *int32                       `json:"ind_soil_fertility"`
-	IndDigestibility            *int32                       `json:"ind_digestibility"`
-	IndPalatability             *int32                       `json:"ind_palatability"`
-	IndDroughtTolerance         *int32                       `json:"ind_drought_tolerance"`
-	IndColdTolerance            *int32                       `json:"ind_cold_tolerance"`
-	IndSpittlebugTolerance      *int32                       `json:"ind_spittlebug_tolerance"`
-	CreatedBy_2                 *uuid.UUID                   `json:"created_by_2"`
-	UpdatedBy_2                 *uuid.UUID                   `json:"updated_by_2"`
-	CreatedAt_2                 *time.Time                   `json:"created_at_2"`
-	UpdatedAt_2                 *time.Time                   `json:"updated_at_2"`
-}
-
-func (q *Queries) GetCultivarWithDetails(ctx context.Context, id uuid.UUID) (GetCultivarWithDetailsRow, error) {
-	row := q.db.QueryRow(ctx, getCultivarWithDetails, id)
-	var i GetCultivarWithDetailsRow
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.PmsGolden,
-		&i.PmsPodium,
-		&i.CreatedBy,
-		&i.UpdatedBy,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.GrowthForm,
-		&i.HeightCm,
-		&i.Usage,
-		&i.RainfallMinMm,
-		&i.DryMatterProteinPercent,
-		&i.SowingDepthCm,
-		&i.GrowthCycle,
-		&i.ForageProductionTonMsHaYear,
-		&i.IndSoilFertility,
-		&i.IndDigestibility,
-		&i.IndPalatability,
-		&i.IndDroughtTolerance,
-		&i.IndColdTolerance,
-		&i.IndSpittlebugTolerance,
-		&i.CreatedBy_2,
-		&i.UpdatedBy_2,
-		&i.CreatedAt_2,
-		&i.UpdatedAt_2,
-	)
-	return i, err
+func (q *Queries) ListCultivarDetails(ctx context.Context) ([]CultivarDetail, error) {
+	rows, err := q.db.Query(ctx, listCultivarDetails)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CultivarDetail
+	for rows.Next() {
+		var i CultivarDetail
+		if err := rows.Scan(
+			&i.ID,
+			&i.CultivarID,
+			&i.GrowthForm,
+			&i.HeightCm,
+			&i.Usage,
+			&i.RainfallMinMm,
+			&i.DryMatterProteinPercent,
+			&i.SowingDepthCm,
+			&i.GrowthCycle,
+			&i.ForageProductionTonMsHaYear,
+			&i.IndSoilFertility,
+			&i.IndDigestibility,
+			&i.IndPalatability,
+			&i.IndDroughtTolerance,
+			&i.IndColdTolerance,
+			&i.IndSpittlebugTolerance,
+			&i.CreatedBy,
+			&i.UpdatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateCultivarDetails = `-- name: UpdateCultivarDetails :one
 UPDATE cultivar_details
 SET
-growth_form = COALESCE($2, growth_form),
-height_cm = COALESCE($3, height_cm),
-usage = COALESCE($4, usage),
-rainfall_min_mm = COALESCE($5, rainfall_min_mm),
-dry_matter_protein_percent = COALESCE($6, dry_matter_protein_percent),
-sowing_depth_cm = COALESCE($7, sowing_depth_cm),
-growth_cycle = COALESCE($8, growth_cycle),
-forage_production_ton_ms_ha_year = COALESCE($9, forage_production_ton_ms_ha_year),
-ind_soil_fertility = COALESCE($10, ind_soil_fertility),
-ind_digestibility = COALESCE($11, ind_digestibility),
-ind_palatability = COALESCE($12, ind_palatability),
-ind_drought_tolerance = COALESCE($13, ind_drought_tolerance),
-ind_cold_tolerance = COALESCE($14, ind_cold_tolerance),
-ind_spittlebug_tolerance = COALESCE($15, ind_spittlebug_tolerance),
-updated_by = COALESCE($16, updated_by),
-updated_at = now()
+    growth_form = COALESCE($2, growth_form),
+    height_cm = COALESCE($3, height_cm),
+    usage = COALESCE($4, usage),
+    rainfall_min_mm = COALESCE($5, rainfall_min_mm),
+    dry_matter_protein_percent = COALESCE($6, dry_matter_protein_percent),
+    sowing_depth_cm = COALESCE($7, sowing_depth_cm),
+    growth_cycle = COALESCE($8, growth_cycle),
+    forage_production_ton_ms_ha_year = COALESCE($9, forage_production_ton_ms_ha_year),
+    ind_soil_fertility = COALESCE($10, ind_soil_fertility),
+    ind_digestibility = COALESCE($11, ind_digestibility),
+    ind_palatability = COALESCE($12, ind_palatability),
+    ind_drought_tolerance = COALESCE($13, ind_drought_tolerance),
+    ind_cold_tolerance = COALESCE($14, ind_cold_tolerance),
+    ind_spittlebug_tolerance = COALESCE($15, ind_spittlebug_tolerance),
+    updated_by = COALESCE($16, updated_by),
+    updated_at = now()
 WHERE cultivar_id = $1
 RETURNING id, cultivar_id, growth_form, height_cm, usage, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at
 `

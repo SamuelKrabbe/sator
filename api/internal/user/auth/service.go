@@ -52,8 +52,8 @@ func (s *UserAuthService) Register(ctx context.Context, email, password string) 
 		return AuthUserModel{}, fmt.Errorf("creating user: %w", err)
 	}
 
-	ownerID, _ := s.q.GetOwnerID(ctx)
-	return FromDBToAuthUserModel(dbUser, (dbUser.ID == ownerID)), nil
+	ownerID, _ := s.q.GetSystemOwnerID(ctx)
+	return FromDBUserToAuthUserModel(dbUser, (dbUser.ID == ownerID)), nil
 }
 
 func (s *UserAuthService) Login(
@@ -69,7 +69,7 @@ func (s *UserAuthService) Login(
 		return AuthUserModel{}, "", "", myerrors.ErrInvalidCredentials
 	}
 
-	ownerID, _ := s.q.GetOwnerID(ctx)
+	ownerID, _ := s.q.GetSystemOwnerID(ctx)
 	isOwner := user.ID == ownerID
 	subj := genericauth.Subject{
 		ID:      user.ID.String(),
@@ -77,7 +77,7 @@ func (s *UserAuthService) Login(
 		IsOwner: isOwner,
 	}
 
-	accessToken, err := s.a.GenerateToken(subj)
+	accessToken, err := s.a.GenerateAccessToken(subj)
 	if err != nil {
 		return AuthUserModel{}, "", "", err
 	}
@@ -86,7 +86,7 @@ func (s *UserAuthService) Login(
 		return AuthUserModel{}, "", "", err
 	}
 
-	return FromDBToAuthUserModel(user, isOwner), accessToken, refreshToken, nil
+	return FromGetUserByEmailRowToAuthUserModel(user, isOwner), accessToken, refreshToken, nil
 }
 
 func (s *UserAuthService) GetAuthUser(
@@ -98,11 +98,11 @@ func (s *UserAuthService) GetAuthUser(
 		return AuthUserModel{}, myerrors.ErrUserNotFound
 	}
 
-	ownerID, _ := s.q.GetOwnerID(ctx)
-	return FromDBToAuthUserModel(dbUser, dbUser.ID == ownerID), nil
+	ownerID, _ := s.q.GetSystemOwnerID(ctx)
+	return FromGetUserByIDRowToAuthUserModel(dbUser, dbUser.ID == ownerID), nil
 }
 
-func (s *UserAuthService) AcceptInvite(ctx context.Context, token, password string) error {
+func (s *UserAuthService) AcceptUserInvite(ctx context.Context, token, password string) error {
 	if token == "" || password == "" {
 		return myerrors.ErrMissingFields
 	}
@@ -122,7 +122,7 @@ func (s *UserAuthService) AcceptInvite(ctx context.Context, token, password stri
 		return myerrors.ErrPasswordHash
 	}
 
-	if _, err := s.q.AcceptInvite(ctx, sqlc.AcceptInviteParams{
+	if _, err := s.q.AcceptUserInvite(ctx, sqlc.AcceptUserInviteParams{
 		ID:           user.ID,
 		PasswordHash: string(hash),
 	}); err != nil {

@@ -6,7 +6,7 @@ import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { Provider, Toaster } from "@/components/ui"
 import { EventsProvider } from "@/features/events";
-import { CultivarsProvider, CultivarDetailsProvider } from "@/features/cultivars";
+import { CultivarsProvider } from "@/features/cultivars";
 import { AuthProvider } from '@/features/auth/index.ts'
 // import './index.css'
 
@@ -15,16 +15,14 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <AuthProvider>
           <EventsProvider>
-              <CultivarsProvider>
-                  <CultivarDetailsProvider>
-                      <Provider>
-                          <App />
-                          <Analytics />
-                          <SpeedInsights />
-                          <Toaster />
-                      </Provider>
-                  </CultivarDetailsProvider>
-              </CultivarsProvider>
+            <CultivarsProvider>
+              <Provider>
+                <App />
+                <Analytics />
+                <SpeedInsights />
+                <Toaster />
+              </Provider>
+            </CultivarsProvider>
           </EventsProvider>
         </AuthProvider>
       </BrowserRouter>

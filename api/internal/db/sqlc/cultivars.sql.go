@@ -7,20 +7,11 @@ package sqlc
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
-
-const countCultivars = `-- name: CountCultivars :one
-SELECT COUNT(*) FROM cultivars
-`
-
-func (q *Queries) CountCultivars(ctx context.Context) (int64, error) {
-	row := q.db.QueryRow(ctx, countCultivars)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
 
 const createCultivar = `-- name: CreateCultivar :one
 INSERT INTO cultivars (name, pms_golden, pms_podium, created_by, updated_by)
@@ -59,48 +50,12 @@ func (q *Queries) CreateCultivar(ctx context.Context, arg CreateCultivarParams) 
 }
 
 const deleteCultivar = `-- name: DeleteCultivar :exec
-DELETE FROM cultivars
-WHERE id = $1
+DELETE FROM cultivars WHERE id = $1
 `
 
 func (q *Queries) DeleteCultivar(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteCultivar, id)
 	return err
-}
-
-const getAllCultivars = `-- name: GetAllCultivars :many
-SELECT id, name, pms_golden, pms_podium, created_by, updated_by, created_at, updated_at
-FROM cultivars
-ORDER BY name ASC
-`
-
-func (q *Queries) GetAllCultivars(ctx context.Context) ([]Cultivar, error) {
-	rows, err := q.db.Query(ctx, getAllCultivars)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Cultivar
-	for rows.Next() {
-		var i Cultivar
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.PmsGolden,
-			&i.PmsPodium,
-			&i.CreatedBy,
-			&i.UpdatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const getCultivarByID = `-- name: GetCultivarByID :one
@@ -147,20 +102,86 @@ func (q *Queries) GetCultivarByName(ctx context.Context, name string) (Cultivar,
 	return i, err
 }
 
-const listCultivarsPaginated = `-- name: ListCultivarsPaginated :many
+const getCultivarWithDetailsByID = `-- name: GetCultivarWithDetailsByID :one
+SELECT
+    c.id, c.name, c.pms_golden, c.pms_podium, c.created_by, c.updated_by, c.created_at, c.updated_at,
+    d.growth_form, d.height_cm, d.usage, d.rainfall_min_mm, d.dry_matter_protein_percent, d.sowing_depth_cm, d.growth_cycle, d.forage_production_ton_ms_ha_year, d.ind_soil_fertility, d.ind_digestibility, d.ind_palatability, d.ind_drought_tolerance, d.ind_cold_tolerance, d.ind_spittlebug_tolerance, d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
+FROM cultivars c
+LEFT JOIN cultivar_details d ON d.cultivar_id = c.id
+WHERE c.id = $1
+`
+
+type GetCultivarWithDetailsByIDRow struct {
+	ID                          uuid.UUID                    `json:"id"`
+	Name                        string                       `json:"name"`
+	PmsGolden                   string                       `json:"pms_golden"`
+	PmsPodium                   string                       `json:"pms_podium"`
+	CreatedBy                   uuid.UUID                    `json:"created_by"`
+	UpdatedBy                   uuid.UUID                    `json:"updated_by"`
+	CreatedAt                   time.Time                    `json:"created_at"`
+	UpdatedAt                   time.Time                    `json:"updated_at"`
+	GrowthForm                  *string                      `json:"growth_form"`
+	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
+	Usage                       *string                      `json:"usage"`
+	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
+	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
+	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
+	GrowthCycle                 *GrowthCycleEnum             `json:"growth_cycle"`
+	ForageProductionTonMsHaYear pgtype.Range[pgtype.Numeric] `json:"forage_production_ton_ms_ha_year"`
+	IndSoilFertility            *int32                       `json:"ind_soil_fertility"`
+	IndDigestibility            *int32                       `json:"ind_digestibility"`
+	IndPalatability             *int32                       `json:"ind_palatability"`
+	IndDroughtTolerance         *int32                       `json:"ind_drought_tolerance"`
+	IndColdTolerance            *int32                       `json:"ind_cold_tolerance"`
+	IndSpittlebugTolerance      *int32                       `json:"ind_spittlebug_tolerance"`
+	DetailsCreatedBy            *uuid.UUID                   `json:"details_created_by"`
+	DetailsUpdatedBy            *uuid.UUID                   `json:"details_updated_by"`
+	DetailsCreatedAt            *time.Time                   `json:"details_created_at"`
+	DetailsUpdatedAt            *time.Time                   `json:"details_updated_at"`
+}
+
+func (q *Queries) GetCultivarWithDetailsByID(ctx context.Context, id uuid.UUID) (GetCultivarWithDetailsByIDRow, error) {
+	row := q.db.QueryRow(ctx, getCultivarWithDetailsByID, id)
+	var i GetCultivarWithDetailsByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.PmsGolden,
+		&i.PmsPodium,
+		&i.CreatedBy,
+		&i.UpdatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.GrowthForm,
+		&i.HeightCm,
+		&i.Usage,
+		&i.RainfallMinMm,
+		&i.DryMatterProteinPercent,
+		&i.SowingDepthCm,
+		&i.GrowthCycle,
+		&i.ForageProductionTonMsHaYear,
+		&i.IndSoilFertility,
+		&i.IndDigestibility,
+		&i.IndPalatability,
+		&i.IndDroughtTolerance,
+		&i.IndColdTolerance,
+		&i.IndSpittlebugTolerance,
+		&i.DetailsCreatedBy,
+		&i.DetailsUpdatedBy,
+		&i.DetailsCreatedAt,
+		&i.DetailsUpdatedAt,
+	)
+	return i, err
+}
+
+const listCultivars = `-- name: ListCultivars :many
 SELECT id, name, pms_golden, pms_podium, created_by, updated_by, created_at, updated_at
 FROM cultivars
 ORDER BY name ASC
-LIMIT $1 OFFSET $2
 `
 
-type ListCultivarsPaginatedParams struct {
-	Limit  int32 `json:"limit"`
-	Offset int32 `json:"offset"`
-}
-
-func (q *Queries) ListCultivarsPaginated(ctx context.Context, arg ListCultivarsPaginatedParams) ([]Cultivar, error) {
-	rows, err := q.db.Query(ctx, listCultivarsPaginated, arg.Limit, arg.Offset)
+func (q *Queries) ListCultivars(ctx context.Context) ([]Cultivar, error) {
+	rows, err := q.db.Query(ctx, listCultivars)
 	if err != nil {
 		return nil, err
 	}
@@ -177,6 +198,91 @@ func (q *Queries) ListCultivarsPaginated(ctx context.Context, arg ListCultivarsP
 			&i.UpdatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCultivarsWithDetails = `-- name: ListCultivarsWithDetails :many
+SELECT
+    c.id, c.name, c.pms_golden, c.pms_podium, c.created_by, c.updated_by, c.created_at, c.updated_at,
+    d.growth_form, d.height_cm, d.usage, d.rainfall_min_mm, d.dry_matter_protein_percent, d.sowing_depth_cm, d.growth_cycle, d.forage_production_ton_ms_ha_year, d.ind_soil_fertility, d.ind_digestibility, d.ind_palatability, d.ind_drought_tolerance, d.ind_cold_tolerance, d.ind_spittlebug_tolerance, d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
+FROM cultivars c
+LEFT JOIN cultivar_details d ON d.cultivar_id = c.id
+ORDER BY c.name ASC
+`
+
+type ListCultivarsWithDetailsRow struct {
+	ID                          uuid.UUID                    `json:"id"`
+	Name                        string                       `json:"name"`
+	PmsGolden                   string                       `json:"pms_golden"`
+	PmsPodium                   string                       `json:"pms_podium"`
+	CreatedBy                   uuid.UUID                    `json:"created_by"`
+	UpdatedBy                   uuid.UUID                    `json:"updated_by"`
+	CreatedAt                   time.Time                    `json:"created_at"`
+	UpdatedAt                   time.Time                    `json:"updated_at"`
+	GrowthForm                  *string                      `json:"growth_form"`
+	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
+	Usage                       *string                      `json:"usage"`
+	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
+	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
+	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
+	GrowthCycle                 *GrowthCycleEnum             `json:"growth_cycle"`
+	ForageProductionTonMsHaYear pgtype.Range[pgtype.Numeric] `json:"forage_production_ton_ms_ha_year"`
+	IndSoilFertility            *int32                       `json:"ind_soil_fertility"`
+	IndDigestibility            *int32                       `json:"ind_digestibility"`
+	IndPalatability             *int32                       `json:"ind_palatability"`
+	IndDroughtTolerance         *int32                       `json:"ind_drought_tolerance"`
+	IndColdTolerance            *int32                       `json:"ind_cold_tolerance"`
+	IndSpittlebugTolerance      *int32                       `json:"ind_spittlebug_tolerance"`
+	DetailsCreatedBy            *uuid.UUID                   `json:"details_created_by"`
+	DetailsUpdatedBy            *uuid.UUID                   `json:"details_updated_by"`
+	DetailsCreatedAt            *time.Time                   `json:"details_created_at"`
+	DetailsUpdatedAt            *time.Time                   `json:"details_updated_at"`
+}
+
+func (q *Queries) ListCultivarsWithDetails(ctx context.Context) ([]ListCultivarsWithDetailsRow, error) {
+	rows, err := q.db.Query(ctx, listCultivarsWithDetails)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCultivarsWithDetailsRow
+	for rows.Next() {
+		var i ListCultivarsWithDetailsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.PmsGolden,
+			&i.PmsPodium,
+			&i.CreatedBy,
+			&i.UpdatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.GrowthForm,
+			&i.HeightCm,
+			&i.Usage,
+			&i.RainfallMinMm,
+			&i.DryMatterProteinPercent,
+			&i.SowingDepthCm,
+			&i.GrowthCycle,
+			&i.ForageProductionTonMsHaYear,
+			&i.IndSoilFertility,
+			&i.IndDigestibility,
+			&i.IndPalatability,
+			&i.IndDroughtTolerance,
+			&i.IndColdTolerance,
+			&i.IndSpittlebugTolerance,
+			&i.DetailsCreatedBy,
+			&i.DetailsUpdatedBy,
+			&i.DetailsCreatedAt,
+			&i.DetailsUpdatedAt,
 		); err != nil {
 			return nil, err
 		}

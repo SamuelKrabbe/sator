@@ -4,7 +4,7 @@ import type { CultivarDetailsResponse } from "@/features/cultivars";
 interface CultivarDetailsContextValue {
   details: CultivarDetailsResponse | null;
   isLoading: boolean;
-  error: string | null;
+  error: Error | null;
   cultivarId: string | null;
   setCultivarId: (id: string | null) => void;
   refetch: () => Promise<void>;

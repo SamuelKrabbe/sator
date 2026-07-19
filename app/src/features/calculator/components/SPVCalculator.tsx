@@ -34,8 +34,28 @@ export function SPVCalculator() {
         setResult(null)
     }
 
-    function handleCalculate(e?: React.FormEvent) {
+    const handleCustomInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const formElement = e.currentTarget.form;
+            if (formElement) {
+                const focusableElements = Array.from(
+                    formElement.querySelectorAll('input:not([disabled]), select:not([disabled]), button[type="submit"]')
+                ) as HTMLElement[];
+                const currentIndex = focusableElements.indexOf(e.currentTarget);
+                if (currentIndex > -1 && focusableElements[currentIndex + 1]) {
+                    focusableElements[currentIndex + 1].focus();
+                }
+            }
+        }
+    };
+
+    function handleCalculate(e?: React.SyntheticEvent<HTMLFormElement>) {
         if (e) e.preventDefault();
+
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
 
         if (!isFormValid(form)) {
             toaster.create({
@@ -51,9 +71,9 @@ export function SPVCalculator() {
 
         setTimeout(() => {
             if (newResult) {
-                resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
             }
-        }, 150)
+        }, 350)
     }
 
     return (
@@ -96,6 +116,7 @@ export function SPVCalculator() {
                                         enterKeyHint="next"
                                         placeholder="Digite o valor"
                                         value={form.customPMS ?? ''}
+                                        onKeyDown={handleCustomInputKeyDown}
                                         onChange={e => {
                                             const value = e.target.value
                                             if (value === '' || /^\d*[,.]?\d*$/.test(value)) {
@@ -135,6 +156,7 @@ export function SPVCalculator() {
                                         enterKeyHint="next"
                                         placeholder="Digite o valor"
                                         value={form.plantationLineSpacing}
+                                        onKeyDown={handleCustomInputKeyDown}
                                         onChange={e => {
                                             const value = e.target.value
                                             if (value === '' || /^\d*[,.]?\d*$/.test(value)) {
