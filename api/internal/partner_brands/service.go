@@ -2,39 +2,55 @@ package partnerbrands
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"math/rand/v2"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 type PartnerBrandService struct {
-	db helpers.PGXTransactor
-	q  sqlc.Querier
-	e  *sse.EventService
+	db  helpers.PGXTransactor
+	q   sqlc.Querier
+	e   *sse.EventService
+	img *image.ImageService
 }
 
 func NewPartnerBrandService(
 	db helpers.PGXTransactor,
 	q sqlc.Querier,
 	e *sse.EventService,
+	img *image.ImageService,
 ) *PartnerBrandService {
-	return &PartnerBrandService{db: db, q: q, e: e}
+	return &PartnerBrandService{db: db, q: q, e: e, img: img}
 }
 
 func (s *PartnerBrandService) CreatePartnerBrand(
 	ctx context.Context,
 	actorID, partnerID uuid.UUID,
 	req PartnerBrandCreateRequest,
+	logoFile io.Reader,
 ) (PartnerBrandModel, error) {
+	if logoFile == nil {
+		return PartnerBrandModel{}, errors.New("brand logo image is required")
+	}
+
+	imgModel, err := s.img.UploadAndSave(ctx, logoFile)
+	if err != nil {
+		return PartnerBrandModel{}, fmt.Errorf("processing brand logo: %w", err)
+	}
 
 	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
+		_ = s.img.DeleteImage(ctx, imgModel.ID) // Cleanup on system failure
 		return PartnerBrandModel{}, fmt.Errorf("starting transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
@@ -42,12 +58,14 @@ func (s *PartnerBrandService) CreatePartnerBrand(
 	qtx := sqlc.New(tx)
 
 	dbBrand, err := qtx.CreatePartnerBrand(ctx, sqlc.CreatePartnerBrandParams{
-		PartnerID: partnerID,
-		Name:      req.Name,
-		LogoUrl:   req.LogoURL,
-		Code:      req.Code,
+		PartnerID:   partnerID,
+		Name:        req.Name,
+		LogoImageID: imgModel.ID,
+		Code:        req.Code,
 	})
 	if err != nil {
+		_ = s.img.DeleteImage(ctx, imgModel.ID) // Undo storage save on constraint failures
+
 		if helpers.IsUniqueViolation(err) {
 			return PartnerBrandModel{}, myerrors.ErrBrandCodeUnavailable
 		}
@@ -69,37 +87,62 @@ func (s *PartnerBrandService) CreatePartnerBrand(
 	}
 
 	s.e.Broadcast(event)
-	return FromDB(dbBrand), nil
+
+	brand := FromCreateOrUpdateRow(dbBrand)
+	brand.LogoImage = &image.ImageSummaryModel{
+		StorageKey: imgModel.StorageKey,
+		MimeType:   imgModel.MimeType,
+		Width:      &imgModel.Width,
+		Height:     &imgModel.Height,
+		Hash:       &imgModel.Hash,
+	}
+
+	return brand, nil
 }
 
 func (s *PartnerBrandService) UpdatePartnerBrand(
 	ctx context.Context,
 	actorID, brandID uuid.UUID,
 	req PartnerBrandUpdateRequest,
+	logoFile io.Reader,
 ) (PartnerBrandModel, error) {
+	existingBrand, err := s.q.GetPartnerBrandByID(ctx, brandID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return PartnerBrandModel{}, errors.New("partner brand not found")
+		}
+		return PartnerBrandModel{}, fmt.Errorf("getting current brand: %w", err)
+	}
+
+	logoImageID := existingBrand.LogoImageID
+	oldLogoID := existingBrand.LogoImageID
+	var newImgModel *image.ImageModel
+
+	// Process new brand image stream if updated by user
+	if logoFile != nil {
+		img, err := s.img.UploadAndSave(ctx, logoFile)
+		if err != nil {
+			return PartnerBrandModel{}, fmt.Errorf("processing new brand logo: %w", err)
+		}
+		logoImageID = img.ID
+		newImgModel = &img
+	}
 
 	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
+		if newImgModel != nil {
+			_ = s.img.DeleteImage(ctx, newImgModel.ID)
+		}
 		return PartnerBrandModel{}, fmt.Errorf("starting transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
 
 	qtx := sqlc.New(tx)
 
-	existingBrand, err := qtx.GetPartnerBrandByID(ctx, brandID)
-	if err != nil {
-		return PartnerBrandModel{}, fmt.Errorf("getting current brand: %w", err)
-	}
-
 	name := existingBrand.Name
 	if req.Name != nil {
 		name = *req.Name
-	}
-
-	logoURL := existingBrand.LogoUrl
-	if req.LogoURL != nil {
-		logoURL = *req.LogoURL
 	}
 
 	code := existingBrand.Code
@@ -108,12 +151,15 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 	}
 
 	dbBrand, err := qtx.UpdatePartnerBrand(ctx, sqlc.UpdatePartnerBrandParams{
-		ID:      brandID,
-		Name:    name,
-		LogoUrl: logoURL,
-		Code:    code,
+		ID:          brandID,
+		Name:        name,
+		LogoImageID: logoImageID,
+		Code:        code,
 	})
 	if err != nil {
+		if newImgModel != nil {
+			_ = s.img.DeleteImage(ctx, newImgModel.ID)
+		}
 		if helpers.IsUniqueViolation(err) {
 			return PartnerBrandModel{}, myerrors.ErrBrandCodeUnavailable
 		}
@@ -135,13 +181,37 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 	}
 
 	s.e.Broadcast(event)
-	return FromDB(dbBrand), nil
+
+	// Trigger automated cleanup of obsolete image file if replaced
+	if logoFile != nil && oldLogoID != logoImageID {
+		_ = s.img.DeleteImage(ctx, oldLogoID)
+	}
+
+	brand := FromCreateOrUpdateRow(dbBrand)
+	if newImgModel != nil {
+		brand.LogoImage = &image.ImageSummaryModel{
+			StorageKey: newImgModel.StorageKey,
+			MimeType:   newImgModel.MimeType,
+			Width:      &newImgModel.Width,
+			Height:     &newImgModel.Height,
+			Hash:       &newImgModel.Hash,
+		}
+	}
+
+	return brand, nil
 }
 
 func (s *PartnerBrandService) DeletePartnerBrand(
 	ctx context.Context,
 	actorID, brandID uuid.UUID,
 ) error {
+	brand, err := s.q.GetPartnerBrandByID(ctx, brandID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errors.New("partner brand not found")
+		}
+		return fmt.Errorf("getting partner brand: %w", err)
+	}
 
 	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
@@ -151,11 +221,6 @@ func (s *PartnerBrandService) DeletePartnerBrand(
 	defer tx.Rollback(ctx)
 
 	qtx := sqlc.New(tx)
-
-	brand, err := qtx.GetPartnerBrandByID(ctx, brandID)
-	if err != nil {
-		return fmt.Errorf("getting partner brand: %w", err)
-	}
 
 	if err := qtx.DeletePartnerBrand(ctx, brand.ID); err != nil {
 		return fmt.Errorf("deleting partner brand: %w", err)
@@ -176,71 +241,52 @@ func (s *PartnerBrandService) DeletePartnerBrand(
 	}
 
 	s.e.Broadcast(event)
+
+	// Delete file resource safely. Deduplication engine checks automatically if shared.
+	_ = s.img.DeleteImage(ctx, brand.LogoImageID)
+
 	return nil
 }
 
-func (s *PartnerBrandService) ListPartnerBrandsByPartnerID(
-	ctx context.Context,
-	partnerID uuid.UUID,
-) ([]PartnerBrandModel, error) {
+func (s *PartnerBrandService) ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]PartnerBrandModel, error) {
 	dbBrands, err := s.q.ListPartnerBrandsByPartnerID(ctx, partnerID)
 	if err != nil {
 		return nil, fmt.Errorf("listing partner brands: %w", err)
 	}
-	return FromDBToList(dbBrands), nil
+	return FromListRows(dbBrands), nil
 }
 
-func (s *PartnerBrandService) GetPartnerBrandByID(
-	ctx context.Context,
-	brandID uuid.UUID,
-) (PartnerBrandModel, error) {
+func (s *PartnerBrandService) GetPartnerBrandByID(ctx context.Context, brandID uuid.UUID) (PartnerBrandModel, error) {
 	dbBrand, err := s.q.GetPartnerBrandByID(ctx, brandID)
 	if err != nil {
 		return PartnerBrandModel{}, fmt.Errorf("getting partner brand: %w", err)
 	}
-	return FromDB(dbBrand), nil
+	return FromGetByIDRow(dbBrand), nil
 }
 
-func (s *PartnerBrandService) GetPartnerBrandByCode(
-	ctx context.Context,
-	brandCode string,
-) (PartnerBrandModel, error) {
+func (s *PartnerBrandService) GetPartnerBrandByCode(ctx context.Context, brandCode string) (PartnerBrandModel, error) {
 	dbBrand, err := s.q.GetPartnerBrandByCode(ctx, brandCode)
 	if err != nil {
 		return PartnerBrandModel{}, fmt.Errorf("getting partner brand: %w", err)
 	}
-	return FromDB(dbBrand), nil
-}
-
-func (s *PartnerBrandService) CountPartnerBrandsByPartnerID(
-	ctx context.Context,
-	partnerID uuid.UUID,
-) (int64, error) {
-	count, err := s.q.CountPartnerBrandsByPartnerID(ctx, partnerID)
-	if err != nil {
-		return 0, fmt.Errorf("counting partner brands: %w", err)
-	}
-	return count, nil
+	return FromGetByCodeRow(dbBrand), nil
 }
 
 const (
-	brandCodeSpace = 10000 // Suggests codes from 0000 to 9999
+	brandCodeSpace = 10000
 	maxAttempts    = 20
 )
 
 func (s *PartnerBrandService) SuggestPartnerBrandCode(ctx context.Context) (string, error) {
 	for range maxAttempts {
 		code := fmt.Sprintf("%04d", rand.IntN(brandCodeSpace))
-
-		exists, err := s.q.PartnerBrandCodeExists(ctx, code)
+		exists, err := s.q.CheckPartnerBrandCodeExists(ctx, code)
 		if err != nil {
 			return "", fmt.Errorf("checking partner brand code: %w", err)
 		}
-
 		if !exists {
 			return code, nil
 		}
 	}
-
 	return "", myerrors.ErrNoBrandCodeSuggestion
 }

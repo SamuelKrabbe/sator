@@ -4,14 +4,16 @@ import (
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
+	partnerbrands "github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands"
 	"github.com/google/uuid"
 )
 
-func ToImageResponse(m *ImageSummaryModel) *ImageSummaryResponse {
+func ToImageResponse(m *image.ImageSummaryModel) *image.ImageSummaryResponse {
 	if m == nil {
 		return nil
 	}
-	return &ImageSummaryResponse{
+	return &image.ImageSummaryResponse{
 		StorageKey: m.StorageKey,
 		MimeType:   m.MimeType,
 		Width:      m.Width,
@@ -44,8 +46,8 @@ func ToResponses(models []PartnerModel) []PartnerResponse {
 	return responses
 }
 
-func ToBrandSummaryResponse(m PartnerBrandSummaryModel) PartnerBrandSummaryResponse {
-	return PartnerBrandSummaryResponse{
+func ToBrandSummaryResponse(m PartnerBrandSummaryModel) partnerbrands.PartnerBrandSummaryResponse {
+	return partnerbrands.PartnerBrandSummaryResponse{
 		ID:          m.ID.String(),
 		PartnerID:   m.PartnerID.String(),
 		Name:        m.Name,
@@ -59,7 +61,7 @@ func ToBrandSummaryResponse(m PartnerBrandSummaryModel) PartnerBrandSummaryRespo
 func ToWithBrandsResponse(m PartnerWithBrandsModel) PartnerWithBrandsResponse {
 	resp := PartnerWithBrandsResponse{
 		PartnerResponse: ToResponse(m.Partner),
-		Brands:          make([]PartnerBrandSummaryResponse, len(m.Brands)),
+		Brands:          make([]partnerbrands.PartnerBrandSummaryResponse, len(m.Brands)),
 	}
 	for i, b := range m.Brands {
 		resp.Brands[i] = ToBrandSummaryResponse(b)
@@ -111,7 +113,7 @@ func FromListRow(row sqlc.ListPartnersRow) PartnerModel {
 		if row.LogoMimeType != nil {
 			mime = *row.LogoMimeType
 		}
-		model.LogoImage = &ImageSummaryModel{
+		model.LogoImage = &image.ImageSummaryModel{
 			StorageKey: *row.LogoStorageKey,
 			MimeType:   mime,
 			Width:      row.LogoWidth,
@@ -146,13 +148,13 @@ func FromListWithBrandsRows(rows []sqlc.ListPartnersWithBrandsRow) []PartnerWith
 
 	for _, r := range rows {
 		if _, exists := partnerMap[r.ID]; !exists {
-			var img *ImageSummaryModel
+			var img *image.ImageSummaryModel
 			if r.LogoStorageKey != nil && *r.LogoStorageKey != "" {
 				var mime string
 				if r.LogoMimeType != nil {
 					mime = *r.LogoMimeType
 				}
-				img = &ImageSummaryModel{
+				img = &image.ImageSummaryModel{
 					StorageKey: *r.LogoStorageKey,
 					MimeType:   mime,
 					Width:      r.LogoWidth,

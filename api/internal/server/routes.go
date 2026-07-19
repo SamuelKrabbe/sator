@@ -14,6 +14,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands"
 	partnerauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands/auth"
@@ -37,12 +38,22 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	systemService := system.NewSystemService(s.queries, userAuthService, s.cfg)
 	eventService := sse.NewEventService(s.queries, s.sseCtx)
 	emailService := user.NewEmailService(s.cfg)
-	userService := user.NewUserService(s.pool, s.queries, eventService, emailService)
-	partnerService := partner.NewPartnerService(s.pool, s.queries, eventService)
-	partnerBrandsService := partnerbrands.NewPartnerBrandService(s.pool, s.queries, eventService)
+
+	// ==========================================
+	// === Image Engine & Storage Wiring
+	// ==========================================
+	imageStorage, err := image.NewS3CompatibleProvider(ctx, s.cfg)
+	if err != nil {
+		return fmt.Errorf("initializing cloud object storage provider: %w", err)
+	}
+	imageService := image.NewImageService(s.queries, imageStorage)
+
+	userService := user.NewUserService(s.pool, s.queries, eventService, emailService, imageService)
+	partnerService := partner.NewPartnerService(s.pool, s.queries, eventService, imageService)
+	partnerBrandsService := partnerbrands.NewPartnerBrandService(s.pool, s.queries, eventService, imageService)
 	cultivarService := cultivar.NewCultivarService(s.pool, s.queries, eventService)
 
-	// Initialize System (Set Owner)
+	// Initialize System (Set System Owner)
 	if err := systemService.InitializeSystem(ctx); err != nil {
 		return fmt.Errorf("system initialization failed: %w", err)
 	}
@@ -107,14 +118,14 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("PATCH  "+api+"/cultivars/{id}/details", protected(cultivarHandler.UpdateCultivarDetails))
 	handle("DELETE "+api+"/cultivars/{id}/details", protected(cultivarHandler.DeleteCultivarDetails))
 
-	// Partners Operations
+	// Partners Operations (Automatically triggers Image Upload & Delete)
 	handle("GET    "+api+"/partners", protected(partnerHandler.ListPartners))
 	handle("GET    "+api+"/partners/{id}", protected(partnerHandler.GetPartnerByID))
 	handle("POST   "+api+"/partners", protected(partnerHandler.CreatePartner))
 	handle("PATCH  "+api+"/partners/{id}", protected(partnerHandler.UpdatePartner))
 	handle("DELETE "+api+"/partners/{id}", protected(partnerHandler.DeletePartner))
 
-	// Partner Brands Operations
+	// Partner Brands Operations (Automatically triggers Image Upload & Delete)
 	handle("GET    "+api+"/partners/{id}/brands", protected(partnerBrandsHandler.ListPartnerBrandsByPartnerID))
 	handle("POST   "+api+"/partners/{id}/brands", protected(partnerBrandsHandler.CreatePartnerBrand))
 	handle("GET    "+api+"/partnerbrands/code/suggest", protected(partnerBrandsHandler.SuggestPartnerBrandCode))
@@ -122,7 +133,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("PATCH  "+api+"/partnerbrands/{id}", protected(partnerBrandsHandler.UpdatePartnerBrand))
 	handle("DELETE "+api+"/partnerbrands/{id}", protected(partnerBrandsHandler.DeletePartnerBrand))
 
-	// User Management Operations
+	// User Management Operations (Automatically triggers Avatar Upload & Delete)
 	handle("GET    "+api+"/users", protected(userHandler.ListUsers))
 	handle("POST   "+api+"/users", protected(userHandler.CreateUser))
 	handle("PATCH  "+api+"/users/{id}", protected(userHandler.UpdateUser))
@@ -244,8 +255,6 @@ func (s *Server) handleSessionMe(w http.ResponseWriter, r *http.Request) {
 			helpers.WriteError(w, http.StatusNotFound, errors.New("partner brand profile not found"))
 			return
 		}
-		// GetPartnerBrandByID returns a joined row (pb.* + logo_storage_key etc.
-		// per partner_brands.sql) — mapped via the matching row-typed mapper.
 		helpers.WriteJSON(
 			w,
 			http.StatusOK,

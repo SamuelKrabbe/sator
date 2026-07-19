@@ -4,17 +4,19 @@ import (
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 )
 
 func ToResponse(m PartnerBrandModel) PartnerBrandResponse {
 	return PartnerBrandResponse{
-		ID:        m.ID,
-		PartnerID: m.PartnerID,
-		Name:      m.Name,
-		LogoURL:   m.LogoURL,
-		Code:      m.Code,
-		CreatedAt: m.CreatedAt.Format(time.RFC3339),
-		UpdatedAt: m.UpdatedAt.Format(time.RFC3339),
+		ID:          m.ID,
+		PartnerID:   m.PartnerID,
+		Name:        m.Name,
+		LogoImageID: m.LogoImageID,
+		LogoImage:   image.ToSummaryResponse(m.LogoImage),
+		Code:        m.Code,
+		CreatedAt:   m.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:   m.UpdatedAt.Format(time.RFC3339),
 	}
 }
 
@@ -26,22 +28,68 @@ func ToResponses(models []PartnerBrandModel) []PartnerBrandResponse {
 	return responses
 }
 
-func FromDB(db sqlc.PartnerBrand) PartnerBrandModel {
+// FromCreateOrUpdateRow handles CreatePartnerBrand/UpdatePartnerBrand rows
+// (RETURNING *, no image join).
+func FromCreateOrUpdateRow(db sqlc.PartnerBrand) PartnerBrandModel {
 	return PartnerBrandModel{
-		ID:        db.ID,
-		PartnerID: db.PartnerID,
-		Name:      db.Name,
-		LogoURL:   db.LogoUrl,
-		Code:      db.Code,
-		CreatedAt: db.CreatedAt,
-		UpdatedAt: db.UpdatedAt,
+		ID:          db.ID,
+		PartnerID:   db.PartnerID,
+		Name:        db.Name,
+		LogoImageID: db.LogoImageID,
+		Code:        db.Code,
+		CreatedAt:   db.CreatedAt,
+		UpdatedAt:   db.UpdatedAt,
 	}
 }
 
-func FromDBToList(dbBrands []sqlc.PartnerBrand) []PartnerBrandModel {
-	models := make([]PartnerBrandModel, len(dbBrands))
-	for i, db := range dbBrands {
-		models[i] = FromDB(db)
+// FromGetByIDRow handles GetPartnerBrandByID's joined row.
+func FromGetByIDRow(row sqlc.GetPartnerBrandByIDRow) PartnerBrandModel {
+	return PartnerBrandModel{
+		ID:          row.ID,
+		PartnerID:   row.PartnerID,
+		Name:        row.Name,
+		LogoImageID: row.LogoImageID,
+		LogoImage: image.SummaryFromJoinFields(
+			row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
+		),
+		Code:      row.Code,
+		CreatedAt: row.CreatedAt,
+		UpdatedAt: row.UpdatedAt,
+	}
+}
+
+// FromGetByCodeRow handles GetPartnerBrandByCode's joined row.
+func FromGetByCodeRow(row sqlc.GetPartnerBrandByCodeRow) PartnerBrandModel {
+	return PartnerBrandModel{
+		ID:          row.ID,
+		PartnerID:   row.PartnerID,
+		Name:        row.Name,
+		LogoImageID: row.LogoImageID,
+		LogoImage: image.SummaryFromJoinFields(
+			row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
+		),
+		Code:      row.Code,
+		CreatedAt: row.CreatedAt,
+		UpdatedAt: row.UpdatedAt,
+	}
+}
+
+// FromListRows handles ListPartnerBrandsByPartnerID's joined rows.
+func FromListRows(rows []sqlc.ListPartnerBrandsByPartnerIDRow) []PartnerBrandModel {
+	models := make([]PartnerBrandModel, len(rows))
+	for i, row := range rows {
+		models[i] = PartnerBrandModel{
+			ID:          row.ID,
+			PartnerID:   row.PartnerID,
+			Name:        row.Name,
+			LogoImageID: row.LogoImageID,
+			LogoImage: image.SummaryFromJoinFields(
+				row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
+			),
+			Code:      row.Code,
+			CreatedAt: row.CreatedAt,
+			UpdatedAt: row.UpdatedAt,
+		}
 	}
 	return models
 }

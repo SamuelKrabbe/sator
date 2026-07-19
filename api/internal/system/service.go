@@ -28,7 +28,7 @@ func NewSystemService(
 }
 
 func (s *SystemService) InitializeSystem(ctx context.Context) error {
-	_, err := s.q.GetOwnerID(ctx)
+	_, err := s.q.GetSystemOwnerID(ctx)
 	if err == nil {
 		return nil
 	}
@@ -60,7 +60,7 @@ func (s *SystemService) TransferOwnership(
 	ctx context.Context,
 	fromID, toID uuid.UUID,
 ) (string, error) {
-	currentOwnerID, err := s.q.GetOwnerID(ctx)
+	currentOwnerID, err := s.q.GetSystemOwnerID(ctx)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return "", myerrors.ErrNoOwner
@@ -72,7 +72,7 @@ func (s *SystemService) TransferOwnership(
 		return "", myerrors.ErrTransferUnauthorized
 	}
 
-	if _, err := s.q.TransferOwnership(ctx, toID); err != nil {
+	if _, err := s.q.TransferSystemOwnership(ctx, toID); err != nil {
 		return "", fmt.Errorf("failed to transfer ownership: %w", err)
 	}
 

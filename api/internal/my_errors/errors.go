@@ -64,6 +64,11 @@ var (
 	ErrCannotDeleteOwner = errors.New("cannot delete the owner account")
 	ErrForbidden         = errors.New("forbidden: insufficient permissions")
 	ErrPasswordRequired  = errors.New("password is required")
+
+	// Image
+	ErrImageNotFound   = errors.New("image not found")
+	ErrImageInUse      = errors.New("image is still referenced by a partner, brand, or user and cannot be deleted")
+	ErrImageHashExists = errors.New("an image with this hash already exists")
 )
 
 func HTTPStatus(err error) int {
@@ -111,7 +116,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrCultivarDetailsNotFound),
 		errors.Is(err, ErrPartnerNotFound),
 		errors.Is(err, ErrBrandNotFound),
-		errors.Is(err, ErrUserNotFound):
+		errors.Is(err, ErrUserNotFound),
+		errors.Is(err, ErrImageNotFound):
 		return http.StatusNotFound
 
 	// 409 Conflict: Resource state conflicts (e.g., uniqueness constraints)
@@ -119,7 +125,9 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrCultivarNameUnavailable),
 		errors.Is(err, ErrCultivarExists),
 		errors.Is(err, ErrSlugUnavailable),
-		errors.Is(err, ErrEmailUnavailable):
+		errors.Is(err, ErrEmailUnavailable),
+		errors.Is(err, ErrImageInUse),
+		errors.Is(err, ErrImageHashExists):
 		return http.StatusConflict
 
 	// 429 Too Many Requests
