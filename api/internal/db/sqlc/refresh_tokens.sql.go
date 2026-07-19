@@ -34,38 +34,38 @@ func (q *Queries) CreateRefreshToken(ctx context.Context, arg CreateRefreshToken
 	return err
 }
 
-const deleteRefreshToken = `-- name: DeleteRefreshToken :exec
+const deleteRefreshTokenByHash = `-- name: DeleteRefreshTokenByHash :exec
 DELETE FROM refresh_tokens 
 WHERE token_hash = $1
 `
 
-func (q *Queries) DeleteRefreshToken(ctx context.Context, tokenHash string) error {
-	_, err := q.db.Exec(ctx, deleteRefreshToken, tokenHash)
+func (q *Queries) DeleteRefreshTokenByHash(ctx context.Context, tokenHash string) error {
+	_, err := q.db.Exec(ctx, deleteRefreshTokenByHash, tokenHash)
 	return err
 }
 
-const deleteSubjectRefreshTokens = `-- name: DeleteSubjectRefreshTokens :exec
+const deleteRefreshTokensBySubject = `-- name: DeleteRefreshTokensBySubject :exec
 DELETE FROM refresh_tokens 
 WHERE subject_id = $1 AND subject_type = $2
 `
 
-type DeleteSubjectRefreshTokensParams struct {
+type DeleteRefreshTokensBySubjectParams struct {
 	SubjectID   uuid.UUID `json:"subject_id"`
 	SubjectType string    `json:"subject_type"`
 }
 
-func (q *Queries) DeleteSubjectRefreshTokens(ctx context.Context, arg DeleteSubjectRefreshTokensParams) error {
-	_, err := q.db.Exec(ctx, deleteSubjectRefreshTokens, arg.SubjectID, arg.SubjectType)
+func (q *Queries) DeleteRefreshTokensBySubject(ctx context.Context, arg DeleteRefreshTokensBySubjectParams) error {
+	_, err := q.db.Exec(ctx, deleteRefreshTokensBySubject, arg.SubjectID, arg.SubjectType)
 	return err
 }
 
-const getRefreshToken = `-- name: GetRefreshToken :one
+const getRefreshTokenByHash = `-- name: GetRefreshTokenByHash :one
 SELECT id, subject_id, token_hash, expires_at, created_at, subject_type FROM refresh_tokens 
 WHERE token_hash = $1 AND expires_at > now()
 `
 
-func (q *Queries) GetRefreshToken(ctx context.Context, tokenHash string) (RefreshToken, error) {
-	row := q.db.QueryRow(ctx, getRefreshToken, tokenHash)
+func (q *Queries) GetRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshToken, error) {
+	row := q.db.QueryRow(ctx, getRefreshTokenByHash, tokenHash)
 	var i RefreshToken
 	err := row.Scan(
 		&i.ID,

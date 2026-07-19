@@ -16,6 +16,8 @@ func NewCultivarHandler(s *CultivarService) *CultivarHandler {
 	return &CultivarHandler{s: s}
 }
 
+// --- Cultivar Endpoints ---
+
 func (h *CultivarHandler) CreateCultivar(w http.ResponseWriter, r *http.Request) {
 	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
@@ -41,7 +43,7 @@ func (h *CultivarHandler) CreateCultivar(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusCreated, cultivar)
+	helpers.WriteJSON(w, http.StatusCreated, ToResponse(cultivar))
 }
 
 func (h *CultivarHandler) UpdateCultivar(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +77,7 @@ func (h *CultivarHandler) UpdateCultivar(w http.ResponseWriter, r *http.Request)
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
-	helpers.WriteJSON(w, http.StatusOK, cultivar)
+	helpers.WriteJSON(w, http.StatusOK, ToResponse(cultivar))
 }
 
 func (h *CultivarHandler) ListCultivars(w http.ResponseWriter, r *http.Request) {
@@ -92,6 +94,20 @@ func (h *CultivarHandler) ListCultivars(w http.ResponseWriter, r *http.Request) 
 	helpers.WriteJSON(w, http.StatusOK, response)
 }
 
+func (h *CultivarHandler) ListCultivarsWithDetails(w http.ResponseWriter, r *http.Request) {
+	cultivars, err := h.s.ListCultivarsWithDetails(r.Context())
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+
+	response := make([]CultivarWithDetailsResponse, len(cultivars))
+	for i, c := range cultivars {
+		response[i] = ToWithDetailsResponse(c)
+	}
+	helpers.WriteJSON(w, http.StatusOK, response)
+}
+
 func (h *CultivarHandler) GetCultivarByID(w http.ResponseWriter, r *http.Request) {
 	cultivarID, err := helpers.ParseUUID(r)
 	if err != nil {
@@ -103,7 +119,21 @@ func (h *CultivarHandler) GetCultivarByID(w http.ResponseWriter, r *http.Request
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
-	helpers.WriteJSON(w, http.StatusOK, cultivar)
+	helpers.WriteJSON(w, http.StatusOK, ToResponse(cultivar))
+}
+
+func (h *CultivarHandler) GetCultivarWithDetailsByID(w http.ResponseWriter, r *http.Request) {
+	cultivarID, err := helpers.ParseUUID(r)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+	cultivar, err := h.s.GetCultivarWithDetailsByID(r.Context(), cultivarID)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+	helpers.WriteJSON(w, http.StatusOK, ToWithDetailsResponse(cultivar))
 }
 
 func (h *CultivarHandler) DeleteCultivar(w http.ResponseWriter, r *http.Request) {
@@ -126,11 +156,109 @@ func (h *CultivarHandler) DeleteCultivar(w http.ResponseWriter, r *http.Request)
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *CultivarHandler) CountCultivars(w http.ResponseWriter, r *http.Request) {
-	count, err := h.s.CountCultivars(r.Context())
+// --- Cultivar Details Endpoints ---
+
+func (h *CultivarHandler) CreateCultivarDetails(w http.ResponseWriter, r *http.Request) {
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+
+	cultivarID, err := helpers.ParseUUID(r)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	var req CultivarDetailsRequest
+	if err := helpers.ParseJSON(r, &req); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	model, err := FromDetailsRequest(&req, cultivarID, actorID)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	dbCultivarDetails, err := h.s.CreateCultivarDetails(r.Context(), model)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
-	helpers.WriteJSON(w, http.StatusOK, map[string]int64{"count": count})
+
+	helpers.WriteJSON(w, http.StatusCreated, ToDetailsResponse(dbCultivarDetails))
+}
+
+func (h *CultivarHandler) UpdateCultivarDetails(w http.ResponseWriter, r *http.Request) {
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+
+	cultivarID, err := helpers.ParseUUID(r)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	var req CultivarDetailsRequest
+	if err := helpers.ParseJSON(r, &req); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	model, err := FromDetailsRequest(&req, cultivarID, actorID)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	dbCultivarDetails, err := h.s.UpdateCultivarDetails(r.Context(), model)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+
+	helpers.WriteJSON(w, http.StatusOK, ToDetailsResponse(dbCultivarDetails))
+}
+
+func (h *CultivarHandler) GetCultivarDetailsByCultivarID(w http.ResponseWriter, r *http.Request) {
+	cultivarID, err := helpers.ParseUUID(r)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	result, err := h.s.GetCultivarDetailsByCultivarID(r.Context(), cultivarID)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+
+	helpers.WriteJSON(w, http.StatusOK, ToDetailsResponse(result))
+}
+
+func (h *CultivarHandler) DeleteCultivarDetails(w http.ResponseWriter, r *http.Request) {
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+
+	cultivarID, err := helpers.ParseUUID(r)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	if err := h.s.DeleteCultivarDetails(r.Context(), actorID, cultivarID); err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }

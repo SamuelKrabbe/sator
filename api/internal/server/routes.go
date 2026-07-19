@@ -1,0 +1,272 @@
+package server
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands"
+	partnerauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands/auth"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/system"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/user"
+	userauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/user/auth"
+	"github.com/google/uuid"
+)
+
+func (s *Server) MapHandlers(ctx context.Context) error {
+	api := "/api/" + s.apiVersion()
+
+	// Core Generic Token Services
+	userGenericAuth := userauth.NewAuthService(s.queries, s.cfg)
+	partnerGenericAuth := partnerauth.NewAuthService(s.queries, s.cfg)
+
+	// High-Level Domain Services
+	userAuthService := userauth.NewUserAuthService(userGenericAuth, s.queries, s.cfg)
+	partnerAuthService := partnerauth.NewPartnerAuthService(partnerGenericAuth, s.queries, s.cfg)
+	systemService := system.NewSystemService(s.queries, userAuthService, s.cfg)
+	eventService := sse.NewEventService(s.queries, s.sseCtx)
+	emailService := user.NewEmailService(s.cfg)
+	userService := user.NewUserService(s.pool, s.queries, eventService, emailService)
+	partnerService := partner.NewPartnerService(s.pool, s.queries, eventService)
+	partnerBrandsService := partnerbrands.NewPartnerBrandService(s.pool, s.queries, eventService)
+	cultivarService := cultivar.NewCultivarService(s.pool, s.queries, eventService)
+
+	// Initialize System (Set Owner)
+	if err := systemService.InitializeSystem(ctx); err != nil {
+		return fmt.Errorf("system initialization failed: %w", err)
+	}
+	s.logger.Info("system initialized successfully")
+
+	// Domain Handlers
+	eventHandler := sse.NewEventHandler(eventService)
+	userAuthHandler := userauth.NewUserAuthHandler(userAuthService)
+	partnerAuthHandler := partnerauth.NewPartnerAuthHandler(partnerAuthService)
+	userHandler := user.NewUserHandler(userService)
+	partnerHandler := partner.NewPartnerHandler(partnerService)
+	partnerBrandsHandler := partnerbrands.NewPartnerBrandHandler(partnerBrandsService)
+	systemHandler := system.NewSystemHandler(systemService)
+	cultivarHandler := cultivar.NewCultivarHandler(cultivarService)
+
+	// Middleware Setup
+	requireAuth := auth.RequireAuth(userGenericAuth)
+	csrfProtect := auth.CSRFProtect(s.cfg.AllowedOrigins)
+	cors := auth.CorsMiddleware(s.cfg.AllowedOrigins)
+
+	// CSRF check runs before auth: cheap Origin check first
+	protected := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireAuth(h)) }
+	handle := func(pattern string, h http.Handler) { s.router.Handle(pattern, h) }
+
+	// ==========================================
+	// === PUBLIC ROUTES
+	// ==========================================
+
+	s.router.HandleFunc("GET /health", s.handleHealthCheck)
+
+	// Public Domain Auth
+	s.router.HandleFunc("POST "+api+"/auth/login", userAuthHandler.Login)
+	s.router.HandleFunc("POST "+api+"/auth/brand/login", partnerAuthHandler.Login)
+	s.router.HandleFunc("POST "+api+"/auth/accept-invite", userAuthHandler.AcceptUserInvite)
+
+	// Shared Public Session Refresh
+	s.router.HandleFunc("POST "+api+"/auth/refresh", s.handleSessionRefresh(userGenericAuth, partnerGenericAuth))
+
+	// ==========================================
+	// === PROTECTED ROUTES
+	// ==========================================
+
+	// Auth Session Operations
+	handle("POST "+api+"/auth/logout", protected(s.handleSessionLogout(userGenericAuth)))
+	handle("GET  "+api+"/auth/me", protected(s.handleSessionMe))
+
+	// Real-time SSE Events
+	handle("GET  "+api+"/events", protected(eventHandler.ServeEvents))
+
+	// Cultivars (Unified Operations)
+	handle("GET    "+api+"/cultivars", protected(cultivarHandler.ListCultivars))
+	handle("GET    "+api+"/cultivars/detailed", protected(cultivarHandler.ListCultivarsWithDetails))
+	handle("GET    "+api+"/cultivars/{id}", protected(cultivarHandler.GetCultivarByID))
+	handle("GET    "+api+"/cultivars/{id}/detailed", protected(cultivarHandler.GetCultivarWithDetailsByID))
+	handle("POST   "+api+"/cultivars", protected(cultivarHandler.CreateCultivar))
+	handle("PATCH  "+api+"/cultivars/{id}", protected(cultivarHandler.UpdateCultivar))
+	handle("DELETE "+api+"/cultivars/{id}", protected(cultivarHandler.DeleteCultivar))
+
+	// Cultivar Details (Managed by unified cultivarHandler)
+	handle("GET    "+api+"/cultivars/{id}/details", protected(cultivarHandler.GetCultivarDetailsByCultivarID))
+	handle("POST   "+api+"/cultivars/{id}/details", protected(cultivarHandler.CreateCultivarDetails))
+	handle("PATCH  "+api+"/cultivars/{id}/details", protected(cultivarHandler.UpdateCultivarDetails))
+	handle("DELETE "+api+"/cultivars/{id}/details", protected(cultivarHandler.DeleteCultivarDetails))
+
+	// Partners Operations
+	handle("GET    "+api+"/partners", protected(partnerHandler.ListPartners))
+	handle("GET    "+api+"/partners/{id}", protected(partnerHandler.GetPartnerByID))
+	handle("POST   "+api+"/partners", protected(partnerHandler.CreatePartner))
+	handle("PATCH  "+api+"/partners/{id}", protected(partnerHandler.UpdatePartner))
+	handle("DELETE "+api+"/partners/{id}", protected(partnerHandler.DeletePartner))
+
+	// Partner Brands Operations
+	handle("GET    "+api+"/partners/{id}/brands", protected(partnerBrandsHandler.ListPartnerBrandsByPartnerID))
+	handle("POST   "+api+"/partners/{id}/brands", protected(partnerBrandsHandler.CreatePartnerBrand))
+	handle("GET    "+api+"/partnerbrands/code/suggest", protected(partnerBrandsHandler.SuggestPartnerBrandCode))
+	handle("GET    "+api+"/partnerbrands/{id}", protected(partnerBrandsHandler.GetPartnerBrandByID))
+	handle("PATCH  "+api+"/partnerbrands/{id}", protected(partnerBrandsHandler.UpdatePartnerBrand))
+	handle("DELETE "+api+"/partnerbrands/{id}", protected(partnerBrandsHandler.DeletePartnerBrand))
+
+	// User Management Operations
+	handle("GET    "+api+"/users", protected(userHandler.ListUsers))
+	handle("POST   "+api+"/users", protected(userHandler.CreateUser))
+	handle("PATCH  "+api+"/users/{id}", protected(userHandler.UpdateUser))
+	handle("DELETE "+api+"/users/{id}", protected(userHandler.DeleteUser))
+
+	// System Root Configurations
+	handle("PATCH  "+api+"/system/transfer-ownership", protected(systemHandler.TransferOwnership))
+
+	s.handler = cors(s.router)
+	return nil
+}
+
+// ==========================================
+// === SESSION & SYSTEM HANDLERS
+// ==========================================
+
+func (s *Server) handleHealthCheck(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(map[string]string{
+		"name":    s.cfg.AppName,
+		"version": strings.TrimSpace(appVersion),
+	})
+}
+
+func (s *Server) handleSessionRefresh(userAuth, partnerAuth *auth.AuthService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		cookie, err := r.Cookie("refresh_token")
+		if err != nil {
+			helpers.WriteError(w, http.StatusUnauthorized, errors.New("authentication required"))
+			return
+		}
+
+		hash := sha256.Sum256([]byte(cookie.Value))
+		hashStr := hex.EncodeToString(hash[:])
+
+		rt, err := s.queries.GetRefreshTokenByHash(r.Context(), hashStr)
+		if err != nil {
+			helpers.WriteError(w, http.StatusUnauthorized, errors.New("invalid session"))
+			return
+		}
+
+		var accessToken, refreshToken string
+		var genericAuth *auth.AuthService
+
+		if rt.SubjectType == "partner_brand" {
+			genericAuth = partnerAuth
+			accessToken, refreshToken, err = partnerAuth.RefreshAccessToken(r.Context(), cookie.Value)
+		} else {
+			genericAuth = userAuth
+			accessToken, refreshToken, err = userAuth.RefreshAccessToken(r.Context(), cookie.Value)
+		}
+
+		if err != nil {
+			helpers.WriteError(w, http.StatusUnauthorized, errors.New("invalid or expired session"))
+			return
+		}
+
+		accessExpires := time.Now().Add(genericAuth.AccessTokenExpiration())
+		refreshExpires := time.Now().Add(genericAuth.RefreshTokenExpiration())
+
+		http.SetCookie(
+			w,
+			genericAuth.NewCookie(
+				"auth_token",
+				accessToken,
+				accessExpires,
+				int(genericAuth.AccessTokenExpiration().Seconds()),
+			),
+		)
+		http.SetCookie(
+			w,
+			genericAuth.NewCookie(
+				"refresh_token",
+				refreshToken,
+				refreshExpires,
+				int(genericAuth.RefreshTokenExpiration().Seconds()),
+			),
+		)
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (s *Server) handleSessionLogout(genericAuth *auth.AuthService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if cookie, err := r.Cookie("refresh_token"); err == nil {
+			_ = genericAuth.RevokeRefreshToken(r.Context(), cookie.Value)
+		}
+
+		http.SetCookie(
+			w,
+			genericAuth.NewCookie("auth_token", "", time.Now().Add(-24*time.Hour), -1),
+		)
+		http.SetCookie(
+			w,
+			genericAuth.NewCookie("refresh_token", "", time.Now().Add(-24*time.Hour), -1),
+		)
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (s *Server) handleSessionMe(w http.ResponseWriter, r *http.Request) {
+	claims, err := auth.GetClaimsFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, errors.New("unauthorized"))
+		return
+	}
+
+	uid, err := uuid.Parse(claims.SubjectID)
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, errors.New("invalid subject context"))
+		return
+	}
+
+	if claims.SubjectType == "partner_brand" {
+		dbBrand, err := s.queries.GetPartnerBrandByID(r.Context(), uid)
+		if err != nil {
+			helpers.WriteError(w, http.StatusNotFound, errors.New("partner brand profile not found"))
+			return
+		}
+		// GetPartnerBrandByID returns a joined row (pb.* + logo_storage_key etc.
+		// per partner_brands.sql) — mapped via the matching row-typed mapper.
+		helpers.WriteJSON(
+			w,
+			http.StatusOK,
+			partnerauth.ToAuthBrandResponse(
+				partnerauth.FromGetPartnerBrandByIDRowToAuthBrandModel(dbBrand),
+			),
+		)
+		return
+	}
+
+	dbUser, err := s.queries.GetUserByID(r.Context(), uid)
+	if err != nil {
+		helpers.WriteError(w, http.StatusNotFound, errors.New("user profile not found"))
+		return
+	}
+
+	helpers.WriteJSON(
+		w,
+		http.StatusOK,
+		userauth.ToAuthUserResponse(
+			userauth.FromGetUserByIDRowToAuthUserModel(dbUser, claims.IsOwner),
+		),
+	)
+}

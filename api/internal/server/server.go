@@ -101,7 +101,6 @@ func (s *Server) Run(ctx context.Context) error {
 var appVersion = "dev"
 
 func (s *Server) apiVersion() string {
-	// "1.0.0" → "v1"
 	major, _, _ := strings.Cut(strings.TrimSpace(appVersion), ".")
 	return fmt.Sprintf("v%s", major)
 }

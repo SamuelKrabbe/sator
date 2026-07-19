@@ -1,9 +1,16 @@
-import React, { useState } from "react";
-import type { AuthBrandResponse } from "@/features/partners";
-import { AuthContext, logout } from "@/features/auth";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { AuthContext, logout } from "@/features/auth";
+import { 
+    type AuthBrandResponse, 
+    type PartnerResponse,
+    getPartnerByID, 
+    getCachedPartnerByID,
+    savePartner,
+    deletePartner 
+} from "@/features/partners";
 
-declare const __APP_NAME__: string
+declare const __APP_NAME__: string;
 
 const APP_NAMESPACE = `@${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}`;
 const STORAGE_KEY = `${APP_NAMESPACE}:partner_brand`;
@@ -21,13 +28,53 @@ function getCachedBrand(): AuthBrandResponse | null {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const navigate = useNavigate();
     const [brand, setBrandState] = useState<AuthBrandResponse | null>(() => getCachedBrand());
+    const [partner, setPartner] = useState<PartnerResponse | null>(null);
     const [isLoading] = useState<boolean>(false);
+
+    // 1. PURE BACKGROUND SYNC: Fetches partner from API and dumps to IndexedDB
+    const syncPartnerToDB = useCallback(async (partnerId: string) => {
+        try {
+            const data = await getPartnerByID(partnerId);
+            if (data && data.id) {
+                await deletePartner(data.id);
+                await savePartner(data);
+                setPartner(data); // Update live state with fresh server data
+            }
+        } catch (err) {
+            console.error("[AuthProvider] Failed to background-sync partner:", err);
+        }
+    }, []);
+
+    // 2. EAGER BOOTSTRAP: When brand changes/loads, read partner from DB immediately
+    useEffect(() => {
+        if (!brand?.partner_id) {
+            setPartner(null);
+            return;
+        }
+
+        let isMounted = true;
+
+        const loadPartner = async () => {
+            // Instant load from IndexedDB
+            const cached = await getCachedPartnerByID(brand.partner_id!);
+            if (isMounted && cached) {
+                setPartner(cached);
+            }
+            // Silent network sync in the background
+            await syncPartnerToDB(brand.partner_id!);
+        };
+
+        void loadPartner();
+
+        return () => { isMounted = false; };
+    }, [brand?.partner_id, syncPartnerToDB]);
 
     const setBrand = (newBrand: AuthBrandResponse | null) => {
         if (newBrand) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(newBrand));
         } else {
             localStorage.removeItem(STORAGE_KEY);
+            setPartner(null); // Clear partner when brand is removed
         }
         setBrandState(newBrand);
     };
@@ -42,6 +89,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         <AuthContext.Provider 
             value={{ 
                 brand, 
+                partner,
                 isAuthenticated: !!brand, 
                 isLoading, 
                 setBrand, 

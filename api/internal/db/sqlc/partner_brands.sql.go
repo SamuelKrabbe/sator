@@ -7,36 +7,27 @@ package sqlc
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
 
-const countPartnerBrandsByPartnerID = `-- name: CountPartnerBrandsByPartnerID :one
-SELECT COUNT(*)
-FROM partner_brands
-WHERE partner_id = $1
+const checkPartnerBrandCodeExists = `-- name: CheckPartnerBrandCodeExists :one
+SELECT EXISTS (
+    SELECT 1 FROM partner_brands WHERE code = $1
+)
 `
 
-func (q *Queries) CountPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) (int64, error) {
-	row := q.db.QueryRow(ctx, countPartnerBrandsByPartnerID, partnerID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
+func (q *Queries) CheckPartnerBrandCodeExists(ctx context.Context, code string) (bool, error) {
+	row := q.db.QueryRow(ctx, checkPartnerBrandCodeExists, code)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const createPartnerBrand = `-- name: CreatePartnerBrand :one
-INSERT INTO partner_brands (
-    partner_id,
-    name,
-    logo_image_id,
-    code
-)
-VALUES (
-    $1,
-    $2,
-    $3,
-    $4
-)
+INSERT INTO partner_brands (partner_id, name, logo_image_id, code)
+VALUES ($1, $2, $3, $4)
 RETURNING id, partner_id, name, code, created_at, updated_at, logo_image_id
 `
 
@@ -68,8 +59,7 @@ func (q *Queries) CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrand
 }
 
 const deletePartnerBrand = `-- name: DeletePartnerBrand :exec
-DELETE FROM partner_brands
-WHERE id = $1
+DELETE FROM partner_brands WHERE id = $1
 `
 
 func (q *Queries) DeletePartnerBrand(ctx context.Context, id uuid.UUID) error {
@@ -78,14 +68,36 @@ func (q *Queries) DeletePartnerBrand(ctx context.Context, id uuid.UUID) error {
 }
 
 const getPartnerBrandByCode = `-- name: GetPartnerBrandByCode :one
-SELECT id, partner_id, name, code, created_at, updated_at, logo_image_id
-FROM partner_brands
-WHERE code = $1
+SELECT 
+    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id,
+    i.storage_key AS logo_storage_key,
+    i.mime_type   AS logo_mime_type,
+    i.width       AS logo_width,
+    i.height      AS logo_height,
+    i.hash        AS logo_hash
+FROM partner_brands pb
+LEFT JOIN images i ON pb.logo_image_id = i.id
+WHERE pb.code = $1
 `
 
-func (q *Queries) GetPartnerBrandByCode(ctx context.Context, code string) (PartnerBrand, error) {
+type GetPartnerBrandByCodeRow struct {
+	ID             uuid.UUID `json:"id"`
+	PartnerID      uuid.UUID `json:"partner_id"`
+	Name           string    `json:"name"`
+	Code           string    `json:"code"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+	LogoImageID    uuid.UUID `json:"logo_image_id"`
+	LogoStorageKey *string   `json:"logo_storage_key"`
+	LogoMimeType   *string   `json:"logo_mime_type"`
+	LogoWidth      *int32    `json:"logo_width"`
+	LogoHeight     *int32    `json:"logo_height"`
+	LogoHash       *string   `json:"logo_hash"`
+}
+
+func (q *Queries) GetPartnerBrandByCode(ctx context.Context, code string) (GetPartnerBrandByCodeRow, error) {
 	row := q.db.QueryRow(ctx, getPartnerBrandByCode, code)
-	var i PartnerBrand
+	var i GetPartnerBrandByCodeRow
 	err := row.Scan(
 		&i.ID,
 		&i.PartnerID,
@@ -94,19 +106,46 @@ func (q *Queries) GetPartnerBrandByCode(ctx context.Context, code string) (Partn
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LogoImageID,
+		&i.LogoStorageKey,
+		&i.LogoMimeType,
+		&i.LogoWidth,
+		&i.LogoHeight,
+		&i.LogoHash,
 	)
 	return i, err
 }
 
 const getPartnerBrandByID = `-- name: GetPartnerBrandByID :one
-SELECT id, partner_id, name, code, created_at, updated_at, logo_image_id
-FROM partner_brands
-WHERE id = $1
+SELECT 
+    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id,
+    i.storage_key AS logo_storage_key,
+    i.mime_type   AS logo_mime_type,
+    i.width       AS logo_width,
+    i.height      AS logo_height,
+    i.hash        AS logo_hash
+FROM partner_brands pb
+LEFT JOIN images i ON pb.logo_image_id = i.id
+WHERE pb.id = $1
 `
 
-func (q *Queries) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (PartnerBrand, error) {
+type GetPartnerBrandByIDRow struct {
+	ID             uuid.UUID `json:"id"`
+	PartnerID      uuid.UUID `json:"partner_id"`
+	Name           string    `json:"name"`
+	Code           string    `json:"code"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+	LogoImageID    uuid.UUID `json:"logo_image_id"`
+	LogoStorageKey *string   `json:"logo_storage_key"`
+	LogoMimeType   *string   `json:"logo_mime_type"`
+	LogoWidth      *int32    `json:"logo_width"`
+	LogoHeight     *int32    `json:"logo_height"`
+	LogoHash       *string   `json:"logo_hash"`
+}
+
+func (q *Queries) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPartnerBrandByIDRow, error) {
 	row := q.db.QueryRow(ctx, getPartnerBrandByID, id)
-	var i PartnerBrand
+	var i GetPartnerBrandByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.PartnerID,
@@ -115,34 +154,65 @@ func (q *Queries) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (Partne
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LogoImageID,
+		&i.LogoStorageKey,
+		&i.LogoMimeType,
+		&i.LogoWidth,
+		&i.LogoHeight,
+		&i.LogoHash,
 	)
 	return i, err
 }
 
-const listPartnerBrandsByPartnerID = `-- name: ListPartnerBrandsByPartnerID :many
-SELECT id, partner_id, name, code, created_at, updated_at, logo_image_id
-FROM partner_brands
-WHERE partner_id = $1
-ORDER BY created_at DESC
+const listPartnerBrands = `-- name: ListPartnerBrands :many
+SELECT 
+    pb.id, pb.partner_id, pb.name, pb.logo_image_id, pb.code, pb.created_at, pb.updated_at,
+    i.storage_key AS logo_storage_key,
+    i.mime_type   AS logo_mime_type,
+    i.width       AS logo_width,
+    i.height      AS logo_height,
+    i.hash        AS logo_hash
+FROM partner_brands pb
+LEFT JOIN images i ON pb.logo_image_id = i.id
+ORDER BY pb.name ASC
 `
 
-func (q *Queries) ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]PartnerBrand, error) {
-	rows, err := q.db.Query(ctx, listPartnerBrandsByPartnerID, partnerID)
+type ListPartnerBrandsRow struct {
+	ID             uuid.UUID `json:"id"`
+	PartnerID      uuid.UUID `json:"partner_id"`
+	Name           string    `json:"name"`
+	LogoImageID    uuid.UUID `json:"logo_image_id"`
+	Code           string    `json:"code"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+	LogoStorageKey *string   `json:"logo_storage_key"`
+	LogoMimeType   *string   `json:"logo_mime_type"`
+	LogoWidth      *int32    `json:"logo_width"`
+	LogoHeight     *int32    `json:"logo_height"`
+	LogoHash       *string   `json:"logo_hash"`
+}
+
+func (q *Queries) ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow, error) {
+	rows, err := q.db.Query(ctx, listPartnerBrands)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []PartnerBrand
+	var items []ListPartnerBrandsRow
 	for rows.Next() {
-		var i PartnerBrand
+		var i ListPartnerBrandsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.PartnerID,
 			&i.Name,
+			&i.LogoImageID,
 			&i.Code,
 			&i.CreatedAt,
 			&i.UpdatedAt,
-			&i.LogoImageID,
+			&i.LogoStorageKey,
+			&i.LogoMimeType,
+			&i.LogoWidth,
+			&i.LogoHeight,
+			&i.LogoHash,
 		); err != nil {
 			return nil, err
 		}
@@ -154,28 +224,75 @@ func (q *Queries) ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uu
 	return items, nil
 }
 
-const partnerBrandCodeExists = `-- name: PartnerBrandCodeExists :one
-SELECT EXISTS (
-    SELECT 1
-    FROM partner_brands
-    WHERE code = $1
-)
+const listPartnerBrandsByPartnerID = `-- name: ListPartnerBrandsByPartnerID :many
+SELECT 
+    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id,
+    i.storage_key AS logo_storage_key,
+    i.mime_type   AS logo_mime_type,
+    i.width       AS logo_width,
+    i.height      AS logo_height,
+    i.hash        AS logo_hash
+FROM partner_brands pb
+LEFT JOIN images i ON pb.logo_image_id = i.id
+WHERE pb.partner_id = $1
+ORDER BY pb.created_at DESC
 `
 
-func (q *Queries) PartnerBrandCodeExists(ctx context.Context, code string) (bool, error) {
-	row := q.db.QueryRow(ctx, partnerBrandCodeExists, code)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
+type ListPartnerBrandsByPartnerIDRow struct {
+	ID             uuid.UUID `json:"id"`
+	PartnerID      uuid.UUID `json:"partner_id"`
+	Name           string    `json:"name"`
+	Code           string    `json:"code"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+	LogoImageID    uuid.UUID `json:"logo_image_id"`
+	LogoStorageKey *string   `json:"logo_storage_key"`
+	LogoMimeType   *string   `json:"logo_mime_type"`
+	LogoWidth      *int32    `json:"logo_width"`
+	LogoHeight     *int32    `json:"logo_height"`
+	LogoHash       *string   `json:"logo_hash"`
+}
+
+func (q *Queries) ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]ListPartnerBrandsByPartnerIDRow, error) {
+	rows, err := q.db.Query(ctx, listPartnerBrandsByPartnerID, partnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPartnerBrandsByPartnerIDRow
+	for rows.Next() {
+		var i ListPartnerBrandsByPartnerIDRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PartnerID,
+			&i.Name,
+			&i.Code,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.LogoImageID,
+			&i.LogoStorageKey,
+			&i.LogoMimeType,
+			&i.LogoWidth,
+			&i.LogoHeight,
+			&i.LogoHash,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updatePartnerBrand = `-- name: UpdatePartnerBrand :one
 UPDATE partner_brands
 SET
-    name       = COALESCE($2, name),
-    logo_image_id   = COALESCE($3, logo_image_id),
-    code       = COALESCE($4, code),
-    updated_at = NOW()
+    name          = COALESCE($2, name),
+    logo_image_id = COALESCE($3, logo_image_id),
+    code          = COALESCE($4, code),
+    updated_at    = NOW()
 WHERE id = $1
 RETURNING id, partner_id, name, code, created_at, updated_at, logo_image_id
 `

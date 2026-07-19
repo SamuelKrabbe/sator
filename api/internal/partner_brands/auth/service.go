@@ -106,7 +106,7 @@ func (s *PartnerAuthService) Login(
 		IsOwner: false,
 	}
 
-	accessToken, err := s.a.GenerateToken(subj)
+	accessToken, err := s.a.GenerateAccessToken(subj)
 	if err != nil {
 		return AuthBrandModel{}, "", "", err
 	}
@@ -116,5 +116,5 @@ func (s *PartnerAuthService) Login(
 		return AuthBrandModel{}, "", "", err
 	}
 
-	return FromDBToAuthBrandModel(brand), accessToken, refreshToken, nil
+	return FromGetPartnerBrandByCodeRowToAuthBrandModel(brand), accessToken, refreshToken, nil
 }

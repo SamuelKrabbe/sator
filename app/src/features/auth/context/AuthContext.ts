@@ -1,8 +1,9 @@
 import { createContext, useContext } from "react";
-import type { AuthBrandResponse } from "@/features/partners";
+import type { AuthBrandResponse, PartnerResponse } from "@/features/partners";
 
 type AuthContextType = {
     brand: AuthBrandResponse | null;
+    partner: PartnerResponse | null;
     isAuthenticated: boolean;
     isLoading: boolean;
     setBrand: (brand: AuthBrandResponse | null) => void;
@@ -11,6 +12,7 @@ type AuthContextType = {
 
 export const AuthContext = createContext<AuthContextType>({
     brand: null,
+    partner: null,
     isAuthenticated: false,
     isLoading: false,
     setBrand: () => {},

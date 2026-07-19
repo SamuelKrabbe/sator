@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { useEvents } from "@/features/events";
+import { useCultivars } from "@/features/cultivars";
 import {
     type CultivarDetailsResponse,
     getCultivarDetailsByCultivarID,
@@ -10,50 +11,102 @@ import {
 } from "@/features/cultivars";
 
 export function CultivarDetailsProvider({ children }: { children: ReactNode }) {
-    const [cultivarId, setCultivarId] = useState<string | null>(null);
-    const [details, setDetails] = useState<CultivarDetailsResponse | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const { cultivars } = useCultivars();
     const { lastEvent } = useEvents();
 
-    const loadFromCache = useCallback(async (id: string) => {
+    const [cultivarId, setCultivarIdState] = useState<string | null>(null);
+    const [details, setDetails] = useState<CultivarDetailsResponse | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<Error | null>(null);
+
+    const syncDetailsToIndexedDB = useCallback(async (items = cultivars) => {
+        if (!items.length) return;
         try {
-            const cached = await getCachedDetailsByCultivarID(id);
-            if (cached) setDetails(cached);
-        } catch {
-            // Cache miss is fine
+            const allDetails = await Promise.all(
+                items.map(c => getCultivarDetailsByCultivarID(c.id))
+            );
+            for (const detail of allDetails) {
+                if (detail && detail.id) {
+                    await deleteCultivarDetails(detail.id);
+                    await saveCultivarDetails(detail);
+                }
+            }
+        } catch (err) {
+            console.error("[CultivarDetailsProvider] Background sync failed:", err);
+        }
+    }, [cultivars]);
+
+    const setCultivarId = useCallback((id: string | null) => {
+        setCultivarIdState(id);
+        if (!id) {
+            setDetails(null);
         }
     }, []);
 
-    const refetch = useCallback(async (id: string | null = cultivarId) => {
-        if (!id) return;
+    // EAGER BOOTSTRAP: Instant local render (<50ms) -> silent network sync
+    const loadDetailsFromCache = useCallback(async (id: string) => {
         setIsLoading(true);
         setError(null);
         try {
-            const data = await getCultivarDetailsByCultivarID(id);
-            setDetails(data);
-            if (data.id) await deleteCultivarDetails(data.id);
-            await saveCultivarDetails(data);
-        } catch {
-            setDetails(null);
-            setError("No Cultivar Details found.");
+            const cachedData = await getCachedDetailsByCultivarID(id);
+            if (cachedData) {
+                setDetails(cachedData);
+            } else {
+                // Fallback: If cache missed, fetch from network and save to DB
+                const networkData = await getCultivarDetailsByCultivarID(id);
+                setDetails(networkData);
+                if (networkData?.id) {
+                    await deleteCultivarDetails(networkData.id);
+                    await saveCultivarDetails(networkData);
+                }
+            }
+        } catch (err) {
+            setError(err instanceof Error ? err : new Error(String(err)));
         } finally {
             setIsLoading(false);
         }
-    }, [cultivarId]);
+    }, []);
+
+    useEffect(() => {
+        if (cultivars.length > 0) {
+            void syncDetailsToIndexedDB(cultivars);
+        }
+    }, [cultivars, syncDetailsToIndexedDB]);
 
     useEffect(() => {
         if (!cultivarId) return;
-        loadFromCache(cultivarId).then(() => refetch(cultivarId));
-    }, [cultivarId]); // eslint-disable-line react-hooks/exhaustive-deps
+        void loadDetailsFromCache(cultivarId);
+    }, [cultivarId, loadDetailsFromCache]);
 
+    // SSE LISTENER: Handle background updates safely across async boundaries
     useEffect(() => {
         if (!lastEvent) return;
-        if (["cultivar", "cultivar_details", "sync"].includes(lastEvent.entity)) refetch();
-    }, [lastEvent]); // eslint-disable-line react-hooks/exhaustive-deps
+
+        if (["cultivar", "cultivar_details", "sync"].includes(lastEvent.entity)) {
+            const handleSSE = async () => {
+                await syncDetailsToIndexedDB(cultivars);
+                
+                if (cultivarId) {
+                    const updated = await getCachedDetailsByCultivarID(cultivarId);
+                    if (updated) setDetails(updated);
+                }
+            };
+
+            void handleSSE();
+        }
+    }, [lastEvent, cultivars, cultivarId, syncDetailsToIndexedDB]);
 
     return (
-        <CultivarDetailsContext.Provider value={{ details, isLoading, error, cultivarId, setCultivarId, refetch: () => refetch() }}>
+        <CultivarDetailsContext.Provider 
+            value={{ 
+                details, 
+                isLoading, 
+                error, 
+                cultivarId, 
+                setCultivarId, 
+                refetch: () => syncDetailsToIndexedDB(cultivars) 
+            }}
+        >
             {children}
         </CultivarDetailsContext.Provider>
     );

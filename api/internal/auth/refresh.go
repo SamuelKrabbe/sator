@@ -40,14 +40,9 @@ func (s *AuthService) RefreshAccessToken(
 	hash := sha256.Sum256([]byte(rawToken))
 	hashStr := hex.EncodeToString(hash[:])
 
-	rt, err := s.store.GetRefreshToken(ctx, hashStr)
+	rt, err := s.store.GetRefreshTokenByHash(ctx, hashStr)
 	if err != nil {
 		return "", "", myerrors.ErrInvalidRefreshToken
-	}
-
-	// Rotation of refresh token
-	if err := s.store.DeleteRefreshToken(ctx, hashStr); err != nil {
-		return "", "", err
 	}
 
 	subj, err := s.resolver.ResolveSubject(ctx, rt.SubjectID, rt.SubjectType)
@@ -55,7 +50,7 @@ func (s *AuthService) RefreshAccessToken(
 		return "", "", err
 	}
 
-	newAccessToken, err := s.GenerateToken(subj)
+	newAccessToken, err := s.GenerateAccessToken(subj)
 	if err != nil {
 		return "", "", err
 	}
@@ -65,13 +60,23 @@ func (s *AuthService) RefreshAccessToken(
 		return "", "", err
 	}
 
+	if err := s.store.DeleteRefreshTokenByHash(ctx, hashStr); err != nil {
+		return "", "", err
+	}
+
 	return newAccessToken, newRefreshToken, nil
 }
 
+// RevokeRefreshToken logs a user out of a single session/device
 func (s *AuthService) RevokeRefreshToken(ctx context.Context, rawToken string) error {
 	hash := sha256.Sum256([]byte(rawToken))
 	hashStr := hex.EncodeToString(hash[:])
-	return s.store.DeleteRefreshToken(ctx, hashStr)
+	return s.store.DeleteRefreshTokenByHash(ctx, hashStr)
+}
+
+// RevokeAllRefreshTokensBySubject logs a user out of ALL sessions/devices
+func (s *AuthService) RevokeAllRefreshTokensBySubject(ctx context.Context, subjectID, subjectType string) error {
+	return s.store.DeleteRefreshTokensBySubject(ctx, subjectID, subjectType)
 }
 
 func (s *AuthService) RefreshTokenExpiration() time.Duration {

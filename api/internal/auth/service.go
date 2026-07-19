@@ -22,8 +22,9 @@ type RefreshTokenRecord struct {
 
 type TokenStore interface {
 	CreateRefreshToken(ctx context.Context, subjectID, subjectType, tokenHash string, expiresAt time.Time) error
-	GetRefreshToken(ctx context.Context, tokenHash string) (RefreshTokenRecord, error)
-	DeleteRefreshToken(ctx context.Context, tokenHash string) error
+	GetRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshTokenRecord, error)
+	DeleteRefreshTokenByHash(ctx context.Context, tokenHash string) error
+	DeleteRefreshTokensBySubject(ctx context.Context, subjectID, subjectType string) error
 }
 
 type SubjectResolver interface {

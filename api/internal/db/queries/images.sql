@@ -27,11 +27,14 @@ FROM images
 WHERE hash = $1
 LIMIT 1;
 
+-- name: ListImages :many
+SELECT * FROM images;
+
 -- name: DeleteImage :exec
 DELETE FROM images
 WHERE id = $1;
 
--- name: IsImageReferenced :one
+-- name: CheckImageIsReferenced :one
 SELECT EXISTS (
     SELECT 1
     FROM partners p

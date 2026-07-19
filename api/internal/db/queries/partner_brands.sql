@@ -1,56 +1,71 @@
+-- name: CreatePartnerBrand :one
+INSERT INTO partner_brands (partner_id, name, logo_image_id, code)
+VALUES ($1, $2, $3, $4)
+RETURNING *;
+
+-- name: ListPartnerBrands :many
+SELECT 
+    pb.id, pb.partner_id, pb.name, pb.logo_image_id, pb.code, pb.created_at, pb.updated_at,
+    i.storage_key AS logo_storage_key,
+    i.mime_type   AS logo_mime_type,
+    i.width       AS logo_width,
+    i.height      AS logo_height,
+    i.hash        AS logo_hash
+FROM partner_brands pb
+LEFT JOIN images i ON pb.logo_image_id = i.id
+ORDER BY pb.name ASC;
+
 -- name: GetPartnerBrandByID :one
-SELECT *
-FROM partner_brands
-WHERE id = $1;
+SELECT 
+    pb.*,
+    i.storage_key AS logo_storage_key,
+    i.mime_type   AS logo_mime_type,
+    i.width       AS logo_width,
+    i.height      AS logo_height,
+    i.hash        AS logo_hash
+FROM partner_brands pb
+LEFT JOIN images i ON pb.logo_image_id = i.id
+WHERE pb.id = $1;
 
 -- name: GetPartnerBrandByCode :one
-SELECT *
-FROM partner_brands
-WHERE code = $1;
+SELECT 
+    pb.*,
+    i.storage_key AS logo_storage_key,
+    i.mime_type   AS logo_mime_type,
+    i.width       AS logo_width,
+    i.height      AS logo_height,
+    i.hash        AS logo_hash
+FROM partner_brands pb
+LEFT JOIN images i ON pb.logo_image_id = i.id
+WHERE pb.code = $1;
 
--- name: PartnerBrandCodeExists :one
+-- name: CheckPartnerBrandCodeExists :one
 SELECT EXISTS (
-    SELECT 1
-    FROM partner_brands
-    WHERE code = $1
+    SELECT 1 FROM partner_brands WHERE code = $1
 );
 
 -- name: ListPartnerBrandsByPartnerID :many
-SELECT *
-FROM partner_brands
-WHERE partner_id = $1
-ORDER BY created_at DESC;
-
--- name: CountPartnerBrandsByPartnerID :one
-SELECT COUNT(*)
-FROM partner_brands
-WHERE partner_id = $1;
-
--- name: CreatePartnerBrand :one
-INSERT INTO partner_brands (
-    partner_id,
-    name,
-    logo_image_id,
-    code
-)
-VALUES (
-    $1,
-    $2,
-    $3,
-    $4
-)
-RETURNING *;
+SELECT 
+    pb.*,
+    i.storage_key AS logo_storage_key,
+    i.mime_type   AS logo_mime_type,
+    i.width       AS logo_width,
+    i.height      AS logo_height,
+    i.hash        AS logo_hash
+FROM partner_brands pb
+LEFT JOIN images i ON pb.logo_image_id = i.id
+WHERE pb.partner_id = $1
+ORDER BY pb.created_at DESC;
 
 -- name: UpdatePartnerBrand :one
 UPDATE partner_brands
 SET
-    name       = COALESCE($2, name),
-    logo_image_id   = COALESCE($3, logo_image_id),
-    code       = COALESCE($4, code),
-    updated_at = NOW()
+    name          = COALESCE($2, name),
+    logo_image_id = COALESCE($3, logo_image_id),
+    code          = COALESCE($4, code),
+    updated_at    = NOW()
 WHERE id = $1
 RETURNING *;
 
 -- name: DeletePartnerBrand :exec
-DELETE FROM partner_brands
-WHERE id = $1;
+DELETE FROM partner_brands WHERE id = $1;

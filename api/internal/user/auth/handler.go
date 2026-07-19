@@ -61,14 +61,14 @@ func (h *UserAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	accessExpires := time.Now().Add(h.s.a.TokenExpiration())
+	accessExpires := time.Now().Add(h.s.a.AccessTokenExpiration())
 	refreshExpires := time.Now().Add(h.s.a.RefreshTokenExpiration())
 
 	http.SetCookie(w, h.s.a.NewCookie(
 		"auth_token",
 		accessToken,
 		accessExpires,
-		int(h.s.a.TokenExpiration().Seconds()),
+		int(h.s.a.AccessTokenExpiration().Seconds()),
 	))
 	http.SetCookie(w, h.s.a.NewCookie(
 		"refresh_token",
@@ -80,7 +80,7 @@ func (h *UserAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteJSON(w, http.StatusOK, ToAuthUserResponse(user))
 }
 
-func (h *UserAuthHandler) AcceptInvite(w http.ResponseWriter, r *http.Request) {
+func (h *UserAuthHandler) AcceptUserInvite(w http.ResponseWriter, r *http.Request) {
 	var req AcceptInviteRequest
 
 	if err := helpers.ParseJSON(r, &req); err != nil {
@@ -88,7 +88,7 @@ func (h *UserAuthHandler) AcceptInvite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.s.AcceptInvite(r.Context(), req.Token, req.Password); err != nil {
+	if err := h.s.AcceptUserInvite(r.Context(), req.Token, req.Password); err != nil {
 		status := myerrors.HTTPStatus(err)
 		if status == http.StatusInternalServerError {
 			helpers.WriteError(w, status, errors.New("internal server error"))

@@ -32,12 +32,10 @@ func (s *PartnerService) CreatePartner(
 	actorID uuid.UUID,
 	req PartnerCreateRequest,
 ) (PartnerModel, error) {
-
 	if req.Name == "" || req.Slug == "" {
 		return PartnerModel{}, myerrors.ErrPartnerNameAndSlugRequired
 	}
 
-	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return PartnerModel{}, fmt.Errorf("starting transaction: %w", err)
@@ -49,7 +47,7 @@ func (s *PartnerService) CreatePartner(
 	dbPartner, err := qtx.CreatePartner(ctx, sqlc.CreatePartnerParams{
 		Name:        req.Name,
 		Slug:        req.Slug,
-		LogoUrl:     req.LogoURL,
+		LogoImageID: req.LogoImageID,
 		WebsiteUrl:  req.WebsiteURL,
 		Description: req.Description,
 		IsActive:    true,
@@ -70,16 +68,14 @@ func (s *PartnerService) CreatePartner(
 		CreatedBy: actorID,
 	})
 	if err != nil {
-		return partner, fmt.Errorf("creating event: %w", err)
+		return PartnerModel{}, fmt.Errorf("creating event: %w", err)
 	}
 
-	// COMMIT TRANSACTION
 	if err := tx.Commit(ctx); err != nil {
 		return PartnerModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
 
 	s.e.Broadcast(event)
-
 	return partner, nil
 }
 
@@ -88,8 +84,6 @@ func (s *PartnerService) UpdatePartner(
 	actorID, partnerID uuid.UUID,
 	req PartnerUpdateRequest,
 ) (PartnerModel, error) {
-
-	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return PartnerModel{}, fmt.Errorf("starting transaction: %w", err)
@@ -122,12 +116,12 @@ func (s *PartnerService) UpdatePartner(
 		slug = *req.Slug
 	}
 
-	logoURL := existing.LogoUrl
-	if req.LogoURL != nil {
-		if *req.LogoURL == "" {
+	logoImageID := existing.LogoImageID
+	if req.LogoImageID != nil {
+		if *req.LogoImageID == uuid.Nil {
 			return PartnerModel{}, myerrors.ErrPartnerLogoRequired
 		}
-		logoURL = *req.LogoURL
+		logoImageID = *req.LogoImageID
 	}
 
 	isActive := existing.IsActive
@@ -139,7 +133,7 @@ func (s *PartnerService) UpdatePartner(
 		ID:          partnerID,
 		Name:        name,
 		Slug:        slug,
-		LogoUrl:     logoURL,
+		LogoImageID: logoImageID,
 		WebsiteUrl:  req.WebsiteURL,
 		Description: req.Description,
 		IsActive:    isActive,
@@ -160,16 +154,14 @@ func (s *PartnerService) UpdatePartner(
 		CreatedBy: actorID,
 	})
 	if err != nil {
-		return partner, fmt.Errorf("creating event: %w", err)
+		return PartnerModel{}, fmt.Errorf("creating event: %w", err)
 	}
 
-	// COMMIT TRANSACTION
 	if err := tx.Commit(ctx); err != nil {
 		return PartnerModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
 
 	s.e.Broadcast(event)
-
 	return partner, nil
 }
 
@@ -177,8 +169,6 @@ func (s *PartnerService) DeletePartner(
 	ctx context.Context,
 	actorID, partnerID uuid.UUID,
 ) error {
-
-	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("starting transaction: %w", err)
@@ -208,13 +198,11 @@ func (s *PartnerService) DeletePartner(
 		return fmt.Errorf("creating event: %w", err)
 	}
 
-	// COMMIT TRANSACTION
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("committing transaction: %w", err)
 	}
 
 	s.e.Broadcast(event)
-
 	return nil
 }
 
@@ -226,8 +214,18 @@ func (s *PartnerService) ListPartners(
 	if err != nil {
 		return nil, fmt.Errorf("listing partners: %w", err)
 	}
-
 	return FromListRows(dbPartners), nil
+}
+
+func (s *PartnerService) ListPartnersWithBrands(
+	ctx context.Context,
+	req PartnerListRequest,
+) ([]PartnerWithBrandsModel, error) {
+	dbRows, err := s.q.ListPartnersWithBrands(ctx, req.IsActive)
+	if err != nil {
+		return nil, fmt.Errorf("listing partners with brands: %w", err)
+	}
+	return FromListWithBrandsRows(dbRows), nil
 }
 
 func (s *PartnerService) GetPartnerByID(
@@ -256,15 +254,4 @@ func (s *PartnerService) GetPartnerBySlug(
 		return PartnerModel{}, fmt.Errorf("getting partner by slug: %w", err)
 	}
 	return FromSlugRow(dbPartner), nil
-}
-
-func (s *PartnerService) CountPartners(
-	ctx context.Context,
-	isActive bool,
-) (int64, error) {
-	count, err := s.q.CountPartners(ctx, &isActive)
-	if err != nil {
-		return 0, fmt.Errorf("counting partners: %w", err)
-	}
-	return count, nil
 }
