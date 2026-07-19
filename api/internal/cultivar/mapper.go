@@ -302,21 +302,60 @@ func ToNumericRange(r *NumericRangeRequest) (pgtype.Range[pgtype.Numeric], error
 	if r == nil {
 		return pgtype.Range[pgtype.Numeric]{}, nil
 	}
+
+	lowerEmpty := r.Lower == nil || *r.Lower == ""
+	upperEmpty := r.Upper == nil || *r.Upper == ""
+	if lowerEmpty && upperEmpty {
+		return pgtype.Range[pgtype.Numeric]{}, nil
+	}
+
 	var result pgtype.Range[pgtype.Numeric]
-	if r.Lower != nil {
+	result.Valid = true
+
+	if !lowerEmpty {
 		if err := result.Lower.Scan(*r.Lower); err != nil {
 			return result, err
 		}
 		result.LowerType = pgtype.Inclusive
+	} else {
+		result.LowerType = pgtype.Unbounded
 	}
-	if r.Upper != nil {
+
+	if !upperEmpty {
 		if err := result.Upper.Scan(*r.Upper); err != nil {
 			return result, err
 		}
 		result.UpperType = pgtype.Inclusive
+	} else {
+		result.UpperType = pgtype.Unbounded
 	}
-	result.Valid = true
+
 	return result, nil
+}
+
+func ToPgRange(r *NumRange) pgtype.Range[pgtype.Numeric] {
+	if r == nil || (r.Lower == nil && r.Upper == nil) {
+		return pgtype.Range[pgtype.Numeric]{}
+	}
+
+	var result pgtype.Range[pgtype.Numeric]
+	result.Valid = true
+
+	if r.Lower != nil {
+		_ = result.Lower.Scan(fmt.Sprintf("%g", *r.Lower))
+		result.LowerType = pgtype.Inclusive
+	} else {
+		result.LowerType = pgtype.Unbounded
+	}
+
+	if r.Upper != nil {
+		_ = result.Upper.Scan(fmt.Sprintf("%g", *r.Upper))
+		result.UpperType = pgtype.Inclusive
+	} else {
+		result.UpperType = pgtype.Unbounded
+	}
+
+	return result
 }
 
 func numericRangeToModel(r pgtype.Range[pgtype.Numeric]) *NumRange {
@@ -349,23 +388,6 @@ func numRangeToResponse(r *NumRange) *NumericRangeResponse {
 		resp.Upper = fmt.Sprintf("%g", *r.Upper)
 	}
 	return resp
-}
-
-func ToPgRange(r *NumRange) pgtype.Range[pgtype.Numeric] {
-	if r == nil {
-		return pgtype.Range[pgtype.Numeric]{}
-	}
-	var result pgtype.Range[pgtype.Numeric]
-	result.Valid = true
-	if r.Lower != nil {
-		_ = result.Lower.Scan(fmt.Sprintf("%g", *r.Lower))
-		result.LowerType = pgtype.Inclusive
-	}
-	if r.Upper != nil {
-		_ = result.Upper.Scan(fmt.Sprintf("%g", *r.Upper))
-		result.UpperType = pgtype.Inclusive
-	}
-	return result
 }
 
 func ToGrowthCycle(s *string) *sqlc.GrowthCycleEnum {

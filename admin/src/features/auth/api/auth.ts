@@ -15,6 +15,35 @@ interface LoginPayload {
   password: string;
 }
 
+// Protected
+
+export async function logout(): Promise<void> {
+  const res = await jsonFetch(`${ENDPOINT}/logout`, "POST");
+  await parseResponse<void>(res, "Failed to logout");
+}
+
+export async function getMe(): Promise<AuthUserResponse | null> {
+  try {
+    const res = await withRefresh(() => jsonFetch(`${ENDPOINT}/me`, "GET"));
+    return parseResponse<UserResponse>(res, "Unauthenticated");
+  } catch (e) {
+    if (e instanceof SessionExpiredError) return null;
+    throw e;
+  }
+}
+
+// Public
+
+export async function login(payload: LoginPayload): Promise<UserResponse> {
+  const res = await jsonFetch(`${ENDPOINT}/login`, "POST", payload);
+  return parseResponse<UserResponse>(res, "Failed to login");
+}
+
+export async function acceptInvite(token: string, password: string): Promise<void> {
+  const res = await jsonFetch(`${ENDPOINT}/accept-invite`, "POST", { token, password });
+  await parseResponse<void>(res, "Failed to accept invite");
+}
+
 // Deduplicates concurrent refresh calls into a single in-flight request
 let refreshPromise: Promise<boolean> | null = null;
 async function refresh(): Promise<boolean> {
@@ -32,33 +61,6 @@ export async function withRefresh(fn: () => Promise<Response>): Promise<Response
   const refreshed = await refresh();
   if (!refreshed) throw new SessionExpiredError();
   return fn();
-}
-
-// Protected
-export async function login(payload: LoginPayload): Promise<UserResponse> {
-  const res = await jsonFetch(`${ENDPOINT}/login`, "POST", payload);
-  return parseResponse<UserResponse>(res, "Failed to login");
-}
-
-// Public
-export async function logout(): Promise<void> {
-  const res = await jsonFetch(`${ENDPOINT}/logout`, "POST");
-  await parseResponse<void>(res, "Failed to logout");
-}
-
-export async function acceptInvite(token: string, password: string): Promise<void> {
-  const res = await jsonFetch(`${ENDPOINT}/accept-invite`, "POST", { token, password });
-  await parseResponse<void>(res, "Failed to accept invite");
-}
-
-export async function getMe(): Promise<AuthUserResponse | null> {
-  try {
-    const res = await withRefresh(() => jsonFetch(`${ENDPOINT}/me`, "GET"));
-    return parseResponse<UserResponse>(res, "Unauthenticated");
-  } catch (e) {
-    if (e instanceof SessionExpiredError) return null;
-    throw e;
-  }
 }
 
 export async function fetchWithRefresh<T>(

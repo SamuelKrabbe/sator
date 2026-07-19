@@ -38,7 +38,7 @@ func (s *ImageService) UploadAndSave(
 	}
 
 	// Generate a unique storage key (e.g., using UUID + extension)
-	storageKey := fmt.Sprintf("uploads/%s.png", uuid.New().String())
+	storageKey := fmt.Sprintf("api-uploads/%s.png", uuid.New().String())
 
 	// Upload to cloud storage (via agnostic interface)
 	if err := s.storage.Upload(ctx, storageKey, processed.Buffer, processed.Size, processed.MimeType); err != nil {

@@ -25,7 +25,7 @@ import {
 const PAGE_SIZE = 10;
 
 export function CultivarsTable() {
-    const { cultivars, isLoading, error, create, update, remove, refetch } = useCultivars();
+    const { cultivars, isLoading, error, create, update, remove } = useCultivars();
     const [cultivarDetails, setCultivarDetails] = useState<CultivarResponse | null>(null);
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
@@ -59,7 +59,6 @@ export function CultivarsTable() {
                     duration: 3000,
                 });
             }
-            refetch();
         } catch {
             toaster.create({
                 title: editingCultivar ? "Erro ao atualizar cultivar" : "Erro ao adicionar cultivar",
