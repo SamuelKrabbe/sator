@@ -1,5 +1,5 @@
 import {
-    Box, Flex, HStack, Separator, Text, VStack, IconButton,
+    Box, Flex, HStack, Separator, Text, VStack, IconButton, Image,
 } from "@chakra-ui/react";
 import {
     MdOutlineAdminPanelSettings,
@@ -12,6 +12,7 @@ import { logout } from "@/features/auth/api";
 import { useAuth } from "@/features/auth/context";
 import { useBreakpointValue } from "@chakra-ui/react";
 import { NAV_ITEMS, type NavItem } from '@/constants/navigation';
+import { useImageURL } from "@/features/images";
 
 declare const __APP_VERSION__: string
 declare const __APP_NAME__: string
@@ -31,6 +32,7 @@ export function Sidebar() {
     const { pathname } = useLocation();
     const [accountMenuOpen, setAccountMenuOpen] = useState(false);
     const accountMenuRef = useRef<HTMLDivElement>(null);
+    const { url: avatarUrl } = useImageURL(user?.avatar_image_id);
 
     const isDesktop = useBreakpointValue({ base: false, xl: true });
     const [manualOverride, setManualOverride] = useState<boolean | null>(null);
@@ -325,11 +327,22 @@ export function Sidebar() {
                             fontWeight="700"
                             fontSize="xs"
                             letterSpacing="0.05em"
+                            overflow="hidden"
                         >
-                            {user?.name
-                                ? user.name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
-                                : <MdOutlineAccountCircle size={18} />
-                            }
+                            {avatarUrl ? (
+                                <Image
+                                    src={avatarUrl}
+                                    alt={user?.name ?? user?.email ?? "Avatar"}
+                                    w="full"
+                                    h="full"
+                                    objectFit="cover"
+                                    borderRadius="full"
+                                />
+                            ) : user?.name ? (
+                                user.name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
+                            ) : (
+                                <MdOutlineAccountCircle size={18} />
+                            )}
                         </Flex>
 
                         {isOpen && (

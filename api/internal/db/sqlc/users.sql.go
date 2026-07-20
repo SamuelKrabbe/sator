@@ -337,7 +337,7 @@ SET
     name            = COALESCE($2, name),
     email           = COALESCE($3, email),
     password_hash   = COALESCE($4, password_hash),
-    avatar_image_id = COALESCE($5, avatar_image_id),
+    avatar_image_id = CASE WHEN $6::boolean THEN NULL ELSE COALESCE($5, avatar_image_id) END,
     updated_at      = NOW()
 WHERE id = $1
 RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
@@ -349,6 +349,7 @@ type UpdateUserParams struct {
 	Email         string     `json:"email"`
 	PasswordHash  string     `json:"password_hash"`
 	AvatarImageID *uuid.UUID `json:"avatar_image_id"`
+	RemoveAvatar  bool       `json:"remove_avatar"`
 }
 
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error) {
@@ -358,6 +359,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		arg.Email,
 		arg.PasswordHash,
 		arg.AvatarImageID,
+		arg.RemoveAvatar,
 	)
 	var i User
 	err := row.Scan(

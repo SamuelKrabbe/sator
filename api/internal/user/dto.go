@@ -19,7 +19,8 @@ type UserCreateRequest struct {
 }
 
 type UserUpdateRequest struct {
-	Name     *string `json:"name"`
-	Email    *string `json:"email"`
-	Password *string `json:"password"  validate:"omitempty,min=8"`
+	Name         *string `json:"name"`
+	Email        *string `json:"email"`
+	Password     *string `json:"password"  validate:"omitempty,min=8"`
+	RemoveAvatar bool    `json:"remove_avatar"`
 }
