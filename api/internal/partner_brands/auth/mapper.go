@@ -7,12 +7,13 @@ import (
 
 func ToAuthBrandResponse(b AuthBrandModel) AuthBrandResponse {
 	return AuthBrandResponse{
-		ID:        b.ID.String(),
-		PartnerID: b.PartnerID.String(),
-		LogoImage: image.ToSummaryResponse(b.LogoImage),
-		Name:      b.Name,
-		Code:      b.Code,
-		CreatedAt: b.CreatedAt,
+		ID:          b.ID.String(),
+		PartnerID:   b.PartnerID.String(),
+		LogoImageID: b.LogoImageID.String(),
+		LogoImage:   image.ToSummaryResponse(b.LogoImage),
+		Name:        b.Name,
+		Code:        b.Code,
+		CreatedAt:   b.CreatedAt,
 	}
 }
 

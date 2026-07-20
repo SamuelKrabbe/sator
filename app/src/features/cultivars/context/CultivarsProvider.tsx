@@ -1,19 +1,18 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { useEvents } from "@/features/events";
-import { 
+import {
   type CultivarResponse,
   type CultivarOptions,
   type CultivarDetailsResponse,
   getCultivars,
-  countCultivars,
-  getAllCultivars, 
-  saveCultivars, 
+  getCultivarsWithDetails,
+  getAllCultivars,
+  saveCultivars,
   deleteAllCultivars,
-  getAllCultivarDetails,
   getCultivarDetailsByCultivarID,
   getCachedDetailsByCultivarID,
   saveCultivarDetails,
-  deleteCultivarDetails,
+  deleteAllCultivarDetails,
   CultivarsContext
 } from "@/features/cultivars";
 
@@ -36,32 +35,32 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         value: c.name.toString()
     }));
 
-    // PURE BACKGROUND SYNC: Syncs cultivars AND all details to IndexedDB
-    const syncDomainToIndexedDB = useCallback(async (currentCultivars = cultivars) => {
+    // PURE BACKGROUND SYNC: Fetches cultivars + details in one request and dumps to IndexedDB
+    const syncDomainToIndexedDB = useCallback(async () => {
         try {
-            // Sync all cultivars
-            let latestCultivars = currentCultivars;
-            const networkCultivars = await getCultivars();
-            if (networkCultivars && networkCultivars.length > 0) {
-                latestCultivars = networkCultivars;
-                await deleteAllCultivars();
-                await saveCultivars(networkCultivars);
+            const detailedList = await getCultivarsWithDetails();
+
+            const cultivarsToCache: CultivarResponse[] = [];
+            const detailsToCache: CultivarDetailsResponse[] = [];
+            for (const item of detailedList) {
+                const { details, ...baseCultivar } = item;
+                cultivarsToCache.push(baseCultivar);
+                if (details) detailsToCache.push(details);
             }
 
-            // Sync all details
-            if (latestCultivars.length > 0) {
-                const allDetails = await getAllCultivarDetails();
-                for (const detail of allDetails) {
-                    if (detail && detail.id) {
-                        await deleteCultivarDetails(detail.id);
-                        await saveCultivarDetails(detail);
-                    }
-                }
+            await deleteAllCultivars();
+            if (cultivarsToCache.length > 0) {
+                await saveCultivars(cultivarsToCache);
+            }
+
+            await deleteAllCultivarDetails();
+            for (const detail of detailsToCache) {
+                await saveCultivarDetails(detail);
             }
         } catch (err) {
             console.error("[CultivarsProvider] Background sync failed:", err);
         }
-    }, [cultivars]);
+    }, []);
 
     // BOOTSTRAP CULTIVARS FROM CACHE
     const loadCultivarsFromCache = useCallback(async () => {
@@ -146,7 +145,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         
         if (["sync", "cultivar", "cultivar_details"].includes(lastEvent.entity)) {
             const handleSSE = async () => {
-                await syncDomainToIndexedDB(cultivars);
+                await syncDomainToIndexedDB();
                 
                 // Refresh cultivars state
                 const updatedCultivars = await getAllCultivars();
@@ -163,7 +162,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
             };
             void handleSSE();
         }
-    }, [lastEvent, cultivars, cultivarId, syncDomainToIndexedDB]);
+    }, [lastEvent, cultivarId, syncDomainToIndexedDB]);
 
     const handleRefetch = useCallback(async () => {
         setIsLoading(true);

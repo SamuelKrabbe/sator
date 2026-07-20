@@ -13,7 +13,7 @@ import {
     Separator,
     Spinner,
 } from '@chakra-ui/react';
-import { useCultivars, useCultivarDetails } from '@/features/cultivars';
+import { useCultivars } from '@/features/cultivars';
 
 interface CultivarDetailsProps {
     selectedCultivarId: string | null;
@@ -74,8 +74,7 @@ const DetailRow = memo(({ label, value }: { label: string; value: string | null 
 ));
 
 export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: CultivarDetailsProps) {
-    const { cultivars } = useCultivars();
-    const { details, isLoading, setCultivarId } = useCultivarDetails();
+    const { cultivars, details, isLoading, setCultivarId } = useCultivars();
 
     useEffect(() => {
         setCultivarId(selectedCultivarId);

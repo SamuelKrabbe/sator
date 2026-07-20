@@ -1,3 +1,5 @@
+import type { CultivarDetailsResponse } from "./cultivarDetails";
+
 export interface CultivarResponse {
   id: string;
   name: string;
@@ -12,4 +14,8 @@ export interface CultivarResponse {
 export interface CultivarOptions {
   label: string;
   value: string;
+}
+
+export interface CultivarWithDetailsResponse extends CultivarResponse {
+  details: CultivarDetailsResponse | null;
 }

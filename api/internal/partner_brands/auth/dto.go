@@ -11,10 +11,11 @@ type LoginRequest struct {
 }
 
 type AuthBrandResponse struct {
-	ID        string                      `json:"id"`
-	PartnerID string                      `json:"partner_id"`
-	LogoImage *image.ImageSummaryResponse `json:"logo_image,omitempty"`
-	Name      string                      `json:"name"`
-	Code      string                      `json:"code"`
-	CreatedAt time.Time                   `json:"created_at"`
+	ID          string                      `json:"id"`
+	PartnerID   string                      `json:"partner_id"`
+	LogoImageID string                      `json:"logo_image_id"`
+	LogoImage   *image.ImageSummaryResponse `json:"logo_image,omitempty"`
+	Name        string                      `json:"name"`
+	Code        string                      `json:"code"`
+	CreatedAt   time.Time                   `json:"created_at"`
 }

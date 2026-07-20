@@ -16,6 +16,7 @@ import { FaIdCard } from "react-icons/fa";
 import { ToggleTip, toaster } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { getPartnerByID } from "@/features/partners";
+import { getImageURL } from "@/features/images";
 import { 
     type AreaResult, 
     type FormState, 
@@ -101,10 +102,24 @@ export function GeneratePdfDialog({
             if (brand?.partner_id) {
                 try {
                     const partnerData = await getPartnerByID(brand.partner_id);
-                    partnerLogoUrl = partnerData?.logo_url || '';
+                    if (partnerData?.logo_image_id) {
+                        partnerLogoUrl = (await getImageURL(partnerData.logo_image_id)).url;
+                    }
                 } catch (apiError) {
                     console.warn(
-                      "Unable to retrieve partner data for the watermark:", 
+                      "Unable to retrieve partner data for the watermark:",
+                      apiError
+                    );
+                }
+            }
+
+            let partnerBrandLogoUrl = '';
+            if (brand?.logo_image_id) {
+                try {
+                    partnerBrandLogoUrl = (await getImageURL(brand.logo_image_id)).url;
+                } catch (apiError) {
+                    console.warn(
+                      "Unable to retrieve brand logo for the watermark:",
                       apiError
                     );
                 }
@@ -112,7 +127,7 @@ export function GeneratePdfDialog({
 
             const watermarkData: WatermarkData = {
                 partnerLogoUrl: partnerLogoUrl,
-                partnerBrandLogoUrl: brand?.logo_url || ''
+                partnerBrandLogoUrl: partnerBrandLogoUrl
             };
 
             const { generateAndDownloadPDF } = await import("@/lib/pdf");

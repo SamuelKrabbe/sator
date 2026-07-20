@@ -31,6 +31,9 @@ function cloudinarySvgToPngUrl(svgUrl: string, width = 1600): string {
 
 async function fetchImageAsDataUrl(path: string): Promise<string> {
   const res = await fetch(path)
+  if (!res.ok) {
+    throw new Error(`Failed to fetch image (${res.status}): ${path}`)
+  }
   const blob = await res.blob()
   return new Promise((resolve) => {
     const reader = new FileReader()
@@ -353,8 +356,22 @@ export async function generateAndDownloadPDF(
   let watermarkY = (pageHeight - totalWatermarkH) / 2
 
   for (const wm of watermarks) {
+    let data: string
     try {
-      const data = wm.url ? await loadImage(wm.url, 1600) : await fetchImageAsDataUrl(wm.fallback)
+      data = wm.url ? await loadImage(wm.url, 1600) : await fetchImageAsDataUrl(wm.fallback)
+    } catch (e) {
+      // Partner/brand logo failed (expired presigned URL, offline, CORS, ...) —
+      // fall back to the bundled static logo instead of dropping the watermark.
+      console.warn(`Could not load watermark logo, falling back to ${wm.fallback}:`, e)
+      try {
+        data = await fetchImageAsDataUrl(wm.fallback)
+      } catch (fallbackError) {
+        console.warn(`Could not load fallback watermark (${wm.fallback}):`, fallbackError)
+        continue
+      }
+    }
+
+    try {
       const { width: naturalW, height: naturalH } = await getImageDimensions(data)
       const renderH = WATERMARK_TARGET_HEIGHT
       const renderW = Math.min((naturalW / naturalH) * renderH, WATERMARK_MAX_WIDTH)
@@ -366,7 +383,7 @@ export async function generateAndDownloadPDF(
 
       watermarkY += renderH + WATERMARK_SPACING
     } catch (e) {
-      console.warn(`Could not load watermark (${wm.fallback}):`, e)
+      console.warn(`Could not render watermark (${wm.fallback}):`, e)
     }
   }
 
