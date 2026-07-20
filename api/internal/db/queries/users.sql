@@ -63,7 +63,7 @@ SET
     name            = COALESCE($2, name),
     email           = COALESCE($3, email),
     password_hash   = COALESCE($4, password_hash),
-    avatar_image_id = COALESCE($5, avatar_image_id),
+    avatar_image_id = CASE WHEN sqlc.arg(remove_avatar)::boolean THEN NULL ELSE COALESCE($5, avatar_image_id) END,
     updated_at      = NOW()
 WHERE id = $1
 RETURNING *;

@@ -214,7 +214,13 @@ func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) CultivarWithDeta
 			updatedAtTime = *row.DetailsUpdatedAt
 		}
 
+		var detailsID uuid.UUID
+		if row.DetailsID != nil {
+			detailsID = *row.DetailsID
+		}
+
 		model.Details = &CultivarDetailsModel{
+			ID:                          detailsID,
 			CultivarID:                  row.ID,
 			GrowthForm:                  row.GrowthForm,
 			HeightCm:                    numericRangeToModel(row.HeightCm),
@@ -270,7 +276,13 @@ func FromListWithDetailsRow(row sqlc.ListCultivarsWithDetailsRow) CultivarWithDe
 			updatedAtTime = *row.DetailsUpdatedAt
 		}
 
+		var detailsID uuid.UUID
+		if row.DetailsID != nil {
+			detailsID = *row.DetailsID
+		}
+
 		model.Details = &CultivarDetailsModel{
+			ID:                          detailsID,
 			CultivarID:                  row.ID,
 			GrowthForm:                  row.GrowthForm,
 			HeightCm:                    numericRangeToModel(row.HeightCm),

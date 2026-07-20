@@ -157,6 +157,7 @@ func (s *UserService) UpdateUser(
 
 	avatarImageID := existing.AvatarImageID
 	oldAvatarID := existing.AvatarImageID
+	removeAvatar := req.RemoveAvatar && newImgModel == nil
 	if newImgModel != nil {
 		avatarImageID = &newImgModel.ID
 	}
@@ -167,6 +168,7 @@ func (s *UserService) UpdateUser(
 		Email:         email,
 		PasswordHash:  hashStr,
 		AvatarImageID: avatarImageID,
+		RemoveAvatar:  removeAvatar,
 	})
 	if err != nil {
 		if newImgModel != nil {
@@ -186,8 +188,8 @@ func (s *UserService) UpdateUser(
 		return UserModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
 
-	// Trigger automated cleanup of obsolete avatar file if replaced
-	if avatarFile != nil && oldAvatarID != nil && (newImgModel == nil || *oldAvatarID != newImgModel.ID) {
+	// Trigger automated cleanup of obsolete avatar file if replaced or removed
+	if oldAvatarID != nil && (removeAvatar || (avatarFile != nil && (newImgModel == nil || *oldAvatarID != newImgModel.ID))) {
 		_ = s.img.DeleteImage(ctx, *oldAvatarID)
 	}
 
@@ -200,7 +202,7 @@ func (s *UserService) UpdateUser(
 			Height:     &newImgModel.Height,
 			Hash:       &newImgModel.Hash,
 		}
-	} else {
+	} else if !removeAvatar {
 		user.AvatarImage = image.SummaryFromJoinFields(
 			existing.AvatarStorageKey, existing.AvatarMimeType, existing.AvatarWidth, existing.AvatarHeight, existing.AvatarHash,
 		)

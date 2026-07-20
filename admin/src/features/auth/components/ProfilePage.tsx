@@ -18,7 +18,7 @@ import { FiTrash2, FiLogOut } from "react-icons/fi";
 import { LuCamera } from "react-icons/lu";
 import { toaster } from "@/components/ui";
 import { useUsers } from "@/features/users";
-import { useAuth, DeleteAccountDialog } from "@/features/auth";
+import { useAuth, DeleteAccountDialog, RemoveAvatarDialog } from "@/features/auth";
 import { useImageURL } from "@/features/images";
 import {
   type TransferOwnershipRequest,
@@ -115,6 +115,7 @@ export function ProfilePage() {
     const avatarInputRef = useRef<HTMLInputElement>(null);
     const [avatarLoading, setAvatarLoading] = useState(false);
     const [avatarError, setAvatarError] = useState<string | null>(null);
+    const [removeAvatarDialogOpen, setRemoveAvatarDialogOpen] = useState(false);
     const { url: avatarUrl } = useImageURL(user?.avatar_image_id);
 
     const initials = (user?.name ?? user?.email ?? "?")
@@ -155,6 +156,27 @@ export function ProfilePage() {
         } finally {
             setAvatarLoading(false);
             if (avatarInputRef.current) avatarInputRef.current.value = "";
+        }
+    };
+
+    const handleAvatarRemove = async () => {
+        if (avatarLoading) return;
+
+        setAvatarError(null);
+        setAvatarLoading(true);
+        try {
+            await update(user!.id, { name: user?.name ?? "", email: user!.email, password: "", remove_avatar: true });
+            refetchUser();
+            toaster.create({
+                title: "Foto removida",
+                description: "Sua foto de perfil foi removida com sucesso.",
+                type: "success",
+                duration: 3000,
+            });
+        } catch {
+            setAvatarError("Falha ao remover a foto. Tente novamente.");
+        } finally {
+            setAvatarLoading(false);
         }
     };
 
@@ -313,7 +335,6 @@ export function ProfilePage() {
                                                 color="white"
                                                 fontWeight="700"
                                                 fontSize="xl"
-                                                p={2.5}
                                                 boxShadow="lg"
                                                 letterSpacing="-0.02em"
                                                 border="2px solid"
@@ -353,6 +374,23 @@ export function ProfilePage() {
                                                 <LuCamera size={12} />
                                             </Flex>
                                         </Box>
+
+                                        {avatarUrl && (
+                                            <Text
+                                                fontSize="xs"
+                                                color="whiteAlpha.700"
+                                                fontWeight="500"
+                                                cursor={avatarLoading ? "not-allowed" : "pointer"}
+                                                _hover={avatarLoading ? undefined : { color: "white", textDecoration: "underline" }}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    if (!avatarLoading) setRemoveAvatarDialogOpen(true);
+                                                }}
+                                                role="button"
+                                            >
+                                                Remover foto
+                                            </Text>
+                                        )}
                                         <Box textAlign="center">
                                             <Text fontWeight="700" fontSize="md" color="white" letterSpacing="-0.01em">
                                                 {user?.name || "—"}
@@ -595,6 +633,12 @@ export function ProfilePage() {
                 onClose={() => setDeleteAccountDialogOpen(false)}
                 onConfirm={handleDeleteAccount}
                 isLoading={deleteLoading}
+            />
+            <RemoveAvatarDialog
+                open={removeAvatarDialogOpen}
+                onClose={() => setRemoveAvatarDialogOpen(false)}
+                onConfirm={handleAvatarRemove}
+                isLoading={avatarLoading}
             />
         </>
     );

@@ -30,4 +30,5 @@ export interface UpdateUserRequest {
   email?: string | null;
   password?: string | null;
   avatar?: File;
+  remove_avatar?: boolean;
 }
