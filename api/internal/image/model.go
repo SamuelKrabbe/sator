@@ -29,3 +29,9 @@ type ImageSummaryModel struct {
 	Height     *int32
 	Hash       *string
 }
+
+// PresignedURL is a resolved download URL for an image, paired with when it expires.
+type PresignedURL struct {
+	URL       string
+	ExpiresAt time.Time
+}

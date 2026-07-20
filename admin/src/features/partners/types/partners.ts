@@ -1,3 +1,5 @@
+import type { ImageSummary } from "@/features/images";
+
 export interface PartnerMetadata {
   brandsCount?: number;
   [key: string]: unknown;
@@ -7,7 +9,8 @@ export interface PartnerResponse {
   id: string;
   name: string;
   slug: string;
-  logo_url: string;
+  logo_image_id: string;
+  logo_image?: ImageSummary;
   website_url?: string;
   description?: string;
   is_active: boolean;
@@ -19,7 +22,7 @@ export interface PartnerResponse {
 export interface CreatePartnerRequest {
   name: string;
   slug: string;
-  logo_url: string;
+  logo: File;
   website_url?: string;
   description?: string;
   metadata?: Record<string, unknown>;
@@ -28,7 +31,7 @@ export interface CreatePartnerRequest {
 export interface UpdatePartnerRequest {
   name?: string;
   slug?: string;
-  logo_url?: string;
+  logo?: File;
   website_url?: string;
   description?: string;
   is_active?: boolean;

@@ -38,6 +38,9 @@ func (s *PartnerBrandService) CreatePartnerBrand(
 	req PartnerBrandCreateRequest,
 	logoFile io.Reader,
 ) (PartnerBrandModel, error) {
+	if req.Name == "" {
+		return PartnerBrandModel{}, myerrors.ErrBrandNameRequired
+	}
 	if logoFile == nil {
 		return PartnerBrandModel{}, errors.New("brand logo image is required")
 	}
@@ -142,6 +145,12 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 
 	name := existingBrand.Name
 	if req.Name != nil {
+		if *req.Name == "" {
+			if newImgModel != nil {
+				_ = s.img.DeleteImage(ctx, newImgModel.ID)
+			}
+			return PartnerBrandModel{}, myerrors.ErrBrandNameRequired
+		}
 		name = *req.Name
 	}
 

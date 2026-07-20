@@ -142,6 +142,9 @@ func (s *PartnerService) UpdatePartner(
 	name := existing.Name
 	if req.Name != nil {
 		if *req.Name == "" {
+			if newImgModel != nil {
+				_ = s.img.DeleteImage(ctx, newImgModel.ID)
+			}
 			return PartnerModel{}, myerrors.ErrPartnerNameRequired
 		}
 		name = *req.Name
@@ -150,6 +153,9 @@ func (s *PartnerService) UpdatePartner(
 	slug := existing.Slug
 	if req.Slug != nil {
 		if *req.Slug == "" {
+			if newImgModel != nil {
+				_ = s.img.DeleteImage(ctx, newImgModel.ID)
+			}
 			return PartnerModel{}, myerrors.ErrPartnerSlugRequired
 		}
 		slug = *req.Slug

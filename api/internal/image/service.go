@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
@@ -67,6 +68,47 @@ func (s *ImageService) UploadAndSave(
 	}
 
 	return FromDB(dbImage), nil
+}
+
+// PresignDownloadURL resolves an image ID to a short-lived presigned GET URL
+// for its private storage object, so the browser can render it directly.
+func (s *ImageService) PresignDownloadURL(
+	ctx context.Context,
+	id uuid.UUID,
+	expires time.Duration,
+) (url string, expiresAt time.Time, err error) {
+	img, err := s.q.GetImageByID(ctx, id)
+	if err != nil {
+		return "", time.Time{}, myerrors.ErrImageNotFound
+	}
+
+	url, err = s.storage.PresignDownloadURL(ctx, img.StorageKey, expires)
+	if err != nil {
+		return "", time.Time{}, fmt.Errorf("generating download url: %w", err)
+	}
+
+	return url, time.Now().Add(expires), nil
+}
+
+// PresignDownloadURLs resolves many image IDs to presigned URLs in one call
+// instead of one round trip per image (e.g. every logo in a partner grid).
+// An ID that can't be resolved (missing image, storage failure) is simply
+// left out of the result rather than failing the whole batch — callers
+// rendering a list only care about the images that DO resolve.
+func (s *ImageService) PresignDownloadURLs(
+	ctx context.Context,
+	ids []uuid.UUID,
+	expires time.Duration,
+) map[uuid.UUID]PresignedURL {
+	results := make(map[uuid.UUID]PresignedURL, len(ids))
+	for _, id := range ids {
+		url, expiresAt, err := s.PresignDownloadURL(ctx, id, expires)
+		if err != nil {
+			continue
+		}
+		results[id] = PresignedURL{URL: url, ExpiresAt: expiresAt}
+	}
+	return results
 }
 
 func (s *ImageService) DeleteImage(ctx context.Context, id uuid.UUID) error {

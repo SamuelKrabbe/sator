@@ -28,8 +28,7 @@ func (h *PartnerHandler) CreatePartner(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Cap form parsing at 10MB to protect server memory
-	r.Body = http.MaxBytesReader(w, r.Body, 10<<20)
-	if err := r.ParseMultipartForm(10 << 20); err != nil {
+	if err := helpers.ParseMultipartForm(w, r); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, errors.New("file upload too large or invalid multipart form"))
 		return
 	}
@@ -56,6 +55,11 @@ func (h *PartnerHandler) CreatePartner(w http.ResponseWriter, r *http.Request) {
 		req.Metadata = json.RawMessage(val)
 	}
 
+	if err := helpers.ValidateStruct(&req); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+
 	partner, err := h.s.CreatePartner(r.Context(), actorID, req, file)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
@@ -79,8 +83,7 @@ func (h *PartnerHandler) UpdatePartner(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Cap form parsing at 10MB
-	r.Body = http.MaxBytesReader(w, r.Body, 10<<20)
-	if err := r.ParseMultipartForm(10 << 20); err != nil {
+	if err := helpers.ParseMultipartForm(w, r); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, errors.New("file upload too large or invalid multipart form"))
 		return
 	}
@@ -113,6 +116,11 @@ func (h *PartnerHandler) UpdatePartner(w http.ResponseWriter, r *http.Request) {
 	}
 	if val := r.FormValue("metadata"); val != "" {
 		req.Metadata = json.RawMessage(val)
+	}
+
+	if err := helpers.ValidateStruct(&req); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
 	}
 
 	partner, err := h.s.UpdatePartner(r.Context(), actorID, partnerID, req, file)

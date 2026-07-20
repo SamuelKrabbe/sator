@@ -57,6 +57,8 @@ type Config struct {
 	StorageSecretKey string
 	StorageBucket    string
 	StorageRegion    string
+
+	ImagePresignExpiry time.Duration
 }
 
 func LoadConfig() *Config {
@@ -172,6 +174,8 @@ func LoadConfig() *Config {
 		StorageSecretKey: os.Getenv("STORAGE_SECRET_KEY"),
 		StorageBucket:    os.Getenv("STORAGE_BUCKET"),
 		StorageRegion:    parseString("STORAGE_REGION", "auto"),
+
+		ImagePresignExpiry: parseDuration("IMAGE_PRESIGN_EXPIRY", 15*time.Minute),
 	}
 }
 

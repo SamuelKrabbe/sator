@@ -7,20 +7,27 @@ import {
     Stack,
     Field,
     Separator,
+    Image,
+    Spinner,
 } from "@chakra-ui/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MdOutlineAccountCircle, MdLockOutline, MdCheckCircleOutline, MdErrorOutline } from "react-icons/md";
 import { TbArrowsTransferUp } from "react-icons/tb";
 import { FiTrash2, FiLogOut } from "react-icons/fi";
+import { LuCamera } from "react-icons/lu";
 import { toaster } from "@/components/ui";
 import { useUsers } from "@/features/users";
 import { useAuth, DeleteAccountDialog } from "@/features/auth";
-import {  
-  type TransferOwnershipRequest, 
-  useSystem, 
-  TransferOwnershipDialog 
+import { useImageURL } from "@/features/images";
+import {
+  type TransferOwnershipRequest,
+  useSystem,
+  TransferOwnershipDialog
 } from "@/features/system";
+
+const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_AVATAR_TYPES = ["image/png", "image/svg+xml", "image/webp", "image/jpeg"];
 
 function SectionCard({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
     return (
@@ -105,12 +112,51 @@ export function ProfilePage() {
     const [pwSuccess, setPwSuccess] = useState(false);
     const [pwError, setPwError] = useState<string | null>(null);
 
+    const avatarInputRef = useRef<HTMLInputElement>(null);
+    const [avatarLoading, setAvatarLoading] = useState(false);
+    const [avatarError, setAvatarError] = useState<string | null>(null);
+    const { url: avatarUrl } = useImageURL(user?.avatar_image_id);
+
     const initials = (user?.name ?? user?.email ?? "?")
         .split(" ")
         .map((w: string) => w[0])
         .slice(0, 2)
         .join("")
         .toUpperCase();
+
+    const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+            setAvatarError("Formato inválido. Use PNG, SVG, WebP ou JPG.");
+            if (avatarInputRef.current) avatarInputRef.current.value = "";
+            return;
+        }
+        if (file.size > MAX_AVATAR_SIZE_BYTES) {
+            setAvatarError("Arquivo muito grande. Máximo 5MB.");
+            if (avatarInputRef.current) avatarInputRef.current.value = "";
+            return;
+        }
+
+        setAvatarError(null);
+        setAvatarLoading(true);
+        try {
+            await update(user!.id, { name: user?.name ?? "", email: user!.email, password: "", avatar: file });
+            refetchUser();
+            toaster.create({
+                title: "Foto atualizada",
+                description: "Sua foto de perfil foi atualizada com sucesso.",
+                type: "success",
+                duration: 3000,
+            });
+        } catch {
+            setAvatarError("Falha no upload. Tente novamente.");
+        } finally {
+            setAvatarLoading(false);
+            if (avatarInputRef.current) avatarInputRef.current.value = "";
+        }
+    };
 
     const handleTransfer = async (data: TransferOwnershipRequest) => {
         await transferOwnership(data);
@@ -245,24 +291,68 @@ export function ProfilePage() {
                                         gradientFrom="pasture.600"
                                         gradientTo="pasture.700"
                                     >
-                                        <Flex
-                                            align="center"
-                                            justify="center"
-                                            w={16}
-                                            h={16}
-                                            borderRadius="full"
-                                            bg="whiteAlpha.200"
-                                            color="white"
-                                            fontWeight="700"
-                                            fontSize="xl"
-                                            p={2.5}
-                                            boxShadow="lg"
-                                            letterSpacing="-0.02em"
-                                            border="2px solid"
-                                            borderColor="whiteAlpha.400"
+                                        <Box
+                                            position="relative"
+                                            cursor={avatarLoading ? "not-allowed" : "pointer"}
+                                            onClick={() => !avatarLoading && avatarInputRef.current?.click()}
                                         >
-                                            {initials}
-                                        </Flex>
+                                            <input
+                                                ref={avatarInputRef}
+                                                type="file"
+                                                accept="image/png,image/svg+xml,image/webp,image/jpeg"
+                                                style={{ display: "none" }}
+                                                onChange={handleAvatarChange}
+                                            />
+                                            <Flex
+                                                align="center"
+                                                justify="center"
+                                                w={16}
+                                                h={16}
+                                                borderRadius="full"
+                                                bg="whiteAlpha.200"
+                                                color="white"
+                                                fontWeight="700"
+                                                fontSize="xl"
+                                                p={2.5}
+                                                boxShadow="lg"
+                                                letterSpacing="-0.02em"
+                                                border="2px solid"
+                                                borderColor="whiteAlpha.400"
+                                                overflow="hidden"
+                                            >
+                                                {avatarLoading ? (
+                                                    <Spinner size="sm" color="white" />
+                                                ) : avatarUrl ? (
+                                                    <Image
+                                                        src={avatarUrl}
+                                                        alt={user?.name ?? user?.email ?? "Avatar"}
+                                                        w="full"
+                                                        h="full"
+                                                        objectFit="cover"
+                                                        borderRadius="full"
+                                                    />
+                                                ) : (
+                                                    initials
+                                                )}
+                                            </Flex>
+                                            <Flex
+                                                position="absolute"
+                                                bottom={0}
+                                                right={0}
+                                                align="center"
+                                                justify="center"
+                                                w={6}
+                                                h={6}
+                                                borderRadius="full"
+                                                bg="white"
+                                                color="pasture.600"
+                                                border="2px solid"
+                                                borderColor="pasture.700"
+                                                boxShadow="sm"
+                                            >
+                                                <LuCamera size={12} />
+                                            </Flex>
+                                        </Box>
                                         <Box textAlign="center">
                                             <Text fontWeight="700" fontSize="md" color="white" letterSpacing="-0.01em">
                                                 {user?.name || "—"}
@@ -272,6 +362,12 @@ export function ProfilePage() {
                                             </Text>
                                         </Box>
                                     </Flex>
+
+                                    {avatarError && (
+                                        <Box px={{ base: 4, md: 6 }} pt={3}>
+                                            <StatusBanner type="error" message={avatarError} />
+                                        </Box>
+                                    )}
 
                                     <Stack gap={0} divideY="1px" divideColor="border">
                                         <Flex px={5} py={3.5} justify="space-between" align="center">

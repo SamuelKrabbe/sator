@@ -1,6 +1,6 @@
 import { API_BASE } from "@/lib/api";
 import type { UserResponse, CreateUserRequest, UpdateUserRequest } from "@/features/users";
-import { fetchWithRefresh } from "@/features/auth";
+import { fetchWithRefresh, fetchMultipartWithRefresh } from "@/features/auth";
 
 const ENDPOINT = `${API_BASE}/users`;
 
@@ -17,7 +17,12 @@ export async function createUser(data: CreateUserRequest): Promise<UserResponse>
 }
 
 export async function updateUser(id: string, data: UpdateUserRequest): Promise<UserResponse> {
-  return fetchWithRefresh<UserResponse>(`${ENDPOINT}/${id}`, "PATCH", data);
+  const form = new FormData();
+  if (data.name !== undefined && data.name !== null) form.set("name", data.name);
+  if (data.email !== undefined && data.email !== null) form.set("email", data.email);
+  if (data.password !== undefined && data.password !== null) form.set("password", data.password);
+  if (data.avatar) form.set("avatar", data.avatar);
+  return fetchMultipartWithRefresh<UserResponse>(`${ENDPOINT}/${id}`, "PATCH", form);
 }
 
 export async function deleteUser(id: string): Promise<void> {

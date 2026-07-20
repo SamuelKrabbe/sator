@@ -11,9 +11,17 @@ import (
 	_ "image/png"
 	"io"
 
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/disintegration/imaging"
 	_ "golang.org/x/image/webp"
 )
+
+// maxSourceDim caps the SOURCE image's width/height, checked cheaply via
+// image.DecodeConfig before the full image.Decode. Without this, a small but
+// highly-compressed file claiming an enormous pixel count (a "decompression
+// bomb") would force a huge in-memory allocation during decode, well before
+// ProcessLogo gets a chance to resize it down.
+const maxSourceDim = 8192
 
 type ProcessedImage struct {
 	Buffer   *bytes.Buffer
@@ -34,6 +42,16 @@ func ProcessLogo(raw io.Reader, maxDim int) (*ProcessedImage, error) {
 	// Calculate SHA-256 Hash for deduplication
 	hashBytes := sha256.Sum256(data)
 	hashStr := hex.EncodeToString(hashBytes[:])
+
+	// Cheaply peek at the source dimensions before the full decode below, so a
+	// small file claiming an enormous pixel count can't force a huge allocation.
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("invalid or unsupported image format: %w", err)
+	}
+	if cfg.Width > maxSourceDim || cfg.Height > maxSourceDim {
+		return nil, myerrors.ErrImageDimensionsTooLarge
+	}
 
 	// Decode image (automatically detects PNG/JPEG/WebP/GIF thanks to blank imports above)
 	img, _, err := image.Decode(bytes.NewReader(data))

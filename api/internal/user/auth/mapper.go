@@ -2,17 +2,19 @@ package userauth
 
 import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 )
 
 func ToAuthUserResponse(u AuthUserModel) AuthUserResponse {
 	return AuthUserResponse{
-		ID:          u.ID.String(),
-		IsOwner:     u.IsOwner,
-		Name:        u.Name,
-		Email:       u.Email,
-		AvatarImage: image.ToSummaryResponse(u.AvatarImage),
-		CreatedAt:   u.CreatedAt,
+		ID:            u.ID.String(),
+		IsOwner:       u.IsOwner,
+		Name:          u.Name,
+		Email:         u.Email,
+		AvatarImageID: helpers.UUIDPtrToStringPtr(u.AvatarImageID),
+		AvatarImage:   image.ToSummaryResponse(u.AvatarImage),
+		CreatedAt:     u.CreatedAt,
 	}
 }
 
