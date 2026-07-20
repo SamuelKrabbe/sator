@@ -4,6 +4,8 @@ import { Provider, Toaster } from '@/components/ui'
 import { AuthProvider } from "@/features/auth";
 import { EventsProvider } from "@/features/events";
 import { CultivarsProvider } from "@/features/cultivars";
+import { PartnersProvider } from "@/features/partners";
+import { UsersProvider } from "@/features/users";
 import App from './App.tsx'
 
 window.addEventListener('error', (e) => {
@@ -19,10 +21,14 @@ createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <EventsProvider>
           <CultivarsProvider>
-            <Provider>
-              <App />
-              <Toaster />
-            </Provider>
+            <PartnersProvider>
+              <UsersProvider>
+                <Provider>
+                  <App />
+                  <Toaster />
+                </Provider>
+              </UsersProvider>
+            </PartnersProvider>
           </CultivarsProvider>
         </EventsProvider>
       </AuthProvider>

@@ -23,3 +23,13 @@ func ParseUUID(r *http.Request) (uuid.UUID, error) {
 func UUIDToPgUUID(id uuid.UUID) pgtype.UUID {
 	return pgtype.UUID{Bytes: id, Valid: id != uuid.Nil}
 }
+
+// UUIDPtrToStringPtr converts a nullable UUID (e.g. an optional FK like
+// avatar_image_id) into a nullable string for JSON response DTOs.
+func UUIDPtrToStringPtr(id *uuid.UUID) *string {
+	if id == nil {
+		return nil
+	}
+	s := id.String()
+	return &s
+}

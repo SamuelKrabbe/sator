@@ -68,6 +68,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	partnerBrandsHandler := partnerbrands.NewPartnerBrandHandler(partnerBrandsService)
 	systemHandler := system.NewSystemHandler(systemService)
 	cultivarHandler := cultivar.NewCultivarHandler(cultivarService)
+	imageHandler := image.NewImageHandler(imageService, s.cfg.ImagePresignExpiry)
 
 	// Middleware Setup
 	requireAuth := auth.RequireAuth(userGenericAuth)
@@ -141,6 +142,10 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	// System Root Configurations
 	handle("PATCH  "+api+"/system/transfer-ownership", protected(systemHandler.TransferOwnership))
+
+	// Image Downloads (presigned URLs for private storage objects)
+	handle("GET    "+api+"/images/{id}/url", protected(imageHandler.PresignDownloadURL))
+	handle("POST   "+api+"/images/batch-urls", protected(imageHandler.BatchPresignDownloadURLs))
 
 	s.handler = cors(s.router)
 	return nil

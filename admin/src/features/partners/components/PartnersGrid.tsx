@@ -15,14 +15,33 @@ import { LuTrash2, LuPencil, LuExternalLink, LuPower, LuPowerOff, LuTags } from 
 import { MdAdd, MdOutlineListAlt } from "react-icons/md";
 import { LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
-import { 
-  type PartnerResponse, 
+import {
+  type PartnerResponse,
+  type PartnerSubmitData,
   usePartners,
-  PartnerDialog, 
+  PartnerDialog,
   PartnerBrandsDialog
 } from "@/features/partners";
+import { useImageURLs } from "@/features/images";
 
 const PAGE_SIZE = 12;
+
+function PartnerLogo({ name, url }: { name: string; url: string | undefined }) {
+    const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&size=72&background=random`;
+
+    return (
+        <Image
+            src={url ?? fallback}
+            alt={name}
+            maxH={{ base: "48px", sm: "72px" }}
+            maxW={{ base: "70px", sm: "140px" }}
+            objectFit="contain"
+            onError={(e) => {
+                e.currentTarget.src = fallback;
+            }}
+        />
+    );
+}
 
 export function PartnersGrid() {
     const { partners, isLoading, error, create, update, remove, refetch } = usePartners();
@@ -42,18 +61,16 @@ export function PartnersGrid() {
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+    // Resolve every visible partner's logo in one batched request rather than
+    // one request per card.
+    const logoUrls = useImageURLs(paginated.map((p) => p.logo_image_id));
+
     const handleOpenBrands = (partner: PartnerResponse) => {
         setBrandsPartner(partner);
         setBrandsDialogOpen(true);
     };
 
-    const handleSubmit = async (data: {
-        name: string;
-        slug: string;
-        logo_url: string;
-        website_url: string;
-        description: string;
-    }) => {
+    const handleSubmit = async (data: PartnerSubmitData) => {
         const payload = {
             ...data,
             website_url: data.website_url || undefined,
@@ -69,7 +86,10 @@ export function PartnersGrid() {
                     duration: 3000,
                 });
             } else {
-                await create(payload);
+                if (!payload.logo) {
+                    throw new Error("Logo é obrigatório.");
+                }
+                await create({ ...payload, logo: payload.logo });
                 toaster.create({
                     title: "Parceiro adicionado",
                     description: `${data.name} foi adicionado com sucesso.`,
@@ -223,16 +243,7 @@ export function PartnersGrid() {
                                                 borderColor="border"
                                                 flexShrink={0}
                                             >
-                                                <Image
-                                                    src={partner.logo_url}
-                                                    alt={partner.name}
-                                                    maxH={{ base: "48px", sm: "72px" }}
-                                                    maxW={{ base: "70px", sm: "140px" }}
-                                                    objectFit="contain"
-                                                    onError={(e) => {
-                                                        e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(partner.name)}&size=72&background=random`;
-                                                    }}
-                                                />
+                                                <PartnerLogo name={partner.name} url={logoUrls[partner.logo_image_id]} />
                                             </Flex>
 
                                             {/* Wrapper for Info + Actions */}

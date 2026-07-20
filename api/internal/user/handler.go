@@ -59,8 +59,7 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Cap form parsing at 10MB to protect server memory
-	r.Body = http.MaxBytesReader(w, r.Body, 10<<20)
-	if err := r.ParseMultipartForm(10 << 20); err != nil {
+	if err := helpers.ParseMultipartForm(w, r); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, errors.New("file upload too large or invalid multipart form"))
 		return
 	}
@@ -86,6 +85,11 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 	if val := r.FormValue("password"); val != "" {
 		req.Password = &val
+	}
+
+	if err := helpers.ValidateStruct(&req); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
 	}
 
 	user, err := h.s.UpdateUser(r.Context(), userID, req, file)

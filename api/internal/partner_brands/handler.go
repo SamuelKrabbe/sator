@@ -32,8 +32,7 @@ func (h *PartnerBrandHandler) CreatePartnerBrand(w http.ResponseWriter, r *http.
 	}
 
 	// Restrict multi-part uploads to 10MB to maintain server health
-	r.Body = http.MaxBytesReader(w, r.Body, 10<<20)
-	if err := r.ParseMultipartForm(10 << 20); err != nil {
+	if err := helpers.ParseMultipartForm(w, r); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, errors.New("file upload too large or invalid multipart form"))
 		return
 	}
@@ -49,6 +48,11 @@ func (h *PartnerBrandHandler) CreatePartnerBrand(w http.ResponseWriter, r *http.
 	var req PartnerBrandCreateRequest
 	req.Name = r.FormValue("name")
 	req.Code = r.FormValue("code")
+
+	if err := helpers.ValidateStruct(&req); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
 
 	brand, err := h.s.CreatePartnerBrand(r.Context(), actorID, partnerID, req, file)
 	if err != nil {
@@ -72,8 +76,7 @@ func (h *PartnerBrandHandler) UpdatePartnerBrand(w http.ResponseWriter, r *http.
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, 10<<20)
-	if err := r.ParseMultipartForm(10 << 20); err != nil {
+	if err := helpers.ParseMultipartForm(w, r); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, errors.New("file upload too large or invalid multipart form"))
 		return
 	}
@@ -92,6 +95,11 @@ func (h *PartnerBrandHandler) UpdatePartnerBrand(w http.ResponseWriter, r *http.
 	}
 	if val := r.FormValue("code"); val != "" {
 		req.Code = &val
+	}
+
+	if err := helpers.ValidateStruct(&req); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
 	}
 
 	brand, err := h.s.UpdatePartnerBrand(r.Context(), actorID, brandID, req, file)

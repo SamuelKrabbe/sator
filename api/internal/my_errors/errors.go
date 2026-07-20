@@ -50,6 +50,7 @@ var (
 	ErrBrandCodeRequired     = errors.New("code path parameter is required")
 	ErrInvalidBrandCode      = errors.New("invalid brand code")
 	ErrBrandCodeLength       = errors.New("brand code must be exactly 4 digits")
+	ErrBrandNameRequired     = errors.New("brand name is required")
 
 	// System
 	ErrEnvVarsMissing       = errors.New("owner not set and environment variables missing")
@@ -66,9 +67,10 @@ var (
 	ErrPasswordRequired  = errors.New("password is required")
 
 	// Image
-	ErrImageNotFound   = errors.New("image not found")
-	ErrImageInUse      = errors.New("image is still referenced by a partner, brand, or user and cannot be deleted")
-	ErrImageHashExists = errors.New("an image with this hash already exists")
+	ErrImageNotFound           = errors.New("image not found")
+	ErrImageInUse              = errors.New("image is still referenced by a partner, brand, or user and cannot be deleted")
+	ErrImageHashExists         = errors.New("an image with this hash already exists")
+	ErrImageDimensionsTooLarge = errors.New("image dimensions exceed the maximum allowed size")
 )
 
 func HTTPStatus(err error) int {
@@ -88,11 +90,13 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrPartnerNameRequired),
 		errors.Is(err, ErrPartnerSlugRequired),
 		errors.Is(err, ErrPartnerLogoRequired),
+		errors.Is(err, ErrBrandNameRequired),
 		errors.Is(err, ErrEmailRequired),
 		errors.Is(err, ErrInvalidEmail),
 		errors.Is(err, ErrCannotDeleteOwner),
 		errors.Is(err, ErrNoOwner),
-		errors.Is(err, ErrPasswordRequired):
+		errors.Is(err, ErrPasswordRequired),
+		errors.Is(err, ErrImageDimensionsTooLarge):
 		return http.StatusBadRequest
 
 	// 401 Unauthorized: Authentication failures

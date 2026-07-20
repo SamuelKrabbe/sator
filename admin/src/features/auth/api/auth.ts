@@ -1,4 +1,4 @@
-import { parseResponse, jsonFetch, API_BASE } from "@/lib/api";
+import { parseResponse, jsonFetch, multipartFetch, API_BASE } from "@/lib/api";
 import { type AuthUserResponse, type UserResponse } from "@/features/users";
 
 const ENDPOINT = `${API_BASE}/auth`;
@@ -69,5 +69,14 @@ export async function fetchWithRefresh<T>(
   data?: unknown
 ): Promise<T> {
   const res = await withRefresh(() => jsonFetch(url, method, data));
+  return parseResponse<T>(res, "Request failed");
+}
+
+export async function fetchMultipartWithRefresh<T>(
+  url: string,
+  method: string,
+  formData: FormData
+): Promise<T> {
+  const res = await withRefresh(() => multipartFetch(url, method, formData));
   return parseResponse<T>(res, "Request failed");
 }

@@ -1,5 +1,5 @@
 const DB_NAME = "db";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -23,6 +23,9 @@ export function openDB(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains("users")) {
         db.createObjectStore("users", { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains("partner_brands")) {
+        db.createObjectStore("partner_brands", { keyPath: "id" });
       }
     };
     req.onsuccess = () => resolve(req.result);

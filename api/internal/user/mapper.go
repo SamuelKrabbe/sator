@@ -4,17 +4,19 @@ import (
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 )
 
 func ToResponse(u UserModel) UserResponse {
 	return UserResponse{
-		ID:          u.ID.String(),
-		Name:        u.Name,
-		Email:       u.Email,
-		AvatarImage: image.ToSummaryResponse(u.AvatarImage),
-		CreatedAt:   u.CreatedAt.Format(time.RFC3339),
-		Pending:     u.InviteToken != nil,
+		ID:            u.ID.String(),
+		Name:          u.Name,
+		Email:         u.Email,
+		AvatarImageID: helpers.UUIDPtrToStringPtr(u.AvatarImageID),
+		AvatarImage:   image.ToSummaryResponse(u.AvatarImage),
+		CreatedAt:     u.CreatedAt.Format(time.RFC3339),
+		Pending:       u.InviteToken != nil,
 	}
 }
 

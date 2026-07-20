@@ -7,7 +7,6 @@ import {
     Box,
     Image,
     Text,
-    Spinner,
     Icon,
     HStack,
     IconButton,
@@ -15,24 +14,32 @@ import {
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LuX, LuImageOff, LuRefreshCw } from "react-icons/lu";
-import {
-    type PartnerBrand,
-    type CreatePartnerBrandRequest,
-} from "@/features/partners";
-import { ALLOWED_LOGO_TYPES, MAX_LOGO_SIZE_BYTES, uploadToCloudinary } from "@/lib/cloudinary";
+import { type PartnerBrand } from "@/features/partners";
+import { useImageURL } from "@/features/images";
 
-const EMPTY_FORM: CreatePartnerBrandRequest = {
+const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_LOGO_TYPES = ["image/png", "image/svg+xml", "image/webp", "image/jpeg"];
+
+interface BrandFormData {
+    name: string;
+    code: string;
+}
+
+const EMPTY_FORM: BrandFormData = {
     name: "",
-    logo_url: "",
     code: "",
 };
+
+export interface PartnerBrandSubmitData extends BrandFormData {
+    logo?: File;
+}
 
 interface Props {
     open: boolean;
     brand?: PartnerBrand | null;
     onClose: () => void;
     onChange: () => void;
-    onSubmit: (data: CreatePartnerBrandRequest) => Promise<void>;
+    onSubmit: (data: PartnerBrandSubmitData) => Promise<void>;
     onSuggestCode: () => Promise<string>;
 }
 
@@ -49,13 +56,18 @@ export function PartnerBrandFormDialog({
 
     const isMountedRef = useRef(false);
 
-    const [form, setForm] = useState<CreatePartnerBrandRequest>(EMPTY_FORM);
+    const [form, setForm] = useState<BrandFormData>(EMPTY_FORM);
+    const [logoFile, setLogoFile] = useState<File | null>(null);
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [isInitializing, setIsInitializing] = useState(true);
     const [isSuggestingCode, setIsSuggestingCode] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
-    const [isUploading, setIsUploading] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [codeError, setCodeError] = useState<string | null>(null);
+
+    // Resolves the already-persisted logo (edit mode) via a presigned URL;
+    // a newly selected but unsubmitted file is previewed locally instead.
+    const { url: existingLogoUrl } = useImageURL(brand?.logo_image_id);
 
     useEffect(() => {
         isMountedRef.current = true;
@@ -69,11 +81,11 @@ export function PartnerBrandFormDialog({
 
         setUploadError(null);
         setCodeError(null);
+        setLogoFile(null);
 
         if (brand) {
             setForm({
                 name: brand.name,
-                logo_url: brand.logo_url,
                 code: brand.code,
             });
             setIsInitializing(false);
@@ -97,6 +109,18 @@ export function PartnerBrandFormDialog({
                 setIsInitializing(false);
             });
     }, [brand, open, onSuggestCode]);
+
+    // Local object URL preview for the newly selected file; revoked whenever
+    // it's replaced or cleared so it doesn't leak.
+    useEffect(() => {
+        if (!logoFile) {
+            setPreviewUrl(null);
+            return;
+        }
+        const url = URL.createObjectURL(logoFile);
+        setPreviewUrl(url);
+        return () => URL.revokeObjectURL(url);
+    }, [logoFile]);
 
     const handleSuggestCode = useCallback(async () => {
         setIsSuggestingCode(true);
@@ -130,53 +154,38 @@ export function PartnerBrandFormDialog({
         []
     );
 
-    const handleFileChange = useCallback(
-        async (e: React.ChangeEvent<HTMLInputElement>) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
+    const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
 
-            if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
-                setUploadError("Formato inválido. Use PNG, SVG, WebP ou JPG.");
-                return;
-            }
+        if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
+            setUploadError("Formato inválido. Use PNG, SVG, WebP ou JPG.");
+            if (fileInputRef.current) fileInputRef.current.value = "";
+            return;
+        }
 
-            if (file.size > MAX_LOGO_SIZE_BYTES) {
-                setUploadError("Arquivo muito grande. Máximo 5MB.");
-                return;
-            }
+        if (file.size > MAX_LOGO_SIZE_BYTES) {
+            setUploadError("Arquivo muito grande. Máximo 5MB.");
+            if (fileInputRef.current) fileInputRef.current.value = "";
+            return;
+        }
 
-            setUploadError(null);
-            setIsUploading(true);
+        setUploadError(null);
+        setLogoFile(file);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+    }, []);
 
-            try {
-                const url = await uploadToCloudinary(file);
-                if (!isMountedRef.current) return;
+    const handleRemoveLogo = useCallback((e: React.MouseEvent) => {
+        e.stopPropagation();
+        setLogoFile(null);
+    }, []);
 
-                setForm((prev) => ({ ...prev, logo_url: url }));
-            } catch {
-                if (isMountedRef.current) {
-                    setUploadError("Falha no upload. Tente novamente.");
-                }
-            } finally {
-                if (isMountedRef.current) setIsUploading(false);
-                if (fileInputRef.current) fileInputRef.current.value = "";
-            }
-        },
-        []
-    );
-
-    const handleRemoveLogo = useCallback(
-        (e: React.MouseEvent) => {
-            e.stopPropagation();
-            setForm((prev) => ({ ...prev, logo_url: "" }));
-        },
-        []
-    );
+    const displayUrl = previewUrl ?? existingLogoUrl;
 
     const isValid =
         form.name.trim() !== "" &&
-        form.logo_url.trim() !== "" &&
-        form.code.length === 4;
+        form.code.length === 4 &&
+        (isEdit || !!logoFile);
 
     const handleSubmit = useCallback(async () => {
         if (!isValid) return;
@@ -184,13 +193,13 @@ export function PartnerBrandFormDialog({
         setIsLoading(true);
 
         try {
-            await onSubmit(form);
+            await onSubmit({ ...form, logo: logoFile ?? undefined });
             onClose();
             onChange();
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }
-    }, [form, isValid, onSubmit, onClose, onChange]);
+    }, [form, logoFile, isValid, onSubmit, onClose, onChange]);
 
     return (
         <Dialog.Root
@@ -293,16 +302,14 @@ export function PartnerBrandFormDialog({
                                         borderColor={
                                             uploadError
                                                 ? "red.300"
-                                                : form.logo_url
+                                                : displayUrl
                                                   ? "pasture.300"
                                                   : "border"
                                         }
                                         borderRadius="xl"
                                         p={4}
-                                        cursor={isUploading ? "not-allowed" : "pointer"}
-                                        onClick={() =>
-                                            !isUploading && fileInputRef.current?.click()
-                                        }
+                                        cursor="pointer"
+                                        onClick={() => fileInputRef.current?.click()}
                                         _hover={{
                                             borderColor: "pasture.400",
                                             bg: "pasture.50/30",
@@ -325,11 +332,9 @@ export function PartnerBrandFormDialog({
                                             justifyContent="center"
                                             overflow="hidden"
                                         >
-                                            {isUploading ? (
-                                                <Spinner size="sm" color="pasture.500" />
-                                            ) : form.logo_url ? (
+                                            {displayUrl ? (
                                                 <Image
-                                                    src={form.logo_url}
+                                                    src={displayUrl}
                                                     alt="Logo preview"
                                                     w="full"
                                                     h="full"
@@ -344,9 +349,9 @@ export function PartnerBrandFormDialog({
 
                                         <Box flex="1">
                                             <Text fontSize="sm" fontWeight="500" color="text">
-                                                {isUploading
-                                                    ? "Enviando..."
-                                                    : form.logo_url
+                                                {logoFile
+                                                    ? "Novo logo selecionado"
+                                                    : displayUrl
                                                       ? "Clique para trocar o logo"
                                                       : "Clique para fazer upload"}
                                             </Text>
@@ -356,7 +361,7 @@ export function PartnerBrandFormDialog({
                                             </Text>
                                         </Box>
 
-                                        {form.logo_url && !isUploading && (
+                                        {logoFile && (
                                             <Icon
                                                 boxSize={4}
                                                 color="muted"
@@ -386,7 +391,7 @@ export function PartnerBrandFormDialog({
                             color="gray.600"
                             _hover={{ bg: "gray.100", color: "gray.800" }}
                             onClick={onClose}
-                            disabled={isLoading || isUploading}
+                            disabled={isLoading}
                         >
                             Cancelar
                         </Button>
@@ -397,7 +402,7 @@ export function PartnerBrandFormDialog({
                             _hover={{ bg: "primaryHover" }}
                             onClick={handleSubmit}
                             loading={isLoading}
-                            disabled={isUploading || isInitializing || !isValid}
+                            disabled={isInitializing || !isValid}
                         >
                             {isEdit ? "Salvar" : "Adicionar"}
                         </Button>
