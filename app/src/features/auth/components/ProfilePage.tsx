@@ -1,28 +1,28 @@
-import { useState, useEffect } from "react";
-import { 
-  Box, 
-  Flex, 
-  Text, 
-  Button, 
-  Stack, 
-  HStack, 
-  Icon, 
-  Image, 
-  Skeleton, 
-  SkeletonCircle 
+import { useState } from "react";
+import {
+  Box,
+  Flex,
+  Text,
+  Button,
+  Stack,
+  HStack,
+  Icon,
+  Image,
+  Skeleton,
+  SkeletonCircle
 } from "@chakra-ui/react";
-import { 
-  FiLogOut, 
-  FiShield, 
-  FiFileText, 
-  FiChevronRight, 
-  FiCopy, 
+import {
+  FiLogOut,
+  FiShield,
+  FiFileText,
+  FiChevronRight,
+  FiCopy,
   FiCheck,
   FiAward
 } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth";
-import { getPartnerByID } from "@/features/partners";
+import { useImageURL } from "@/features/images";
 import { toaster } from "@/components/ui";
 
 interface LegalLinkProps {
@@ -78,30 +78,17 @@ function LegalLink({ icon, label, onClick }: LegalLinkProps) {
 }
 
 export function ProfilePage() {
-  const { brand, handleLogout } = useAuth();
+  const { brand, partner, handleLogout } = useAuth();
   const navigate = useNavigate();
-  
-  const [partner, setPartner] = useState<{ name: string; logo_url?: string } | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    async function fetchPartnerData() {
-      if (!brand?.partner_id) return;
-      
-      try {
-        setIsLoading(true);
-        const partnerData = await getPartnerByID(brand.partner_id);
-        setPartner(partnerData || null);
-      } catch (error) {
-        console.warn("Unable to retrieve partner data for the profile layout:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    }
+  // partner is bootstrapped/synced by AuthProvider (cache-first); while a
+  // brand has a partner_id but that partner hasn't landed yet, show a skeleton.
+  const isLoading = !!brand?.partner_id && !partner;
 
-    fetchPartnerData();
-  }, [brand?.partner_id]);
+  const { url: partnerLogoUrl } = useImageURL(partner?.logo_image_id);
+  const { url: brandLogoUrl } = useImageURL(brand?.logo_image_id);
 
   const handleCopyCode = () => {
     if (!brand?.code) return;
@@ -150,8 +137,8 @@ export function ProfilePage() {
                 <Text fontSize="2xs" color="white" fontWeight="600" letterSpacing="0.02em">
                   PARCEIRO AUTORIZADO:
                 </Text>
-                {partner.logo_url ? (
-                  <Image src={partner.logo_url} alt={partner.name} h="14px" objectFit="contain" />
+                {partnerLogoUrl ? (
+                  <Image src={partnerLogoUrl} alt={partner.name} h="14px" objectFit="contain" />
                 ) : null}
                 <Text fontSize="xs" color="white" fontWeight="700">
                   {partner.name}
@@ -189,7 +176,7 @@ export function ProfilePage() {
               _hover={{ transform: "scale(1.04)" }}
             >
               <Image
-                src={brand?.logo_url}
+                src={brandLogoUrl ?? undefined}
                 alt={brand?.name}
                 maxW="100%"
                 maxH="100%"

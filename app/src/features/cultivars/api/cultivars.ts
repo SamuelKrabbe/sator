@@ -1,20 +1,17 @@
-import type { CultivarResponse } from "@/features/cultivars";
-import { parseResponse, jsonFetch, API_BASE } from "@/lib/api";
+import type { CultivarResponse, CultivarWithDetailsResponse } from "@/features/cultivars";
+import { API_BASE } from "@/lib/api";
+import { fetchWithRefresh } from "@/features/auth";
 
-// Public
-export async function countCultivars(): Promise<number> {
-  const res = await jsonFetch(`${API_BASE}/cultivars/count`, "GET");
-  const json = await parseResponse<{ count: number }>(res, "Failed to count cultivars");
-  return json.count ?? 0;
+// Protected
+export async function getCultivars(): Promise<CultivarResponse[]> {
+  return fetchWithRefresh<CultivarResponse[]>(`${API_BASE}/cultivars`, "GET");
 }
 
-export async function getCultivars(): Promise<CultivarResponse[]> {
-  const res = await jsonFetch(`${API_BASE}/cultivars`, "GET");
-  return parseResponse<CultivarResponse[]>(res, "Failed to fetch cultivars");
+export async function getCultivarsWithDetails(): Promise<CultivarWithDetailsResponse[]> {
+  return fetchWithRefresh<CultivarWithDetailsResponse[]>(`${API_BASE}/cultivars/detailed`, "GET");
 }
 
 export async function getCultivarByID(id: string): Promise<CultivarResponse> {
-  const res = await jsonFetch(`${API_BASE}/cultivars/${id}`, "GET");
-  return parseResponse<CultivarResponse>(res, "Failed to fetch cultivar by id");
+  return fetchWithRefresh<CultivarResponse>(`${API_BASE}/cultivars/${id}`, "GET");
 }
 

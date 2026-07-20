@@ -11,6 +11,7 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
 // StorageProvider abstracts away specific vendor implementations.
@@ -86,6 +87,38 @@ func (s *S3CompatibleProvider) Delete(ctx context.Context, key string) error {
 	})
 	if err != nil {
 		return fmt.Errorf("object storage deletion error for key %s: %w", key, err)
+	}
+	return nil
+}
+
+// EnsureCORS syncs the bucket's CORS policy with the given allowed origins,
+// so browsers can fetch() presigned GET URLs directly (needed to embed logos
+// as PDF watermarks — an <img> tag doesn't need CORS, but reading the bytes
+// via fetch()+blob() does). Bucket-level config changes require an R2 token
+// with "Admin Read & Write" permission, one tier above the "Object Read &
+// Write" scope the running server uses — so this is NOT called from the
+// server's normal startup path. Run it manually via the `sync-cors` CLI
+// command (cmd/api/main.go) with a temporarily elevated token instead.
+func (s *S3CompatibleProvider) EnsureCORS(ctx context.Context, allowedOrigins []string) error {
+	if len(allowedOrigins) == 0 {
+		return nil
+	}
+
+	_, err := s.client.PutBucketCors(ctx, &s3.PutBucketCorsInput{
+		Bucket: aws.String(s.bucket),
+		CORSConfiguration: &types.CORSConfiguration{
+			CORSRules: []types.CORSRule{
+				{
+					AllowedMethods: []string{"GET"},
+					AllowedOrigins: allowedOrigins,
+					AllowedHeaders: []string{"*"},
+					MaxAgeSeconds:  aws.Int32(3600),
+				},
+			},
+		},
+	})
+	if err != nil {
+		return fmt.Errorf("failed to configure object storage CORS policy: %w", err)
 	}
 	return nil
 }

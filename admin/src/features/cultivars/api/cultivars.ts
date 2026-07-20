@@ -1,11 +1,11 @@
-import { parseResponse, jsonFetch, API_BASE } from "@/lib/api";
-import type { 
-  CultivarCreateRequest, 
-  CultivarUpdateRequest, 
+import { API_BASE } from "@/lib/api";
+import type {
+  CultivarCreateRequest,
+  CultivarUpdateRequest,
   CultivarResponse,
   CultivarWithDetailsResponse,
-  CultivarDetailsResponse, 
-  CultivarDetailsRequest 
+  CultivarDetailsResponse,
+  CultivarDetailsRequest
 } from "@/features/cultivars";
 import { fetchWithRefresh } from "@/features/auth";
 
@@ -16,23 +16,19 @@ const ENDPOINT = `${API_BASE}/cultivars`;
 // ==========================================
 
 export async function getCultivars(): Promise<CultivarResponse[]> {
-  const res = await jsonFetch(`${ENDPOINT}`, "GET");
-  return parseResponse<CultivarResponse[]>(res, "Failed to fetch cultivars");
+  return fetchWithRefresh<CultivarResponse[]>(`${ENDPOINT}`, "GET");
 }
 
 export async function getCultivarsWithDetails(): Promise<CultivarWithDetailsResponse[]> {
-  const res = await jsonFetch(`${ENDPOINT}/detailed`, "GET");
-  return parseResponse<CultivarWithDetailsResponse[]>(res, "Failed to fetch detailed cultivars");
+  return fetchWithRefresh<CultivarWithDetailsResponse[]>(`${ENDPOINT}/detailed`, "GET");
 }
 
 export async function getCultivarByID(id: string): Promise<CultivarResponse> {
-  const res = await jsonFetch(`${ENDPOINT}/${id}`, "GET");
-  return parseResponse<CultivarResponse>(res, "Failed to fetch cultivar by id");
+  return fetchWithRefresh<CultivarResponse>(`${ENDPOINT}/${id}`, "GET");
 }
 
 export async function getCultivarWithDetailsByID(id: string): Promise<CultivarWithDetailsResponse> {
-  const res = await jsonFetch(`${ENDPOINT}/${id}/detailed`, "GET");
-  return parseResponse<CultivarWithDetailsResponse>(res, "Failed to fetch detailed cultivar by id");
+  return fetchWithRefresh<CultivarWithDetailsResponse>(`${ENDPOINT}/${id}/detailed`, "GET");
 }
 
 export async function createCultivar(data: CultivarCreateRequest): Promise<CultivarResponse> {
@@ -52,8 +48,7 @@ export async function deleteCultivar(id: string): Promise<void> {
 // ==========================================
 
 export async function getCultivarDetailsByCultivarID(cultivarId: string): Promise<CultivarDetailsResponse> {
-  const res = await jsonFetch(`${ENDPOINT}/${cultivarId}/details`, "GET");
-  return parseResponse<CultivarDetailsResponse>(res, "Failed to fetch cultivar details by cultivar id");
+  return fetchWithRefresh<CultivarDetailsResponse>(`${ENDPOINT}/${cultivarId}/details`, "GET");
 }
 
 export async function createCultivarDetails(cultivarId: string, data: CultivarDetailsRequest): Promise<CultivarDetailsResponse> {

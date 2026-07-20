@@ -9,6 +9,7 @@ import (
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/server"
 )
 
@@ -18,6 +19,27 @@ func runMigrations(cfg *config.Config, logger *slog.Logger) {
 		os.Exit(1)
 	}
 	logger.Info("migrations applied successfully")
+}
+
+// runSyncCORS is a one-off operator command, not part of normal server
+// startup: it needs an R2 token with "Admin Read & Write" permission to
+// write the bucket's CORS policy, one tier above the "Object Read & Write"
+// scope the running server uses day to day. Swap in an elevated
+// STORAGE_ACCESS_KEY/STORAGE_SECRET_KEY just for this invocation.
+func runSyncCORS(cfg *config.Config, logger *slog.Logger) {
+	ctx := context.Background()
+
+	storage, err := image.NewS3CompatibleProvider(ctx, cfg)
+	if err != nil {
+		logger.Error("failed to initialize object storage provider", "error", err)
+		os.Exit(1)
+	}
+
+	if err := storage.EnsureCORS(ctx, cfg.AllowedOrigins); err != nil {
+		logger.Error("failed to sync object storage CORS policy", "error", err)
+		os.Exit(1)
+	}
+	logger.Info("object storage CORS policy synced successfully", "allowed_origins", cfg.AllowedOrigins)
 }
 
 func runServer(cfg *config.Config, logger *slog.Logger, logLevel slog.Level) {
@@ -77,9 +99,11 @@ func main() {
 			runServer(cfg, logger, logLevel)
 		case "migrate":
 			runMigrations(cfg, logger)
+		case "sync-cors":
+			runSyncCORS(cfg, logger)
 		default:
 			logger.Error("unknown command", "command", os.Args[1])
-			fmt.Fprintf(os.Stderr, "Usage: %s [serve|migrate]\n", os.Args[0])
+			fmt.Fprintf(os.Stderr, "Usage: %s [serve|migrate|sync-cors]\n", os.Args[0])
 			os.Exit(1)
 		}
 		return

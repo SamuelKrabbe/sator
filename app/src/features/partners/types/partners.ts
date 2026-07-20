@@ -1,8 +1,11 @@
+import type { ImageSummary } from "@/features/images";
+
 export interface PartnerResponse {
   id: string;
   name: string;
   slug: string;
-  logo_url: string;
+  logo_image_id: string;
+  logo_image?: ImageSummary;
   website_url?: string;
   description?: string;
   is_active: boolean;

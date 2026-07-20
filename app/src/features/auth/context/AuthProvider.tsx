@@ -48,6 +48,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // 2. EAGER BOOTSTRAP: When brand changes/loads, read partner from DB immediately
     useEffect(() => {
         if (!brand?.partner_id) {
+            // Clearing derived state when the brand loses its partner, not syncing
+            // from an external system — same shape allowed elsewhere (e.g. admin's providers).
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setPartner(null);
             return;
         }

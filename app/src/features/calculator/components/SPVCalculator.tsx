@@ -50,7 +50,7 @@ export function SPVCalculator() {
         }
     };
 
-    function handleCalculate(e?: React.SyntheticEvent<HTMLFormElement>) {
+    function handleCalculate(e?: React.SyntheticEvent) {
         if (e) e.preventDefault();
 
         if (document.activeElement instanceof HTMLElement) {
