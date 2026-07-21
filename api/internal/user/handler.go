@@ -52,6 +52,12 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+
 	userID, err := helpers.ParseUUID(r)
 	if err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, err)
@@ -95,7 +101,7 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := h.s.UpdateUser(r.Context(), userID, req, file)
+	user, err := h.s.UpdateUser(r.Context(), actorID, userID, req, file)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return

@@ -95,6 +95,34 @@ func CSRFProtect(allowedOrigins []string) func(http.Handler) http.Handler {
 	}
 }
 
+// RequireSubjectType restricts a route to sessions whose token subject_type
+// is one of the given values. Must run after RequireAuth, which is what
+// puts Claims in the request context. Both staff (user) and partner-brand
+// sessions are signed with the same JWT secret (they share the generic
+// auth.AuthService), so without this check a brand session obtained with a
+// guessed 4-digit code could call any staff-only route.
+func RequireSubjectType(types ...string) func(http.Handler) http.Handler {
+	allowed := make(map[string]bool, len(types))
+	for _, t := range types {
+		allowed[t] = true
+	}
+
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			claims, err := GetClaimsFromContext(r.Context())
+			if err != nil {
+				helpers.WriteError(w, http.StatusUnauthorized, err)
+				return
+			}
+			if !allowed[claims.SubjectType] {
+				helpers.WriteError(w, http.StatusForbidden, errors.New("forbidden: insufficient permissions for this resource"))
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 func GetClaimsFromContext(ctx context.Context) (*Claims, error) {
 	claims, ok := ctx.Value(ClaimsKey).(*Claims)
 	if !ok || claims == nil {

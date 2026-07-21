@@ -12,11 +12,12 @@ import (
 )
 
 type PartnerAuthHandler struct {
-	s *PartnerAuthService
+	s          *PartnerAuthService
+	trustProxy bool
 }
 
-func NewPartnerAuthHandler(s *PartnerAuthService) *PartnerAuthHandler {
-	return &PartnerAuthHandler{s: s}
+func NewPartnerAuthHandler(s *PartnerAuthService, trustProxyHeaders bool) *PartnerAuthHandler {
+	return &PartnerAuthHandler{s: s, trustProxy: trustProxyHeaders}
 }
 
 func (h *PartnerAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
@@ -27,11 +28,15 @@ func (h *PartnerAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	clientIP := r.Header.Get("X-Forwarded-For")
-	if clientIP == "" {
-		clientIP, _, _ = net.SplitHostPort(r.RemoteAddr)
-	} else {
-		clientIP = strings.TrimSpace(strings.Split(clientIP, ",")[0])
+	// X-Forwarded-For is attacker-controlled unless a trusted proxy
+	// overwrites it before the request reaches us, so it's only honored
+	// when explicitly enabled — otherwise the per-IP login rate limit is
+	// trivially reset by sending a new value on every request.
+	clientIP, _, _ := net.SplitHostPort(r.RemoteAddr)
+	if h.trustProxy {
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			clientIP = strings.TrimSpace(strings.Split(xff, ",")[0])
+		}
 	}
 
 	brand, accessToken, refreshToken, err := h.s.Login(r.Context(), req.Code, clientIP)

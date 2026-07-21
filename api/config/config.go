@@ -44,6 +44,13 @@ type Config struct {
 	LogLevel              string
 	AllowUserRegistration bool
 
+	// TrustProxyHeaders enables reading the client IP from X-Forwarded-For
+	// (e.g. the brand-login rate limiter). Only safe when the app sits
+	// behind a proxy that overwrites/strips that header from client input
+	// (Cloudflare, a well-configured LB) — otherwise any caller can spoof
+	// it to reset their own rate-limit budget.
+	TrustProxyHeaders bool
+
 	ResendAPIKey string
 	EmailFrom    string
 	AppURL       string
@@ -129,7 +136,7 @@ func LoadConfig() *Config {
 		return parts
 	}
 
-	return &Config{
+	cfg := &Config{
 		AppName: parseString("APP_NAME", "Sator"),
 
 		PostgresHost:     parseString("POSTGRES_HOST", "localhost"),
@@ -160,6 +167,7 @@ func LoadConfig() *Config {
 		IsDev:                 parseBool("IS_DEV", true),
 		LogLevel:              parseString("LOG_LEVEL", "info"),
 		AllowUserRegistration: parseBool("ALLOW_USER_REGISTRATION", false),
+		TrustProxyHeaders:     parseBool("TRUST_PROXY_HEADERS", false),
 
 		ResendAPIKey: os.Getenv("RESEND_API_KEY"),
 		EmailFrom:    os.Getenv("EMAIL_FROM"),
@@ -177,7 +185,21 @@ func LoadConfig() *Config {
 
 		ImagePresignExpiry: parseDuration("IMAGE_PRESIGN_EXPIRY", 15*time.Minute),
 	}
+
+	// An empty or short secret makes every access/refresh token trivially
+	// forgeable via HMAC (see internal/auth/jwt.go), so this fails startup
+	// rather than silently running an unauthenticated API.
+	if len(cfg.JWTSecret) < minJWTSecretBytes {
+		log.Fatalf(
+			"JWT_SECRET is missing or too short (%d bytes); must be at least %d bytes",
+			len(cfg.JWTSecret), minJWTSecretBytes,
+		)
+	}
+
+	return cfg
 }
+
+const minJWTSecretBytes = 32
 
 func (cfg Config) GetDsn() string {
 	u := &url.URL{

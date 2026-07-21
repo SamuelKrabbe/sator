@@ -3,6 +3,7 @@ package system
 import (
 	"net/http"
 
+	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/google/uuid"
@@ -17,15 +18,15 @@ func NewSystemHandler(s *SystemService) *SystemHandler {
 }
 
 func (h *SystemHandler) TransferOwnership(w http.ResponseWriter, r *http.Request) {
-	var req TransferOwnershipRequest
-	if err := helpers.ParseJSON(r, &req); err != nil {
-		helpers.WriteError(w, http.StatusBadRequest, err)
+	fromUUID, err := genericauth.GetSubjectIDFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, err)
 		return
 	}
 
-	fromUUID, err := uuid.Parse(req.FromID)
-	if err != nil {
-		helpers.WriteError(w, http.StatusBadRequest, myerrors.ErrInvalidID)
+	var req TransferOwnershipRequest
+	if err := helpers.ParseJSON(r, &req); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
 		return
 	}
 

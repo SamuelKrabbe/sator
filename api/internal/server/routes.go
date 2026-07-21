@@ -42,9 +42,13 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// ==========================================
 	// === Image Engine & Storage Wiring
 	// ==========================================
-	imageStorage, err := image.NewS3CompatibleProvider(ctx, s.cfg)
-	if err != nil {
-		return fmt.Errorf("initializing cloud object storage provider: %w", err)
+	imageStorage := s.storage
+	if imageStorage == nil {
+		provider, err := image.NewS3CompatibleProvider(ctx, s.cfg)
+		if err != nil {
+			return fmt.Errorf("initializing cloud object storage provider: %w", err)
+		}
+		imageStorage = provider
 	}
 	imageService := image.NewImageService(s.queries, imageStorage)
 
@@ -62,7 +66,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// Domain Handlers
 	eventHandler := sse.NewEventHandler(eventService)
 	userAuthHandler := userauth.NewUserAuthHandler(userAuthService)
-	partnerAuthHandler := partnerauth.NewPartnerAuthHandler(partnerAuthService)
+	partnerAuthHandler := partnerauth.NewPartnerAuthHandler(partnerAuthService, s.cfg.TrustProxyHeaders)
 	userHandler := user.NewUserHandler(userService)
 	partnerHandler := partner.NewPartnerHandler(partnerService)
 	partnerBrandsHandler := partnerbrands.NewPartnerBrandHandler(partnerBrandsService)
@@ -72,11 +76,21 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	// Middleware Setup
 	requireAuth := auth.RequireAuth(userGenericAuth)
+	requireStaff := auth.RequireSubjectType(userauth.SubjectType)
 	csrfProtect := auth.CSRFProtect(s.cfg.AllowedOrigins)
 	cors := auth.CorsMiddleware(s.cfg.AllowedOrigins)
 
-	// CSRF check runs before auth: cheap Origin check first
+	// CSRF check runs before auth: cheap Origin check first.
+	//
+	// `protected` allows any authenticated subject (staff or partner-brand
+	// session) — used only for the handful of routes the customer app's
+	// brand session actually needs (session ops, SSE, read-only cultivar/
+	// partner/image lookups). `staffOnly` additionally requires the token's
+	// subject_type to be "user": both auth systems sign with the same JWT
+	// secret, so without this a brand session (obtainable with a guessed
+	// 4-digit code) could otherwise call any admin-only route.
 	protected := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireAuth(h)) }
+	staffOnly := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireAuth(requireStaff(h))) }
 	handle := func(pattern string, h http.Handler) { s.router.Handle(pattern, h) }
 
 	// ==========================================
@@ -104,44 +118,47 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// Real-time SSE Events
 	handle("GET  "+api+"/events", protected(eventHandler.ServeEvents))
 
-	// Cultivars (Unified Operations)
+	// Cultivars (read: any authenticated subject, incl. brand sessions in
+	// the customer app; writes: staff only)
 	handle("GET    "+api+"/cultivars", protected(cultivarHandler.ListCultivars))
 	handle("GET    "+api+"/cultivars/detailed", protected(cultivarHandler.ListCultivarsWithDetails))
 	handle("GET    "+api+"/cultivars/{id}", protected(cultivarHandler.GetCultivarByID))
 	handle("GET    "+api+"/cultivars/{id}/detailed", protected(cultivarHandler.GetCultivarWithDetailsByID))
-	handle("POST   "+api+"/cultivars", protected(cultivarHandler.CreateCultivar))
-	handle("PATCH  "+api+"/cultivars/{id}", protected(cultivarHandler.UpdateCultivar))
-	handle("DELETE "+api+"/cultivars/{id}", protected(cultivarHandler.DeleteCultivar))
+	handle("POST   "+api+"/cultivars", staffOnly(cultivarHandler.CreateCultivar))
+	handle("PATCH  "+api+"/cultivars/{id}", staffOnly(cultivarHandler.UpdateCultivar))
+	handle("DELETE "+api+"/cultivars/{id}", staffOnly(cultivarHandler.DeleteCultivar))
 
 	// Cultivar Details (Managed by unified cultivarHandler)
 	handle("GET    "+api+"/cultivars/{id}/details", protected(cultivarHandler.GetCultivarDetailsByCultivarID))
-	handle("POST   "+api+"/cultivars/{id}/details", protected(cultivarHandler.CreateCultivarDetails))
-	handle("PATCH  "+api+"/cultivars/{id}/details", protected(cultivarHandler.UpdateCultivarDetails))
-	handle("DELETE "+api+"/cultivars/{id}/details", protected(cultivarHandler.DeleteCultivarDetails))
+	handle("POST   "+api+"/cultivars/{id}/details", staffOnly(cultivarHandler.CreateCultivarDetails))
+	handle("PATCH  "+api+"/cultivars/{id}/details", staffOnly(cultivarHandler.UpdateCultivarDetails))
+	handle("DELETE "+api+"/cultivars/{id}/details", staffOnly(cultivarHandler.DeleteCultivarDetails))
 
-	// Partners Operations (Automatically triggers Image Upload & Delete)
+	// Partners (read: any authenticated subject; writes: staff only)
 	handle("GET    "+api+"/partners", protected(partnerHandler.ListPartners))
 	handle("GET    "+api+"/partners/{id}", protected(partnerHandler.GetPartnerByID))
-	handle("POST   "+api+"/partners", protected(partnerHandler.CreatePartner))
-	handle("PATCH  "+api+"/partners/{id}", protected(partnerHandler.UpdatePartner))
-	handle("DELETE "+api+"/partners/{id}", protected(partnerHandler.DeletePartner))
+	handle("POST   "+api+"/partners", staffOnly(partnerHandler.CreatePartner))
+	handle("PATCH  "+api+"/partners/{id}", staffOnly(partnerHandler.UpdatePartner))
+	handle("DELETE "+api+"/partners/{id}", staffOnly(partnerHandler.DeletePartner))
 
-	// Partner Brands Operations (Automatically triggers Image Upload & Delete)
-	handle("GET    "+api+"/partners/{id}/brands", protected(partnerBrandsHandler.ListPartnerBrandsByPartnerID))
-	handle("POST   "+api+"/partners/{id}/brands", protected(partnerBrandsHandler.CreatePartnerBrand))
-	handle("GET    "+api+"/partnerbrands/code/suggest", protected(partnerBrandsHandler.SuggestPartnerBrandCode))
-	handle("GET    "+api+"/partnerbrands/{id}", protected(partnerBrandsHandler.GetPartnerBrandByID))
-	handle("PATCH  "+api+"/partnerbrands/{id}", protected(partnerBrandsHandler.UpdatePartnerBrand))
-	handle("DELETE "+api+"/partnerbrands/{id}", protected(partnerBrandsHandler.DeletePartnerBrand))
+	// Partner Brands Operations (admin-only management; a brand session
+	// must never be able to list/edit sibling brands or codes)
+	handle("GET    "+api+"/partners/{id}/brands", staffOnly(partnerBrandsHandler.ListPartnerBrandsByPartnerID))
+	handle("POST   "+api+"/partners/{id}/brands", staffOnly(partnerBrandsHandler.CreatePartnerBrand))
+	handle("GET    "+api+"/partnerbrands/code/suggest", staffOnly(partnerBrandsHandler.SuggestPartnerBrandCode))
+	handle("GET    "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.GetPartnerBrandByID))
+	handle("PATCH  "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.UpdatePartnerBrand))
+	handle("DELETE "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.DeletePartnerBrand))
 
-	// User Management Operations (Automatically triggers Avatar Upload & Delete)
-	handle("GET    "+api+"/users", protected(userHandler.ListUsers))
-	handle("POST   "+api+"/users", protected(userHandler.CreateUser))
-	handle("PATCH  "+api+"/users/{id}", protected(userHandler.UpdateUser))
-	handle("DELETE "+api+"/users/{id}", protected(userHandler.DeleteUser))
+	// User Management Operations (admin-only; ListUsers doubles as an email
+	// lookup and would otherwise let a brand session enumerate staff emails)
+	handle("GET    "+api+"/users", staffOnly(userHandler.ListUsers))
+	handle("POST   "+api+"/users", staffOnly(userHandler.CreateUser))
+	handle("PATCH  "+api+"/users/{id}", staffOnly(userHandler.UpdateUser))
+	handle("DELETE "+api+"/users/{id}", staffOnly(userHandler.DeleteUser))
 
 	// System Root Configurations
-	handle("PATCH  "+api+"/system/transfer-ownership", protected(systemHandler.TransferOwnership))
+	handle("PATCH  "+api+"/system/transfer-ownership", staffOnly(systemHandler.TransferOwnership))
 
 	// Image Downloads (presigned URLs for private storage objects)
 	handle("GET    "+api+"/images/{id}/url", protected(imageHandler.PresignDownloadURL))
@@ -276,11 +293,17 @@ func (s *Server) handleSessionMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// is_owner is recomputed from the DB rather than trusted from the JWT
+	// claim: ownership can change (system.TransferOwnership) faster than an
+	// already-issued access token expires, and every actual authorization
+	// check already re-derives ownership per request — /auth/me shouldn't
+	// be the one place that reports a stale answer.
+	ownerID, _ := s.queries.GetSystemOwnerID(r.Context())
 	helpers.WriteJSON(
 		w,
 		http.StatusOK,
 		userauth.ToAuthUserResponse(
-			userauth.FromGetUserByIDRowToAuthUserModel(dbUser, claims.IsOwner),
+			userauth.FromGetUserByIDRowToAuthUserModel(dbUser, dbUser.ID == ownerID),
 		),
 	)
 }

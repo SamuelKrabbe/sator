@@ -3,6 +3,7 @@ package helpers
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -33,6 +34,15 @@ func WriteError(w http.ResponseWriter, status int, err error) {
 	msg := "unknown error"
 	if err != nil {
 		msg = err.Error()
+	}
+
+	// Never echo internal error detail (wrapped DB/driver errors, bugs) to
+	// the client — log it server-side instead so it isn't lost.
+	if status >= http.StatusInternalServerError {
+		if err != nil {
+			log.Printf("internal error handling request: %v", err)
+		}
+		msg = "internal server error"
 	}
 
 	resp := Response{

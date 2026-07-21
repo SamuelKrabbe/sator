@@ -45,6 +45,14 @@ func (s *AuthService) RefreshAccessToken(
 		return "", "", myerrors.ErrInvalidRefreshToken
 	}
 
+	// Delete the old token before issuing its replacement: if a refresh
+	// token is ever reused concurrently (stolen token racing the legitimate
+	// client, or a double-submitted request), the second caller must miss
+	// on GetRefreshTokenByHash instead of both succeeding off the same row.
+	if err := s.store.DeleteRefreshTokenByHash(ctx, hashStr); err != nil {
+		return "", "", err
+	}
+
 	subj, err := s.resolver.ResolveSubject(ctx, rt.SubjectID, rt.SubjectType)
 	if err != nil {
 		return "", "", err
@@ -57,10 +65,6 @@ func (s *AuthService) RefreshAccessToken(
 
 	newRefreshToken, err := s.GenerateRefreshToken(ctx, subj.ID, subj.Type)
 	if err != nil {
-		return "", "", err
-	}
-
-	if err := s.store.DeleteRefreshTokenByHash(ctx, hashStr); err != nil {
 		return "", "", err
 	}
 
