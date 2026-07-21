@@ -19,7 +19,7 @@ var (
 	ErrPasswordHash         = errors.New("failed to hash password")
 	ErrRateLimitExceeded    = errors.New("too many login attempts. please try again later")
 	ErrSubjectTypeMismatch  = errors.New("token subject type mismatch for this authentication service")
-	ErrPasswordTooShort     = errors.New("password must be at least 12 characters long")
+	ErrPasswordTooShort     = errors.New("password must be at least 8 characters long")
 
 	// Helpers
 	ErrIDRequired = errors.New("id path parameter is required")

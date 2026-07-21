@@ -1,5 +1,4 @@
 export interface TransferOwnershipRequest {
-  from_id: string;
   to_id: string;
 }
 
