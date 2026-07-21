@@ -53,6 +53,15 @@ type resendRequest struct {
 }
 
 func (e *EmailService) SendInvite(toEmail, inviteToken string, inviteExpiry int64) error {
+	// Without a Resend API key/from-address there's nothing to authenticate
+	// or send with — every invite would otherwise POST to Resend with an
+	// empty Authorization header and fail there instead, e.g. in any local
+	// or test environment that doesn't set these.
+	if e.apiKey == "" || e.fromAddr == "" {
+		fmt.Printf("warn: skipping invite email to %s: RESEND_API_KEY or EMAIL_FROM not configured\n", toEmail)
+		return nil
+	}
+
 	inviteURL := fmt.Sprintf("%s/accept-invite?token=%s", e.appURL, inviteToken)
 
 	html := fmt.Sprintf(`

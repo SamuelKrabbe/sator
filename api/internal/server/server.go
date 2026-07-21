@@ -16,6 +16,7 @@ import (
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -28,6 +29,11 @@ type Server struct {
 	logger    *slog.Logger
 	sseCtx    context.Context
 	sseCancel context.CancelFunc
+
+	// storage overrides the real S3-compatible provider MapHandlers would
+	// otherwise construct from cfg. Nil in production; tests set it before
+	// calling MapHandlers to avoid touching real object storage.
+	storage image.StorageProvider
 }
 
 func NewServer(cfg *config.Config, pool *pgxpool.Pool, logger *slog.Logger) *Server {

@@ -62,10 +62,11 @@ func (rl *rateLimiter) reset(ip string) {
 }
 
 type PartnerAuthService struct {
-	a   *genericauth.AuthService
-	q   sqlc.Querier
-	cfg *config.Config
-	rl  *rateLimiter
+	a      *genericauth.AuthService
+	q      sqlc.Querier
+	cfg    *config.Config
+	rl     *rateLimiter
+	global *rateLimiter
 }
 
 func NewPartnerAuthService(
@@ -77,15 +78,25 @@ func NewPartnerAuthService(
 		a:   a,
 		q:   q,
 		cfg: cfg,
-		rl:  newRateLimiter(5, 15*time.Minute), // 5 attempts per 15 minutes
+		rl:  newRateLimiter(5, 15*time.Minute), // 5 attempts per 15 minutes, per IP
+		// Backstop for a spoofed/rotating client IP (see handler.go): caps
+		// total login attempts across ALL brand codes regardless of the
+		// claimed source IP, since the 10,000-value 4-digit code space is
+		// brute-forceable in seconds without one.
+		global: newRateLimiter(50, 15*time.Minute),
 	}
 }
+
+const globalRateLimitKey = "global"
 
 func (s *PartnerAuthService) Login(
 	ctx context.Context,
 	code, clientIP string,
 ) (AuthBrandModel, string, string, error) {
 	if err := s.rl.allow(clientIP); err != nil {
+		return AuthBrandModel{}, "", "", err
+	}
+	if err := s.global.allow(globalRateLimitKey); err != nil {
 		return AuthBrandModel{}, "", "", err
 	}
 

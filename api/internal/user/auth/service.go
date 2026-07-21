@@ -102,9 +102,14 @@ func (s *UserAuthService) GetAuthUser(
 	return FromGetUserByIDRowToAuthUserModel(dbUser, dbUser.ID == ownerID), nil
 }
 
+const minAcceptInvitePasswordLength = 12
+
 func (s *UserAuthService) AcceptUserInvite(ctx context.Context, token, password string) error {
 	if token == "" || password == "" {
 		return myerrors.ErrMissingFields
+	}
+	if len(password) < minAcceptInvitePasswordLength {
+		return myerrors.ErrPasswordTooShort
 	}
 
 	inviteToken := uuid.UUID{}

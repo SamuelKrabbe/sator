@@ -95,7 +95,7 @@ func (s *UserService) CreateInvitedUser(
 
 func (s *UserService) UpdateUser(
 	ctx context.Context,
-	id uuid.UUID,
+	actorID, id uuid.UUID,
 	req UserUpdateRequest,
 	avatarFile io.Reader,
 ) (UserModel, error) {
@@ -130,6 +130,17 @@ func (s *UserService) UpdateUser(
 			return UserModel{}, myerrors.ErrUserNotFound
 		}
 		return UserModel{}, fmt.Errorf("getting user: %w", err)
+	}
+
+	// Authorization: a user may update their own profile; updating someone
+	// else's account (including password) is restricted to the owner.
+	if actorID != id {
+		if err := s.isOwner(qtx, ctx, actorID); err != nil {
+			if newImgModel != nil {
+				_ = s.img.DeleteImage(ctx, newImgModel.ID)
+			}
+			return UserModel{}, err
+		}
 	}
 
 	email := existing.Email
