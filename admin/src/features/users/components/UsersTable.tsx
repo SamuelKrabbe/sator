@@ -9,7 +9,7 @@ import {
 import { useState } from "react";
 import { LuTrash2 } from "react-icons/lu";
 import { MdAdd, MdOutlinePeopleAlt } from "react-icons/md";
-import { LoadingSpinner, SearchBar } from "@/components/common";
+import { ErrorState, LoadingSpinner, SearchBar } from "@/components/common";
 import { toaster } from "@/components/ui";
 import { useAuth } from "@/features/auth";
 import { 
@@ -88,7 +88,15 @@ export function UsersTable() {
     };
 
     if (isLoading) return <LoadingSpinner />;
-    if (error) return <Text>Erro ao carregar usuários.</Text>;
+    if (error) {
+        return (
+            <Box flex="1" minH="100vh" bg="bg">
+                <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
+                    <ErrorState message="Não foi possível carregar os usuários." onRetry={refetch} />
+                </Box>
+            </Box>
+        );
+    }
 
     return (
         <>

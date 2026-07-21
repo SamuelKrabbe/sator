@@ -21,6 +21,7 @@ interface CultivarsContextType {
   isLoading: boolean;
   isDetailsLoading: boolean;
   error: Error | string | null;
+  refetch: () => Promise<void>;
 
   // Cultivar Mutations
   create: (data: CultivarCreateRequest) => Promise<void>;
@@ -41,7 +42,8 @@ export const CultivarsContext = createContext<CultivarsContextType>({
   isLoading: true,
   isDetailsLoading: true,
   error: null,
-  
+  refetch: async () => {},
+
   // Placeholder stubs for mutations
   create: async () => {},
   update: async () => {},

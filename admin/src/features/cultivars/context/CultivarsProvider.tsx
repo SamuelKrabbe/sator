@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { useEvents } from "@/features/events";
-import { 
+import { useAuth } from "@/features/auth";
+import {
   type CultivarResponse, 
   type CultivarDetailsResponse, 
   type CultivarCreateRequest,
@@ -20,6 +21,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
   const [isDetailsLoading, setIsDetailsLoading] = useState<boolean>(false);
   const [error, setError] = useState<Error | string | null>(null);
   const { lastEvent } = useEvents();
+  const { isAuthenticated } = useAuth();
 
   // Unified background sync trigger
   const runBackgroundSync = useCallback(async () => {
@@ -27,15 +29,22 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
       const updatedCultivars = await CultivarsRepository.syncDomainWithServer();
       setCultivars(updatedCultivars);
       setCultivarsCount(updatedCultivars.length);
+      setError(null);
     } catch (err) {
       console.error("[CultivarsProvider] Sync failed background task", err);
+      setError(err instanceof Error ? err : "Falha ao sincronizar cultivares.");
     }
   }, []);
 
   // Initial Bootstrap Lifecycle
   useEffect(() => {
+    // Runs again once login completes: mounted once at app root, so without this
+    // guard+dependency the first (pre-login) fetch would never retry, since
+    // sign-in is a client-side nav that never remounts this provider.
+    if (!isAuthenticated) return;
+
     let isMounted = true;
-    
+
     const boot = async () => {
       setIsLoading(true);
       // Load local cache instantly for instantaneous rendering
@@ -45,7 +54,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         setCultivarsCount(cached.length);
         setIsLoading(false);
       }
-      
+
       // Perform silent background update
       await runBackgroundSync();
       if (isMounted) setIsLoading(false);
@@ -53,7 +62,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
 
     void boot();
     return () => { isMounted = false; };
-  }, [runBackgroundSync]);
+  }, [runBackgroundSync, isAuthenticated]);
 
   // Real-time Update Lifecycle (SSE Listener)
   useEffect(() => {
@@ -140,7 +149,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     <CultivarsContext.Provider 
       value={{ 
         cultivars, cultivarsCount, details, cultivarId, setCultivarId, isLoading, 
-        isDetailsLoading, error, create, update, remove, saveDetails, removeDetails 
+        isDetailsLoading, error, refetch: runBackgroundSync, create, update, remove, saveDetails, removeDetails
       }}
     >
       {children}
