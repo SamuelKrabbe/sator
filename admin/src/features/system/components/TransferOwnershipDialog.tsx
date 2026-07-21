@@ -9,7 +9,6 @@ import {
 } from "@chakra-ui/react";
 import { useState } from "react";
 import type { TransferOwnershipRequest } from "@/features/system";
-import { useAuth } from "@/features/auth";
 import { useUsers } from "@/features/users";
 
 interface Props {
@@ -22,7 +21,6 @@ export function TransferOwnershipDialog({ open, onClose, onSubmit }: Props) {
     const [userIDToTransfer, setUserIDToTransfer] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const { users } = useUsers();
-    const { user: currentOwner } = useAuth();
 
     const handleClose = () => {
         if (isLoading) return;
@@ -35,7 +33,6 @@ export function TransferOwnershipDialog({ open, onClose, onSubmit }: Props) {
         setIsLoading(true);
         try {
             await onSubmit({
-                from_id: currentOwner?.id ?? "",
                 to_id: userIDToTransfer,
             });
             setUserIDToTransfer("");
