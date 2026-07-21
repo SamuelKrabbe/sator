@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { useEvents } from "@/features/events";
+import { useAuth } from "@/features/auth";
 import {
   type PartnerResponse,
   type PartnerBrand,
@@ -20,14 +21,17 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
   const [isBrandsLoading, setIsBrandsLoading] = useState<boolean>(false);
   const [error, setError] = useState<Error | string | null>(null);
   const { lastEvent } = useEvents();
+  const { isAuthenticated } = useAuth();
 
   // Unified background sync trigger (partners list)
   const runBackgroundSync = useCallback(async () => {
     try {
       const updatedPartners = await PartnersRepository.syncPartnersWithServer();
       setPartners(updatedPartners);
+      setError(null);
     } catch (err) {
       console.error("[PartnersProvider] Sync failed background task", err);
+      setError(err instanceof Error ? err : "Falha ao sincronizar parceiros.");
     }
   }, []);
 
@@ -43,6 +47,11 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
 
   // Initial Bootstrap Lifecycle
   useEffect(() => {
+    // Runs again once login completes: mounted once at app root, so without this
+    // guard+dependency the first (pre-login) fetch would never retry, since
+    // sign-in is a client-side nav that never remounts this provider.
+    if (!isAuthenticated) return;
+
     let isMounted = true;
 
     const boot = async () => {
@@ -61,7 +70,7 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
 
     void boot();
     return () => { isMounted = false; };
-  }, [runBackgroundSync]);
+  }, [runBackgroundSync, isAuthenticated]);
 
   // Real-time Update Lifecycle (SSE Listener)
   useEffect(() => {

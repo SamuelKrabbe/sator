@@ -13,7 +13,7 @@ import {
 } from "@chakra-ui/react";
 import { LuTrash2, LuPencil, LuExternalLink, LuPower, LuPowerOff, LuTags } from "react-icons/lu";
 import { MdAdd, MdOutlineListAlt } from "react-icons/md";
-import { LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
+import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
 import {
   type PartnerResponse,
@@ -168,7 +168,7 @@ export function PartnersGrid() {
                     {isLoading ? (
                         <LoadingSpinner />
                     ) : error ? (
-                        <Text>Erro ao carregar parceiros.</Text>
+                        <ErrorState message="Não foi possível carregar os parceiros." onRetry={refetch} />
                     ) : (
                         <>
                             {/* Header */}

@@ -13,7 +13,7 @@ import {
 import { useState } from "react";
 import { LuTrash2, LuPencil } from "react-icons/lu";
 import { MdAdd, MdOutlineListAlt } from "react-icons/md";
-import { LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
+import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
 import { 
   type CultivarResponse, 
@@ -25,7 +25,7 @@ import {
 const PAGE_SIZE = 10;
 
 export function CultivarsTable() {
-    const { cultivars, isLoading, error, create, update, remove } = useCultivars();
+    const { cultivars, isLoading, error, refetch, create, update, remove } = useCultivars();
     const [cultivarDetails, setCultivarDetails] = useState<CultivarResponse | null>(null);
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
@@ -99,7 +99,15 @@ export function CultivarsTable() {
     };
 
     if (isLoading) return <LoadingSpinner />;
-    if (error) return <Text>Erro ao carregar cultivares.</Text>;
+    if (error) {
+        return (
+            <Box flex="1" minH="100vh" bg="bg">
+                <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
+                    <ErrorState message="Não foi possível carregar as cultivares." onRetry={refetch} />
+                </Box>
+            </Box>
+        );
+    }
 
     return (
         <>
