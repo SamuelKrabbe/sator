@@ -23,6 +23,7 @@ import {
   PartnerBrandsDialog
 } from "@/features/partners";
 import { useImageURLs } from "@/features/images";
+import { useLanguage } from "@/i18n";
 
 const PAGE_SIZE = 12;
 
@@ -44,6 +45,7 @@ function PartnerLogo({ name, url }: { name: string; url: string | undefined }) {
 }
 
 export function PartnersGrid() {
+    const { t } = useLanguage();
     const { partners, isLoading, error, create, update, remove, refetch } = usePartners();
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
@@ -80,19 +82,19 @@ export function PartnersGrid() {
             if (editingPartner) {
                 await update(editingPartner.id, payload);
                 toaster.create({
-                    title: "Parceiro atualizado",
-                    description: `${data.name} foi atualizado com sucesso.`,
+                    title: t('partners.updatedToast'),
+                    description: t('partners.updatedDescription', { name: data.name }),
                     type: "success",
                     duration: 3000,
                 });
             } else {
                 if (!payload.logo) {
-                    throw new Error("Logo é obrigatório.");
+                    throw new Error(t('partners.logoRequiredError'));
                 }
                 await create({ ...payload, logo: payload.logo });
                 toaster.create({
-                    title: "Parceiro adicionado",
-                    description: `${data.name} foi adicionado com sucesso.`,
+                    title: t('partners.addedToast'),
+                    description: t('partners.addedDescription', { name: data.name }),
                     type: "success",
                     duration: 3000,
                 });
@@ -101,11 +103,11 @@ export function PartnersGrid() {
         } catch (err) {
             const message = err instanceof Error ? err.message : null;
             const knownErrors: Record<string, string> = {
-                "slug already in use": "Este slug já está em uso. Escolha outro.",
+                "slug already in use": t('partners.slugInUseError'),
             };
             toaster.create({
-                title: editingPartner ? "Erro ao atualizar parceiro" : "Erro ao adicionar parceiro",
-                description: (message && knownErrors[message]) ?? "Não foi possível salvar o parceiro. Tente novamente.",
+                title: editingPartner ? t('partners.updateErrorToast') : t('partners.addErrorToast'),
+                description: (message && knownErrors[message]) ?? t('partners.saveErrorDescription'),
                 type: "error",
                 duration: 4000,
             });
@@ -120,15 +122,17 @@ export function PartnersGrid() {
             await update(partner.id, { is_active: !partner.is_active });
             refetch();
             toaster.create({
-                title: partner.is_active ? "Parceiro desativado" : "Parceiro ativado",
-                description: `${partner.name} foi ${partner.is_active ? "desativado" : "ativado"} com sucesso.`,
+                title: partner.is_active ? t('partners.deactivatedToast') : t('partners.activatedToast'),
+                description: partner.is_active
+                    ? t('partners.deactivatedDescription', { name: partner.name })
+                    : t('partners.activatedDescription', { name: partner.name }),
                 type: "success",
                 duration: 3000,
             });
         } catch {
             toaster.create({
-                title: "Erro ao atualizar parceiro",
-                description: "Não foi possível atualizar o status. Tente novamente.",
+                title: t('partners.statusUpdateErrorToast'),
+                description: t('partners.statusUpdateErrorDescription'),
                 type: "error",
                 duration: 4000,
             });
@@ -142,16 +146,16 @@ export function PartnersGrid() {
                 await remove(id);
                 setDeletingId(null);
                 toaster.create({
-                    title: "Parceiro removido",
-                    description: `${partner?.name ?? "Parceiro"} foi removido com sucesso.`,
+                    title: t('partners.removedToast'),
+                    description: t('partners.removedDescription', { name: partner?.name ?? "" }),
                     type: "success",
                     duration: 3000,
                 });
             } catch {
                 setDeletingId(null);
                 toaster.create({
-                    title: "Erro ao remover parceiro",
-                    description: "Não foi possível remover o parceiro. Tente novamente.",
+                    title: t('partners.removeErrorToast'),
+                    description: t('partners.removeErrorDescription'),
                     type: "error",
                     duration: 4000,
                 });
@@ -168,7 +172,7 @@ export function PartnersGrid() {
                     {isLoading ? (
                         <LoadingSpinner />
                     ) : error ? (
-                        <ErrorState message="Não foi possível carregar os parceiros." onRetry={refetch} />
+                        <ErrorState message={t('partners.loadError')} onRetry={refetch} />
                     ) : (
                         <>
                             {/* Header */}
@@ -180,7 +184,7 @@ export function PartnersGrid() {
                               mb={{ base: 5, md: 8 }}
                             >
                               <Heading fontSize={{ base: "xl", md: "2xl" }} fontWeight="700" color="text">
-                                Parceiros
+                                {t('partners.pageTitle')}
                               </Heading>
                             </Flex>
 
@@ -189,22 +193,22 @@ export function PartnersGrid() {
                                 <Box flex="1" minW={0}>
                                     <SearchBar
                                         value={search}
-                                        placeholder="Buscar parceiro..."
+                                        placeholder={t('partners.searchPlaceholder')}
                                         onChange={(val) => { setSearch(val); setPage(1); }}
                                     />
                                 </Box>
                                 <Button
-                                    bg="pasture.500"
-                                    color="white"
+                                    bg={{ _light: "pasture.500", _dark: "pasture.400" }}
+                                    color={{ _light: "white", _dark: "gray.900" }}
                                     size="md"
                                     fontWeight="600"
                                     flexShrink={0}
-                                    _hover={{ bg: "pasture.600" }}
+                                    _hover={{ bg: { _light: "pasture.600", _dark: "pasture.300" } }}
                                     onClick={handleAdd}
                                 >
                                     <MdAdd />
                                     <Box as="span" display={{ base: "none", sm: "inline" }}>
-                                        Adicionar parceiro
+                                        {t('partners.addButton')}
                                     </Box>
                                 </Button>
                             </Flex>
@@ -212,8 +216,8 @@ export function PartnersGrid() {
                             {/* Cards */}
                             {paginated.length === 0 ? (
                                 <Flex direction="column" align="center" justify="center" py={20} gap={3}>
-                                    <Box color="pasture.300" fontSize="40px"><MdOutlineListAlt /></Box>
-                                    <Text color="muted" fontSize="sm">Nenhum parceiro encontrado.</Text>
+                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><MdOutlineListAlt /></Box>
+                                    <Text color="muted" fontSize="sm">{t('partners.emptyState')}</Text>
                                 </Flex>
                             ) : (
                                 <SimpleGrid columns={{ base: 1, sm: 2, md: 3, lg: 4 }} gap={4}>
@@ -228,13 +232,13 @@ export function PartnersGrid() {
                                             display="flex"
                                             flexDirection={{ base: "row", sm: "column" }}
                                             transition="box-shadow 0.15s, border-color 0.15s"
-                                            _hover={{ shadow: "md", borderColor: "pasture.200" }}
+                                            _hover={{ shadow: "md", borderColor: { _light: "pasture.200", _dark: "pasture.700" } }}
                                         >
                                             {/* Logo area */}
                                             <Flex
                                                 align="center"
                                                 justify="center"
-                                                bg="gray.50"
+                                                bg="border"
                                                 w={{ base: "90px", sm: "auto" }}
                                                 h={{ base: "auto", sm: "100px" }}
                                                 p={3}
@@ -257,11 +261,11 @@ export function PartnersGrid() {
                                                         <HStack gap={1} flexShrink={0}>
                                                             <Box
                                                                 w="6px" h="6px" borderRadius="full"
-                                                                bg={partner.is_active ? "pasture.500" : "warning.600"}
+                                                                bg={partner.is_active ? { _light: "pasture.500", _dark: "pasture.400" } : "warning.600"}
                                                                 flexShrink={0}
                                                             />
-                                                            <Text fontSize="xs" fontWeight="600" color={partner.is_active ? "pasture.500" : "warning.600"}>
-                                                                {partner.is_active ? "Ativo" : "Inativo"}
+                                                            <Text fontSize="xs" fontWeight="600" color={partner.is_active ? { _light: "pasture.500", _dark: "pasture.400" } : "warning.600"}>
+                                                                {partner.is_active ? t('partners.activeStatus') : t('partners.inactiveStatus')}
                                                             </Text>
                                                         </HStack>
                                                     </Flex>
@@ -281,11 +285,11 @@ export function PartnersGrid() {
                                                         >
                                                             <Text
                                                                 fontSize="xs"
-                                                                color="pasture.600"
+                                                                color={{ _light: "pasture.600", _dark: "pasture.400" }}
                                                                 display="inline-flex"
                                                                 alignItems="center"
                                                                 gap={1}
-                                                                _hover={{ color: "pasture.700", textDecoration: "underline" }}
+                                                                _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, textDecoration: "underline" }}
                                                                 maxW="full"
                                                             >
                                                                 <Box as="span" display="flex" flexShrink={0}>
@@ -303,7 +307,7 @@ export function PartnersGrid() {
                                                 <HStack gap={1} color="muted" fontSize="xs" mt={1}>
                                                     <LuTags size={12} />
                                                     <Text fontWeight="500">
-                                                        {partner.metadata?.brandsCount ?? 0} {partner.metadata?.brandsCount === 1 ? "marca" : "marcas"}
+                                                        {partner.metadata?.brandsCount ?? 0} {partner.metadata?.brandsCount === 1 ? t('partners.brandSingular') : t('partners.brandPlural')}
                                                     </Text>
                                                 </HStack>
                                                 </Box>
@@ -313,9 +317,9 @@ export function PartnersGrid() {
                                                 <HStack px={{ base: 2, sm: 3 }} py={{ base: 1.5, sm: 2 }} gap={1}>
                                                     <IconButton
                                                         size="xs" variant="ghost" color="muted"
-                                                        borderRadius="md" aria-label="Marcas"
+                                                        borderRadius="md" aria-label={t('partners.brandsAria')}
                                                         flex="1"
-                                                        _hover={{ color: "pasture.700", bg: "pasture.50" }}
+                                                        _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                         onClick={() => handleOpenBrands(partner)}
                                                     >
                                                         <LuTags />
@@ -323,9 +327,9 @@ export function PartnersGrid() {
 
                                                     <IconButton
                                                         size="xs" variant="ghost" color="muted"
-                                                        borderRadius="md" aria-label="Editar"
+                                                        borderRadius="md" aria-label={t('partners.editAria')}
                                                         flex="1"
-                                                        _hover={{ color: "pasture.700", bg: "pasture.50" }}
+                                                        _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                         onClick={() => handleEdit(partner)}
                                                     >
                                                         <LuPencil />
@@ -333,11 +337,11 @@ export function PartnersGrid() {
 
                                                     <IconButton
                                                         size="xs" variant="ghost" borderRadius="md"
-                                                        flex="1" aria-label={partner.is_active ? "Desativar" : "Ativar"}
-                                                        color={partner.is_active ? "muted" : "pasture.500"}
+                                                        flex="1" aria-label={partner.is_active ? t('partners.deactivateAria') : t('partners.activateAria')}
+                                                        color={partner.is_active ? "muted" : { _light: "pasture.500", _dark: "pasture.400" }}
                                                         _hover={{
-                                                            color: partner.is_active ? "warning.600" : "pasture.600",
-                                                            bg: partner.is_active ? "warning.50" : "pasture.50",
+                                                            color: partner.is_active ? { _light: "warning.600", _dark: "warning.400" } : { _light: "pasture.600", _dark: "pasture.300" },
+                                                            bg: partner.is_active ? { _light: "warning.50", _dark: "warning.900" } : { _light: "pasture.50", _dark: "pasture.900" },
                                                         }}
                                                         onClick={() => handleToggleActive(partner)}
                                                     >
@@ -353,13 +357,13 @@ export function PartnersGrid() {
                                                         color={deletingId === partner.id ? "white" : "muted"}
                                                         bg={deletingId === partner.id ? "red.500" : "transparent"}
                                                         _hover={{
-                                                            color: deletingId === partner.id ? "white" : "red.500",
-                                                            bg: deletingId === partner.id ? "red.600" : "red.50",
+                                                            color: deletingId === partner.id ? "white" : { _light: "red.500", _dark: "red.400" },
+                                                            bg: deletingId === partner.id ? "red.600" : { _light: "red.50", _dark: "red.900" },
                                                         }}
                                                         onClick={() => handleDeleteClick(partner.id)}
                                                         onBlur={() => setDeletingId(null)}
                                                     >
-                                                        {deletingId === partner.id ? "Confirmar" : <LuTrash2 />}
+                                                        {deletingId === partner.id ? t('partners.confirmButton') : <LuTrash2 />}
                                                     </Button>
                                                 </HStack>
                                             </Flex>

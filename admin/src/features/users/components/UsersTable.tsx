@@ -9,20 +9,25 @@ import {
 import { useState } from "react";
 import { LuTrash2 } from "react-icons/lu";
 import { MdAdd, MdOutlinePeopleAlt } from "react-icons/md";
-import { ErrorState, LoadingSpinner, SearchBar } from "@/components/common";
+import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
 import { useAuth } from "@/features/auth";
-import { 
-  type UserResponse, 
+import {
+  type UserResponse,
   type CreateUserRequest,
   useUsers,
   UserDialog
 } from "@/features/users";
+import { useLanguage } from "@/i18n";
+
+const PAGE_SIZE = 10;
 
 export function UsersTable() {
     const { users, isLoading, error, create, remove, refetch } = useUsers();
     const { user: me, userIsOwner } = useAuth();
+    const { t } = useLanguage();
     const [search, setSearch] = useState("");
+    const [page, setPage] = useState(1);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<UserResponse | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -35,23 +40,26 @@ export function UsersTable() {
             u.email?.toLowerCase().includes(search.toLowerCase())
     );
 
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
     const handleSubmit = async (data: { email?: string }) => {
         try {
             await create({ email: data.email! } as CreateUserRequest);
             toaster.create({
-                title: "Convite enviado",
-                description: `Um convite foi enviado para ${data.email}.`,
+                title: t('users.inviteSentToast'),
+                description: t('users.inviteSentDescription', { email: data.email ?? "" }),
                 type: "success",
                 duration: 3000,
             });
         } catch (err) {
             const message = err instanceof Error ? err.message : null;
             const knownErrors: Record<string, string> = {
-                "email already in use": "Este e-mail já está cadastrado no sistema.",
+                "email already in use": t('users.emailInUseError'),
             };
             toaster.create({
-                title: "Erro ao convidar usuário",
-                description: (message && knownErrors[message]) ?? "Não foi possível enviar o convite. Verifique o e-mail e tente novamente.",
+                title: t('users.inviteErrorToast'),
+                description: (message && knownErrors[message]) ?? t('users.inviteErrorDescription'),
                 type: "error",
                 duration: 4000,
             });
@@ -68,16 +76,16 @@ export function UsersTable() {
                 await remove(id);
                 setDeletingId(null);
                 toaster.create({
-                    title: "Usuário removido",
-                    description: `${user?.name ?? user?.email ?? "Usuário"} foi removido do sistema.`,
+                    title: t('users.removedToast'),
+                    description: t('users.removedDescription', { name: user?.name ?? user?.email ?? "" }),
                     type: "success",
                     duration: 3000,
                 });
             } catch {
                 setDeletingId(null);
                 toaster.create({
-                    title: "Erro ao remover usuário",
-                    description: "Não foi possível remover o usuário. Tente novamente.",
+                    title: t('users.removeErrorToast'),
+                    description: t('users.removeErrorDescription'),
                     type: "error",
                     duration: 4000,
                 });
@@ -92,7 +100,7 @@ export function UsersTable() {
         return (
             <Box flex="1" minH="100vh" bg="bg">
                 <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
-                    <ErrorState message="Não foi possível carregar os usuários." onRetry={refetch} />
+                    <ErrorState message={t('users.loadError')} onRetry={refetch} />
                 </Box>
             </Box>
         );
@@ -111,7 +119,7 @@ export function UsersTable() {
                       mb={{ base: 5, md: 8 }}
                     >
                       <Heading fontSize={{ base: "xl", md: "2xl" }} fontWeight="700" color="text">
-                        Usuários
+                        {t('users.pageTitle')}
                       </Heading>
                     </Flex>
 
@@ -120,41 +128,41 @@ export function UsersTable() {
                         <Box flex="1" minW={0}>
                             <SearchBar
                                 value={search}
-                                placeholder="Buscar usuário..."
-                                onChange={(val) => setSearch(val)}
+                                placeholder={t('users.searchPlaceholder')}
+                                onChange={(val) => { setSearch(val); setPage(1); }}
                             />
                         </Box>
                         {userIsOwner && (
                             <Button
-                                bg="pasture.500"
-                                color="white"
+                                bg="primary"
+                                color={{ _light: "white", _dark: "gray.900" }}
                                 size="md"
                                 fontWeight="600"
                                 flexShrink={0}
-                                _hover={{ bg: "pasture.600" }}
+                                _hover={{ bg: "primaryHover" }}
                                 onClick={handleInvite}
                             >
                                 <MdAdd />
                                 <Box as="span" display={{ base: "none", sm: "inline" }}>
-                                    Convidar usuário
+                                    {t('users.inviteButton')}
                                 </Box>
                             </Button>
                         )}
                     </Flex>
 
-                    {filtered.length === 0 ? (
+                    {paginated.length === 0 ? (
                         <Flex direction="column" align="center" gap={2} py={12}>
-                            <Box color="pasture.300" fontSize="28px"><MdOutlinePeopleAlt /></Box>
-                            <Text color="muted" fontSize="sm">Nenhum usuário encontrado.</Text>
+                            <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><MdOutlinePeopleAlt /></Box>
+                            <Text color="muted" fontSize="sm">{t('users.emptyState')}</Text>
                         </Flex>
                     ) : (
                         <Flex direction="column" gap={3}>
-                            {filtered.map((user) => (
+                            {paginated.map((user) => (
                                 <Box
                                     key={user.id}
-                                    bg={isMe(user) ? "pasture.50/60" : "surface"}
+                                    bg={isMe(user) ? { _light: "pasture.50/60", _dark: "pasture.900/40" } : "surface"}
                                     border="1px solid"
-                                    borderColor={isMe(user) ? "pasture.200" : "border"}
+                                    borderColor={isMe(user) ? { _light: "pasture.200", _dark: "pasture.700" } : "border"}
                                     borderRadius="2xl"
                                     px={4}
                                     py={3}
@@ -173,10 +181,10 @@ export function UsersTable() {
                                               <HStack gap={1}>
                                                   <Box
                                                       w="6px" h="6px" borderRadius="full"
-                                                      bg={user.pending ? "warning.600" : "pasture.500"}
+                                                      bg={user.pending ? "warning.600" : { _light: "pasture.500", _dark: "pasture.400" }}
                                                   />
-                                                  <Text fontSize="xs" fontWeight="500" color={user.pending ? "warning.600" : "pasture.500"}>
-                                                      {user.pending ? "Pendente" : "Ativo"}
+                                                  <Text fontSize="xs" fontWeight="500" color={user.pending ? "warning.600" : { _light: "pasture.500", _dark: "pasture.400" }}>
+                                                      {user.pending ? t('users.pendingStatus') : t('users.activeStatus')}
                                                   </Text>
                                               </HStack>
                                             )}
@@ -190,13 +198,13 @@ export function UsersTable() {
                                                     color={deletingId === user.id ? "white" : "muted"}
                                                     bg={deletingId === user.id ? "red.500" : "transparent"}
                                                     _hover={{
-                                                        color: deletingId === user.id ? "white" : "red.500",
-                                                        bg: deletingId === user.id ? "red.600" : "red.50",
+                                                        color: deletingId === user.id ? "white" : { _light: "red.500", _dark: "red.400" },
+                                                        bg: deletingId === user.id ? "red.600" : { _light: "red.50", _dark: "red.900" },
                                                     }}
                                                     onClick={() => handleDeleteClick(user.id)}
                                                     onBlur={() => setDeletingId(null)}
                                                 >
-                                                    {deletingId === user.id ? "Confirmar" : <LuTrash2 />}
+                                                    {deletingId === user.id ? t('users.confirmButton') : <LuTrash2 />}
                                                 </Button>
                                             )}
                                         </HStack>
@@ -205,6 +213,14 @@ export function UsersTable() {
                             ))}
                         </Flex>
                     )}
+
+                    <TablePagination
+                        page={page}
+                        totalPages={totalPages}
+                        totalRecords={filtered.length}
+                        pageSize={PAGE_SIZE}
+                        onPageChange={setPage}
+                    />
                 </Box>
             </Box>
 

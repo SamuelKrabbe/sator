@@ -14,13 +14,15 @@ import {
 import { LuCheck, LuCopy } from "react-icons/lu";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { useLanguage } from "@/i18n";
 
 function CopyButton({ text }: { text: string }) {
     const [copied, setCopied] = useState(false);
+    const { t } = useLanguage();
 
     return (
         <IconButton
-            aria-label={copied ? "Copiado" : "Copiar"}
+            aria-label={copied ? t('markdown.copied') : t('markdown.copy')}
             size="xs"
             variant="ghost"
             position="absolute"
@@ -66,7 +68,7 @@ const components: Components = {
     a: ({ children, href }) => (
         <Link
             href={href}
-            color="blue.600"
+            color={{ _light: "blue.600", _dark: "blue.300" }}
             target="_blank"
             rel="noopener noreferrer"
         >

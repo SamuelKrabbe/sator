@@ -7,6 +7,7 @@ import {
 } from "@chakra-ui/react";
 import { useState, useEffect } from "react";
 import { type CultivarResponse } from "@/features/cultivars";
+import { useLanguage } from "@/i18n";
 
 interface Props {
     open: boolean;
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
+    const { t } = useLanguage();
     const isEdit = !!cultivar;
     const [name, setName] = useState("");
     const [pmsPodium, setPmsPodium] = useState("");
@@ -50,32 +52,32 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                 <Dialog.Backdrop />
                 <Dialog.Content borderRadius="2xl" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
                     <Dialog.Header>
-                        <Dialog.Title>{isEdit ? "Editar cultivar" : "Adicionar cultivar"}</Dialog.Title>
+                        <Dialog.Title>{isEdit ? t('cultivarsDialog.editTitle') : t('cultivarsDialog.addTitle')}</Dialog.Title>
                     </Dialog.Header>
                     <Dialog.Body>
                         <Stack gap={4}>
                             <Field.Root>
-                                <Field.Label>Nome</Field.Label>
+                                <Field.Label>{t('cultivarsDialog.nameLabel')}</Field.Label>
                                 <Input
                                     value={name}
                                     onChange={(e) => setName(e.target.value)}
-                                    placeholder="Nome da cultivar"
+                                    placeholder={t('cultivarsDialog.namePlaceholder')}
                                 />
                             </Field.Root>
                             <Field.Root>
-                                <Field.Label>PMS Podium</Field.Label>
+                                <Field.Label>{t('cultivarsDialog.pmsPodiumLabel')}</Field.Label>
                                 <Input
                                     value={pmsPodium}
                                     onChange={(e) => setPmsPodium(e.target.value)}
-                                    placeholder="PMS Podium"
+                                    placeholder={t('cultivarsDialog.pmsPodiumLabel')}
                                 />
                             </Field.Root>
                             <Field.Root>
-                                <Field.Label>PMS Golden</Field.Label>
+                                <Field.Label>{t('cultivarsDialog.pmsGoldenLabel')}</Field.Label>
                                 <Input
                                     value={pmsGolden}
                                     onChange={(e) => setPmsGolden(e.target.value)}
-                                    placeholder="PMS Golden"
+                                    placeholder={t('cultivarsDialog.pmsGoldenLabel')}
                                 />
                             </Field.Root>
                         </Stack>
@@ -83,21 +85,21 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                     <Dialog.Footer gap={3}>
                         <Button
                             variant="ghost"
-                            color="gray.600"
-                            _hover={{ bg: "gray.100", color: "gray.800" }}
+                            color="muted"
+                            _hover={{ bg: "border", color: "text" }}
                             onClick={onClose}
                             disabled={isLoading}
                         >
-                            Cancelar
+                            {t('common.cancel')}
                         </Button>
                         <Button
-                            bg="pasture.500"
-                            color="white"
+                            bg="primary"
+                            color={{ _light: "white", _dark: "gray.900" }}
                             _hover={{ bg: "primaryHover" }}
                             onClick={handleSubmit}
                             loading={isLoading}
                         >
-                            {isEdit ? "Salvar" : "Adicionar"}
+                            {isEdit ? t('cultivarsDialog.saveButton') : t('cultivarsDialog.addConfirmButton')}
                         </Button>
                     </Dialog.Footer>
                     <Dialog.CloseTrigger />

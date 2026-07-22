@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Box, Input } from "@chakra-ui/react";
 import { LuSearch, LuX } from "react-icons/lu";
+import { useLanguage } from "@/i18n";
 
 interface SearchBarProps {
     value: string;
@@ -8,8 +9,10 @@ interface SearchBarProps {
     placeholder?: string;
 }
 
-export function SearchBar({ value, onChange, placeholder = "Buscar..." }: SearchBarProps) {
+export function SearchBar({ value, onChange, placeholder }: SearchBarProps) {
+    const { t } = useLanguage();
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const resolvedPlaceholder = placeholder ?? t('searchBar.placeholder');
 
     return (
         <Box position="relative" w="auto" maxW="350px">
@@ -23,13 +26,16 @@ export function SearchBar({ value, onChange, placeholder = "Buscar..." }: Search
                 ref={inputRef}
                 pl={9}
                 pr={value ? 9 : 4}
-                placeholder={placeholder}
+                placeholder={resolvedPlaceholder}
                 value={value}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
                 bg="surface" border="1px solid" borderColor="border"
                 borderRadius="lg" fontSize="sm" color="text"
                 _placeholder={{ color: "muted" }}
-                _focus={{ borderColor: "pasture.500", boxShadow: "0 0 0 1px {colors.pasture.600}" }}
+                _focus={{
+                    borderColor: { _light: "pasture.500", _dark: "pasture.400" },
+                    boxShadow: { _light: "0 0 0 1px {colors.pasture.600}", _dark: "0 0 0 1px {colors.pasture.400}" },
+                }}
             />
             {value && (
                 <Box

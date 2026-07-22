@@ -10,11 +10,13 @@ import {
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { acceptInvite } from "@/features/auth";
+import { useLanguage } from "@/i18n";
 
 export function AcceptInvitePage() {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const token = searchParams.get("token") ?? "";
+    const { t } = useLanguage();
 
     const [password, setPassword] = useState("");
     const [confirm, setConfirm] = useState("");
@@ -23,17 +25,17 @@ export function AcceptInvitePage() {
     const [success, setSuccess] = useState(false);
 
     useEffect(() => {
-        if (!token) setError("Link de convite inválido ou expirado.");
-    }, [token]);
+        if (!token) setError(t('acceptInvite.invalidLink'));
+    }, [token, t]);
 
     const handleSubmit = async () => {
         setError(null);
         if (password.length < 8) {
-            setError("A senha deve ter pelo menos 8 caracteres.");
+            setError(t('acceptInvite.passwordTooShort'));
             return;
         }
         if (password !== confirm) {
-            setError("As senhas não coincidem.");
+            setError(t('acceptInvite.passwordMismatch'));
             return;
         }
 
@@ -43,7 +45,7 @@ export function AcceptInvitePage() {
             setSuccess(true);
             setTimeout(() => navigate("/sign-in"), 2500);
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Erro ao aceitar convite.");
+            setError(err instanceof Error ? err.message : t('acceptInvite.genericError'));
         } finally {
             setIsLoading(false);
         }
@@ -60,42 +62,42 @@ export function AcceptInvitePage() {
                 <Stack gap={6}>
                     <Stack gap={1}>
                         <Text fontSize="xl" fontWeight="700" color="text">
-                            Definir senha
+                            {t('acceptInvite.title')}
                         </Text>
                         <Text fontSize="sm" color="muted">
-                            Crie uma senha para acessar o sistema.
+                            {t('acceptInvite.subtitle')}
                         </Text>
                     </Stack>
 
                     {success ? (
                         <Box
-                            bg="pasture.50" border="1px solid" borderColor="pasture.200"
+                            bg={{ _light: "pasture.50", _dark: "pasture.900" }} border="1px solid" borderColor={{ _light: "pasture.200", _dark: "pasture.700" }}
                             borderRadius="lg" px={4} py={3}
                         >
-                            <Text fontSize="sm" color="pasture.700" fontWeight="500">
-                                Senha definida! Redirecionando para o login...
+                            <Text fontSize="sm" color={{ _light: "pasture.700", _dark: "pasture.300" }} fontWeight="500">
+                                {t('acceptInvite.successMessage')}
                             </Text>
                         </Box>
                     ) : (
                         <>
                             <Stack gap={4}>
                                 <Field.Root>
-                                    <Field.Label>Nova senha</Field.Label>
+                                    <Field.Label>{t('acceptInvite.newPasswordLabel')}</Field.Label>
                                     <Input
                                         type="password"
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
-                                        placeholder="Mínimo 8 caracteres"
+                                        placeholder={t('acceptInvite.newPasswordPlaceholder')}
                                         disabled={!token || isLoading}
                                     />
                                 </Field.Root>
                                 <Field.Root>
-                                    <Field.Label>Confirmar senha</Field.Label>
+                                    <Field.Label>{t('acceptInvite.confirmPasswordLabel')}</Field.Label>
                                     <Input
                                         type="password"
                                         value={confirm}
                                         onChange={(e) => setConfirm(e.target.value)}
-                                        placeholder="Repita a senha"
+                                        placeholder={t('acceptInvite.confirmPasswordPlaceholder')}
                                         disabled={!token || isLoading}
                                         onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
                                     />
@@ -104,22 +106,22 @@ export function AcceptInvitePage() {
 
                             {error && (
                                 <Box
-                                    bg="red.50" border="1px solid" borderColor="red.200"
+                                    bg={{ _light: "red.50", _dark: "red.900" }} border="1px solid" borderColor={{ _light: "red.200", _dark: "red.700" }}
                                     borderRadius="lg" px={4} py={3}
                                 >
-                                    <Text fontSize="sm" color="red.600">{error}</Text>
+                                    <Text fontSize="sm" color={{ _light: "red.600", _dark: "red.300" }}>{error}</Text>
                                 </Box>
                             )}
 
                             <Button
-                                bg="pasture.500" color="white"
-                                _hover={{ bg: "pasture.600" }}
+                                bg={{ _light: "pasture.500", _dark: "pasture.400" }} color={{ _light: "white", _dark: "gray.900" }}
+                                _hover={{ bg: { _light: "pasture.600", _dark: "pasture.300" } }}
                                 onClick={handleSubmit}
                                 loading={isLoading}
                                 disabled={!token}
                                 w="full"
                             >
-                                Confirmar senha
+                                {t('acceptInvite.confirmButton')}
                             </Button>
                         </>
                     )}

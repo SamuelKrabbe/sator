@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Box, Flex } from '@chakra-ui/react';
-import { Sidebar, MobileNav } from '@/components/layout';
+import { Sidebar, MobileNav, TopBar } from '@/components/layout';
 import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ProfilePage } from '@/features/auth'
 import { CultivarsTable } from '@/features/cultivars'
 import { UsersTable } from '@/features/users'
@@ -9,27 +9,30 @@ import { AcceptTerms, LegalPage, useLegalAcceptance } from '@/features/legal';
 
 function Layout() {
     return (
-        <Flex minH="100vh" flexDirection={{ base: 'column', md: 'row' }}>
-            <Box display={{ base: 'none', lg: 'block' }}>
-                <Sidebar />
-            </Box>
+        <Flex direction="column" h="100vh" overflow="hidden">
+            <TopBar />
+            <Flex flex="1" minH={0} flexDirection={{ base: 'column', md: 'row' }}>
+                <Box display={{ base: 'none', lg: 'block' }}>
+                    <Sidebar />
+                </Box>
 
-            <Box 
-                flex="1" 
-                overflow="auto" 
-                p={{ base: 4, md: 8 }}
-                pb={{ base: '70px', md: 8 }}
-            >
-                <Routes>
-                    <Route path="/" element={<Navigate to="/partners" replace />} />
-                    <Route path="/partners" element={<PartnersGrid />} />
-                    <Route path="/cultivars" element={<CultivarsTable />} />
-                    <Route path="/users" element={<UsersTable />} />
-                    <Route path="/profile" element={<ProfilePage />} />
-                </Routes>
-            </Box>
+                <Box
+                    flex="1"
+                    overflow="auto"
+                    p={{ base: 4, md: 8 }}
+                    pb={{ base: '70px', md: 8 }}
+                >
+                    <Routes>
+                        <Route path="/" element={<Navigate to="/partners" replace />} />
+                        <Route path="/partners" element={<PartnersGrid />} />
+                        <Route path="/cultivars" element={<CultivarsTable />} />
+                        <Route path="/users" element={<UsersTable />} />
+                        <Route path="/profile" element={<ProfilePage />} />
+                    </Routes>
+                </Box>
 
-            <MobileNav />
+                <MobileNav />
+            </Flex>
         </Flex>
     );
 }

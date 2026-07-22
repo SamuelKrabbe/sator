@@ -1,5 +1,6 @@
 import { Flex, Text, HStack, IconButton } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import { useLanguage } from "@/i18n";
 
 interface TablePaginationProps {
     page: number;
@@ -10,20 +11,21 @@ interface TablePaginationProps {
 }
 
 export function TablePagination({ page, totalPages, totalRecords, pageSize, onPageChange }: TablePaginationProps) {
+    const { t } = useLanguage();
     const from = totalRecords === 0 ? 0 : (page - 1) * pageSize + 1;
     const to = Math.min(page * pageSize, totalRecords);
 
     return (
-        <Flex justify="space-between" align="center" mt={4} display={{ base: "none", md: "flex"}}>
+        <Flex justify="space-between" align="center" mt={4}>
             <Text fontSize="sm" color="muted">
-                Mostrando {from}–{to} de {totalRecords} registros
+                {t('pagination.showing', { from, to, total: totalRecords })}
             </Text>
             <HStack gap={1}>
                 <IconButton
                     size="sm" variant="ghost" color="muted" borderRadius="full"
-                    aria-label="Anterior" disabled={page === 1}
+                    aria-label={t('pagination.previous')} disabled={page === 1}
                     onClick={() => onPageChange(page - 1)}
-                    _hover={{ bg: "pasture.50", color: "pasture.700" }}
+                    _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" }, color: { _light: "pasture.700", _dark: "pasture.400" } }}
                 >
                     <LuChevronLeft />
                 </IconButton>
@@ -32,9 +34,9 @@ export function TablePagination({ page, totalPages, totalRecords, pageSize, onPa
                 </Text>
                 <IconButton
                     size="sm" variant="ghost" color="muted" borderRadius="full"
-                    aria-label="Próxima" disabled={page === totalPages}
+                    aria-label={t('pagination.next')} disabled={page === totalPages}
                     onClick={() => onPageChange(page + 1)}
-                    _hover={{ bg: "pasture.50", color: "pasture.700" }}
+                    _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" }, color: { _light: "pasture.700", _dark: "pasture.400" } }}
                 >
                     <LuChevronRight />
                 </IconButton>

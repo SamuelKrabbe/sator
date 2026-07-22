@@ -8,6 +8,7 @@ import {
 } from "@chakra-ui/react";
 import { useState } from "react";
 import type { UserResponse } from "@/features/users";
+import { useLanguage } from "@/i18n";
 
 interface InviteUserData {
     email: string;
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export function UserDialog({ open, onClose, onSubmit, user }: Props) {
+    const { t } = useLanguage();
     const isEdit = !!user;
     const [email, setEmail] = useState("");
     const [isLoading, setIsLoading] = useState(false);
@@ -41,21 +43,21 @@ export function UserDialog({ open, onClose, onSubmit, user }: Props) {
                 <Dialog.Backdrop />
                 <Dialog.Content borderRadius="2xl" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
                     <Dialog.Header>
-                        <Dialog.Title>{isEdit ? "Editar perfil" : "Convidar usuário"}</Dialog.Title>
+                        <Dialog.Title>{isEdit ? t('usersDialog.editTitle') : t('usersDialog.inviteTitle')}</Dialog.Title>
                     </Dialog.Header>
                     <Dialog.Body>
                         <Stack gap={4}>
                             {isEdit ? (
                                 <Text fontSize="sm" color="muted">
-                                    Alterando o perfil de <strong>{user?.name ?? user?.email}</strong>.
+                                    {t('usersDialog.editingDescription', { name: user?.name ?? user?.email ?? "" })}
                                 </Text>
                             ) : (
                                 <Field.Root>
-                                    <Field.Label>E-mail</Field.Label>
+                                    <Field.Label>{t('usersDialog.emailLabel')}</Field.Label>
                                     <Input
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
-                                        placeholder="email@exemplo.com"
+                                        placeholder={t('usersDialog.emailPlaceholder')}
                                         type="email"
                                     />
                                 </Field.Root>
@@ -65,21 +67,21 @@ export function UserDialog({ open, onClose, onSubmit, user }: Props) {
                     <Dialog.Footer gap={3}>
                         <Button
                             variant="ghost"
-                            color="gray.600"
-                            _hover={{ bg: "gray.100", color: "gray.800" }}
+                            color="muted"
+                            _hover={{ bg: "border", color: "text" }}
                             onClick={onClose}
                             disabled={isLoading}
                         >
-                            Cancelar
+                            {t('common.cancel')}
                         </Button>
                         <Button
-                            bg="pasture.500"
-                            color="white"
-                            _hover={{ bg: "pasture.600" }}
+                            bg="primary"
+                            color={{ _light: "white", _dark: "gray.900" }}
+                            _hover={{ bg: "primaryHover" }}
                             onClick={handleSubmit}
                             loading={isLoading}
                         >
-                            {isEdit ? "Salvar" : "Enviar convite"}
+                            {isEdit ? t('usersDialog.saveButton') : t('usersDialog.sendInviteButton')}
                         </Button>
                     </Dialog.Footer>
                     <Dialog.CloseTrigger />

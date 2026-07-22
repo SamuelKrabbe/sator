@@ -102,6 +102,31 @@ cleanup_pids() {
   PIDS=()
 }
 
+check_migrations() {
+  info "Checking migration status..."
+  local status_output
+  status_output=$(cd api && go run ./cmd/api/main.go migrate-status 2>&1)
+  local status_code=$?
+
+  if (( status_code == 1 )); then
+    warn "Database has pending migrations:"
+    dim "$status_output"
+    error "Run './run migrate' to apply them, then try again."
+    return 1
+  elif (( status_code != 0 )); then
+    warn "Could not determine migration status:"
+    dim "$status_output"
+    error "Fix the error above and try again."
+    return 1
+  fi
+}
+
+migrate() {
+  info "Applying migrations..."
+  (cd api && go run ./cmd/api/main.go migrate) || error "Migration failed."
+  success "Migrations applied."
+}
+
 up() {
   local detach=0
   local quiet=0
@@ -126,6 +151,8 @@ up() {
     sleep 1
   done
   success "Postgres is ready"
+
+  check_migrations || return 1
 
   # Read VERSION from root
   local version="dev"
@@ -250,6 +277,7 @@ usage() {
   echo -e "  ${TEAL}down, -d, --down${RESET}          Stop all services"
   echo -e "  ${TEAL}restart, -r, --restart${RESET}    Restart all services"
   echo -e "  ${TEAL}logs, -l, --logs${RESET}          Follow logs (optional: service name)"
+  echo -e "  ${TEAL}migrate, -m, --migrate${RESET}    Apply pending database migrations"
   echo -e "  ${TEAL}clean, -c, --clean${RESET}        Stop and completely wipe services/volumes/node_modules"
   echo -e "  ${TEAL}help, -h, --help${RESET}          Show this help usage menu"
   echo
@@ -284,6 +312,9 @@ main() {
       ;;
     logs | --logs | -l)
       logs "${2:-}"
+      ;;
+    migrate | --migrate | -m)
+      migrate
       ;;
     clean | --clean | -c)
       clean

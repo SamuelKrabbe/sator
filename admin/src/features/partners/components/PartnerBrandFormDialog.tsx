@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LuX, LuImageOff, LuRefreshCw } from "react-icons/lu";
 import { type PartnerBrand } from "@/features/partners";
 import { useImageURL } from "@/features/images";
+import { useLanguage } from "@/i18n";
 
 const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_LOGO_TYPES = ["image/png", "image/svg+xml", "image/webp", "image/jpeg"];
@@ -51,6 +52,7 @@ export function PartnerBrandFormDialog({
     onSubmit,
     onSuggestCode,
 }: Props) {
+    const { t } = useLanguage();
     const isEdit = !!brand;
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -102,13 +104,13 @@ export function PartnerBrandFormDialog({
             })
             .catch(() => {
                 if (!isMountedRef.current) return;
-                setCodeError("Não foi possível gerar um código.");
+                setCodeError(t('partnersBrandFormDialog.codeGenerateError'));
             })
             .finally(() => {
                 if (!isMountedRef.current) return;
                 setIsInitializing(false);
             });
-    }, [brand, open, onSuggestCode]);
+    }, [brand, open, onSuggestCode, t]);
 
     // Local object URL preview for the newly selected file; revoked whenever
     // it's replaced or cleared so it doesn't leak.
@@ -133,12 +135,12 @@ export function PartnerBrandFormDialog({
             setCodeError(null);
         } catch {
             if (isMountedRef.current) {
-                setCodeError("Não foi possível gerar um código.");
+                setCodeError(t('partnersBrandFormDialog.codeGenerateError'));
             }
         } finally {
             if (isMountedRef.current) setIsSuggestingCode(false);
         }
-    }, [onSuggestCode]);
+    }, [onSuggestCode, t]);
 
     const handleCodeChange = useCallback(
         (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -147,11 +149,11 @@ export function PartnerBrandFormDialog({
             setForm((prev) => ({ ...prev, code: digitsOnly }));
             setCodeError(
                 digitsOnly.length > 0 && digitsOnly.length < 4
-                    ? "O código deve ter 4 dígitos."
+                    ? t('partnersBrandFormDialog.codeDigitsError')
                     : null
             );
         },
-        []
+        [t]
     );
 
     const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -159,13 +161,13 @@ export function PartnerBrandFormDialog({
         if (!file) return;
 
         if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
-            setUploadError("Formato inválido. Use PNG, SVG, WebP ou JPG.");
+            setUploadError(t('profile.avatarInvalidFormat'));
             if (fileInputRef.current) fileInputRef.current.value = "";
             return;
         }
 
         if (file.size > MAX_LOGO_SIZE_BYTES) {
-            setUploadError("Arquivo muito grande. Máximo 5MB.");
+            setUploadError(t('profile.avatarTooLarge'));
             if (fileInputRef.current) fileInputRef.current.value = "";
             return;
         }
@@ -173,7 +175,7 @@ export function PartnerBrandFormDialog({
         setUploadError(null);
         setLogoFile(file);
         if (fileInputRef.current) fileInputRef.current.value = "";
-    }, []);
+    }, [t]);
 
     const handleRemoveLogo = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
@@ -223,7 +225,7 @@ export function PartnerBrandFormDialog({
                 >
                     <Dialog.Header>
                         <Dialog.Title>
-                            {isEdit ? "Editar marca" : "Adicionar marca"}
+                            {isEdit ? t('partnersBrandFormDialog.editTitle') : t('partnersBrandFormDialog.addTitle')}
                         </Dialog.Title>
                     </Dialog.Header>
 
@@ -231,7 +233,7 @@ export function PartnerBrandFormDialog({
                         <Stack gap={4}>
                             <Skeleton loading={isInitializing}>
                                 <Field.Root>
-                                    <Field.Label>Nome</Field.Label>
+                                    <Field.Label>{t('partnersBrandFormDialog.nameLabel')}</Field.Label>
 
                                     <Input
                                         value={form.name}
@@ -241,7 +243,7 @@ export function PartnerBrandFormDialog({
                                                 name: e.target.value,
                                             }))
                                         }
-                                        placeholder="Nome da marca"
+                                        placeholder={t('partnersBrandFormDialog.namePlaceholder')}
                                     />
                                 </Field.Root>
                             </Skeleton>
@@ -250,7 +252,7 @@ export function PartnerBrandFormDialog({
                                 <HStack align="end">
                                     <Field.Root invalid={!!codeError} flex="1">
                                         <Field.Label>
-                                            Código de login (4 dígitos)
+                                            {t('partnersBrandFormDialog.codeLabel')}
                                         </Field.Label>
 
                                         <Input
@@ -271,14 +273,14 @@ export function PartnerBrandFormDialog({
                                     </Field.Root>
 
                                     <IconButton
-                                        aria-label="Gerar novo código"
+                                        aria-label={t('partnersBrandFormDialog.codeGenerateAria')}
                                         variant="ghost"
                                         colorPalette="pasture"
                                         size="sm"
                                         onClick={handleSuggestCode}
                                         loading={isSuggestingCode}
-                                        color="pasture.600"
-                                        _hover={{ bg: "pasture.100" }}
+                                        color={{ _light: "pasture.600", _dark: "pasture.400" }}
+                                        _hover={{ bg: { _light: "pasture.100", _dark: "pasture.800" } }}
                                     >
                                         <LuRefreshCw />
                                     </IconButton>
@@ -287,7 +289,7 @@ export function PartnerBrandFormDialog({
 
                             <Skeleton loading={isInitializing}>
                                 <Field.Root invalid={!!uploadError}>
-                                    <Field.Label>Logo</Field.Label>
+                                    <Field.Label>{t('partnersBrandFormDialog.logoLabel')}</Field.Label>
 
                                     <input
                                         ref={fileInputRef}
@@ -301,9 +303,9 @@ export function PartnerBrandFormDialog({
                                         border="2px dashed"
                                         borderColor={
                                             uploadError
-                                                ? "red.300"
+                                                ? { _light: "red.300", _dark: "red.600" }
                                                 : displayUrl
-                                                  ? "pasture.300"
+                                                  ? { _light: "pasture.300", _dark: "pasture.600" }
                                                   : "border"
                                         }
                                         borderRadius="xl"
@@ -311,8 +313,8 @@ export function PartnerBrandFormDialog({
                                         cursor="pointer"
                                         onClick={() => fileInputRef.current?.click()}
                                         _hover={{
-                                            borderColor: "pasture.400",
-                                            bg: "pasture.50/30",
+                                            borderColor: { _light: "pasture.400", _dark: "pasture.500" },
+                                            bg: { _light: "pasture.50/30", _dark: "pasture.900/30" },
                                         }}
                                         transition="all 0.15s"
                                         display="flex"
@@ -326,7 +328,7 @@ export function PartnerBrandFormDialog({
                                             borderRadius="lg"
                                             border="1px solid"
                                             borderColor="border"
-                                            bg="gray.50"
+                                            bg="border"
                                             display="flex"
                                             alignItems="center"
                                             justifyContent="center"
@@ -335,13 +337,13 @@ export function PartnerBrandFormDialog({
                                             {displayUrl ? (
                                                 <Image
                                                     src={displayUrl}
-                                                    alt="Logo preview"
+                                                    alt={t('partnersBrandFormDialog.logoLabel')}
                                                     w="full"
                                                     h="full"
                                                     objectFit="contain"
                                                 />
                                             ) : (
-                                                <Icon color="gray.300" boxSize={5}>
+                                                <Icon color={{ _light: "gray.300", _dark: "gray.600" }} boxSize={5}>
                                                     <LuImageOff />
                                                 </Icon>
                                             )}
@@ -350,14 +352,14 @@ export function PartnerBrandFormDialog({
                                         <Box flex="1">
                                             <Text fontSize="sm" fontWeight="500" color="text">
                                                 {logoFile
-                                                    ? "Novo logo selecionado"
+                                                    ? t('partnersDialog.logoNewSelected')
                                                     : displayUrl
-                                                      ? "Clique para trocar o logo"
-                                                      : "Clique para fazer upload"}
+                                                      ? t('partnersDialog.logoChange')
+                                                      : t('partnersDialog.logoUpload')}
                                             </Text>
 
                                             <Text fontSize="xs" color="muted">
-                                                PNG, SVG, WebP ou JPG — máx. 5MB
+                                                {t('partnersDialog.logoHint')}
                                             </Text>
                                         </Box>
 
@@ -367,7 +369,7 @@ export function PartnerBrandFormDialog({
                                                 color="muted"
                                                 flexShrink={0}
                                                 onClick={handleRemoveLogo}
-                                                _hover={{ color: "red.500" }}
+                                                _hover={{ color: { _light: "red.500", _dark: "red.400" } }}
                                                 cursor="pointer"
                                             >
                                                 <LuX />
@@ -388,23 +390,23 @@ export function PartnerBrandFormDialog({
                     <Dialog.Footer gap={3}>
                         <Button
                             variant="ghost"
-                            color="gray.600"
-                            _hover={{ bg: "gray.100", color: "gray.800" }}
+                            color="muted"
+                            _hover={{ bg: "border", color: "text" }}
                             onClick={onClose}
                             disabled={isLoading}
                         >
-                            Cancelar
+                            {t('common.cancel')}
                         </Button>
 
                         <Button
-                            bg="pasture.500"
-                            color="white"
+                            bg="primary"
+                            color={{ _light: "white", _dark: "gray.900" }}
                             _hover={{ bg: "primaryHover" }}
                             onClick={handleSubmit}
                             loading={isLoading}
                             disabled={isInitializing || !isValid}
                         >
-                            {isEdit ? "Salvar" : "Adicionar"}
+                            {isEdit ? t('partnersBrandFormDialog.saveButton') : t('partnersBrandFormDialog.addConfirmButton')}
                         </Button>
                     </Dialog.Footer>
 

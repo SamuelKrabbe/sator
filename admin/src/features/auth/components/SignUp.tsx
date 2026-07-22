@@ -50,7 +50,7 @@ export function SignUp() {
                 inset={0}
                 zIndex={0}
                 bgGradient="to-br"
-                gradientFrom="pasture.50"
+                gradientFrom={{ _light: "pasture.50", _dark: "pasture.900" }}
                 gradientTo="bg"
                 opacity={0.6}
                 pointerEvents="none"
@@ -65,11 +65,11 @@ export function SignUp() {
                 borderRadius="2xl"
                 border="1px solid"
                 borderColor="border"
-                boxShadow="0 8px 40px -8px rgba(0,0,0,0.12)"
+                boxShadow={{ _light: "0 8px 40px -8px rgba(0,0,0,0.12)", _dark: "0 8px 40px -8px rgba(0,0,0,0.5)" }}
                 overflow="hidden"
             >
                 {/* Top accent bar */}
-                <Box h="4px" bg="pasture.600" />
+                <Box h="4px" bg={{ _light: "pasture.600", _dark: "pasture.400" }} />
 
                 <VStack gap={8} p={8} align="stretch">
                     {/* Logo */}
@@ -80,8 +80,8 @@ export function SignUp() {
                             w={12}
                             h={12}
                             borderRadius="xl"
-                            bg="pasture.600"
-                            color="white"
+                            bg={{ _light: "pasture.600", _dark: "pasture.400" }}
+                            color={{ _light: "white", _dark: "gray.900" }}
                         >
                             <MdOutlineAdminPanelSettings size={24} />
                         </Flex>
@@ -129,7 +129,10 @@ export function SignUp() {
                                         pl={9}
                                         fontSize="sm"
                                         borderColor="border"
-                                        _focus={{ borderColor: "pasture.500", boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)" }}
+                                        _focus={{
+                                            borderColor: { _light: "pasture.500", _dark: "pasture.400" },
+                                            boxShadow: { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
+                                        }}
                                     />
                                 </Box>
                             </Field.Root>
@@ -158,7 +161,10 @@ export function SignUp() {
                                         pl={9}
                                         fontSize="sm"
                                         borderColor="border"
-                                        _focus={{ borderColor: "pasture.500", boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)" }}
+                                        _focus={{
+                                            borderColor: { _light: "pasture.500", _dark: "pasture.400" },
+                                            boxShadow: { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
+                                        }}
                                     />
                                 </Box>
                             </Field.Root>
@@ -187,7 +193,12 @@ export function SignUp() {
                                         pl={9}
                                         fontSize="sm"
                                         borderColor={passwordMismatch ? "red.400" : "border"}
-                                        _focus={{ borderColor: passwordMismatch ? "red.400" : "pasture.500", boxShadow: `0 0 0 1px ${passwordMismatch ? "var(--chakra-colors-red-400)" : "var(--chakra-colors-pasture-500)"}` }}
+                                        _focus={{
+                                            borderColor: passwordMismatch ? "red.400" : { _light: "pasture.500", _dark: "pasture.400" },
+                                            boxShadow: passwordMismatch
+                                                ? "0 0 0 1px var(--chakra-colors-red-400)"
+                                                : { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
+                                        }}
                                     />
                                 </Box>
                                 {passwordMismatch && (
@@ -199,16 +210,16 @@ export function SignUp() {
 
                             <Button
                                 type="submit"
-                                bg="pasture.600"
-                                color="white"
+                                bg={{ _light: "pasture.600", _dark: "pasture.400" }}
+                                color={{ _light: "white", _dark: "gray.900" }}
                                 size="md"
                                 w="full"
                                 mt={1}
                                 loading={loading}
                                 loadingText="Criando conta..."
                                 disabled={passwordMismatch}
-                                _hover={{ bg: "pasture.700" }}
-                                _active={{ bg: "pasture.800" }}
+                                _hover={{ bg: { _light: "pasture.700", _dark: "pasture.300" } }}
+                                _active={{ bg: { _light: "pasture.800", _dark: "pasture.500" } }}
                                 fontWeight="600"
                                 fontSize="sm"
                                 borderRadius="lg"
@@ -224,9 +235,9 @@ export function SignUp() {
                             type="button"
                             variant="plain"
                             fontSize="xs"
-                            color="pasture.600"
+                            color={{ _light: "pasture.600", _dark: "pasture.400" }}
                             fontWeight="600"
-                            _hover={{ color: "pasture.700" }}
+                            _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" } }}
                             onClick={() => navigate("/sign-in")}
                         >
                             Já tem uma conta?

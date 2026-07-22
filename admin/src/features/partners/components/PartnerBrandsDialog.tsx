@@ -24,6 +24,7 @@ import {
     PartnerBrandFormDialog
 } from "@/features/partners";
 import { useImageURLs } from "@/features/images";
+import { useLanguage } from "@/i18n";
 
 interface Props {
     open: boolean;
@@ -35,7 +36,7 @@ interface Props {
 function BrandLogo({ name, url }: { name: string; url: string | undefined }) {
     if (!url) {
         return (
-            <Icon color="gray.300" boxSize={4}>
+            <Icon color={{ _light: "gray.300", _dark: "gray.600" }} boxSize={4}>
                 <LuImageOff />
             </Icon>
         );
@@ -53,6 +54,7 @@ function BrandLogo({ name, url }: { name: string; url: string | undefined }) {
 }
 
 export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props) {
+    const { t } = useLanguage();
     const {
         brands,
         isBrandsLoading: isLoading,
@@ -94,18 +96,18 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                 await update(editingBrand.id, data);
 
                 toaster.create({
-                    title: "Marca atualizada",
+                    title: t('partnersBrandsDialog.updatedToast'),
                     type: "success",
                     duration: 3000,
                 });
             } else {
                 if (!data.logo) {
-                    throw new Error("Logo é obrigatório.");
+                    throw new Error(t('partnersBrandsDialog.logoRequiredError'));
                 }
                 await create({ ...data, logo: data.logo });
 
                 toaster.create({
-                    title: "Marca adicionada",
+                    title: t('partnersBrandsDialog.addedToast'),
                     type: "success",
                     duration: 3000,
                 });
@@ -117,17 +119,16 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                 err instanceof Error ? err.message : null;
 
             const knownErrors: Record<string, string> = {
-                "brand code already in use":
-                    "Este código já está em uso. Escolha outro.",
+                "brand code already in use": t('partnersBrandsDialog.codeInUseError'),
             };
 
             toaster.create({
                 title: editingBrand
-                    ? "Erro ao atualizar marca"
-                    : "Erro ao adicionar marca",
+                    ? t('partnersBrandsDialog.updateErrorToast')
+                    : t('partnersBrandsDialog.addErrorToast'),
                 description:
                     (message && knownErrors[message]) ??
-                    "Não foi possível salvar a marca. Tente novamente.",
+                    t('partnersBrandsDialog.saveErrorDescription'),
                 type: "error",
                 duration: 4000,
             });
@@ -145,7 +146,7 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                 onChange();
 
                 toaster.create({
-                    title: "Marca removida",
+                    title: t('partnersBrandsDialog.removedToast'),
                     type: "success",
                     duration: 3000,
                 });
@@ -153,7 +154,7 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                 setDeletingId(null);
 
                 toaster.create({
-                    title: "Erro ao remover marca",
+                    title: t('partnersBrandsDialog.removeErrorToast'),
                     type: "error",
                     duration: 4000,
                 });
@@ -186,7 +187,7 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                     >
                         <Dialog.Header>
                             <Dialog.Title>
-                                Marcas de {partner?.name}
+                                {t('partnersBrandsDialog.titlePrefix', { name: partner?.name ?? "" })}
                             </Dialog.Title>
                         </Dialog.Header>
 
@@ -204,7 +205,7 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                                             py={4}
                                             textAlign="center"
                                         >
-                                            Nenhuma marca cadastrada ainda.
+                                            {t('partnersBrandsDialog.emptyState')}
                                         </Text>
                                     )}
 
@@ -218,7 +219,7 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                                                     borderRadius="md"
                                                     border="1px solid"
                                                     borderColor="border"
-                                                    bg="gray.50"
+                                                    bg="border"
                                                     display="flex"
                                                     alignItems="center"
                                                     justifyContent="center"
@@ -259,10 +260,10 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                                                         variant="ghost"
                                                         color="muted"
                                                         borderRadius="md"
-                                                        aria-label="Editar marca"
+                                                        aria-label={t('partnersBrandsDialog.editAria')}
                                                         _hover={{
-                                                            color: "pasture.700",
-                                                            bg: "pasture.50",
+                                                            color: { _light: "pasture.700", _dark: "pasture.300" },
+                                                            bg: { _light: "pasture.50", _dark: "pasture.900" },
                                                         }}
                                                         onClick={() =>
                                                             handleEdit(brand)
@@ -293,12 +294,12 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                                                                 deletingId ===
                                                                 brand.id
                                                                     ? "white"
-                                                                    : "red.500",
+                                                                    : { _light: "red.500", _dark: "red.400" },
                                                             bg:
                                                                 deletingId ===
                                                                 brand.id
                                                                     ? "red.600"
-                                                                    : "red.50",
+                                                                    : { _light: "red.50", _dark: "red.900" },
                                                         }}
                                                         onClick={() =>
                                                             handleDeleteClick(
@@ -311,7 +312,7 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                                                     >
                                                         {deletingId ===
                                                         brand.id ? (
-                                                            "Confirmar"
+                                                            t('partners.confirmButton')
                                                         ) : (
                                                             <LuTrash2 />
                                                         )}
@@ -326,15 +327,15 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                                     <Button
                                         variant="ghost"
                                         size="sm"
-                                        color="pasture.600"
+                                        color={{ _light: "pasture.600", _dark: "pasture.400" }}
                                         _hover={{
-                                            bg: "pasture.50",
+                                            bg: { _light: "pasture.50", _dark: "pasture.900" },
                                         }}
                                         onClick={handleAdd}
                                         mt={2}
                                     >
                                         <MdAdd />
-                                        Adicionar marca
+                                        {t('partnersBrandsDialog.addButton')}
                                     </Button>
                                 </Stack>
                             )}
@@ -343,14 +344,14 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                         <Dialog.Footer>
                             <Button
                                 variant="ghost"
-                                color="gray.600"
+                                color="muted"
                                 _hover={{
-                                    bg: "gray.100",
-                                    color: "gray.800",
+                                    bg: "border",
+                                    color: "text",
                                 }}
                                 onClick={onClose}
                             >
-                                Fechar
+                                {t('partnersBrandsDialog.closeButton')}
                             </Button>
                         </Dialog.Footer>
 

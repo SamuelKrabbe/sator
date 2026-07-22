@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import type { TransferOwnershipRequest } from "@/features/system";
 import { useUsers } from "@/features/users";
+import { useLanguage } from "@/i18n";
 
 interface Props {
     open: boolean;
@@ -21,6 +22,7 @@ export function TransferOwnershipDialog({ open, onClose, onSubmit }: Props) {
     const [userIDToTransfer, setUserIDToTransfer] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const { users } = useUsers();
+    const { t } = useLanguage();
 
     const handleClose = () => {
         if (isLoading) return;
@@ -54,32 +56,31 @@ export function TransferOwnershipDialog({ open, onClose, onSubmit }: Props) {
                 <Dialog.Content borderRadius="2xl" p={2} maxW="md" w="full">
                     <Dialog.Header>
                         <Dialog.Title fontSize="lg" fontWeight="semibold">
-                            Transferir propriedade do aplicativo
+                            {t('transferOwnershipDialog.title')}
                         </Dialog.Title>
                     </Dialog.Header>
 
                     <Dialog.Body pt={4}>
                         <Stack gap={5}>
                             <Box
-                                bg="orange.50"
+                                bg={{ _light: "orange.50", _dark: "orange.900" }}
                                 border="1px solid"
-                                borderColor="orange.200"
+                                borderColor={{ _light: "orange.200", _dark: "orange.700" }}
                                 borderRadius="lg"
                                 px={4}
                                 py={3}
                             >
-                                <Text fontSize="sm" color="orange.800" fontWeight="medium">
-                                    Esta ação é irreversível!
+                                <Text fontSize="sm" color={{ _light: "orange.800", _dark: "orange.200" }} fontWeight="medium">
+                                    {t('transferOwnershipDialog.warningTitle')}
                                 </Text>
-                                <Text fontSize="sm" color="orange.700" mt={0.5}>
-                                    Ao transferir a propriedade, você perderá o acesso de proprietário
-                                    e não poderá desfazer esta operação.
+                                <Text fontSize="sm" color={{ _light: "orange.700", _dark: "orange.300" }} mt={0.5}>
+                                    {t('transferOwnershipDialog.warningBody')}
                                 </Text>
                             </Box>
 
                             <Field.Root>
-                                <Field.Label fontWeight="medium" color="gray.700">
-                                    Novo proprietário
+                                <Field.Label fontWeight="medium" color="text">
+                                    {t('transferOwnershipDialog.newOwnerLabel')}
                                 </Field.Label>
                                 <NativeSelect.Root>
                                     <NativeSelect.Field
@@ -87,7 +88,7 @@ export function TransferOwnershipDialog({ open, onClose, onSubmit }: Props) {
                                         onChange={(e) => setUserIDToTransfer(e.target.value)}
                                     >
                                         <option value="" disabled>
-                                            Selecione um usuário...
+                                            {t('transferOwnershipDialog.selectPlaceholder')}
                                         </option>
                                         {users.map((u) => (
                                             <option key={u.id} value={u.id}>
@@ -97,8 +98,8 @@ export function TransferOwnershipDialog({ open, onClose, onSubmit }: Props) {
                                     </NativeSelect.Field>
                                     <NativeSelect.Indicator />
                                 </NativeSelect.Root>
-                                <Field.HelperText fontSize="xs" color="gray.500">
-                                    Somente usuários registrados são listados.
+                                <Field.HelperText fontSize="xs" color="muted">
+                                    {t('transferOwnershipDialog.helperText')}
                                 </Field.HelperText>
                             </Field.Root>
                         </Stack>
@@ -107,24 +108,24 @@ export function TransferOwnershipDialog({ open, onClose, onSubmit }: Props) {
                     <Dialog.Footer gap={3} pt={2}>
                         <Button
                             variant="ghost"
-                            color="gray.600"
-                            _hover={{ bg: "gray.100", color: "gray.800" }}
+                            color="muted"
+                            _hover={{ bg: "border", color: "text" }}
                             onClick={handleClose}
                             disabled={isLoading}
                             flex={1}
                         >
-                            Cancelar
+                            {t('common.cancel')}
                         </Button>
                         <Button
-                            bg="pasture.500"
-                            color="white"
-                            _hover={{ bg: "pasture.600" }}
+                            bg="primary"
+                            color={{ _light: "white", _dark: "gray.900" }}
+                            _hover={{ bg: "primaryHover" }}
                             onClick={handleSubmit}
                             loading={isLoading}
                             disabled={!isValid}
                             flex={1}
                         >
-                            Confirmar transferência
+                            {t('transferOwnershipDialog.confirmButton')}
                         </Button>
                     </Dialog.Footer>
 

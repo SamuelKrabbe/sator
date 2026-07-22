@@ -5,17 +5,17 @@ const config = defineConfig({
     "html, body": {
       margin: 0,
       padding: 0,
-      backgroundColor: "var(--chakra-colors-white)",
-      color: "var(--chakra-colors-gray-800)",
+      backgroundColor: "bg",
+      color: "text",
       fontFamily:
         "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
     },
     "*": {
       boxSizing: "border-box",
-      colorScheme: "light",
+      colorScheme: { _light: "light", _dark: "dark" },
     },
     "[data-part='badge']": {
-      colorScheme: "light",
+      colorScheme: { _light: "light", _dark: "dark" },
     },
   },
   theme: {
@@ -61,15 +61,15 @@ const config = defineConfig({
     },
     semanticTokens: {
       colors: {
-        bg: { value: "{colors.white}" },
-        surface: { value: "{colors.white}" },
-        text: { value: "{colors.gray.800}" },
-        muted: { value: "{colors.gray.500}" },
-        border: { value: "{colors.gray.200}" },
-        primary: { value: "{colors.pasture.600}" },
-        primaryHover: { value: "{colors.pasture.700}" },
-        danger: { value: "{colors.danger.600}" },
-        dangerHover: { value: "{colors.danger.700}" },
+        bg: { value: { _light: "{colors.white}", _dark: "{colors.gray.900}" } },
+        surface: { value: { _light: "{colors.white}", _dark: "{colors.gray.800}" } },
+        text: { value: { _light: "{colors.gray.800}", _dark: "{colors.gray.100}" } },
+        muted: { value: { _light: "{colors.gray.500}", _dark: "{colors.gray.400}" } },
+        border: { value: { _light: "{colors.gray.200}", _dark: "{colors.gray.700}" } },
+        primary: { value: { _light: "{colors.pasture.600}", _dark: "{colors.pasture.400}" } },
+        primaryHover: { value: { _light: "{colors.pasture.700}", _dark: "{colors.pasture.300}" } },
+        danger: { value: { _light: "{colors.danger.600}", _dark: "{colors.danger.400}" } },
+        dangerHover: { value: { _light: "{colors.danger.700}", _dark: "{colors.danger.300}" } },
       },
     },
     slotRecipes: {
@@ -105,10 +105,10 @@ const config = defineConfig({
           item: {
             color: "text",
             _hover: {
-              bg: "pasture.50",
+              bg: { _light: "pasture.50", _dark: "pasture.900" },
             },
             _highlighted: {
-              bg: "pasture.100",
+              bg: { _light: "pasture.100", _dark: "pasture.800" },
             },
           },
         },

@@ -1,4 +1,5 @@
 import { Button, Dialog, Stack, Text } from "@chakra-ui/react";
+import { useLanguage } from "@/i18n";
 
 interface Props {
     open: boolean;
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function RemoveAvatarDialog({ open, onClose, onConfirm, isLoading }: Props) {
+    const { t } = useLanguage();
     return (
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
             <Dialog.Positioner>
@@ -15,26 +17,26 @@ export function RemoveAvatarDialog({ open, onClose, onConfirm, isLoading }: Prop
                 <Dialog.Content borderRadius="2xl" p={2} maxW="sm" w="full">
                     <Dialog.Header>
                         <Dialog.Title fontSize="lg" fontWeight="semibold">
-                            Remover foto de perfil
+                            {t('removeAvatarDialog.title')}
                         </Dialog.Title>
                     </Dialog.Header>
                     <Dialog.Body pt={4}>
                         <Stack gap={4}>
-                            <Text fontSize="sm" color="gray.600">
-                                Tem certeza que deseja remover sua foto de perfil? Você poderá enviar uma nova a qualquer momento.
+                            <Text fontSize="sm" color="muted">
+                                {t('removeAvatarDialog.body')}
                             </Text>
                         </Stack>
                     </Dialog.Body>
                     <Dialog.Footer gap={3} pt={2}>
                         <Button
                             variant="ghost"
-                            color="gray.600"
-                            _hover={{ bg: "gray.100" }}
+                            color="muted"
+                            _hover={{ bg: "border" }}
                             onClick={() => onClose()}
                             disabled={isLoading}
                             flex={1}
                         >
-                            Cancelar
+                            {t('common.cancel')}
                         </Button>
                         <Button
                             bg="red.500"
@@ -44,7 +46,7 @@ export function RemoveAvatarDialog({ open, onClose, onConfirm, isLoading }: Prop
                             loading={isLoading}
                             flex={1}
                         >
-                            Sim, remover
+                            {t('removeAvatarDialog.confirmButton')}
                         </Button>
                     </Dialog.Footer>
                     <Dialog.CloseTrigger />

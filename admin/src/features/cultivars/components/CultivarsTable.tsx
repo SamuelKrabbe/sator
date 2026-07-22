@@ -15,17 +15,19 @@ import { LuTrash2, LuPencil } from "react-icons/lu";
 import { MdAdd, MdOutlineListAlt } from "react-icons/md";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
-import { 
-  type CultivarResponse, 
-  useCultivars, 
-  CultivarDialog, 
-  CultivarDetailsDrawer 
+import {
+  type CultivarResponse,
+  useCultivars,
+  CultivarDialog,
+  CultivarDetailsDrawer
 } from "@/features/cultivars";
+import { useLanguage } from "@/i18n";
 
 const PAGE_SIZE = 10;
 
 export function CultivarsTable() {
     const { cultivars, isLoading, error, refetch, create, update, remove } = useCultivars();
+    const { t } = useLanguage();
     const [cultivarDetails, setCultivarDetails] = useState<CultivarResponse | null>(null);
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
@@ -45,24 +47,24 @@ export function CultivarsTable() {
             if (editingCultivar) {
                 await update(editingCultivar.id, data);
                 toaster.create({
-                    title: "Cultivar atualizada",
-                    description: `${data.name} foi atualizada com sucesso.`,
+                    title: t('cultivars.updatedToast'),
+                    description: t('cultivars.updatedDescription', { name: data.name }),
                     type: "success",
                     duration: 3000,
                 });
             } else {
                 await create(data);
                 toaster.create({
-                    title: "Cultivar adicionada",
-                    description: `${data.name} foi adicionada com sucesso.`,
+                    title: t('cultivars.addedToast'),
+                    description: t('cultivars.addedDescription', { name: data.name }),
                     type: "success",
                     duration: 3000,
                 });
             }
         } catch {
             toaster.create({
-                title: editingCultivar ? "Erro ao atualizar cultivar" : "Erro ao adicionar cultivar",
-                description: "Não foi possível salvar a cultivar. Tente novamente.",
+                title: editingCultivar ? t('cultivars.updateErrorToast') : t('cultivars.addErrorToast'),
+                description: t('cultivars.saveErrorDescription'),
                 type: "error",
                 duration: 4000,
             });
@@ -79,16 +81,16 @@ export function CultivarsTable() {
                 await remove(id);
                 setDeletingId(null);
                 toaster.create({
-                    title: "Cultivar removida",
-                    description: `${cultivar?.name ?? "Cultivar"} foi removida com sucesso.`,
+                    title: t('cultivars.removedToast'),
+                    description: t('cultivars.removedDescription', { name: cultivar?.name ?? "" }),
                     type: "success",
                     duration: 3000,
                 });
             } catch {
                 setDeletingId(null);
                 toaster.create({
-                    title: "Erro ao remover cultivar",
-                    description: "Não foi possível remover a cultivar. Tente novamente.",
+                    title: t('cultivars.removeErrorToast'),
+                    description: t('cultivars.removeErrorDescription'),
                     type: "error",
                     duration: 4000,
                 });
@@ -103,7 +105,7 @@ export function CultivarsTable() {
         return (
             <Box flex="1" minH="100vh" bg="bg">
                 <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
-                    <ErrorState message="Não foi possível carregar as cultivares." onRetry={refetch} />
+                    <ErrorState message={t('cultivars.loadError')} onRetry={refetch} />
                 </Box>
             </Box>
         );
@@ -122,7 +124,7 @@ export function CultivarsTable() {
                       mb={{ base: 5, md: 8 }}
                     >
                       <Heading fontSize={{ base: "xl", md: "2xl" }} fontWeight="700" color="text">
-                        Cultivares
+                        {t('cultivars.pageTitle')}
                       </Heading>
                     </Flex>
 
@@ -131,22 +133,22 @@ export function CultivarsTable() {
                         <Box flex="1" minW={0}>
                             <SearchBar
                                 value={search}
-                                placeholder="Buscar cultivar..."
+                                placeholder={t('cultivars.searchPlaceholder')}
                                 onChange={(val) => { setSearch(val); setPage(1); }}
                             />
                         </Box>
                         <Button
-                            bg="pasture.500"
-                            color="white"
+                            bg="primary"
+                            color={{ _light: "white", _dark: "gray.900" }}
                             size="md"
                             fontWeight="600"
                             flexShrink={0}
-                            _hover={{ bg: "pasture.600" }}
+                            _hover={{ bg: "primaryHover" }}
                             onClick={handleAdd}
                         >
                             <MdAdd />
                             <Box as="span" display={{ base: "none", sm: "inline" }}>
-                                Adicionar cultivar
+                                {t('cultivars.addButton')}
                             </Box>
                         </Button>
                     </Flex>
@@ -154,34 +156,34 @@ export function CultivarsTable() {
                     {/* Mobile cards */}
                     <Box display={{ base: "block", md: "none" }}>
                         <Stack gap={2}>
-                            {filtered.map((cultivar) => (
+                            {paginated.map((cultivar) => (
                                 <Card.Root
                                     key={cultivar.id}
                                     role="button"
                                     tabIndex={0}
                                     borderRadius="lg"
-                                    bg="white"
+                                    bg="surface"
                                     border="1px solid"
                                     borderColor="border"
                                     cursor="pointer"
                                     transition="all 0.15s ease"
                                     _hover={{ borderColor: "pasture.300", boxShadow: "sm" }}
-                                    _active={{ transform: "scale(0.98)", bg: "gray.50" }}
+                                    _active={{ transform: "scale(0.98)", bg: "border" }}
                                     onClick={() => setCultivarDetails(cultivar)}
                                 >
                                     <Card.Body p={3}>
                                         <Stack gap={2}>
                                             {/* Title row */}
                                             <Stack direction="row" justify="space-between" alignItems="center">
-                                                <Text fontSize="sm" fontWeight="semibold" color="pasture.800" translate="no">
+                                                <Text fontSize="sm" fontWeight="semibold" color={{ _light: "pasture.800", _dark: "pasture.200" }} translate="no">
                                                     {cultivar.name}
                                                 </Text>
 
                                                 <HStack gap={1} flexShrink={0}>
                                                     <IconButton
                                                         size="xs" variant="ghost" color="muted"
-                                                        borderRadius="md" aria-label="Editar"
-                                                        _hover={{ color: "pasture.700", bg: "pasture.50" }}
+                                                        borderRadius="md" aria-label={t('cultivars.editAria')}
+                                                        _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                         onClick={(e) => { e.stopPropagation(); handleEdit(cultivar); }}
                                                     >
                                                         <LuPencil />
@@ -195,8 +197,8 @@ export function CultivarsTable() {
                                                         color={deletingId === cultivar.id ? "white" : "muted"}
                                                         bg={deletingId === cultivar.id ? "red.500" : "transparent"}
                                                         _hover={{
-                                                            color: deletingId === cultivar.id ? "white" : "red.500",
-                                                            bg: deletingId === cultivar.id ? "red.600" : "red.50",
+                                                            color: deletingId === cultivar.id ? "white" : { _light: "red.500", _dark: "red.400" },
+                                                            bg: deletingId === cultivar.id ? "red.600" : { _light: "red.50", _dark: "red.900" },
                                                         }}
                                                         onClick={(e) => {
                                                             e.stopPropagation();
@@ -204,36 +206,36 @@ export function CultivarsTable() {
                                                         }}
                                                         onBlur={() => setDeletingId(null)}
                                                     >
-                                                        {deletingId === cultivar.id ? "Confirmar" : <LuTrash2 />}
+                                                        {deletingId === cultivar.id ? t('cultivars.confirmButton') : <LuTrash2 />}
                                                     </Button>
                                                 </HStack>
                                             </Stack>
 
                                             {/* Stats */}
                                             <Stack direction="row" gap={3}>
-                                                <Box flex={1} bg="pasture.50" p={2} borderRadius="md">
-                                                    <Text fontSize="xs" color="pasture.700" mb={0.5} translate="no">
-                                                        PMS Podium
+                                                <Box flex={1} bg={{ _light: "pasture.50", _dark: "pasture.900" }} p={2} borderRadius="md">
+                                                    <Text fontSize="xs" color={{ _light: "pasture.700", _dark: "pasture.300" }} mb={0.5} translate="no">
+                                                        {t('cultivars.columnPmsPodium')}
                                                     </Text>
-                                                    <Text fontSize="sm" fontWeight="bold" color="pasture.800">
+                                                    <Text fontSize="sm" fontWeight="bold" color={{ _light: "pasture.800", _dark: "pasture.200" }}>
                                                         {cultivar.pms_podium}
                                                     </Text>
                                                 </Box>
-                                                <Box flex={1} bg="gray.50" p={2} borderRadius="md">
-                                                    <Text fontSize="xs" color="gray.700" mb={0.5} translate="no">
-                                                        PMS Golden
+                                                <Box flex={1} bg="border" p={2} borderRadius="md">
+                                                    <Text fontSize="xs" color="muted" mb={0.5} translate="no">
+                                                        {t('cultivars.columnPmsGolden')}
                                                     </Text>
-                                                    <Text fontSize="sm" fontWeight="bold" color="gray.800">
+                                                    <Text fontSize="sm" fontWeight="bold" color="text">
                                                         {cultivar.pms_golden}
                                                     </Text>
                                                 </Box>
                                             </Stack>
 
                                             {/* Details affordance */}
-                                            <Stack direction="row" justify="flex-end" align="center" gap={1} color="pasture.600">
+                                            <Stack direction="row" justify="flex-end" align="center" gap={1} color={{ _light: "pasture.600", _dark: "pasture.400" }}>
                                                 <MdOutlineListAlt size={14} />
                                                 <Text fontSize="xs" fontWeight="600">
-                                                    Detalhes
+                                                    {t('cultivars.detailsButton')}
                                                 </Text>
                                             </Stack>
                                         </Stack>
@@ -241,10 +243,10 @@ export function CultivarsTable() {
                                 </Card.Root>
                             ))}
 
-                            {filtered.length === 0 && (
+                            {paginated.length === 0 && (
                                 <Flex direction="column" align="center" gap={2} py={12}>
-                                    <Box color="pasture.300" fontSize="28px"><MdOutlineListAlt /></Box>
-                                    <Text color="muted" fontSize="sm">Nenhuma cultivar encontrada.</Text>
+                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><MdOutlineListAlt /></Box>
+                                    <Text color="muted" fontSize="sm">{t('cultivars.emptyState')}</Text>
                                 </Flex>
                             )}
                         </Stack>
@@ -258,11 +260,11 @@ export function CultivarsTable() {
                     >
                         <Table.Root minW="600px">
                             <Table.Header>
-                                <Table.Row bg="pasture.50">
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="40%">Nome</Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="20%">PMS Podium</Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="20%">PMS Golden</Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide">Ações</Table.ColumnHeader>
+                                <Table.Row bg={{ _light: "pasture.50", _dark: "pasture.900" }}>
+                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="40%">{t('cultivars.columnName')}</Table.ColumnHeader>
+                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="20%">{t('cultivars.columnPmsPodium')}</Table.ColumnHeader>
+                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="20%">{t('cultivars.columnPmsGolden')}</Table.ColumnHeader>
+                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide">{t('cultivars.columnActions')}</Table.ColumnHeader>
                                 </Table.Row>
                             </Table.Header>
                             <Table.Body>
@@ -270,8 +272,8 @@ export function CultivarsTable() {
                                     <Table.Row>
                                         <Table.Cell colSpan={4} px={6} py={12} textAlign="center">
                                             <Flex direction="column" align="center" gap={2}>
-                                                <Box color="pasture.300" fontSize="28px"><MdOutlineListAlt /></Box>
-                                                <Text color="muted" fontSize="sm">Nenhuma cultivar encontrada.</Text>
+                                                <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><MdOutlineListAlt /></Box>
+                                                <Text color="muted" fontSize="sm">{t('cultivars.emptyState')}</Text>
                                             </Flex>
                                         </Table.Cell>
                                     </Table.Row>
@@ -280,7 +282,7 @@ export function CultivarsTable() {
                                         <Table.Row
                                             key={cultivar.id}
                                             borderTop="1px solid" borderColor="border"
-                                            _hover={{ bg: "pasture.50/40" }}
+                                            _hover={{ bg: { _light: "pasture.50/40", _dark: "pasture.900/40" } }}
                                             transition="background 0.15s"
                                         >
                                             <Table.Cell px={6} py={4} fontSize="sm" fontWeight="500" color="text">
@@ -296,20 +298,20 @@ export function CultivarsTable() {
                                                 <HStack gap={1}>
                                                     <Button
                                                         size="xs" variant="outline"
-                                                        borderColor="pasture.200" color="pasture.700"
+                                                        borderColor={{ _light: "pasture.200", _dark: "pasture.700" }} color={{ _light: "pasture.700", _dark: "pasture.300" }}
                                                         borderRadius="full" px={2} fontWeight="600"
-                                                        _hover={{ bg: "pasture.50" }}
+                                                        _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                         onClick={() => setCultivarDetails(cultivar)}
                                                     >
                                                         <MdOutlineListAlt />
                                                         <Box as="span" display={{ base: "inline", md: "inline" }}>
-                                                            Detalhes
+                                                            {t('cultivars.detailsButton')}
                                                         </Box>
                                                     </Button>
                                                     <IconButton
                                                         size="xs" variant="ghost" color="muted"
-                                                        borderRadius="md" aria-label="Editar"
-                                                        _hover={{ color: "pasture.700", bg: "pasture.50" }}
+                                                        borderRadius="md" aria-label={t('cultivars.editAria')}
+                                                        _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                         onClick={() => handleEdit(cultivar)}
                                                     >
                                                         <LuPencil />
@@ -323,13 +325,13 @@ export function CultivarsTable() {
                                                         color={deletingId === cultivar.id ? "white" : "muted"}
                                                         bg={deletingId === cultivar.id ? "red.500" : "transparent"}
                                                         _hover={{
-                                                            color: deletingId === cultivar.id ? "white" : "red.500",
-                                                            bg: deletingId === cultivar.id ? "red.600" : "red.50",
+                                                            color: deletingId === cultivar.id ? "white" : { _light: "red.500", _dark: "red.400" },
+                                                            bg: deletingId === cultivar.id ? "red.600" : { _light: "red.50", _dark: "red.900" },
                                                         }}
                                                         onClick={() => handleDeleteClick(cultivar.id)}
                                                         onBlur={() => setDeletingId(null)}
                                                     >
-                                                        {deletingId === cultivar.id ? "Confirmar" : <LuTrash2 />}
+                                                        {deletingId === cultivar.id ? t('cultivars.confirmButton') : <LuTrash2 />}
                                                     </Button>
                                                 </HStack>
                                             </Table.Cell>

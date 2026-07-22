@@ -66,7 +66,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
 
   // Real-time Update Lifecycle (SSE Listener)
   useEffect(() => {
-    if (lastEvent && ["sync", "cultivar", "cultivar_details"].includes(lastEvent.entity)) {
+    if (lastEvent && ["sync", "cultivars", "cultivar_details"].includes(lastEvent.entity)) {
       void runBackgroundSync().then(async () => {
         if (cultivarId) {
           const freshDetails = await CultivarsRepository.getCachedDetailsByCultivarID(cultivarId);
