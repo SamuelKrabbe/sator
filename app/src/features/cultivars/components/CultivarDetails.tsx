@@ -14,6 +14,7 @@ import {
     Spinner,
 } from '@chakra-ui/react';
 import { useCultivars } from '@/features/cultivars';
+import { useLanguage, type DictKey } from '@/i18n';
 
 interface CultivarDetailsProps {
     selectedCultivarId: string | null;
@@ -21,21 +22,23 @@ interface CultivarDetailsProps {
     onOpenChange: (open: boolean) => void;
 }
 
-const getIndicatorLevel = (value: number | null | undefined): { label: string; color: string } => {
-    if (value == null) return { label: 'N/A', color: '#9ca3af' };
-    if (value >= 15) return { label: 'Alta', color: '#22c55e' };
-    if (value >= 10) return { label: 'Média', color: '#eab308' };
-    return { label: 'Baixa', color: '#ef4444' };
+const getIndicatorLevelKey = (value: number | null | undefined): { key: DictKey; color: string } => {
+    if (value == null) return { key: 'cultivars.levelNA', color: '#9ca3af' };
+    if (value >= 15) return { key: 'cultivars.levelHigh', color: '#22c55e' };
+    if (value >= 10) return { key: 'cultivars.levelMedium', color: '#eab308' };
+    return { key: 'cultivars.levelLow', color: '#ef4444' };
 };
 
 const IndicatorBar = memo(({ label, value }: { label: string; value: number | null | undefined }) => {
+    const { t } = useLanguage();
     const safeValue = value ?? 0;
-    const { label: levelLabel, color } = getIndicatorLevel(value);
+    const { key: levelKey, color } = getIndicatorLevelKey(value);
+    const levelLabel = t(levelKey);
 
     return (
         <Box>
             <HStack justify="space-between" alignItems="baseline" mb={2}>
-                <Text fontSize="sm" fontWeight="medium" color="gray.700">{label}</Text>
+                <Text fontSize="sm" fontWeight="medium" color="text">{label}</Text>
                 <Text fontSize="xs" fontWeight="semibold" color={color} textTransform="uppercase">
                     {levelLabel}
                 </Text>
@@ -46,7 +49,7 @@ const IndicatorBar = memo(({ label, value }: { label: string; value: number | nu
                         key={i}
                         height="100%"
                         borderRadius="2px"
-                        bg={i < safeValue ? color : 'gray.200'}
+                        bg={i < safeValue ? color : { _light: 'gray.200', _dark: 'gray.700' }}
                         transition="background-color 0.2s"
                         style={{ transitionDelay: `${i * 20}ms` }}
                     />
@@ -57,23 +60,24 @@ const IndicatorBar = memo(({ label, value }: { label: string; value: number | nu
 });
 
 const SectionHeader = memo(({ children }: { children: React.ReactNode }) => (
-    <Text fontSize="lg" fontWeight="600" color="gray.900" letterSpacing="-0.01em" mb={5}>
+    <Text fontSize="lg" fontWeight="600" color="text" letterSpacing="-0.01em" mb={5}>
         {children}
     </Text>
 ));
 
 const DetailRow = memo(({ label, value }: { label: string; value: string | null | undefined }) => (
     <Box py={3.5}>
-        <Text fontSize="xs" color="gray.500" mb={1.5} textTransform="uppercase" letterSpacing="wider" fontWeight="500">
+        <Text fontSize="xs" color="muted" mb={1.5} textTransform="uppercase" letterSpacing="wider" fontWeight="500">
             {label}
         </Text>
-        <Text fontSize="sm" color="gray.900" fontWeight="500" lineHeight="1.5">
+        <Text fontSize="sm" color="text" fontWeight="500" lineHeight="1.5">
             {value ?? '—'}
         </Text>
     </Box>
 ));
 
 export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: CultivarDetailsProps) {
+    const { t } = useLanguage();
     const { cultivars, details, isLoading, setCultivarId } = useCultivars();
 
     useEffect(() => {
@@ -102,77 +106,77 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         pr="env(safe-area-inset-right)"
                         overflow="hidden"
                     >
-                        <Drawer.Header py={5} px={5} borderBottomWidth="1px" borderColor="gray.200" bg="white">
+                        <Drawer.Header py={5} px={5} borderBottomWidth="1px" borderColor="border" bg="surface">
                             <HStack justify="space-between" w="full">
                                 <VStack align="start" gap={0.5}>
                                     <Drawer.Title>
-                                        <Text fontSize="xl" fontWeight="700" color="gray.900" letterSpacing="-0.02em">
+                                        <Text fontSize="xl" fontWeight="700" color="text" letterSpacing="-0.02em">
                                             {selectedCultivar?.name ?? '—'}
                                         </Text>
                                     </Drawer.Title>
-                                    <Text fontSize="sm" color="gray.500" fontWeight="500">
-                                        Detalhes completos do cultivar
+                                    <Text fontSize="sm" color="muted" fontWeight="500">
+                                        {t('cultivars.detailsSubtitle')}
                                     </Text>
                                 </VStack>
                                 <CloseButton
                                     size="md"
                                     borderRadius="full"
-                                    _hover={{ bg: 'gray.100' }}
+                                    _hover={{ bg: 'border' }}
                                     onClick={() => onOpenChange(false)}
                                 />
                             </HStack>
                         </Drawer.Header>
 
-                        <Drawer.Body p={0} bg="white" overflowY="auto">
+                        <Drawer.Body p={0} bg="surface" overflowY="auto">
                             {isLoading ? (
                                 <HStack justify="center" align="center" h="200px">
-                                    <Spinner size="md" color="gray.400" />
+                                    <Spinner size="md" color="muted" />
                                 </HStack>
                             ) : !details ? (
                                 <HStack justify="center" align="center" h="200px">
-                                    <Text fontSize="sm" color="gray.400">Nenhum detalhe encontrado.</Text>
+                                    <Text fontSize="sm" color="muted">{t('cultivars.noDetails')}</Text>
                                 </HStack>
                             ) : (
                                 <Stack gap={0} maxW="1200px" mx="auto">
                                     <Box p={6}>
-                                        <SectionHeader>Indicadores de Desempenho</SectionHeader>
+                                        <SectionHeader>{t('cultivars.performanceIndicators')}</SectionHeader>
                                         <Stack gap={5}>
-                                            <IndicatorBar label="Fertilidade do solo" value={details.ind_soil_fertility} />
-                                            <IndicatorBar label="Digestibilidade" value={details.ind_digestibility} />
-                                            <IndicatorBar label="Palatabilidade" value={details.ind_palatability} />
-                                            <IndicatorBar label="Tolerância à seca" value={details.ind_drought_tolerance} />
-                                            <IndicatorBar label="Tolerância ao frio" value={details.ind_cold_tolerance} />
-                                            <IndicatorBar label="Resistência à cigarrinha" value={details.ind_spittlebug_tolerance} />
+                                            <IndicatorBar label={t('cultivars.soilFertility')} value={details.ind_soil_fertility} />
+                                            <IndicatorBar label={t('cultivars.digestibility')} value={details.ind_digestibility} />
+                                            <IndicatorBar label={t('cultivars.palatability')} value={details.ind_palatability} />
+                                            <IndicatorBar label={t('cultivars.droughtTolerance')} value={details.ind_drought_tolerance} />
+                                            <IndicatorBar label={t('cultivars.coldTolerance')} value={details.ind_cold_tolerance} />
+                                            <IndicatorBar label={t('cultivars.spittlebugTolerance')} value={details.ind_spittlebug_tolerance} />
                                         </Stack>
                                     </Box>
 
                                     <Separator />
 
                                     <Box p={6}>
-                                        <SectionHeader>Especificações Técnicas</SectionHeader>
+                                        <SectionHeader>{t('cultivars.technicalSpecs')}</SectionHeader>
                                         <Grid
                                             templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }}
                                             gap={6}
                                             divideX={{ md: '1px' }}
-                                            divideColor={{ md: 'gray.200' }}
+                                            divideColor={{ md: 'border' }}
                                         >
-                                            <Stack gap={0} divideY="1px" divideColor="gray.100">
-                                                <DetailRow label="Forma de Crescimento" value={details.growth_form} />
-                                                <DetailRow label="Utilização" value={details.usage} />
-                                                <DetailRow label="Ciclo Vegetativo" value={details.growth_cycle} />
-                                                <DetailRow label="Altura" value={`${details.height_cm?.lower} a ${details.height_cm?.upper} cm`} />
-                                                <DetailRow label="Precipitação pluviométrica" value={`Acima de ${details.rainfall_min_mm} mm/ano`} />
-                                                <DetailRow label="Teor de proteína (MS)" value={`${details.dry_matter_protein_percent?.lower} a ${details.dry_matter_protein_percent?.upper}%`} />
-                                                <DetailRow label="Profundidade de semeadura" value={`${details.sowing_depth_cm?.lower} a ${details.sowing_depth_cm?.upper} cm`} />
-                                                <DetailRow label="Produção de forragem" value={`${details.forage_production_ton_ms_ha_year?.lower} a ${details.forage_production_ton_ms_ha_year?.upper} ton MS/ha/ano`} />
+                                            <Stack gap={0} divideY="1px" divideColor="border">
+                                                <DetailRow label={t('cultivars.growthForm')} value={details.growth_form} />
+                                                <DetailRow label={t('cultivars.usage')} value={details.usage} />
+                                                <DetailRow label={t('cultivars.growthCycle')} value={details.growth_cycle} />
+                                                <DetailRow label={t('cultivars.height')} value={t('cultivars.rangeCm', { lower: details.height_cm?.lower ?? '', upper: details.height_cm?.upper ?? '' })} />
+                                                <DetailRow label={t('cultivars.rainfall')} value={t('cultivars.rainfallAbove', { value: details.rainfall_min_mm ?? '' })} />
+                                                <DetailRow label={t('cultivars.protein')} value={t('cultivars.rangePercent', { lower: details.dry_matter_protein_percent?.lower ?? '', upper: details.dry_matter_protein_percent?.upper ?? '' })} />
+                                                <DetailRow label={t('cultivars.sowingDepth')} value={t('cultivars.rangeCm', { lower: details.sowing_depth_cm?.lower ?? '', upper: details.sowing_depth_cm?.upper ?? '' })} />
+                                                <DetailRow label={t('cultivars.forageProduction')} value={t('cultivars.rangeTonMsHaYear', { lower: details.forage_production_ton_ms_ha_year?.lower ?? '', upper: details.forage_production_ton_ms_ha_year?.upper ?? '' })} />
                                             </Stack>
                                         </Grid>
                                     </Box>
-                                    <Box px={4} py={3} borderTopWidth="1px" borderColor="gray.100">
+                                    <Box px={4} py={3} borderTopWidth="1px" borderColor="border">
                                         <HStack justify="space-between" align="center" w="full">
                                             <HStack gap={1.5} opacity={0.5}>
-                                                <Text fontSize="xs" color="gray.500">Fonte:</Text>
-                                                <Text fontSize="xs" color="gray.500" fontWeight="600">EMBRAPA</Text>
+                                                <Text fontSize="xs" color="muted">{t('cultivars.source')}</Text>
+                                                <Text fontSize="xs" color="muted" fontWeight="600">EMBRAPA</Text>
                                             </HStack>
                                             <HStack gap={4} opacity={0.6}>
                                                 <img
@@ -199,8 +203,8 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                             py={3}
                             pb="calc(env(safe-area-inset-bottom) + 0.75rem)"
                             borderTopWidth="1px"
-                            borderColor="gray.200"
-                            bg="white"
+                            borderColor="border"
+                            bg="surface"
                         >
                             <Button
                                 onClick={() => onOpenChange(false)}
@@ -210,7 +214,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                 variant="ghost"
                                 fontWeight="600"
                             >
-                                Fechar
+                                {t('common.close')}
                             </Button>
                         </Drawer.Footer>
                     </Drawer.Content>

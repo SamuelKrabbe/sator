@@ -4,6 +4,7 @@ import {
     Text,
     Box,
 } from '@chakra-ui/react';
+import { useLanguage } from '@/i18n';
 
 type Option = {
     label: string;
@@ -18,13 +19,14 @@ type Props = {
 };
 
 export function FormSelect({ label, value, options, onChange }: Props) {
+    const { t } = useLanguage();
     const collection = createListCollection({
         items: options,
     });
 
     return (
         <Box>
-            <Text fontSize="xs" fontWeight="medium" color="gray.700" mb={1.5}>
+            <Text fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
                 {label}
             </Text>
             <Select.Root
@@ -36,30 +38,30 @@ export function FormSelect({ label, value, options, onChange }: Props) {
                 <Select.HiddenSelect />
                 <Select.Control>
                     <Select.Trigger
-                        borderColor="pasture.200"
+                        borderColor="border"
                         borderRadius="md"
                         px={2}
                         _focus={{
-                            borderColor: "pasture.500",
-                            boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)"
+                            borderColor: { _light: "pasture.500", _dark: "pasture.400" },
+                            boxShadow: { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
                         }}
-                        _hover={{ borderColor: "pasture.300" }}
+                        _hover={{ borderColor: { _light: "pasture.300", _dark: "pasture.600" } }}
                     >
                         <Select.ValueText
-                            placeholder="Selecione uma opção"
-                            color="gray.350"
+                            placeholder={t('common.selectOption')}
+                            color="muted"
                         />
                     </Select.Trigger>
                     <Select.IndicatorGroup>
-                        <Select.Indicator color="pasture.600" />
+                        <Select.Indicator color={{ _light: "pasture.600", _dark: "pasture.400" }} />
                     </Select.IndicatorGroup>
                 </Select.Control>
                 <Select.Positioner>
                     <Select.Content
                         borderRadius="lg"
-                        borderColor="pasture.200"
+                        borderColor="border"
                         boxShadow="lg"
-                        bg="white"
+                        bg="surface"
                         py={2}
                     >
                         {options.map((item) => (
@@ -67,11 +69,11 @@ export function FormSelect({ label, value, options, onChange }: Props) {
                                 key={item.value}
                                 item={item.value}
                                 fontSize="md"
-                                mx={2}
                                 px={2}
                                 py={1}
-                                _hover={{ bg: "pasture.50" }}
-                                _selected={{ bg: "pasture.100", color: "pasture.800" }}
+                                color="text"
+                                _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                                _selected={{ bg: { _light: "pasture.100", _dark: "pasture.800" }, color: { _light: "pasture.800", _dark: "pasture.200" } }}
                             >
                                 {item.label}
                             </Select.Item>

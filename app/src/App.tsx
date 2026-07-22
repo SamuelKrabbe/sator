@@ -1,6 +1,6 @@
 import { Box, Container, Flex } from "@chakra-ui/react"
 import { Routes, Route, Navigate, useLocation } from "react-router-dom"
-import { Header, DesktopNav, MobileNav } from "@/components/layout"
+import { Header, DesktopNav, MobileNav, Footer } from "@/components/layout"
 import { ProtectedRoute, GuestRoute, SignIn, ProfilePage } from "@/features/auth"
 import { LegalPage, useLegalAcceptance, AcceptTerms } from "@/features/legal"
 import { SPVCalculator } from "@/features/calculator"
@@ -34,6 +34,8 @@ function Layout() {
                   </Routes>
                 </Container>
             </Box>
+
+            <Footer />
 
             <MobileNav />
         </Flex>

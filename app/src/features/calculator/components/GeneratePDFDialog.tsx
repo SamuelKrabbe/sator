@@ -17,9 +17,10 @@ import { ToggleTip, toaster } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { getPartnerByID } from "@/features/partners";
 import { getImageURL } from "@/features/images";
-import { 
-    type AreaResult, 
-    type FormState, 
+import { useLanguage } from '@/i18n';
+import {
+    type AreaResult,
+    type FormState,
     type Result,
     isFormValid
 } from "@/features/calculator";
@@ -53,7 +54,8 @@ export function GeneratePdfDialog({
     disabled = false
 }: ClientPdfDialogProps) {
     const { brand } = useAuth();
-    
+    const { t, language } = useLanguage();
+
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [clientData, setClientData] = useState<ClientData>(emptyClientData);
@@ -77,7 +79,7 @@ export function GeneratePdfDialog({
     const handleGenerate = async () => {
         if (!spvResult || !spvFormState) {
             toaster.create({
-                title: "Faça o cálculo antes de gerar o PDF.",
+                title: t('calculator.calculateBeforePdfToast'),
                 type: "error",
                 duration: 3000,
                 closable: true,
@@ -87,7 +89,7 @@ export function GeneratePdfDialog({
 
         if (!isFormValid(spvFormState)) {
             toaster.create({
-                title: "Preencha todos os campos antes de gerar o PDF.",
+                title: t('calculator.fillAllFieldsPdfToast'),
                 type: "error",
                 duration: 3000,
                 closable: true,
@@ -137,11 +139,12 @@ export function GeneratePdfDialog({
                 spvFormState,
                 clientData,
                 watermarkData,
+                language,
                 spvAreaResult ?? undefined,
             );
 
             toaster.create({
-                title: "PDF gerado com sucesso",
+                title: t('calculator.pdfSuccessToast'),
                 type: "success",
                 duration: 3000,
                 closable: true,
@@ -150,8 +153,8 @@ export function GeneratePdfDialog({
             resetForm();
         } catch (error) {
             toaster.create({
-                title: "Erro ao gerar PDF",
-                description: "Por favor, tente novamente",
+                title: t('calculator.pdfErrorToast'),
+                description: t('calculator.pdfErrorDescription'),
                 type: "error",
                 duration: 3000,
                 closable: true,
@@ -166,11 +169,11 @@ export function GeneratePdfDialog({
         <>
             {isMobile ? (
                 <IconButton
-                    aria-label="Gerar PDF"
+                    aria-label={t('calculator.generatePdf')}
                     size="md"
                     variant="ghost"
-                    color="pasture.700"
-                    _hover={{ bgColor: "pasture.50" }}
+                    color={{ _light: "pasture.700", _dark: "pasture.400" }}
+                    _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
                     disabled={disabled}
                     onClick={() => setIsOpen(true)}
                 >
@@ -180,13 +183,13 @@ export function GeneratePdfDialog({
                 <Button
                     size="md"
                     variant="solid"
-                    color="pasture.700"
-                    _hover={{ bgColor: "pasture.50" }}
+                    color={{ _light: "pasture.700", _dark: "pasture.400" }}
+                    _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
                     disabled={disabled}
                     onClick={() => setIsOpen(true)}
                 >
                     <FaRegFilePdf />
-                    Gerar PDF
+                    {t('calculator.generatePdf')}
                 </Button>
             )}
 
@@ -206,13 +209,14 @@ export function GeneratePdfDialog({
                             <Dialog.Header display="flex" alignItems="center" gap={2}>
                                 <FaIdCard />
                                 <Text fontWeight="semibold">
-                                    Dados do Cliente
+                                    {t('calculator.clientDataTitle')}
                                 </Text>
 
                                 <ToggleTip
-                                    content="Estas informações serão incluídas apenas no relatório PDF gerado e não serão armazenadas."
+                                    content={t('calculator.clientDataTooltip')}
                                     contentProps={{
-                                        bg: "gray.100",
+                                        bg: "surface",
+                                        color: "text",
                                         px: 3,
                                         py: 2,
                                         borderRadius: "md",
@@ -224,10 +228,10 @@ export function GeneratePdfDialog({
                                     <Button
                                         size="xs"
                                         variant="ghost"
-                                        color="gray.500"
-                                        aria-label="Informação"
-                                        _hover={{ bgColor: "gray.100" }}
-                                        _open={{ bgColor: "gray.100" }}
+                                        color="muted"
+                                        aria-label={t('calculator.infoAriaLabel')}
+                                        _hover={{ bgColor: "border" }}
+                                        _open={{ bgColor: "border" }}
                                     >
                                         <LuInfo />
                                     </Button>
@@ -239,25 +243,25 @@ export function GeneratePdfDialog({
                             <Dialog.Body>
                                 <Stack gap={4}>
                                     <Field.Root>
-                                        <Field.Label>Nome do Cliente</Field.Label>
+                                        <Field.Label>{t('calculator.clientNameLabel')}</Field.Label>
                                         <Input
-                                            placeholder="Digite o nome do cliente"
+                                            placeholder={t('calculator.clientNamePlaceholder')}
                                             value={clientData.clientName}
                                             onChange={handleInputChange('clientName')}
                                             disabled={isLoading}
                                         />
-                                        <Field.HelperText>Opcional</Field.HelperText>
+                                        <Field.HelperText>{t('common.optional')}</Field.HelperText>
                                     </Field.Root>
 
                                     <Field.Root>
-                                        <Field.Label>Nome da Fazenda</Field.Label>
+                                        <Field.Label>{t('calculator.farmNameLabel')}</Field.Label>
                                         <Input
-                                            placeholder="Digite o nome da fazenda"
+                                            placeholder={t('calculator.farmNamePlaceholder')}
                                             value={clientData.farmName}
                                             onChange={handleInputChange('farmName')}
                                             disabled={isLoading}
                                         />
-                                        <Field.HelperText>Opcional</Field.HelperText>
+                                        <Field.HelperText>{t('common.optional')}</Field.HelperText>
                                     </Field.Root>
                                 </Stack>
                             </Dialog.Body>
@@ -269,7 +273,7 @@ export function GeneratePdfDialog({
                                     onClick={resetForm}
                                     disabled={isLoading}
                                 >
-                                    Cancelar
+                                    {t('common.cancel')}
                                 </Button>
 
                                 <Button
@@ -278,7 +282,7 @@ export function GeneratePdfDialog({
                                     onClick={handleGenerate}
                                     loading={isLoading}
                                 >
-                                    Gerar PDF
+                                    {t('calculator.generatePdf')}
                                 </Button>
                             </Dialog.Footer>
                         </Dialog.Content>

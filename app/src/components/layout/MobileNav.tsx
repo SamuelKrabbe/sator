@@ -12,13 +12,13 @@ export function MobileNav() {
             left="0"
             right="0"
             height="60px"
-            bg="white"
+            bg="surface"
             borderTop="1px solid"
-            borderColor="gray.100"
+            borderColor="border"
             justifyContent="space-around"
             alignItems="center"
             zIndex="10"
-            boxShadow="0 -2px 10px rgba(0,0,0,0.03)"
+            boxShadow={{ _light: "0 -2px 10px rgba(0,0,0,0.03)", _dark: "0 -2px 10px rgba(0,0,0,0.3)" }}
         >
             {NAV_ITEMS.map((item) => {
                 const isActive = location.pathname === item.path;
@@ -31,7 +31,7 @@ export function MobileNav() {
                             <Icon
                                 as={item.icon}
                                 boxSize="24px"
-                                color={isActive ? 'pasture.500' : 'gray.400'}
+                                color={isActive ? 'pasture.500' : 'muted'}
                                 transition="all 0.2s"
                                 transform={isActive ? 'scale(1.15)' : 'scale(1)'}
                             />

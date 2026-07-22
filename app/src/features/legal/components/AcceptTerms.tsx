@@ -36,7 +36,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
       minH="100vh"
       align="center"
       justify="center"
-      bg="gray.50"
+      bg="bg"
       py={{ base: 8, md: 12 }}
       px={{ base: 4, md: 6 }}
       pt="max(env(safe-area-inset-top), 2rem)"
@@ -44,21 +44,21 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
     >
       <Container maxW="lg" px={0}>
         <Card.Root 
-          size={{ base: "md", md: "lg" }} 
+          size={{ base: "md", md: "lg" }}
           variant="elevated"
-          bg="white" // Explicitly white card background
-          borderColor="gray.200"
+          bg="surface"
+          borderColor="border"
         >
           <Card.Body p={{ base: 5, sm: 6, md: 8 }}>
             <Stack gap={{ base: 5, md: 6 }}>
-              <Heading 
+              <Heading
                 size={{ base: "md", md: "lg" }}
-                color="gray.900" // Forced high-contrast dark text
+                color="text"
               >
                 Bem-vindo ao {__APP_NAME__}
               </Heading>
 
-              <Text color="gray.600" fontSize={{ base: "sm", md: "md" }}>
+              <Text color="muted" fontSize={{ base: "sm", md: "md" }}>
                 Antes de continuar, leia e aceite nossa Política de
                 Privacidade e nossos Termos de Uso.
               </Text>
@@ -70,9 +70,9 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
                     flex="1"
                     size={{ base: "md", md: "sm" }}
                     onClick={() => navigate("/legal/privacy")}
-                    color="gray.700" // Clear visible button text
-                    borderColor="gray.300" // Visible button border
-                    _hover={{ bg: "gray.50" }}
+                    color="text"
+                    borderColor="border"
+                    _hover={{ bg: "border" }}
                   >
                     Política de Privacidade
                   </Button>
@@ -82,9 +82,9 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
                     flex="1"
                     size={{ base: "md", md: "sm" }}
                     onClick={() => navigate("/legal/terms")}
-                    color="gray.700"
-                    borderColor="gray.300"
-                    _hover={{ bg: "gray.50" }}
+                    color="text"
+                    borderColor="border"
+                    _hover={{ bg: "border" }}
                   >
                     Termos de Uso
                   </Button>
@@ -97,15 +97,15 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
                 alignItems="flex-start"
               >
                 <Checkbox.HiddenInput />
-                <Checkbox.Control 
-                  mt={0.5} 
-                  borderColor="gray.400" // Make the checkbox border visible
+                <Checkbox.Control
+                  mt={0.5}
+                  borderColor="border"
                 />
-                <Checkbox.Label 
-                  fontSize="sm" 
-                  lineHeight="1.5" 
+                <Checkbox.Label
+                  fontSize="sm"
+                  lineHeight="1.5"
                   whiteSpace="normal"
-                  color="gray.800" // Forced dark text for the label
+                  color="text"
                 >
                   Li e concordo com os documentos acima.
                 </Checkbox.Label>
@@ -114,9 +114,9 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
               <Button
                 onClick={handleContinue}
                 disabled={!checked}
-                bg={checked ? "green.600" : "gray.200"} // Solid colors for guaranteed contrast
-                color={checked ? "white" : "gray.400"}
-                _hover={{ bg: checked ? "green.700" : "gray.200" }}
+                bg={checked ? "primary" : "border"}
+                color={checked ? "white" : "muted"}
+                _hover={{ bg: checked ? "primaryHover" : "border" }}
                 size={{ base: "md", md: "sm" }}
                 width="full"
               >

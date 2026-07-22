@@ -66,7 +66,7 @@ const components: Components = {
     a: ({ children, href }) => (
         <Link
             href={href}
-            color="blue.600"
+            color={{ _light: "blue.600", _dark: "blue.300" }}
             target="_blank"
             rel="noopener noreferrer"
         >

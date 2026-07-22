@@ -1,12 +1,12 @@
 import { Box, Stack, Card, Text, Input } from '@chakra-ui/react'
 import { lazy, Suspense, useState } from 'react'
 import { formatCurrency } from '@/utils/formatting'
-import { parseNumber } from '@/utils/numbers'
-import { APP_LOCALE } from '@/i18n/locale'
-import { 
-  type AreaResult, 
-  type FormState, 
-  type Result 
+import { parseNumber, sanitizeNumericInputChars } from '@/utils/numbers'
+import { useLanguage } from '@/i18n'
+import {
+  type AreaResult,
+  type FormState,
+  type Result
 } from '@/features/calculator'
 
 const GeneratePdfDialog = lazy(() => 
@@ -21,8 +21,9 @@ interface SPVResultDisplayProps {
 }
 
 export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisplayProps) {
+    const { t, locale, language } = useLanguage()
     const isThrow = formState.plantationMethod === 'throw'
-    const unit = isThrow ? 'm²' : 'm linear'
+    const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
     const [areaInput, setAreaInput] = useState('')
 
     const investmentPerHaRaw = parseNumber(result.investmentPerHectare)
@@ -36,10 +37,7 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
     } : null
 
     const handleAreaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value
-        if (value === '' || /^\d*[,.]?\d*$/.test(value)) {
-            setAreaInput(value)
-        }
+        setAreaInput(sanitizeNumericInputChars(e.target.value))
     }
 
     return (
@@ -52,18 +50,18 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
             top={{ xl: 4 }}
         >
             {/* Added flex properties here to properly align title and PDF button */}
-            <Box 
-                bg="pasture.50" 
-                px={4} 
-                py={3} 
-                borderBottom="1px solid" 
-                borderColor="pasture.100"
+            <Box
+                bg={{ _light: "pasture.50", _dark: "pasture.900" }}
+                px={4}
+                py={3}
+                borderBottom="1px solid"
+                borderColor={{ _light: "pasture.100", _dark: "pasture.700" }}
                 display="flex"
                 alignItems="center"
                 justifyContent="space-between"
             >
-                <Text fontSize="md" fontWeight="semibold" color="pasture.800">
-                    Resultados da Análise
+                <Text fontSize="md" fontWeight="semibold" color={{ _light: "pasture.800", _dark: "pasture.200" }}>
+                    {t('calculator.resultsTitle')}
                 </Text>
 
                 <Suspense fallback={null}>
@@ -75,45 +73,45 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
                 </Suspense>
             </Box>
             
-            <Card.Body bg="white" p={4}>
+            <Card.Body bg="surface" p={4}>
                 <Stack gap={3}>
                     <SPVResultRow
-                        label={`Sementes Puras Viáveis / ${unit}`}
+                        label={t('calculator.pureSeedsPerUnit', { unit })}
                         value={isThrow ? result.pureAndViableSeedsPerM2 : result.pureAndViableSeedsPerLinearM}
                     />
                     <SPVResultRow
-                        label={`Plantas Estabelecidas / ${unit}`}
+                        label={t('calculator.establishedPlantsPerUnit', { unit })}
                         value={isThrow ? result.establishedPlantsPerM2 : result.establishedPlantsPerLinearM}
                     />
-                    <Box mt={1} pt={3} borderTop="1px solid" borderColor="pasture.100">
+                    <Box mt={1} pt={3} borderTop="1px solid" borderColor={{ _light: "pasture.100", _dark: "pasture.700" }}>
                         <SPVResultRow
-                            label="Investimento Total / ha"
-                            value={formatCurrency(result.investmentPerHectare)}
+                            label={t('calculator.totalInvestmentPerHa')}
+                            value={formatCurrency(result.investmentPerHectare, language)}
                             isTotal
                         />
                     </Box>
 
                     {/* Area-specific calculation */}
-                    <Box mt={1} p={3} borderRadius="lg" bg="pasture.50">
-                        <Text fontSize="xs" fontWeight="semibold" color="gray.500" mb={3} textTransform="uppercase" letterSpacing="wide">
-                            Calcular para uma área específica
+                    <Box mt={1} p={3} borderRadius="lg" bg={{ _light: "pasture.50", _dark: "pasture.900" }}>
+                        <Text fontSize="xs" fontWeight="semibold" color="muted" mb={3} textTransform="uppercase" letterSpacing="wide">
+                            {t('calculator.calculateForArea')}
                         </Text>
                         <Box mb={3}>
-                            <Text fontSize="xs" fontWeight="medium" color="gray.700" mb={1.5}>
-                                Área (ha)
+                            <Text fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
+                                {t('calculator.areaLabel')}
                             </Text>
                             <Input
                                 inputMode="decimal"
-                                placeholder="Digite o valor"
+                                placeholder={t('calculator.valuePlaceholder')}
                                 value={areaInput}
                                 onChange={handleAreaChange}
                                 size="sm"
                                 px={2}
-                                borderColor="pasture.200"
+                                borderColor="border"
                                 color="text"
                                 _focus={{
-                                    borderColor: "pasture.500",
-                                    boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)"
+                                    borderColor: { _light: "pasture.500", _dark: "pasture.400" },
+                                    boxShadow: { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
                                 }}
                             />
                         </Box>
@@ -121,17 +119,17 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
                         {currentAreaResult && (
                             <Stack gap={2}>
                                 <SPVResultRow
-                                    label="Sementes totais"
-                                    value={currentAreaResult.totalSeeds.toLocaleString(APP_LOCALE, { maximumFractionDigits: 0 })}
+                                    label={t('calculator.totalSeeds')}
+                                    value={currentAreaResult.totalSeeds.toLocaleString(locale, { maximumFractionDigits: 0 })}
                                     unit="Kg"
                                     isTotal
-                                    bg="pasture.50"
+                                    bg={{ _light: "pasture.50", _dark: "pasture.900" }}
                                 />
                                 <SPVResultRow
-                                    label="Investimento total"
-                                    value={formatCurrency(currentAreaResult.totalInvestment)}
+                                    label={t('calculator.totalInvestment')}
+                                    value={formatCurrency(currentAreaResult.totalInvestment, language)}
                                     isTotal
-                                    bg="pasture.50"
+                                    bg={{ _light: "pasture.50", _dark: "pasture.900" }}
                                 />
                             </Stack>
                         )}
@@ -148,10 +146,10 @@ interface SPVResultRowProps {
     unit?: string;
     isTotal?: boolean;
     icon?: string;
-    bg?: string;
+    bg?: string | { _light: string; _dark: string };
 }
 
-function SPVResultRow({ label, value, unit = "", isTotal = false, icon, bg = "white" }: SPVResultRowProps) {
+function SPVResultRow({ label, value, unit = "", isTotal = false, icon, bg = "surface" }: SPVResultRowProps) {
     return (
         <Stack
             direction="row"
@@ -161,15 +159,15 @@ function SPVResultRow({ label, value, unit = "", isTotal = false, icon, bg = "wh
             borderRadius="lg"
             bg={bg}
             transition="all 0.2s"
-            _hover={{ bg: isTotal ? "pasture.100" : "gray.100" }}
+            _hover={{ bg: isTotal ? { _light: "pasture.100", _dark: "pasture.800" } : "border" }}
         >
             <Stack direction="row" alignItems="center" gap={1.5}>
                 {icon && <Text fontSize="md">{icon}</Text>}
-                <Text fontSize="sm" fontWeight="medium" color={isTotal ? "pasture.800" : "gray.700"}>
+                <Text fontSize="sm" fontWeight="medium" color={isTotal ? { _light: "pasture.800", _dark: "pasture.200" } : "text"}>
                     {label}
                 </Text>
             </Stack>
-            <Text fontWeight="bold" fontSize="md" color={isTotal ? "pasture.600" : "pasture.700"}>
+            <Text fontWeight="bold" fontSize="md" color={isTotal ? { _light: "pasture.600", _dark: "pasture.400" } : { _light: "pasture.700", _dark: "pasture.300" }}>
                 {value} {unit}
             </Text>
         </Stack>

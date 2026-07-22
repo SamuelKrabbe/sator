@@ -3,15 +3,18 @@ import { useRef } from 'react'
 import { FormSelect } from '@/components/common'
 import { toaster } from '@/components/ui'
 import { useCultivars } from '@/features/cultivars'
-import { 
+import { sanitizeNumericInputChars } from '@/utils/numbers'
+import { useLanguage } from '@/i18n'
+import {
   type FormState,
   NumericFields,
   SPVResult,
   isFormValid,
-  useSPVCalculator 
+  useSPVCalculator
 } from '@/features/calculator'
 
 export function SPVCalculator() {
+    const { t } = useLanguage();
     const { form, result, setForm, setResult, calculate, isInline } = useSPVCalculator();
     const { cultivarOptions } = useCultivars();
     const resultRef = useRef<HTMLDivElement | null>(null)
@@ -59,7 +62,7 @@ export function SPVCalculator() {
 
         if (!isFormValid(form)) {
             toaster.create({
-                title: "Preencha todos os campos para calcular o resultado.",
+                title: t('calculator.fillAllFieldsToast'),
                 type: "error",
                 duration: 3000,
                 closable: true,
@@ -85,91 +88,85 @@ export function SPVCalculator() {
             mx={{ xl: 'auto' }}
         >
             <Box>
-                <Card.Root borderRadius="xl" overflow="hidden" bg="white">
+                <Card.Root borderRadius="xl" overflow="hidden" bg="surface">
                     <Card.Body p={4}>
                         <Stack as="form" onSubmit={handleCalculate} gap={3}>
                             <FormSelect
-                                label="Cultivar"
+                                label={t('calculator.cultivarLabel')}
                                 value={form.cultivarName}
                                 options={cultivarOptions}
                                 onChange={(v) => handleChange('cultivarName', v)}
                             />
                             <FormSelect
-                                label="Padrão (Linha)"
+                                label={t('calculator.lineLabel')}
                                 value={form.cultivarLine}
                                 options={[
                                     { label: 'Podium', value: 'podium' },
                                     { label: 'Golden', value: 'golden' },
-                                    { label: 'Outro', value: 'other' },
+                                    { label: t('calculator.lineOther'), value: 'other' },
                                 ]}
                                 onChange={handleLineChange}
                             />
 
                             {isCustomLine && (
                                 <Box>
-                                    <Text fontSize="xs" fontWeight="medium" color="gray.700" mb={1.5}>
-                                        PMS (g)
+                                    <Text fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
+                                        {t('calculator.pmsLabel')}
                                     </Text>
                                     <Input
                                         data-testid="custom-pms-input"
                                         inputMode="decimal"
                                         enterKeyHint="next"
-                                        placeholder="Digite o valor"
+                                        placeholder={t('calculator.valuePlaceholder')}
                                         value={form.customPMS ?? ''}
                                         onKeyDown={handleCustomInputKeyDown}
                                         onChange={e => {
-                                            const value = e.target.value
-                                            if (value === '' || /^\d*[,.]?\d*$/.test(value)) {
-                                                handleChange('customPMS', value)
-                                            }
+                                            handleChange('customPMS', sanitizeNumericInputChars(e.target.value))
                                         }}
                                         size="sm"
                                         px={2}
-                                        borderColor="pasture.200"
+                                        borderColor="border"
                                         color="text"
                                         _focus={{
-                                            borderColor: "pasture.500",
-                                            boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)"
+                                            borderColor: { _light: "pasture.500", _dark: "pasture.400" },
+                                            boxShadow: { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
                                         }}
                                     />
                                 </Box>
                             )}
 
                             <FormSelect
-                                label="Método de Plantio"
+                                label={t('calculator.methodLabel')}
                                 value={form.plantationMethod}
                                 options={[
-                                    { label: 'À lanço', value: 'throw' },
-                                    { label: 'Em linha', value: 'inline' },
+                                    { label: t('calculator.methodThrow'), value: 'throw' },
+                                    { label: t('calculator.methodInline'), value: 'inline' },
                                 ]}
                                 onChange={(v) => handleChange('plantationMethod', v)}
                             />
 
                             {isInline && (
                                 <Box>
-                                    <Text fontSize="xs" fontWeight="medium" color="gray.700" mb={1.5}>
-                                        Espaçamento entre linhas (cm)
+                                    <Text fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
+                                        {t('calculator.lineSpacingLabel')}
                                     </Text>
                                     <Input
                                         data-testid="line-spacing-input"
                                         inputMode="decimal"
                                         enterKeyHint="next"
-                                        placeholder="Digite o valor"
+                                        placeholder={t('calculator.valuePlaceholder')}
                                         value={form.plantationLineSpacing}
                                         onKeyDown={handleCustomInputKeyDown}
                                         onChange={e => {
-                                            const value = e.target.value
-                                            if (value === '' || /^\d*[,.]?\d*$/.test(value)) {
-                                                handleChange('plantationLineSpacing', value)
-                                            }
+                                            handleChange('plantationLineSpacing', sanitizeNumericInputChars(e.target.value))
                                         }}
                                         size="sm"
                                         px={2}
-                                        borderColor="pasture.200"
+                                        borderColor="border"
                                         color="text"
                                         _focus={{
-                                            borderColor: "pasture.500",
-                                            boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)"
+                                            borderColor: { _light: "pasture.500", _dark: "pasture.400" },
+                                            boxShadow: { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
                                         }}
                                     />
                                 </Box>
@@ -181,15 +178,15 @@ export function SPVCalculator() {
                                 type="submit"
                                 size="md"
                                 width="full"
-                                bg="pasture.600"
-                                color="white"
+                                bg={{ _light: "pasture.600", _dark: "pasture.400" }}
+                                color={{ _light: "white", _dark: "gray.900" }}
                                 fontWeight="semibold"
                                 borderRadius="lg"
-                                _hover={{ bg: 'pasture.700' }}
-                                _active={{ bg: 'pasture.800' }}
+                                _hover={{ bg: { _light: "pasture.700", _dark: "pasture.300" } }}
+                                _active={{ bg: { _light: "pasture.800", _dark: "pasture.500" } }}
                                 mt={2}
                             >
-                                Calcular Resultados
+                                {t('calculator.calculateButton')}
                             </Button>
                         </Stack>
                     </Card.Body>

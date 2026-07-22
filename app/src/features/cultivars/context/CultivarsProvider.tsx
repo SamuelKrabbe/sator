@@ -143,7 +143,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (!lastEvent) return;
         
-        if (["sync", "cultivar", "cultivar_details"].includes(lastEvent.entity)) {
+        if (["sync", "cultivars", "cultivar_details"].includes(lastEvent.entity)) {
             const handleSSE = async () => {
                 await syncDomainToIndexedDB();
                 
