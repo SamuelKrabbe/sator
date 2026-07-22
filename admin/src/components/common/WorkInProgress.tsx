@@ -35,19 +35,19 @@ export function WorkInProgress() {
             align="center"
             justify="center"
             minH="100%"
-            bg="gray.50"
+            bg="bg"
             p={8}
         >
             <Box
-                bg="white"
+                bg="surface"
                 border="1px solid"
-                borderColor="gray.100"
+                borderColor="border"
                 borderRadius="2xl"
                 p={10}
                 maxW="420px"
                 w="full"
                 textAlign="center"
-                boxShadow="0 4px 24px rgba(0,0,0,0.06), 0 1px 4px rgba(0,0,0,0.04)"
+                boxShadow={{ _light: "0 4px 24px rgba(0,0,0,0.06), 0 1px 4px rgba(0,0,0,0.04)", _dark: "0 4px 24px rgba(0,0,0,0.4), 0 1px 4px rgba(0,0,0,0.3)" }}
                 position="relative"
                 overflow="hidden"
             >
@@ -69,10 +69,10 @@ export function WorkInProgress() {
                     w={14}
                     h={14}
                     borderRadius="xl"
-                    bg="green.50"
+                    bg={{ _light: "green.50", _dark: "green.900" }}
                     border="1px solid"
-                    borderColor="green.100"
-                    color="green.600"
+                    borderColor={{ _light: "green.100", _dark: "green.700" }}
+                    color={{ _light: "green.600", _dark: "green.400" }}
                     mx="auto"
                     mb={5}
                 >
@@ -84,14 +84,14 @@ export function WorkInProgress() {
                     fontFamily="'Syne', sans-serif"
                     fontWeight="800"
                     fontSize="xl"
-                    color="gray.900"
+                    color="text"
                     letterSpacing="-0.03em"
                     mb={2}
                 >
                     Em construção
                 </Text>
 
-                <Text fontSize="sm" color="gray.400" lineHeight="1.7" mb={7}>
+                <Text fontSize="sm" color="muted" lineHeight="1.7" mb={7}>
                     Esta seção está sendo desenvolvida.
                     <br />
                     Em breve estará disponível.
@@ -100,13 +100,13 @@ export function WorkInProgress() {
                 {/* Progress */}
                 <Box mb={6}>
                     <HStack justify="space-between" mb={2}>
-                        <Text fontSize="xs" fontWeight="600" color="gray.500" letterSpacing="0.02em">
+                        <Text fontSize="xs" fontWeight="600" color="muted" letterSpacing="0.02em">
                             Progresso
                         </Text>
                         <Text
                             fontSize="xs"
                             fontWeight="700"
-                            color="green.600"
+                            color={{ _light: "green.600", _dark: "green.400" }}
                             fontFamily="monospace"
                         >
                             {pct}%
@@ -115,7 +115,7 @@ export function WorkInProgress() {
 
                     <Box
                         h="5px"
-                        bg="gray.100"
+                        bg="border"
                         borderRadius="full"
                         overflow="hidden"
                     >
@@ -155,8 +155,8 @@ export function WorkInProgress() {
                             py={1.5}
                             borderRadius="full"
                             border="1px solid"
-                            borderColor="gray.100"
-                            bg="gray.50"
+                            borderColor="border"
+                            bg="border"
                         >
                             <Box
                                 w="6px"
@@ -165,7 +165,7 @@ export function WorkInProgress() {
                                 bg={`${color}.400`}
                                 flexShrink={0}
                             />
-                            <Text fontSize="11px" fontWeight="500" color="gray.500" whiteSpace="nowrap">
+                            <Text fontSize="11px" fontWeight="500" color="muted" whiteSpace="nowrap">
                                 {label}
                             </Text>
                         </HStack>

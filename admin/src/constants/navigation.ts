@@ -1,19 +1,19 @@
-import { FiUsers, FiUser } from 'react-icons/fi';
-import { MdOutlineGrass } from "react-icons/md";
+import { FiUsers } from 'react-icons/fi';
+import { MdOutlineGrass, MdOutlineAccountCircle } from "react-icons/md";
 import { LuHandshake } from 'react-icons/lu';
 import { type IconType } from "react-icons";
+import { type DictKey } from "@/i18n";
 
 export interface NavItem {
-    label: string;
+    labelKey: DictKey;
     path: string;
     icon: IconType;
     section?: string;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-    // { label: "Visão geral", path: "/", icon: FiHome, section: "Principal" },
-    { label: "Parceiros", path: "/partners", icon: LuHandshake, section: "Gestão" },
-    { label: "Cultivares", path: "/cultivars", icon: MdOutlineGrass, section: "Gestão" },
-    { label: "Usuários", path: "/users", icon: FiUsers, section: "Gestão" },
-    { label: "Perfil", path: "/profile", icon: FiUser, section: "mobile" },
+    { labelKey: "nav.partners", path: "/partners", icon: LuHandshake, section: "management" },
+    { labelKey: "nav.cultivars", path: "/cultivars", icon: MdOutlineGrass, section: "management" },
+    { labelKey: "nav.users", path: "/users", icon: FiUsers, section: "management" },
+    { labelKey: "nav.profile", path: "/profile", icon: MdOutlineAccountCircle, section: "mobile" },
 ];

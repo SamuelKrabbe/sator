@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toaster } from "@/components/ui";
 import { login, useAuth } from "@/features/auth";
+import { useLanguage } from "@/i18n";
 
 declare const __APP_NAME__: string
 
@@ -23,6 +24,7 @@ export function SignIn() {
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
     const { setUser } = useAuth();
+    const { t } = useLanguage();
 
     async function handleSubmit(e: React.SyntheticEvent) {
         e.preventDefault();
@@ -33,8 +35,8 @@ export function SignIn() {
 
             toaster.create({
                 type: "success",
-                title: `Bem-vindo ao ${__APP_NAME__}!`,
-                description: "Acesso liberado com sucesso.",
+                title: t('signIn.welcomeToast', { appName: __APP_NAME__ }),
+                description: t('signIn.welcomeDescription'),
                 closable: true,
             });
 
@@ -43,8 +45,8 @@ export function SignIn() {
             console.log(err);
             toaster.create({
                 type: "error",
-                title: "Falha ao entrar",
-                description: "E-mail ou senha incorretos.",
+                title: t('signIn.failedTitle'),
+                description: t('signIn.failedDescription'),
                 closable: true,
             });
         } finally {
@@ -60,7 +62,7 @@ export function SignIn() {
                 inset={0}
                 zIndex={0}
                 bgGradient="to-br"
-                gradientFrom="pasture.50"
+                gradientFrom={{ _light: "pasture.50", _dark: "pasture.900" }}
                 gradientTo="bg"
                 opacity={0.6}
                 pointerEvents="none"
@@ -75,11 +77,11 @@ export function SignIn() {
                 borderRadius="2xl"
                 border="1px solid"
                 borderColor="border"
-                boxShadow="0 8px 40px -8px rgba(0,0,0,0.12)"
+                boxShadow={{ _light: "0 8px 40px -8px rgba(0,0,0,0.12)", _dark: "0 8px 40px -8px rgba(0,0,0,0.5)" }}
                 overflow="hidden"
             >
                 {/* Top accent bar */}
-                <Box h="4px" bg="pasture.600" />
+                <Box h="4px" bg={{ _light: "pasture.600", _dark: "pasture.400" }} />
 
                 <VStack gap={8} p={8} align="stretch">
                     {/* Logo */}
@@ -90,8 +92,8 @@ export function SignIn() {
                             w={12}
                             h={12}
                             borderRadius="xl"
-                            bg="pasture.600"
-                            color="white"
+                            bg={{ _light: "pasture.600", _dark: "pasture.400" }}
+                            color={{ _light: "white", _dark: "gray.900" }}
                         >
                             <MdOutlineAdminPanelSettings size={24} />
                         </Flex>
@@ -105,7 +107,7 @@ export function SignIn() {
                                 {__APP_NAME__}
                             </Heading>
                             <Text fontSize="sm" color="muted">
-                                Entre na sua conta para continuar
+                                {t('signIn.subtitle')}
                             </Text>
                         </VStack>
                     </VStack>
@@ -122,7 +124,7 @@ export function SignIn() {
                                     color="text"
                                     mb={1.5}
                                 >
-                                    E-mail
+                                    {t('signIn.emailLabel')}
                                 </Field.Label>
                                 <Box position="relative" w="full">
                                     <Box
@@ -138,13 +140,16 @@ export function SignIn() {
                                     </Box>
                                     <Input
                                         type="email"
-                                        placeholder="seu@email.com"
+                                        placeholder={t('signIn.emailPlaceholder')}
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         pl={9}
                                         fontSize="sm"
                                         borderColor="border"
-                                        _focus={{ borderColor: "pasture.500", boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)" }}
+                                        _focus={{
+                                            borderColor: { _light: "pasture.500", _dark: "pasture.400" },
+                                            boxShadow: { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
+                                        }}
                                     />
                                 </Box>
                             </Field.Root>
@@ -152,7 +157,7 @@ export function SignIn() {
                             <Field.Root required>
                                 <Flex justify="space-between" align="center" mb={1.5}>
                                     <Field.Label fontSize="sm" fontWeight="500" color="text" mb={0}>
-                                        Senha
+                                        {t('signIn.passwordLabel')}
                                     </Field.Label>
                                 </Flex>
                                 <Box position="relative" w="full">
@@ -169,33 +174,36 @@ export function SignIn() {
                                     </Box>
                                     <Input
                                         type="password"
-                                        placeholder="••••••••"
+                                        placeholder={t('signIn.passwordPlaceholder')}
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         pl={9}
                                         fontSize="sm"
                                         borderColor="border"
-                                        _focus={{ borderColor: "pasture.500", boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)" }}
+                                        _focus={{
+                                            borderColor: { _light: "pasture.500", _dark: "pasture.400" },
+                                            boxShadow: { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
+                                        }}
                                     />
                                 </Box>
                             </Field.Root>
 
                             <Button
                                 type="submit"
-                                bg="pasture.600"
-                                color="white"
+                                bg={{ _light: "pasture.600", _dark: "pasture.400" }}
+                                color={{ _light: "white", _dark: "gray.900" }}
                                 size="md"
                                 w="full"
                                 mt={1}
                                 loading={loading}
-                                loadingText="Entrando..."
-                                _hover={{ bg: "pasture.700" }}
-                                _active={{ bg: "pasture.800" }}
+                                loadingText={t('signIn.submittingButton')}
+                                _hover={{ bg: { _light: "pasture.700", _dark: "pasture.300" } }}
+                                _active={{ bg: { _light: "pasture.800", _dark: "pasture.500" } }}
                                 fontWeight="600"
                                 fontSize="sm"
                                 borderRadius="lg"
                             >
-                                Entrar
+                                {t('signIn.submitButton')}
                             </Button>
                         </VStack>
                     </form>

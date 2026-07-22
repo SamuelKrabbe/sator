@@ -2,13 +2,14 @@ import { Box, Flex, Text, Input, HStack } from "@chakra-ui/react";
 import { useState } from "react";
 import { toDisplayFormat, toInternationalFormat } from "@/utils";
 import { APP_LOCALE } from "@/i18n/locale";
+import { useLanguage } from "@/i18n";
 import { type NumericRange } from "@/features/cultivars";
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
         <Box>
             <Flex align="center" gap={3} mb={4}>
-                <Text fontSize="12px" fontWeight="700" textTransform="uppercase" letterSpacing="0.12em" color="pasture.600" whiteSpace="nowrap">
+                <Text fontSize="12px" fontWeight="700" textTransform="uppercase" letterSpacing="0.12em" color={{ _light: "pasture.600", _dark: "pasture.400" }} whiteSpace="nowrap">
                     {title}
                 </Text>
                 <Box flex={1} h="1px" bg="border" opacity={0.5} />
@@ -58,6 +59,7 @@ export function RangeInput({ value, onChange, unit }: {
     onChange: (v: NumericRange) => void;
     unit?: string;
 }) {
+    const { t } = useLanguage();
     const [lowerDisplay, setLowerDisplay] = useState(value.lower ?? "");
     const [upperDisplay, setUpperDisplay] = useState(value.upper ?? "");
 
@@ -75,14 +77,14 @@ export function RangeInput({ value, onChange, unit }: {
         <HStack gap={2}>
             <Input
                 size="sm" borderRadius="md"
-                placeholder={`Mín${unit ? ` (${unit})` : ""}`}
+                placeholder={`${t('cultivarsDetails.minPlaceholder')}${unit ? ` (${unit})` : ""}`}
                 value={lowerDisplay}
                 onChange={(e) => handleChange("lower", e.target.value, setLowerDisplay)}
             />
             <Text color="muted" fontSize="sm" flexShrink={0}>–</Text>
             <Input
                 size="sm" borderRadius="md"
-                placeholder={`Máx${unit ? ` (${unit})` : ""}`}
+                placeholder={`${t('cultivarsDetails.maxPlaceholder')}${unit ? ` (${unit})` : ""}`}
                 value={upperDisplay}
                 onChange={(e) => handleChange("upper", e.target.value, setUpperDisplay)}
             />
@@ -93,7 +95,7 @@ export function RangeInput({ value, onChange, unit }: {
 export function IndicatorDisplay({ value, label }: { value?: number | null; label: string }) {
     const val = value ?? 0;
     const pct = (val / 20) * 100;
-    const barColor = pct >= 70 ? "pasture.500" : pct >= 40 ? "yellow.400" : "orange.400";
+    const barColor = pct >= 70 ? { _light: "pasture.500", _dark: "pasture.400" } : pct >= 40 ? "yellow.400" : "orange.400";
 
     return (
         <Box>
@@ -118,7 +120,7 @@ export function IndicatorInput({ label, value, onChange }: {
     onChange: (v: number | null) => void;
 }) {
     const pct = ((value ?? 0) / 20) * 100;
-    const barColor = pct >= 70 ? "pasture.500" : pct >= 40 ? "yellow.400" : "orange.400";
+    const barColor = pct >= 70 ? { _light: "pasture.500", _dark: "pasture.400" } : pct >= 40 ? "yellow.400" : "orange.400";
 
     return (
         <Box>

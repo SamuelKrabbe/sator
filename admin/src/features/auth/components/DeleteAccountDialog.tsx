@@ -1,4 +1,5 @@
 import { Box, Button, Dialog, Stack, Text } from "@chakra-ui/react";
+import { useLanguage } from "@/i18n";
 
 interface Props {
     open: boolean;
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function DeleteAccountDialog({ open, onClose, onConfirm, isLoading }: Props) {
+    const { t } = useLanguage();
     return (
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
             <Dialog.Positioner>
@@ -15,41 +17,41 @@ export function DeleteAccountDialog({ open, onClose, onConfirm, isLoading }: Pro
                 <Dialog.Content borderRadius="2xl" p={2} maxW="sm" w="full">
                     <Dialog.Header>
                         <Dialog.Title fontSize="lg" fontWeight="semibold">
-                            Deletar conta
+                            {t('deleteAccountDialog.title')}
                         </Dialog.Title>
                     </Dialog.Header>
                     <Dialog.Body pt={4}>
                         <Stack gap={4}>
                             <Box
-                                bg="red.50"
+                                bg={{ _light: "red.50", _dark: "red.900" }}
                                 border="1px solid"
-                                borderColor="red.200"
+                                borderColor={{ _light: "red.200", _dark: "red.700" }}
                                 borderRadius="lg"
                                 px={4}
                                 py={3}
                             >
-                                <Text fontSize="sm" color="red.800" fontWeight="medium">
-                                    Esta ação é permanente!
+                                <Text fontSize="sm" color={{ _light: "red.800", _dark: "red.200" }} fontWeight="medium">
+                                    {t('deleteAccountDialog.warningTitle')}
                                 </Text>
-                                <Text fontSize="sm" color="red.700" mt={0.5}>
-                                    Todos os seus dados serão removidos e não poderão ser recuperados.
+                                <Text fontSize="sm" color={{ _light: "red.700", _dark: "red.300" }} mt={0.5}>
+                                    {t('deleteAccountDialog.warningBody')}
                                 </Text>
                             </Box>
-                            <Text fontSize="sm" color="gray.600">
-                                Tem certeza que deseja deletar sua conta?
+                            <Text fontSize="sm" color="muted">
+                                {t('deleteAccountDialog.confirmQuestion')}
                             </Text>
                         </Stack>
                     </Dialog.Body>
                     <Dialog.Footer gap={3} pt={2}>
                         <Button
                             variant="ghost"
-                            color="gray.600"
-                            _hover={{ bg: "gray.100" }}
+                            color="muted"
+                            _hover={{ bg: "border" }}
                             onClick={() => onClose()}
                             disabled={isLoading}
                             flex={1}
                         >
-                            Cancelar
+                            {t('common.cancel')}
                         </Button>
                         <Button
                             bg="red.500"
@@ -59,7 +61,7 @@ export function DeleteAccountDialog({ open, onClose, onConfirm, isLoading }: Pro
                             loading={isLoading}
                             flex={1}
                         >
-                            Sim, deletar
+                            {t('deleteAccountDialog.confirmButton')}
                         </Button>
                     </Dialog.Footer>
                     <Dialog.CloseTrigger />

@@ -1,0 +1,120 @@
+import { Flex, Heading, Text, HStack, Button, Menu, Portal } from "@chakra-ui/react";
+import { FaGlobe, FaCheck } from "react-icons/fa6";
+import { ColorModeButton } from "@/components/ui";
+import { useLanguage, type Language } from "@/i18n";
+
+declare const __APP_VERSION__: string;
+declare const __APP_NAME__: string;
+
+const languageOptions: { label: string; value: Language }[] = [
+    { label: 'Português', value: 'pt' },
+    { label: 'English', value: 'en' },
+    { label: 'Español', value: 'es' },
+];
+
+const LANGUAGE_CODE: Record<Language, string> = { pt: 'PT', en: 'EN', es: 'ES' };
+
+function LanguageSwitcher() {
+    const { language, setLanguage, t } = useLanguage();
+
+    return (
+        <Menu.Root closeOnSelect={true}>
+            <Menu.Trigger asChild>
+                <Button
+                    aria-label={t('topbar.languageLabel')}
+                    size="sm"
+                    variant="ghost"
+                    color={{ _light: "pasture.700", _dark: "pasture.400" }}
+                    px={{ base: 1, sm: 2 }}
+                    fontSize={{ base: "xs", sm: "sm" }}
+                    _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
+                >
+                    <FaGlobe />
+                    {LANGUAGE_CODE[language]}
+                </Button>
+            </Menu.Trigger>
+            <Portal>
+                <Menu.Positioner>
+                    <Menu.Content
+                        borderRadius="lg"
+                        boxShadow="lg"
+                        bg="surface"
+                        py={2}
+                        minW="10rem"
+                    >
+                        <Menu.RadioItemGroup
+                            value={language}
+                            onValueChange={(e) => setLanguage(e.value as Language)}
+                        >
+                            {languageOptions.map((item) => (
+                                <Menu.RadioItem
+                                    key={item.value}
+                                    value={item.value}
+                                    position="relative"
+                                    fontSize="sm"
+                                    ps={7}
+                                    pe={2}
+                                    py={1}
+                                    borderRadius="md"
+                                    color="text"
+                                    _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                                    _highlighted={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                                >
+                                    {item.label}
+                                    <Menu.ItemIndicator>
+                                        <FaCheck size={12} color="var(--chakra-colors-pasture-600)" />
+                                    </Menu.ItemIndicator>
+                                </Menu.RadioItem>
+                            ))}
+                        </Menu.RadioItemGroup>
+                    </Menu.Content>
+                </Menu.Positioner>
+            </Portal>
+        </Menu.Root>
+    );
+}
+
+export function TopBar() {
+    const { t } = useLanguage();
+
+    return (
+        <Flex
+            as="header"
+            flexShrink={0}
+            w="full"
+            h="52px"
+            align="center"
+            justify="space-between"
+            px={{ base: 4, md: 6 }}
+            bg="surface"
+            borderBottom="1px solid"
+            borderColor="border"
+            zIndex="docked"
+        >
+            <HStack gap={{ base: 1, sm: 2 }} align="center" minW={0} flex="1 1 auto" overflow="hidden">
+                <Heading size={{ base: "sm", md: "md" }} color={{ _light: "pasture.800", _dark: "pasture.300" }} lineHeight="shorter" truncate>
+                    {__APP_NAME__}
+                </Heading>
+                <Text
+                    fontSize="2xs"
+                    color={{ _light: "pasture.600", _dark: "pasture.300" }}
+                    bg={{ _light: "pasture.50", _dark: "pasture.900" }}
+                    border="1px solid"
+                    borderColor={{ _light: "pasture.100", _dark: "pasture.700" }}
+                    borderRadius="full"
+                    px={2}
+                    py="1px"
+                    lineHeight="taller"
+                    flexShrink={0}
+                >
+                    v{__APP_VERSION__}
+                </Text>
+            </HStack>
+
+            <HStack gap={{ base: 1, sm: 2 }} flexShrink={0}>
+                <ColorModeButton size="sm" variant="ghost" color="muted" aria-label={t('topbar.themeLabel')} />
+                <LanguageSwitcher />
+            </HStack>
+        </Flex>
+    );
+}

@@ -13,34 +13,34 @@ export function MobileNav() {
     left="0"
     right="0"
     height="60px"
-    bg="white"
+    bg="surface"
     borderTop="1px solid"
-    borderColor="gray.100"
+    borderColor="border"
     justifyContent="space-around"
     alignItems="center"
     zIndex="10"
-    boxShadow="0 -2px 10px rgba(0,0,0,0.03)"
+    boxShadow={{ _light: "0 -2px 10px rgba(0,0,0,0.03)", _dark: "0 -2px 10px rgba(0,0,0,0.3)" }}
     >
     {NAV_ITEMS.map((item) => {
       const isActive = location.pathname === item.path;
 
       return (
         <Box key={item.path} flex="1" height="100%">
-            <RouterLink 
-              to={item.path} 
-              style={{ 
-                display: 'flex', 
-                height: '100%', 
-                width: '100%', 
-                justifyContent: 'center', 
+            <RouterLink
+              to={item.path}
+              style={{
+                display: 'flex',
+                height: '100%',
+                width: '100%',
+                justifyContent: 'center',
                 alignItems: 'center',
-                textDecoration: 'none' 
+                textDecoration: 'none'
               }}
             >
-                <Icon 
-                as={item.icon} 
-                boxSize="24px" 
-                color={isActive ? 'blue.500' : 'gray.400'} 
+                <Icon
+                as={item.icon}
+                boxSize="24px"
+                color={isActive ? { _light: 'pasture.600', _dark: 'pasture.400' } : 'muted'}
                 transition="all 0.2s"
                 transform={isActive ? 'scale(1.15)' : 'scale(1)'}
                 />
