@@ -1,24 +1,20 @@
 package user
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
-	"time"
+	"mime"
+	"net/mail"
+	"net/smtp"
+	"strings"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 )
 
-const resendAPIURL = "https://api.resend.com/emails"
-
-var emailHTTPClient = &http.Client{
-	Timeout: 10 * time.Second,
-}
-
 type EmailService struct {
-	apiKey   string
+	host     string
+	port     int
+	username string
+	password string
 	fromAddr string
 	appURL   string
 	appName  string
@@ -38,27 +34,23 @@ func NewEmailService(cfg *config.Config) *EmailService {
 	}
 
 	return &EmailService{
-		apiKey:   cfg.ResendAPIKey,
+		host:     cfg.SMTPHost,
+		port:     cfg.SMTPPort,
+		username: cfg.SMTPUsername,
+		password: cfg.SMTPPassword,
 		fromAddr: cfg.EmailFrom,
 		appURL:   appURL,
 		appName:  appName,
 	}
 }
 
-type resendRequest struct {
-	From    string   `json:"from"`
-	To      []string `json:"to"`
-	Subject string   `json:"subject"`
-	HTML    string   `json:"html"`
-}
-
 func (e *EmailService) SendInvite(toEmail, inviteToken string, inviteExpiry int64) error {
-	// Without a Resend API key/from-address there's nothing to authenticate
-	// or send with — every invite would otherwise POST to Resend with an
-	// empty Authorization header and fail there instead, e.g. in any local
-	// or test environment that doesn't set these.
-	if e.apiKey == "" || e.fromAddr == "" {
-		fmt.Printf("warn: skipping invite email to %s: RESEND_API_KEY or EMAIL_FROM not configured\n", toEmail)
+	// Without SMTP credentials/from-address there's nothing to authenticate
+	// or send with — every invite would otherwise attempt to dial the SMTP
+	// server with empty auth and fail there instead, e.g. in any local or
+	// test environment that doesn't set these.
+	if e.host == "" || e.username == "" || e.password == "" || e.fromAddr == "" {
+		fmt.Printf("warn: skipping invite email to %s: SMTP_HOST/SMTP_USERNAME/SMTP_PASSWORD/EMAIL_FROM not configured\n", toEmail)
 		return nil
 	}
 
@@ -86,34 +78,25 @@ func (e *EmailService) SendInvite(toEmail, inviteToken string, inviteExpiry int6
 
 	subject := fmt.Sprintf("Você foi convidado para o %s Admin", e.appName)
 
-	payload := resendRequest{
-		From:    e.fromAddr,
-		To:      []string{toEmail},
-		Subject: subject,
-		HTML:    html,
+	from, err := mail.ParseAddress(e.fromAddr)
+	if err != nil {
+		return fmt.Errorf("parsing from address: %w", err)
 	}
 
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return fmt.Errorf("marshaling email payload: %w", err)
-	}
+	var msg strings.Builder
+	msg.WriteString(fmt.Sprintf("From: %s\r\n", e.fromAddr))
+	msg.WriteString(fmt.Sprintf("To: %s\r\n", toEmail))
+	msg.WriteString(fmt.Sprintf("Subject: %s\r\n", mime.QEncoding.Encode("UTF-8", subject)))
+	msg.WriteString("MIME-Version: 1.0\r\n")
+	msg.WriteString("Content-Type: text/html; charset=\"UTF-8\"\r\n")
+	msg.WriteString("\r\n")
+	msg.WriteString(html)
 
-	req, err := http.NewRequest("POST", resendAPIURL, bytes.NewReader(body))
-	if err != nil {
-		return fmt.Errorf("creating email request: %w", err)
-	}
-	req.Header.Set("Authorization", "Bearer "+e.apiKey)
-	req.Header.Set("Content-Type", "application/json")
+	auth := smtp.PlainAuth("", e.username, e.password, e.host)
+	addr := fmt.Sprintf("%s:%d", e.host, e.port)
 
-	resp, err := emailHTTPClient.Do(req)
-	if err != nil {
+	if err := smtp.SendMail(addr, auth, from.Address, []string{toEmail}, []byte(msg.String())); err != nil {
 		return fmt.Errorf("sending email: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode >= 400 {
-		respBody, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("resend API error: status %d, body: %s", resp.StatusCode, string(respBody))
 	}
 
 	return nil

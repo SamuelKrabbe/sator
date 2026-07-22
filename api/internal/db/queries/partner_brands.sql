@@ -28,14 +28,16 @@ LEFT JOIN images i ON pb.logo_image_id = i.id
 WHERE pb.id = $1;
 
 -- name: GetPartnerBrandByCode :one
-SELECT 
+SELECT
     pb.*,
+    p.is_active AS partner_is_active,
     i.storage_key AS logo_storage_key,
     i.mime_type   AS logo_mime_type,
     i.width       AS logo_width,
     i.height      AS logo_height,
     i.hash        AS logo_hash
 FROM partner_brands pb
+JOIN partners p ON pb.partner_id = p.id
 LEFT JOIN images i ON pb.logo_image_id = i.id
 WHERE pb.code = $1;
 

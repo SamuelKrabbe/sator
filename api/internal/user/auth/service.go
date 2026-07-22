@@ -15,6 +15,14 @@ import (
 
 const SubjectType = "user"
 
+// Distinct from the partner-brand cookie names so a staff (admin app) session
+// and a brand (customer app) session in the same browser never overwrite
+// each other's cookie, even though both apps talk to the same API host in dev.
+const (
+	AuthCookieName    = "user_auth_token"
+	RefreshCookieName = "user_refresh_token"
+)
+
 type UserAuthService struct {
 	a   *genericauth.AuthService
 	q   sqlc.Querier

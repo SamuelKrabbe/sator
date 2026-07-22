@@ -13,15 +13,28 @@ type contextKey string
 
 const ClaimsKey contextKey = "claims"
 
-func RequireAuth(authService *AuthService) func(http.Handler) http.Handler {
+// RequireAuth validates the access token found in the first of cookieNames
+// present on the request. Staff and brand sessions use different cookie
+// names (see userauth/partnerauth AuthCookieName) precisely so that a staff
+// session in one app and a brand session in another, open in the same
+// browser against the same API host, never overwrite each other's cookie.
+func RequireAuth(authService *AuthService, cookieNames ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			cookie, err := r.Cookie("auth_token")
-			if err != nil {
-				helpers.WriteError(w, http.StatusUnauthorized, err)
+			var token string
+			found := false
+			for _, name := range cookieNames {
+				if cookie, err := r.Cookie(name); err == nil {
+					token = cookie.Value
+					found = true
+					break
+				}
+			}
+			if !found {
+				helpers.WriteError(w, http.StatusUnauthorized, errors.New("authentication required"))
 				return
 			}
-			claims, err := authService.ValidateAccessToken(cookie.Value)
+			claims, err := authService.ValidateAccessToken(token)
 			if err != nil {
 				helpers.WriteError(w, http.StatusUnauthorized, err)
 				return

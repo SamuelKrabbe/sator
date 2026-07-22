@@ -52,6 +52,7 @@ var (
 	ErrInvalidBrandCode      = errors.New("invalid brand code")
 	ErrBrandCodeLength       = errors.New("brand code must be exactly 4 digits")
 	ErrBrandNameRequired     = errors.New("brand name is required")
+	ErrPartnerInactive       = errors.New("partner is not active")
 
 	// System
 	ErrEnvVarsMissing       = errors.New("owner not set and environment variables missing")
@@ -114,7 +115,8 @@ func HTTPStatus(err error) int {
 
 	// 403 Forbidden: Authorization / permission failures
 	case errors.Is(err, ErrForbidden),
-		errors.Is(err, ErrTransferUnauthorized):
+		errors.Is(err, ErrTransferUnauthorized),
+		errors.Is(err, ErrPartnerInactive):
 		return http.StatusForbidden
 
 	// 404 Not Found: Requested resource does not exist

@@ -98,7 +98,7 @@ func TestPartnerAuthHandler_Login_InvalidRequestBody(t *testing.T) {
 }
 
 func TestPartnerAuthHandler_Login_Success(t *testing.T) {
-	brand := sqlc.GetPartnerBrandByCodeRow{ID: [16]byte{9}, Code: "4242"}
+	brand := sqlc.GetPartnerBrandByCodeRow{ID: [16]byte{9}, Code: "4242", PartnerIsActive: true}
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{"4242": brand}}
 	svc := NewPartnerAuthService(testGenericAuth(), q, &config.Config{})
 	h := NewPartnerAuthHandler(svc, false)

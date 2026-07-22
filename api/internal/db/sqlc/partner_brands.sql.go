@@ -68,31 +68,34 @@ func (q *Queries) DeletePartnerBrand(ctx context.Context, id uuid.UUID) error {
 }
 
 const getPartnerBrandByCode = `-- name: GetPartnerBrandByCode :one
-SELECT 
+SELECT
     pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id,
+    p.is_active AS partner_is_active,
     i.storage_key AS logo_storage_key,
     i.mime_type   AS logo_mime_type,
     i.width       AS logo_width,
     i.height      AS logo_height,
     i.hash        AS logo_hash
 FROM partner_brands pb
+JOIN partners p ON pb.partner_id = p.id
 LEFT JOIN images i ON pb.logo_image_id = i.id
 WHERE pb.code = $1
 `
 
 type GetPartnerBrandByCodeRow struct {
-	ID             uuid.UUID `json:"id"`
-	PartnerID      uuid.UUID `json:"partner_id"`
-	Name           string    `json:"name"`
-	Code           string    `json:"code"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
-	LogoImageID    uuid.UUID `json:"logo_image_id"`
-	LogoStorageKey *string   `json:"logo_storage_key"`
-	LogoMimeType   *string   `json:"logo_mime_type"`
-	LogoWidth      *int32    `json:"logo_width"`
-	LogoHeight     *int32    `json:"logo_height"`
-	LogoHash       *string   `json:"logo_hash"`
+	ID              uuid.UUID `json:"id"`
+	PartnerID       uuid.UUID `json:"partner_id"`
+	Name            string    `json:"name"`
+	Code            string    `json:"code"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
+	LogoImageID     uuid.UUID `json:"logo_image_id"`
+	PartnerIsActive bool      `json:"partner_is_active"`
+	LogoStorageKey  *string   `json:"logo_storage_key"`
+	LogoMimeType    *string   `json:"logo_mime_type"`
+	LogoWidth       *int32    `json:"logo_width"`
+	LogoHeight      *int32    `json:"logo_height"`
+	LogoHash        *string   `json:"logo_hash"`
 }
 
 func (q *Queries) GetPartnerBrandByCode(ctx context.Context, code string) (GetPartnerBrandByCodeRow, error) {
@@ -106,6 +109,7 @@ func (q *Queries) GetPartnerBrandByCode(ctx context.Context, code string) (GetPa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LogoImageID,
+		&i.PartnerIsActive,
 		&i.LogoStorageKey,
 		&i.LogoMimeType,
 		&i.LogoWidth,

@@ -13,6 +13,12 @@ import (
 
 const SubjectType = "partner_brand"
 
+// Distinct from the staff-user cookie names — see userauth.AuthCookieName.
+const (
+	AuthCookieName    = "brand_auth_token"
+	RefreshCookieName = "brand_refresh_token"
+)
+
 // Lightweight In-Memory IP Rate Limiter
 type loginAttempt struct {
 	count     int
@@ -110,6 +116,10 @@ func (s *PartnerAuthService) Login(
 	}
 
 	s.rl.reset(clientIP)
+
+	if !brand.PartnerIsActive {
+		return AuthBrandModel{}, "", "", myerrors.ErrPartnerInactive
+	}
 
 	subj := genericauth.Subject{
 		ID:      brand.ID.String(),

@@ -54,13 +54,13 @@ func (h *PartnerAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	refreshExpires := time.Now().Add(h.s.a.RefreshTokenExpiration())
 
 	http.SetCookie(w, h.s.a.NewCookie(
-		"auth_token",
+		AuthCookieName,
 		accessToken,
 		accessExpires,
 		int(h.s.a.AccessTokenExpiration().Seconds()),
 	))
 	http.SetCookie(w, h.s.a.NewCookie(
-		"refresh_token",
+		RefreshCookieName,
 		refreshToken,
 		refreshExpires,
 		int(h.s.a.RefreshTokenExpiration().Seconds()),

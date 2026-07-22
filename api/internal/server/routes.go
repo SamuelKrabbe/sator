@@ -2,8 +2,6 @@ package server
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -75,7 +73,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	imageHandler := image.NewImageHandler(imageService, s.cfg.ImagePresignExpiry)
 
 	// Middleware Setup
-	requireAuth := auth.RequireAuth(userGenericAuth)
+	requireAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName, partnerauth.AuthCookieName)
 	requireStaff := auth.RequireSubjectType(userauth.SubjectType)
 	csrfProtect := auth.CSRFProtect(s.cfg.AllowedOrigins)
 	cors := auth.CorsMiddleware(s.cfg.AllowedOrigins)
@@ -104,15 +102,19 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	s.router.HandleFunc("POST "+api+"/auth/brand/login", partnerAuthHandler.Login)
 	s.router.HandleFunc("POST "+api+"/auth/accept-invite", userAuthHandler.AcceptUserInvite)
 
-	// Shared Public Session Refresh
-	s.router.HandleFunc("POST "+api+"/auth/refresh", s.handleSessionRefresh(userGenericAuth, partnerGenericAuth))
+	// Session Refresh (one endpoint per auth system — each reads only its
+	// own refresh cookie, so it can't be confused by the other system's
+	// cookie sitting in the same browser)
+	s.router.HandleFunc("POST "+api+"/auth/refresh", s.handleSessionRefresh(userGenericAuth, userauth.RefreshCookieName, userauth.AuthCookieName))
+	s.router.HandleFunc("POST "+api+"/auth/brand/refresh", s.handleSessionRefresh(partnerGenericAuth, partnerauth.RefreshCookieName, partnerauth.AuthCookieName))
 
 	// ==========================================
 	// === PROTECTED ROUTES
 	// ==========================================
 
 	// Auth Session Operations
-	handle("POST "+api+"/auth/logout", protected(s.handleSessionLogout(userGenericAuth)))
+	handle("POST "+api+"/auth/logout", protected(s.handleSessionLogout(userGenericAuth, userauth.RefreshCookieName, userauth.AuthCookieName)))
+	handle("POST "+api+"/auth/brand/logout", protected(s.handleSessionLogout(partnerGenericAuth, partnerauth.RefreshCookieName, partnerauth.AuthCookieName)))
 	handle("GET  "+api+"/auth/me", protected(s.handleSessionMe))
 
 	// Real-time SSE Events
@@ -181,34 +183,15 @@ func (s *Server) handleHealthCheck(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (s *Server) handleSessionRefresh(userAuth, partnerAuth *auth.AuthService) http.HandlerFunc {
+func (s *Server) handleSessionRefresh(genericAuth *auth.AuthService, refreshCookieName, authCookieName string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		cookie, err := r.Cookie("refresh_token")
+		cookie, err := r.Cookie(refreshCookieName)
 		if err != nil {
 			helpers.WriteError(w, http.StatusUnauthorized, errors.New("authentication required"))
 			return
 		}
 
-		hash := sha256.Sum256([]byte(cookie.Value))
-		hashStr := hex.EncodeToString(hash[:])
-
-		rt, err := s.queries.GetRefreshTokenByHash(r.Context(), hashStr)
-		if err != nil {
-			helpers.WriteError(w, http.StatusUnauthorized, errors.New("invalid session"))
-			return
-		}
-
-		var accessToken, refreshToken string
-		var genericAuth *auth.AuthService
-
-		if rt.SubjectType == "partner_brand" {
-			genericAuth = partnerAuth
-			accessToken, refreshToken, err = partnerAuth.RefreshAccessToken(r.Context(), cookie.Value)
-		} else {
-			genericAuth = userAuth
-			accessToken, refreshToken, err = userAuth.RefreshAccessToken(r.Context(), cookie.Value)
-		}
-
+		accessToken, refreshToken, err := genericAuth.RefreshAccessToken(r.Context(), cookie.Value)
 		if err != nil {
 			helpers.WriteError(w, http.StatusUnauthorized, errors.New("invalid or expired session"))
 			return
@@ -220,7 +203,7 @@ func (s *Server) handleSessionRefresh(userAuth, partnerAuth *auth.AuthService) h
 		http.SetCookie(
 			w,
 			genericAuth.NewCookie(
-				"auth_token",
+				authCookieName,
 				accessToken,
 				accessExpires,
 				int(genericAuth.AccessTokenExpiration().Seconds()),
@@ -229,7 +212,7 @@ func (s *Server) handleSessionRefresh(userAuth, partnerAuth *auth.AuthService) h
 		http.SetCookie(
 			w,
 			genericAuth.NewCookie(
-				"refresh_token",
+				refreshCookieName,
 				refreshToken,
 				refreshExpires,
 				int(genericAuth.RefreshTokenExpiration().Seconds()),
@@ -240,19 +223,19 @@ func (s *Server) handleSessionRefresh(userAuth, partnerAuth *auth.AuthService) h
 	}
 }
 
-func (s *Server) handleSessionLogout(genericAuth *auth.AuthService) http.HandlerFunc {
+func (s *Server) handleSessionLogout(genericAuth *auth.AuthService, refreshCookieName, authCookieName string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if cookie, err := r.Cookie("refresh_token"); err == nil {
+		if cookie, err := r.Cookie(refreshCookieName); err == nil {
 			_ = genericAuth.RevokeRefreshToken(r.Context(), cookie.Value)
 		}
 
 		http.SetCookie(
 			w,
-			genericAuth.NewCookie("auth_token", "", time.Now().Add(-24*time.Hour), -1),
+			genericAuth.NewCookie(authCookieName, "", time.Now().Add(-24*time.Hour), -1),
 		)
 		http.SetCookie(
 			w,
-			genericAuth.NewCookie("refresh_token", "", time.Now().Add(-24*time.Hour), -1),
+			genericAuth.NewCookie(refreshCookieName, "", time.Now().Add(-24*time.Hour), -1),
 		)
 		w.WriteHeader(http.StatusNoContent)
 	}
