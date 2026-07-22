@@ -51,7 +51,10 @@ type Config struct {
 	// it to reset their own rate-limit budget.
 	TrustProxyHeaders bool
 
-	ResendAPIKey string
+	SMTPHost     string
+	SMTPPort     int
+	SMTPUsername string
+	SMTPPassword string
 	EmailFrom    string
 	AppURL       string
 	DevURL       string
@@ -169,7 +172,10 @@ func LoadConfig() *Config {
 		AllowUserRegistration: parseBool("ALLOW_USER_REGISTRATION", false),
 		TrustProxyHeaders:     parseBool("TRUST_PROXY_HEADERS", false),
 
-		ResendAPIKey: os.Getenv("RESEND_API_KEY"),
+		SMTPHost:     os.Getenv("SMTP_HOST"),
+		SMTPPort:     parseInt("SMTP_PORT", 587),
+		SMTPUsername: os.Getenv("SMTP_USERNAME"),
+		SMTPPassword: os.Getenv("SMTP_PASSWORD"),
 		EmailFrom:    os.Getenv("EMAIL_FROM"),
 		AppURL:       os.Getenv("APP_URL"),
 		DevURL:       parseString("DEV_URL", "http://localhost:3000"),

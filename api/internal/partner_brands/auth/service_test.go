@@ -165,7 +165,7 @@ func TestLogin_GlobalRateLimitBackstopAcrossDifferentIPs(t *testing.T) {
 }
 
 func TestLogin_SuccessResetsPerIPCounterButNotGlobal(t *testing.T) {
-	brand := sqlc.GetPartnerBrandByCodeRow{ID: [16]byte{1}, Code: "1234"}
+	brand := sqlc.GetPartnerBrandByCodeRow{ID: [16]byte{1}, Code: "1234", PartnerIsActive: true}
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{"1234": brand}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{})
 
@@ -189,5 +189,16 @@ func TestLogin_SuccessResetsPerIPCounterButNotGlobal(t *testing.T) {
 		if _, _, _, err := s.Login(context.Background(), "0000", ip); err != myerrors.ErrInvalidBrandCode {
 			t.Fatalf("post-success attempt %d: expected ErrInvalidBrandCode, got %v", i+1, err)
 		}
+	}
+}
+
+func TestLogin_RejectsInactivePartner(t *testing.T) {
+	brand := sqlc.GetPartnerBrandByCodeRow{ID: [16]byte{1}, Code: "1234", PartnerIsActive: false}
+	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{"1234": brand}}
+	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{})
+
+	_, _, _, err := s.Login(context.Background(), "1234", "7.7.7.7")
+	if err != myerrors.ErrPartnerInactive {
+		t.Fatalf("expected ErrPartnerInactive, got %v", err)
 	}
 }

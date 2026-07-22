@@ -15,7 +15,7 @@ func newTestHandler() http.HandlerFunc {
 
 func TestRequireAuth_MissingCookie(t *testing.T) {
 	s := testAuthService(time.Hour)
-	h := RequireAuth(s)(newTestHandler())
+	h := RequireAuth(s, "auth_token")(newTestHandler())
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
@@ -28,7 +28,7 @@ func TestRequireAuth_MissingCookie(t *testing.T) {
 
 func TestRequireAuth_InvalidCookie(t *testing.T) {
 	s := testAuthService(time.Hour)
-	h := RequireAuth(s)(newTestHandler())
+	h := RequireAuth(s, "auth_token")(newTestHandler())
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	req.AddCookie(&http.Cookie{Name: "auth_token", Value: "garbage"})
@@ -52,7 +52,7 @@ func TestRequireAuth_ValidCookiePutsClaimsInContext(t *testing.T) {
 		gotClaims, _ = GetClaimsFromContext(r.Context())
 		w.WriteHeader(http.StatusOK)
 	})
-	h := RequireAuth(s)(inner)
+	h := RequireAuth(s, "auth_token")(inner)
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	req.AddCookie(&http.Cookie{Name: "auth_token", Value: tok})
@@ -71,7 +71,7 @@ func TestRequireSubjectType_Allowed(t *testing.T) {
 	s := testAuthService(time.Hour)
 	tok, _ := s.GenerateAccessToken(Subject{ID: "u1", Type: "user"})
 
-	h := RequireAuth(s)(RequireSubjectType("user")(newTestHandler()))
+	h := RequireAuth(s, "auth_token")(RequireSubjectType("user")(newTestHandler()))
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	req.AddCookie(&http.Cookie{Name: "auth_token", Value: tok})
@@ -87,7 +87,7 @@ func TestRequireSubjectType_Denied(t *testing.T) {
 	s := testAuthService(time.Hour)
 	tok, _ := s.GenerateAccessToken(Subject{ID: "brand1", Type: "partner_brand"})
 
-	h := RequireAuth(s)(RequireSubjectType("user")(newTestHandler()))
+	h := RequireAuth(s, "auth_token")(RequireSubjectType("user")(newTestHandler()))
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	req.AddCookie(&http.Cookie{Name: "auth_token", Value: tok})

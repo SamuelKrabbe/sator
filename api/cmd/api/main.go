@@ -21,6 +21,21 @@ func runMigrations(cfg *config.Config, logger *slog.Logger) {
 	logger.Info("migrations applied successfully")
 }
 
+// runMigrateStatus exits 0 when the database is up to date and 1 when
+// migrations are pending, so shell callers can branch on it directly.
+func runMigrateStatus(cfg *config.Config, logger *slog.Logger) {
+	pending, err := db.PendingMigrations(cfg)
+	if err != nil {
+		logger.Error("failed to check migration status", "error", err)
+		os.Exit(2)
+	}
+	if pending > 0 {
+		fmt.Printf("%d pending migration(s)\n", pending)
+		os.Exit(1)
+	}
+	fmt.Println("up to date")
+}
+
 // runSyncCORS is a one-off operator command, not part of normal server
 // startup: it needs an R2 token with "Admin Read & Write" permission to
 // write the bucket's CORS policy, one tier above the "Object Read & Write"
@@ -99,11 +114,13 @@ func main() {
 			runServer(cfg, logger, logLevel)
 		case "migrate":
 			runMigrations(cfg, logger)
+		case "migrate-status":
+			runMigrateStatus(cfg, logger)
 		case "sync-cors":
 			runSyncCORS(cfg, logger)
 		default:
 			logger.Error("unknown command", "command", os.Args[1])
-			fmt.Fprintf(os.Stderr, "Usage: %s [serve|migrate|sync-cors]\n", os.Args[0])
+			fmt.Fprintf(os.Stderr, "Usage: %s [serve|migrate|migrate-status|sync-cors]\n", os.Args[0])
 			os.Exit(1)
 		}
 		return

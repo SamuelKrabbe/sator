@@ -204,7 +204,7 @@ func (e *testEnv) loginOwner(t *testing.T) *http.Client {
 
 // inviteTokenFor reads a user's raw invite token directly from the DB --
 // the API never exposes it (it's only delivered via the invite email,
-// which is skipped in tests since RESEND_API_KEY is unset).
+// which is skipped in tests since SMTP credentials are unset).
 func (e *testEnv) inviteTokenFor(t *testing.T, email string) string {
 	t.Helper()
 	var token string
@@ -315,7 +315,7 @@ func TestAuth_RefreshRotatesToken(t *testing.T) {
 	oldCookies := owner.Jar.Cookies(u.URL)
 	var oldRefresh string
 	for _, c := range oldCookies {
-		if c.Name == "refresh_token" {
+		if c.Name == "user_refresh_token" {
 			oldRefresh = c.Value
 		}
 	}
@@ -331,7 +331,7 @@ func TestAuth_RefreshRotatesToken(t *testing.T) {
 	newCookies := owner.Jar.Cookies(u.URL)
 	var newRefresh string
 	for _, c := range newCookies {
-		if c.Name == "refresh_token" {
+		if c.Name == "user_refresh_token" {
 			newRefresh = c.Value
 		}
 	}
@@ -341,7 +341,7 @@ func TestAuth_RefreshRotatesToken(t *testing.T) {
 
 	// Reusing the old (now rotated-away) refresh token must fail.
 	replay := e.newClient(t)
-	replay.Jar.SetCookies(u.URL, []*http.Cookie{{Name: "refresh_token", Value: oldRefresh}})
+	replay.Jar.SetCookies(u.URL, []*http.Cookie{{Name: "user_refresh_token", Value: oldRefresh}})
 	resp, _ = e.doJSON(t, replay, http.MethodPost, "/auth/refresh", nil)
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("expected 401 reusing a rotated refresh token, got %d", resp.StatusCode)
@@ -685,6 +685,48 @@ func TestSecurity_BrandTokenRejectedOnStaffRoutes(t *testing.T) {
 	resp, _ = e.doJSON(t, brandClient, http.MethodGet, "/users", nil)
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected 403 for brand session on GET /users, got %d", resp.StatusCode)
+	}
+}
+
+// Regression test for a real bug: the admin app and the customer app both
+// talk to the same API host in local dev, on the same browser cookie jar
+// (browsers don't scope cookies by port). Before staff/brand sessions used
+// distinct cookie names, logging into the brand app in one tab silently
+// overwrote the shared auth_token/refresh_token cookie the staff app
+// (admin) was relying on in another tab, turning every subsequent admin
+// write into a 403.
+func TestSecurity_StaffAndBrandSessionsDoNotCollideInSameCookieJar(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Collide Co", "collide-co")
+	e.createBrand(t, owner, p.ID, "Collide Brand", "2222")
+
+	// Same cookie jar as the staff session — simulates one browser used for
+	// both the admin app and the customer app.
+	resp, _ := e.doJSON(t, owner, http.MethodPost, "/auth/brand/login", map[string]string{"code": "2222"})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("brand login failed: %d", resp.StatusCode)
+	}
+
+	// The staff session must still work for a staff-only write — the brand
+	// login must not have clobbered it.
+	resp, body := e.doJSON(t, owner, http.MethodPost, "/cultivars", map[string]string{
+		"name": "Should Exist", "pms_golden": "1", "pms_podium": "1",
+	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("expected staff session to still create cultivars after a brand login in the same jar, got %d: %s", resp.StatusCode, body.Error)
+	}
+
+	resp, body = e.doJSON(t, owner, http.MethodGet, "/auth/me", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", resp.StatusCode, body.Error)
+	}
+	me := mustField[struct {
+		Email string `json:"email"`
+	}](t, body.Data)
+	if me.Email != ownerEmail {
+		t.Fatalf("expected /auth/me to still report the staff identity, got %+v", me)
 	}
 }
 
