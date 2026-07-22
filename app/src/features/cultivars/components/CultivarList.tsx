@@ -2,7 +2,7 @@ import { Box, Card, Stack, Text } from '@chakra-ui/react'
 import { useState, lazy, memo, useCallback } from 'react'
 import { MdOutlineListAlt } from "react-icons/md";
 import { toDisplayFormat } from '@/utils/formatting'
-import { APP_LOCALE } from '@/i18n/locale'
+import { useLanguage } from '@/i18n'
 import { type CultivarResponse, useCultivars } from '@/features/cultivars'
 
 const CultivarDetails = lazy(() => 
@@ -11,6 +11,7 @@ const CultivarDetails = lazy(() =>
 );
 
 export function CultivarList() {
+    const { t } = useLanguage();
     const { cultivars, cultivarsCount } = useCultivars();
     const [selectedCultivarId, setSelectedCultivarId] = useState<string | null>(null)
     const [isOpen, setIsOpen] = useState(false)
@@ -24,9 +25,9 @@ export function CultivarList() {
         <>
             <Box maxW="md" mx="auto" minH="100vh">
                 <Box mb={4}>
-                    <Text fontSize="xs" color="pasture.600">
-                        {cultivarsCount} 
-                        {cultivarsCount === 1 ? " cultivar disponível" : " cultivares disponíveis"}
+                    <Text fontSize="xs" color={{ _light: "pasture.600", _dark: "pasture.400" }}>
+                        {cultivarsCount}{' '}
+                        {cultivarsCount === 1 ? t('cultivars.cultivarAvailable') : t('cultivars.cultivarsAvailable')}
                     </Text>
                 </Box>
                 <Stack gap={2}>
@@ -55,12 +56,14 @@ interface CultivarCardProps {
 }
 
 const CultivarCard = memo(function CultivarCard({ cultivar, onClick }: CultivarCardProps) {
+    const { t, locale } = useLanguage();
+
     return (
         <Card.Root
             role="button"
             tabIndex={0}
             borderRadius="lg"
-            bg="white"
+            bg="surface"
             border="1px solid"
             borderColor="border"
             cursor="pointer"
@@ -68,7 +71,7 @@ const CultivarCard = memo(function CultivarCard({ cultivar, onClick }: CultivarC
             _hover={{ borderColor: "pasture.300", boxShadow: "sm" }}
             _active={{
                 transform: "scale(0.98)",
-                bg: "gray.50",
+                bg: "border",
             }}
             onClick={onClick}
         >
@@ -76,34 +79,34 @@ const CultivarCard = memo(function CultivarCard({ cultivar, onClick }: CultivarC
                 <Stack gap={2}>
                     {/* Title row */}
                     <Stack direction="row" justify="space-between" alignItems="center">
-                      <Text fontSize="sm" fontWeight="semibold" color="pasture.800" translate="no">
+                      <Text fontSize="sm" fontWeight="semibold" color={{ _light: "pasture.800", _dark: "pasture.200" }} translate="no">
                           {cultivar.name}
                       </Text>
-                      <Stack direction="row" align="center" gap={1} color="pasture.600">
+                      <Stack direction="row" align="center" gap={1} color={{ _light: "pasture.600", _dark: "pasture.400" }}>
                           <MdOutlineListAlt size={14} />
                           <Text fontSize="xs" fontWeight="600">
-                              Detalhes
+                              {t('cultivars.details')}
                           </Text>
                       </Stack>
                     </Stack>
 
                     {/* Stats */}
                     <Stack direction="row" gap={3}>
-                        <Box flex={1} bg="pasture.50" p={2} borderRadius="md">
-                            <Text fontSize="xs" color="pasture.700" mb={0.5} translate="no">
+                        <Box flex={1} bg={{ _light: "pasture.50", _dark: "pasture.900" }} p={2} borderRadius="md">
+                            <Text fontSize="xs" color={{ _light: "pasture.700", _dark: "pasture.300" }} mb={0.5} translate="no">
                                 PMS Podium
                             </Text>
-                            <Text fontSize="sm" fontWeight="bold" color="pasture.800">
-                                {toDisplayFormat(cultivar.pms_podium, APP_LOCALE, 1, 1)}
+                            <Text fontSize="sm" fontWeight="bold" color={{ _light: "pasture.800", _dark: "pasture.200" }}>
+                                {toDisplayFormat(cultivar.pms_podium, locale, 1, 1)}
                             </Text>
                         </Box>
 
-                        <Box flex={1} bg="gray.50" p={2} borderRadius="md">
-                            <Text fontSize="xs" color="gray.700" mb={0.5} translate="no">
+                        <Box flex={1} bg="border" p={2} borderRadius="md">
+                            <Text fontSize="xs" color="muted" mb={0.5} translate="no">
                                 PMS Golden
                             </Text>
-                            <Text fontSize="sm" fontWeight="bold" color="gray.800">
-                                {toDisplayFormat(cultivar.pms_golden, APP_LOCALE, 1, 1)}
+                            <Text fontSize="sm" fontWeight="bold" color="text">
+                                {toDisplayFormat(cultivar.pms_golden, locale, 1, 1)}
                             </Text>
                         </Box>
                     </Stack>

@@ -1,5 +1,7 @@
 import { Box, Input, Text } from '@chakra-ui/react'
 import type { FormState } from '@/features/calculator'
+import { sanitizeNumericInputChars } from '@/utils/numbers'
+import { useLanguage } from '@/i18n'
 
 type StringKeyOf<T> = Extract<keyof T, string>;
 
@@ -9,12 +11,15 @@ interface NumericFieldsProps {
 }
 
 export function NumericFields({ form, onUpdate }: NumericFieldsProps) {
+    const { t, language } = useLanguage();
+    const currencySymbol = language === 'pt' ? 'R$' : '$';
+
     const fields: { id: StringKeyOf<FormState>; label: string; last: boolean }[] = [
-        { id: 'purityPoint', label: 'Ponto de pureza (%)', last: false },
-        { id: 'viability', label: 'Viabilidade (%)', last: false },
-        { id: 'germination', label: 'Pegamento de Planta (%)', last: false },
-        { id: 'weightPerHectare', label: 'Kg por hectare', last: false },
-        { id: 'pricePerKg', label: 'Preço por Kg (R$)', last: true },
+        { id: 'purityPoint', label: t('calculator.purityLabel'), last: false },
+        { id: 'viability', label: t('calculator.viabilityLabel'), last: false },
+        { id: 'germination', label: t('calculator.germinationLabel'), last: false },
+        { id: 'weightPerHectare', label: t('calculator.weightPerHectareLabel'), last: false },
+        { id: 'pricePerKg', label: t('calculator.pricePerKgLabel', { currencySymbol }), last: true },
     ];
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, isLast: boolean) => {
@@ -47,26 +52,26 @@ export function NumericFields({ form, onUpdate }: NumericFieldsProps) {
         <>
             {fields.map(f => (
                 <Box key={f.id}>
-                    <Text fontSize="xs" fontWeight="medium" color="gray.700" mb={1.5}>
+                    <Text fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
                         {f.label}
                     </Text>
                     <Input
                         inputMode="decimal"
-                        placeholder="Digite o valor"
+                        placeholder={t('calculator.valuePlaceholder')}
                         enterKeyHint={f.last ? "done" : "next"}
                         value={form[f.id] ?? ''}
                         onKeyDown={e => handleKeyDown(e, f.last)}
                         onChange={e => {
-                            const value = e.target.value;
-                            if (value === '' || /^\d*[,.]?\d*$/.test(value)) {
-                                onUpdate(f.id, value);
-                            }
+                            onUpdate(f.id, sanitizeNumericInputChars(e.target.value));
                         }}
                         size="sm"
                         px={2}
-                        borderColor="pasture.200"
+                        borderColor="border"
                         color="text"
-                        _focus={{ borderColor: "pasture.500", boxShadow: "0 0 0 1px var(--chakra-colors-pasture-500)" }}
+                        _focus={{
+                            borderColor: { _light: "pasture.500", _dark: "pasture.400" },
+                            boxShadow: { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
+                        }}
                     />
                 </Box>
             ))}

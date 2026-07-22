@@ -20,8 +20,8 @@ function BackButton({ label = "Voltar" }: { label?: string }) {
         <Button
             w="fit-content"
             variant="ghost"
-            color="gray.700"
-            _hover={{ bg: "gray.100", color: "gray.600" }}
+            color="fg"
+            _hover={{ bg: "bg.muted", color: "fg" }}
             size="sm"
             onClick={() => navigate(-1)}
         >

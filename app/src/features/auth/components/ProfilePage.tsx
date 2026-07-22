@@ -24,6 +24,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth";
 import { useImageURL } from "@/features/images";
 import { toaster } from "@/components/ui";
+import { useLanguage } from "@/i18n";
 
 interface LegalLinkProps {
   icon: React.ElementType;
@@ -42,8 +43,8 @@ function LegalLink({ icon, label, onClick }: LegalLinkProps) {
       w="full"
       textAlign="left"
       borderRadius="xl"
-      _hover={{ bg: "gray.50", transform: "translateX(2px)", cursor: "pointer" }}
-      _active={{ bg: "gray.100", transform: "translateX(0)" }}
+      _hover={{ bg: "border", transform: "translateX(2px)", cursor: "pointer" }}
+      _active={{ bg: { _light: "gray.100", _dark: "gray.600" }, transform: "translateX(0)" }}
       transition="all 0.2s cubic-bezier(0.16, 1, 0.3, 1)"
     >
       <Flex 
@@ -52,9 +53,9 @@ function LegalLink({ icon, label, onClick }: LegalLinkProps) {
         w="36px" 
         h="36px" 
         minW="36px"
-        bg="gray.50" 
+        bg="border"
         borderRadius="lg"
-        color="gray.600"
+        color="muted"
         mr={3.5}
         flexShrink={0}
       >
@@ -72,7 +73,7 @@ function LegalLink({ icon, label, onClick }: LegalLinkProps) {
         {label}
       </Text>
 
-      <Icon as={FiChevronRight} fontSize="md" color="gray.400" flexShrink={0} />
+      <Icon as={FiChevronRight} fontSize="md" color="muted" flexShrink={0} />
     </Flex>
   );
 }
@@ -80,6 +81,7 @@ function LegalLink({ icon, label, onClick }: LegalLinkProps) {
 export function ProfilePage() {
   const { brand, partner, handleLogout } = useAuth();
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   const [copied, setCopied] = useState(false);
 
@@ -96,7 +98,7 @@ export function ProfilePage() {
     setCopied(true);
     
     toaster.create({
-      title: "Código copiado!",
+      title: t('auth.codeCopiedToast'),
       type: "success",
       duration: 2000,
       closable: true,
@@ -135,7 +137,7 @@ export function ProfilePage() {
               <HStack gap={2} bg="white/10" px={3} py={1} borderRadius="full" backdropFilter="blur(4px)">
                 <Icon as={FiAward} color="pasture.200" fontSize="xs" />
                 <Text fontSize="2xs" color="white" fontWeight="600" letterSpacing="0.02em">
-                  PARCEIRO AUTORIZADO:
+                  {t('auth.authorizedPartner')}
                 </Text>
                 {partnerLogoUrl ? (
                   <Image src={partnerLogoUrl} alt={partner.name} h="14px" objectFit="contain" />
@@ -146,7 +148,7 @@ export function ProfilePage() {
               </HStack>
             ) : (
               <Text fontSize="2xs" color="white/70" fontWeight="600" letterSpacing="0.05em">
-                MARCA LICENCIADA
+                {t('auth.licensedBrand')}
               </Text>
             )}
           </Flex>
@@ -191,10 +193,10 @@ export function ProfilePage() {
               letterSpacing="-0.01em"
               textAlign="center"
             >
-              {brand?.name || "Minha Marca"}
+              {brand?.name || t('auth.myBrand')}
             </Text>
             <Text fontSize="xs" color="pasture.100" opacity={0.8} mt={0.5}>
-              Marca Ativa no Sistema
+              {t('auth.activeBrand')}
             </Text>
           </Flex>
 
@@ -205,14 +207,14 @@ export function ProfilePage() {
               onClick={handleCopyCode}
               w="full"
               p={3.5}
-              bg="gray.50"
+              bg="border"
               borderRadius="xl"
               border="1px solid"
               borderColor="border/60"
               justify="space-between"
               align="center"
-              _hover={{ bg: "gray.100", cursor: "pointer" }}
-              _active={{ bg: "gray.200" }}
+              _hover={{ bg: { _light: "gray.100", _dark: "gray.600" }, cursor: "pointer" }}
+              _active={{ bg: { _light: "gray.200", _dark: "gray.500" } }}
               transition="all 0.15s ease"
               textAlign="left"
             >
@@ -224,26 +226,26 @@ export function ProfilePage() {
                   textTransform="uppercase"
                   letterSpacing="0.05em"
                 >
-                  Código da Marca
+                  {t('auth.brandCode')}
                 </Text>
-                <Text 
-                  fontSize="sm" 
-                  color="text" 
-                  fontWeight="600" 
-                  fontFamily="mono" 
+                <Text
+                  fontSize="sm"
+                  color="text"
+                  fontWeight="600"
+                  fontFamily="mono"
                   mt={0.5}
                 >
                   {brand?.code || "—"}
                 </Text>
               </Box>
-              
+
               <HStack gap={1.5} px={3} py={1.5}>
-                <Text fontSize="xs" fontWeight="600" color="gray.600">
-                  {copied ? "Copiado" : "Copiar"}
+                <Text fontSize="xs" fontWeight="600" color="muted">
+                  {copied ? t('auth.copied') : t('auth.copy')}
                 </Text>
                 <Icon
                   as={copied ? FiCheck : FiCopy}
-                  color={copied ? "green.600" : "gray.500"}
+                  color={copied ? { _light: "green.600", _dark: "green.400" } : "muted"}
                   fontSize="xs"
                 />
               </HStack>
@@ -262,7 +264,7 @@ export function ProfilePage() {
             px={2}
             mb={2}
           >
-            Legal
+            {t('auth.legal')}
           </Text>
           <Box 
             bg="surface" 
@@ -274,13 +276,13 @@ export function ProfilePage() {
             <Stack gap={1}>
               <LegalLink
                 icon={FiShield}
-                label="Política de Privacidade"
+                label={t('auth.privacyPolicy')}
                 onClick={() => navigate("/legal/privacy")}
               />
               <Box borderBottomWidth="1px" borderColor="border/40" mx={3} />
               <LegalLink
                 icon={FiFileText}
-                label="Termos de Uso"
+                label={t('auth.termsOfUse')}
                 onClick={() => navigate("/legal/terms")}
               />
             </Stack>
@@ -292,7 +294,7 @@ export function ProfilePage() {
           mt={8}
           size="md"
           color="white"
-          bg="red.600"
+          bg="danger"
           onClick={handleLogout}
           w="full"
           h="46px"
@@ -302,10 +304,10 @@ export function ProfilePage() {
           fontSize="sm"
           borderRadius="lg"
           transition="all 0.2s"
-          _hover={{ bg: 'red.700' }}
+          _hover={{ bg: 'dangerHover' }}
         >
           <Icon as={FiLogOut} fontSize="sm" />
-          Sair
+          {t('auth.signOut')}
         </Button>
 
       </Box>

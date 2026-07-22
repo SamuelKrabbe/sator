@@ -1,32 +1,5 @@
-import { APP_LOCALE } from "@/i18n/locale"
+import { LOCALE_BY_LANGUAGE, type Language } from "@/i18n"
 import { parseNumber } from "@/utils/numbers"
-
-/**
- * "1.234,56" → "1234.56"
- * "1234,56"  → "1234.56"
- * "1234.56"  → "1234.56"
- */
-export function toInternationalFormat(value: string): string {
-  if (!value) return ""
-
-  const cleaned = value.trim().replace(/\s/g, "")
-
-  const lastComma = cleaned.lastIndexOf(",")
-  const lastDot = cleaned.lastIndexOf(".")
-
-  // Determine decimal separator by last occurrence
-  const decimalIndex = Math.max(lastComma, lastDot)
-
-  if (decimalIndex === -1) {
-    // No decimal separator at all
-    return cleaned.replace(/[.,]/g, "")
-  }
-
-  const integerPart = cleaned.slice(0, decimalIndex).replace(/[.,]/g, "")
-  const decimalPart = cleaned.slice(decimalIndex + 1)
-
-  return `${integerPart}.${decimalPart}`
-}
 
 /**
  * 1234.56 → "1.234,56"
@@ -46,25 +19,36 @@ export function toDisplayFormat(value: string, locale: string, minDecimals = 0, 
 }
 
 // Helper function to safely format numeric values
-export function formatValue(value: string | number, suffix = ''): string {
+export function formatValue(value: string | number, locale: string, suffix = ''): string {
   const num = typeof value === 'string' ? parseNumber(value) : value;
   if (Number.isNaN(num)) return '-';
-  return toLocaleFormat(num, APP_LOCALE) + suffix;
+  return toLocaleFormat(num, locale) + suffix;
 };
 
-// Helper function to format currency
-export function formatCurrency(value: string | number): string {
+// Helper function to format currency: pt → R$ (Brazilian Real), en/es → $ (USD symbol,
+// same underlying number — no exchange-rate conversion, out of scope)
+export function formatCurrency(value: string | number, language: Language): string {
   const num = typeof value === 'string' ? parseNumber(value) : value;
-  if (Number.isNaN(num)) return 'R$ -';
-  return 'R$ ' + num.toLocaleString(APP_LOCALE, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
+  const locale = LOCALE_BY_LANGUAGE[language];
+
+  if (language === 'pt') {
+    if (Number.isNaN(num)) return 'R$ -';
+    return 'R$ ' + num.toLocaleString(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  if (Number.isNaN(num)) return '$ -';
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'USD',
+  }).format(num);
 };
 
 // Helper function to format percentage
-export function formatPercentage(value: string | number): string {
+export function formatPercentage(value: string | number, locale: string): string {
   const num = typeof value === 'string' ? parseNumber(value) : value;
   if (Number.isNaN(num)) return '-';
-  return toLocaleFormat(num, APP_LOCALE) + '%';
+  return toLocaleFormat(num, locale) + '%';
 };

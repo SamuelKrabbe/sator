@@ -3,12 +3,12 @@ import { scale } from '@cloudinary/url-gen/actions/resize'
 import { format } from '@cloudinary/url-gen/actions/delivery'
 import { png } from '@cloudinary/url-gen/qualifiers/format'
 import { formatValue, formatPercentage, formatCurrency } from '@/utils/formatting';
-import { APP_LOCALE } from '@/i18n/locale';
-import type { 
-  AreaResult, 
-  ClientData, 
-  FormState, 
-  Result, 
+import { dictionaries, lookup, interpolate, LOCALE_BY_LANGUAGE, type Language, type DictKey } from '@/i18n';
+import type {
+  AreaResult,
+  ClientData,
+  FormState,
+  Result,
   WatermarkData
 } from '@/features/calculator';
 
@@ -62,10 +62,15 @@ export async function generateAndDownloadPDF(
   form: FormState,
   clientData: ClientData,
   watermarkData: WatermarkData,
+  language: Language,
   areaResult?: AreaResult,
 ) {
+  const t = (key: DictKey, params?: Record<string, string | number>) =>
+    interpolate(lookup(dictionaries[language], key), params)
+  const locale = LOCALE_BY_LANGUAGE[language]
+
   if (!result) {
-    alert('Faça o cálculo antes de gerar o PDF.')
+    alert(t('pdf.calculateFirst'))
     return
   }
 
@@ -103,7 +108,7 @@ export async function generateAndDownloadPDF(
   doc.setFontSize(10)
   doc.setFont('helvetica', 'normal')
   doc.setTextColor(...colors.textLight)
-  doc.text('Análise de Sementes Puras e Viáveis', 14, 29)
+  doc.text(t('pdf.subtitle'), 14, 29)
 
   if (clientData.clientName || clientData.farmName) {
     const boxX = 120
@@ -121,7 +126,7 @@ export async function generateAndDownloadPDF(
     let infoY = boxY + 5
 
     if (clientData.clientName) {
-      doc.text('CLIENTE', boxX + 3, infoY)
+      doc.text(t('pdf.client'), boxX + 3, infoY)
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(9)
 
@@ -133,7 +138,7 @@ export async function generateAndDownloadPDF(
     if (clientData.farmName) {
       doc.setFont('helvetica', 'bold')
       doc.setFontSize(8)
-      doc.text('FAZENDA', boxX + 3, infoY)
+      doc.text(t('pdf.farm'), boxX + 3, infoY)
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(9)
 
@@ -147,14 +152,14 @@ export async function generateAndDownloadPDF(
   doc.setFont('helvetica', 'normal')
   const now = new Date()
   const dateStr = now.toLocaleDateString(
-    APP_LOCALE, 
+    locale,
     { day: '2-digit', month: 'long', year: 'numeric' }
   )
   const timeStr = now.toLocaleTimeString(
-    APP_LOCALE, 
+    locale,
     { hour: '2-digit', minute: '2-digit' }
   )
-  doc.text(`Emitido em ${dateStr} às ${timeStr}`, 14, 45)
+  doc.text(t('pdf.issuedAt', { date: dateStr, time: timeStr }), 14, 45)
 
   let currentY = 60
 
@@ -162,27 +167,27 @@ export async function generateAndDownloadPDF(
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(12)
   doc.setTextColor(...colors.text)
-  doc.text('Dados da Cultivar', 14, currentY)
+  doc.text(t('pdf.cultivarDataTitle'), 14, currentY)
 
   autoTable(doc, {
     startY: currentY + 3,
     body: [
-      ['Nome da Cultivar', form.cultivarName || '-'],
+      [t('pdf.cultivarName'), form.cultivarName || '-'],
       [
-        'Linha', 
-        form.cultivarLine === 'podium' 
-          ? 'Podium' 
-          : form.cultivarLine === 'golden' 
-            ? 'Golden' 
-            : 'Outro'
+        t('pdf.line'),
+        form.cultivarLine === 'podium'
+          ? 'Podium'
+          : form.cultivarLine === 'golden'
+            ? 'Golden'
+            : t('calculator.lineOther')
       ],
       [
-          'Peso de Mil Sementes (PMS)', 
-          formatValue(result.pms || form.customPMS || '-', ' g') 
+          t('pdf.pms'),
+          formatValue(result.pms || form.customPMS || '-', locale, ' g')
       ],
-      ['Método de Plantio', form.plantationMethod === 'throw' ? 'A lanço' : 'Em linha'],
+      [t('pdf.plantationMethod'), form.plantationMethod === 'throw' ? t('calculator.methodThrow') : t('calculator.methodInline')],
       ...(form.plantationMethod === 'inline'
-        ? [['Espaçamento entre Linhas', formatValue(form.plantationLineSpacing, ' cm')]]
+        ? [[t('pdf.lineSpacing'), formatValue(form.plantationLineSpacing, locale, ' cm')]]
         : []),
     ],
     theme: 'plain',
@@ -204,14 +209,14 @@ export async function generateAndDownloadPDF(
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(12)
   doc.setTextColor(...colors.text)
-  doc.text('Qualidade das Sementes', 14, currentY)
+  doc.text(t('pdf.seedQualityTitle'), 14, currentY)
 
   autoTable(doc, {
     startY: currentY + 3,
     body: [
-      ['Pureza', formatPercentage(form.purityPoint)],
-      ['Viabilidade', formatPercentage(form.viability)],
-      ['Pegamento de Planta', formatPercentage(form.germination)],
+      [t('pdf.purity'), formatPercentage(form.purityPoint, locale)],
+      [t('pdf.viability'), formatPercentage(form.viability, locale)],
+      [t('pdf.germination'), formatPercentage(form.germination, locale)],
     ],
     theme: 'plain',
     bodyStyles: {
@@ -232,13 +237,13 @@ export async function generateAndDownloadPDF(
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(12)
   doc.setTextColor(...colors.text)
-  doc.text('Informações Econômicas', 14, currentY)
+  doc.text(t('pdf.economicInfoTitle'), 14, currentY)
 
   autoTable(doc, {
     startY: currentY + 3,
     body: [
-      ['Peso por Hectare', formatValue(form.weightPerHectare, ' kg')],
-      ['Preço por Kg', formatCurrency(form.pricePerKg)],
+      [t('pdf.weightPerHectare'), formatValue(form.weightPerHectare, locale, ' kg')],
+      [t('pdf.pricePerKg'), formatCurrency(form.pricePerKg, language)],
     ],
     theme: 'plain',
     bodyStyles: { 
@@ -261,25 +266,25 @@ export async function generateAndDownloadPDF(
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(12)
   doc.setTextColor(...colors.text)
-  doc.text('Resultados Calculados', 18, currentY + 1)
+  doc.text(t('pdf.calculatedResultsTitle'), 18, currentY + 1)
 
   autoTable(doc, {
     startY: currentY + 4,
     body: [
       ...(form.plantationMethod === 'throw'
         ? [
-          ['Sementes Puras e Viáveis por m²', formatValue(result.pureAndViableSeedsPerM2)],
-          ['Plantas Estabelecidas por m²', formatValue(result.establishedPlantsPerM2)],
+          [t('pdf.pureViableSeedsPerM2'), formatValue(result.pureAndViableSeedsPerM2, locale)],
+          [t('pdf.establishedPlantsPerM2'), formatValue(result.establishedPlantsPerM2, locale)],
         ]
         : [[
-            'Sementes Puras e Viáveis por Metro Linear', 
-            formatValue(result.pureAndViableSeedsPerLinearM)
-          ], 
+            t('pdf.pureViableSeedsPerLinearM'),
+            formatValue(result.pureAndViableSeedsPerLinearM, locale)
+          ],
           [
-            'Plantas Estabelecidas por Metro Linear', 
-            formatValue(result.establishedPlantsPerLinearM)
+            t('pdf.establishedPlantsPerLinearM'),
+            formatValue(result.establishedPlantsPerLinearM, locale)
           ]]),
-      ['Investimento por Hectare', formatCurrency(result.investmentPerHectare)],
+      [t('pdf.investmentPerHectare'), formatCurrency(result.investmentPerHectare, language)],
     ],
     theme: 'plain',
     bodyStyles: { 
@@ -310,14 +315,14 @@ export async function generateAndDownloadPDF(
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
     doc.setTextColor(...colors.text)
-    doc.text('Resultados por Área Específica', 18, currentY + 1)
+    doc.text(t('pdf.areaResultsTitle'), 18, currentY + 1)
 
     autoTable(doc, {
       startY: currentY + 4,
       body: [
-        ['Área', formatValue(areaResult.areaHa.toString(), ' ha')],
-        ['Sementes Totais', formatValue(areaResult.totalSeeds.toString(), ' kg')],
-        ['Investimento Total', formatCurrency(areaResult.totalInvestment)],
+        [t('pdf.area'), formatValue(areaResult.areaHa.toString(), locale, ' ha')],
+        [t('pdf.totalSeeds'), formatValue(areaResult.totalSeeds.toString(), locale, ' kg')],
+        [t('pdf.totalInvestment'), formatCurrency(areaResult.totalInvestment, language)],
       ],
       theme: 'plain',
       bodyStyles: { 
@@ -423,9 +428,9 @@ export async function generateAndDownloadPDF(
   doc.setTextColor(...colors.textLight)
   doc.setFont('helvetica', 'normal')
   doc.text(
-    `${__APP_NAME__} (v${__APP_VERSION__}) · Documento gerado automaticamente`, 
-    105, 
-    footerY + 13, 
+    t('pdf.footer', { appName: __APP_NAME__, version: __APP_VERSION__ }),
+    105,
+    footerY + 13,
     { align: 'center' }
   )
 
@@ -440,7 +445,7 @@ export async function generateAndDownloadPDF(
       .replace(/-+/g, '-');
   }
 
-  const appName = __APP_NAME__ ? sanitizeForFilename(__APP_NAME__) : "Relatorio"
+  const appName = __APP_NAME__ ? sanitizeForFilename(__APP_NAME__) : t('pdf.filenameFallback')
 
   const year = now.getFullYear()
   const month = String(now.getMonth() + 1).padStart(2, '0')
@@ -451,9 +456,9 @@ export async function generateAndDownloadPDF(
 
   const cleanClient = clientName ? sanitizeForFilename(clientName) : null
   const cleanFarm = farmName ? sanitizeForFilename(farmName) : null
-  
-  const cleanCultivar = sanitizeForFilename(form.cultivarName || 'Cultivar')
-  const cleanMethod = form.plantationMethod === 'throw' ? 'Lanco' : 'Linha'
+
+  const cleanCultivar = sanitizeForFilename(form.cultivarName || t('pdf.cultivarFilenameFallback'))
+  const cleanMethod = form.plantationMethod === 'throw' ? t('pdf.methodThrowFilename') : t('pdf.methodInlineFilename')
 
   const customParts = [cleanClient, cleanFarm].filter(Boolean)
 
@@ -473,12 +478,12 @@ export async function generateAndDownloadPDF(
     // Checks if the device supports sending files via the share sheet
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({
-          title: `${__APP_NAME__} - Relatório`,
-          text: `
-              Segue a análise de Sementes Puras e Viáveis (SPV) da cultivar 
-              ${form.cultivarName || 'selecionada'}, gerada em ${dateStr} 
-              pelo aplicativo ${__APP_NAME__}.
-            `,
+          title: t('pdf.shareTitle', { appName: __APP_NAME__ }),
+          text: t('pdf.shareText', {
+              cultivar: form.cultivarName || t('pdf.cultivarFallback'),
+              date: dateStr,
+              appName: __APP_NAME__,
+          }),
           files: [file],
       })
       return Promise.resolve()

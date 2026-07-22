@@ -10,9 +10,9 @@ export function DesktopNav() {
             position="sticky"
             top="72px"
             zIndex="sticky"
-            bg="white"
+            bg="surface"
             borderBottom="1px solid"
-            borderColor="gray.100"
+            borderColor="border"
             py={3}
         >
             <Container maxW="100%" px={8}>
@@ -28,9 +28,9 @@ export function DesktopNav() {
                                     py={2}
                                     borderRadius="full"
                                     color={isActive ? 'primary' : 'muted'}
-                                    bg={isActive ? 'pasture.50' : 'transparent'}
+                                    bg={isActive ? { _light: 'pasture.50', _dark: 'pasture.900' } : 'transparent'}
                                     border="1px solid"
-                                    borderColor={isActive ? 'pasture.100' : 'transparent'}
+                                    borderColor={isActive ? { _light: 'pasture.100', _dark: 'pasture.700' } : 'transparent'}
                                 >
                                     <Icon as={item.icon} boxSize="18px" />
                                     <Text fontSize="sm">{item.label}</Text>

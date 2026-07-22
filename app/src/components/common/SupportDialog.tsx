@@ -11,16 +11,18 @@ import { useState, useEffect } from 'react';
 import { FaHeadset } from "react-icons/fa6";
 import { FaCommentDots } from "react-icons/fa";
 import { toaster } from '@/components/ui';
+import { useLanguage } from '@/i18n';
 
 export function SupportDialog() {
+    const { t } = useLanguage();
     const email = import.meta.env.VITE_SUPPORT_EMAIL;
 
     if (!email) {
         throw new Error('VITE_SUPPORT_EMAIL environment variable is not defined');
     }
 
-    const subject = encodeURIComponent("Suporte & Feedback - Calculadora SPV");
-    const body = encodeURIComponent("Olá,\n\nGostaria de enviar meu feedback sobre o aplicativo.\n\n");
+    const subject = encodeURIComponent(t('support.mailSubject'));
+    const body = encodeURIComponent(t('support.mailBody'));
 
     const mailtoLink = `mailto:${email}?subject=${subject}&body=${body}`;
 
@@ -42,8 +44,8 @@ export function SupportDialog() {
                 sessionStorage.removeItem('feedbackPending')
 
                 toaster.create({
-                    title: "Feedback enviado.",
-                    description: "Obrigado pela colaboração.",
+                    title: t('support.feedbackSentTitle'),
+                    description: t('support.feedbackSentDescription'),
                     type: "success",
                     duration: 3000,
                     closable: true,
@@ -56,17 +58,17 @@ export function SupportDialog() {
         return () => {
             document.removeEventListener('visibilitychange', handleVisibilityChange)
         }
-    }, [])
+    }, [t])
 
     return (
         <>
             {isMobile ? (
                 <IconButton
-                    aria-label="Gerar PDF"
+                    aria-label={t('support.ariaLabel')}
                     size="md"
                     variant="ghost"
-                    color="pasture.700"
-                    _hover={{ bgColor: "pasture.50" }}
+                    color={{ _light: "pasture.700", _dark: "pasture.400" }}
+                    _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
                     onClick={() => setIsOpen(true)
                     }
                 >
@@ -76,12 +78,12 @@ export function SupportDialog() {
                 <Button
                     size="md"
                     variant="solid"
-                    color="pasture.700"
-                    _hover={{ bgColor: "pasture.50" }}
+                    color={{ _light: "pasture.700", _dark: "pasture.400" }}
+                    _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
                     onClick={() => setIsOpen(true)}
                 >
                     <FaHeadset />
-                    Suporte
+                    {t('support.button')}
                 </Button>
             )}
             <Dialog.Root open={isOpen} onOpenChange={(e) => setIsOpen(e.open)}>
@@ -91,29 +93,29 @@ export function SupportDialog() {
                         <Dialog.Content>
                             <Dialog.Header display="flex" alignItems="center" gap={2}>
                                 <FaCommentDots />
-                                Suporte & Feedback
+                                {t('support.dialogTitle')}
                             </Dialog.Header>
 
                             <Dialog.Body>
                                 <VStack align="start" gap={4}>
                                     <Text>
-                                        Este aplicativo foi desenvolvido para atender às necessidades do campo.
+                                        {t('support.body1')}
                                     </Text>
                                     <Text>
-                                        Se houver algum problema ou sugestão de melhoria, clique em <b>Enviar Feedback</b> abaixo. Isso abrirá o aplicativo de e-mail padrão do seu dispositivo.
+                                        {t('support.body2Prefix')}<b>{t('support.body2Bold')}</b>{t('support.body2Suffix')}
                                     </Text>
                                     <Text>
-                                        No e-mail, é recomendável anexar imagens ou fotos que mostrem a situação observada, pois ajudam na análise e aprimoramento do aplicativo. Depois, basta enviar o e-mail, que ele será recebido diretamente pela equipe responsável.
+                                        {t('support.body3')}
                                     </Text>
                                     <Text>
-                                        Agradecemos a colaboração na melhoria contínua do aplicativo.
+                                        {t('support.body4')}
                                     </Text>
                                 </VStack>
                             </Dialog.Body>
 
                             <Dialog.Footer>
                                 <Button variant="ghost" color="danger" mr={3} onClick={() => setIsOpen(false)}>
-                                    Cancelar
+                                    {t('common.cancel')}
                                 </Button>
                                 <Button
                                     variant="ghost"
@@ -121,7 +123,7 @@ export function SupportDialog() {
                                     mr={3}
                                     onClick={handleSendFeedback}
                                 >
-                                    Enviar Feedback
+                                    {t('support.sendFeedback')}
                                 </Button>
                             </Dialog.Footer>
                         </Dialog.Content>

@@ -13,6 +13,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toaster } from "@/components/ui";
 import { login, useAuth } from "@/features/auth";
+import { useLanguage } from "@/i18n";
 
 declare const __APP_NAME__: string;
 
@@ -20,8 +21,9 @@ export function SignIn() {
     const navigate = useNavigate();
     const [code, setCode] = useState("");
     const [loading, setLoading] = useState(false);
-    
+
     const { setBrand } = useAuth();
+    const { t } = useLanguage();
 
     async function triggerLogin(fullCode: string) {
         const cleanCode = fullCode.trim().toUpperCase();
@@ -34,8 +36,8 @@ export function SignIn() {
             
             toaster.create({
                 type: "success",
-                title: `Bem-vindo ao ${__APP_NAME__}!`,
-                description: "Acesso liberado com sucesso.",
+                title: t('auth.welcomeTitle', { appName: __APP_NAME__ }),
+                description: t('auth.accessGranted'),
                 closable: true,
             });
 
@@ -44,8 +46,8 @@ export function SignIn() {
             console.error(err);
             toaster.create({
                 type: "error",
-                title: "Falha ao entrar",
-                description: "Código incorreto.",
+                title: t('auth.loginFailedTitle'),
+                description: t('auth.loginFailedDescription'),
                 closable: true,
             });
             // Resets the inputs cleanly if the API check fails
@@ -63,7 +65,7 @@ export function SignIn() {
                 inset={0}
                 zIndex={0}
                 bgGradient="to-br"
-                gradientFrom="pasture.50"
+                gradientFrom={{ _light: "pasture.50", _dark: "pasture.900" }}
                 gradientTo="bg"
                 opacity={0.6}
                 pointerEvents="none"
@@ -78,7 +80,7 @@ export function SignIn() {
                 borderRadius="2xl"
                 border="1px solid"
                 borderColor="border"
-                boxShadow="0 8px 40px -8px rgba(0,0,0,0.12)"
+                boxShadow={{ _light: "0 8px 40px -8px rgba(0,0,0,0.12)", _dark: "0 8px 40px -8px rgba(0,0,0,0.5)" }}
                 overflow="hidden"
             >
                 <Box h="4px" bg="pasture.600" />
@@ -107,7 +109,7 @@ export function SignIn() {
                                 {__APP_NAME__}
                             </Heading>
                             <Text fontSize="sm" color="muted" textAlign="center">
-                                Digite o código de acesso fornecido pela sua marca
+                                {t('auth.accessCodePrompt')}
                             </Text>
                         </VStack>
                     </VStack>
@@ -125,7 +127,7 @@ export function SignIn() {
                                 textAlign="center"
                                 w="full"
                             >
-                                Código da Marca
+                                {t('auth.brandCode')}
                             </Field.Label>
                             
                             <Flex justify="center">

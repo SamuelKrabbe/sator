@@ -1,16 +1,83 @@
-import { Flex, Heading, Text, HStack } from "@chakra-ui/react"
-import { lazy, Suspense } from "react"
-import { ToggleTip } from '@/components/ui'
-
-const SupportDialog = lazy(() => 
-  import("@/components/common")
-  .then(module => ({ default: module.SupportDialog }))
-);
+import { Flex, Heading, Text, HStack, Button, Menu, Portal } from "@chakra-ui/react"
+import { FaGlobe, FaCheck } from "react-icons/fa6"
+import { ToggleTip, ColorModeButton } from '@/components/ui'
+import { SupportDialog } from '@/components/common'
+import { useLanguage, type Language } from '@/i18n'
 
 declare const __APP_VERSION__: string
 declare const __APP_NAME__: string
 
+const languageOptions: { label: string; value: Language }[] = [
+    { label: 'Português', value: 'pt' },
+    { label: 'English', value: 'en' },
+    { label: 'Español', value: 'es' },
+]
+
+const LANGUAGE_CODE: Record<Language, string> = { pt: 'PT', en: 'EN', es: 'ES' }
+
+function LanguageSwitcher() {
+    const { language, setLanguage, t } = useLanguage()
+
+    return (
+        <Menu.Root closeOnSelect={true}>
+            <Menu.Trigger asChild>
+                <Button
+                    aria-label={t('header.languageLabel')}
+                    size="sm"
+                    variant="ghost"
+                    color={{ _light: "pasture.700", _dark: "pasture.400" }}
+                    px={{ base: 1, sm: 2 }}
+                    fontSize={{ base: "xs", sm: "sm" }}
+                    _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
+                >
+                    <FaGlobe />
+                    {LANGUAGE_CODE[language]}
+                </Button>
+            </Menu.Trigger>
+            <Portal>
+                <Menu.Positioner>
+                    <Menu.Content
+                        borderRadius="lg"
+                        boxShadow="lg"
+                        bg="surface"
+                        py={2}
+                        minW="10rem"
+                    >
+                        <Menu.RadioItemGroup
+                            value={language}
+                            onValueChange={(e) => setLanguage(e.value as Language)}
+                        >
+                            {languageOptions.map((item) => (
+                                <Menu.RadioItem
+                                    key={item.value}
+                                    value={item.value}
+                                    position="relative"
+                                    fontSize="sm"
+                                    ps={7}
+                                    pe={2}
+                                    py={1}
+                                    borderRadius="md"
+                                    color="text"
+                                    _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                                    _highlighted={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                                >
+                                    {item.label}
+                                    <Menu.ItemIndicator>
+                                        <FaCheck size={12} color="var(--chakra-colors-pasture-600)" />
+                                    </Menu.ItemIndicator>
+                                </Menu.RadioItem>
+                            ))}
+                        </Menu.RadioItemGroup>
+                    </Menu.Content>
+                </Menu.Positioner>
+            </Portal>
+        </Menu.Root>
+    )
+}
+
 export function Header() {
+    const { t } = useLanguage()
+
     return (
         <Flex
             as="header"
@@ -18,17 +85,19 @@ export function Header() {
             top={0}
             zIndex="sticky"
             borderBottom="1px solid"
-            borderColor="gray.200"
-            bg="white"
-            px={{ base: 4, md: 6 }}
-            h={{ base: "64px", md: "72px" }}
+            borderColor="border"
+            bg="surface"
+            px={{ base: 3, md: 6 }}
+            gap={2}
+            h={{ base: "60px", md: "72px" }}
             align="center"
             justify="space-between"
         >
             <ToggleTip
-                content="Calculadora de Sementes Forrageiras Puras e Viáveis"
+                content={t('header.tooltip')}
                 contentProps={{
-                    bg: "gray.100",
+                    bg: "surface",
+                    color: "text",
                     px: 3,
                     py: 3,
                     borderRadius: "md",
@@ -37,29 +106,30 @@ export function Header() {
                     textAlign: "center"
                 }}
             >
-              <HStack gap={2} align="center">
-                  <Heading size="md" color="pasture.800" lineHeight="shorter">
+              <HStack gap={{ base: 1, sm: 2 }} align="center" minW={0} flex="1 1 auto" overflow="hidden">
+                  <Heading size={{ base: "sm", md: "md" }} color={{ _light: "pasture.800", _dark: "pasture.300" }} lineHeight="shorter" truncate>
                     {__APP_NAME__}
                   </Heading>
                   <Text
                       fontSize="2xs"
-                      color="pasture.600"
-                      bg="pasture.50"
+                      color={{ _light: "pasture.600", _dark: "pasture.300" }}
+                      bg={{ _light: "pasture.50", _dark: "pasture.900" }}
                       border="1px solid"
-                      borderColor="pasture.100"
+                      borderColor={{ _light: "pasture.100", _dark: "pasture.700" }}
                       borderRadius="full"
                       px={2}
                       py="1px"
                       lineHeight="taller"
+                      flexShrink={0}
                   >
                       v{__APP_VERSION__}
                   </Text>
               </HStack>
             </ToggleTip>
-            <HStack gap={2}>
-                <Suspense fallback={null}>
-                    <SupportDialog />
-                </Suspense>
+            <HStack gap={{ base: 1, sm: 2 }} flexShrink={0}>
+                <ColorModeButton />
+                <SupportDialog />
+                <LanguageSwitcher />
             </HStack>
         </Flex>
     )

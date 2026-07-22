@@ -18,7 +18,7 @@ interface LoginPayload {
 let refreshPromise: Promise<boolean> | null = null;
 async function refresh(): Promise<boolean> {
   if (!refreshPromise) {
-    refreshPromise = jsonFetch(`${ENDPOINT}/refresh`, "POST")
+    refreshPromise = jsonFetch(`${ENDPOINT}/brand/refresh`, "POST")
       .then((r) => r.ok)
       .finally(() => (refreshPromise = null));
   }
@@ -41,7 +41,7 @@ export async function login(payload: LoginPayload): Promise<AuthBrandResponse | 
 
 // Public
 export async function logout(): Promise<void> {
-  const res = await jsonFetch(`${ENDPOINT}/logout`, "POST");
+  const res = await jsonFetch(`${ENDPOINT}/brand/logout`, "POST");
   await parseResponse<void>(res, "Failed to logout");
 }
 

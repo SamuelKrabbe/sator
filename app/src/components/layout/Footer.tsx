@@ -14,9 +14,9 @@ export function Footer() {
     return (
         <Box
             as="footer"
-            bg="white"
+            bg="surface"
             borderTop="1px solid"
-            borderColor="gray.200"
+            borderColor="border"
             mt="auto"
             // Add 60px (MobileNav height) + 16px buffer to mobile bottom padding
             pb={{ base: "76px", lg: 7 }} 
@@ -49,7 +49,7 @@ export function Footer() {
                     <Separator
                         orientation="vertical"
                         h={{ base: "24px", sm: "32px", md: "40px", lg: "48px", xl: "58px" }}
-                        borderColor="gray.200"
+                        borderColor="border"
                     />
                     <a
                       href={bassoURL}

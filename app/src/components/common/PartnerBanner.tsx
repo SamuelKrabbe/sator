@@ -13,9 +13,9 @@ export function PartnerBanner() {
 
     return (
         <Box
-            bg="white"
+            bg="surface"
             border="1px solid"
-            borderColor="gray.200"
+            borderColor="border"
             borderRadius="md"
             px={{ base: 3, md: 4 }}
             py={{ base: 2, md: 2.5 }}
@@ -29,8 +29,8 @@ export function PartnerBanner() {
                 gap={{ base: 2, sm: 4 }}
             >
                 <Text 
-                    fontSize="xs" 
-                    color="gray.500" 
+                    fontSize="xs"
+                    color="muted"
                     fontWeight="medium"
                     textAlign={{ base: "center", sm: "left" }}
                 >
@@ -64,7 +64,7 @@ export function PartnerBanner() {
                     <Separator
                         orientation="vertical"
                         h={{ base: "16px", md: "20px" }}
-                        borderColor="gray.200"
+                        borderColor="border"
                     />
 
                     <a

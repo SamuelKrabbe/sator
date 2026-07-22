@@ -8,23 +8,26 @@ import { Provider, Toaster } from "@/components/ui"
 import { EventsProvider } from "@/features/events";
 import { CultivarsProvider } from "@/features/cultivars";
 import { AuthProvider } from '@/features/auth/index.ts'
+import { LanguageProvider } from "@/i18n"
 // import './index.css'
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <BrowserRouter>
-        <AuthProvider>
-          <EventsProvider>
-            <CultivarsProvider>
-              <Provider>
-                <App />
-                <Analytics />
-                <SpeedInsights />
-                <Toaster />
-              </Provider>
-            </CultivarsProvider>
-          </EventsProvider>
-        </AuthProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <EventsProvider>
+              <CultivarsProvider>
+                <Provider>
+                  <App />
+                  <Analytics />
+                  <SpeedInsights />
+                  <Toaster />
+                </Provider>
+              </CultivarsProvider>
+            </EventsProvider>
+          </AuthProvider>
+        </LanguageProvider>
       </BrowserRouter>
     </StrictMode>,
 )
