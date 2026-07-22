@@ -32,3 +32,9 @@ dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# Runtime state
+.sator.pids
+
+# Scratch (superpowers brainstorming mockups)
+.superpowers/
