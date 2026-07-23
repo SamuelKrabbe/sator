@@ -10,7 +10,7 @@ import { LuArrowLeft } from "react-icons/lu";
 import { useNavigate, useParams } from "react-router-dom";
 import {
     type LegalDocument,
-    documents,
+    getDocuments,
     MarkdownViewer,
 } from "@/features/legal";
 import { useLanguage } from "@/i18n";
@@ -34,7 +34,8 @@ function BackButton({ label }: { label?: string }) {
 
 export function LegalPage() {
     const { document } = useParams();
-    const { t } = useLanguage();
+    const { language, t } = useLanguage();
+    const documents = getDocuments(language);
     const doc = document && document in documents
         ? documents[document as LegalDocument]
         : undefined;

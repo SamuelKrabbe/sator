@@ -157,4 +157,15 @@ export const pt = {
     methodThrowFilename: 'Lanco',
     methodInlineFilename: 'Linha',
   },
+  legal: {
+    welcomeTitle: 'Bem-vindo ao {{appName}}',
+    intro: 'Antes de continuar, leia e aceite nossa Política de Privacidade e nossos Termos de Uso.',
+    privacyPolicy: 'Política de Privacidade',
+    termsOfUse: 'Termos de Uso',
+    checkboxLabel: 'Li e concordo com os documentos acima.',
+    continueButton: 'Continuar',
+    backButton: 'Voltar',
+    notFoundTitle: 'Documento não encontrado',
+    notFoundBody: 'O documento solicitado não existe.',
+  },
 }

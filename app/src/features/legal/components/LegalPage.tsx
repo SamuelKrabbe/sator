@@ -10,12 +10,14 @@ import { LuArrowLeft } from "react-icons/lu";
 import { useNavigate, useParams } from "react-router-dom";
 import {
     type LegalDocument,
-    documents,
+    getDocuments,
     MarkdownViewer,
 } from "@/features/legal";
+import { useLanguage } from "@/i18n";
 
-function BackButton({ label = "Voltar" }: { label?: string }) {
+function BackButton({ label }: { label?: string }) {
     const navigate = useNavigate();
+    const { t } = useLanguage();
     return (
         <Button
             w="fit-content"
@@ -25,13 +27,15 @@ function BackButton({ label = "Voltar" }: { label?: string }) {
             size="sm"
             onClick={() => navigate(-1)}
         >
-            <LuArrowLeft /> {label}
+            <LuArrowLeft /> {label ?? t('legal.backButton')}
         </Button>
     );
 }
 
 export function LegalPage() {
     const { document } = useParams();
+    const { language, t } = useLanguage();
+    const documents = getDocuments(language);
     const doc = document && document in documents
         ? documents[document as LegalDocument]
         : undefined;
@@ -40,9 +44,9 @@ export function LegalPage() {
         return (
             <Container maxW="4xl" px={{ base: 4, md: 6 }} py={{ base: 6, md: 10 }}>
                 <Stack gap={4}>
-                    <Heading size={{ base: "md", md: "lg" }}>Documento não encontrado</Heading>
+                    <Heading size={{ base: "md", md: "lg" }}>{t('legal.notFoundTitle')}</Heading>
                     <Text color="fg.muted" fontSize="sm">
-                        O documento solicitado não existe.
+                        {t('legal.notFoundBody')}
                     </Text>
                     <BackButton />
                 </Stack>

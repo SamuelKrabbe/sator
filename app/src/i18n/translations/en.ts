@@ -159,4 +159,15 @@ export const en = {
     methodThrowFilename: 'Broadcast',
     methodInlineFilename: 'Row',
   },
+  legal: {
+    welcomeTitle: 'Welcome to {{appName}}',
+    intro: 'Before continuing, please read and accept our Privacy Policy and Terms of Use.',
+    privacyPolicy: 'Privacy Policy',
+    termsOfUse: 'Terms of Use',
+    checkboxLabel: 'I have read and agree to the documents above.',
+    continueButton: 'Continue',
+    backButton: 'Back',
+    notFoundTitle: 'Document not found',
+    notFoundBody: 'The requested document does not exist.',
+  },
 } satisfies typeof pt

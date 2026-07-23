@@ -1,6 +1,6 @@
 # Third Party Software
 
-O Sator utiliza componentes de código aberto, incluindo, mas não se limitando a:
+Sator uses open-source components, including but not limited to:
 
 - Go
 - React
@@ -9,5 +9,5 @@ O Sator utiliza componentes de código aberto, incluindo, mas não se limitando 
 - PostgreSQL
 - sqlc
 - goose
-- Cloudinary SDK
+- AWS SDK for Go v2 (S3-compatible client, used against Cloudflare R2)
 - JWT

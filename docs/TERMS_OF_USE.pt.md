@@ -1,6 +1,6 @@
 # Termos de Uso
 
-**Última atualização:** 09 de julho de 2026
+**Última atualização:** 23 de julho de 2026
 
 ---
 

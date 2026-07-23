@@ -159,4 +159,15 @@ export const es = {
     methodThrowFilename: 'Voleo',
     methodInlineFilename: 'Linea',
   },
+  legal: {
+    welcomeTitle: 'Bienvenido a {{appName}}',
+    intro: 'Antes de continuar, lee y acepta nuestra Política de Privacidad y nuestros Términos de Uso.',
+    privacyPolicy: 'Política de Privacidad',
+    termsOfUse: 'Términos de Uso',
+    checkboxLabel: 'He leído y acepto los documentos anteriores.',
+    continueButton: 'Continuar',
+    backButton: 'Volver',
+    notFoundTitle: 'Documento no encontrado',
+    notFoundBody: 'El documento solicitado no existe.',
+  },
 } satisfies typeof pt

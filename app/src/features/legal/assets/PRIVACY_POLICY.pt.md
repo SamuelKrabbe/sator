@@ -1,6 +1,6 @@
 # Política de Privacidade
 
-**Última atualização:** 09 de julho de 2026
+**Última atualização:** 23 de julho de 2026
 
 ## 1. Apresentação
 
@@ -52,6 +52,18 @@ Durante sua utilização poderão ser utilizados dados como:
 * Dados relacionados às cultivares selecionadas;
 * Informações necessárias para emissão de relatórios em PDF.
 
+Esses dados são utilizados exclusivamente no dispositivo do usuário para a montagem do PDF e não são enviados nem armazenados nos servidores do Controlador.
+
+## 3.2 Envio de feedback
+
+Usuários autenticados podem enviar mensagens de feedback, sugestões ou relatos de problemas diretamente pelos aplicativos.
+
+Essas mensagens incluem a categoria selecionada, o texto informado pelo usuário e a identificação do autor (nome e e-mail, no Sator Admin; ou marca e código de acesso, no Sator).
+
+O feedback é encaminhado por e-mail à equipe de suporte e não é armazenado permanentemente no banco de dados do sistema.
+
+Quando enviado sem conexão com a internet, o feedback poderá ficar temporariamente armazenado no dispositivo do usuário até que a conexão seja restabelecida, momento em que será enviado automaticamente.
+
 ---
 
 # 4. Dados coletados automaticamente
@@ -99,8 +111,9 @@ Os dados poderão ser processados por prestadores de serviços necessários ao f
 Atualmente, o sistema poderá utilizar serviços como:
 
 * Railway (hospedagem e banco de dados);
-* Vercel (hospedagem da aplicação);
-* Cloudinary (armazenamento de logotipos e imagens autorizadas).
+* Vercel (hospedagem da aplicação e métricas agregadas e anônimas de uso, por meio do Vercel Analytics);
+* Cloudflare R2 (armazenamento de logotipos e imagens autorizadas, compatível com o protocolo S3);
+* Provedor de e-mail (SMTP) contratado pelo Controlador (envio de convites de acesso e de mensagens de feedback/suporte).
 
 Esses fornecedores recebem apenas as informações necessárias para a prestação de seus respectivos serviços.
 
@@ -115,6 +128,8 @@ Os dados são armazenados em banco de dados PostgreSQL hospedado em infraestrutu
 São adotadas medidas técnicas e administrativas razoáveis para reduzir riscos de acesso não autorizado, alteração, divulgação ou destruição dos dados.
 
 Embora nenhum sistema seja completamente imune a incidentes de segurança, buscamos adotar boas práticas de proteção das informações.
+
+O aplicativo Sator também mantém, no dispositivo do usuário, uma cópia local de dados operacionais (como o catálogo de cultivares e mensagens de feedback pendentes de envio) para permitir seu funcionamento mesmo sem conexão com a internet. Essa cópia local é sincronizada automaticamente com o servidor quando a conexão é restabelecida e não constitui armazenamento adicional de dados pessoais.
 
 ---
 

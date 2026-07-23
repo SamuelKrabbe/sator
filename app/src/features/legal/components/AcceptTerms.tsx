@@ -12,6 +12,7 @@ import {
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLegalAcceptance } from "@/features/legal";
+import { useLanguage } from "@/i18n";
 
 declare const __APP_NAME__: string;
 
@@ -23,6 +24,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
   const navigate = useNavigate();
   const { accept } = useLegalAcceptance();
   const [checked, setChecked] = useState(false);
+  const { t } = useLanguage();
 
   function handleContinue() {
     if (!checked) return;
@@ -55,12 +57,11 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
                 size={{ base: "md", md: "lg" }}
                 color="text"
               >
-                Bem-vindo ao {__APP_NAME__}
+                {t('legal.welcomeTitle', { appName: __APP_NAME__ })}
               </Heading>
 
               <Text color="muted" fontSize={{ base: "sm", md: "md" }}>
-                Antes de continuar, leia e aceite nossa Política de
-                Privacidade e nossos Termos de Uso.
+                {t('legal.intro')}
               </Text>
 
               <Box>
@@ -74,7 +75,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
                     borderColor="border"
                     _hover={{ bg: "border" }}
                   >
-                    Política de Privacidade
+                    {t('legal.privacyPolicy')}
                   </Button>
 
                   <Button
@@ -86,7 +87,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
                     borderColor="border"
                     _hover={{ bg: "border" }}
                   >
-                    Termos de Uso
+                    {t('legal.termsOfUse')}
                   </Button>
                 </Stack>
               </Box>
@@ -107,7 +108,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
                   whiteSpace="normal"
                   color="text"
                 >
-                  Li e concordo com os documentos acima.
+                  {t('legal.checkboxLabel')}
                 </Checkbox.Label>
               </Checkbox.Root>
 
@@ -120,7 +121,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
                 size={{ base: "md", md: "sm" }}
                 width="full"
               >
-                Continuar
+                {t('legal.continueButton')}
               </Button>
             </Stack>
           </Card.Body>
