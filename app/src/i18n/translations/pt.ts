@@ -155,4 +155,4 @@ export const pt = {
     methodThrowFilename: 'Lanco',
     methodInlineFilename: 'Linha',
   },
-} as const
+}

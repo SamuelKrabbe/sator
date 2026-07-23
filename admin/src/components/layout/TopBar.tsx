@@ -57,8 +57,8 @@ function LanguageSwitcher() {
                                     py={1}
                                     borderRadius="md"
                                     color="text"
-                                    _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
-                                    _highlighted={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                                    _hover={{ bg: { _light: "pasture.100", _dark: "pasture.800" } }}
+                                    _highlighted={{ bg: { _light: "pasture.100", _dark: "pasture.800" } }}
                                 >
                                     {item.label}
                                     <Menu.ItemIndicator>
