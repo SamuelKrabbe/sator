@@ -32,7 +32,7 @@ export default defineConfig(({ mode }) => {
           clientsClaim: true,
           skipWaiting: true,
           offlineGoogleAnalytics: false,
-          maximumFileSizeToCacheInBytes: 400000, // ~400kb
+          maximumFileSizeToCacheInBytes: 600000, // ~600kb
 
           globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json}'],
           globIgnores: ['**/pdf-core-*.js', '**/pdf-autotable-*.js', '**/pdf-pako-*.js'],
