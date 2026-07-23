@@ -42,7 +42,7 @@ export function LegalPage() {
 
     if (!doc) {
         return (
-            <Container maxW="4xl" px={{ base: 4, md: 6 }} py={{ base: 6, md: 10 }}>
+            <Container maxW="4xl" px={{ base: 4, md: 6 }} py={{ base: 6, md: 10 }} marginInline="auto">
                 <Stack gap={4}>
                     <Heading size={{ base: "md", md: "lg" }}>{t('legal.notFoundTitle')}</Heading>
                     <Text color="fg.muted" fontSize="sm">
@@ -56,7 +56,7 @@ export function LegalPage() {
 
     return (
         <Box>
-            <Container maxW="4xl" px={{ base: 4, md: 6 }} >
+            <Container maxW="4xl" px={{ base: 4, md: 6 }} marginInline="auto">
                 <Stack gap={{ base: 4, md: 6 }}>
                     <Box display={{ base: "none", md: "block" }}>
                         <BackButton />
