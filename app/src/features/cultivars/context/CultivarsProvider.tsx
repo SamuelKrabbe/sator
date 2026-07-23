@@ -102,10 +102,8 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
             
             if (isMounted) {
                 const updatedCultivars = await getAllCultivars();
-                if (updatedCultivars.length > 0) {
-                    setCultivars(updatedCultivars);
-                    setCultivarsCount(updatedCultivars.length);
-                }
+                setCultivars(updatedCultivars);
+                setCultivarsCount(updatedCultivars.length);
             }
         };
 
@@ -149,15 +147,13 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
                 
                 // Refresh cultivars state
                 const updatedCultivars = await getAllCultivars();
-                if (updatedCultivars.length > 0) {
-                    setCultivars(updatedCultivars);
-                    setCultivarsCount(updatedCultivars.length);
-                }
-                
+                setCultivars(updatedCultivars);
+                setCultivarsCount(updatedCultivars.length);
+
                 // Refresh active detail view if open
                 if (cultivarId) {
                     const updatedDetail = await getCachedDetailsByCultivarID(cultivarId);
-                    if (updatedDetail) setDetails(updatedDetail);
+                    setDetails(updatedDetail);
                 }
             };
             void handleSSE();

@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext, logout } from "@/features/auth";
-import { 
-    type AuthBrandResponse, 
+import { useEvents } from "@/features/events";
+import {
+    type AuthBrandResponse,
     type PartnerResponse,
-    getPartnerByID, 
+    getPartnerByID,
     getCachedPartnerByID,
     savePartner,
-    deletePartner 
+    deletePartner
 } from "@/features/partners";
 
 declare const __APP_NAME__: string;
@@ -30,6 +31,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [brand, setBrandState] = useState<AuthBrandResponse | null>(() => getCachedBrand());
     const [partner, setPartner] = useState<PartnerResponse | null>(null);
     const [isLoading] = useState<boolean>(false);
+    const { lastEvent } = useEvents();
 
     // 1. PURE BACKGROUND SYNC: Fetches partner from API and dumps to IndexedDB
     const syncPartnerToDB = useCallback(async (partnerId: string) => {
@@ -71,6 +73,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         return () => { isMounted = false; };
     }, [brand?.partner_id, syncPartnerToDB]);
+
+    // 3. SSE LISTENER: Re-syncs the cached partner when it changes server-side
+    useEffect(() => {
+        if (!lastEvent || lastEvent.entity !== "partners") return;
+        if (!brand?.partner_id) return;
+        // Reacting to an external system (SSE) update — setState happens
+        // asynchronously inside syncPartnerToDB after the network call resolves.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        void syncPartnerToDB(brand.partner_id);
+    }, [lastEvent, brand?.partner_id, syncPartnerToDB]);
 
     const setBrand = (newBrand: AuthBrandResponse | null) => {
         if (newBrand) {

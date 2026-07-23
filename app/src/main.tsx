@@ -16,8 +16,8 @@ createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <BrowserRouter>
         <LanguageProvider>
-          <AuthProvider>
-            <EventsProvider>
+          <EventsProvider>
+            <AuthProvider>
               <CultivarsProvider>
                 <FeedbackSyncProvider>
                   <Provider>
@@ -28,8 +28,8 @@ createRoot(document.getElementById('root')!).render(
                   </Provider>
                 </FeedbackSyncProvider>
               </CultivarsProvider>
-            </EventsProvider>
-          </AuthProvider>
+            </AuthProvider>
+          </EventsProvider>
         </LanguageProvider>
       </BrowserRouter>
     </StrictMode>,
