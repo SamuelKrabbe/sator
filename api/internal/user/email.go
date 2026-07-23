@@ -16,17 +16,10 @@ type EmailService struct {
 	username string
 	password string
 	fromAddr string
-	appURL   string
 	appName  string
 }
 
 func NewEmailService(cfg *config.Config) *EmailService {
-	appURL := cfg.AppURL
-
-	if cfg.IsDev {
-		appURL = cfg.DevURL
-	}
-
 	// Dynamic fallback for the App Name
 	appName := cfg.AppName
 	if appName == "" {
@@ -39,12 +32,11 @@ func NewEmailService(cfg *config.Config) *EmailService {
 		username: cfg.SMTPUsername,
 		password: cfg.SMTPPassword,
 		fromAddr: cfg.EmailFrom,
-		appURL:   appURL,
 		appName:  appName,
 	}
 }
 
-func (e *EmailService) SendInvite(toEmail, inviteToken string, inviteExpiry int64) error {
+func (e *EmailService) SendInvite(toEmail, inviteToken string, inviteExpiry int64, appURL string) error {
 	// Without SMTP credentials/from-address there's nothing to authenticate
 	// or send with — every invite would otherwise attempt to dial the SMTP
 	// server with empty auth and fail there instead, e.g. in any local or
@@ -54,7 +46,7 @@ func (e *EmailService) SendInvite(toEmail, inviteToken string, inviteExpiry int6
 		return nil
 	}
 
-	inviteURL := fmt.Sprintf("%s/accept-invite?token=%s", e.appURL, inviteToken)
+	inviteURL := fmt.Sprintf("%s/accept-invite?token=%s", appURL, inviteToken)
 
 	html := fmt.Sprintf(`
 	<!DOCTYPE html>

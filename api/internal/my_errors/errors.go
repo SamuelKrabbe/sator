@@ -60,19 +60,23 @@ var (
 	ErrTransferUnauthorized = errors.New("only the current owner can transfer ownership")
 
 	// User
-	ErrUserNotFound      = errors.New("user not found")
-	ErrEmailUnavailable  = errors.New("email already in use")
-	ErrEmailRequired     = errors.New("email is required")
-	ErrInvalidEmail      = errors.New("invalid email address")
-	ErrCannotDeleteOwner = errors.New("cannot delete the owner account")
-	ErrForbidden         = errors.New("forbidden: insufficient permissions")
-	ErrPasswordRequired  = errors.New("password is required")
+	ErrUserNotFound           = errors.New("user not found")
+	ErrEmailUnavailable       = errors.New("email already in use")
+	ErrEmailRequired          = errors.New("email is required")
+	ErrInvalidEmail           = errors.New("invalid email address")
+	ErrCannotDeleteOwner      = errors.New("cannot delete the owner account")
+	ErrForbidden              = errors.New("forbidden: insufficient permissions")
+	ErrPasswordRequired       = errors.New("password is required")
+	ErrInviteOriginNotAllowed = errors.New("appURL is not an allowed invite origin")
 
 	// Image
 	ErrImageNotFound           = errors.New("image not found")
 	ErrImageInUse              = errors.New("image is still referenced by a partner, brand, or user and cannot be deleted")
 	ErrImageHashExists         = errors.New("an image with this hash already exists")
 	ErrImageDimensionsTooLarge = errors.New("image dimensions exceed the maximum allowed size")
+
+	// Feedback
+	ErrFeedbackDeliveryFailed = errors.New("failed to deliver feedback email")
 )
 
 func HTTPStatus(err error) int {
@@ -99,7 +103,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrNoOwner),
 		errors.Is(err, ErrPasswordRequired),
 		errors.Is(err, ErrPasswordTooShort),
-		errors.Is(err, ErrImageDimensionsTooLarge):
+		errors.Is(err, ErrImageDimensionsTooLarge),
+		errors.Is(err, ErrInviteOriginNotAllowed):
 		return http.StatusBadRequest
 
 	// 401 Unauthorized: Authentication failures
@@ -141,6 +146,10 @@ func HTTPStatus(err error) int {
 	// 429 Too Many Requests
 	case errors.Is(err, ErrRateLimitExceeded):
 		return http.StatusTooManyRequests
+
+	// 502 Bad Gateway: an upstream dependency (e.g. SMTP) failed
+	case errors.Is(err, ErrFeedbackDeliveryFailed):
+		return http.StatusBadGateway
 
 	// 500 Internal Server Error: Catch-all for database errors, bugs, or unhandled states
 	default:

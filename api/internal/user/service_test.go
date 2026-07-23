@@ -41,7 +41,7 @@ func (f *fakeQuerier) ListUsers(_ context.Context) ([]sqlc.ListUsersRow, error) 
 }
 
 func newTestUserService(q *fakeQuerier) *UserService {
-	return NewUserService(nil, q, nil, nil, nil)
+	return NewUserService(nil, q, nil, nil, nil, nil)
 }
 
 func TestGetUserByID_NotFound(t *testing.T) {

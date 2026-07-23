@@ -6,7 +6,7 @@ declare const __APP_NAME__: string;
 // with the other's and make indexedDB.open() throw a VersionError. Same
 // namespacing approach as AuthProvider's localStorage key.
 const DB_NAME = `${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}_db`;
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -27,6 +27,9 @@ export function openDB(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains("partners")) {
         db.createObjectStore("partners", { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains("feedback_queue")) {
+        db.createObjectStore("feedback_queue", { keyPath: "id" });
       }
     };
     req.onsuccess = () => resolve(req.result);

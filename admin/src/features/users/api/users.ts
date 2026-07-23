@@ -13,7 +13,7 @@ export async function getUserByEmail(email: string): Promise<UserResponse> {
 }
 
 export async function createUser(data: CreateUserRequest): Promise<UserResponse> {
-  return fetchWithRefresh<UserResponse>(`${ENDPOINT}`, "POST", data);
+  return fetchWithRefresh<UserResponse>(`${ENDPOINT}`, "POST", { ...data, appURL: window.location.origin });
 }
 
 export async function updateUser(id: string, data: UpdateUserRequest): Promise<UserResponse> {

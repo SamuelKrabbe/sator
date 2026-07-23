@@ -45,13 +45,22 @@ export function UsersTable() {
 
     const handleSubmit = async (data: { email?: string }) => {
         try {
-            await create({ email: data.email! } as CreateUserRequest);
-            toaster.create({
-                title: t('users.inviteSentToast'),
-                description: t('users.inviteSentDescription', { email: data.email ?? "" }),
-                type: "success",
-                duration: 3000,
-            });
+            const created = await create({ email: data.email! } as CreateUserRequest);
+            if (created.emailSent === false) {
+                toaster.create({
+                    title: t('users.inviteEmailFailedToast'),
+                    description: t('users.inviteEmailFailedDescription', { email: data.email ?? "" }),
+                    type: "warning",
+                    duration: 5000,
+                });
+            } else {
+                toaster.create({
+                    title: t('users.inviteSentToast'),
+                    description: t('users.inviteSentDescription', { email: data.email ?? "" }),
+                    type: "success",
+                    duration: 3000,
+                });
+            }
         } catch (err) {
             const message = err instanceof Error ? err.message : null;
             const knownErrors: Record<string, string> = {

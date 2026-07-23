@@ -308,6 +308,8 @@ export const en = {
     confirmButton: 'Confirm',
     inviteSentToast: 'Invite sent',
     inviteSentDescription: 'An invite was sent to {{email}}.',
+    inviteEmailFailedToast: 'User created, email not sent',
+    inviteEmailFailedDescription: 'The user {{email}} was created, but the invite email failed to send. Ask them to resend the invite.',
     emailInUseError: 'This email is already registered in the system.',
     inviteErrorToast: 'Error inviting user',
     inviteErrorDescription: 'Could not send the invite. Check the email and try again.',

@@ -306,6 +306,8 @@ export const pt = {
     confirmButton: 'Confirmar',
     inviteSentToast: 'Convite enviado',
     inviteSentDescription: 'Um convite foi enviado para {{email}}.',
+    inviteEmailFailedToast: 'Usuário criado, e-mail não enviado',
+    inviteEmailFailedDescription: 'O usuário {{email}} foi criado, mas o e-mail de convite falhou. Peça para reenviar o convite.',
     emailInUseError: 'Este e-mail já está cadastrado no sistema.',
     inviteErrorToast: 'Erro ao convidar usuário',
     inviteErrorDescription: 'Não foi possível enviar o convite. Verifique o e-mail e tente novamente.',

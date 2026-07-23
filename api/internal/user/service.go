@@ -9,6 +9,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
@@ -25,6 +26,7 @@ type UserService struct {
 	e   *sse.EventService
 	m   *EmailService
 	img *image.ImageService
+	cfg *config.Config
 }
 
 func NewUserService(
@@ -33,36 +35,56 @@ func NewUserService(
 	e *sse.EventService,
 	m *EmailService,
 	img *image.ImageService,
+	cfg *config.Config,
 ) *UserService {
-	return &UserService{db: db, q: q, e: e, m: m, img: img}
+	return &UserService{db: db, q: q, e: e, m: m, img: img, cfg: cfg}
+}
+
+// resolveInviteAppURL validates the caller-supplied appURL against the
+// configured allowlist (exact scheme+host match, same convention as
+// AllowedOrigins for CORS/CSRF). Rejected rather than silently ignored, so a
+// misconfigured allowlist surfaces immediately instead of quietly mailing
+// the wrong domain.
+func (s *UserService) resolveInviteAppURL(appURL string) (string, error) {
+	for _, allowed := range s.cfg.AllowedInviteOrigins {
+		if allowed == appURL {
+			return appURL, nil
+		}
+	}
+	return "", myerrors.ErrInviteOriginNotAllowed
 }
 
 func (s *UserService) CreateInvitedUser(
 	ctx context.Context,
 	actorID uuid.UUID,
 	email string,
-) (UserModel, error) {
+	appURL string,
+) (UserModel, bool, error) {
+	resolvedAppURL, err := s.resolveInviteAppURL(appURL)
+	if err != nil {
+		return UserModel{}, false, err
+	}
 
 	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
-		return UserModel{}, fmt.Errorf("starting transaction: %w", err)
+		return UserModel{}, false, fmt.Errorf("starting transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
 
 	qtx := sqlc.New(tx)
 
 	if err := s.isOwner(qtx, ctx, actorID); err != nil {
-		return UserModel{}, err
+		return UserModel{}, false, err
 	}
 
 	if email == "" {
-		return UserModel{}, myerrors.ErrEmailRequired
+		return UserModel{}, false, myerrors.ErrEmailRequired
 	}
 
 	hash, err := s.generateTempPasswordHash()
 	if err != nil {
-		return UserModel{}, fmt.Errorf("generating temp password: %w", err)
+		return UserModel{}, false, fmt.Errorf("generating temp password: %w", err)
 	}
 
 	inviteToken := uuid.New()
@@ -70,11 +92,11 @@ func (s *UserService) CreateInvitedUser(
 
 	_, err = qtx.GetUserByEmail(ctx, email)
 	if err == nil {
-		return UserModel{}, myerrors.ErrEmailUnavailable
+		return UserModel{}, false, myerrors.ErrEmailUnavailable
 	}
 
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return UserModel{}, fmt.Errorf("checking existing user: %w", err)
+		return UserModel{}, false, fmt.Errorf("checking existing user: %w", err)
 	}
 
 	dbUser, err := qtx.CreateUser(ctx, sqlc.CreateUserParams{
@@ -85,12 +107,12 @@ func (s *UserService) CreateInvitedUser(
 	})
 	if err != nil {
 		if helpers.IsUniqueViolation(err) {
-			return UserModel{}, myerrors.ErrEmailUnavailable
+			return UserModel{}, false, myerrors.ErrEmailUnavailable
 		}
-		return UserModel{}, fmt.Errorf("creating user: %w", err)
+		return UserModel{}, false, fmt.Errorf("creating user: %w", err)
 	}
 
-	return s.finishInviteFlow(tx, qtx, ctx, actorID, dbUser, email, inviteToken, inviteExpiry)
+	return s.finishInviteFlow(tx, qtx, ctx, actorID, dbUser, email, inviteToken, inviteExpiry, resolvedAppURL)
 }
 
 func (s *UserService) UpdateUser(
@@ -335,7 +357,8 @@ func (s *UserService) finishInviteFlow(
 	email string,
 	inviteToken uuid.UUID,
 	inviteExpiry time.Time,
-) (UserModel, error) {
+	appURL string,
+) (UserModel, bool, error) {
 	createdUser := FromCreateOrUpdateRow(dbUser)
 	tokenStr := inviteToken.String()
 	inviteExpiryInHours := int64(math.Round(time.Until(inviteExpiry).Hours()))
@@ -346,19 +369,24 @@ func (s *UserService) finishInviteFlow(
 		CreatedBy: actorID,
 	})
 	if err != nil {
-		return createdUser, fmt.Errorf("creating event: %w", err)
+		return createdUser, false, fmt.Errorf("creating event: %w", err)
 	}
 
 	if err := tx.Commit(ctx); err != nil {
-		return UserModel{}, fmt.Errorf("committing transaction: %w", err)
+		return UserModel{}, false, fmt.Errorf("committing transaction: %w", err)
 	}
 
-	if emailErr := s.m.SendInvite(email, tokenStr, inviteExpiryInHours); emailErr != nil {
+	// The user row is already committed at this point, so a failed send
+	// can't roll back the invite — surface it to the caller instead of
+	// only logging, so the admin UI can tell the operator to resend it.
+	emailSent := true
+	if emailErr := s.m.SendInvite(email, tokenStr, inviteExpiryInHours, appURL); emailErr != nil {
 		fmt.Printf("warn: failed to send invite email to %s: %v\n", email, emailErr)
+		emailSent = false
 	}
 
 	s.e.Broadcast(event)
-	return createdUser, nil
+	return createdUser, emailSent, nil
 }
 
 func (s *UserService) generateTempPasswordHash() ([]byte, error) {

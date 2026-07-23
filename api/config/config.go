@@ -56,8 +56,13 @@ type Config struct {
 	SMTPUsername string
 	SMTPPassword string
 	EmailFrom    string
-	AppURL       string
-	DevURL       string
+	SupportEmail string
+
+	// AllowedInviteOrigins is the set of frontend origins (scheme+host, e.g.
+	// "https://admin.example.com.br") a caller may supply as their own
+	// appURL when creating a user invite. Required on every request, exact-
+	// match only, same convention as AllowedOrigins (CORS/CSRF).
+	AllowedInviteOrigins []string
 
 	OwnerEmail    string
 	OwnerPassword string
@@ -177,8 +182,9 @@ func LoadConfig() *Config {
 		SMTPUsername: os.Getenv("SMTP_USERNAME"),
 		SMTPPassword: os.Getenv("SMTP_PASSWORD"),
 		EmailFrom:    os.Getenv("EMAIL_FROM"),
-		AppURL:       os.Getenv("APP_URL"),
-		DevURL:       parseString("DEV_URL", "http://localhost:3000"),
+		SupportEmail: os.Getenv("SUPPORT_EMAIL"),
+
+		AllowedInviteOrigins: parseStringSlice("INVITE_ALLOWED_ORIGINS"),
 
 		OwnerEmail:    os.Getenv("OWNER_EMAIL"),
 		OwnerPassword: os.Getenv("OWNER_PASSWORD"),

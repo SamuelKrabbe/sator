@@ -42,13 +42,13 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := h.s.CreateInvitedUser(r.Context(), actorID, req.Email)
+	user, emailSent, err := h.s.CreateInvitedUser(r.Context(), actorID, req.Email, req.AppURL)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusCreated, ToResponse(user))
+	helpers.WriteJSON(w, http.StatusCreated, ToInviteResponse(user, emailSent))
 }
 
 func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {

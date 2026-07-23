@@ -20,6 +20,13 @@ func ToResponse(u UserModel) UserResponse {
 	}
 }
 
+func ToInviteResponse(u UserModel, emailSent bool) UserInviteResponse {
+	return UserInviteResponse{
+		UserResponse: ToResponse(u),
+		EmailSent:    emailSent,
+	}
+}
+
 // FromCreateOrUpdateRow handles CreateUser/UpdateUser rows (RETURNING *, no
 // image join).
 func FromCreateOrUpdateRow(dbUser sqlc.User) UserModel {

@@ -1,7 +1,7 @@
 import { Flex, Heading, Text, HStack, Button, Menu, Portal } from "@chakra-ui/react"
 import { FaGlobe, FaCheck } from "react-icons/fa6"
 import { ToggleTip, ColorModeButton } from '@/components/ui'
-import { SupportDialog } from '@/components/common'
+import { FeedbackDialog } from '@/features/feedback'
 import { useLanguage, type Language } from '@/i18n'
 
 declare const __APP_VERSION__: string
@@ -129,7 +129,7 @@ export function Header() {
             </ToggleTip>
             <HStack gap={{ base: 1, sm: 2 }} flexShrink={0}>
                 <ColorModeButton />
-                <SupportDialog />
+                <FeedbackDialog />
                 <LanguageSwitcher />
             </HStack>
         </Flex>

@@ -308,6 +308,8 @@ export const es = {
     confirmButton: 'Confirmar',
     inviteSentToast: 'Invitación enviada',
     inviteSentDescription: 'Se envió una invitación a {{email}}.',
+    inviteEmailFailedToast: 'Usuario creado, correo no enviado',
+    inviteEmailFailedDescription: 'El usuario {{email}} fue creado, pero el correo de invitación falló. Pide que se reenvíe la invitación.',
     emailInUseError: 'Este correo ya está registrado en el sistema.',
     inviteErrorToast: 'Error al invitar usuario',
     inviteErrorDescription: 'No se pudo enviar la invitación. Verifica el correo e inténtalo de nuevo.',

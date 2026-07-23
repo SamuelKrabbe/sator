@@ -9,6 +9,9 @@ export interface UserResponse {
   avatar_image?: ImageSummary;
   created_at: string;
   pending: boolean;
+  // Only present on the create-invite response - whether the invite email
+  // was actually delivered (SMTP failures don't block user creation).
+  emailSent?: boolean;
 }
 
 export interface AuthUserResponse {

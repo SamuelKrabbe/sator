@@ -11,6 +11,7 @@ import (
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/feedback"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner"
@@ -36,6 +37,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	systemService := system.NewSystemService(s.queries, userAuthService, s.cfg)
 	eventService := sse.NewEventService(s.queries, s.sseCtx)
 	emailService := user.NewEmailService(s.cfg)
+	feedbackEmailService := feedback.NewEmailService(s.cfg)
 
 	// ==========================================
 	// === Image Engine & Storage Wiring
@@ -50,10 +52,11 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	}
 	imageService := image.NewImageService(s.queries, imageStorage)
 
-	userService := user.NewUserService(s.pool, s.queries, eventService, emailService, imageService)
+	userService := user.NewUserService(s.pool, s.queries, eventService, emailService, imageService, s.cfg)
 	partnerService := partner.NewPartnerService(s.pool, s.queries, eventService, imageService)
 	partnerBrandsService := partnerbrands.NewPartnerBrandService(s.pool, s.queries, eventService, imageService)
 	cultivarService := cultivar.NewCultivarService(s.pool, s.queries, eventService)
+	feedbackService := feedback.NewFeedbackService(s.queries, feedbackEmailService)
 
 	// Initialize System (Set System Owner)
 	if err := systemService.InitializeSystem(ctx); err != nil {
@@ -71,6 +74,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	systemHandler := system.NewSystemHandler(systemService)
 	cultivarHandler := cultivar.NewCultivarHandler(cultivarService)
 	imageHandler := image.NewImageHandler(imageService, s.cfg.ImagePresignExpiry)
+	feedbackHandler := feedback.NewFeedbackHandler(feedbackService)
 
 	// Middleware Setup
 	requireAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName, partnerauth.AuthCookieName)
@@ -119,6 +123,10 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	// Real-time SSE Events
 	handle("GET  "+api+"/events", protected(eventHandler.ServeEvents))
+
+	// Feedback (any authenticated subject, incl. brand sessions in the
+	// customer app; no SSE broadcast — only the submitter cares)
+	handle("POST "+api+"/feedback", protected(feedbackHandler.CreateFeedback))
 
 	// Cultivars (read: any authenticated subject, incl. brand sessions in
 	// the customer app; writes: staff only)
