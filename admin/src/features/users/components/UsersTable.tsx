@@ -52,6 +52,7 @@ export function UsersTable() {
                     description: t('users.inviteEmailFailedDescription', { email: data.email ?? "" }),
                     type: "warning",
                     duration: 5000,
+                    closable: true,
                 });
             } else {
                 toaster.create({
@@ -59,6 +60,7 @@ export function UsersTable() {
                     description: t('users.inviteSentDescription', { email: data.email ?? "" }),
                     type: "success",
                     duration: 3000,
+                    closable: true,
                 });
             }
         } catch (err) {
@@ -71,6 +73,7 @@ export function UsersTable() {
                 description: (message && knownErrors[message]) ?? t('users.inviteErrorDescription'),
                 type: "error",
                 duration: 4000,
+                closable: true,
             });
         }
         refetch();
@@ -89,6 +92,7 @@ export function UsersTable() {
                     description: t('users.removedDescription', { name: user?.name ?? user?.email ?? "" }),
                     type: "success",
                     duration: 3000,
+                    closable: true,
                 });
             } catch {
                 setDeletingId(null);
@@ -97,6 +101,7 @@ export function UsersTable() {
                     description: t('users.removeErrorDescription'),
                     type: "error",
                     duration: 4000,
+                    closable: true,
                 });
             }
         } else {

@@ -36,6 +36,8 @@ export function SignUp() {
                 type: "error",
                 title: "Falha ao se registrar",
                 description: "E-mail ou senha incorretos.",
+                duration: 4000,
+                closable: true,
             });
         } finally {
             setLoading(false);

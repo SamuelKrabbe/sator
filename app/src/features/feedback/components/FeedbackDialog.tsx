@@ -52,6 +52,7 @@ export function FeedbackDialog() {
                     description: t('feedback.queuedDescription'),
                     type: "info",
                     duration: 4000,
+                    closable: true,
                 });
             } else {
                 try {
@@ -61,6 +62,7 @@ export function FeedbackDialog() {
                         description: t('feedback.sentDescription'),
                         type: "success",
                         duration: 3000,
+                        closable: true,
                     });
                 } catch (err) {
                     // fetch rejects with a TypeError on network failure (before any
@@ -74,6 +76,7 @@ export function FeedbackDialog() {
                             description: t('feedback.queuedDescription'),
                             type: "info",
                             duration: 4000,
+                            closable: true,
                         });
                     } else {
                         throw err;
@@ -87,6 +90,7 @@ export function FeedbackDialog() {
                 description: t('feedback.errorDescription'),
                 type: "error",
                 duration: 4000,
+                closable: true,
             });
         } finally {
             setIsSubmitting(false);

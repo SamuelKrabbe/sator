@@ -37,6 +37,7 @@ export function SignIn() {
                 type: "success",
                 title: t('signIn.welcomeToast', { appName: __APP_NAME__ }),
                 description: t('signIn.welcomeDescription'),
+                duration: 3000,
                 closable: true,
             });
 
@@ -47,6 +48,7 @@ export function SignIn() {
                 type: "error",
                 title: t('signIn.failedTitle'),
                 description: t('signIn.failedDescription'),
+                duration: 4000,
                 closable: true,
             });
         } finally {

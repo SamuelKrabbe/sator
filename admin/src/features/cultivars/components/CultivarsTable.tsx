@@ -51,6 +51,7 @@ export function CultivarsTable() {
                     description: t('cultivars.updatedDescription', { name: data.name }),
                     type: "success",
                     duration: 3000,
+                    closable: true,
                 });
             } else {
                 await create(data);
@@ -59,6 +60,7 @@ export function CultivarsTable() {
                     description: t('cultivars.addedDescription', { name: data.name }),
                     type: "success",
                     duration: 3000,
+                    closable: true,
                 });
             }
         } catch {
@@ -67,6 +69,7 @@ export function CultivarsTable() {
                 description: t('cultivars.saveErrorDescription'),
                 type: "error",
                 duration: 4000,
+                closable: true,
             });
         }
     };
@@ -85,6 +88,7 @@ export function CultivarsTable() {
                     description: t('cultivars.removedDescription', { name: cultivar?.name ?? "" }),
                     type: "success",
                     duration: 3000,
+                    closable: true,
                 });
             } catch {
                 setDeletingId(null);
@@ -93,6 +97,7 @@ export function CultivarsTable() {
                     description: t('cultivars.removeErrorDescription'),
                     type: "error",
                     duration: 4000,
+                    closable: true,
                 });
             }
         } else {

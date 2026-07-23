@@ -81,7 +81,7 @@ export function GeneratePdfDialog({
             toaster.create({
                 title: t('calculator.calculateBeforePdfToast'),
                 type: "error",
-                duration: 3000,
+                duration: 4000,
                 closable: true,
             });
             return;
@@ -91,7 +91,7 @@ export function GeneratePdfDialog({
             toaster.create({
                 title: t('calculator.fillAllFieldsPdfToast'),
                 type: "error",
-                duration: 3000,
+                duration: 4000,
                 closable: true,
             });
             return;
@@ -156,7 +156,7 @@ export function GeneratePdfDialog({
                 title: t('calculator.pdfErrorToast'),
                 description: t('calculator.pdfErrorDescription'),
                 type: "error",
-                duration: 3000,
+                duration: 4000,
                 closable: true,
             });
             console.error(error);

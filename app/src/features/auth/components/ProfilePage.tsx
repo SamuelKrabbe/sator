@@ -100,7 +100,7 @@ export function ProfilePage() {
     toaster.create({
       title: t('auth.codeCopiedToast'),
       type: "success",
-      duration: 2000,
+      duration: 3000,
       closable: true,
     });
     

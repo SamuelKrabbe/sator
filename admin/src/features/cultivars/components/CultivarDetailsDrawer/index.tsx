@@ -43,13 +43,14 @@ export function CultivarDetailsDrawer({ cultivar, open, onClose }: Props) {
     try {
       await saveDetails(cleanDetailsDTO(form));
       setEditing(false);
-      toaster.create({ title: t('cultivarsDetails.savedToast'), type: "success", duration: 3000 });
+      toaster.create({ title: t('cultivarsDetails.savedToast'), type: "success", duration: 3000, closable: true });
     } catch (err) {
       toaster.create({
         title: t('cultivarsDetails.saveErrorToast'),
         description: err instanceof Error ? err.message : t('cultivarsDetails.genericRetry'),
         type: "error",
-        duration: 4000
+        duration: 4000,
+        closable: true,
       });
     } finally {
       setSaving(false);

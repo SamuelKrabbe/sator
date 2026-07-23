@@ -99,6 +99,7 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                     title: t('partnersBrandsDialog.updatedToast'),
                     type: "success",
                     duration: 3000,
+                    closable: true,
                 });
             } else {
                 if (!data.logo) {
@@ -110,6 +111,7 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                     title: t('partnersBrandsDialog.addedToast'),
                     type: "success",
                     duration: 3000,
+                    closable: true,
                 });
             }
 
@@ -131,6 +133,7 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                     t('partnersBrandsDialog.saveErrorDescription'),
                 type: "error",
                 duration: 4000,
+                closable: true,
             });
 
             throw err;
@@ -149,6 +152,7 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                     title: t('partnersBrandsDialog.removedToast'),
                     type: "success",
                     duration: 3000,
+                    closable: true,
                 });
             } catch {
                 setDeletingId(null);
@@ -157,6 +161,7 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                     title: t('partnersBrandsDialog.removeErrorToast'),
                     type: "error",
                     duration: 4000,
+                    closable: true,
                 });
             }
         } else {

@@ -86,6 +86,7 @@ export function PartnersGrid() {
                     description: t('partners.updatedDescription', { name: data.name }),
                     type: "success",
                     duration: 3000,
+                    closable: true,
                 });
             } else {
                 if (!payload.logo) {
@@ -97,6 +98,7 @@ export function PartnersGrid() {
                     description: t('partners.addedDescription', { name: data.name }),
                     type: "success",
                     duration: 3000,
+                    closable: true,
                 });
             }
             refetch();
@@ -110,6 +112,7 @@ export function PartnersGrid() {
                 description: (message && knownErrors[message]) ?? t('partners.saveErrorDescription'),
                 type: "error",
                 duration: 4000,
+                closable: true,
             });
         }
     };
@@ -128,6 +131,7 @@ export function PartnersGrid() {
                     : t('partners.activatedDescription', { name: partner.name }),
                 type: "success",
                 duration: 3000,
+                closable: true,
             });
         } catch {
             toaster.create({
@@ -135,6 +139,7 @@ export function PartnersGrid() {
                 description: t('partners.statusUpdateErrorDescription'),
                 type: "error",
                 duration: 4000,
+                closable: true,
             });
         }
     };
@@ -150,6 +155,7 @@ export function PartnersGrid() {
                     description: t('partners.removedDescription', { name: partner?.name ?? "" }),
                     type: "success",
                     duration: 3000,
+                    closable: true,
                 });
             } catch {
                 setDeletingId(null);
@@ -158,6 +164,7 @@ export function PartnersGrid() {
                     description: t('partners.removeErrorDescription'),
                     type: "error",
                     duration: 4000,
+                    closable: true,
                 });
             }
         } else {

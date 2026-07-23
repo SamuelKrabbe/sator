@@ -153,6 +153,7 @@ export function ProfilePage() {
                 description: t('profile.avatarUpdatedDescription'),
                 type: "success",
                 duration: 3000,
+                closable: true,
             });
         } catch {
             setAvatarError(t('profile.avatarUploadError'));
@@ -175,6 +176,7 @@ export function ProfilePage() {
                 description: t('profile.avatarRemovedDescription'),
                 type: "success",
                 duration: 3000,
+                closable: true,
             });
         } catch {
             setAvatarError(t('profile.avatarRemoveError'));
@@ -191,6 +193,7 @@ export function ProfilePage() {
             description: t('profile.transferSuccessDescription', { email: users.find(u => u.id === data.to_id)?.email ?? "" }),
             type: "success",
             duration: 3000,
+            closable: true,
         });
     };
 
@@ -207,6 +210,7 @@ export function ProfilePage() {
                 description: t('profile.deleteErrorDescription'),
                 type: "error",
                 duration: 4000,
+                closable: true,
             });
         } finally {
             setDeleteLoading(false);

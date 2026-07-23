@@ -38,6 +38,7 @@ export function SignIn() {
                 type: "success",
                 title: t('auth.welcomeTitle', { appName: __APP_NAME__ }),
                 description: t('auth.accessGranted'),
+                duration: 3000,
                 closable: true,
             });
 
@@ -48,6 +49,7 @@ export function SignIn() {
                 type: "error",
                 title: t('auth.loginFailedTitle'),
                 description: t('auth.loginFailedDescription'),
+                duration: 4000,
                 closable: true,
             });
             // Resets the inputs cleanly if the API check fails

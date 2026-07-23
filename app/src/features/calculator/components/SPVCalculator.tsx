@@ -64,7 +64,7 @@ export function SPVCalculator() {
             toaster.create({
                 title: t('calculator.fillAllFieldsToast'),
                 type: "error",
-                duration: 3000,
+                duration: 4000,
                 closable: true,
             })
             return
