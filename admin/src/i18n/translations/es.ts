@@ -93,6 +93,9 @@ export const es = {
     signOut: 'Cerrar sesión',
     dangerZoneTitle: 'Zona de peligro',
     deleteAccount: 'Eliminar cuenta',
+    legalSectionTitle: 'Legal',
+    privacyPolicy: 'Política de Privacidad',
+    termsOfUse: 'Términos de Uso',
   },
   deleteAccountDialog: {
     title: 'Eliminar cuenta',
