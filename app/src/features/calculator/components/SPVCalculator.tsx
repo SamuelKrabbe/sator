@@ -81,11 +81,11 @@ export function SPVCalculator() {
 
     return (
         <Grid
-            templateColumns={{ base: '1fr', xl: '500px 500px' }}
-            gap={{ base: 0, xl: 6 }}
+            templateColumns={{ base: '1fr', lg: result ? 'minmax(0,1fr) minmax(340px,420px)' : '1fr' }}
+            gap={{ base: 0, lg: 6 }}
             alignItems="start"
-            maxWidth={{ xl: '1100px' }}
-            mx={{ xl: 'auto' }}
+            maxWidth={{ lg: result ? '900px' : '560px', xl: result ? '1100px' : '560px', '2xl': result ? '1280px' : '560px' }}
+            mx={{ lg: 'auto' }}
         >
             <Box>
                 <Card.Root borderRadius="xl" overflow="hidden" bg="surface">

@@ -77,7 +77,7 @@ export function SupportDialog() {
             ) : (
                 <Button
                     size="md"
-                    variant="solid"
+                    variant="ghost"
                     color={{ _light: "pasture.700", _dark: "pasture.400" }}
                     _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
                     onClick={() => setIsOpen(true)}

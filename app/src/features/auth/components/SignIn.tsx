@@ -75,7 +75,7 @@ export function SignIn() {
                 position="relative"
                 zIndex={1}
                 w="full"
-                maxW="400px"
+                maxW="340px"
                 bg="surface"
                 borderRadius="2xl"
                 border="1px solid"
@@ -130,7 +130,7 @@ export function SignIn() {
                                 {t('auth.brandCode')}
                             </Field.Label>
                             
-                            <Flex justify="center">
+                            <Flex justify="center" w="full">
                                 <PinInput.Root
                                     autoFocus
                                     disabled={loading}
