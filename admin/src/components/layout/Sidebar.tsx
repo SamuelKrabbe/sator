@@ -2,7 +2,6 @@ import {
     Box, Flex, HStack, Separator, Text, VStack, IconButton, Image,
 } from "@chakra-ui/react";
 import {
-    MdOutlineAdminPanelSettings,
     MdLogout, MdOutlineAccountCircle,
     MdChevronLeft, MdChevronRight,
 } from "react-icons/md";
@@ -53,59 +52,41 @@ export function Sidebar() {
         <>
             <Flex
                 direction="column"
+                position="sticky"
                 w={isOpen ? "260px" : "68px"}
                 h="full"
                 top={0}
-                position="sticky"
                 bg="surface"
                 borderRight="1px solid"
                 borderColor="border"
                 flexShrink={0}
                 transition="width 0.2s cubic-bezier(0.4, 0, 0.2, 1)"
-                overflow="hidden"
+                overflow="visible"
                 zIndex="sticky"
                 boxShadow={isOpen ? "sm" : "none"}
             >
-                {/* Logo / Brand */}
-                <Box px={isOpen ? 4 : 3} pt={5} pb={4}>
-                    <HStack gap={3} justify={isOpen ? "space-between" : "center"}>
-                        <Flex
-                            align="center"
-                            justify="center"
-                            w={9}
-                            h={9}
-                            borderRadius="10px"
-                            bg="green.700"
-                            color="white"
-                            flexShrink={0}
-                            cursor="pointer"
-                            onClick={toggle}
-                            _hover={{ bg: "green.800" }}
-                            transition="background 0.15s ease"
-                        >
-                            <MdOutlineAdminPanelSettings size={19} />
-                        </Flex>
-
-                        {isOpen && (
-                            <IconButton
-                                size="xs"
-                                variant="ghost"
-                                color="muted"
-                                aria-label={isOpen ? t('sidebar.collapseMenu') : t('sidebar.expandMenu')}
-                                _hover={{ bg: "border", color: "text" }}
-                                onClick={toggle}
-                                borderRadius="md"
-                            >
-                                {isOpen ? <MdChevronLeft size={16} /> : <MdChevronRight size={16} />}
-                            </IconButton>
-                        )}
-                    </HStack>
-                </Box>
-
-                <Separator borderColor="border" />
+                <IconButton
+                    size="xs"
+                    variant="solid"
+                    bg="surface"
+                    color="muted"
+                    border="1px solid"
+                    borderColor="border"
+                    aria-label={isOpen ? t('sidebar.collapseMenu') : t('sidebar.expandMenu')}
+                    _hover={{ bg: "border", color: "text" }}
+                    onClick={toggle}
+                    borderRadius="full"
+                    position="absolute"
+                    top="20px"
+                    right="-12px"
+                    zIndex="sticky"
+                    boxShadow="sm"
+                >
+                    {isOpen ? <MdChevronLeft size={14} /> : <MdChevronRight size={14} />}
+                </IconButton>
 
                 {/* Navigation */}
-                <VStack as="nav" gap={0} px={isOpen ? 3 : 2} pt={3} pb={2} align="stretch" flex={1} overflowY="auto">
+                <VStack as="nav" gap={0} px={isOpen ? 3 : 2} pt={5} pb={2} align="stretch" flex={1} overflowY="auto">
                     {Object.entries(groupedNav).map(([section, items]) => (
                         <Box key={section} mb={3}>
                             {isOpen && (

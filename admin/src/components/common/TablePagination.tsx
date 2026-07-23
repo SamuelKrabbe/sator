@@ -16,11 +16,17 @@ export function TablePagination({ page, totalPages, totalRecords, pageSize, onPa
     const to = Math.min(page * pageSize, totalRecords);
 
     return (
-        <Flex justify="space-between" align="center" mt={4}>
+        <Flex
+            direction={{ base: "column", sm: "row" }}
+            justify="space-between"
+            align={{ base: "flex-start", sm: "center" }}
+            gap={2}
+            mt={4}
+        >
             <Text fontSize="sm" color="muted">
                 {t('pagination.showing', { from, to, total: totalRecords })}
             </Text>
-            <HStack gap={1}>
+            <HStack gap={1} flexShrink={0} alignSelf={{ base: "flex-end", sm: "auto" }}>
                 <IconButton
                     size="sm" variant="ghost" color="muted" borderRadius="full"
                     aria-label={t('pagination.previous')} disabled={page === 1}

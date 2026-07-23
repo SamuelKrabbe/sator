@@ -275,13 +275,16 @@ export function ProfilePage() {
                         align={{ base: "flex-start", md: "center" }}
                         gap={3}
                         mb={{ base: 5, md: 8 }}
+                        w="full"
+                        maxW="640px"
+                        mx="auto"
                     >
                         <Heading fontSize={{ base: "xl", md: "2xl" }} fontWeight="700" color="text">
                             {t('profile.pageTitle')}
                         </Heading>
                     </Flex>
 
-                    <Stack gap={6} w="full" maxW="640px">
+                    <Stack gap={6} w="full" maxW="640px" mx="auto">
                         <Box
                             bg="surface"
                             borderRadius="2xl"
