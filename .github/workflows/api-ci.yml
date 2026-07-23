@@ -1,0 +1,94 @@
+name: API CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths: ["api/**", ".github/workflows/api-ci.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["api/**", ".github/workflows/api-ci.yml"]
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          # Mantém alinhado com a diretiva "go" do api/go.mod (go 1.25.0).
+          go-version: "1.25"
+          cache-dependency-path: api/go.sum
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Verify formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Os seguintes arquivos não estão formatados (rode 'gofmt -w .'):"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Run tests
+        run: go test -race ./...
+
+  deploy:
+    name: Deploy
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: api/go.sum
+
+      - name: Build
+        run: go build ./...
+
+      # TODO: substitua este passo pelo seu deploy real.
+      # Exemplos comuns (descomente e ajuste o que usar):
+      #
+      # Railway:
+      # - name: Deploy to Railway
+      #   run: npx @railway/cli up --service api
+      #   env:
+      #     RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      #
+      # Docker build + push (há um Dockerfile em api/):
+      # - name: Build and push Docker image
+      #   uses: docker/build-push-action@v5
+      #   with:
+      #     context: api
+      #     push: true
+      #     tags: seu-usuario/api:latest
+      #
+      # SSH deploy:
+      # - name: Deploy via SSH
+      #   uses: appleboy/ssh-action@v1
+      #   with:
+      #     host: ${{ secrets.SSH_HOST }}
+      #     username: ${{ secrets.SSH_USER }}
+      #     key: ${{ secrets.SSH_KEY }}
+      #     script: cd /caminho/da/api && git pull && go build ./... && systemctl restart api
+      - name: Deploy (placeholder)
+        run: echo "Configure aqui o deploy real da API"
