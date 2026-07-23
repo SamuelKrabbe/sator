@@ -32,7 +32,6 @@ function DocLink({ icon, label, onClick }: DocLinkProps) {
   return (
     <Flex
       as="button"
-      type="button"
       onClick={onClick}
       px={3.5}
       py={3}
