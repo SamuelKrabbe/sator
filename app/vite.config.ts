@@ -12,7 +12,7 @@ import path from 'path'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
   const version = readFileSync(path.resolve(__dirname, './VERSION'), 'utf-8').trim()
-  const apiOrigin = new URL(env.VITE_API_BASE).origin 
+  const apiOrigin = env.VITE_API_BASE ? new URL(env.VITE_API_BASE).origin : undefined
 
   return {
     define: {
@@ -39,7 +39,7 @@ export default defineConfig(({ mode }) => {
 
           runtimeCaching: [
             {
-              urlPattern: ({ url }) => url.origin === apiOrigin,
+              urlPattern: ({ url }) => apiOrigin ? url.origin === apiOrigin : url.pathname.startsWith('/api'),
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'api-cache',
