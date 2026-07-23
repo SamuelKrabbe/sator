@@ -29,45 +29,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # --if-present evita que o CI quebre enquanto os testes do app ainda
-      # não estão completos. Assim que estiverem prontos, troque por
-      # "npm test" (sem --if-present) para tornar o teste obrigatório de
-      # verdade (build/deploy passam a depender de passar).
       - name: Run tests
-        run: npm test --if-present
-
-  deploy:
-    name: Deploy
-    needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: "npm"
-          cache-dependency-path: app/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
+        run: npm test
 
       - name: Build
         run: npm run build --if-present
-
-      # TODO: substitua pelo deploy real do app.
-      # Há um vercel.json em app/, então o caminho mais provável é a Vercel:
-      #
-      # - name: Deploy to Vercel
-      #   run: npx vercel deploy --prod --token=${{ secrets.VERCEL_TOKEN }}
-      #
-      # Ou, para outro host estático (S3, Netlify, etc.), publique a pasta
-      # de build (dist/) gerada no passo anterior.
-      - name: Deploy (placeholder)
-        run: echo "Configure aqui o deploy real do app"

@@ -29,46 +29,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # --if-present evita que o CI quebre enquanto ainda não existe o
-      # script "test" no package.json do admin. Assim que os testes
-      # estiverem prontos, adicione o script "test" e remova o
-      # "--if-present" para tornar o teste obrigatório de verdade
-      # (build/deploy passam a depender de passar).
+      # --if-present: admin não tem script "test" no package.json ainda.
       - name: Run tests
         run: npm test --if-present
 
-  deploy:
-    name: Deploy
-    needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: admin
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: "npm"
-          cache-dependency-path: admin/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
       - name: Build
         run: npm run build --if-present
-
-      # TODO: substitua pelo deploy real do admin.
-      # Há um vercel.json em admin/, então o caminho mais provável é a Vercel:
-      #
-      # - name: Deploy to Vercel
-      #   run: npx vercel deploy --prod --token=${{ secrets.VERCEL_TOKEN }}
-      #
-      # Ou, para outro host estático (S3, Netlify, etc.), publique a pasta
-      # de build (dist/) gerada no passo anterior.
-      - name: Deploy (placeholder)
-        run: echo "Configure aqui o deploy real do admin"
