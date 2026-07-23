@@ -20,7 +20,8 @@ function Layout() {
 
             <Box as="main" flex="1" pb={{ base: "70px", lg: 7 }}>
                 <Container
-                    maxW={{ base: "container.sm", md: "container.md", xl: "100%" }}
+                    maxW="8xl"
+                    mx="auto"
                     px={{ base: 4, md: 6, xl: 8 }}
                     pt={4}
                 >

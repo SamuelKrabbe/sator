@@ -1,4 +1,4 @@
-import { Box, Card, Stack, Text } from '@chakra-ui/react'
+import { Box, Card, Flex, Stack, Text } from '@chakra-ui/react'
 import { useState, lazy, memo, useCallback } from 'react'
 import { MdOutlineListAlt } from "react-icons/md";
 import { toDisplayFormat } from '@/utils/formatting'
@@ -23,14 +23,14 @@ export function CultivarList() {
 
     return (
         <>
-            <Box maxW="md" mx="auto" minH="100vh">
+            <Box maxW="7xl" mx="auto" minH="100vh">
                 <Box mb={4}>
                     <Text fontSize="xs" color={{ _light: "pasture.600", _dark: "pasture.400" }}>
                         {cultivarsCount}{' '}
                         {cultivarsCount === 1 ? t('cultivars.cultivarAvailable') : t('cultivars.cultivarsAvailable')}
                     </Text>
                 </Box>
-                <Stack gap={2}>
+                <Flex wrap="wrap" justify="center" gap={3}>
                     {cultivars.map((cultivar) => (
                         <CultivarCard
                             key={cultivar.id}
@@ -38,7 +38,7 @@ export function CultivarList() {
                             onClick={() => handleCultivarClick(cultivar.id)}
                         />
                     ))}
-                </Stack>
+                </Flex>
             </Box>
 
                 <CultivarDetails
@@ -62,6 +62,7 @@ const CultivarCard = memo(function CultivarCard({ cultivar, onClick }: CultivarC
         <Card.Root
             role="button"
             tabIndex={0}
+            width={{ base: '100%', md: 'calc(50% - 6px)', xl: 'calc(33.333% - 8px)' }}
             borderRadius="lg"
             bg="surface"
             border="1px solid"

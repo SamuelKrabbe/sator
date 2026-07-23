@@ -1,6 +1,39 @@
 import { Box, Container, HStack, Separator } from '@chakra-ui/react';
 import { usePartners } from '@/features/partners';
 
+interface PartnerLogoProps {
+    name: string;
+    alt: string;
+    websiteURL?: string;
+}
+
+function PartnerLogo({ name, alt, websiteURL }: PartnerLogoProps) {
+    const logo = (
+        <picture>
+            <source media="(min-width: 80em)" srcSet={`/logos/${name}/${name}_72.svg`} />
+            <source media="(min-width: 62em)" srcSet={`/logos/${name}/${name}_60.svg`} />
+            <source media="(min-width: 48em)" srcSet={`/logos/${name}/${name}_50.svg`} />
+            <source media="(min-width: 30em)" srcSet={`/logos/${name}/${name}_40.svg`} />
+            <img
+                src={`/logos/${name}/${name}_32.svg`}
+                alt={alt}
+                loading="lazy"
+                style={{ width: "auto", objectFit: "contain", opacity: 0.8 }}
+            />
+        </picture>
+    );
+
+    // An <a> without href is inert, so render the bare logo when the partner
+    // has no website configured instead of a link that silently does nothing.
+    if (!websiteURL) return logo;
+
+    return (
+        <a href={websiteURL} target="_blank" rel="noopener noreferrer">
+            {logo}
+        </a>
+    );
+}
+
 export function Footer() {
     const { partners } = usePartners();
 
@@ -19,56 +52,23 @@ export function Footer() {
             borderColor="border"
             mt="auto"
             // Add 60px (MobileNav height) + 16px buffer to mobile bottom padding
-            pb={{ base: "76px", lg: 7 }} 
+            pb={{ base: "76px", lg: 7 }}
             pt={{ base: 5, md: 7 }}
         >
             <Container
-                maxW={{ base: "full", md: "container.md", xl: "container.xl" }}
+                maxW="8xl"
+                mx="auto"
                 px={{ base: 4, md: 8 }}
                 py={{ base: 5, md: 7 }}
             >
                 <HStack justify="center" align="center" gap={{ base: 6, md: 10 }}>
-                    <a
-                      href={mhmURL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <picture>
-                          <source media="(min-width: 80em)" srcSet="/logos/mhm/mhm_72.svg" />
-                          <source media="(min-width: 62em)" srcSet="/logos/mhm/mhm_60.svg" />
-                          <source media="(min-width: 48em)" srcSet="/logos/mhm/mhm_50.svg" />
-                          <source media="(min-width: 30em)" srcSet="/logos/mhm/mhm_40.svg" />
-                          <img
-                              src="/logos/mhm/mhm_32.svg"
-                              alt="MHM Logo"
-                              loading="lazy"
-                              style={{ width: "auto", objectFit: "contain", opacity: 0.8 }}
-                          />
-                      </picture>
-                    </a>
+                    <PartnerLogo name="mhm" alt="MHM Logo" websiteURL={mhmURL} />
                     <Separator
                         orientation="vertical"
                         h={{ base: "24px", sm: "32px", md: "40px", lg: "48px", xl: "58px" }}
                         borderColor="border"
                     />
-                    <a
-                      href={bassoURL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                        <picture>
-                            <source media="(min-width: 80em)" srcSet="/logos/basso/basso_72.svg" />
-                            <source media="(min-width: 62em)" srcSet="/logos/basso/basso_60.svg" />
-                            <source media="(min-width: 48em)" srcSet="/logos/basso/basso_50.svg" />
-                            <source media="(min-width: 30em)" srcSet="/logos/basso/basso_40.svg" />
-                            <img
-                                src="/logos/basso/basso_32.svg"
-                                alt="Basso Pancotte Logo"
-                                loading="lazy"
-                                style={{ width: "auto", objectFit: "contain", opacity: 0.8 }}
-                            />
-                        </picture>
-                    </a>
+                    <PartnerLogo name="basso" alt="Basso Pancotte Logo" websiteURL={bassoURL} />
                 </HStack>
             </Container>
         </Box>

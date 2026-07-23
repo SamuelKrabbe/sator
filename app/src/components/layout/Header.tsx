@@ -37,6 +37,7 @@ function LanguageSwitcher() {
             <Portal>
                 <Menu.Positioner>
                     <Menu.Content
+                        zIndex="popover"
                         borderRadius="lg"
                         boxShadow="lg"
                         bg="surface"

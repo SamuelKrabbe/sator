@@ -42,12 +42,12 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
 
     return (
         <Card.Root
-            mt={{ base: 6, xl: 0 }}
+            mt={{ base: 6, lg: 0 }}
             borderRadius="xl"
             overflow="hidden"
-            height={{ xl: 'fit-content' }}
-            position={{ xl: 'sticky' }}
-            top={{ xl: 4 }}
+            height={{ lg: 'fit-content' }}
+            position={{ lg: 'sticky' }}
+            top={{ lg: 4 }}
         >
             {/* Added flex properties here to properly align title and PDF button */}
             <Box
