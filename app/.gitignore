@@ -73,3 +73,6 @@ debug.log
 # Misc
 .turbo
 *.tgz
+
+# Bundle analysis
+stats.html
