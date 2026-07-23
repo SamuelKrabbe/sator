@@ -135,6 +135,7 @@ export function SignIn() {
                             <Flex justify="center" w="full">
                                 <PinInput.Root
                                     autoFocus
+                                    count={4}
                                     disabled={loading}
                                     // Guaranteed to ALWAYS pass an array of exactly 4 strings (never undefined!)
                                     value={[code[0] || "", code[1] || "", code[2] || "", code[3] || ""]}

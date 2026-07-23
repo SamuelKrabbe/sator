@@ -1,0 +1,205 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AuthUserResponse, UserResponse } from '@/features/users'
+import { screen, waitFor, loginAs, acceptLegalTerms, userEvent } from '@/test/utils'
+
+const {
+    loginMock,
+    getMeMock,
+    getPartnersMock,
+    getCultivarsWithDetailsMock,
+    getUsersMock,
+    createUserMock,
+    updateUserMock,
+    deleteUserMock,
+} = vi.hoisted(() => ({
+    loginMock: vi.fn(),
+    getMeMock: vi.fn(),
+    getPartnersMock: vi.fn(),
+    getCultivarsWithDetailsMock: vi.fn(),
+    getUsersMock: vi.fn(),
+    createUserMock: vi.fn(),
+    updateUserMock: vi.fn(),
+    deleteUserMock: vi.fn(),
+}))
+
+vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    login: loginMock,
+    // AuthProvider calls getMe() on mount AND on every route change (not
+    // just once), so this must stay resolvable across the whole test, not
+    // consumed by a single mockResolvedValueOnce.
+    getMe: getMeMock,
+}))
+
+// PartnersProvider/CultivarsProvider/UsersProvider all bootstrap-sync as soon
+// as isAuthenticated flips true, regardless of which route is rendered —
+// each of these three must be mocked for any authenticated render.
+vi.mock('@/features/partners/api', () => ({
+    getPartners: getPartnersMock,
+}))
+vi.mock('@/features/cultivars/api', () => ({
+    getCultivarsWithDetails: getCultivarsWithDetailsMock,
+}))
+vi.mock('@/features/users/api', () => ({
+    getUsers: getUsersMock,
+    createUser: createUserMock,
+    updateUser: updateUserMock,
+    deleteUser: deleteUserMock,
+}))
+
+// UserResponse is a structural superset of AuthUserResponse (adds `pending`
+// and optional `emailSent`), so these fixtures double as both the login/getMe
+// identity and a users-list row.
+function ownerUser(): UserResponse {
+    return {
+        id: 'user-1',
+        email: 'owner@example.com',
+        name: 'Owner',
+        is_owner: true,
+        avatar_image_id: '',
+        created_at: '',
+        pending: false,
+    }
+}
+
+function nonOwnerUser(): UserResponse {
+    return {
+        id: 'user-2',
+        email: 'staff@example.com',
+        name: 'Staff',
+        is_owner: false,
+        avatar_image_id: '',
+        created_at: '',
+        pending: false,
+    }
+}
+
+function targetUser(): UserResponse {
+    return {
+        id: 'user-3',
+        email: 'target@example.com',
+        name: 'Target User',
+        is_owner: false,
+        avatar_image_id: '',
+        created_at: '',
+        pending: false,
+    }
+}
+
+beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    getMeMock.mockResolvedValue(null)
+    getPartnersMock.mockResolvedValue([])
+    getCultivarsWithDetailsMock.mockResolvedValue([])
+    getUsersMock.mockResolvedValue([])
+})
+
+/**
+ * Logs in as `identity` (via the real SignIn form) and navigates to /users
+ * via MobileNav's real <a href="/users"> link (rendered for every viewport,
+ * same trick SignIn.test.tsx uses for /profile). Must wait for the
+ * post-login /partners landing to fully settle before looking for the next
+ * link — immediately after loginAs() resolves, React hasn't necessarily
+ * flushed the route change yet, so container.querySelector would race it.
+ */
+async function loginAndGoToUsers(identity: AuthUserResponse) {
+    loginMock.mockResolvedValue(identity)
+    getMeMock.mockResolvedValueOnce(null)
+    getMeMock.mockResolvedValue(identity)
+
+    const { container } = await loginAs(identity.email, 'password')
+    await waitFor(() =>
+        expect(screen.getByRole('heading', { name: 'Partners', hidden: true })).toBeInTheDocument(),
+    )
+
+    const testUser = userEvent.setup()
+    const usersLink = container.querySelector('a[href="/users"]')
+    await testUser.click(usersLink as HTMLAnchorElement)
+
+    await waitFor(() =>
+        expect(screen.getByRole('heading', { name: 'Users', hidden: true })).toBeInTheDocument(),
+    )
+
+    return { container, testUser }
+}
+
+describe('UsersTable flow', () => {
+    describe('as owner', () => {
+        it('invites a user through the dialog', async () => {
+            acceptLegalTerms()
+            getUsersMock.mockResolvedValueOnce([ownerUser()])
+            const created: UserResponse = {
+                id: 'user-4',
+                email: 'invitee@example.com',
+                name: null,
+                is_owner: false,
+                avatar_image_id: '',
+                created_at: '',
+                pending: true,
+                emailSent: true,
+            }
+            createUserMock.mockResolvedValue(created)
+            // Post-invite refetch (UsersTable always calls refetch() after
+            // create, success or failure) must reflect the new user too, or
+            // the just-added row would get wiped by the sync response.
+            getUsersMock.mockResolvedValue([ownerUser(), created])
+
+            const { testUser } = await loginAndGoToUsers(ownerUser())
+
+            // The button's label span is `display: none` below the "sm"
+            // breakpoint, which jsdom (no real layout/matchMedia) resolves
+            // to — that strips it from the accessible name, so a
+            // role-based query can't find it by name. Text queries ignore
+            // CSS visibility, so target the label text directly.
+            const inviteButton = screen.getByText('Invite user').closest('button')
+            await testUser.click(inviteButton as HTMLButtonElement)
+            const emailInput = await screen.findByPlaceholderText('email@example.com')
+            await testUser.type(emailInput, 'invitee@example.com')
+            await testUser.click(screen.getByRole('button', { name: 'Send invite' }))
+
+            await waitFor(() => expect(createUserMock).toHaveBeenCalledWith({ email: 'invitee@example.com' }))
+            await waitFor(() => expect(screen.getByText('invitee@example.com')).toBeInTheDocument())
+            expect(screen.getByText('Pending')).toBeInTheDocument()
+            await waitFor(() => expect(screen.getByText('Invite sent')).toBeInTheDocument())
+        })
+
+        it('removes a user after confirming', async () => {
+            acceptLegalTerms()
+            getUsersMock.mockResolvedValue([ownerUser(), targetUser()])
+            deleteUserMock.mockResolvedValue(undefined)
+
+            const { testUser } = await loginAndGoToUsers(ownerUser())
+
+            await waitFor(() => expect(screen.getByText('target@example.com')).toBeInTheDocument())
+
+            // The row has no accessible name/label on the delete button (icon
+            // only), so scope to the row via the email text and grab its lone
+            // button — the owner's own row renders no delete button at all.
+            const row = screen.getByText('target@example.com').closest('div')?.parentElement?.parentElement
+            expect(row).toBeTruthy()
+            const deleteButton = row!.querySelector('button') as HTMLButtonElement
+            expect(deleteButton).toBeTruthy()
+
+            // First click arms the confirmation (button label flips to
+            // "Confirm"); second click on the same button actually deletes.
+            await testUser.click(deleteButton)
+            await waitFor(() => expect(deleteButton).toHaveTextContent('Confirm'))
+            await testUser.click(deleteButton)
+
+            await waitFor(() => expect(deleteUserMock).toHaveBeenCalledWith('user-3'))
+            await waitFor(() => expect(screen.queryByText('target@example.com')).not.toBeInTheDocument())
+        })
+    })
+
+    describe('as non-owner', () => {
+        it('does not show the invite button', async () => {
+            acceptLegalTerms()
+            getUsersMock.mockResolvedValue([nonOwnerUser()])
+
+            await loginAndGoToUsers(nonOwnerUser())
+
+            expect(screen.queryByText('Invite user')).not.toBeInTheDocument()
+        })
+    })
+})

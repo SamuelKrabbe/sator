@@ -143,6 +143,12 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: './src/test/setup.ts',
       globals: true,
+      // Multiple test files rendering the full app tree concurrently (each
+      // spinning up React + fake-indexeddb + real timers) caused intermittent
+      // CPU-contention timeouts under parallel file execution in admin/'s
+      // equivalent suite — flat, not worth chasing with longer waitFor
+      // timeouts. Applied here too for the same risk profile.
+      fileParallelism: false,
     },
   }
 })

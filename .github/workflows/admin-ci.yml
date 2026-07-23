@@ -29,9 +29,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # --if-present: admin não tem script "test" no package.json ainda.
       - name: Run tests
-        run: npm test --if-present
+        run: npm test
 
       - name: Build
         run: npm run build --if-present

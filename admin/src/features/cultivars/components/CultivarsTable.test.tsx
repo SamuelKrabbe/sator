@@ -1,0 +1,233 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AuthUserResponse } from '@/features/users'
+import type { CultivarResponse } from '@/features/cultivars'
+import { screen, waitFor, within, loginAs, acceptLegalTerms, userEvent, fireEvent } from '@/test/utils'
+
+const {
+    loginMock,
+    getMeMock,
+    getPartnersMock,
+    getUsersMock,
+    getCultivarsWithDetailsMock,
+    createCultivarMock,
+    updateCultivarMock,
+    deleteCultivarMock,
+} = vi.hoisted(() => ({
+    loginMock: vi.fn(),
+    getMeMock: vi.fn(),
+    getPartnersMock: vi.fn(),
+    getUsersMock: vi.fn(),
+    getCultivarsWithDetailsMock: vi.fn(),
+    createCultivarMock: vi.fn(),
+    updateCultivarMock: vi.fn(),
+    deleteCultivarMock: vi.fn(),
+}))
+
+vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    login: loginMock,
+    // AuthProvider calls getMe() on mount AND on every route change (not
+    // just once), so this must stay resolvable across the whole test, not
+    // consumed by a single mockResolvedValueOnce.
+    getMe: getMeMock,
+}))
+
+// PartnersProvider/CultivarsProvider/UsersProvider all bootstrap-sync as soon
+// as isAuthenticated flips true, regardless of which route is rendered —
+// each of these three must be mocked for any authenticated render.
+vi.mock('@/features/partners/api', () => ({
+    getPartners: getPartnersMock,
+}))
+vi.mock('@/features/users/api', () => ({
+    getUsers: getUsersMock,
+}))
+vi.mock('@/features/cultivars/api', () => ({
+    getCultivarsWithDetails: getCultivarsWithDetailsMock,
+    createCultivar: createCultivarMock,
+    updateCultivar: updateCultivarMock,
+    deleteCultivar: deleteCultivarMock,
+    createCultivarDetails: vi.fn(),
+    updateCultivarDetails: vi.fn(),
+    deleteCultivarDetails: vi.fn(),
+}))
+
+function authUser(): AuthUserResponse {
+    return {
+        id: 'user-1',
+        email: 'owner@example.com',
+        name: 'Owner',
+        is_owner: true,
+        avatar_image_id: '',
+        created_at: '',
+    }
+}
+
+function cultivar(overrides: Partial<CultivarResponse> = {}): CultivarResponse {
+    return {
+        id: 'cult-1',
+        name: 'Xaraes',
+        pms_podium: '250',
+        pms_golden: '260',
+        created_by: 'user-1',
+        updated_by: 'user-1',
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        ...overrides,
+    }
+}
+
+beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    getMeMock.mockResolvedValue(null)
+    getPartnersMock.mockResolvedValue([])
+    getUsersMock.mockResolvedValue([])
+    getCultivarsWithDetailsMock.mockResolvedValue([])
+})
+
+/**
+ * Logs in through the real SignIn form, then navigates to /cultivars via
+ * MobileNav's icon-only link (found by href — same technique SignIn.test.tsx
+ * uses for the /profile link, since Sidebar's equivalent items are plain
+ * onClick buttons with no href to target). MobileNav isn't mounted yet the
+ * instant loginAs() resolves, so the href lookup must retry (throw-on-miss)
+ * rather than accept a one-shot null from querySelector.
+ */
+async function loginAndGoToCultivars() {
+    loginMock.mockResolvedValue(authUser())
+    getMeMock.mockResolvedValueOnce(null)
+    getMeMock.mockResolvedValue(authUser())
+
+    const { container } = await loginAs('owner@example.com', 'password')
+
+    const testUser = userEvent.setup()
+    const cultivarsLink = await waitFor(() => {
+        const el = document.querySelector('a[href="/cultivars"]')
+        if (!el) throw new Error('cultivars nav link not mounted yet')
+        return el as HTMLAnchorElement
+    })
+    fireEvent.click(cultivarsLink)
+
+    await waitFor(() =>
+        expect(screen.getByRole('heading', { name: 'Cultivars', hidden: true })).toBeInTheDocument(),
+    )
+
+    return { container, testUser }
+}
+
+/**
+ * CultivarsTable renders BOTH the mobile card list and the desktop table
+ * unconditionally — the split is done with Chakra responsive `display`
+ * props (CSS media queries), which jsdom doesn't evaluate, so both stay in
+ * the DOM at once at jsdom's viewport-less default. Every row/cell/button
+ * assertion below is scoped to the `table` role to avoid ambiguous
+ * duplicate-match errors from the mobile card copy.
+ */
+function getTable() {
+    return screen.getByRole('table', { hidden: true })
+}
+
+describe('CultivarsTable flow', () => {
+    it('renders the table with the seeded cultivars', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue([{ ...cultivar(), details: null }])
+
+        await loginAndGoToCultivars()
+
+        const table = getTable()
+        await waitFor(() => expect(within(table).getByText('Xaraes')).toBeInTheDocument())
+        expect(within(table).getByText('250')).toBeInTheDocument()
+        expect(within(table).getByText('260')).toBeInTheDocument()
+    })
+
+    it('shows the empty state when there are no cultivars', async () => {
+        acceptLegalTerms()
+
+        await loginAndGoToCultivars()
+
+        const table = getTable()
+        await waitFor(() => expect(within(table).getByText('No cultivars found.')).toBeInTheDocument())
+    })
+
+    it('runs a full create -> update -> delete cycle', async () => {
+        acceptLegalTerms()
+        const { testUser } = await loginAndGoToCultivars()
+
+        const table = getTable()
+        await waitFor(() => expect(within(table).getByText('No cultivars found.')).toBeInTheDocument())
+
+        // ---- CREATE ----
+        const created = cultivar({ id: 'cult-new', name: 'Marandu', pms_podium: '300', pms_golden: '310' })
+        createCultivarMock.mockResolvedValue(created)
+
+        // The "Add cultivar" label is wrapped in a Box with
+        // display={{ base: "none", sm: "inline" }} — jsdom never matches the
+        // `sm` media-query override, so the unconditional `base: "none"`
+        // sticks and the button's accessible name resolves to "" (icon-only
+        // for accname purposes). Locate it by its (still present) text
+        // content instead of accessible role name.
+        const addButton = screen.getByText('Add cultivar').closest('button') as HTMLButtonElement
+        await testUser.click(addButton)
+
+        const dialog = await waitFor(() => screen.getByRole('dialog', { hidden: true }))
+        await testUser.type(within(dialog).getByPlaceholderText('Cultivar name'), 'Marandu')
+        await testUser.type(within(dialog).getByPlaceholderText('PMS Podium'), '300')
+        await testUser.type(within(dialog).getByPlaceholderText('PMS Golden'), '310')
+        await testUser.click(within(dialog).getByRole('button', { name: 'Add' }))
+
+        await waitFor(() => expect(createCultivarMock).toHaveBeenCalledWith({
+            name: 'Marandu',
+            pms_podium: '300',
+            pms_golden: '310',
+        }))
+        await waitFor(() => expect(within(table).getByText('Marandu')).toBeInTheDocument())
+        expect(within(table).getByText('300')).toBeInTheDocument()
+        expect(within(table).getByText('310')).toBeInTheDocument()
+
+        // ---- UPDATE ----
+        const updated = { ...created, name: 'Marandu Atualizada' }
+        updateCultivarMock.mockResolvedValue(updated)
+
+        const row = within(table).getByText('Marandu').closest('tr') as HTMLTableRowElement
+        // Every descendant of the (CSS display:none-in-jsdom) table needs
+        // `hidden: true` on role queries too, not just the top-level table
+        // lookup — role-query visibility exclusion is inherited from
+        // ancestors, not just checked on the queried element itself.
+        await testUser.click(within(row).getByRole('button', { name: 'Edit', hidden: true }))
+
+        const editDialog = await waitFor(() => screen.getByRole('dialog', { hidden: true }))
+        const nameInput = within(editDialog).getByPlaceholderText('Cultivar name') as HTMLInputElement
+        await waitFor(() => expect(nameInput.value).toBe('Marandu'))
+        await testUser.clear(nameInput)
+        await testUser.type(nameInput, 'Marandu Atualizada')
+        await testUser.click(within(editDialog).getByRole('button', { name: 'Save' }))
+
+        await waitFor(() => expect(updateCultivarMock).toHaveBeenCalledWith('cult-new', {
+            name: 'Marandu Atualizada',
+            pms_podium: '300',
+            pms_golden: '310',
+        }))
+        await waitFor(() => expect(within(table).getByText('Marandu Atualizada')).toBeInTheDocument())
+        expect(within(table).queryByText('Marandu')).not.toBeInTheDocument()
+
+        // ---- DELETE ----
+        deleteCultivarMock.mockResolvedValue(undefined)
+
+        const updatedRow = within(table).getByText('Marandu Atualizada').closest('tr') as HTMLTableRowElement
+        // The delete control is an icon-only, unnamed trash button that
+        // flips in place to a "Confirm" text button on first click
+        // (handleDeleteClick toggles local `deletingId` state); the second
+        // click on that same button fires the actual delete. There is no
+        // separate confirm dialog/modal.
+        const trashButton = within(updatedRow).getByRole('button', { name: '', hidden: true })
+        await testUser.click(trashButton)
+        const confirmButton = await waitFor(() =>
+            within(updatedRow).getByRole('button', { name: 'Confirm', hidden: true }),
+        )
+        await testUser.click(confirmButton)
+
+        await waitFor(() => expect(deleteCultivarMock).toHaveBeenCalledWith('cult-new'))
+        await waitFor(() => expect(within(table).getByText('No cultivars found.')).toBeInTheDocument())
+        expect(within(table).queryByText('Marandu Atualizada')).not.toBeInTheDocument()
+    })
+})
