@@ -140,7 +140,7 @@ export function SignIn() {
                                     onValueComplete={(details) => triggerLogin(details.valueAsString)}
                                 >
                                     <PinInput.HiddenInput />
-                                    <PinInput.Control gap={3}>
+                                    <PinInput.Control gap={3} justify="center">
                                         {[0, 1, 2, 3].map((index) => (
                                             <PinInput.Input
                                                 key={index}
