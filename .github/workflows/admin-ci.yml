@@ -9,8 +9,8 @@ on:
     paths: ["admin/**", ".github/workflows/admin-ci.yml"]
 
 jobs:
-  test:
-    name: Test
+  ci:
+    name: CI
     runs-on: ubuntu-latest
     defaults:
       run:
