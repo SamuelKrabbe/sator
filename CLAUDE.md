@@ -9,7 +9,7 @@ Sator: platform calc SPV (Sementes Puras Viáveis) for agri clients. Monorepo, 3
 
 Domain language Portuguese in product docs; codebase (identifiers/DB/routes) English.
 
-Out of scope unless explicitly asked: payments, public self-registration, password recovery, native mobile, multi-tenancy.
+Out of scope unless explicitly asked: payments, public self-registration, native mobile, multi-tenancy.
 
 ## Versioning
 Root `VERSION` file is source of truth. `./bump-version.sh [major|minor|patch|-major|-minor|-patch]` copies to each subdir's VERSION. Never hand-edit those. API major version → route prefix `/api/v{major}`; frontends read matching version to build `API_BASE`. Bumping API major = breaking, needs frontend redeploy.
