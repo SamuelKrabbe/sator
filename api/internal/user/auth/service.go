@@ -10,6 +10,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/user"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -25,19 +26,32 @@ const (
 )
 
 type UserAuthService struct {
-	a   *genericauth.AuthService
-	q   sqlc.Querier
-	cfg *config.Config
-	rl  *genericauth.RateLimiter
+	a       *genericauth.AuthService
+	q       sqlc.Querier
+	cfg     *config.Config
+	rl      *genericauth.RateLimiter
+	rlReset *genericauth.RateLimiter
+	emailer *user.EmailService
 }
 
-func NewUserAuthService(a *genericauth.AuthService, q sqlc.Querier, cfg *config.Config) *UserAuthService {
+func NewUserAuthService(a *genericauth.AuthService, q sqlc.Querier, cfg *config.Config, emailer *user.EmailService) *UserAuthService {
 	return &UserAuthService{
-		a:   a,
-		q:   q,
-		cfg: cfg,
-		rl:  genericauth.NewRateLimiter(5, 15*time.Minute), // 5 attempts per 15 minutes, per IP
+		a:       a,
+		q:       q,
+		cfg:     cfg,
+		rl:      genericauth.NewRateLimiter(5, 15*time.Minute), // 5 attempts per 15 minutes, per IP
+		rlReset: genericauth.NewRateLimiter(5, 15*time.Minute), // separate budget: distinct abuse surface from login
+		emailer: emailer,
 	}
+}
+
+func (s *UserAuthService) resolveAppURL(appURL string) (string, error) {
+	for _, allowed := range s.cfg.AllowedInviteOrigins {
+		if allowed == appURL {
+			return appURL, nil
+		}
+	}
+	return "", myerrors.ErrInviteOriginNotAllowed
 }
 
 // Register creates a user directly from an email/password pair with no
@@ -129,13 +143,13 @@ func (s *UserAuthService) GetAuthUser(
 	return FromGetUserByIDRowToAuthUserModel(dbUser, dbUser.ID == ownerID), nil
 }
 
-const minAcceptInvitePasswordLength = 8
+const minPasswordLength = 8
 
 func (s *UserAuthService) AcceptUserInvite(ctx context.Context, token, password string) error {
 	if token == "" || password == "" {
 		return myerrors.ErrMissingFields
 	}
-	if len(password) < minAcceptInvitePasswordLength {
+	if len(password) < minPasswordLength {
 		return myerrors.ErrPasswordTooShort
 	}
 
@@ -159,6 +173,83 @@ func (s *UserAuthService) AcceptUserInvite(ctx context.Context, token, password 
 		PasswordHash: string(hash),
 	}); err != nil {
 		return fmt.Errorf("accepting invite: %w", err)
+	}
+
+	return nil
+}
+
+func (s *UserAuthService) RequestPasswordReset(
+	ctx context.Context,
+	email, appURL, lang, clientIP string,
+) error {
+	if err := s.rlReset.Allow(clientIP); err != nil {
+		return err
+	}
+
+	resolvedAppURL, err := s.resolveAppURL(appURL)
+	if err != nil {
+		return err
+	}
+
+	dbUser, err := s.q.GetUserByEmail(ctx, email)
+	if err != nil {
+		// Unknown email: return nil, not an error — the handler always
+		// responds 202 either way, so a differing error path here would
+		// leak whether the address has an account.
+		return nil
+	}
+
+	resetToken := uuid.New()
+	expiry := time.Now().Add(time.Hour)
+
+	if err := s.q.SetUserResetToken(ctx, sqlc.SetUserResetTokenParams{
+		ID:                  dbUser.ID,
+		ResetToken:          &resetToken,
+		ResetTokenExpiresAt: &expiry,
+	}); err != nil {
+		fmt.Printf("warn: failed to set reset token for %s: %v\n", email, err)
+		return nil
+	}
+
+	if emailErr := s.emailer.SendPasswordReset(email, resetToken.String(), 1, resolvedAppURL, lang); emailErr != nil {
+		fmt.Printf("warn: failed to send password reset email to %s: %v\n", email, emailErr)
+	}
+
+	return nil
+}
+
+func (s *UserAuthService) ResetPassword(ctx context.Context, token, password string) error {
+	if token == "" || password == "" {
+		return myerrors.ErrMissingFields
+	}
+	if len(password) < minPasswordLength {
+		return myerrors.ErrPasswordTooShort
+	}
+
+	resetToken := uuid.UUID{}
+	if err := resetToken.Scan(token); err != nil {
+		return myerrors.ErrInvalidTokenFmt
+	}
+
+	dbUser, err := s.q.GetUserByResetToken(ctx, &resetToken)
+	if err != nil {
+		return myerrors.ErrInvalidResetToken
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return myerrors.ErrPasswordHash
+	}
+
+	if _, err := s.q.ResetUserPassword(ctx, sqlc.ResetUserPasswordParams{
+		ID:           dbUser.ID,
+		PasswordHash: string(hash),
+	}); err != nil {
+		return fmt.Errorf("resetting password: %w", err)
+	}
+
+	if err := s.a.RevokeAllRefreshTokensBySubject(ctx, dbUser.ID.String(), SubjectType); err != nil {
+		fmt.Printf("warn: failed to revoke sessions after password reset for user %s: %v\n", dbUser.ID, err)
 	}
 
 	return nil
