@@ -11,60 +11,9 @@ import (
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 )
 
-// --- rateLimiter (in-package unit tests) ---
-
-func TestRateLimiter_AllowsUpToMaxTries(t *testing.T) {
-	rl := newRateLimiter(3, time.Minute)
-	for i := 0; i < 3; i++ {
-		if err := rl.allow("1.2.3.4"); err != nil {
-			t.Fatalf("attempt %d: expected no error, got %v", i+1, err)
-		}
-	}
-	if err := rl.allow("1.2.3.4"); err != myerrors.ErrRateLimitExceeded {
-		t.Fatalf("4th attempt: expected ErrRateLimitExceeded, got %v", err)
-	}
-}
-
-func TestRateLimiter_TracksIndependentKeys(t *testing.T) {
-	rl := newRateLimiter(1, time.Minute)
-	if err := rl.allow("1.1.1.1"); err != nil {
-		t.Fatalf("first IP: expected no error, got %v", err)
-	}
-	if err := rl.allow("2.2.2.2"); err != nil {
-		t.Fatalf("second IP: expected independent budget, got %v", err)
-	}
-	if err := rl.allow("1.1.1.1"); err != myerrors.ErrRateLimitExceeded {
-		t.Fatalf("first IP again: expected ErrRateLimitExceeded, got %v", err)
-	}
-}
-
-func TestRateLimiter_WindowExpiryResets(t *testing.T) {
-	rl := newRateLimiter(1, 10*time.Millisecond)
-	if err := rl.allow("1.2.3.4"); err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-	if err := rl.allow("1.2.3.4"); err != myerrors.ErrRateLimitExceeded {
-		t.Fatalf("expected rate limit before window expiry, got %v", err)
-	}
-	time.Sleep(15 * time.Millisecond)
-	if err := rl.allow("1.2.3.4"); err != nil {
-		t.Fatalf("expected budget to reset after window expiry, got %v", err)
-	}
-}
-
-func TestRateLimiter_ResetClearsBudget(t *testing.T) {
-	rl := newRateLimiter(1, time.Minute)
-	_ = rl.allow("1.2.3.4")
-	if err := rl.allow("1.2.3.4"); err != myerrors.ErrRateLimitExceeded {
-		t.Fatalf("expected rate limited, got %v", err)
-	}
-	rl.reset("1.2.3.4")
-	if err := rl.allow("1.2.3.4"); err != nil {
-		t.Fatalf("expected reset to clear the budget, got %v", err)
-	}
-}
-
 // --- PartnerAuthService.Login ---
+// (RateLimiter itself is unit-tested in internal/auth/ratelimit_test.go,
+// since it's now shared with the staff auth system.)
 
 // fakeBrandQuerier implements sqlc.Querier via a nil embed (unimplemented
 // methods panic loudly if a test path hits them) and overrides only what

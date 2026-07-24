@@ -2,7 +2,9 @@ package userauth
 
 import (
 	"errors"
+	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
@@ -10,33 +12,12 @@ import (
 )
 
 type UserAuthHandler struct {
-	s *UserAuthService
+	s          *UserAuthService
+	trustProxy bool
 }
 
-func NewUserAuthHandler(s *UserAuthService) *UserAuthHandler {
-	return &UserAuthHandler{s: s}
-}
-
-func (h *UserAuthHandler) Register(w http.ResponseWriter, r *http.Request) {
-	var req RegisterUserRequest
-
-	if err := helpers.ParseJSON(r, &req); err != nil {
-		helpers.WriteError(w, http.StatusBadRequest, errors.New("invalid request"))
-		return
-	}
-
-	user, err := h.s.Register(r.Context(), req.Email, req.Password)
-	if err != nil {
-		status := myerrors.HTTPStatus(err)
-		if status == http.StatusInternalServerError {
-			helpers.WriteError(w, status, errors.New("internal server error"))
-			return
-		}
-		helpers.WriteError(w, status, err)
-		return
-	}
-
-	helpers.WriteJSON(w, http.StatusCreated, ToAuthUserResponse(user))
+func NewUserAuthHandler(s *UserAuthService, trustProxyHeaders bool) *UserAuthHandler {
+	return &UserAuthHandler{s: s, trustProxy: trustProxyHeaders}
 }
 
 func (h *UserAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
@@ -50,7 +31,17 @@ func (h *UserAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, accessToken, refreshToken, err := h.s.Login(r.Context(), req.Email, req.Password)
+	// X-Forwarded-For is attacker-controlled unless a trusted proxy
+	// overwrites it before the request reaches us — see the same guard in
+	// partner_brands/auth/handler.go.
+	clientIP, _, _ := net.SplitHostPort(r.RemoteAddr)
+	if h.trustProxy {
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			clientIP = strings.TrimSpace(strings.Split(xff, ",")[0])
+		}
+	}
+
+	user, accessToken, refreshToken, err := h.s.Login(r.Context(), req.Email, req.Password, clientIP)
 	if err != nil {
 		status := myerrors.HTTPStatus(err)
 		if status == http.StatusInternalServerError {

@@ -6,11 +6,6 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 )
 
-type RegisterUserRequest struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
-}
-
 type AuthUserResponse struct {
 	ID            string                      `json:"id"`
 	IsOwner       bool                        `json:"is_owner"`

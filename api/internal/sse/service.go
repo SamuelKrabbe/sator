@@ -10,10 +10,20 @@ import (
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	partnerauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands/auth"
 )
 
+// Entities a partner-brand session may observe over SSE — kept in sync with
+// the routes.go `protected` comment: brand sessions only need cultivar and
+// partner read access, never staff/user or partner-brand-management events.
+var brandVisibleEntities = map[string]bool{
+	"cultivars":        true,
+	"cultivar_details": true,
+	"partners":         true,
+}
+
 type EventService struct {
-	clients          map[chan sqlc.Event]bool
+	clients          map[chan sqlc.Event]string // channel -> subject type
 	clientsSemaphore sync.Mutex
 	q                sqlc.Querier
 	shutdownCtx      context.Context
@@ -21,7 +31,7 @@ type EventService struct {
 
 func NewEventService(q sqlc.Querier, shutdownCtx context.Context) *EventService {
 	return &EventService{
-		clients:     make(map[chan sqlc.Event]bool),
+		clients:     make(map[chan sqlc.Event]string),
 		q:           q,
 		shutdownCtx: shutdownCtx,
 	}
@@ -31,6 +41,7 @@ func (s *EventService) RegisterClient(
 	w http.ResponseWriter,
 	r *http.Request,
 	lastEventID string,
+	subjectType string,
 ) {
 	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -45,7 +56,7 @@ func (s *EventService) RegisterClient(
 	ch := make(chan sqlc.Event, 50)
 
 	s.clientsSemaphore.Lock()
-	s.clients[ch] = true
+	s.clients[ch] = subjectType
 	s.clientsSemaphore.Unlock()
 
 	defer func() {
@@ -63,7 +74,7 @@ func (s *EventService) RegisterClient(
 	if lastEventID != "" {
 		if id, err := strconv.ParseInt(lastEventID, 10, 64); err == nil {
 			lastSentID = id
-			lastSentID = s.replayMissedEvents(w, flusher, ctx, lastSentID)
+			lastSentID = s.replayMissedEvents(w, flusher, ctx, lastSentID, subjectType)
 		}
 	}
 
@@ -93,6 +104,10 @@ func (s *EventService) RegisterClient(
 				continue
 			}
 
+			if !isVisibleTo(subjectType, e.Entity) {
+				continue
+			}
+
 			if err := writeEvent(w, e); err != nil {
 				continue
 			}
@@ -106,15 +121,30 @@ func (s *EventService) RegisterClient(
 	}
 }
 
+// isVisibleTo reports whether a session of the given subject type may see an
+// event on the given entity. Staff sessions see everything; brand sessions
+// are restricted to brandVisibleEntities (see routes.go's `protected` comment
+// for why: a brand session is reachable with a guessed 4-digit code and must
+// never observe staff/user-management or partner-brand-management activity).
+func isVisibleTo(subjectType, entity string) bool {
+	if subjectType == partnerauth.SubjectType {
+		return brandVisibleEntities[entity]
+	}
+	return true
+}
+
 func (s *EventService) Broadcast(e sqlc.Event) {
 	s.clientsSemaphore.Lock()
-	clients := make([]chan sqlc.Event, 0, len(s.clients))
-	for ch := range s.clients {
-		clients = append(clients, ch)
+	clients := make(map[chan sqlc.Event]string, len(s.clients))
+	for ch, subjectType := range s.clients {
+		clients[ch] = subjectType
 	}
 	s.clientsSemaphore.Unlock()
 
-	for _, ch := range clients {
+	for ch, subjectType := range clients {
+		if !isVisibleTo(subjectType, e.Entity) {
+			continue
+		}
 		select {
 		case ch <- e:
 		default:
@@ -128,6 +158,7 @@ func (s *EventService) replayMissedEvents(
 	flusher http.Flusher,
 	ctx context.Context,
 	sinceID int64,
+	subjectType string,
 ) int64 {
 	events, err := s.q.ListEventsSinceID(ctx, sinceID)
 	if err != nil {
@@ -139,8 +170,13 @@ func (s *EventService) replayMissedEvents(
 		if ctx.Err() != nil {
 			return highestID
 		}
-		if err := writeEvent(w, e); err == nil {
+		if e.ID > highestID {
 			highestID = e.ID
+		}
+		if !isVisibleTo(subjectType, e.Entity) {
+			continue
+		}
+		if err := writeEvent(w, e); err == nil {
 			flusher.Flush()
 		}
 	}

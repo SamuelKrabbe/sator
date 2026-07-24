@@ -3,6 +3,7 @@ package userauth
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
@@ -27,12 +28,23 @@ type UserAuthService struct {
 	a   *genericauth.AuthService
 	q   sqlc.Querier
 	cfg *config.Config
+	rl  *genericauth.RateLimiter
 }
 
 func NewUserAuthService(a *genericauth.AuthService, q sqlc.Querier, cfg *config.Config) *UserAuthService {
-	return &UserAuthService{a: a, q: q, cfg: cfg}
+	return &UserAuthService{
+		a:   a,
+		q:   q,
+		cfg: cfg,
+		rl:  genericauth.NewRateLimiter(5, 15*time.Minute), // 5 attempts per 15 minutes, per IP
+	}
 }
 
+// Register creates a user directly from an email/password pair with no
+// invite token. There is no HTTP route for it — the only caller is
+// system.SystemService.InitializeSystem, which uses it once at boot to
+// create the system owner from OWNER_EMAIL/OWNER_PASSWORD. Public
+// self-registration is out of scope for this app.
 func (s *UserAuthService) Register(ctx context.Context, email, password string) (AuthUserModel, error) {
 	if email == "" {
 		return AuthUserModel{}, myerrors.ErrEmailRequired
@@ -67,8 +79,13 @@ func (s *UserAuthService) Register(ctx context.Context, email, password string) 
 func (s *UserAuthService) Login(
 	ctx context.Context,
 	email,
-	password string,
+	password,
+	clientIP string,
 ) (AuthUserModel, string, string, error) {
+	if err := s.rl.Allow(clientIP); err != nil {
+		return AuthUserModel{}, "", "", err
+	}
+
 	user, err := s.q.GetUserByEmail(ctx, email)
 	if err != nil {
 		return AuthUserModel{}, "", "", myerrors.ErrInvalidCredentials
@@ -76,6 +93,8 @@ func (s *UserAuthService) Login(
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)); err != nil {
 		return AuthUserModel{}, "", "", myerrors.ErrInvalidCredentials
 	}
+
+	s.rl.Reset(clientIP)
 
 	ownerID, _ := s.q.GetSystemOwnerID(ctx)
 	isOwner := user.ID == ownerID

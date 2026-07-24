@@ -2,7 +2,6 @@ package partnerauth
 
 import (
 	"context"
-	"sync"
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
@@ -19,60 +18,12 @@ const (
 	RefreshCookieName = "brand_refresh_token"
 )
 
-// Lightweight In-Memory IP Rate Limiter
-type loginAttempt struct {
-	count     int
-	expiresAt time.Time
-}
-
-type rateLimiter struct {
-	mut      sync.Mutex
-	attempts map[string]loginAttempt
-	maxTries int
-	window   time.Duration
-}
-
-func newRateLimiter(maxTries int, window time.Duration) *rateLimiter {
-	return &rateLimiter{
-		attempts: make(map[string]loginAttempt),
-		maxTries: maxTries,
-		window:   window,
-	}
-}
-
-func (rl *rateLimiter) allow(ip string) error {
-	rl.mut.Lock()
-	defer rl.mut.Unlock()
-
-	now := time.Now()
-	attempt, exists := rl.attempts[ip]
-
-	if !exists || now.After(attempt.expiresAt) {
-		rl.attempts[ip] = loginAttempt{count: 1, expiresAt: now.Add(rl.window)}
-		return nil
-	}
-
-	if attempt.count >= rl.maxTries {
-		return myerrors.ErrRateLimitExceeded
-	}
-
-	attempt.count++
-	rl.attempts[ip] = attempt
-	return nil
-}
-
-func (rl *rateLimiter) reset(ip string) {
-	rl.mut.Lock()
-	defer rl.mut.Unlock()
-	delete(rl.attempts, ip)
-}
-
 type PartnerAuthService struct {
 	a      *genericauth.AuthService
 	q      sqlc.Querier
 	cfg    *config.Config
-	rl     *rateLimiter
-	global *rateLimiter
+	rl     *genericauth.RateLimiter
+	global *genericauth.RateLimiter
 }
 
 func NewPartnerAuthService(
@@ -84,12 +35,12 @@ func NewPartnerAuthService(
 		a:   a,
 		q:   q,
 		cfg: cfg,
-		rl:  newRateLimiter(5, 15*time.Minute), // 5 attempts per 15 minutes, per IP
+		rl:  genericauth.NewRateLimiter(5, 15*time.Minute), // 5 attempts per 15 minutes, per IP
 		// Backstop for a spoofed/rotating client IP (see handler.go): caps
 		// total login attempts across ALL brand codes regardless of the
 		// claimed source IP, since the 10,000-value 4-digit code space is
 		// brute-forceable in seconds without one.
-		global: newRateLimiter(50, 15*time.Minute),
+		global: genericauth.NewRateLimiter(50, 15*time.Minute),
 	}
 }
 
@@ -99,10 +50,10 @@ func (s *PartnerAuthService) Login(
 	ctx context.Context,
 	code, clientIP string,
 ) (AuthBrandModel, string, string, error) {
-	if err := s.rl.allow(clientIP); err != nil {
+	if err := s.rl.Allow(clientIP); err != nil {
 		return AuthBrandModel{}, "", "", err
 	}
-	if err := s.global.allow(globalRateLimitKey); err != nil {
+	if err := s.global.Allow(globalRateLimitKey); err != nil {
 		return AuthBrandModel{}, "", "", err
 	}
 
@@ -115,7 +66,7 @@ func (s *PartnerAuthService) Login(
 		return AuthBrandModel{}, "", "", myerrors.ErrInvalidBrandCode
 	}
 
-	s.rl.reset(clientIP)
+	s.rl.Reset(clientIP)
 
 	if !brand.PartnerIsActive {
 		return AuthBrandModel{}, "", "", myerrors.ErrPartnerInactive

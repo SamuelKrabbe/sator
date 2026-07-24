@@ -66,7 +66,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	// Domain Handlers
 	eventHandler := sse.NewEventHandler(eventService)
-	userAuthHandler := userauth.NewUserAuthHandler(userAuthService)
+	userAuthHandler := userauth.NewUserAuthHandler(userAuthService, s.cfg.TrustProxyHeaders)
 	partnerAuthHandler := partnerauth.NewPartnerAuthHandler(partnerAuthService, s.cfg.TrustProxyHeaders)
 	userHandler := user.NewUserHandler(userService)
 	partnerHandler := partner.NewPartnerHandler(partnerService)
