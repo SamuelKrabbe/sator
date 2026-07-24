@@ -1,7 +1,7 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Box, Flex } from '@chakra-ui/react';
 import { Sidebar, MobileNav, TopBar } from '@/components/layout';
-import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ProfilePage } from '@/features/auth'
+import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage, ProfilePage } from '@/features/auth'
 import { CultivarsTable } from '@/features/cultivars'
 import { UsersTable } from '@/features/users'
 import { PartnersGrid } from '@/features/partners'
@@ -53,6 +53,8 @@ function App() {
             <Route element={<GuestRoute />}>
                 <Route path="/sign-in" element={<SignIn />} />
                 <Route path="/accept-invite" element={<AcceptInvitePage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
             </Route>
 
             <Route element={<ProtectedRoute />}>

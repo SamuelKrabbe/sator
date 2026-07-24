@@ -11,7 +11,7 @@ import {
 } from "@chakra-ui/react";
 import { MdOutlineAdminPanelSettings, MdLock, MdMailOutline } from "react-icons/md";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link as RouterLink } from "react-router-dom";
 import { toaster } from "@/components/ui";
 import { login, useAuth } from "@/features/auth";
 import { useLanguage } from "@/i18n";
@@ -189,6 +189,18 @@ export function SignIn() {
                                     />
                                 </Box>
                             </Field.Root>
+
+                            <Text
+                                asChild
+                                fontSize="xs"
+                                color="muted"
+                                alignSelf="flex-end"
+                                _hover={{ color: "text" }}
+                            >
+                                <RouterLink to="/forgot-password">
+                                    {t('signIn.forgotPasswordLink')}
+                                </RouterLink>
+                            </Text>
 
                             <Button
                                 type="submit"
