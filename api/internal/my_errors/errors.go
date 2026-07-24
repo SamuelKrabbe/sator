@@ -10,6 +10,7 @@ var (
 	ErrUnexpectedSignMethod = errors.New("unexpected signing method")
 	ErrInvalidToken         = errors.New("invalid or expired token")
 	ErrInvalidInviteToken   = errors.New("invalid or expired invite token")
+	ErrInvalidResetToken    = errors.New("invalid or expired reset token")
 	ErrInvalidRefreshToken  = errors.New("invalid or expired refresh token")
 	ErrInvalidTokenClaims   = errors.New("invalid token claims")
 	ErrInvalidTokenFmt      = errors.New("invalid token format")
@@ -111,6 +112,7 @@ func HTTPStatus(err error) int {
 	case errors.Is(err, ErrUnauthenticated),
 		errors.Is(err, ErrInvalidToken),
 		errors.Is(err, ErrInvalidInviteToken),
+		errors.Is(err, ErrInvalidResetToken),
 		errors.Is(err, ErrInvalidRefreshToken),
 		errors.Is(err, ErrInvalidTokenClaims),
 		errors.Is(err, ErrUnexpectedSignMethod),

@@ -39,6 +39,7 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrUnauthenticated, http.StatusUnauthorized},
 		{ErrInvalidToken, http.StatusUnauthorized},
 		{ErrInvalidInviteToken, http.StatusUnauthorized},
+		{ErrInvalidResetToken, http.StatusUnauthorized},
 		{ErrInvalidRefreshToken, http.StatusUnauthorized},
 		{ErrInvalidTokenClaims, http.StatusUnauthorized},
 		{ErrUnexpectedSignMethod, http.StatusUnauthorized},
