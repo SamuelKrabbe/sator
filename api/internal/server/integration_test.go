@@ -376,15 +376,29 @@ func TestAuth_BrandLoginAndMe(t *testing.T) {
 		t.Fatalf("brand login failed: %d %s", resp.StatusCode, body.Error)
 	}
 
-	resp, body = e.doJSON(t, brandClient, http.MethodGet, "/auth/me", nil)
+	resp, body = e.doJSON(t, brandClient, http.MethodGet, "/auth/brand/me", nil)
 	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("brand /auth/me failed: %d %s", resp.StatusCode, body.Error)
+		t.Fatalf("brand /auth/brand/me failed: %d %s", resp.StatusCode, body.Error)
 	}
 	me := mustField[struct {
 		ID string `json:"id"`
 	}](t, body.Data)
 	if me.ID != brand.ID {
 		t.Fatalf("expected brand identity %s, got %s", brand.ID, me.ID)
+	}
+
+	// A brand cookie must not authenticate against the staff-only /auth/me,
+	// and vice versa: dev deploys of app/ and admin/ share one API host, so
+	// a leftover cookie from the other app must not be accepted as a valid
+	// session (this previously let admin/ silently "log in" as a stray
+	// brand session left over from app/).
+	resp, _ = e.doJSON(t, brandClient, http.MethodGet, "/auth/me", nil)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 for brand cookie on staff /auth/me, got %d", resp.StatusCode)
+	}
+	resp, _ = e.doJSON(t, owner, http.MethodGet, "/auth/brand/me", nil)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 for staff cookie on brand /auth/brand/me, got %d", resp.StatusCode)
 	}
 }
 

@@ -47,7 +47,7 @@ export async function logout(): Promise<void> {
 
 export async function getMe(): Promise<AuthBrandResponse | null> {
   try {
-    const res = await withRefresh(() => jsonFetch(`${ENDPOINT}/me`, "GET"));
+    const res = await withRefresh(() => jsonFetch(`${ENDPOINT}/brand/me`, "GET"));
     return parseResponse<AuthBrandResponse>(res, "Unauthenticated");
   } catch (e) {
     if (e instanceof SessionExpiredError) return null;

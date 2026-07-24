@@ -79,6 +79,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// Middleware Setup
 	requireAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName, partnerauth.AuthCookieName)
 	requireStaff := auth.RequireSubjectType(userauth.SubjectType)
+	requireBrand := auth.RequireSubjectType(partnerauth.SubjectType)
 	csrfProtect := auth.CSRFProtect(s.cfg.AllowedOrigins)
 	cors := auth.CorsMiddleware(s.cfg.AllowedOrigins)
 
@@ -86,13 +87,20 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	//
 	// `protected` allows any authenticated subject (staff or partner-brand
 	// session) — used only for the handful of routes the customer app's
-	// brand session actually needs (session ops, SSE, read-only cultivar/
-	// partner/image lookups). `staffOnly` additionally requires the token's
-	// subject_type to be "user": both auth systems sign with the same JWT
+	// brand session actually needs (SSE, read-only cultivar/partner/image
+	// lookups). `staffOnly`/`brandOnly` additionally require the token's
+	// subject_type to match: both auth systems sign with the same JWT
 	// secret, so without this a brand session (obtainable with a guessed
-	// 4-digit code) could otherwise call any admin-only route.
+	// 4-digit code) could otherwise call any admin-only route. Session ops
+	// (/auth/me, /auth/logout, /auth/brand/logout) are also subject-scoped
+	// rather than `protected`: dev deploys of app/ and admin/ share one API
+	// host, so a leftover brand cookie in the browser must not let the
+	// admin app authenticate as, or silently no-op-logout, a brand session
+	// (and vice versa) — see handleSessionLogout, which only clears the
+	// cookie pair matching its own subject type.
 	protected := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireAuth(h)) }
 	staffOnly := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireAuth(requireStaff(h))) }
+	brandOnly := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireAuth(requireBrand(h))) }
 	handle := func(pattern string, h http.Handler) { s.router.Handle(pattern, h) }
 
 	// ==========================================
@@ -117,9 +125,10 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// ==========================================
 
 	// Auth Session Operations
-	handle("POST "+api+"/auth/logout", protected(s.handleSessionLogout(userGenericAuth, userauth.RefreshCookieName, userauth.AuthCookieName)))
-	handle("POST "+api+"/auth/brand/logout", protected(s.handleSessionLogout(partnerGenericAuth, partnerauth.RefreshCookieName, partnerauth.AuthCookieName)))
-	handle("GET  "+api+"/auth/me", protected(s.handleSessionMe))
+	handle("POST "+api+"/auth/logout", staffOnly(s.handleSessionLogout(userGenericAuth, userauth.RefreshCookieName, userauth.AuthCookieName)))
+	handle("POST "+api+"/auth/brand/logout", brandOnly(s.handleSessionLogout(partnerGenericAuth, partnerauth.RefreshCookieName, partnerauth.AuthCookieName)))
+	handle("GET  "+api+"/auth/me", staffOnly(s.handleSessionMe))
+	handle("GET  "+api+"/auth/brand/me", brandOnly(s.handleSessionMe))
 
 	// Real-time SSE Events
 	handle("GET  "+api+"/events", protected(eventHandler.ServeEvents))
