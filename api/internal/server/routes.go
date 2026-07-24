@@ -113,6 +113,8 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	s.router.HandleFunc("POST "+api+"/auth/login", userAuthHandler.Login)
 	s.router.HandleFunc("POST "+api+"/auth/brand/login", partnerAuthHandler.Login)
 	s.router.HandleFunc("POST "+api+"/auth/accept-invite", userAuthHandler.AcceptUserInvite)
+	s.router.HandleFunc("POST "+api+"/auth/forgot-password", userAuthHandler.ForgotPassword)
+	s.router.HandleFunc("POST "+api+"/auth/reset-password", userAuthHandler.ResetPassword)
 
 	// Session Refresh (one endpoint per auth system — each reads only its
 	// own refresh cookie, so it can't be confused by the other system's
