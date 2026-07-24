@@ -47,6 +47,7 @@ type Querier interface {
 	GetUserByEmailForAuth(ctx context.Context, email string) (GetUserByEmailForAuthRow, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow, error)
 	GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UUID) (User, error)
+	GetUserByResetToken(ctx context.Context, resetToken *uuid.UUID) (User, error)
 	ListCultivarDetails(ctx context.Context) ([]CultivarDetail, error)
 	ListCultivars(ctx context.Context) ([]Cultivar, error)
 	ListCultivarsWithDetails(ctx context.Context) ([]ListCultivarsWithDetailsRow, error)
@@ -60,8 +61,10 @@ type Querier interface {
 	ListPartners(ctx context.Context, isActive *bool) ([]ListPartnersRow, error)
 	ListPartnersWithBrands(ctx context.Context, isActive *bool) ([]ListPartnersWithBrandsRow, error)
 	ListUsers(ctx context.Context) ([]ListUsersRow, error)
+	ResetUserPassword(ctx context.Context, arg ResetUserPasswordParams) (uuid.UUID, error)
 	RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUserParams) (User, error)
 	SearchCultivarsByName(ctx context.Context, dollar_1 *string) ([]Cultivar, error)
+	SetUserResetToken(ctx context.Context, arg SetUserResetTokenParams) error
 	TransferSystemOwnership(ctx context.Context, ownerID uuid.UUID) (uuid.UUID, error)
 	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)
 	UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error)

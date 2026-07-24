@@ -153,4 +153,6 @@ type User struct {
 	InviteToken          *uuid.UUID `json:"invite_token"`
 	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
 	AvatarImageID        *uuid.UUID `json:"avatar_image_id"`
+	ResetToken           *uuid.UUID `json:"reset_token"`
+	ResetTokenExpiresAt  *time.Time `json:"reset_token_expires_at"`
 }

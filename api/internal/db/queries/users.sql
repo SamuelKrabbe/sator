@@ -17,6 +17,15 @@ RETURNING *;
 SELECT * FROM users
 WHERE invite_token = $1 AND invite_token_expires_at > NOW();
 
+-- name: SetUserResetToken :exec
+UPDATE users
+SET reset_token = $2, reset_token_expires_at = $3, updated_at = NOW()
+WHERE id = $1;
+
+-- name: GetUserByResetToken :one
+SELECT * FROM users
+WHERE reset_token = $1 AND reset_token_expires_at > NOW();
+
 -- name: ListUsers :many
 SELECT 
     u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
@@ -75,6 +84,18 @@ SET
     invite_token            = NULL,
     invite_token_expires_at = NULL,
     updated_at              = NOW()
+WHERE id = $1
+RETURNING id;
+
+-- name: ResetUserPassword :one
+UPDATE users
+SET
+    password_hash           = $2,
+    reset_token              = NULL,
+    reset_token_expires_at   = NULL,
+    invite_token             = NULL,
+    invite_token_expires_at  = NULL,
+    updated_at               = NOW()
 WHERE id = $1
 RETURNING id;
 

@@ -38,7 +38,7 @@ func (q *Queries) AcceptUserInvite(ctx context.Context, arg AcceptUserInvitePara
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (name, email, password_hash, avatar_image_id, invite_token, invite_token_expires_at)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
+RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at
 `
 
 type CreateUserParams struct {
@@ -70,6 +70,8 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.InviteToken,
 		&i.InviteTokenExpiresAt,
 		&i.AvatarImageID,
+		&i.ResetToken,
+		&i.ResetTokenExpiresAt,
 	)
 	return i, err
 }
@@ -205,7 +207,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow
 }
 
 const getUserByInviteToken = `-- name: GetUserByInviteToken :one
-SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id FROM users
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at FROM users
 WHERE invite_token = $1 AND invite_token_expires_at > NOW()
 `
 
@@ -222,6 +224,32 @@ func (q *Queries) GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UU
 		&i.InviteToken,
 		&i.InviteTokenExpiresAt,
 		&i.AvatarImageID,
+		&i.ResetToken,
+		&i.ResetTokenExpiresAt,
+	)
+	return i, err
+}
+
+const getUserByResetToken = `-- name: GetUserByResetToken :one
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at FROM users
+WHERE reset_token = $1 AND reset_token_expires_at > NOW()
+`
+
+func (q *Queries) GetUserByResetToken(ctx context.Context, resetToken *uuid.UUID) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByResetToken, resetToken)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.PasswordHash,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.InviteToken,
+		&i.InviteTokenExpiresAt,
+		&i.AvatarImageID,
+		&i.ResetToken,
+		&i.ResetTokenExpiresAt,
 	)
 	return i, err
 }
@@ -291,6 +319,31 @@ func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
 	return items, nil
 }
 
+const resetUserPassword = `-- name: ResetUserPassword :one
+UPDATE users
+SET
+    password_hash           = $2,
+    reset_token              = NULL,
+    reset_token_expires_at   = NULL,
+    invite_token             = NULL,
+    invite_token_expires_at  = NULL,
+    updated_at               = NOW()
+WHERE id = $1
+RETURNING id
+`
+
+type ResetUserPasswordParams struct {
+	ID           uuid.UUID `json:"id"`
+	PasswordHash string    `json:"password_hash"`
+}
+
+func (q *Queries) ResetUserPassword(ctx context.Context, arg ResetUserPasswordParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, resetUserPassword, arg.ID, arg.PasswordHash)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const restoreInvitedUser = `-- name: RestoreInvitedUser :one
 UPDATE users
 SET
@@ -299,7 +352,7 @@ SET
     invite_token_expires_at = $4,
     updated_at              = NOW()
 WHERE email = $1
-RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
+RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at
 `
 
 type RestoreInvitedUserParams struct {
@@ -327,8 +380,27 @@ func (q *Queries) RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUser
 		&i.InviteToken,
 		&i.InviteTokenExpiresAt,
 		&i.AvatarImageID,
+		&i.ResetToken,
+		&i.ResetTokenExpiresAt,
 	)
 	return i, err
+}
+
+const setUserResetToken = `-- name: SetUserResetToken :exec
+UPDATE users
+SET reset_token = $2, reset_token_expires_at = $3, updated_at = NOW()
+WHERE id = $1
+`
+
+type SetUserResetTokenParams struct {
+	ID                  uuid.UUID  `json:"id"`
+	ResetToken          *uuid.UUID `json:"reset_token"`
+	ResetTokenExpiresAt *time.Time `json:"reset_token_expires_at"`
+}
+
+func (q *Queries) SetUserResetToken(ctx context.Context, arg SetUserResetTokenParams) error {
+	_, err := q.db.Exec(ctx, setUserResetToken, arg.ID, arg.ResetToken, arg.ResetTokenExpiresAt)
+	return err
 }
 
 const updateUser = `-- name: UpdateUser :one
@@ -340,7 +412,7 @@ SET
     avatar_image_id = CASE WHEN $6::boolean THEN NULL ELSE COALESCE($5, avatar_image_id) END,
     updated_at      = NOW()
 WHERE id = $1
-RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id
+RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at
 `
 
 type UpdateUserParams struct {
@@ -372,6 +444,8 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.InviteToken,
 		&i.InviteTokenExpiresAt,
 		&i.AvatarImageID,
+		&i.ResetToken,
+		&i.ResetTokenExpiresAt,
 	)
 	return i, err
 }
