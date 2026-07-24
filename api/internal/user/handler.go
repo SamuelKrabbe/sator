@@ -42,7 +42,7 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, emailSent, err := h.s.CreateInvitedUser(r.Context(), actorID, req.Email, req.AppURL)
+	user, emailSent, err := h.s.CreateInvitedUser(r.Context(), actorID, req.Email, req.AppURL, req.Lang)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return

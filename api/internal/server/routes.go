@@ -32,12 +32,12 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	partnerGenericAuth := partnerauth.NewAuthService(s.queries, s.cfg)
 
 	// High-Level Domain Services
-	userAuthService := userauth.NewUserAuthService(userGenericAuth, s.queries, s.cfg)
-	partnerAuthService := partnerauth.NewPartnerAuthService(partnerGenericAuth, s.queries, s.cfg)
-	systemService := system.NewSystemService(s.queries, userAuthService, s.cfg)
 	eventService := sse.NewEventService(s.queries, s.sseCtx)
 	emailService := user.NewEmailService(s.cfg)
 	feedbackEmailService := feedback.NewEmailService(s.cfg)
+	userAuthService := userauth.NewUserAuthService(userGenericAuth, s.queries, s.cfg, emailService)
+	partnerAuthService := partnerauth.NewPartnerAuthService(partnerGenericAuth, s.queries, s.cfg)
+	systemService := system.NewSystemService(s.queries, userAuthService, s.cfg)
 
 	// ==========================================
 	// === Image Engine & Storage Wiring

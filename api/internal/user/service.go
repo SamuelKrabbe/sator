@@ -59,6 +59,7 @@ func (s *UserService) CreateInvitedUser(
 	actorID uuid.UUID,
 	email string,
 	appURL string,
+	lang string,
 ) (UserModel, bool, error) {
 	resolvedAppURL, err := s.resolveInviteAppURL(appURL)
 	if err != nil {
@@ -112,7 +113,7 @@ func (s *UserService) CreateInvitedUser(
 		return UserModel{}, false, fmt.Errorf("creating user: %w", err)
 	}
 
-	return s.finishInviteFlow(tx, qtx, ctx, actorID, dbUser, email, inviteToken, inviteExpiry, resolvedAppURL)
+	return s.finishInviteFlow(tx, qtx, ctx, actorID, dbUser, email, inviteToken, inviteExpiry, resolvedAppURL, lang)
 }
 
 func (s *UserService) UpdateUser(
@@ -358,6 +359,7 @@ func (s *UserService) finishInviteFlow(
 	inviteToken uuid.UUID,
 	inviteExpiry time.Time,
 	appURL string,
+	lang string,
 ) (UserModel, bool, error) {
 	createdUser := FromCreateOrUpdateRow(dbUser)
 	tokenStr := inviteToken.String()
@@ -380,7 +382,7 @@ func (s *UserService) finishInviteFlow(
 	// can't roll back the invite — surface it to the caller instead of
 	// only logging, so the admin UI can tell the operator to resend it.
 	emailSent := true
-	if emailErr := s.m.SendInvite(email, tokenStr, inviteExpiryInHours, appURL); emailErr != nil {
+	if emailErr := s.m.SendInvite(email, tokenStr, inviteExpiryInHours, appURL, lang); emailErr != nil {
 		fmt.Printf("warn: failed to send invite email to %s: %v\n", email, emailErr)
 		emailSent = false
 	}
