@@ -1,14 +1,12 @@
 package feedback
 
 import (
+	"context"
 	"fmt"
 	"html"
-	"mime"
-	"net/mail"
-	"net/smtp"
-	"strings"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 )
 
 var categoryLabels = map[Category]string{
@@ -18,10 +16,8 @@ var categoryLabels = map[Category]string{
 }
 
 type EmailService struct {
-	host        string
-	port        int
-	username    string
-	password    string
+	resend      *helpers.ResendSender
+	apiKey      string
 	fromAddr    string
 	supportAddr string
 	appName     string
@@ -34,10 +30,8 @@ func NewEmailService(cfg *config.Config) *EmailService {
 	}
 
 	return &EmailService{
-		host:        cfg.SMTPHost,
-		port:        cfg.SMTPPort,
-		username:    cfg.SMTPUsername,
-		password:    cfg.SMTPPassword,
+		resend:      helpers.NewResendSender(cfg.ResendAPIKey, cfg.EmailTimeout),
+		apiKey:      cfg.ResendAPIKey,
 		fromAddr:    cfg.EmailFrom,
 		supportAddr: cfg.SupportEmail,
 		appName:     appName,
@@ -45,12 +39,12 @@ func NewEmailService(cfg *config.Config) *EmailService {
 }
 
 // SendFeedback emails the support address. Unlike user.EmailService.SendInvite,
-// a missing SMTP/support configuration is treated as a failure (not a silent
+// a missing Resend/support configuration is treated as a failure (not a silent
 // no-op): the caller has an offline queue-and-retry fallback that depends on
 // knowing delivery didn't happen.
 func (e *EmailService) SendFeedback(category Category, message, reporter string) error {
-	if e.host == "" || e.username == "" || e.password == "" || e.fromAddr == "" || e.supportAddr == "" {
-		return fmt.Errorf("SMTP_HOST/SMTP_USERNAME/SMTP_PASSWORD/EMAIL_FROM/SUPPORT_EMAIL not configured")
+	if e.apiKey == "" || e.fromAddr == "" || e.supportAddr == "" {
+		return fmt.Errorf("RESEND_API_KEY/EMAIL_FROM/SUPPORT_EMAIL not configured")
 	}
 
 	label := categoryLabels[category]
@@ -58,7 +52,7 @@ func (e *EmailService) SendFeedback(category Category, message, reporter string)
 		label = string(category)
 	}
 
-	html := fmt.Sprintf(`
+	body := fmt.Sprintf(`
 	<!DOCTYPE html>
 	<html>
 	<body style="font-family: sans-serif; color: #1a1a1a; max-width: 480px; margin: 0 auto; padding: 32px;">
@@ -70,24 +64,7 @@ func (e *EmailService) SendFeedback(category Category, message, reporter string)
 
 	subject := fmt.Sprintf("[%s] Feedback: %s", e.appName, label)
 
-	from, err := mail.ParseAddress(e.fromAddr)
-	if err != nil {
-		return fmt.Errorf("parsing from address: %w", err)
-	}
-
-	var msg strings.Builder
-	msg.WriteString(fmt.Sprintf("From: %s\r\n", e.fromAddr))
-	msg.WriteString(fmt.Sprintf("To: %s\r\n", e.supportAddr))
-	msg.WriteString(fmt.Sprintf("Subject: %s\r\n", mime.QEncoding.Encode("UTF-8", subject)))
-	msg.WriteString("MIME-Version: 1.0\r\n")
-	msg.WriteString("Content-Type: text/html; charset=\"UTF-8\"\r\n")
-	msg.WriteString("\r\n")
-	msg.WriteString(html)
-
-	auth := smtp.PlainAuth("", e.username, e.password, e.host)
-	addr := fmt.Sprintf("%s:%d", e.host, e.port)
-
-	if err := smtp.SendMail(addr, auth, from.Address, []string{e.supportAddr}, []byte(msg.String())); err != nil {
+	if err := e.resend.SendHTML(context.Background(), e.fromAddr, e.supportAddr, subject, body); err != nil {
 		return fmt.Errorf("sending email: %w", err)
 	}
 

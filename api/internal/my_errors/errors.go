@@ -147,7 +147,7 @@ func HTTPStatus(err error) int {
 	case errors.Is(err, ErrRateLimitExceeded):
 		return http.StatusTooManyRequests
 
-	// 502 Bad Gateway: an upstream dependency (e.g. SMTP) failed
+	// 502 Bad Gateway: an upstream dependency (e.g. Resend) failed
 	case errors.Is(err, ErrFeedbackDeliveryFailed):
 		return http.StatusBadGateway
 

@@ -1,20 +1,16 @@
 package user
 
 import (
+	"context"
 	"fmt"
-	"mime"
-	"net/mail"
-	"net/smtp"
-	"strings"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 )
 
 type EmailService struct {
-	host     string
-	port     int
-	username string
-	password string
+	resend   *helpers.ResendSender
+	apiKey   string
 	fromAddr string
 	appName  string
 }
@@ -27,22 +23,19 @@ func NewEmailService(cfg *config.Config) *EmailService {
 	}
 
 	return &EmailService{
-		host:     cfg.SMTPHost,
-		port:     cfg.SMTPPort,
-		username: cfg.SMTPUsername,
-		password: cfg.SMTPPassword,
+		resend:   helpers.NewResendSender(cfg.ResendAPIKey, cfg.EmailTimeout),
+		apiKey:   cfg.ResendAPIKey,
 		fromAddr: cfg.EmailFrom,
 		appName:  appName,
 	}
 }
 
 func (e *EmailService) SendInvite(toEmail, inviteToken string, inviteExpiry int64, appURL string) error {
-	// Without SMTP credentials/from-address there's nothing to authenticate
-	// or send with — every invite would otherwise attempt to dial the SMTP
-	// server with empty auth and fail there instead, e.g. in any local or
-	// test environment that doesn't set these.
-	if e.host == "" || e.username == "" || e.password == "" || e.fromAddr == "" {
-		fmt.Printf("warn: skipping invite email to %s: SMTP_HOST/SMTP_USERNAME/SMTP_PASSWORD/EMAIL_FROM not configured\n", toEmail)
+	// Without a Resend API key/from-address there's nothing to send with —
+	// every invite would otherwise fail at the API call, e.g. in any local
+	// or test environment that doesn't set these.
+	if e.apiKey == "" || e.fromAddr == "" {
+		fmt.Printf("warn: skipping invite email to %s: RESEND_API_KEY/EMAIL_FROM not configured\n", toEmail)
 		return nil
 	}
 
@@ -70,24 +63,7 @@ func (e *EmailService) SendInvite(toEmail, inviteToken string, inviteExpiry int6
 
 	subject := fmt.Sprintf("Você foi convidado para o %s Admin", e.appName)
 
-	from, err := mail.ParseAddress(e.fromAddr)
-	if err != nil {
-		return fmt.Errorf("parsing from address: %w", err)
-	}
-
-	var msg strings.Builder
-	msg.WriteString(fmt.Sprintf("From: %s\r\n", e.fromAddr))
-	msg.WriteString(fmt.Sprintf("To: %s\r\n", toEmail))
-	msg.WriteString(fmt.Sprintf("Subject: %s\r\n", mime.QEncoding.Encode("UTF-8", subject)))
-	msg.WriteString("MIME-Version: 1.0\r\n")
-	msg.WriteString("Content-Type: text/html; charset=\"UTF-8\"\r\n")
-	msg.WriteString("\r\n")
-	msg.WriteString(html)
-
-	auth := smtp.PlainAuth("", e.username, e.password, e.host)
-	addr := fmt.Sprintf("%s:%d", e.host, e.port)
-
-	if err := smtp.SendMail(addr, auth, from.Address, []string{toEmail}, []byte(msg.String())); err != nil {
+	if err := e.resend.SendHTML(context.Background(), e.fromAddr, toEmail, subject, html); err != nil {
 		return fmt.Errorf("sending email: %w", err)
 	}
 

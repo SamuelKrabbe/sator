@@ -51,10 +51,11 @@ type Config struct {
 	// it to reset their own rate-limit budget.
 	TrustProxyHeaders bool
 
-	SMTPHost     string
-	SMTPPort     int
-	SMTPUsername string
-	SMTPPassword string
+	// Email is sent via the Resend HTTPS API rather than raw SMTP — some
+	// hosts (e.g. Railway's free/hobby tiers) block outbound SMTP entirely,
+	// while HTTPS is never blocked.
+	ResendAPIKey string
+	EmailTimeout time.Duration
 	EmailFrom    string
 	SupportEmail string
 
@@ -177,10 +178,8 @@ func LoadConfig() *Config {
 		AllowUserRegistration: parseBool("ALLOW_USER_REGISTRATION", false),
 		TrustProxyHeaders:     parseBool("TRUST_PROXY_HEADERS", false),
 
-		SMTPHost:     os.Getenv("SMTP_HOST"),
-		SMTPPort:     parseInt("SMTP_PORT", 587),
-		SMTPUsername: os.Getenv("SMTP_USERNAME"),
-		SMTPPassword: os.Getenv("SMTP_PASSWORD"),
+		ResendAPIKey: os.Getenv("RESEND_API_KEY"),
+		EmailTimeout: parseDuration("EMAIL_TIMEOUT", 10*time.Second),
 		EmailFrom:    os.Getenv("EMAIL_FROM"),
 		SupportEmail: os.Getenv("SUPPORT_EMAIL"),
 

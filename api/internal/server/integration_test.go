@@ -204,7 +204,7 @@ func (e *testEnv) loginOwner(t *testing.T) *http.Client {
 
 // inviteTokenFor reads a user's raw invite token directly from the DB --
 // the API never exposes it (it's only delivered via the invite email,
-// which is skipped in tests since SMTP credentials are unset).
+// which is skipped in tests since RESEND_API_KEY is unset).
 func (e *testEnv) inviteTokenFor(t *testing.T, email string) string {
 	t.Helper()
 	var token string
