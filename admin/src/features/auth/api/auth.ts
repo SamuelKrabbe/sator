@@ -18,8 +18,16 @@ interface LoginPayload {
 // Protected
 
 export async function logout(): Promise<void> {
-  const res = await jsonFetch(`${ENDPOINT}/logout`, "POST");
-  await parseResponse<void>(res, "Failed to logout");
+  try {
+    const res = await withRefresh(() => jsonFetch(`${ENDPOINT}/logout`, "POST"));
+    await parseResponse<void>(res, "Failed to logout");
+  } catch (e) {
+    // The access token was expired and the refresh token is gone too — the
+    // session is already dead server-side, which is exactly the end state
+    // logout wants. Only a genuinely unexpected failure should propagate.
+    if (e instanceof SessionExpiredError) return;
+    throw e;
+  }
 }
 
 export async function getMe(): Promise<AuthUserResponse | null> {
