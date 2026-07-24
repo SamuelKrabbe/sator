@@ -91,3 +91,52 @@ func (h *UserAuthHandler) AcceptUserInvite(w http.ResponseWriter, r *http.Reques
 
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (h *UserAuthHandler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
+	var req ForgotPasswordRequest
+
+	if err := helpers.ParseJSON(r, &req); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, errors.New("invalid request"))
+		return
+	}
+
+	clientIP, _, _ := net.SplitHostPort(r.RemoteAddr)
+	if h.trustProxy {
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			clientIP = strings.TrimSpace(strings.Split(xff, ",")[0])
+		}
+	}
+
+	// Always responds 202 regardless of whether the email matched an
+	// account — RequestPasswordReset itself returns nil for an unknown
+	// email specifically so this handler can't tell the two cases apart.
+	// Rate-limit and appURL-allowlist failures are real caller-facing
+	// errors, not enumeration risks, so those still surface normally.
+	if err := h.s.RequestPasswordReset(r.Context(), req.Email, req.AppURL, req.Lang, clientIP); err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+
+	w.WriteHeader(http.StatusAccepted)
+}
+
+func (h *UserAuthHandler) ResetPassword(w http.ResponseWriter, r *http.Request) {
+	var req ResetPasswordRequest
+
+	if err := helpers.ParseJSON(r, &req); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, errors.New("invalid request"))
+		return
+	}
+
+	if err := h.s.ResetPassword(r.Context(), req.Token, req.Password); err != nil {
+		status := myerrors.HTTPStatus(err)
+		if status == http.StatusInternalServerError {
+			helpers.WriteError(w, status, errors.New("internal server error"))
+			return
+		}
+		helpers.WriteError(w, status, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}

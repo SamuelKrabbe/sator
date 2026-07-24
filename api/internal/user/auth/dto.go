@@ -20,3 +20,18 @@ type AcceptInviteRequest struct {
 	Token    string `json:"token"`
 	Password string `json:"password"`
 }
+
+type ForgotPasswordRequest struct {
+	Email string `json:"email" validate:"required,email"`
+	// AppURL is the caller's own origin, used to build the reset link.
+	// Must match an entry in config.AllowedInviteOrigins.
+	AppURL string `json:"appURL" validate:"required,httpurl"`
+	// Lang is the admin caller's active UI language (pt/en/es). Optional —
+	// defaults to "pt" on empty/unrecognized values.
+	Lang string `json:"lang"`
+}
+
+type ResetPasswordRequest struct {
+	Token    string `json:"token"`
+	Password string `json:"password"`
+}
