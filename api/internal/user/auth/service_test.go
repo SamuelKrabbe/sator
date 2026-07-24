@@ -2,6 +2,7 @@ package userauth
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -19,10 +20,17 @@ import (
 // methods panic loudly if a test path hits them) and overrides only what
 // RequestPasswordReset/ResetPassword need — same pattern as
 // internal/partner_brands/auth/service_test.go's fakeBrandQuerier.
+//
+// RequestPasswordReset now fires SetUserResetToken from a background
+// goroutine (see service.go), so setResetCalls is written concurrently with
+// test reads — mu guards it (and resetPwCalls, for consistency, even though
+// ResetPassword is still synchronous).
 type fakeUserQuerier struct {
 	sqlc.Querier
-	byEmail       map[string]sqlc.GetUserByEmailRow
-	byResetToken  map[uuid.UUID]sqlc.User
+	byEmail      map[string]sqlc.GetUserByEmailRow
+	byResetToken map[uuid.UUID]sqlc.User
+
+	mu            sync.Mutex
 	setResetCalls []sqlc.SetUserResetTokenParams
 	resetPwCalls  []sqlc.ResetUserPasswordParams
 }
@@ -36,8 +44,16 @@ func (f *fakeUserQuerier) GetUserByEmail(_ context.Context, email string) (sqlc.
 }
 
 func (f *fakeUserQuerier) SetUserResetToken(_ context.Context, arg sqlc.SetUserResetTokenParams) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.setResetCalls = append(f.setResetCalls, arg)
 	return nil
+}
+
+func (f *fakeUserQuerier) setResetCallsSnapshot() []sqlc.SetUserResetTokenParams {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]sqlc.SetUserResetTokenParams(nil), f.setResetCalls...)
 }
 
 func (f *fakeUserQuerier) GetUserByResetToken(_ context.Context, token *uuid.UUID) (sqlc.User, error) {
@@ -49,8 +65,29 @@ func (f *fakeUserQuerier) GetUserByResetToken(_ context.Context, token *uuid.UUI
 }
 
 func (f *fakeUserQuerier) ResetUserPassword(_ context.Context, arg sqlc.ResetUserPasswordParams) (uuid.UUID, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.resetPwCalls = append(f.resetPwCalls, arg)
 	return arg.ID, nil
+}
+
+// waitForSetResetCalls polls the fake querier until it has recorded n
+// SetUserResetToken calls (RequestPasswordReset dispatches that write from a
+// goroutine, so it's not observable immediately after the call returns) or
+// fails the test if that doesn't happen within a firm timeout.
+func waitForSetResetCalls(t *testing.T, q *fakeUserQuerier, n int) []sqlc.SetUserResetTokenParams {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		calls := q.setResetCallsSnapshot()
+		if len(calls) >= n {
+			return calls
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %d SetUserResetToken call(s), got %d", n, len(calls))
+		}
+		time.Sleep(time.Millisecond)
+	}
 }
 
 // fakeTokenStore is a minimal genericauth.TokenStore that records whether
@@ -116,8 +153,8 @@ func TestRequestPasswordReset_UnknownEmailReturnsNilAndDoesNotSetToken(t *testin
 	if err != nil {
 		t.Fatalf("expected nil for unknown email (no enumeration), got %v", err)
 	}
-	if len(q.setResetCalls) != 0 {
-		t.Fatalf("expected no reset token to be set for an unknown email, got %d calls", len(q.setResetCalls))
+	if calls := q.setResetCallsSnapshot(); len(calls) != 0 {
+		t.Fatalf("expected no reset token to be set for an unknown email, got %d calls", len(calls))
 	}
 }
 
@@ -140,14 +177,19 @@ func TestRequestPasswordReset_KnownEmailSetsTokenWithOneHourExpiry(t *testing.T)
 
 	before := time.Now()
 	err := s.RequestPasswordReset(context.Background(), "owner@example.com", "https://admin.example.com", "pt", "3.3.3.3")
-	after := time.Now()
 	if err != nil {
 		t.Fatalf("expected nil, got %v", err)
 	}
-	if len(q.setResetCalls) != 1 {
-		t.Fatalf("expected exactly 1 SetUserResetToken call, got %d", len(q.setResetCalls))
+	// The DB write happens in a background goroutine (see service.go), so
+	// it may not have landed the instant RequestPasswordReset returns —
+	// wait for it before reading, and take "after" once it has, since the
+	// expiry is computed inside that goroutine rather than before it starts.
+	calls := waitForSetResetCalls(t, q, 1)
+	after := time.Now()
+	if len(calls) != 1 {
+		t.Fatalf("expected exactly 1 SetUserResetToken call, got %d", len(calls))
 	}
-	call := q.setResetCalls[0]
+	call := calls[0]
 	if call.ID != userID {
 		t.Fatalf("expected token set for user %s, got %s", userID, call.ID)
 	}

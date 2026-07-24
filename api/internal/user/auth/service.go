@@ -199,23 +199,38 @@ func (s *UserAuthService) RequestPasswordReset(
 		return nil
 	}
 
+	// Token generation, the DB write, and the outbound email are all done
+	// in the background: doing them synchronously would make a known email
+	// measurably slower to respond to than an unknown one (a DB write plus
+	// a Resend HTTP round-trip vs. an almost-immediate return above),
+	// defeating the identical-response enumeration defense via a timing
+	// side-channel. ctx is the request's context and is cancelled the
+	// instant the handler returns 202, so the goroutine gets its own
+	// background context instead.
+	go s.sendPasswordResetAsync(dbUser.ID, email, resolvedAppURL, lang)
+
+	return nil
+}
+
+func (s *UserAuthService) sendPasswordResetAsync(userID uuid.UUID, email, resolvedAppURL, lang string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
 	resetToken := uuid.New()
 	expiry := time.Now().Add(time.Hour)
 
 	if err := s.q.SetUserResetToken(ctx, sqlc.SetUserResetTokenParams{
-		ID:                  dbUser.ID,
+		ID:                  userID,
 		ResetToken:          &resetToken,
 		ResetTokenExpiresAt: &expiry,
 	}); err != nil {
 		fmt.Printf("warn: failed to set reset token for %s: %v\n", email, err)
-		return nil
+		return
 	}
 
 	if emailErr := s.emailer.SendPasswordReset(email, resetToken.String(), 1, resolvedAppURL, lang); emailErr != nil {
 		fmt.Printf("warn: failed to send password reset email to %s: %v\n", email, emailErr)
 	}
-
-	return nil
 }
 
 func (s *UserAuthService) ResetPassword(ctx context.Context, token, password string) error {
