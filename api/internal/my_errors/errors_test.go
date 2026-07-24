@@ -69,6 +69,7 @@ func TestHTTPStatus(t *testing.T) {
 
 		// 429
 		{ErrRateLimitExceeded, http.StatusTooManyRequests},
+		{ErrPasswordResetRateLimitExceeded, http.StatusTooManyRequests},
 
 		// 500: not explicitly mapped, falls through to the default case
 		{ErrEnvVarsMissing, http.StatusInternalServerError},

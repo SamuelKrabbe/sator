@@ -140,8 +140,8 @@ func TestRequestPasswordReset_RateLimitTripsAfterFiveAttempts(t *testing.T) {
 			t.Fatalf("attempt %d: expected nil (unknown email swallowed), got %v", i+1, err)
 		}
 	}
-	if err := s.RequestPasswordReset(context.Background(), "nobody@example.com", "https://admin.example.com", "en", ip); err != myerrors.ErrRateLimitExceeded {
-		t.Fatalf("6th attempt: expected ErrRateLimitExceeded, got %v", err)
+	if err := s.RequestPasswordReset(context.Background(), "nobody@example.com", "https://admin.example.com", "en", ip); err != myerrors.ErrPasswordResetRateLimitExceeded {
+		t.Fatalf("6th attempt: expected ErrPasswordResetRateLimitExceeded, got %v", err)
 	}
 }
 

@@ -2,6 +2,7 @@ package userauth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/user"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -183,7 +185,7 @@ func (s *UserAuthService) RequestPasswordReset(
 	email, appURL, lang, clientIP string,
 ) error {
 	if err := s.rlReset.Allow(clientIP); err != nil {
-		return err
+		return myerrors.ErrPasswordResetRateLimitExceeded
 	}
 
 	resolvedAppURL, err := s.resolveAppURL(appURL)
@@ -195,7 +197,11 @@ func (s *UserAuthService) RequestPasswordReset(
 	if err != nil {
 		// Unknown email: return nil, not an error — the handler always
 		// responds 202 either way, so a differing error path here would
-		// leak whether the address has an account.
+		// leak whether the address has an account. Only log for genuine
+		// failures (e.g. a DB outage), not the expected "not found" case.
+		if !errors.Is(err, pgx.ErrNoRows) {
+			fmt.Printf("warn: failed to look up user by email %s: %v\n", email, err)
+		}
 		return nil
 	}
 

@@ -7,20 +7,21 @@ import (
 
 var (
 	// Auth & Tokens
-	ErrUnexpectedSignMethod = errors.New("unexpected signing method")
-	ErrInvalidToken         = errors.New("invalid or expired token")
-	ErrInvalidInviteToken   = errors.New("invalid or expired invite token")
-	ErrInvalidResetToken    = errors.New("invalid or expired reset token")
-	ErrInvalidRefreshToken  = errors.New("invalid or expired refresh token")
-	ErrInvalidTokenClaims   = errors.New("invalid token claims")
-	ErrInvalidTokenFmt      = errors.New("invalid token format")
-	ErrMissingFields        = errors.New("token and password are required")
-	ErrUnauthenticated      = errors.New("unauthenticated")
-	ErrInvalidCredentials   = errors.New("invalid credentials")
-	ErrPasswordHash         = errors.New("failed to hash password")
-	ErrRateLimitExceeded    = errors.New("too many login attempts. please try again later")
-	ErrSubjectTypeMismatch  = errors.New("token subject type mismatch for this authentication service")
-	ErrPasswordTooShort     = errors.New("password must be at least 8 characters long")
+	ErrUnexpectedSignMethod           = errors.New("unexpected signing method")
+	ErrInvalidToken                   = errors.New("invalid or expired token")
+	ErrInvalidInviteToken             = errors.New("invalid or expired invite token")
+	ErrInvalidResetToken              = errors.New("invalid or expired reset token")
+	ErrInvalidRefreshToken            = errors.New("invalid or expired refresh token")
+	ErrInvalidTokenClaims             = errors.New("invalid token claims")
+	ErrInvalidTokenFmt                = errors.New("invalid token format")
+	ErrMissingFields                  = errors.New("token and password are required")
+	ErrUnauthenticated                = errors.New("unauthenticated")
+	ErrInvalidCredentials             = errors.New("invalid credentials")
+	ErrPasswordHash                   = errors.New("failed to hash password")
+	ErrRateLimitExceeded              = errors.New("too many login attempts. please try again later")
+	ErrPasswordResetRateLimitExceeded = errors.New("too many password reset attempts. please try again later")
+	ErrSubjectTypeMismatch            = errors.New("token subject type mismatch for this authentication service")
+	ErrPasswordTooShort               = errors.New("password must be at least 8 characters long")
 
 	// Helpers
 	ErrIDRequired = errors.New("id path parameter is required")
@@ -146,7 +147,8 @@ func HTTPStatus(err error) int {
 		return http.StatusConflict
 
 	// 429 Too Many Requests
-	case errors.Is(err, ErrRateLimitExceeded):
+	case errors.Is(err, ErrRateLimitExceeded),
+		errors.Is(err, ErrPasswordResetRateLimitExceeded):
 		return http.StatusTooManyRequests
 
 	// 502 Bad Gateway: an upstream dependency (e.g. Resend) failed
