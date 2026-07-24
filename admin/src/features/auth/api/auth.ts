@@ -1,7 +1,21 @@
 import { parseResponse, jsonFetch, multipartFetch, API_BASE } from "@/lib/api";
 import { type AuthUserResponse, type UserResponse } from "@/features/users";
+import { LANGUAGE_STORAGE_KEY, type Language } from "@/i18n";
 
 const ENDPOINT = `${API_BASE}/auth`;
+
+function isLanguage(value: string | null): value is Language {
+  return value === "pt" || value === "en" || value === "es";
+}
+
+// Mirrors LanguageProvider's getInitialLanguage — read directly from
+// localStorage rather than the React context, since these are plain
+// fetch functions called outside of any component.
+function currentLang(): Language {
+  if (typeof window === "undefined") return "pt";
+  const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+  return isLanguage(stored) ? stored : "pt";
+}
 
 export class SessionExpiredError extends Error {
   constructor() {
@@ -50,6 +64,20 @@ export async function login(payload: LoginPayload): Promise<UserResponse> {
 export async function acceptInvite(token: string, password: string): Promise<void> {
   const res = await jsonFetch(`${ENDPOINT}/accept-invite`, "POST", { token, password });
   await parseResponse<void>(res, "Failed to accept invite");
+}
+
+export async function forgotPassword(email: string): Promise<void> {
+  const res = await jsonFetch(`${ENDPOINT}/forgot-password`, "POST", {
+    email,
+    appURL: window.location.origin,
+    lang: currentLang(),
+  });
+  await parseResponse<void>(res, "Failed to request password reset");
+}
+
+export async function resetPassword(token: string, password: string): Promise<void> {
+  const res = await jsonFetch(`${ENDPOINT}/reset-password`, "POST", { token, password });
+  await parseResponse<void>(res, "Failed to reset password");
 }
 
 // Deduplicates concurrent refresh calls into a single in-flight request

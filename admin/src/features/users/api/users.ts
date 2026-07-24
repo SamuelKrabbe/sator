@@ -1,8 +1,19 @@
 import { API_BASE } from "@/lib/api";
 import type { UserResponse, CreateUserRequest, UpdateUserRequest } from "@/features/users";
 import { fetchWithRefresh, fetchMultipartWithRefresh } from "@/features/auth";
+import { LANGUAGE_STORAGE_KEY, type Language } from "@/i18n";
 
 const ENDPOINT = `${API_BASE}/users`;
+
+function isLanguage(value: string | null): value is Language {
+  return value === "pt" || value === "en" || value === "es";
+}
+
+function currentLang(): Language {
+  if (typeof window === "undefined") return "pt";
+  const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+  return isLanguage(stored) ? stored : "pt";
+}
 
 export async function getUsers(): Promise<UserResponse[]> {
   return fetchWithRefresh<UserResponse[]>(`${ENDPOINT}`, "GET");
@@ -13,7 +24,11 @@ export async function getUserByEmail(email: string): Promise<UserResponse> {
 }
 
 export async function createUser(data: CreateUserRequest): Promise<UserResponse> {
-  return fetchWithRefresh<UserResponse>(`${ENDPOINT}`, "POST", { ...data, appURL: window.location.origin });
+  return fetchWithRefresh<UserResponse>(`${ENDPOINT}`, "POST", {
+    ...data,
+    appURL: window.location.origin,
+    lang: currentLang(),
+  });
 }
 
 export async function updateUser(id: string, data: UpdateUserRequest): Promise<UserResponse> {
