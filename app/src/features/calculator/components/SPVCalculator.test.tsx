@@ -117,6 +117,9 @@ beforeEach(() => {
 })
 
 describe('SPVCalculator flow', () => {
+    // Heaviest interaction in the suite (3 real Select open/select cycles +
+    // char-by-char typing into 5 inputs) — default 5000ms testTimeout is too
+    // tight under slower/noisier CI runners.
     it('calculates and displays SPV results for a filled-in form', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -185,5 +188,5 @@ describe('SPVCalculator flow', () => {
         await waitFor(() =>
             expect(screen.getByRole('button', { name: 'Generate PDF' })).toBeInTheDocument(),
         )
-    })
+    }, 15000)
 })
