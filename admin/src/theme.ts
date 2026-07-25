@@ -61,11 +61,11 @@ const config = defineConfig({
     },
     semanticTokens: {
       colors: {
-        bg: { value: { _light: "{colors.white}", _dark: "{colors.gray.900}" } },
+        bg: { DEFAULT: { value: { _light: "{colors.white}", _dark: "{colors.gray.900}" } } },
         surface: { value: { _light: "{colors.white}", _dark: "{colors.gray.800}" } },
         text: { value: { _light: "{colors.gray.800}", _dark: "{colors.gray.100}" } },
         muted: { value: { _light: "{colors.gray.500}", _dark: "{colors.gray.400}" } },
-        border: { value: { _light: "{colors.gray.200}", _dark: "{colors.gray.700}" } },
+        border: { DEFAULT: { value: { _light: "{colors.gray.200}", _dark: "{colors.gray.700}" } } },
         primary: { value: { _light: "{colors.pasture.600}", _dark: "{colors.pasture.400}" } },
         primaryHover: { value: { _light: "{colors.pasture.700}", _dark: "{colors.pasture.300}" } },
         danger: { value: { _light: "{colors.danger.600}", _dark: "{colors.danger.400}" } },
