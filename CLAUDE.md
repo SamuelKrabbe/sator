@@ -4,7 +4,7 @@ Sator: platform calc SPV (Sementes Puras Viáveis) for agri clients. Monorepo, 3
 
 - `api/` — Go backend (REST, Postgres/sqlc, JWT). Source of truth for business rules.
 - `app/` — customer React app (calculator, cultivar lookup, PDF, offline PWA).
-- `admin/` — admin React app (cultivars, partners + brands, users, ownership transfer).
+- `admin/` — admin React app (cultivars, partners + brands, users, superuser roles).
 - `docs/` — legal docs, not code.
 
 Domain language Portuguese in product docs; codebase (identifiers/DB/routes) English.
