@@ -143,10 +143,10 @@ function StatusBanner({ type, message }: { type: "success" | "error"; message: s
 export function ProfilePage() {
     const navigate = useNavigate();
     const { user, setUser, userIsSuperuser, refetchUser, handleLogout } = useAuth();
-    const { update, remove, demote, users } = useUsers();
+    const { update, remove, demote, users, isLoading: usersLoading } = useUsers();
     const { t } = useLanguage();
 
-    const isLastSuperuser = userIsSuperuser && users.filter((u) => u.is_superuser).length <= 1;
+    const isLastSuperuser = userIsSuperuser && !usersLoading && users.filter((u) => u.is_superuser).length <= 1;
 
     const [demoteLoading, setDemoteLoading] = useState(false);
     const [stepDownDialogOpen, setStepDownDialogOpen] = useState(false);
