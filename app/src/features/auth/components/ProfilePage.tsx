@@ -276,13 +276,13 @@ export function ProfilePage() {
             <Stack gap={1}>
               <LegalLink
                 icon={FiShield}
-                label={t('auth.privacyPolicy')}
+                label={t('legal.privacyPolicy')}
                 onClick={() => navigate("/legal/privacy")}
               />
               <Box borderBottomWidth="1px" borderColor="border/40" mx={3} />
               <LegalLink
                 icon={FiFileText}
-                label={t('auth.termsOfUse')}
+                label={t('legal.termsOfUse')}
                 onClick={() => navigate("/legal/terms")}
               />
             </Stack>

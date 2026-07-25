@@ -170,7 +170,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
         } catch (error) {
             toaster.create({
                 title: t('cultivars.exportImageErrorToast'),
-                description: t('cultivars.exportImageErrorDescription'),
+                description: t('common.tryAgain'),
                 type: 'error',
                 duration: 4000,
                 closable: true,

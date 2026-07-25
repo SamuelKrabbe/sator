@@ -171,7 +171,7 @@ export function GeneratePdfDialog({
         } catch (error) {
             toaster.create({
                 title: t('calculator.pdfErrorToast'),
-                description: t('calculator.pdfErrorDescription'),
+                description: t('common.tryAgain'),
                 type: "error",
                 duration: 4000,
                 closable: true,
@@ -204,7 +204,7 @@ export function GeneratePdfDialog({
         } catch (error) {
             toaster.create({
                 title: t('calculator.pdfErrorToast'),
-                description: t('calculator.pdfErrorDescription'),
+                description: t('common.tryAgain'),
                 type: "error",
                 duration: 4000,
                 closable: true,
@@ -237,7 +237,7 @@ export function GeneratePdfDialog({
         } catch (error) {
             toaster.create({
                 title: t('calculator.pdfErrorToast'),
-                description: t('calculator.pdfErrorDescription'),
+                description: t('common.tryAgain'),
                 type: "error",
                 duration: 4000,
                 closable: true,

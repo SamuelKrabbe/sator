@@ -112,7 +112,7 @@ export async function buildPdfDocument(
   const locale = LOCALE_BY_LANGUAGE[language]
 
   if (!result) {
-    alert(t('pdf.calculateFirst'))
+    alert(t('calculator.calculateBeforePdfToast'))
     return null
   }
 
