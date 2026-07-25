@@ -79,10 +79,9 @@ func (s *Store) ResolveSubject(
 	if err != nil {
 		return genericauth.Subject{}, err
 	}
-	ownerID, _ := s.q.GetSystemOwnerID(ctx)
 	return genericauth.Subject{
-		ID:      user.ID.String(),
-		Type:    SubjectType,
-		IsOwner: user.ID == ownerID,
+		ID:          user.ID.String(),
+		Type:        SubjectType,
+		IsSuperuser: user.IsSuperuser,
 	}, nil
 }

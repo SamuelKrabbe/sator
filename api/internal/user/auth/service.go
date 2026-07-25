@@ -59,8 +59,8 @@ func (s *UserAuthService) resolveAppURL(appURL string) (string, error) {
 // Register creates a user directly from an email/password pair with no
 // invite token. There is no HTTP route for it — the only caller is
 // system.SystemService.InitializeSystem, which uses it once at boot to
-// create the system owner from OWNER_EMAIL/OWNER_PASSWORD. Public
-// self-registration is out of scope for this app.
+// create the initial superuser from SUPERUSER_EMAIL/SUPERUSER_PASSWORD.
+// Public self-registration is out of scope for this app.
 func (s *UserAuthService) Register(ctx context.Context, email, password string) (AuthUserModel, error) {
 	if email == "" {
 		return AuthUserModel{}, myerrors.ErrEmailRequired
@@ -88,8 +88,7 @@ func (s *UserAuthService) Register(ctx context.Context, email, password string) 
 		return AuthUserModel{}, fmt.Errorf("creating user: %w", err)
 	}
 
-	ownerID, _ := s.q.GetSystemOwnerID(ctx)
-	return FromDBUserToAuthUserModel(dbUser, (dbUser.ID == ownerID)), nil
+	return FromDBUserToAuthUserModel(dbUser), nil
 }
 
 func (s *UserAuthService) Login(
@@ -112,12 +111,10 @@ func (s *UserAuthService) Login(
 
 	s.rl.Reset(clientIP)
 
-	ownerID, _ := s.q.GetSystemOwnerID(ctx)
-	isOwner := user.ID == ownerID
 	subj := genericauth.Subject{
-		ID:      user.ID.String(),
-		Type:    SubjectType,
-		IsOwner: isOwner,
+		ID:          user.ID.String(),
+		Type:        SubjectType,
+		IsSuperuser: user.IsSuperuser,
 	}
 
 	accessToken, err := s.a.GenerateAccessToken(subj)
@@ -129,7 +126,7 @@ func (s *UserAuthService) Login(
 		return AuthUserModel{}, "", "", err
 	}
 
-	return FromGetUserByEmailRowToAuthUserModel(user, isOwner), accessToken, refreshToken, nil
+	return FromGetUserByEmailRowToAuthUserModel(user), accessToken, refreshToken, nil
 }
 
 func (s *UserAuthService) GetAuthUser(
@@ -141,22 +138,7 @@ func (s *UserAuthService) GetAuthUser(
 		return AuthUserModel{}, myerrors.ErrUserNotFound
 	}
 
-	ownerID, _ := s.q.GetSystemOwnerID(ctx)
-	isOwner := dbUser.ID == ownerID
-	return FromGetUserByIDRowToAuthUserModel(dbUser, isOwner, s.ownershipAckPending(ctx, isOwner)), nil
-}
-
-// ownershipAckPending is only meaningful for the current owner: true until
-// they've hit /auth/me once with is_owner=true and the frontend acknowledges it.
-func (s *UserAuthService) ownershipAckPending(ctx context.Context, isOwner bool) bool {
-	if !isOwner {
-		return false
-	}
-	notifiedAt, err := s.q.GetOwnerNotifiedAt(ctx)
-	if err != nil {
-		return false
-	}
-	return notifiedAt == nil
+	return FromGetUserByIDRowToAuthUserModel(dbUser), nil
 }
 
 const minPasswordLength = 8

@@ -8,23 +8,22 @@ import (
 
 func ToAuthUserResponse(u AuthUserModel) AuthUserResponse {
 	return AuthUserResponse{
-		ID:                  u.ID.String(),
-		IsOwner:             u.IsOwner,
-		OwnershipAckPending: u.OwnershipAckPending,
-		Name:                u.Name,
-		Email:               u.Email,
-		AvatarImageID:       helpers.UUIDPtrToStringPtr(u.AvatarImageID),
-		AvatarImage:         image.ToSummaryResponse(u.AvatarImage),
-		CreatedAt:           u.CreatedAt,
+		ID:            u.ID.String(),
+		IsSuperuser:   u.IsSuperuser,
+		Name:          u.Name,
+		Email:         u.Email,
+		AvatarImageID: helpers.UUIDPtrToStringPtr(u.AvatarImageID),
+		AvatarImage:   image.ToSummaryResponse(u.AvatarImage),
+		CreatedAt:     u.CreatedAt,
 	}
 }
 
 // FromDBUserToAuthUserModel handles plain sqlc.User rows (CreateUser,
 // GetUserByInviteToken) which carry avatar_image_id but no joined image details.
-func FromDBUserToAuthUserModel(dbUser sqlc.User, isOwner bool) AuthUserModel {
+func FromDBUserToAuthUserModel(dbUser sqlc.User) AuthUserModel {
 	return AuthUserModel{
 		ID:                   dbUser.ID,
-		IsOwner:              isOwner,
+		IsSuperuser:          dbUser.IsSuperuser,
 		Name:                 dbUser.Name,
 		Email:                dbUser.Email,
 		AvatarImageID:        dbUser.AvatarImageID,
@@ -37,10 +36,10 @@ func FromDBUserToAuthUserModel(dbUser sqlc.User, isOwner bool) AuthUserModel {
 
 // FromGetUserByEmailRowToAuthUserModel handles GetUserByEmail's joined row
 // (includes avatar_storage_key etc. from the images join).
-func FromGetUserByEmailRowToAuthUserModel(row sqlc.GetUserByEmailRow, isOwner bool) AuthUserModel {
+func FromGetUserByEmailRowToAuthUserModel(row sqlc.GetUserByEmailRow) AuthUserModel {
 	return AuthUserModel{
 		ID:            row.ID,
-		IsOwner:       isOwner,
+		IsSuperuser:   row.IsSuperuser,
 		Name:          row.Name,
 		Email:         row.Email,
 		AvatarImageID: row.AvatarImageID,
@@ -56,14 +55,13 @@ func FromGetUserByEmailRowToAuthUserModel(row sqlc.GetUserByEmailRow, isOwner bo
 
 // FromGetUserByIDRowToAuthUserModel handles GetUserByID's joined row (same
 // shape as GetUserByEmailRow, just keyed by id instead of email).
-func FromGetUserByIDRowToAuthUserModel(row sqlc.GetUserByIDRow, isOwner, ownershipAckPending bool) AuthUserModel {
+func FromGetUserByIDRowToAuthUserModel(row sqlc.GetUserByIDRow) AuthUserModel {
 	return AuthUserModel{
-		ID:                  row.ID,
-		IsOwner:             isOwner,
-		OwnershipAckPending: ownershipAckPending,
-		Name:                row.Name,
-		Email:               row.Email,
-		AvatarImageID:       row.AvatarImageID,
+		ID:            row.ID,
+		IsSuperuser:   row.IsSuperuser,
+		Name:          row.Name,
+		Email:         row.Email,
+		AvatarImageID: row.AvatarImageID,
 		AvatarImage: image.SummaryFromJoinFields(
 			row.AvatarStorageKey, row.AvatarMimeType, row.AvatarWidth, row.AvatarHeight, row.AvatarHash,
 		),

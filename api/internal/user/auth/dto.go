@@ -7,14 +7,13 @@ import (
 )
 
 type AuthUserResponse struct {
-	ID                  string                      `json:"id"`
-	IsOwner             bool                        `json:"is_owner"`
-	OwnershipAckPending bool                        `json:"ownership_ack_pending"`
-	Name                *string                     `json:"name,omitempty"`
-	Email               string                      `json:"email"`
-	AvatarImageID       *string                     `json:"avatar_image_id,omitempty"`
-	AvatarImage         *image.ImageSummaryResponse `json:"avatar_image,omitempty"`
-	CreatedAt           time.Time                   `json:"created_at"`
+	ID            string                      `json:"id"`
+	IsSuperuser   bool                        `json:"is_superuser"`
+	Name          *string                     `json:"name,omitempty"`
+	Email         string                      `json:"email"`
+	AvatarImageID *string                     `json:"avatar_image_id,omitempty"`
+	AvatarImage   *image.ImageSummaryResponse `json:"avatar_image,omitempty"`
+	CreatedAt     time.Time                   `json:"created_at"`
 }
 
 type AcceptInviteRequest struct {
