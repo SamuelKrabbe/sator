@@ -43,7 +43,7 @@ below the area-specific calculation block (`SPVResult.tsx`), mirroring the
 "Calcular Resultados" button style. `GeneratePdfDialog` got a `variant: 'compact' | 'full'`
 prop; both triggers share the same dialog/state pattern independently.
 
-## 5. [ ] PDF preview before share/download
+## 5. [x] PDF preview before share/download
 Original: "Permitir visualizar o pdf antes de compartilhá-lo"
 Clarified: user asked for UX recommendation.
 
@@ -52,7 +52,7 @@ Spec (recommended: in-app preview modal, not new-tab):
 - Instead: split `generateAndDownloadPDF` into (a) build the `jsPDF` doc/blob, (b) a confirm step. Show the blob in a modal (`<iframe>` over an object URL, or Chakra `Dialog` with an embed), with "Cancelar" / "Compartilhar" buttons. "Compartilhar" runs the existing share-or-download logic (still same click, so the user gesture requirement is satisfied).
 - File: `app/src/lib/pdf/pdf.ts` (split function), new component e.g. `app/src/features/calculator/components/PdfPreviewDialog.tsx`, wire-up in whatever currently calls `generateAndDownloadPDF`.
 
-## 6. [ ] Export "especificações técnicas" (cultivar details) as PNG
+## 6. [x] Export "especificações técnicas" (cultivar details) as PNG
 Original: "Permitir enviar as especificações técnicas como imagem ou pdf para cliente"
 Clarified: not the calculation PDF — a screenshot of the cultivar-details component (title + sources included), as PNG.
 
