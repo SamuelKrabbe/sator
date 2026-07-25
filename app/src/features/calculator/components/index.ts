@@ -1,4 +1,5 @@
 export * from './GeneratePDFDialog';
 export * from './NumericFields';
+export * from './PdfPreviewDialog';
 export * from './SPVCalculator';
 export * from './SPVResult';

@@ -69,6 +69,8 @@ export const es = {
     pdfSuccessToast: 'PDF generado con éxito',
     pdfErrorToast: 'Error al generar el PDF',
     pdfErrorDescription: 'Por favor, inténtelo de nuevo',
+    pdfPreviewTitle: 'Vista previa del PDF',
+    pdfPreviewShare: 'Compartir',
   },
   cultivars: {
     cultivarAvailable: 'cultivar disponible',
@@ -101,6 +103,12 @@ export const es = {
     rangeTonMsHaYear: '{{lower}} a {{upper}} ton MS/ha/año',
     rainfallAbove: 'Más de {{value}} mm/año',
     source: 'Fuente:',
+    exportImageAriaLabel: 'Descargar especificaciones como imagen',
+    exportImageSuccessToast: 'Imagen generada con éxito',
+    exportImageErrorToast: 'Error al generar la imagen',
+    exportImageErrorDescription: 'Por favor, inténtelo de nuevo',
+    exportImageShareTitle: '{{appName}} - {{cultivar}}',
+    exportImageShareText: 'Especificaciones técnicas de la cultivar {{cultivar}}, generadas por {{appName}}.',
   },
   auth: {
     accessCodePrompt: 'Ingrese el código de acceso proporcionado por su marca',

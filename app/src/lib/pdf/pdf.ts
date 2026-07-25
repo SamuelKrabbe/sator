@@ -4,6 +4,7 @@ import { format } from '@cloudinary/url-gen/actions/delivery'
 import { png } from '@cloudinary/url-gen/qualifiers/format'
 import { formatValue, formatPercentage, formatCurrency } from '@/utils/formatting';
 import { dictionaries, lookup, interpolate, LOCALE_BY_LANGUAGE, type Language, type DictKey } from '@/i18n';
+import { shareOrDownloadFile, sanitizeForFilename } from '@/lib/share';
 import type {
   AreaResult,
   ClientData,
@@ -57,21 +58,28 @@ async function getImageDimensions(dataUrl: string): Promise<{ width: number; hei
   })
 }
 
-export async function generateAndDownloadPDF(
+export interface BuiltPdf {
+  doc: import('jspdf').jsPDF
+  filename: string
+  shareTitle: string
+  shareText: string
+}
+
+export async function buildPdfDocument(
   result: Result | null,
   form: FormState,
   clientData: ClientData,
   watermarkData: WatermarkData,
   language: Language,
   areaResult?: AreaResult,
-) {
+): Promise<BuiltPdf | null> {
   const t = (key: DictKey, params?: Record<string, string | number>) =>
     interpolate(lookup(dictionaries[language], key), params)
   const locale = LOCALE_BY_LANGUAGE[language]
 
   if (!result) {
     alert(t('pdf.calculateFirst'))
-    return
+    return null
   }
 
   const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
@@ -470,16 +478,6 @@ export async function generateAndDownloadPDF(
   )
 
   // Filename Generation
-  const sanitizeForFilename = (text: string): string => {
-    return text
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-zA-Z0-9\s-_]/g, '')
-      .trim()
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-');
-  }
-
   const appName = __APP_NAME__ ? sanitizeForFilename(__APP_NAME__) : t('pdf.filenameFallback')
 
   const year = now.getFullYear()
@@ -505,32 +503,24 @@ export async function generateAndDownloadPDF(
     filename = `${appName}_${cleanCultivar}_${cleanMethod}_${pdfDateStr}.pdf`
   }
 
-  // Hybrid System: Native Mobile Sharing or PC Download
-  try {
-    const pdfBlob = doc.output('blob')
-    const file = new File([pdfBlob], filename, { type: 'application/pdf' })
-
-    // Checks if the device supports sending files via the share sheet
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({
-          title: t('pdf.shareTitle', { appName: __APP_NAME__ }),
-          text: t('pdf.shareText', {
-              cultivar: form.cultivarName || t('pdf.cultivarFallback'),
-              date: dateStr,
-              appName: __APP_NAME__,
-          }),
-          files: [file],
-      })
-      return Promise.resolve()
-    }
-  } catch (error) {
-    if ((error as Error).name === 'AbortError') {
-      return Promise.resolve()
-    }
-    console.warn('Falha ao acionar compartilhamento nativo, caindo para download padrão:', error)
+  return {
+    doc,
+    filename,
+    shareTitle: t('pdf.shareTitle', { appName: __APP_NAME__ }),
+    shareText: t('pdf.shareText', {
+      cultivar: form.cultivarName || t('pdf.cultivarFallback'),
+      date: dateStr,
+      appName: __APP_NAME__,
+    }),
   }
+}
 
-  // Fallback: If it's not mobile or if the sharing API isn't available, download it instead
-  doc.save(filename)
-  return Promise.resolve()
+export async function shareOrDownloadPdf({ doc, filename, shareTitle, shareText }: BuiltPdf) {
+  await shareOrDownloadFile({
+    blob: doc.output('blob'),
+    filename,
+    mimeType: 'application/pdf',
+    shareTitle,
+    shareText,
+  })
 }

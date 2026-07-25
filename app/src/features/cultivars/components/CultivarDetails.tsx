@@ -1,4 +1,4 @@
-import React, { memo, useMemo, useEffect } from 'react';
+import React, { memo, useMemo, useEffect, useRef, useState } from 'react';
 import {
     Box,
     Stack,
@@ -9,12 +9,18 @@ import {
     Drawer,
     Portal,
     Button,
+    IconButton,
     CloseButton,
     Separator,
     Spinner,
 } from '@chakra-ui/react';
+import { LuImageDown } from 'react-icons/lu';
 import { useCultivars } from '@/features/cultivars';
 import { useLanguage, type DictKey } from '@/i18n';
+import { toaster } from '@/components/ui';
+import { shareOrDownloadFile, sanitizeForFilename } from '@/lib/share';
+
+declare const __APP_NAME__: string
 
 interface CultivarDetailsProps {
     selectedCultivarId: string | null;
@@ -79,6 +85,8 @@ const DetailRow = memo(({ label, value }: { label: string; value: string | null 
 export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: CultivarDetailsProps) {
     const { t } = useLanguage();
     const { cultivars, details, isLoading, setCultivarId } = useCultivars();
+    const [isExporting, setIsExporting] = useState(false);
+    const specsRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         setCultivarId(selectedCultivarId);
@@ -88,6 +96,81 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
         () => cultivars.find((c) => c.id === selectedCultivarId),
         [cultivars, selectedCultivarId]
     );
+
+    const handleExportImage = async () => {
+        if (!specsRef.current || !details) return;
+
+        const cultivarName = selectedCultivar?.name ?? t('pdf.cultivarFilenameFallback');
+
+        try {
+            setIsExporting(true);
+
+            const { domToCanvas } = await import('modern-screenshot');
+            const scale = 2;
+            const specsCanvas = await domToCanvas(specsRef.current, { backgroundColor: '#ffffff', scale });
+
+            // The title lives in Drawer.Header, a separate DOM subtree from the
+            // specs (Drawer.Body), so it's drawn directly instead of captured.
+            const padding = 24 * scale
+            const titleFontSize = 22 * scale
+            const subtitleFontSize = 13 * scale
+            const titleBlockHeight = titleFontSize + subtitleFontSize + 14 * scale
+            const width = Math.max(specsCanvas.width, 400 * scale) + padding * 2
+            const height = padding + titleBlockHeight + padding + specsCanvas.height + padding
+
+            const canvas = document.createElement('canvas')
+            canvas.width = width
+            canvas.height = height
+            const ctx = canvas.getContext('2d')
+            if (!ctx) throw new Error('Canvas 2D context unavailable')
+
+            ctx.fillStyle = '#ffffff'
+            ctx.fillRect(0, 0, width, height)
+
+            ctx.textBaseline = 'top'
+            ctx.fillStyle = '#343a40'
+            ctx.font = `700 ${titleFontSize}px sans-serif`
+            ctx.fillText(cultivarName, padding, padding)
+
+            ctx.fillStyle = '#6c757d'
+            ctx.font = `500 ${subtitleFontSize}px sans-serif`
+            ctx.fillText(t('cultivars.detailsSubtitle'), padding, padding + titleFontSize + 6 * scale)
+
+            ctx.drawImage(specsCanvas, padding, padding + titleBlockHeight + padding)
+
+            const blob: Blob = await new Promise((resolve, reject) => {
+                canvas.toBlob((b) => b ? resolve(b) : reject(new Error('Canvas toBlob failed')), 'image/png')
+            })
+
+            const filename = `${sanitizeForFilename(__APP_NAME__)}_${sanitizeForFilename(cultivarName)}_specs.png`;
+
+            await shareOrDownloadFile({
+                blob,
+                filename,
+                mimeType: 'image/png',
+                shareTitle: t('cultivars.exportImageShareTitle', { appName: __APP_NAME__, cultivar: cultivarName }),
+                shareText: t('cultivars.exportImageShareText', { appName: __APP_NAME__, cultivar: cultivarName }),
+            });
+
+            toaster.create({
+                title: t('cultivars.exportImageSuccessToast'),
+                type: 'success',
+                duration: 3000,
+                closable: true,
+            });
+        } catch (error) {
+            toaster.create({
+                title: t('cultivars.exportImageErrorToast'),
+                description: t('cultivars.exportImageErrorDescription'),
+                type: 'error',
+                duration: 4000,
+                closable: true,
+            });
+            console.error(error);
+        } finally {
+            setIsExporting(false);
+        }
+    };
 
     return (
         <Drawer.Root
@@ -118,12 +201,27 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                         {t('cultivars.detailsSubtitle')}
                                     </Text>
                                 </VStack>
-                                <CloseButton
-                                    size="md"
-                                    borderRadius="full"
-                                    _hover={{ bg: 'border' }}
-                                    onClick={() => onOpenChange(false)}
-                                />
+                                <HStack gap={1}>
+                                    <IconButton
+                                        aria-label={t('cultivars.exportImageAriaLabel')}
+                                        size="md"
+                                        variant="ghost"
+                                        borderRadius="full"
+                                        color={{ _light: "pasture.700", _dark: "pasture.400" }}
+                                        _hover={{ bg: 'border' }}
+                                        loading={isExporting}
+                                        disabled={!details || isExporting}
+                                        onClick={handleExportImage}
+                                    >
+                                        <LuImageDown />
+                                    </IconButton>
+                                    <CloseButton
+                                        size="md"
+                                        borderRadius="full"
+                                        _hover={{ bg: 'border' }}
+                                        onClick={() => onOpenChange(false)}
+                                    />
+                                </HStack>
                             </HStack>
                         </Drawer.Header>
 
@@ -137,7 +235,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                     <Text fontSize="sm" color="muted">{t('cultivars.noDetails')}</Text>
                                 </HStack>
                             ) : (
-                                <Stack gap={0} maxW="1200px" mx="auto">
+                                <Stack ref={specsRef} gap={0} maxW="1200px" mx="auto">
                                     <Box p={6}>
                                         <SectionHeader>{t('cultivars.performanceIndicators')}</SectionHeader>
                                         <Stack gap={5}>

@@ -9,7 +9,7 @@ import {
     Text,
     useBreakpointValue,
 } from '@chakra-ui/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { LuInfo } from "react-icons/lu";
 import { FaRegFilePdf } from "react-icons/fa6";
 import { FaIdCard } from "react-icons/fa";
@@ -24,6 +24,8 @@ import {
     type Result,
     isFormValid
 } from "@/features/calculator";
+import { PdfPreviewDialog } from './PdfPreviewDialog';
+import type { BuiltPdf } from '@/lib/pdf';
 
 interface ClientPdfDialogProps {
     spvResult: Result | null;
@@ -60,7 +62,10 @@ export function GeneratePdfDialog({
 
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [isSharing, setIsSharing] = useState(false);
     const [clientData, setClientData] = useState<ClientData>(emptyClientData);
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const builtPdfRef = useRef<BuiltPdf | null>(null);
 
     const isMobile = useBreakpointValue({ base: true, md: false });
 
@@ -73,7 +78,16 @@ export function GeneratePdfDialog({
         }));
     };
 
+    const closePreview = () => {
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+        }
+        setPreviewUrl(null);
+        builtPdfRef.current = null;
+    };
+
     const resetForm = () => {
+        closePreview();
         setClientData(emptyClientData);
         setIsOpen(false);
     };
@@ -134,9 +148,9 @@ export function GeneratePdfDialog({
                 partnerBrandLogoUrl: partnerBrandLogoUrl
             };
 
-            const { generateAndDownloadPDF } = await import("@/lib/pdf");
+            const { buildPdfDocument } = await import("@/lib/pdf");
 
-            await generateAndDownloadPDF(
+            const built = await buildPdfDocument(
                 spvResult,
                 spvFormState,
                 clientData,
@@ -144,6 +158,38 @@ export function GeneratePdfDialog({
                 language,
                 spvAreaResult ?? undefined,
             );
+
+            if (!built) {
+                return;
+            }
+
+            builtPdfRef.current = built;
+            setPreviewUrl(URL.createObjectURL(built.doc.output('blob')));
+            setIsOpen(false);
+        } catch (error) {
+            toaster.create({
+                title: t('calculator.pdfErrorToast'),
+                description: t('calculator.pdfErrorDescription'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+            console.error(error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleShare = async () => {
+        if (!builtPdfRef.current) {
+            return;
+        }
+
+        try {
+            setIsSharing(true);
+
+            const { shareOrDownloadPdf } = await import("@/lib/pdf");
+            await shareOrDownloadPdf(builtPdfRef.current);
 
             toaster.create({
                 title: t('calculator.pdfSuccessToast'),
@@ -163,7 +209,7 @@ export function GeneratePdfDialog({
             });
             console.error(error);
         } finally {
-            setIsLoading(false);
+            setIsSharing(false);
         }
     };
 
@@ -307,6 +353,14 @@ export function GeneratePdfDialog({
                     </Dialog.Positioner>
                 </Portal>
             </Dialog.Root>
+
+            <PdfPreviewDialog
+                open={Boolean(previewUrl)}
+                blobUrl={previewUrl}
+                isSharing={isSharing}
+                onCancel={closePreview}
+                onShare={handleShare}
+            />
         </>
     );
 }
