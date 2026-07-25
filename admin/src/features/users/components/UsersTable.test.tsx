@@ -11,6 +11,8 @@ const {
     createUserMock,
     updateUserMock,
     deleteUserMock,
+    promoteUserMock,
+    demoteUserMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getMeMock: vi.fn(),
@@ -20,6 +22,8 @@ const {
     createUserMock: vi.fn(),
     updateUserMock: vi.fn(),
     deleteUserMock: vi.fn(),
+    promoteUserMock: vi.fn(),
+    demoteUserMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -45,6 +49,8 @@ vi.mock('@/features/users/api', () => ({
     createUser: createUserMock,
     updateUser: updateUserMock,
     deleteUser: deleteUserMock,
+    promoteUser: promoteUserMock,
+    demoteUser: demoteUserMock,
 }))
 
 // UserResponse is a structural superset of AuthUserResponse (adds `pending`
@@ -213,6 +219,42 @@ describe('UsersTable flow', () => {
 
             await waitFor(() => expect(screen.getByText('pending@example.com')).toBeInTheDocument())
             expect(screen.queryByText('Make superuser')).not.toBeInTheDocument()
+        })
+
+        it('promotes a user after confirming', async () => {
+            acceptLegalTerms()
+            getUsersMock.mockResolvedValue([ownerUser(), targetUser()])
+            promoteUserMock.mockResolvedValue({ ...targetUser(), is_superuser: true })
+
+            const { testUser } = await loginAndGoToUsers(ownerUser())
+
+            await waitFor(() => expect(screen.getByText('target@example.com')).toBeInTheDocument())
+
+            const promoteButton = screen.getByText('Make superuser').closest('button') as HTMLButtonElement
+            expect(promoteButton).toBeTruthy()
+
+            // Same two-click arm-then-confirm pattern as the delete button:
+            // first click arms (label flips to "Confirm"), second confirms.
+            await testUser.click(promoteButton)
+            await waitFor(() => expect(promoteButton).toHaveTextContent('Confirm'))
+            await testUser.click(promoteButton)
+
+            await waitFor(() => expect(promoteUserMock).toHaveBeenCalledWith('user-3'))
+        })
+
+        it('hides the promote and delete buttons for an existing superuser (peer-protection)', async () => {
+            acceptLegalTerms()
+            const otherSuperuser: UserResponse = { ...targetUser(), is_superuser: true }
+            getUsersMock.mockResolvedValue([ownerUser(), otherSuperuser])
+
+            await loginAndGoToUsers(ownerUser())
+
+            await waitFor(() => expect(screen.getByText('target@example.com')).toBeInTheDocument())
+            expect(screen.queryByText('Make superuser')).not.toBeInTheDocument()
+
+            const row = screen.getByText('target@example.com').closest('div')?.parentElement?.parentElement
+            expect(row).toBeTruthy()
+            expect(row!.querySelectorAll('button').length).toBe(0)
         })
     })
 
