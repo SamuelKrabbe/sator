@@ -26,6 +26,7 @@ import {
 } from "@/features/calculator";
 import { PdfPreviewDialog } from './PdfPreviewDialog';
 import type { BuiltPdf } from '@/lib/pdf';
+import { downloadFile } from '@/lib/share';
 
 interface ClientPdfDialogProps {
     spvResult: Result | null;
@@ -63,6 +64,7 @@ export function GeneratePdfDialog({
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [isSharing, setIsSharing] = useState(false);
+    const [isDownloading, setIsDownloading] = useState(false);
     const [clientData, setClientData] = useState<ClientData>(emptyClientData);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const builtPdfRef = useRef<BuiltPdf | null>(null);
@@ -213,6 +215,39 @@ export function GeneratePdfDialog({
         }
     };
 
+    const handleDownload = async () => {
+        if (!builtPdfRef.current) {
+            return;
+        }
+
+        try {
+            setIsDownloading(true);
+
+            const { doc, filename } = builtPdfRef.current;
+            downloadFile(doc.output('blob'), filename);
+
+            toaster.create({
+                title: t('calculator.pdfSuccessToast'),
+                type: "success",
+                duration: 3000,
+                closable: true,
+            });
+
+            resetForm();
+        } catch (error) {
+            toaster.create({
+                title: t('calculator.pdfErrorToast'),
+                description: t('calculator.pdfErrorDescription'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+            console.error(error);
+        } finally {
+            setIsDownloading(false);
+        }
+    };
+
     return (
         <>
             {variant === 'full' ? (
@@ -358,8 +393,10 @@ export function GeneratePdfDialog({
                 open={Boolean(previewUrl)}
                 blobUrl={previewUrl}
                 isSharing={isSharing}
+                isDownloading={isDownloading}
                 onCancel={closePreview}
                 onShare={handleShare}
+                onDownload={handleDownload}
             />
         </>
     );

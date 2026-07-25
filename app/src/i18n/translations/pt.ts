@@ -69,6 +69,7 @@ export const pt = {
     pdfErrorDescription: 'Por favor, tente novamente',
     pdfPreviewTitle: 'Pré-visualizar PDF',
     pdfPreviewShare: 'Compartilhar',
+    pdfPreviewDownload: 'Baixar',
   },
   cultivars: {
     cultivarAvailable: 'cultivar disponível',

@@ -71,6 +71,7 @@ export const es = {
     pdfErrorDescription: 'Por favor, inténtelo de nuevo',
     pdfPreviewTitle: 'Vista previa del PDF',
     pdfPreviewShare: 'Compartir',
+    pdfPreviewDownload: 'Descargar',
   },
   cultivars: {
     cultivarAvailable: 'cultivar disponible',

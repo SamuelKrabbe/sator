@@ -6,6 +6,15 @@ export interface ShareableFile {
   shareText: string
 }
 
+export function downloadFile(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  anchor.click()
+  URL.revokeObjectURL(url)
+}
+
 export async function shareOrDownloadFile({ blob, filename, mimeType, shareTitle, shareText }: ShareableFile) {
   try {
     const file = new File([blob], filename, { type: mimeType })
@@ -23,10 +32,5 @@ export async function shareOrDownloadFile({ blob, filename, mimeType, shareTitle
   }
 
   // Fallback: If it's not mobile or if the sharing API isn't available, download it instead
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  URL.revokeObjectURL(url)
+  downloadFile(blob, filename)
 }
