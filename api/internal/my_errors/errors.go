@@ -101,7 +101,6 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrBrandNameRequired),
 		errors.Is(err, ErrEmailRequired),
 		errors.Is(err, ErrInvalidEmail),
-		errors.Is(err, ErrCannotRemoveSuperuser),
 		errors.Is(err, ErrLastSuperuser),
 		errors.Is(err, ErrPasswordRequired),
 		errors.Is(err, ErrPasswordTooShort),
@@ -123,7 +122,8 @@ func HTTPStatus(err error) int {
 
 	// 403 Forbidden: Authorization / permission failures
 	case errors.Is(err, ErrForbidden),
-		errors.Is(err, ErrPartnerInactive):
+		errors.Is(err, ErrPartnerInactive),
+		errors.Is(err, ErrCannotRemoveSuperuser):
 		return http.StatusForbidden
 
 	// 404 Not Found: Requested resource does not exist

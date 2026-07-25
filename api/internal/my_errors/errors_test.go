@@ -29,7 +29,6 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrBrandNameRequired, http.StatusBadRequest},
 		{ErrEmailRequired, http.StatusBadRequest},
 		{ErrInvalidEmail, http.StatusBadRequest},
-		{ErrCannotRemoveSuperuser, http.StatusBadRequest},
 		{ErrLastSuperuser, http.StatusBadRequest},
 		{ErrPasswordRequired, http.StatusBadRequest},
 		{ErrPasswordTooShort, http.StatusBadRequest},
@@ -48,6 +47,7 @@ func TestHTTPStatus(t *testing.T) {
 
 		// 403
 		{ErrForbidden, http.StatusForbidden},
+		{ErrCannotRemoveSuperuser, http.StatusForbidden},
 
 		// 404
 		{ErrCultivarNotFound, http.StatusNotFound},
