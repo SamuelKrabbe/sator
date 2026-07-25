@@ -40,7 +40,10 @@ export default defineConfig(({ mode }) => {
             '**/pdf-autotable-*.js',
             '**/pdf-pako-*.js',
             '**/pdf-viewer-*.js',
-            '**/pdf.worker*.js',
+            // pdf.js emits its worker as .mjs; globPatterns above doesn't list
+            // mjs today, but keep both so a globPatterns change can't silently
+            // pull the ~2MB worker into the precache.
+            '**/pdf.worker*.{js,mjs}',
           ],
 
           runtimeCaching: [
