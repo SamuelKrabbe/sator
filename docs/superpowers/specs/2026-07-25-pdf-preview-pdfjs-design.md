@@ -1,7 +1,7 @@
 # Replace iframe PDF preview with pdf.js canvas rendering
 
 Date: 2026-07-25
-Status: brainstorming paused mid-way — architecture approved, remaining sections to be finished in a follow-up session before writing the implementation plan
+Status: brainstorming complete, spec finalized — ready for implementation plan
 
 ## Problem
 
@@ -60,44 +60,55 @@ preview. This spec replaces that workaround with a real one.
     already/newly lazy-imported only when the preview dialog is opened, so
     neither cost is paid on initial page load.
 
-## Open questions for the follow-up session
+## Resolved design decisions (follow-up session)
 
-These were not yet covered when brainstorming paused and must be resolved
-before writing the implementation plan:
-
-1. **Render resolution / DPR.** Canvas rendering needs an explicit scale
-   factor — rendering at CSS pixel size looks blurry on mobile Retina/high-DPI
-   screens. Need to decide the scale calculation (e.g. dialog content width
-   ÷ PDF page width, multiplied by `window.devicePixelRatio`) and whether it
-   recalculates on resize/orientation change (likely: no, YAGNI for a modal
-   that isn't typically resized while open) or only once at open time.
-2. **Loading state.** Parsing + rendering isn't instant — needs a spinner/
-   placeholder in the dialog body while pdf.js loads and renders, replacing
-   today's instant (or blank) iframe swap.
-3. **Error handling / fallback.** What happens if pdf.js fails to parse or
-   render (should be rare since we generate the PDF ourselves, but the
-   render call should still be wrapped and degrade to *something* rather
-   than a silently blank dialog — likely: fall back to the same "use
-   Baixar/Compartilhar" message this spec is otherwise removing, but only
-   as an error path, not a platform-detection path).
-4. **Bundle size gut-check.** Confirm actual gzipped size of
-   `pdfjs-dist`'s core + worker chunks once wired up, to make sure this is
-   a reasonable trade-off (expected: comparable order of magnitude to the
-   existing jsPDF/autotable/pako chunks, in the low hundreds of KB
-   gzipped) — no hard budget was set, but worth eyeballing before calling
-   the design final.
-5. **Testing.** Existing project convention (see
-   `SPVCalculator.test.tsx`'s comment: "clicking 'Generate PDF' — jsPDF/
-   canvas rendering isn't meaningfully assertable under jsdom") already
-   excludes real PDF rendering from the vitest/jsdom suite. Confirm the
-   same applies here (pdf.js rendering to a real `<canvas>` 2D context
-   isn't meaningfully testable under jsdom without the `canvas` npm
-   package, which isn't installed) — likely: no automated test for the
-   actual render, manual/browser verification only, consistent with
-   existing precedent.
-6. **Exact pdf.js API surface** to use (`getDocument()`, `page.render()`,
-   `page.getViewport()`) and version pin — not yet checked against the
-   currently-installed toolchain (Vite 7, no `pdfjs-dist` dependency yet).
+1. **Version pin: `pdfjs-dist@5.7.284`.** The `6.x` line requires Node
+   `>=22.13.0`, but `app-ci.yml` and local dev pin Node 20. The `5.x` line
+   (`engines: { node: '>=20' }`) matches the current toolchain with zero CI
+   changes. Use the latest `5.x` release.
+2. **API surface.** ESM entry `pdfjs-dist` (`build/pdf.mjs`), worker file
+   `pdfjs-dist/build/pdf.worker.mjs`:
+   - `GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.mjs', import.meta.url).href`
+     (worker resolved as its own asset URL, not inlined — the implementation
+     plan must confirm Vite emits it as a separate chunk, matching the
+     `manualChunks`/`globIgnores` requirements in "Decided" above).
+   - `const doc = await getDocument({ data: arrayBuffer }).promise`
+   - `const page = await doc.getPage(pageNumber)`
+   - `const viewport = page.getViewport({ scale })`
+   - `await page.render({ canvas, viewport }).promise` — use the `canvas`
+     param (a `HTMLCanvasElement`), not `canvasContext`. In 5.x,
+     `canvasContext` is documented as back-compat only; `canvas` is the
+     current recommended form.
+3. **Render resolution / DPR.** Scale factor computed once, at dialog open:
+   `scale = (dialogContentWidth / pageWidthAtScale1) * window.devicePixelRatio`.
+   No recalculation on resize/orientation change — YAGNI for a modal that
+   isn't typically resized while open.
+4. **Loading state.** Chakra `Spinner` centered in the dialog body while
+   `getDocument(...).promise` and the per-page `render(...).promise` calls
+   are in flight, replacing today's instant (or blank) iframe swap.
+5. **Error handling / fallback.** Wrap the parse/render calls in try/catch.
+   On failure, render the existing `pdfPreviewUnsupported` i18n string (the
+   same text added in commit `15a16ac`), but now used purely as an
+   error-path fallback — the `navigator.pdfViewerEnabled` platform-detection
+   check that previously gated it is removed per the "one rendering path"
+   decision above.
+6. **Testing.** No jsdom/vitest coverage of the actual pdf.js render —
+   consistent with the existing precedent in `SPVCalculator.test.tsx`
+   ("jsPDF/canvas rendering isn't meaningfully assertable under jsdom"; the
+   `canvas` npm package required for real canvas support under jsdom isn't
+   installed). Tests cover dialog open/close wiring and button states only;
+   actual rendering is manual/browser-verified.
+7. **Bundle size — measured, not estimated.** Downloaded the `5.7.284`
+   tarball and measured real gzipped sizes:
+   `build/pdf.min.mjs` (core) = 121KB gzip, `build/pdf.worker.min.mjs` =
+   355KB gzip, combined ≈ 476KB gzip. This is roughly 4x the existing
+   jsPDF+autotable+pako stack (≈120-140KB gzip combined) — bigger than the
+   original "same order of magnitude" guess, driven by the worker's
+   font/codec parsing code, which pdf.js does not ship a slimmer variant of.
+   Accepted as-is: both chunks are lazy-loaded only when the preview dialog
+   opens, excluded from service-worker precache (see `globIgnores` below),
+   and pdf.js is the standard choice for canvas-based PDF rendering — no
+   lighter alternative exists that isn't itself a thin wrapper around it.
 
 ## Out of scope
 
