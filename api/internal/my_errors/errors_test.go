@@ -29,8 +29,8 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrBrandNameRequired, http.StatusBadRequest},
 		{ErrEmailRequired, http.StatusBadRequest},
 		{ErrInvalidEmail, http.StatusBadRequest},
-		{ErrCannotDeleteOwner, http.StatusBadRequest},
-		{ErrNoOwner, http.StatusBadRequest},
+		{ErrCannotRemoveSuperuser, http.StatusBadRequest},
+		{ErrLastSuperuser, http.StatusBadRequest},
 		{ErrPasswordRequired, http.StatusBadRequest},
 		{ErrPasswordTooShort, http.StatusBadRequest},
 		{ErrImageDimensionsTooLarge, http.StatusBadRequest},
@@ -48,7 +48,6 @@ func TestHTTPStatus(t *testing.T) {
 
 		// 403
 		{ErrForbidden, http.StatusForbidden},
-		{ErrTransferUnauthorized, http.StatusForbidden},
 
 		// 404
 		{ErrCultivarNotFound, http.StatusNotFound},
@@ -66,6 +65,7 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrEmailUnavailable, http.StatusConflict},
 		{ErrImageInUse, http.StatusConflict},
 		{ErrImageHashExists, http.StatusConflict},
+		{ErrAlreadySuperuser, http.StatusConflict},
 
 		// 429
 		{ErrRateLimitExceeded, http.StatusTooManyRequests},

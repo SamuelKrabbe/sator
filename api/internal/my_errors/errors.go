@@ -57,16 +57,16 @@ var (
 	ErrPartnerInactive       = errors.New("partner is not active")
 
 	// System
-	ErrEnvVarsMissing       = errors.New("owner not set and environment variables missing")
-	ErrNoOwner              = errors.New("no owner exists to transfer from")
-	ErrTransferUnauthorized = errors.New("only the current owner can transfer ownership")
+	ErrEnvVarsMissing = errors.New("superuser not set and environment variables missing")
 
 	// User
 	ErrUserNotFound           = errors.New("user not found")
 	ErrEmailUnavailable       = errors.New("email already in use")
 	ErrEmailRequired          = errors.New("email is required")
 	ErrInvalidEmail           = errors.New("invalid email address")
-	ErrCannotDeleteOwner      = errors.New("cannot delete the owner account")
+	ErrCannotRemoveSuperuser  = errors.New("only a superuser can remove their own status or account, not a peer")
+	ErrLastSuperuser          = errors.New("cannot remove the last remaining superuser")
+	ErrAlreadySuperuser       = errors.New("user is already a superuser")
 	ErrForbidden              = errors.New("forbidden: insufficient permissions")
 	ErrPasswordRequired       = errors.New("password is required")
 	ErrInviteOriginNotAllowed = errors.New("appURL is not an allowed invite origin")
@@ -101,8 +101,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrBrandNameRequired),
 		errors.Is(err, ErrEmailRequired),
 		errors.Is(err, ErrInvalidEmail),
-		errors.Is(err, ErrCannotDeleteOwner),
-		errors.Is(err, ErrNoOwner),
+		errors.Is(err, ErrCannotRemoveSuperuser),
+		errors.Is(err, ErrLastSuperuser),
 		errors.Is(err, ErrPasswordRequired),
 		errors.Is(err, ErrPasswordTooShort),
 		errors.Is(err, ErrImageDimensionsTooLarge),
@@ -123,7 +123,6 @@ func HTTPStatus(err error) int {
 
 	// 403 Forbidden: Authorization / permission failures
 	case errors.Is(err, ErrForbidden),
-		errors.Is(err, ErrTransferUnauthorized),
 		errors.Is(err, ErrPartnerInactive):
 		return http.StatusForbidden
 
@@ -143,7 +142,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrSlugUnavailable),
 		errors.Is(err, ErrEmailUnavailable),
 		errors.Is(err, ErrImageInUse),
-		errors.Is(err, ErrImageHashExists):
+		errors.Is(err, ErrImageHashExists),
+		errors.Is(err, ErrAlreadySuperuser):
 		return http.StatusConflict
 
 	// 429 Too Many Requests
