@@ -339,6 +339,9 @@ func (s *UserService) PromoteUser(ctx context.Context, actorID, targetID uuid.UU
 	if target.IsSuperuser {
 		return UserModel{}, myerrors.ErrAlreadySuperuser
 	}
+	if target.InviteToken != nil {
+		return UserModel{}, myerrors.ErrUserNotFound
+	}
 
 	dbUser, err := qtx.SetUserSuperuser(ctx, sqlc.SetUserSuperuserParams{ID: targetID, IsSuperuser: true})
 	if err != nil {

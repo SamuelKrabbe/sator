@@ -86,6 +86,18 @@ function targetUser(): UserResponse {
     }
 }
 
+function pendingUser(): UserResponse {
+    return {
+        id: 'user-5',
+        email: 'pending@example.com',
+        name: null,
+        is_superuser: false,
+        avatar_image_id: '',
+        created_at: '',
+        pending: true,
+    }
+}
+
 beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
@@ -191,6 +203,16 @@ describe('UsersTable flow', () => {
 
             await waitFor(() => expect(deleteUserMock).toHaveBeenCalledWith('user-3'))
             await waitFor(() => expect(screen.queryByText('target@example.com')).not.toBeInTheDocument())
+        })
+
+        it('does not show the promote button for a pending (invite-not-accepted) user', async () => {
+            acceptLegalTerms()
+            getUsersMock.mockResolvedValue([ownerUser(), pendingUser()])
+
+            await loginAndGoToUsers(ownerUser())
+
+            await waitFor(() => expect(screen.getByText('pending@example.com')).toBeInTheDocument())
+            expect(screen.queryByText('Make superuser')).not.toBeInTheDocument()
         })
     })
 

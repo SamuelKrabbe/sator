@@ -272,7 +272,7 @@ export function UsersTable() {
                                                   </Text>
                                               </HStack>
                                             )}
-                                            {userIsSuperuser && !isMe(user) && !user.is_superuser && (
+                                            {userIsSuperuser && !isMe(user) && !user.is_superuser && !user.pending && (
                                                 <Button
                                                     size="xs"
                                                     variant="ghost"

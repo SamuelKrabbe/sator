@@ -660,6 +660,28 @@ func TestUsers_PromoteAndDemote(t *testing.T) {
 	}
 }
 
+func TestUsers_CannotPromotePendingUser(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	resp, body := e.doJSON(t, owner, http.MethodPost, "/users", map[string]string{"email": "pending-promote@test.local", "appURL": testOrigin})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("inviting user failed: %d %s", resp.StatusCode, body.Error)
+	}
+	created := mustField[struct {
+		ID string `json:"id"`
+	}](t, body.Data)
+
+	// The invite was never accepted, so the user has no usable account yet
+	// (InviteToken is still set) — promoting it would let a real superuser
+	// self-demote or self-delete while the sole "superuser" is a login
+	// nobody can actually use.
+	resp, _ = e.doJSON(t, owner, http.MethodPatch, "/users/"+created.ID+"/promote", nil)
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("expected 404 promoting a pending user, got %d", resp.StatusCode)
+	}
+}
+
 func TestSecurity_PeerCannotDemoteOrDeleteSuperuser(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
