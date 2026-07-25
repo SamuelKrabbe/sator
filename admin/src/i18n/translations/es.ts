@@ -142,6 +142,11 @@ export const es = {
     body: '¿Estás seguro de que deseas eliminar tu foto de perfil? Puedes subir una nueva en cualquier momento.',
     confirmButton: 'Sí, eliminar',
   },
+  stepDownDialog: {
+    title: 'Dejar de ser superusuario',
+    body: '¿Estás seguro de que deseas dejar de ser superusuario? Solo otro superusuario podrá volver a ascenderte — no puedes deshacer esto tú mismo.',
+    confirmButton: 'Sí, dejar el cargo',
+  },
   promotion: {
     toastTitle: 'Ahora eres un superusuario',
     toastDescription: 'Se te otorgó el estado de superusuario y ahora puedes gestionar otros usuarios.',

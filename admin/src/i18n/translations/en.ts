@@ -142,6 +142,11 @@ export const en = {
     body: 'Are you sure you want to remove your profile photo? You can upload a new one at any time.',
     confirmButton: 'Yes, remove',
   },
+  stepDownDialog: {
+    title: 'Step down as superuser',
+    body: 'Are you sure you want to step down as superuser? Only another superuser will be able to promote you back — this cannot be undone by yourself.',
+    confirmButton: 'Yes, step down',
+  },
   promotion: {
     toastTitle: 'You are now a superuser',
     toastDescription: 'You were granted superuser status and can now manage other users.',

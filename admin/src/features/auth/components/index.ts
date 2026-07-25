@@ -9,3 +9,4 @@ export * from "./RemoveAvatarDialog";
 export * from "./ResetPasswordPage";
 export * from "./SignIn";
 export * from "./SignUp";
+export * from "./StepDownDialog";

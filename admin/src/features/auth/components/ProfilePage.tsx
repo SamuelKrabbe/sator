@@ -19,7 +19,7 @@ import { FiTrash2, FiLogOut, FiShield, FiFileText, FiChevronRight } from "react-
 import { LuCamera } from "react-icons/lu";
 import { toaster } from "@/components/ui";
 import { useUsers } from "@/features/users";
-import { useAuth, DeleteAccountDialog, RemoveAvatarDialog } from "@/features/auth";
+import { useAuth, DeleteAccountDialog, RemoveAvatarDialog, StepDownDialog } from "@/features/auth";
 import { useImageURL } from "@/features/images";
 import { ApiError } from "@/lib/api";
 import { useLanguage } from "@/i18n";
@@ -149,6 +149,7 @@ export function ProfilePage() {
     const isLastSuperuser = userIsSuperuser && users.filter((u) => u.is_superuser).length <= 1;
 
     const [demoteLoading, setDemoteLoading] = useState(false);
+    const [stepDownDialogOpen, setStepDownDialogOpen] = useState(false);
     const [deleteAccountDialogOpen, setDeleteAccountDialogOpen] = useState(false);
     const [deleteLoading, setDeleteLoading] = useState(false);
 
@@ -643,7 +644,7 @@ export function ProfilePage() {
                                         borderColor="border"
                                         bg="surface"
                                         _hover={{ bg: "border" }}
-                                        onClick={handleStepDown}
+                                        onClick={() => setStepDownDialogOpen(true)}
                                         loading={demoteLoading}
                                         disabled={isLastSuperuser}
                                         w="full"
@@ -713,6 +714,12 @@ export function ProfilePage() {
                 </Box>
             </Box>
 
+            <StepDownDialog
+                open={stepDownDialogOpen}
+                onClose={() => setStepDownDialogOpen(false)}
+                onConfirm={handleStepDown}
+                isLoading={demoteLoading}
+            />
             <DeleteAccountDialog
                 open={deleteAccountDialogOpen}
                 onClose={() => setDeleteAccountDialogOpen(false)}

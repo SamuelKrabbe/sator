@@ -64,6 +64,7 @@ export function UsersTable() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<UserResponse | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [promotingId, setPromotingId] = useState<string | null>(null);
 
     const isMe = (user: UserResponse) => user.id === me?.id;
 
@@ -115,24 +116,31 @@ export function UsersTable() {
 
     const handleInvite = () => { setEditingUser(null); setDialogOpen(true); };
 
-    const handlePromote = async (user: UserResponse) => {
-        try {
-            await promote(user.id);
-            toaster.create({
-                title: t('users.promotedToast'),
-                description: t('users.promotedDescription', { name: user.name ?? user.email }),
-                type: "success",
-                duration: 3000,
-                closable: true,
-            });
-        } catch {
-            toaster.create({
-                title: t('users.promoteErrorToast'),
-                description: t('users.promoteErrorDescription'),
-                type: "error",
-                duration: 4000,
-                closable: true,
-            });
+    const handlePromoteClick = async (id: string) => {
+        if (promotingId === id) {
+            const user = users.find((u) => u.id === id);
+            try {
+                await promote(id);
+                setPromotingId(null);
+                toaster.create({
+                    title: t('users.promotedToast'),
+                    description: t('users.promotedDescription', { name: user?.name ?? user?.email ?? "" }),
+                    type: "success",
+                    duration: 3000,
+                    closable: true,
+                });
+            } catch {
+                setPromotingId(null);
+                toaster.create({
+                    title: t('users.promoteErrorToast'),
+                    description: t('users.promoteErrorDescription'),
+                    type: "error",
+                    duration: 4000,
+                    closable: true,
+                });
+            }
+        } else {
+            setPromotingId(id);
         }
     };
 
@@ -279,11 +287,16 @@ export function UsersTable() {
                                                     borderRadius="md"
                                                     px={2}
                                                     fontWeight="500"
-                                                    color="muted"
-                                                    _hover={{ color: { _light: "pasture.600", _dark: "pasture.400" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
-                                                    onClick={() => handlePromote(user)}
+                                                    color={promotingId === user.id ? "white" : "muted"}
+                                                    bg={promotingId === user.id ? { _light: "pasture.600", _dark: "pasture.500" } : "transparent"}
+                                                    _hover={{
+                                                        color: promotingId === user.id ? "white" : { _light: "pasture.600", _dark: "pasture.400" },
+                                                        bg: promotingId === user.id ? { _light: "pasture.700", _dark: "pasture.600" } : { _light: "pasture.50", _dark: "pasture.900" },
+                                                    }}
+                                                    onClick={() => handlePromoteClick(user.id)}
+                                                    onBlur={() => setPromotingId(null)}
                                                 >
-                                                    {t('users.promoteButton')}
+                                                    {promotingId === user.id ? t('users.confirmButton') : t('users.promoteButton')}
                                                 </Button>
                                             )}
                                             {userIsSuperuser && !isMe(user) && !user.is_superuser && (
