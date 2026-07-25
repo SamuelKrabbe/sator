@@ -60,7 +60,7 @@ export const es = {
     areaLabel: 'Área (ha)',
     totalSeeds: 'Semillas totales',
     totalInvestment: 'Inversión total',
-    generatePdf: 'Generar PDF',
+    generateReport: 'Generar Informe',
     calculateBeforePdfToast: 'Realice el cálculo antes de generar el PDF.',
     fillAllFieldsPdfToast: 'Complete todos los campos antes de generar el PDF.',
     clientDataTitle: 'Datos del Cliente',

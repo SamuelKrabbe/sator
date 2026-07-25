@@ -46,30 +46,18 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
             position={{ lg: 'sticky' }}
             top={{ lg: 4 }}
         >
-            {/* Added flex properties here to properly align title and PDF button */}
             <Box
                 bg={{ _light: "pasture.50", _dark: "pasture.900" }}
                 px={4}
                 py={3}
                 borderBottom="1px solid"
                 borderColor={{ _light: "pasture.100", _dark: "pasture.700" }}
-                display="flex"
-                alignItems="center"
-                justifyContent="space-between"
             >
                 <Text fontSize="md" fontWeight="semibold" color={{ _light: "pasture.800", _dark: "pasture.200" }}>
                     {t('calculator.resultsTitle')}
                 </Text>
-
-                <Suspense fallback={null}>
-                  <GeneratePdfDialog
-                      spvResult={result}
-                      spvFormState={formState}
-                      spvAreaResult={currentAreaResult}
-                  />
-                </Suspense>
             </Box>
-            
+
             <Card.Body bg="surface" p={4}>
                 <Stack gap={3}>
                     <SPVResultRow
@@ -126,7 +114,6 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
                     <Box mt={1} pt={3} borderTop="1px solid" borderColor={{ _light: "pasture.100", _dark: "pasture.700" }}>
                         <Suspense fallback={null}>
                             <GeneratePdfDialog
-                                variant="full"
                                 spvResult={result}
                                 spvFormState={formState}
                                 spvAreaResult={currentAreaResult}

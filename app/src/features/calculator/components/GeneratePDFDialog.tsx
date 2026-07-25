@@ -1,13 +1,11 @@
 import {
     Button,
-    IconButton,
     Dialog,
     Input,
     Stack,
     Field,
     Portal,
     Text,
-    useBreakpointValue,
 } from '@chakra-ui/react';
 import { useRef, useState } from 'react';
 import { LuInfo } from "react-icons/lu";
@@ -33,7 +31,6 @@ interface ClientPdfDialogProps {
     spvFormState: FormState | null;
     spvAreaResult?: AreaResult | null;
     disabled?: boolean;
-    variant?: 'compact' | 'full';
 }
 
 export interface ClientData {
@@ -56,7 +53,6 @@ export function GeneratePdfDialog({
     spvFormState,
     spvAreaResult = null,
     disabled = false,
-    variant = 'compact'
 }: ClientPdfDialogProps) {
     const { brand } = useAuth();
     const { t, language } = useLanguage();
@@ -68,8 +64,6 @@ export function GeneratePdfDialog({
     const [clientData, setClientData] = useState<ClientData>(emptyClientData);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const builtPdfRef = useRef<BuiltPdf | null>(null);
-
-    const isMobile = useBreakpointValue({ base: true, md: false });
 
     const handleInputChange = (field: keyof ClientData) => (
         e: React.ChangeEvent<HTMLInputElement>
@@ -250,47 +244,21 @@ export function GeneratePdfDialog({
 
     return (
         <>
-            {variant === 'full' ? (
-                <Button
-                    size="md"
-                    width="full"
-                    bg={{ _light: "pasture.600", _dark: "pasture.400" }}
-                    color={{ _light: "white", _dark: "gray.900" }}
-                    fontWeight="semibold"
-                    borderRadius="lg"
-                    _hover={{ bg: { _light: "pasture.700", _dark: "pasture.300" } }}
-                    _active={{ bg: { _light: "pasture.800", _dark: "pasture.500" } }}
-                    disabled={disabled}
-                    onClick={() => setIsOpen(true)}
-                >
-                    <FaRegFilePdf />
-                    {t('calculator.generatePdf')}
-                </Button>
-            ) : isMobile ? (
-                <IconButton
-                    aria-label={t('calculator.generatePdf')}
-                    size="md"
-                    variant="ghost"
-                    color={{ _light: "pasture.700", _dark: "pasture.400" }}
-                    _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
-                    disabled={disabled}
-                    onClick={() => setIsOpen(true)}
-                >
-                    <FaRegFilePdf />
-                </IconButton>
-            ) : (
-                <Button
-                    size="md"
-                    variant="solid"
-                    color={{ _light: "pasture.700", _dark: "pasture.400" }}
-                    _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
-                    disabled={disabled}
-                    onClick={() => setIsOpen(true)}
-                >
-                    <FaRegFilePdf />
-                    {t('calculator.generatePdf')}
-                </Button>
-            )}
+            <Button
+                size="md"
+                width="full"
+                bg={{ _light: "pasture.600", _dark: "pasture.400" }}
+                color={{ _light: "white", _dark: "gray.900" }}
+                fontWeight="semibold"
+                borderRadius="lg"
+                _hover={{ bg: { _light: "pasture.700", _dark: "pasture.300" } }}
+                _active={{ bg: { _light: "pasture.800", _dark: "pasture.500" } }}
+                disabled={disabled}
+                onClick={() => setIsOpen(true)}
+            >
+                <FaRegFilePdf />
+                {t('calculator.generateReport')}
+            </Button>
 
             <Dialog.Root
                 scrollBehavior="inside"
@@ -381,7 +349,7 @@ export function GeneratePdfDialog({
                                     onClick={handleGenerate}
                                     loading={isLoading}
                                 >
-                                    {t('calculator.generatePdf')}
+                                    {t('calculator.generateReport')}
                                 </Button>
                             </Dialog.Footer>
                         </Dialog.Content>

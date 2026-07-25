@@ -184,12 +184,11 @@ describe('SPVCalculator flow', () => {
             screen.getByText(formatCurrency(expected.investmentPerHectare, 'en')),
         ).toBeInTheDocument()
 
-        // Explicitly out of scope: clicking "Generate PDF" — jsPDF/canvas
-        // rendering isn't meaningfully assertable under jsdom. Just confirm
-        // both (lazy-loaded) triggers — header + redundant bottom button —
-        // showed up alongside the results.
+        // Explicitly out of scope: clicking "Generate Report" — jsPDF/canvas
+        // rendering isn't meaningfully assertable under jsdom. Just confirm the
+        // (lazy-loaded) trigger showed up alongside the results.
         await waitFor(() =>
-            expect(screen.getAllByRole('button', { name: 'Generate PDF' })).toHaveLength(2),
+            expect(screen.getAllByRole('button', { name: 'Generate Report' })).toHaveLength(1),
         )
     }, 15000)
 
