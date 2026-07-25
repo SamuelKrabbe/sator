@@ -65,8 +65,8 @@ type Config struct {
 	// match only, same convention as AllowedOrigins (CORS/CSRF).
 	AllowedInviteOrigins []string
 
-	OwnerEmail    string
-	OwnerPassword string
+	SuperuserEmail    string
+	SuperuserPassword string
 
 	StorageEndpoint  string
 	StorageAccessKey string
@@ -185,8 +185,8 @@ func LoadConfig() *Config {
 
 		AllowedInviteOrigins: parseStringSlice("INVITE_ALLOWED_ORIGINS"),
 
-		OwnerEmail:    os.Getenv("OWNER_EMAIL"),
-		OwnerPassword: os.Getenv("OWNER_PASSWORD"),
+		SuperuserEmail:    os.Getenv("SUPERUSER_EMAIL"),
+		SuperuserPassword: os.Getenv("SUPERUSER_PASSWORD"),
 
 		StorageEndpoint:  os.Getenv("STORAGE_ENDPOINT"),
 		StorageAccessKey: os.Getenv("STORAGE_ACCESS_KEY"),
