@@ -6,6 +6,7 @@ export const en = {
     cancel: 'Cancel',
     optional: 'Optional',
     close: 'Close',
+    requiredField: 'Required field.',
   },
   header: {
     tooltip: 'Pure and Viable Forage Seeds Calculator',
@@ -46,6 +47,8 @@ export const en = {
     pricePerKgLabel: 'Price per Kg ({{currencySymbol}})',
     calculateButton: 'Calculate Results',
     fillAllFieldsToast: 'Fill in all fields to calculate the result.',
+    errorPercentRange: 'Enter a value between 0 and 100.',
+    errorPositive: 'Enter a value greater than 0.',
     resultsTitle: 'Analysis Results',
     unitM2: 'm²',
     unitLinearM: 'linear m',

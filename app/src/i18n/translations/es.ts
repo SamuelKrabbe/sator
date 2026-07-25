@@ -6,6 +6,7 @@ export const es = {
     cancel: 'Cancelar',
     optional: 'Opcional',
     close: 'Cerrar',
+    requiredField: 'Campo obligatorio.',
   },
   header: {
     tooltip: 'Calculadora de Semillas Forrajeras Puras y Viables',
@@ -46,6 +47,8 @@ export const es = {
     pricePerKgLabel: 'Precio por Kg ({{currencySymbol}})',
     calculateButton: 'Calcular Resultados',
     fillAllFieldsToast: 'Complete todos los campos para calcular el resultado.',
+    errorPercentRange: 'Ingrese un valor entre 0 y 100.',
+    errorPositive: 'Ingrese un valor mayor que 0.',
     resultsTitle: 'Resultados del Análisis',
     unitM2: 'm²',
     unitLinearM: 'm lineal',

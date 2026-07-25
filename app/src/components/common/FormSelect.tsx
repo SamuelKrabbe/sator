@@ -1,10 +1,11 @@
 import {
     Select,
     createListCollection,
-    Text,
-    Box,
+    Field,
 } from '@chakra-ui/react';
+import { useRef, useState } from 'react';
 import { useLanguage } from '@/i18n';
+import { focusNextField } from '@/utils/dom';
 
 type Option = {
     label: string;
@@ -16,34 +17,49 @@ type Props = {
     value: string;
     options: Option[];
     onChange: (value: string) => void;
+    /** Advance focus to the next field once a value is picked. Only fires inside a <form>, so it's a no-op wherever the select isn't part of a longer field sequence. */
+    advanceOnSelect?: boolean;
 };
 
-export function FormSelect({ label, value, options, onChange }: Props) {
+export function FormSelect({ label, value, options, onChange, advanceOnSelect = true }: Props) {
     const { t } = useLanguage();
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const [touched, setTouched] = useState(false);
+    const isInvalid = touched && !value;
     const collection = createListCollection({
         items: options,
     });
 
     return (
-        <Box>
-            <Text fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
+        <Field.Root invalid={isInvalid}>
+            <Field.Label fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
                 {label}
-            </Text>
+            </Field.Label>
             <Select.Root
                 collection={collection}
                 value={value ? [value] : []}
-                onValueChange={(e) => onChange(e.value[0])}
+                onValueChange={(e) => {
+                    onChange(e.value[0]);
+                    if (advanceOnSelect && triggerRef.current) {
+                        // Let the listbox's close animation start before stealing focus back.
+                        focusNextField(triggerRef.current, 100);
+                    }
+                }}
+                onOpenChange={(e) => !e.open && setTouched(true)}
                 size="sm"
             >
                 <Select.HiddenSelect />
                 <Select.Control>
                     <Select.Trigger
-                        borderColor="border"
+                        ref={triggerRef}
+                        borderColor={isInvalid ? 'danger' : 'border'}
                         borderRadius="md"
                         px={2}
                         _focus={{
-                            borderColor: { _light: "pasture.500", _dark: "pasture.400" },
-                            boxShadow: { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
+                            borderColor: isInvalid ? 'danger' : { _light: "pasture.500", _dark: "pasture.400" },
+                            boxShadow: isInvalid
+                                ? '0 0 0 1px var(--chakra-colors-danger)'
+                                : { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
                         }}
                         _hover={{ borderColor: { _light: "pasture.300", _dark: "pasture.600" } }}
                     >
@@ -81,6 +97,11 @@ export function FormSelect({ label, value, options, onChange }: Props) {
                     </Select.Content>
                 </Select.Positioner>
             </Select.Root>
-        </Box>
+            {isInvalid && (
+                <Field.ErrorText fontSize="xs" color="danger">
+                    {t('common.requiredField')}
+                </Field.ErrorText>
+            )}
+        </Field.Root>
     );
 }

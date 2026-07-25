@@ -3,17 +3,17 @@ import { useRef } from 'react'
 import { FormSelect } from '@/components/common'
 import { toaster } from '@/components/ui'
 import { useCultivars } from '@/features/cultivars'
-import { sanitizeNumericInputChars } from '@/utils/numbers'
 import { formatValue } from '@/utils/formatting'
-import { focusAndScrollIntoView } from '@/utils/dom'
 import { useLanguage } from '@/i18n'
 import {
   type FormState,
+  NumericField,
   NumericFields,
   SPVResult,
   getPMS,
   isFormValid,
-  useSPVCalculator
+  useSPVCalculator,
+  validatePositive
 } from '@/features/calculator'
 
 export function SPVCalculator() {
@@ -43,22 +43,6 @@ export function SPVCalculator() {
         setForm(nextForm)
         setResult(null)
     }
-
-    const handleCustomInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            const formElement = e.currentTarget.form;
-            if (formElement) {
-                const focusableElements = Array.from(
-                    formElement.querySelectorAll('input:not([disabled]), select:not([disabled]), button[type="submit"]')
-                ) as HTMLElement[];
-                const currentIndex = focusableElements.indexOf(e.currentTarget);
-                if (currentIndex > -1 && focusableElements[currentIndex + 1]) {
-                    focusAndScrollIntoView(focusableElements[currentIndex + 1]);
-                }
-            }
-        }
-    };
 
     function handleCalculate(e?: React.SyntheticEvent) {
         if (e) e.preventDefault();
@@ -115,32 +99,21 @@ export function SPVCalculator() {
                                 onChange={handleStandardChange}
                             />
 
-                            <Box>
-                                <Text fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
-                                    {t('calculator.pmsLabel')}
-                                </Text>
-                                {isCustomStandard ? (
-                                    <Input
-                                        data-testid="custom-pms-input"
-                                        inputMode="decimal"
-                                        enterKeyHint="next"
-                                        placeholder={t('calculator.valuePlaceholder')}
-                                        value={form.customPMS ?? ''}
-                                        onKeyDown={handleCustomInputKeyDown}
-                                        onFocus={(e) => focusAndScrollIntoView(e.currentTarget)}
-                                        onChange={e => {
-                                            handleChange('customPMS', sanitizeNumericInputChars(e.target.value))
-                                        }}
-                                        size="sm"
-                                        px={2}
-                                        borderColor="border"
-                                        color="text"
-                                        _focus={{
-                                            borderColor: { _light: "pasture.500", _dark: "pasture.400" },
-                                            boxShadow: { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
-                                        }}
-                                    />
-                                ) : (
+                            {isCustomStandard ? (
+                                <NumericField
+                                    testId="custom-pms-input"
+                                    label={t('calculator.pmsLabel')}
+                                    placeholder={t('calculator.valuePlaceholder')}
+                                    value={form.customPMS ?? ''}
+                                    onChange={(value) => handleChange('customPMS', value)}
+                                    validate={validatePositive}
+                                    unit="g"
+                                />
+                            ) : (
+                                <Box>
+                                    <Text fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
+                                        {t('calculator.pmsLabel')}
+                                    </Text>
                                     <Input
                                         data-testid="known-pms-input"
                                         readOnly
@@ -151,8 +124,8 @@ export function SPVCalculator() {
                                         color="muted"
                                         bg="border"
                                     />
-                                )}
-                            </Box>
+                                </Box>
+                            )}
 
                             <FormSelect
                                 label={t('calculator.methodLabel')}
@@ -165,31 +138,15 @@ export function SPVCalculator() {
                             />
 
                             {isInline && (
-                                <Box>
-                                    <Text fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
-                                        {t('calculator.lineSpacingLabel')}
-                                    </Text>
-                                    <Input
-                                        data-testid="line-spacing-input"
-                                        inputMode="decimal"
-                                        enterKeyHint="next"
-                                        placeholder={t('calculator.valuePlaceholder')}
-                                        value={form.plantationLineSpacing}
-                                        onKeyDown={handleCustomInputKeyDown}
-                                        onFocus={(e) => focusAndScrollIntoView(e.currentTarget)}
-                                        onChange={e => {
-                                            handleChange('plantationLineSpacing', sanitizeNumericInputChars(e.target.value))
-                                        }}
-                                        size="sm"
-                                        px={2}
-                                        borderColor="border"
-                                        color="text"
-                                        _focus={{
-                                            borderColor: { _light: "pasture.500", _dark: "pasture.400" },
-                                            boxShadow: { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
-                                        }}
-                                    />
-                                </Box>
+                                <NumericField
+                                    testId="line-spacing-input"
+                                    label={t('calculator.lineSpacingLabel')}
+                                    placeholder={t('calculator.valuePlaceholder')}
+                                    value={form.plantationLineSpacing}
+                                    onChange={(value) => handleChange('plantationLineSpacing', value)}
+                                    validate={validatePositive}
+                                    unit="cm"
+                                />
                             )}
 
                             <NumericFields form={form} onUpdate={handleChange} />

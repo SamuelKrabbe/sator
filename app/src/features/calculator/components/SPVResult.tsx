@@ -1,13 +1,13 @@
-import { Box, Stack, Card, Text, Input } from '@chakra-ui/react'
+import { Box, Stack, Card, Text } from '@chakra-ui/react'
 import { lazy, Suspense, useState } from 'react'
 import { formatCurrency } from '@/utils/formatting'
-import { parseNumber, sanitizeNumericInputChars } from '@/utils/numbers'
-import { focusAndScrollIntoView } from '@/utils/dom'
+import { parseNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import {
   type AreaResult,
   type FormState,
-  type Result
+  type Result,
+  NumericField
 } from '@/features/calculator'
 
 const GeneratePdfDialog = lazy(() => 
@@ -36,17 +36,6 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
         totalSeeds: Math.round(areaHa * parseNumber(weightPerHectare)),
         totalInvestment: areaHa * investmentPerHaRaw,
     } : null
-
-    const handleAreaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setAreaInput(sanitizeNumericInputChars(e.target.value))
-    }
-
-    const handleAreaKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') {
-            e.preventDefault()
-            e.currentTarget.blur()
-        }
-    }
 
     return (
         <Card.Root
@@ -105,25 +94,13 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
                             {t('calculator.calculateForArea')}
                         </Text>
                         <Box mb={3}>
-                            <Text fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
-                                {t('calculator.areaLabel')}
-                            </Text>
-                            <Input
-                                inputMode="decimal"
+                            <NumericField
+                                label={t('calculator.areaLabel')}
                                 placeholder={t('calculator.valuePlaceholder')}
-                                enterKeyHint="done"
                                 value={areaInput}
-                                onChange={handleAreaChange}
-                                onKeyDown={handleAreaKeyDown}
-                                onFocus={(e) => focusAndScrollIntoView(e.currentTarget)}
-                                size="sm"
-                                px={2}
-                                borderColor="border"
-                                color="text"
-                                _focus={{
-                                    borderColor: { _light: "pasture.500", _dark: "pasture.400" },
-                                    boxShadow: { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
-                                }}
+                                onChange={setAreaInput}
+                                unit="ha"
+                                onEnter="blur"
                             />
                         </Box>
 
