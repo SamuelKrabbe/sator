@@ -17,7 +17,7 @@ import {
 import { LuImageDown } from 'react-icons/lu';
 import { useCultivars } from '@/features/cultivars';
 import { useLanguage, type DictKey } from '@/i18n';
-import { toaster } from '@/components/ui';
+import { toaster, useColorMode } from '@/components/ui';
 import { shareOrDownloadFile, sanitizeForFilename } from '@/lib/share';
 
 declare const __APP_NAME__: string
@@ -84,6 +84,7 @@ const DetailRow = memo(({ label, value }: { label: string; value: string | null 
 
 export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: CultivarDetailsProps) {
     const { t } = useLanguage();
+    const { colorMode } = useColorMode();
     const { cultivars, details, isLoading, setCultivarId } = useCultivars();
     const [isExporting, setIsExporting] = useState(false);
     const specsRef = useRef<HTMLDivElement>(null);
@@ -106,8 +107,15 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
             setIsExporting(true);
 
             const { domToCanvas } = await import('modern-screenshot');
-            const scale = 2;
-            const specsCanvas = await domToCanvas(specsRef.current, { backgroundColor: '#ffffff', scale });
+            const scale = 3;
+            const isDark = colorMode === 'dark';
+            // Mirror theme.ts semantic tokens (surface/text/muted) so the export
+            // matches whichever mode the app is currently in.
+            const bgColor = isDark ? '#27272a' : '#ffffff';
+            const titleColor = isDark ? '#f4f4f5' : '#27272a';
+            const subtitleColor = isDark ? '#a1a1aa' : '#71717a';
+
+            const specsCanvas = await domToCanvas(specsRef.current, { backgroundColor: bgColor, scale });
 
             // The title lives in Drawer.Header, a separate DOM subtree from the
             // specs (Drawer.Body), so it's drawn directly instead of captured.
@@ -124,16 +132,17 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
             const ctx = canvas.getContext('2d')
             if (!ctx) throw new Error('Canvas 2D context unavailable')
 
-            ctx.fillStyle = '#ffffff'
+            ctx.fillStyle = bgColor
             ctx.fillRect(0, 0, width, height)
 
+            const fontFamily = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
             ctx.textBaseline = 'top'
-            ctx.fillStyle = '#343a40'
-            ctx.font = `700 ${titleFontSize}px sans-serif`
+            ctx.fillStyle = titleColor
+            ctx.font = `700 ${titleFontSize}px ${fontFamily}`
             ctx.fillText(cultivarName, padding, padding)
 
-            ctx.fillStyle = '#6c757d'
-            ctx.font = `500 ${subtitleFontSize}px sans-serif`
+            ctx.fillStyle = subtitleColor
+            ctx.font = `500 ${subtitleFontSize}px ${fontFamily}`
             ctx.fillText(t('cultivars.detailsSubtitle'), padding, padding + titleFontSize + 6 * scale)
 
             ctx.drawImage(specsCanvas, padding, padding + titleBlockHeight + padding)
