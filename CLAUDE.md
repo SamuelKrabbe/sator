@@ -4,7 +4,7 @@ Sator: platform calc SPV (Sementes Puras Viáveis) for agri clients. Monorepo, 3
 
 - `api/` — Go backend (REST, Postgres/sqlc, JWT). Source of truth for business rules.
 - `app/` — customer React app (calculator, cultivar lookup, PDF, offline PWA).
-- `admin/` — admin React app (cultivars, brands, partners, users, permissions, logos).
+- `admin/` — admin React app (cultivars, partners + brands, users, ownership transfer).
 - `docs/` — legal docs, not code.
 
 Domain language Portuguese in product docs; codebase (identifiers/DB/routes) English.
@@ -26,8 +26,10 @@ Domain errors centralized in `internal/my_errors`, mapped to HTTP status in `HTT
 Images (partner/brand/user only, not cultivar) go through `internal/image` (S3-compatible/R2), auto-triggered by owning domain's service; no public URL, fetch via `GET /images/{id}/url`.
 
 ## app/ & admin/ (Vite+React 19+TS+Chakra 3)
-`npm run dev|build|lint`; `npm test` (app only). Feature modules `src/features/<name>/{api,components,context,storage,types}`, import via barrel `index.ts` only.
+`npm run dev|build|lint`; `npm test` (vitest, both apps). Feature modules `src/features/<name>/{api,components,context,storage,types}`, import via barrel `index.ts` only.
 
-`app` offline-first: IndexedDB (`src/lib/db`) cache-first render, then background sync from network; SSE (`features/events`) triggers re-sync on matching `entity` string — **note broadcast entity string and frontend check string are separately maintained literals, easy to typo-mismatch**. `DB_VERSION` bump = new object store.
+Both apps' SSE (`features/events`) drives re-sync/notifications by matching `lastEvent.entity` to a literal string per feature provider — **broadcast entity string (backend) and frontend check string are separately maintained literals, easy to typo-mismatch**. SSE is live-only: a client not connected when an event broadcasts (logged out, tab closed) never sees it and there's no catch-up on next login unless the backend persists state for it to read on reconnect — don't assume an SSE-triggered toast/notification survives a session gap.
+
+`app` offline-first: IndexedDB (`src/lib/db`) cache-first render, then background sync from network. `DB_VERSION` bump = new object store.
 
 i18n: check `src/i18n/locale.ts` before adding user-facing strings (Portuguese-first).
