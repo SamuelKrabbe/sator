@@ -3,7 +3,7 @@ import { type AuthUserResponse } from "@/features/users";
 
 export interface AuthContextType {
   user: AuthUserResponse | null;
-  userIsOwner: boolean;
+  userIsSuperuser: boolean;
   isAuthenticated: boolean;
   isLoading: boolean;
   handleLogout: () => void;
@@ -13,7 +13,7 @@ export interface AuthContextType {
 
 export const AuthContext = createContext<AuthContextType>({
   user: null,
-  userIsOwner: false,
+  userIsSuperuser: false,
   isAuthenticated: false,
   isLoading: true,
   handleLogout: () => { },

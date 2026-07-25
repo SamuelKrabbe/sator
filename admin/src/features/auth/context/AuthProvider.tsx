@@ -22,9 +22,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const navigate = useNavigate();
     const [user, setUserState] = useState<AuthUserResponse | null>(() => getCachedUser());
     
-    const [userIsOwner, setUserIsOwner] = useState<boolean>(() => {
+    const [userIsSuperuser, setUserIsSuperuser] = useState<boolean>(() => {
         const cached = getCachedUser();
-        return cached?.is_owner ?? false;
+        return cached?.is_superuser ?? false;
     });
 
     const [isLoading, setIsLoading] = useState<boolean>(() => !getCachedUser());
@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             localStorage.removeItem(STORAGE_KEY);
         }
         setUserState(newUser);
-        setUserIsOwner(newUser?.is_owner ?? false);
+        setUserIsSuperuser(newUser?.is_superuser ?? false);
     }, []);
 
     const handleLogout = async () => {
@@ -63,15 +63,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, [loadUser, location.pathname]);
 
     return (
-        <AuthContext.Provider 
-            value={{ 
-                user, 
-                userIsOwner, 
-                isAuthenticated: !!user, 
-                isLoading, 
+        <AuthContext.Provider
+            value={{
+                user,
+                userIsSuperuser,
+                isAuthenticated: !!user,
+                isLoading,
                 handleLogout,
-                setUser: handleSetUser, 
-                refetchUser: loadUser 
+                setUser: handleSetUser,
+                refetchUser: loadUser
             }}
         >
             {children}

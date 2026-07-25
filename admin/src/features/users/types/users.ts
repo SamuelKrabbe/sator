@@ -2,7 +2,7 @@ import type { ImageSummary } from "@/features/images";
 
 export interface UserResponse {
   id: string;
-  is_owner: boolean;
+  is_superuser: boolean;
   name?: string | null;
   email: string;
   avatar_image_id?: string | null;
@@ -16,8 +16,7 @@ export interface UserResponse {
 
 export interface AuthUserResponse {
   id: string;
-  is_owner: boolean;
-  ownership_ack_pending: boolean;
+  is_superuser: boolean;
   name?: string | null;
   email: string;
   avatar_image_id?: string | null;
