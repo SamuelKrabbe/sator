@@ -453,11 +453,14 @@ func (s *UserService) GetUserByEmail(ctx context.Context, email string) (UserMod
 }
 
 func (s *UserService) requireSuperuser(qtx *sqlc.Queries, ctx context.Context, actorID uuid.UUID) error {
-	isSuperuser, err := qtx.GetUserByID(ctx, actorID)
+	actor, err := qtx.GetUserByID(ctx, actorID)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return myerrors.ErrForbidden
+		}
 		return fmt.Errorf("checking superuser status: %w", err)
 	}
-	if !isSuperuser.IsSuperuser {
+	if !actor.IsSuperuser {
 		return myerrors.ErrForbidden
 	}
 	return nil
