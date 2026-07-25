@@ -272,6 +272,30 @@ func (q *Queries) GetUserByResetToken(ctx context.Context, resetToken *uuid.UUID
 	return i, err
 }
 
+const listSuperuserIDsForUpdate = `-- name: ListSuperuserIDsForUpdate :many
+SELECT id FROM users WHERE is_superuser = true FOR UPDATE
+`
+
+func (q *Queries) ListSuperuserIDsForUpdate(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listSuperuserIDsForUpdate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUsers = `-- name: ListUsers :many
 SELECT
     u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.is_superuser, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,

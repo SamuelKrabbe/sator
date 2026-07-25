@@ -110,3 +110,6 @@ RETURNING *;
 
 -- name: CountSuperusers :one
 SELECT count(*) FROM users WHERE is_superuser = true;
+
+-- name: ListSuperuserIDsForUpdate :many
+SELECT id FROM users WHERE is_superuser = true FOR UPDATE;

@@ -276,11 +276,11 @@ func (s *UserService) DeleteUser(
 			return myerrors.ErrCannotRemoveSuperuser
 		}
 	} else if user.IsSuperuser {
-		count, err := qtx.CountSuperusers(ctx)
+		superuserIDs, err := qtx.ListSuperuserIDsForUpdate(ctx)
 		if err != nil {
-			return fmt.Errorf("counting superusers: %w", err)
+			return fmt.Errorf("locking superuser rows: %w", err)
 		}
-		if count <= 1 {
+		if len(superuserIDs) <= 1 {
 			return myerrors.ErrLastSuperuser
 		}
 	}
@@ -378,11 +378,22 @@ func (s *UserService) DemoteUser(ctx context.Context, actorID, targetID uuid.UUI
 
 	qtx := sqlc.New(tx)
 
-	count, err := qtx.CountSuperusers(ctx)
+	target, err := qtx.GetUserByID(ctx, targetID)
 	if err != nil {
-		return UserModel{}, fmt.Errorf("counting superusers: %w", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return UserModel{}, myerrors.ErrUserNotFound
+		}
+		return UserModel{}, fmt.Errorf("getting target user: %w", err)
 	}
-	if count <= 1 {
+	if !target.IsSuperuser {
+		return UserModel{}, myerrors.ErrForbidden
+	}
+
+	superuserIDs, err := qtx.ListSuperuserIDsForUpdate(ctx)
+	if err != nil {
+		return UserModel{}, fmt.Errorf("locking superuser rows: %w", err)
+	}
+	if len(superuserIDs) <= 1 {
 		return UserModel{}, myerrors.ErrLastSuperuser
 	}
 

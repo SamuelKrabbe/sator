@@ -59,6 +59,7 @@ type Querier interface {
 	ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]ListPartnerBrandsByPartnerIDRow, error)
 	ListPartners(ctx context.Context, isActive *bool) ([]ListPartnersRow, error)
 	ListPartnersWithBrands(ctx context.Context, isActive *bool) ([]ListPartnersWithBrandsRow, error)
+	ListSuperuserIDsForUpdate(ctx context.Context) ([]uuid.UUID, error)
 	ListUsers(ctx context.Context) ([]ListUsersRow, error)
 	ResetUserPassword(ctx context.Context, arg ResetUserPasswordParams) (uuid.UUID, error)
 	RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUserParams) (User, error)
