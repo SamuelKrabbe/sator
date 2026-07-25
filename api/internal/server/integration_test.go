@@ -840,6 +840,68 @@ func TestSecurity_UserCannotUpdateAnotherUser(t *testing.T) {
 	}
 }
 
+// A superuser has no admin-override carve-out on profile edits: the design
+// spec's "Edit a user's profile: self only, no exceptions" applies even to
+// the actor who invited everyone and can promote/demote/delete others. This
+// is the one row where accidentally restoring the old owner-can-edit-anyone
+// behavior would otherwise pass CI silently.
+func TestSecurity_SuperuserCannotUpdateAnotherUser(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	_, userID := e.createStaffUser(t, owner, "victim@test.local", "victim-password-123")
+
+	resp, _ := e.doMultipart(t, owner, http.MethodPatch, "/users/"+userID, map[string]string{"name": "Hijacked"}, "", "", nil)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 for a superuser updating another user's profile, got %d", resp.StatusCode)
+	}
+}
+
+func TestUsers_PromoteAlreadySuperuserConflicts(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	_, staffID := e.createStaffUser(t, owner, "already-super@test.local", "already-super-pw-123")
+
+	resp, body := e.doJSON(t, owner, http.MethodPatch, "/users/"+staffID+"/promote", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("promote failed: %d %s", resp.StatusCode, body.Error)
+	}
+
+	resp, _ = e.doJSON(t, owner, http.MethodPatch, "/users/"+staffID+"/promote", nil)
+	if resp.StatusCode != http.StatusConflict {
+		t.Fatalf("expected 409 promoting an already-superuser target, got %d", resp.StatusCode)
+	}
+}
+
+func TestUsers_PromoteNonexistentUserNotFound(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	resp, _ := e.doJSON(t, owner, http.MethodPatch, "/users/00000000-0000-0000-0000-000000000000/promote", nil)
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("expected 404 promoting a nonexistent user, got %d", resp.StatusCode)
+	}
+}
+
+func TestUsers_LastSuperuserCannotSelfDemote(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	resp, body := e.doJSON(t, owner, http.MethodGet, "/auth/me", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("me failed: %d", resp.StatusCode)
+	}
+	me := mustField[struct {
+		ID string `json:"id"`
+	}](t, body.Data)
+
+	resp, _ = e.doJSON(t, owner, http.MethodPatch, "/users/"+me.ID+"/demote", nil)
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("expected 400 self-demoting as the last remaining superuser, got %d", resp.StatusCode)
+	}
+}
+
 func TestSecurity_BatchPresignRejectsOversizedList(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
