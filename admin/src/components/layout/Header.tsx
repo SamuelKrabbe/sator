@@ -1,6 +1,8 @@
 import { Flex, Heading, Text, HStack, Button, Menu, Portal } from "@chakra-ui/react";
 import { FaGlobe, FaCheck } from "react-icons/fa6";
-import { ColorModeButton } from "@/components/ui";
+import { LuCrown } from "react-icons/lu";
+import { ColorModeButton, Tooltip } from "@/components/ui";
+import { useAuth } from "@/features/auth";
 import { useLanguage, type Language } from "@/i18n";
 
 declare const __APP_VERSION__: string;
@@ -75,8 +77,9 @@ function LanguageSwitcher() {
     );
 }
 
-export function TopBar() {
+export function Header() {
     const { t } = useLanguage();
+    const { userIsSuperuser } = useAuth();
 
     return (
         <Flex
@@ -110,6 +113,24 @@ export function TopBar() {
                 >
                     v{__APP_VERSION__}
                 </Text>
+                {userIsSuperuser && (
+                    <Tooltip content={t('header.superuserTooltip')}>
+                        <Flex
+                            align="center"
+                            justify="center"
+                            w="22px"
+                            h="22px"
+                            borderRadius="full"
+                            bg={{ _light: "yellow.100", _dark: "yellow.900" }}
+                            color={{ _light: "yellow.700", _dark: "yellow.400" }}
+                            flexShrink={0}
+                            cursor="default"
+                            aria-label={t('header.superuserTooltip')}
+                        >
+                            <LuCrown size={12} />
+                        </Flex>
+                    </Tooltip>
+                )}
             </HStack>
 
             <HStack gap={{ base: 1, sm: 2 }} flexShrink={0}>

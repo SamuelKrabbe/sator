@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Box, Flex } from '@chakra-ui/react';
-import { Sidebar, MobileNav, TopBar } from '@/components/layout';
+import { Sidebar, MobileNav, Header } from '@/components/layout';
 import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage, ProfilePage, OwnershipTransferNotifier } from '@/features/auth'
 import { CultivarsTable } from '@/features/cultivars'
 import { UsersTable } from '@/features/users'
@@ -11,7 +11,7 @@ function Layout() {
     return (
         <Flex direction="column" h="100vh" overflow="hidden">
             <OwnershipTransferNotifier />
-            <TopBar />
+            <Header />
             <Flex flex="1" minH={0} flexDirection={{ base: 'column', md: 'row' }}>
                 <Box display={{ base: 'none', lg: 'block' }}>
                     <Sidebar />

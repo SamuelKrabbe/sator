@@ -1,9 +1,13 @@
-import { Flex, Box, Icon } from '@chakra-ui/react';
+import { Flex, Box, Icon, Image } from '@chakra-ui/react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { NAV_ITEMS } from '@/constants/navigation';
+import { useAuth } from '@/features/auth';
+import { useImageURL } from '@/features/images';
 
 export function MobileNav() {
   const location = useLocation();
+  const { user } = useAuth();
+  const { url: avatarUrl } = useImageURL(user?.avatar_image_id);
 
   return (
     <Flex
@@ -37,13 +41,27 @@ export function MobileNav() {
                 textDecoration: 'none'
               }}
             >
-                <Icon
-                as={item.icon}
-                boxSize="24px"
-                color={isActive ? { _light: 'pasture.600', _dark: 'pasture.400' } : 'muted'}
-                transition="all 0.2s"
-                transform={isActive ? 'scale(1.15)' : 'scale(1)'}
-                />
+                {item.path === '/profile' && avatarUrl ? (
+                    <Box
+                        boxSize="24px"
+                        borderRadius="full"
+                        overflow="hidden"
+                        border="2px solid"
+                        borderColor={isActive ? { _light: 'pasture.600', _dark: 'pasture.400' } : 'transparent'}
+                        transition="all 0.2s"
+                        transform={isActive ? 'scale(1.15)' : 'scale(1)'}
+                    >
+                        <Image src={avatarUrl} alt={user?.name ?? user?.email ?? 'Avatar'} w="full" h="full" objectFit="cover" />
+                    </Box>
+                ) : (
+                    <Icon
+                    as={item.icon}
+                    boxSize="24px"
+                    color={isActive ? { _light: 'pasture.600', _dark: 'pasture.400' } : 'muted'}
+                    transition="all 0.2s"
+                    transform={isActive ? 'scale(1.15)' : 'scale(1)'}
+                    />
+                )}
             </RouterLink>
         </Box>
       );

@@ -5,7 +5,6 @@ import {
     MdLogout, MdOutlineAccountCircle,
     MdChevronLeft, MdChevronRight,
 } from "react-icons/md";
-import { LuCrown } from "react-icons/lu";
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { logout } from "@/features/auth/api";
@@ -26,7 +25,7 @@ const groupedNav = NAV_ITEMS.reduce<Record<string, NavItem[]>>((acc, item) => {
 
 export function Sidebar() {
     const navigate = useNavigate();
-    const { user, userIsOwner, setUser } = useAuth();
+    const { user, setUser } = useAuth();
     const { pathname } = useLocation();
     const { url: avatarUrl } = useImageURL(user?.avatar_image_id);
     const { t } = useLanguage();
@@ -180,56 +179,35 @@ export function Sidebar() {
                             aria-label={t('sidebar.myProfile')}
                         >
                             {/* Avatar circle */}
-                            <Box position="relative" flexShrink={0}>
-                                <Flex
-                                    align="center"
-                                    justify="center"
-                                    w={8}
-                                    h={8}
-                                    borderRadius="full"
-                                    bg={{ _light: "green.100", _dark: "green.800" }}
-                                    color={{ _light: "green.700", _dark: "green.300" }}
-                                    fontWeight="700"
-                                    fontSize="xs"
-                                    letterSpacing="0.05em"
-                                    overflow="hidden"
-                                >
-                                    {avatarUrl ? (
-                                        <Image
-                                            src={avatarUrl}
-                                            alt={user?.name ?? user?.email ?? "Avatar"}
-                                            w="full"
-                                            h="full"
-                                            objectFit="cover"
-                                            borderRadius="full"
-                                        />
-                                    ) : user?.name ? (
-                                        user.name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
-                                    ) : (
-                                        <MdOutlineAccountCircle size={18} />
-                                    )}
-                                </Flex>
-                                {userIsOwner && (
-                                    <Flex
-                                        align="center"
-                                        justify="center"
-                                        position="absolute"
-                                        bottom="-2px"
-                                        right="-2px"
-                                        w="14px"
-                                        h="14px"
+                            <Flex
+                                align="center"
+                                justify="center"
+                                w={8}
+                                h={8}
+                                borderRadius="full"
+                                bg={{ _light: "green.100", _dark: "green.800" }}
+                                color={{ _light: "green.700", _dark: "green.300" }}
+                                flexShrink={0}
+                                fontWeight="700"
+                                fontSize="xs"
+                                letterSpacing="0.05em"
+                                overflow="hidden"
+                            >
+                                {avatarUrl ? (
+                                    <Image
+                                        src={avatarUrl}
+                                        alt={user?.name ?? user?.email ?? "Avatar"}
+                                        w="full"
+                                        h="full"
+                                        objectFit="cover"
                                         borderRadius="full"
-                                        bg={{ _light: "yellow.400", _dark: "yellow.500" }}
-                                        color={{ _light: "yellow.900", _dark: "yellow.950" }}
-                                        border="1.5px solid"
-                                        borderColor="surface"
-                                        title={t('sidebar.ownerBadge')}
-                                        aria-label={t('sidebar.ownerBadge')}
-                                    >
-                                        <LuCrown size={9} />
-                                    </Flex>
+                                    />
+                                ) : user?.name ? (
+                                    user.name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
+                                ) : (
+                                    <MdOutlineAccountCircle size={18} />
                                 )}
-                            </Box>
+                            </Flex>
 
                             {isOpen && (
                                 <Box overflow="hidden" flex={1}>
