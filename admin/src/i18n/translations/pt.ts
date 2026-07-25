@@ -5,11 +5,9 @@ export const pt = {
     close: 'Fechar',
     retry: 'Tentar novamente',
   },
-  topbar: {
+  header: {
     languageLabel: 'Idioma',
     themeLabel: 'Alternar modo claro/escuro',
-  },
-  header: {
     superuserTooltip: 'Você é um superusuário — pode gerenciar outros usuários',
   },
   sidebar: {

@@ -7,11 +7,9 @@ export const es = {
     close: 'Cerrar',
     retry: 'Intentar de nuevo',
   },
-  topbar: {
+  header: {
     languageLabel: 'Idioma',
     themeLabel: 'Alternar modo claro/oscuro',
-  },
-  header: {
     superuserTooltip: 'Eres un superusuario — puedes gestionar otros usuarios',
   },
   sidebar: {

@@ -23,7 +23,7 @@ function LanguageSwitcher() {
         <Menu.Root closeOnSelect={true}>
             <Menu.Trigger asChild>
                 <Button
-                    aria-label={t('topbar.languageLabel')}
+                    aria-label={t('header.languageLabel')}
                     size="sm"
                     variant="ghost"
                     color={{ _light: "pasture.700", _dark: "pasture.400" }}
@@ -134,7 +134,7 @@ export function Header() {
             </HStack>
 
             <HStack gap={{ base: 1, sm: 2 }} flexShrink={0}>
-                <ColorModeButton size="sm" variant="ghost" color="muted" aria-label={t('topbar.themeLabel')} />
+                <ColorModeButton size="sm" variant="ghost" color="muted" aria-label={t('header.themeLabel')} />
                 <LanguageSwitcher />
             </HStack>
         </Flex>
