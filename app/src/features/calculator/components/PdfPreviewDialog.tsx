@@ -1,5 +1,11 @@
-import { Button, Dialog, HStack, Portal } from '@chakra-ui/react';
+import { Button, Dialog, HStack, Portal, Text } from '@chakra-ui/react';
 import { useLanguage } from '@/i18n';
+
+// Firefox has no `pdfViewerEnabled` property, so treat "unknown" as supported
+// and only bail out on an explicit `false` (Chromium-based mobile browsers /
+// standalone PWAs without a PDF plugin, e.g. MIUI browser).
+const canPreviewPdfInline =
+    typeof navigator === 'undefined' || navigator.pdfViewerEnabled !== false;
 
 interface PdfPreviewDialogProps {
     open: boolean;
@@ -42,11 +48,17 @@ export function PdfPreviewDialog({
 
                         <Dialog.Body p={0}>
                             {blobUrl && (
-                                <iframe
-                                    src={blobUrl}
-                                    title={t('calculator.pdfPreviewTitle')}
-                                    style={{ width: '100%', height: '70dvh', border: 'none' }}
-                                />
+                                canPreviewPdfInline ? (
+                                    <iframe
+                                        src={blobUrl}
+                                        title={t('calculator.pdfPreviewTitle')}
+                                        style={{ width: '100%', height: '70dvh', border: 'none' }}
+                                    />
+                                ) : (
+                                    <Text color="muted" p={4} textAlign="center">
+                                        {t('calculator.pdfPreviewUnsupported')}
+                                    </Text>
+                                )
                             )}
                         </Dialog.Body>
 

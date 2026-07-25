@@ -73,6 +73,7 @@ export const pt = {
     pdfPreviewTitle: 'Pré-visualizar PDF',
     pdfPreviewShare: 'Compartilhar',
     pdfPreviewDownload: 'Baixar',
+    pdfPreviewUnsupported: 'Este navegador não consegue exibir o PDF aqui. Baixe ou compartilhe para visualizar.',
   },
   cultivars: {
     cultivarAvailable: 'cultivar disponível',

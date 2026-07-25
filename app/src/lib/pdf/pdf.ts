@@ -58,6 +58,40 @@ async function getImageDimensions(dataUrl: string): Promise<{ width: number; hei
   })
 }
 
+// Bakes opacity into the pixel alpha channel instead of using jsPDF's
+// ExtGState opacity (doc.GState/setGState). Some lightweight PDF renderers —
+// notably WhatsApp's own attachment-preview thumbnailer — don't honor the
+// PDF transparency-group opacity and paint the image as an opaque, glitchy
+// block, even though full viewers (Chrome, Adobe Reader) render it correctly.
+// A PNG alpha channel (image soft mask) is a far more universally supported
+// PDF feature, so this sidesteps the compatibility bug entirely.
+async function loadImageWithOpacity(
+  dataUrl: string,
+  opacity: number
+): Promise<{ dataUrl: string; width: number; height: number }> {
+  const { width, height } = await getImageDimensions(dataUrl)
+
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) {
+    return { dataUrl, width, height }
+  }
+
+  const img = new Image()
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve()
+    img.onerror = reject
+    img.src = dataUrl
+  })
+
+  ctx.globalAlpha = opacity
+  ctx.drawImage(img, 0, 0, width, height)
+
+  return { dataUrl: canvas.toDataURL('image/png'), width, height }
+}
+
 export interface BuiltPdf {
   doc: import('jspdf').jsPDF
   filename: string
@@ -420,14 +454,12 @@ export async function buildPdfDocument(
     }
 
     try {
-      const { width: naturalW, height: naturalH } = await getImageDimensions(data)
+      const { dataUrl: faded, width: naturalW, height: naturalH } =
+        await loadImageWithOpacity(data, WATERMARK_OPACITY)
       const renderH = WATERMARK_TARGET_HEIGHT
       const renderW = Math.min((naturalW / naturalH) * renderH, WATERMARK_MAX_WIDTH)
 
-      doc.saveGraphicsState()
-      doc.setGState(doc.GState({ opacity: WATERMARK_OPACITY }))
-      doc.addImage(data, 'PNG', (pageWidth - renderW) / 2, watermarkY, renderW, renderH)
-      doc.restoreGraphicsState()
+      doc.addImage(faded, 'PNG', (pageWidth - renderW) / 2, watermarkY, renderW, renderH)
 
       watermarkY += renderH + WATERMARK_SPACING
     } catch (e) {

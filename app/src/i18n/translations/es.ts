@@ -75,6 +75,7 @@ export const es = {
     pdfPreviewTitle: 'Vista previa del PDF',
     pdfPreviewShare: 'Compartir',
     pdfPreviewDownload: 'Descargar',
+    pdfPreviewUnsupported: 'Este navegador no puede mostrar el PDF aquí. Descárgalo o compártelo para verlo.',
   },
   cultivars: {
     cultivarAvailable: 'cultivar disponible',
