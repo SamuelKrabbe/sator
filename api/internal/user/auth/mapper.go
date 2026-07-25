@@ -8,13 +8,14 @@ import (
 
 func ToAuthUserResponse(u AuthUserModel) AuthUserResponse {
 	return AuthUserResponse{
-		ID:            u.ID.String(),
-		IsOwner:       u.IsOwner,
-		Name:          u.Name,
-		Email:         u.Email,
-		AvatarImageID: helpers.UUIDPtrToStringPtr(u.AvatarImageID),
-		AvatarImage:   image.ToSummaryResponse(u.AvatarImage),
-		CreatedAt:     u.CreatedAt,
+		ID:                  u.ID.String(),
+		IsOwner:             u.IsOwner,
+		OwnershipAckPending: u.OwnershipAckPending,
+		Name:                u.Name,
+		Email:               u.Email,
+		AvatarImageID:       helpers.UUIDPtrToStringPtr(u.AvatarImageID),
+		AvatarImage:         image.ToSummaryResponse(u.AvatarImage),
+		CreatedAt:           u.CreatedAt,
 	}
 }
 
@@ -55,13 +56,14 @@ func FromGetUserByEmailRowToAuthUserModel(row sqlc.GetUserByEmailRow, isOwner bo
 
 // FromGetUserByIDRowToAuthUserModel handles GetUserByID's joined row (same
 // shape as GetUserByEmailRow, just keyed by id instead of email).
-func FromGetUserByIDRowToAuthUserModel(row sqlc.GetUserByIDRow, isOwner bool) AuthUserModel {
+func FromGetUserByIDRowToAuthUserModel(row sqlc.GetUserByIDRow, isOwner, ownershipAckPending bool) AuthUserModel {
 	return AuthUserModel{
-		ID:            row.ID,
-		IsOwner:       isOwner,
-		Name:          row.Name,
-		Email:         row.Email,
-		AvatarImageID: row.AvatarImageID,
+		ID:                  row.ID,
+		IsOwner:             isOwner,
+		OwnershipAckPending: ownershipAckPending,
+		Name:                row.Name,
+		Email:               row.Email,
+		AvatarImageID:       row.AvatarImageID,
 		AvatarImage: image.SummaryFromJoinFields(
 			row.AvatarStorageKey, row.AvatarMimeType, row.AvatarWidth, row.AvatarHeight, row.AvatarHash,
 		),

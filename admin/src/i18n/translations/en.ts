@@ -17,6 +17,7 @@ export const en = {
     expandMenu: 'Expand menu',
     myProfile: 'My profile',
     signOut: 'Sign out',
+    ownerBadge: 'You are the app owner',
   },
   nav: {
     partners: 'Partners',
@@ -142,7 +143,11 @@ export const en = {
     newOwnerLabel: 'New owner',
     selectPlaceholder: 'Select a user...',
     helperText: 'Only registered users are listed.',
-    confirmButton: 'Confirm transfer',
+    confirmButton: 'Transfer',
+  },
+  ownershipTransferred: {
+    toastTitle: 'You are now the owner',
+    toastDescription: 'App ownership has been transferred to you.',
   },
   legal: {
     welcomeTitle: 'Welcome to {{appName}}',
@@ -334,6 +339,7 @@ export const en = {
     loadError: 'Could not load users.',
     activeStatus: 'Active',
     pendingStatus: 'Pending',
+    ownerLabel: 'Owner',
     confirmButton: 'Confirm',
     inviteSentToast: 'Invite sent',
     inviteSentDescription: 'An invite was sent to {{email}}.',

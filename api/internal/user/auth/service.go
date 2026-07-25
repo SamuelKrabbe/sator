@@ -142,7 +142,21 @@ func (s *UserAuthService) GetAuthUser(
 	}
 
 	ownerID, _ := s.q.GetSystemOwnerID(ctx)
-	return FromGetUserByIDRowToAuthUserModel(dbUser, dbUser.ID == ownerID), nil
+	isOwner := dbUser.ID == ownerID
+	return FromGetUserByIDRowToAuthUserModel(dbUser, isOwner, s.ownershipAckPending(ctx, isOwner)), nil
+}
+
+// ownershipAckPending is only meaningful for the current owner: true until
+// they've hit /auth/me once with is_owner=true and the frontend acknowledges it.
+func (s *UserAuthService) ownershipAckPending(ctx context.Context, isOwner bool) bool {
+	if !isOwner {
+		return false
+	}
+	notifiedAt, err := s.q.GetOwnerNotifiedAt(ctx)
+	if err != nil {
+		return false
+	}
+	return notifiedAt == nil
 }
 
 const minPasswordLength = 8

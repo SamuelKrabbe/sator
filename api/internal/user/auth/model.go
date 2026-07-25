@@ -8,8 +8,12 @@ import (
 )
 
 type AuthUserModel struct {
-	ID                   uuid.UUID
-	IsOwner              bool
+	ID      uuid.UUID
+	IsOwner bool
+	// OwnershipAckPending is true only for the current owner who hasn't yet
+	// seen the "you're now the owner" notice — set by handleSessionMe alone,
+	// since that's the one endpoint every session hits on login/reload.
+	OwnershipAckPending  bool
 	Name                 *string
 	Email                string
 	AvatarImageID        *uuid.UUID

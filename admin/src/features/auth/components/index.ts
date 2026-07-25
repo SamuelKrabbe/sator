@@ -2,6 +2,7 @@ export * from "./AcceptInvitePage";
 export * from "./DeleteAccountDialog";
 export * from "./ForgotPasswordPage";
 export * from "./GuestRoute";
+export * from "./OwnershipTransferNotifier";
 export * from "./ProfilePage";
 export * from "./ProtectedRoute";
 export * from "./RemoveAvatarDialog";

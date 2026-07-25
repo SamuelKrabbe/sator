@@ -7,9 +7,21 @@ package sqlc
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+const acknowledgeOwnership = `-- name: AcknowledgeOwnership :exec
+UPDATE system_config
+SET owner_notified_at = now()
+WHERE owner_id = $1
+`
+
+func (q *Queries) AcknowledgeOwnership(ctx context.Context, ownerID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, acknowledgeOwnership, ownerID)
+	return err
+}
 
 const createSystemConfig = `-- name: CreateSystemConfig :exec
 INSERT INTO system_config (owner_id)
@@ -19,6 +31,19 @@ VALUES ($1)
 func (q *Queries) CreateSystemConfig(ctx context.Context, ownerID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, createSystemConfig, ownerID)
 	return err
+}
+
+const getOwnerNotifiedAt = `-- name: GetOwnerNotifiedAt :one
+SELECT owner_notified_at
+FROM system_config
+LIMIT 1
+`
+
+func (q *Queries) GetOwnerNotifiedAt(ctx context.Context) (*time.Time, error) {
+	row := q.db.QueryRow(ctx, getOwnerNotifiedAt)
+	var owner_notified_at *time.Time
+	err := row.Scan(&owner_notified_at)
+	return owner_notified_at, err
 }
 
 const getSystemOwnerID = `-- name: GetSystemOwnerID :one
@@ -36,7 +61,7 @@ func (q *Queries) GetSystemOwnerID(ctx context.Context) (uuid.UUID, error) {
 
 const transferSystemOwnership = `-- name: TransferSystemOwnership :one
 UPDATE system_config
-SET owner_id = $1
+SET owner_id = $1, owner_notified_at = NULL
 WHERE EXISTS (
     SELECT 1 FROM users WHERE id = $1
 )

@@ -6,12 +6,14 @@ package sqlc
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
 
 type Querier interface {
 	AcceptUserInvite(ctx context.Context, arg AcceptUserInviteParams) (uuid.UUID, error)
+	AcknowledgeOwnership(ctx context.Context, ownerID uuid.UUID) error
 	CheckImageIsReferenced(ctx context.Context, imageID uuid.UUID) (bool, error)
 	CheckPartnerBrandCodeExists(ctx context.Context, code string) (bool, error)
 	CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error)
@@ -37,6 +39,7 @@ type Querier interface {
 	GetCultivarWithDetailsByID(ctx context.Context, id uuid.UUID) (GetCultivarWithDetailsByIDRow, error)
 	GetImageByHash(ctx context.Context, hash string) (Image, error)
 	GetImageByID(ctx context.Context, id uuid.UUID) (Image, error)
+	GetOwnerNotifiedAt(ctx context.Context) (*time.Time, error)
 	GetPartnerBrandByCode(ctx context.Context, code string) (GetPartnerBrandByCodeRow, error)
 	GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPartnerBrandByIDRow, error)
 	GetPartnerByID(ctx context.Context, id uuid.UUID) (GetPartnerByIDRow, error)

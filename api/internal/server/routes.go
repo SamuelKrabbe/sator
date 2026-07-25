@@ -37,7 +37,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	feedbackEmailService := feedback.NewEmailService(s.cfg)
 	userAuthService := userauth.NewUserAuthService(userGenericAuth, s.queries, s.cfg, emailService)
 	partnerAuthService := partnerauth.NewPartnerAuthService(partnerGenericAuth, s.queries, s.cfg)
-	systemService := system.NewSystemService(s.queries, userAuthService, s.cfg)
+	systemService := system.NewSystemService(s.pool, s.queries, userAuthService, eventService, s.cfg)
 
 	// ==========================================
 	// === Image Engine & Storage Wiring
@@ -188,6 +188,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	// System Root Configurations
 	handle("PATCH  "+api+"/system/transfer-ownership", staffOnly(systemHandler.TransferOwnership))
+	handle("POST   "+api+"/system/acknowledge-ownership", staffOnly(systemHandler.AcknowledgeOwnership))
 
 	// Image Downloads (presigned URLs for private storage objects)
 	handle("GET    "+api+"/images/{id}/url", protected(imageHandler.PresignDownloadURL))
@@ -309,11 +310,24 @@ func (s *Server) handleSessionMe(w http.ResponseWriter, r *http.Request) {
 	// check already re-derives ownership per request — /auth/me shouldn't
 	// be the one place that reports a stale answer.
 	ownerID, _ := s.queries.GetSystemOwnerID(r.Context())
+	isOwner := dbUser.ID == ownerID
+
+	// ownership_ack_pending: true until the new owner's session has hit this
+	// endpoint at least once with is_owner=true and the frontend has called
+	// /system/acknowledge-ownership — this is what lets the "you're now the
+	// owner" toast survive a logout and a next-day login, since the SSE
+	// broadcast at transfer time is live-only and misses anyone offline.
+	ackPending := false
+	if isOwner {
+		notifiedAt, err := s.queries.GetOwnerNotifiedAt(r.Context())
+		ackPending = err == nil && notifiedAt == nil
+	}
+
 	helpers.WriteJSON(
 		w,
 		http.StatusOK,
 		userauth.ToAuthUserResponse(
-			userauth.FromGetUserByIDRowToAuthUserModel(dbUser, dbUser.ID == ownerID),
+			userauth.FromGetUserByIDRowToAuthUserModel(dbUser, isOwner, ackPending),
 		),
 	)
 }

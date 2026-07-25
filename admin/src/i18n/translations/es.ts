@@ -17,6 +17,7 @@ export const es = {
     expandMenu: 'Expandir menú',
     myProfile: 'Mi perfil',
     signOut: 'Cerrar sesión',
+    ownerBadge: 'Eres el propietario de la aplicación',
   },
   nav: {
     partners: 'Socios',
@@ -142,7 +143,11 @@ export const es = {
     newOwnerLabel: 'Nuevo propietario',
     selectPlaceholder: 'Selecciona un usuario...',
     helperText: 'Solo se listan usuarios registrados.',
-    confirmButton: 'Confirmar transferencia',
+    confirmButton: 'Transferir',
+  },
+  ownershipTransferred: {
+    toastTitle: 'Ahora eres el propietario',
+    toastDescription: 'La propiedad de la aplicación te ha sido transferida.',
   },
   legal: {
     welcomeTitle: 'Bienvenido a {{appName}}',
@@ -334,6 +339,7 @@ export const es = {
     loadError: 'No se pudieron cargar los usuarios.',
     activeStatus: 'Activo',
     pendingStatus: 'Pendiente',
+    ownerLabel: 'Propietario',
     confirmButton: 'Confirmar',
     inviteSentToast: 'Invitación enviada',
     inviteSentDescription: 'Se envió una invitación a {{email}}.',

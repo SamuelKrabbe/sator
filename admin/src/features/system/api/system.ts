@@ -10,3 +10,7 @@ export async function transferOwnership(data: TransferOwnershipRequest): Promise
   return fetchWithRefresh<TransferOwnershipResponse>(`${ENDPOINT}/transfer-ownership`, "PATCH", data);
 }
 
+export async function acknowledgeOwnership(): Promise<void> {
+  return fetchWithRefresh<void>(`${ENDPOINT}/acknowledge-ownership`, "POST");
+}
+

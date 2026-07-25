@@ -17,6 +17,7 @@ export interface UserResponse {
 export interface AuthUserResponse {
   id: string;
   is_owner: boolean;
+  ownership_ack_pending: boolean;
   name?: string | null;
   email: string;
   avatar_image_id?: string | null;

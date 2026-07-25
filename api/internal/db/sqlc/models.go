@@ -140,7 +140,8 @@ type RefreshToken struct {
 }
 
 type SystemConfig struct {
-	OwnerID uuid.UUID `json:"owner_id"`
+	OwnerID         uuid.UUID  `json:"owner_id"`
+	OwnerNotifiedAt *time.Time `json:"owner_notified_at"`
 }
 
 type User struct {

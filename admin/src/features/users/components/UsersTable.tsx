@@ -5,13 +5,15 @@ import {
     Button,
     HStack,
     Heading,
+    Image,
 } from "@chakra-ui/react";
 import { useState } from "react";
-import { LuTrash2 } from "react-icons/lu";
-import { MdAdd, MdOutlinePeopleAlt } from "react-icons/md";
+import { LuCrown, LuTrash2 } from "react-icons/lu";
+import { MdAdd, MdOutlineAccountCircle, MdOutlinePeopleAlt } from "react-icons/md";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
 import { useAuth } from "@/features/auth";
+import { useImageURLs } from "@/features/images";
 import {
   type UserResponse,
   type CreateUserRequest,
@@ -19,6 +21,37 @@ import {
   UserDialog
 } from "@/features/users";
 import { useLanguage } from "@/i18n";
+
+function UserAvatar({ name, email, url }: { name?: string | null; email: string; url: string | undefined }) {
+    const initials = name
+        ? name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
+        : null;
+
+    return (
+        <Flex
+            align="center"
+            justify="center"
+            w={9}
+            h={9}
+            borderRadius="full"
+            bg={{ _light: "green.100", _dark: "green.800" }}
+            color={{ _light: "green.700", _dark: "green.300" }}
+            flexShrink={0}
+            fontWeight="700"
+            fontSize="xs"
+            letterSpacing="0.05em"
+            overflow="hidden"
+        >
+            {url ? (
+                <Image src={url} alt={name ?? email} w="full" h="full" objectFit="cover" borderRadius="full" />
+            ) : initials ? (
+                initials
+            ) : (
+                <MdOutlineAccountCircle size={18} />
+            )}
+        </Flex>
+    );
+}
 
 const PAGE_SIZE = 10;
 
@@ -42,6 +75,7 @@ export function UsersTable() {
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const avatarUrls = useImageURLs(paginated.map((u) => u.avatar_image_id));
 
     const handleSubmit = async (data: { email?: string }) => {
         try {
@@ -181,15 +215,30 @@ export function UsersTable() {
                                     px={4}
                                     py={3}
                                 >
-                                    <Flex justify="space-between" align="center" gap={2}>
-                                        <Box minW={0}>
-                                            <Text fontSize="sm" fontWeight="600" color="text" truncate>
-                                                {user.name ?? "—"}
-                                            </Text>
-                                            <Text fontSize="xs" color="muted" truncate>
-                                                {user.email}
-                                            </Text>
-                                        </Box>
+                                    <Flex justify="space-between" align="center" gap={3}>
+                                        <HStack gap={3} minW={0}>
+                                            <UserAvatar name={user.name} email={user.email} url={avatarUrls[user.avatar_image_id ?? ""]} />
+                                            <Box minW={0}>
+                                                <HStack gap={1.5}>
+                                                    <Text fontSize="sm" fontWeight="600" color="text" truncate>
+                                                        {user.name ?? "—"}
+                                                    </Text>
+                                                    {user.is_owner && (
+                                                        <Box
+                                                            color={{ _light: "yellow.600", _dark: "yellow.400" }}
+                                                            flexShrink={0}
+                                                            title={t('users.ownerLabel')}
+                                                            aria-label={t('users.ownerLabel')}
+                                                        >
+                                                            <LuCrown size={13} />
+                                                        </Box>
+                                                    )}
+                                                </HStack>
+                                                <Text fontSize="xs" color="muted" truncate>
+                                                    {user.email}
+                                                </Text>
+                                            </Box>
+                                        </HStack>
                                         <HStack gap={2} flexShrink={0}>
                                             {!isMe(user) && (
                                               <HStack gap={1}>
