@@ -46,9 +46,10 @@ func newTestEnv(t *testing.T) *testEnv {
 		JWTExpiration:          15 * time.Minute,
 		RefreshTokenExpiration: 7 * 24 * time.Hour,
 		AllowedOrigins:         []string{testOrigin},
+		AllowedInviteOrigins:   []string{testOrigin},
 		IsDev:                  true,
-		OwnerEmail:             ownerEmail,
-		OwnerPassword:          ownerPassword,
+		SuperuserEmail:         ownerEmail,
+		SuperuserPassword:      ownerPassword,
 		ImagePresignExpiry:     15 * time.Minute,
 	}
 
@@ -221,7 +222,7 @@ func (e *testEnv) inviteTokenFor(t *testing.T, email string) string {
 // password, and returns a logged-in client plus the user's ID.
 func (e *testEnv) createStaffUser(t *testing.T, owner *http.Client, email, password string) (*http.Client, string) {
 	t.Helper()
-	resp, body := e.doJSON(t, owner, http.MethodPost, "/users", map[string]string{"email": email})
+	resp, body := e.doJSON(t, owner, http.MethodPost, "/users", map[string]string{"email": email, "appURL": testOrigin})
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("inviting user %s failed: %d %s", email, resp.StatusCode, body.Error)
 	}
@@ -295,10 +296,10 @@ func TestAuth_OwnerLoginAndMe(t *testing.T) {
 		t.Fatalf("expected 200, got %d: %s", resp.StatusCode, body.Error)
 	}
 	me := mustField[struct {
-		Email   string `json:"email"`
-		IsOwner bool   `json:"is_owner"`
+		Email       string `json:"email"`
+		IsSuperuser bool   `json:"is_superuser"`
 	}](t, body.Data)
-	if me.Email != ownerEmail || !me.IsOwner {
+	if me.Email != ownerEmail || !me.IsSuperuser {
 		t.Fatalf("unexpected /auth/me payload: %+v", me)
 	}
 }
@@ -627,29 +628,60 @@ func TestUsers_CannotDeleteOwner(t *testing.T) {
 	}
 }
 
-// --- System ---
+// --- Users: promote/demote ---
 
-func TestSystem_TransferOwnership(t *testing.T) {
+func TestUsers_PromoteAndDemote(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
 
-	_, newOwnerID := e.createStaffUser(t, owner, "future-owner@test.local", "future-owner-pw-123")
+	staff, staffID := e.createStaffUser(t, owner, "future-superuser@test.local", "future-superuser-pw-123")
 
-	resp, body := e.doJSON(t, owner, http.MethodPatch, "/system/transfer-ownership", map[string]string{"to_id": newOwnerID})
+	resp, body := e.doJSON(t, owner, http.MethodPatch, "/users/"+staffID+"/promote", nil)
 	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("transfer ownership failed: %d %s", resp.StatusCode, body.Error)
+		t.Fatalf("promote failed: %d %s", resp.StatusCode, body.Error)
 	}
-
-	// Old owner is no longer owner.
-	resp, body = e.doJSON(t, owner, http.MethodGet, "/auth/me", nil)
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("me failed: %d", resp.StatusCode)
-	}
-	me := mustField[struct {
-		IsOwner bool `json:"is_owner"`
+	promoted := mustField[struct {
+		IsSuperuser bool `json:"is_superuser"`
 	}](t, body.Data)
-	if me.IsOwner {
-		t.Fatal("expected the old owner to no longer be owner after transfer")
+	if !promoted.IsSuperuser {
+		t.Fatal("expected promoted user to be a superuser")
+	}
+
+	// The newly promoted superuser can step back down on their own.
+	resp, body = e.doJSON(t, staff, http.MethodPatch, "/users/"+staffID+"/demote", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("self-demote failed: %d %s", resp.StatusCode, body.Error)
+	}
+	demoted := mustField[struct {
+		IsSuperuser bool `json:"is_superuser"`
+	}](t, body.Data)
+	if demoted.IsSuperuser {
+		t.Fatal("expected demoted user to no longer be a superuser")
+	}
+}
+
+func TestSecurity_PeerCannotDemoteOrDeleteSuperuser(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	_, staffID := e.createStaffUser(t, owner, "peer-target@test.local", "peer-target-pw-123")
+
+	resp, body := e.doJSON(t, owner, http.MethodPatch, "/users/"+staffID+"/promote", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("promote failed: %d %s", resp.StatusCode, body.Error)
+	}
+
+	// owner and staffID are now both superusers — a peer superuser can't
+	// demote or delete another superuser, only that superuser can step
+	// themselves down.
+	resp, _ = e.doJSON(t, owner, http.MethodPatch, "/users/"+staffID+"/demote", nil)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 for a peer demoting another superuser, got %d", resp.StatusCode)
+	}
+
+	resp, _ = e.doJSON(t, owner, http.MethodDelete, "/users/"+staffID, nil)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 for a peer deleting another superuser, got %d", resp.StatusCode)
 	}
 }
 
@@ -760,19 +792,16 @@ func TestSecurity_StaffAndBrandSessionsDoNotCollideInSameCookieJar(t *testing.T)
 	}
 }
 
-func TestSecurity_TransferOwnershipCannotBeSpoofed(t *testing.T) {
+func TestSecurity_NonSuperuserCannotPromote(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
 
-	staff, staffID := e.createStaffUser(t, owner, "spoofer@test.local", "spoofer-password-123")
+	staffA, _ := e.createStaffUser(t, owner, "staffa@test.local", "staffa-password-123")
+	_, staffBID := e.createStaffUser(t, owner, "staffb@test.local", "staffb-password-123")
 
-	// Before the fix, a non-owner could send from_id=<owner id> in the body
-	// to seize ownership. The field no longer exists; the actor is derived
-	// from the session, so a non-owner attempting to transfer to themself
-	// must be rejected regardless of what they claim.
-	resp, _ := e.doJSON(t, staff, http.MethodPatch, "/system/transfer-ownership", map[string]string{"to_id": staffID})
+	resp, _ := e.doJSON(t, staffA, http.MethodPatch, "/users/"+staffBID+"/promote", nil)
 	if resp.StatusCode != http.StatusForbidden {
-		t.Fatalf("expected 403 for a non-owner attempting ownership transfer, got %d", resp.StatusCode)
+		t.Fatalf("expected 403 for a non-superuser attempting to promote another user, got %d", resp.StatusCode)
 	}
 }
 
