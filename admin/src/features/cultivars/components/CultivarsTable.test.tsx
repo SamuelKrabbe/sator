@@ -56,7 +56,7 @@ function authUser(): AuthUserResponse {
         id: 'user-1',
         email: 'owner@example.com',
         name: 'Owner',
-        is_owner: true,
+        is_superuser: true,
         avatar_image_id: '',
         created_at: '',
     }

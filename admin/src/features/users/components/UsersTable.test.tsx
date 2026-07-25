@@ -55,7 +55,7 @@ function ownerUser(): UserResponse {
         id: 'user-1',
         email: 'owner@example.com',
         name: 'Owner',
-        is_owner: true,
+        is_superuser: true,
         avatar_image_id: '',
         created_at: '',
         pending: false,
@@ -67,7 +67,7 @@ function nonOwnerUser(): UserResponse {
         id: 'user-2',
         email: 'staff@example.com',
         name: 'Staff',
-        is_owner: false,
+        is_superuser: false,
         avatar_image_id: '',
         created_at: '',
         pending: false,
@@ -79,7 +79,7 @@ function targetUser(): UserResponse {
         id: 'user-3',
         email: 'target@example.com',
         name: 'Target User',
-        is_owner: false,
+        is_superuser: false,
         avatar_image_id: '',
         created_at: '',
         pending: false,
@@ -133,7 +133,7 @@ describe('UsersTable flow', () => {
                 id: 'user-4',
                 email: 'invitee@example.com',
                 name: null,
-                is_owner: false,
+                is_superuser: false,
                 avatar_image_id: '',
                 created_at: '',
                 pending: true,
@@ -174,11 +174,13 @@ describe('UsersTable flow', () => {
             await waitFor(() => expect(screen.getByText('target@example.com')).toBeInTheDocument())
 
             // The row has no accessible name/label on the delete button (icon
-            // only), so scope to the row via the email text and grab its lone
-            // button — the owner's own row renders no delete button at all.
+            // only), so scope to the row via the email text. A non-superuser
+            // target row also renders a "Make superuser" button ahead of it,
+            // so grab the last button in the row rather than the first.
             const row = screen.getByText('target@example.com').closest('div')?.parentElement?.parentElement
             expect(row).toBeTruthy()
-            const deleteButton = row!.querySelector('button') as HTMLButtonElement
+            const rowButtons = row!.querySelectorAll('button')
+            const deleteButton = rowButtons[rowButtons.length - 1] as HTMLButtonElement
             expect(deleteButton).toBeTruthy()
 
             // First click arms the confirmation (button label flips to
