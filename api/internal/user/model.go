@@ -9,6 +9,7 @@ import (
 
 type UserModel struct {
 	ID                   uuid.UUID
+	IsSuperuser          bool
 	Name                 *string
 	Email                string
 	AvatarImageID        *uuid.UUID

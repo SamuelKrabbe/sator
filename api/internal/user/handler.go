@@ -155,3 +155,47 @@ func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (h *UserHandler) PromoteUser(w http.ResponseWriter, r *http.Request) {
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+
+	targetID, err := helpers.ParseUUID(r)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	user, err := h.s.PromoteUser(r.Context(), actorID, targetID)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+
+	helpers.WriteJSON(w, http.StatusOK, ToResponse(user))
+}
+
+func (h *UserHandler) DemoteUser(w http.ResponseWriter, r *http.Request) {
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+
+	targetID, err := helpers.ParseUUID(r)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	user, err := h.s.DemoteUser(r.Context(), actorID, targetID)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+
+	helpers.WriteJSON(w, http.StatusOK, ToResponse(user))
+}

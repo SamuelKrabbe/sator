@@ -139,11 +139,6 @@ type RefreshToken struct {
 	SubjectType string    `json:"subject_type"`
 }
 
-type SystemConfig struct {
-	OwnerID         uuid.UUID  `json:"owner_id"`
-	OwnerNotifiedAt *time.Time `json:"owner_notified_at"`
-}
-
 type User struct {
 	ID                   uuid.UUID  `json:"id"`
 	Name                 *string    `json:"name"`
@@ -156,4 +151,5 @@ type User struct {
 	AvatarImageID        *uuid.UUID `json:"avatar_image_id"`
 	ResetToken           *uuid.UUID `json:"reset_token"`
 	ResetTokenExpiresAt  *time.Time `json:"reset_token_expires_at"`
+	IsSuperuser          bool       `json:"is_superuser"`
 }

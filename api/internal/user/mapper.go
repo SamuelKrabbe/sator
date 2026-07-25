@@ -11,6 +11,7 @@ import (
 func ToResponse(u UserModel) UserResponse {
 	return UserResponse{
 		ID:            u.ID.String(),
+		IsSuperuser:   u.IsSuperuser,
 		Name:          u.Name,
 		Email:         u.Email,
 		AvatarImageID: helpers.UUIDPtrToStringPtr(u.AvatarImageID),
@@ -32,6 +33,7 @@ func ToInviteResponse(u UserModel, emailSent bool) UserInviteResponse {
 func FromCreateOrUpdateRow(dbUser sqlc.User) UserModel {
 	return UserModel{
 		ID:                   dbUser.ID,
+		IsSuperuser:          dbUser.IsSuperuser,
 		Name:                 dbUser.Name,
 		Email:                dbUser.Email,
 		AvatarImageID:        dbUser.AvatarImageID,
@@ -46,6 +48,7 @@ func FromCreateOrUpdateRow(dbUser sqlc.User) UserModel {
 func FromGetByIDRow(row sqlc.GetUserByIDRow) UserModel {
 	return UserModel{
 		ID:            row.ID,
+		IsSuperuser:   row.IsSuperuser,
 		Name:          row.Name,
 		Email:         row.Email,
 		AvatarImageID: row.AvatarImageID,
@@ -63,6 +66,7 @@ func FromGetByIDRow(row sqlc.GetUserByIDRow) UserModel {
 func FromGetByEmailRow(row sqlc.GetUserByEmailRow) UserModel {
 	return UserModel{
 		ID:            row.ID,
+		IsSuperuser:   row.IsSuperuser,
 		Name:          row.Name,
 		Email:         row.Email,
 		AvatarImageID: row.AvatarImageID,
@@ -82,6 +86,7 @@ func FromListRows(rows []sqlc.ListUsersRow) []UserModel {
 	for i, row := range rows {
 		models[i] = UserModel{
 			ID:            row.ID,
+			IsSuperuser:   row.IsSuperuser,
 			Name:          row.Name,
 			Email:         row.Email,
 			AvatarImageID: row.AvatarImageID,

@@ -27,8 +27,8 @@ SELECT * FROM users
 WHERE reset_token = $1 AND reset_token_expires_at > NOW();
 
 -- name: ListUsers :many
-SELECT 
-    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
+SELECT
+    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.is_superuser, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
     i.storage_key AS avatar_storage_key,
     i.mime_type   AS avatar_mime_type,
     i.width       AS avatar_width,
@@ -39,8 +39,8 @@ LEFT JOIN images i ON u.avatar_image_id = i.id
 ORDER BY u.created_at ASC;
 
 -- name: GetUserByID :one
-SELECT 
-    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
+SELECT
+    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.is_superuser, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
     i.storage_key AS avatar_storage_key,
     i.mime_type   AS avatar_mime_type,
     i.width       AS avatar_width,
@@ -51,8 +51,8 @@ LEFT JOIN images i ON u.avatar_image_id = i.id
 WHERE u.id = $1;
 
 -- name: GetUserByEmail :one
-SELECT 
-    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
+SELECT
+    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.is_superuser, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
     i.storage_key AS avatar_storage_key,
     i.mime_type   AS avatar_mime_type,
     i.width       AS avatar_width,
@@ -101,3 +101,12 @@ RETURNING id;
 
 -- name: DeleteUser :exec
 DELETE FROM users WHERE id = $1;
+
+-- name: SetUserSuperuser :one
+UPDATE users
+SET is_superuser = $2, updated_at = NOW()
+WHERE id = $1
+RETURNING *;
+
+-- name: CountSuperusers :one
+SELECT count(*) FROM users WHERE is_superuser = true;

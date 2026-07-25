@@ -35,10 +35,21 @@ func (q *Queries) AcceptUserInvite(ctx context.Context, arg AcceptUserInvitePara
 	return id, err
 }
 
+const countSuperusers = `-- name: CountSuperusers :one
+SELECT count(*) FROM users WHERE is_superuser = true
+`
+
+func (q *Queries) CountSuperusers(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countSuperusers)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (name, email, password_hash, avatar_image_id, invite_token, invite_token_expires_at)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at
+RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at, is_superuser
 `
 
 type CreateUserParams struct {
@@ -72,6 +83,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.AvatarImageID,
 		&i.ResetToken,
 		&i.ResetTokenExpiresAt,
+		&i.IsSuperuser,
 	)
 	return i, err
 }
@@ -86,8 +98,8 @@ func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) error {
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT 
-    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
+SELECT
+    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.is_superuser, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
     i.storage_key AS avatar_storage_key,
     i.mime_type   AS avatar_mime_type,
     i.width       AS avatar_width,
@@ -104,6 +116,7 @@ type GetUserByEmailRow struct {
 	Email                string     `json:"email"`
 	PasswordHash         string     `json:"password_hash"`
 	AvatarImageID        *uuid.UUID `json:"avatar_image_id"`
+	IsSuperuser          bool       `json:"is_superuser"`
 	InviteToken          *uuid.UUID `json:"invite_token"`
 	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
 	CreatedAt            time.Time  `json:"created_at"`
@@ -124,6 +137,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 		&i.Email,
 		&i.PasswordHash,
 		&i.AvatarImageID,
+		&i.IsSuperuser,
 		&i.InviteToken,
 		&i.InviteTokenExpiresAt,
 		&i.CreatedAt,
@@ -155,8 +169,8 @@ func (q *Queries) GetUserByEmailForAuth(ctx context.Context, email string) (GetU
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT 
-    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
+SELECT
+    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.is_superuser, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
     i.storage_key AS avatar_storage_key,
     i.mime_type   AS avatar_mime_type,
     i.width       AS avatar_width,
@@ -173,6 +187,7 @@ type GetUserByIDRow struct {
 	Email                string     `json:"email"`
 	PasswordHash         string     `json:"password_hash"`
 	AvatarImageID        *uuid.UUID `json:"avatar_image_id"`
+	IsSuperuser          bool       `json:"is_superuser"`
 	InviteToken          *uuid.UUID `json:"invite_token"`
 	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
 	CreatedAt            time.Time  `json:"created_at"`
@@ -193,6 +208,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow
 		&i.Email,
 		&i.PasswordHash,
 		&i.AvatarImageID,
+		&i.IsSuperuser,
 		&i.InviteToken,
 		&i.InviteTokenExpiresAt,
 		&i.CreatedAt,
@@ -207,7 +223,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow
 }
 
 const getUserByInviteToken = `-- name: GetUserByInviteToken :one
-SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at FROM users
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at, is_superuser FROM users
 WHERE invite_token = $1 AND invite_token_expires_at > NOW()
 `
 
@@ -226,12 +242,13 @@ func (q *Queries) GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UU
 		&i.AvatarImageID,
 		&i.ResetToken,
 		&i.ResetTokenExpiresAt,
+		&i.IsSuperuser,
 	)
 	return i, err
 }
 
 const getUserByResetToken = `-- name: GetUserByResetToken :one
-SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at FROM users
+SELECT id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at, is_superuser FROM users
 WHERE reset_token = $1 AND reset_token_expires_at > NOW()
 `
 
@@ -250,13 +267,14 @@ func (q *Queries) GetUserByResetToken(ctx context.Context, resetToken *uuid.UUID
 		&i.AvatarImageID,
 		&i.ResetToken,
 		&i.ResetTokenExpiresAt,
+		&i.IsSuperuser,
 	)
 	return i, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT 
-    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
+SELECT
+    u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.is_superuser, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
     i.storage_key AS avatar_storage_key,
     i.mime_type   AS avatar_mime_type,
     i.width       AS avatar_width,
@@ -273,6 +291,7 @@ type ListUsersRow struct {
 	Email                string     `json:"email"`
 	PasswordHash         string     `json:"password_hash"`
 	AvatarImageID        *uuid.UUID `json:"avatar_image_id"`
+	IsSuperuser          bool       `json:"is_superuser"`
 	InviteToken          *uuid.UUID `json:"invite_token"`
 	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
 	CreatedAt            time.Time  `json:"created_at"`
@@ -299,6 +318,7 @@ func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
 			&i.Email,
 			&i.PasswordHash,
 			&i.AvatarImageID,
+			&i.IsSuperuser,
 			&i.InviteToken,
 			&i.InviteTokenExpiresAt,
 			&i.CreatedAt,
@@ -352,7 +372,7 @@ SET
     invite_token_expires_at = $4,
     updated_at              = NOW()
 WHERE email = $1
-RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at
+RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at, is_superuser
 `
 
 type RestoreInvitedUserParams struct {
@@ -382,6 +402,7 @@ func (q *Queries) RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUser
 		&i.AvatarImageID,
 		&i.ResetToken,
 		&i.ResetTokenExpiresAt,
+		&i.IsSuperuser,
 	)
 	return i, err
 }
@@ -403,6 +424,38 @@ func (q *Queries) SetUserResetToken(ctx context.Context, arg SetUserResetTokenPa
 	return err
 }
 
+const setUserSuperuser = `-- name: SetUserSuperuser :one
+UPDATE users
+SET is_superuser = $2, updated_at = NOW()
+WHERE id = $1
+RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at, is_superuser
+`
+
+type SetUserSuperuserParams struct {
+	ID          uuid.UUID `json:"id"`
+	IsSuperuser bool      `json:"is_superuser"`
+}
+
+func (q *Queries) SetUserSuperuser(ctx context.Context, arg SetUserSuperuserParams) (User, error) {
+	row := q.db.QueryRow(ctx, setUserSuperuser, arg.ID, arg.IsSuperuser)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.PasswordHash,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.InviteToken,
+		&i.InviteTokenExpiresAt,
+		&i.AvatarImageID,
+		&i.ResetToken,
+		&i.ResetTokenExpiresAt,
+		&i.IsSuperuser,
+	)
+	return i, err
+}
+
 const updateUser = `-- name: UpdateUser :one
 UPDATE users
 SET
@@ -412,7 +465,7 @@ SET
     avatar_image_id = CASE WHEN $6::boolean THEN NULL ELSE COALESCE($5, avatar_image_id) END,
     updated_at      = NOW()
 WHERE id = $1
-RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at
+RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at, is_superuser
 `
 
 type UpdateUserParams struct {
@@ -446,6 +499,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.AvatarImageID,
 		&i.ResetToken,
 		&i.ResetTokenExpiresAt,
+		&i.IsSuperuser,
 	)
 	return i, err
 }

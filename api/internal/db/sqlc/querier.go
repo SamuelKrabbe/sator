@@ -6,16 +6,15 @@ package sqlc
 
 import (
 	"context"
-	"time"
 
 	"github.com/google/uuid"
 )
 
 type Querier interface {
 	AcceptUserInvite(ctx context.Context, arg AcceptUserInviteParams) (uuid.UUID, error)
-	AcknowledgeOwnership(ctx context.Context, ownerID uuid.UUID) error
 	CheckImageIsReferenced(ctx context.Context, imageID uuid.UUID) (bool, error)
 	CheckPartnerBrandCodeExists(ctx context.Context, code string) (bool, error)
+	CountSuperusers(ctx context.Context) (int64, error)
 	CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error)
 	CreateCultivarDetails(ctx context.Context, arg CreateCultivarDetailsParams) (CultivarDetail, error)
 	CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error)
@@ -23,7 +22,6 @@ type Querier interface {
 	CreatePartner(ctx context.Context, arg CreatePartnerParams) (Partner, error)
 	CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrandParams) (PartnerBrand, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) error
-	CreateSystemConfig(ctx context.Context, ownerID uuid.UUID) error
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteCultivar(ctx context.Context, id uuid.UUID) error
 	DeleteCultivarDetails(ctx context.Context, cultivarID uuid.UUID) error
@@ -39,13 +37,11 @@ type Querier interface {
 	GetCultivarWithDetailsByID(ctx context.Context, id uuid.UUID) (GetCultivarWithDetailsByIDRow, error)
 	GetImageByHash(ctx context.Context, hash string) (Image, error)
 	GetImageByID(ctx context.Context, id uuid.UUID) (Image, error)
-	GetOwnerNotifiedAt(ctx context.Context) (*time.Time, error)
 	GetPartnerBrandByCode(ctx context.Context, code string) (GetPartnerBrandByCodeRow, error)
 	GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPartnerBrandByIDRow, error)
 	GetPartnerByID(ctx context.Context, id uuid.UUID) (GetPartnerByIDRow, error)
 	GetPartnerBySlug(ctx context.Context, slug string) (GetPartnerBySlugRow, error)
 	GetRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshToken, error)
-	GetSystemOwnerID(ctx context.Context) (uuid.UUID, error)
 	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
 	GetUserByEmailForAuth(ctx context.Context, email string) (GetUserByEmailForAuthRow, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow, error)
@@ -68,7 +64,7 @@ type Querier interface {
 	RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUserParams) (User, error)
 	SearchCultivarsByName(ctx context.Context, dollar_1 *string) ([]Cultivar, error)
 	SetUserResetToken(ctx context.Context, arg SetUserResetTokenParams) error
-	TransferSystemOwnership(ctx context.Context, ownerID uuid.UUID) (uuid.UUID, error)
+	SetUserSuperuser(ctx context.Context, arg SetUserSuperuserParams) (User, error)
 	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)
 	UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error)
 	UpdatePartner(ctx context.Context, arg UpdatePartnerParams) (Partner, error)

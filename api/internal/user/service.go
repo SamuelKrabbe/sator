@@ -75,7 +75,7 @@ func (s *UserService) CreateInvitedUser(
 
 	qtx := sqlc.New(tx)
 
-	if err := s.isOwner(qtx, ctx, actorID); err != nil {
+	if err := s.requireSuperuser(qtx, ctx, actorID); err != nil {
 		return UserModel{}, false, err
 	}
 
@@ -155,15 +155,14 @@ func (s *UserService) UpdateUser(
 		return UserModel{}, fmt.Errorf("getting user: %w", err)
 	}
 
-	// Authorization: a user may update their own profile; updating someone
-	// else's account (including password) is restricted to the owner.
+	// Authorization: strictly self-service, no exceptions. Password/email
+	// recovery for someone else goes through the forgot-password flow, not
+	// an admin override.
 	if actorID != id {
-		if err := s.isOwner(qtx, ctx, actorID); err != nil {
-			if newImgModel != nil {
-				_ = s.img.DeleteImage(ctx, newImgModel.ID)
-			}
-			return UserModel{}, err
+		if newImgModel != nil {
+			_ = s.img.DeleteImage(ctx, newImgModel.ID)
 		}
+		return UserModel{}, myerrors.ErrForbidden
 	}
 
 	email := existing.Email
@@ -270,13 +269,20 @@ func (s *UserService) DeleteUser(
 	}
 
 	if !isSelf {
-		if err := s.isOwner(qtx, ctx, actorID); err != nil {
+		if err := s.requireSuperuser(qtx, ctx, actorID); err != nil {
 			return err
 		}
-	}
-
-	if err := s.isOwner(qtx, ctx, userID); err == nil {
-		return myerrors.ErrCannotDeleteOwner
+		if user.IsSuperuser {
+			return myerrors.ErrCannotRemoveSuperuser
+		}
+	} else if user.IsSuperuser {
+		count, err := qtx.CountSuperusers(ctx)
+		if err != nil {
+			return fmt.Errorf("counting superusers: %w", err)
+		}
+		if count <= 1 {
+			return myerrors.ErrLastSuperuser
+		}
 	}
 
 	if err := qtx.DeleteUser(ctx, userID); err != nil {
@@ -306,6 +312,100 @@ func (s *UserService) DeleteUser(
 	}
 
 	return nil
+}
+
+// PromoteUser grants superuser status to a plain user. Any superuser may
+// call this on anyone who isn't already a superuser.
+func (s *UserService) PromoteUser(ctx context.Context, actorID, targetID uuid.UUID) (UserModel, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return UserModel{}, fmt.Errorf("starting transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	qtx := sqlc.New(tx)
+
+	if err := s.requireSuperuser(qtx, ctx, actorID); err != nil {
+		return UserModel{}, err
+	}
+
+	target, err := qtx.GetUserByID(ctx, targetID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return UserModel{}, myerrors.ErrUserNotFound
+		}
+		return UserModel{}, fmt.Errorf("getting target user: %w", err)
+	}
+	if target.IsSuperuser {
+		return UserModel{}, myerrors.ErrAlreadySuperuser
+	}
+
+	dbUser, err := qtx.SetUserSuperuser(ctx, sqlc.SetUserSuperuserParams{ID: targetID, IsSuperuser: true})
+	if err != nil {
+		return UserModel{}, fmt.Errorf("promoting user: %w", err)
+	}
+
+	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
+		Type:      "user_promoted",
+		Entity:    "users",
+		CreatedBy: actorID,
+	})
+	if err != nil {
+		return UserModel{}, fmt.Errorf("creating event: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return UserModel{}, fmt.Errorf("committing transaction: %w", err)
+	}
+
+	s.e.Broadcast(event)
+	return FromCreateOrUpdateRow(dbUser), nil
+}
+
+// DemoteUser strips superuser status. Self only — a superuser can step
+// themselves down, but can't touch another superuser's status. Blocked if
+// the actor is the only remaining superuser.
+func (s *UserService) DemoteUser(ctx context.Context, actorID, targetID uuid.UUID) (UserModel, error) {
+	if actorID != targetID {
+		return UserModel{}, myerrors.ErrForbidden
+	}
+
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return UserModel{}, fmt.Errorf("starting transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	qtx := sqlc.New(tx)
+
+	count, err := qtx.CountSuperusers(ctx)
+	if err != nil {
+		return UserModel{}, fmt.Errorf("counting superusers: %w", err)
+	}
+	if count <= 1 {
+		return UserModel{}, myerrors.ErrLastSuperuser
+	}
+
+	dbUser, err := qtx.SetUserSuperuser(ctx, sqlc.SetUserSuperuserParams{ID: targetID, IsSuperuser: false})
+	if err != nil {
+		return UserModel{}, fmt.Errorf("demoting user: %w", err)
+	}
+
+	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
+		Type:      "user_demoted",
+		Entity:    "users",
+		CreatedBy: actorID,
+	})
+	if err != nil {
+		return UserModel{}, fmt.Errorf("creating event: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return UserModel{}, fmt.Errorf("committing transaction: %w", err)
+	}
+
+	s.e.Broadcast(event)
+	return FromCreateOrUpdateRow(dbUser), nil
 }
 
 func (s *UserService) ListUsers(ctx context.Context) ([]UserModel, error) {
@@ -338,12 +438,12 @@ func (s *UserService) GetUserByEmail(ctx context.Context, email string) (UserMod
 	return FromGetByEmailRow(dbUser), nil
 }
 
-func (s *UserService) isOwner(qtx *sqlc.Queries, ctx context.Context, actorID uuid.UUID) error {
-	ownerID, err := qtx.GetSystemOwnerID(ctx)
+func (s *UserService) requireSuperuser(qtx *sqlc.Queries, ctx context.Context, actorID uuid.UUID) error {
+	isSuperuser, err := qtx.GetUserByID(ctx, actorID)
 	if err != nil {
-		return fmt.Errorf("getting owner id: %w", err)
+		return fmt.Errorf("checking superuser status: %w", err)
 	}
-	if actorID != ownerID {
+	if !isSuperuser.IsSuperuser {
 		return myerrors.ErrForbidden
 	}
 	return nil
