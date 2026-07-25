@@ -99,7 +99,6 @@ var tablesToTruncate = []string{
 	"partner_brands",
 	"partners",
 	"images",
-	"system_config",
 	"users",
 }
 
