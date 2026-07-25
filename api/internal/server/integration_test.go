@@ -604,7 +604,7 @@ func TestUsers_NonOwnerCannotInvite(t *testing.T) {
 
 	staff, _ := e.createStaffUser(t, owner, "staff2@test.local", "staff-password-123")
 
-	resp, _ := e.doJSON(t, staff, http.MethodPost, "/users", map[string]string{"email": "someone-else@test.local"})
+	resp, _ := e.doJSON(t, staff, http.MethodPost, "/users", map[string]string{"email": "someone-else@test.local", "appURL": testOrigin})
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected 403 for non-owner invite, got %d", resp.StatusCode)
 	}
