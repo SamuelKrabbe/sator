@@ -1,7 +1,7 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Box, Flex } from '@chakra-ui/react';
 import { Sidebar, MobileNav, Header } from '@/components/layout';
-import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage, ProfilePage, OwnershipTransferNotifier } from '@/features/auth'
+import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage, ProfilePage, PromotionNotifier } from '@/features/auth'
 import { CultivarsTable } from '@/features/cultivars'
 import { UsersTable } from '@/features/users'
 import { PartnersGrid } from '@/features/partners'
@@ -10,7 +10,7 @@ import { AcceptTerms, LegalPage, useLegalAcceptance } from '@/features/legal';
 function Layout() {
     return (
         <Flex direction="column" h="100vh" overflow="hidden">
-            <OwnershipTransferNotifier />
+            <PromotionNotifier />
             <Header />
             <Flex flex="1" minH={0} flexDirection={{ base: 'column', md: 'row' }}>
                 <Box display={{ base: 'none', lg: 'block' }}>

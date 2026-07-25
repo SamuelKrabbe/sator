@@ -15,7 +15,6 @@ import {
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MdOutlineAccountCircle, MdLockOutline, MdCheckCircleOutline, MdErrorOutline } from "react-icons/md";
-import { TbArrowsTransferUp } from "react-icons/tb";
 import { FiTrash2, FiLogOut, FiShield, FiFileText, FiChevronRight } from "react-icons/fi";
 import { LuCamera } from "react-icons/lu";
 import { toaster } from "@/components/ui";
@@ -23,11 +22,6 @@ import { useUsers } from "@/features/users";
 import { useAuth, DeleteAccountDialog, RemoveAvatarDialog } from "@/features/auth";
 import { useImageURL } from "@/features/images";
 import { useLanguage } from "@/i18n";
-import {
-  type TransferOwnershipRequest,
-  useSystem,
-  TransferOwnershipDialog
-} from "@/features/system";
 
 const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_AVATAR_TYPES = ["image/png", "image/svg+xml", "image/webp", "image/jpeg"];
@@ -147,12 +141,11 @@ function StatusBanner({ type, message }: { type: "success" | "error"; message: s
 
 export function ProfilePage() {
     const navigate = useNavigate();
-    const { user, setUser, userIsOwner, refetchUser, handleLogout } = useAuth();
-    const { users, update, remove } = useUsers();
+    const { user, setUser, userIsSuperuser, refetchUser, handleLogout } = useAuth();
+    const { update, remove, demote } = useUsers();
     const { t } = useLanguage();
 
-    const { transfer: transferOwnership } = useSystem();
-    const [transferOwnershipDialogOpen, setTransferOwnershipDialogOpen] = useState(false);
+    const [demoteLoading, setDemoteLoading] = useState(false);
     const [deleteAccountDialogOpen, setDeleteAccountDialogOpen] = useState(false);
     const [deleteLoading, setDeleteLoading] = useState(false);
 
@@ -238,16 +231,30 @@ export function ProfilePage() {
         }
     };
 
-    const handleTransfer = async (data: TransferOwnershipRequest) => {
-        await transferOwnership(data);
-        refetchUser();
-        toaster.create({
-            title: t('profile.transferSuccessToast'),
-            description: t('profile.transferSuccessDescription', { email: users.find(u => u.id === data.to_id)?.email ?? "" }),
-            type: "success",
-            duration: 3000,
-            closable: true,
-        });
+    const handleStepDown = async () => {
+        setDemoteLoading(true);
+        try {
+            await demote(user!.id);
+            refetchUser();
+            toaster.create({
+                title: t('profile.stepDownSuccessToast'),
+                description: t('profile.stepDownSuccessDescription'),
+                type: "success",
+                duration: 3000,
+                closable: true,
+            });
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "";
+            toaster.create({
+                title: t('profile.stepDownErrorToast'),
+                description: message.includes("last") ? t('profile.stepDownLastSuperuserError') : t('profile.stepDownErrorDescription'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+        } finally {
+            setDemoteLoading(false);
+        }
     };
 
     const handleDeleteAccount = async () => {
@@ -624,7 +631,7 @@ export function ProfilePage() {
                         </Box>
 
                         <Stack gap={2}>
-                            {userIsOwner && (
+                            {userIsSuperuser && (
                                 <Button
                                     variant="ghost"
                                     color="text"
@@ -632,15 +639,16 @@ export function ProfilePage() {
                                     borderColor="border"
                                     bg="surface"
                                     _hover={{ bg: "border" }}
-                                    onClick={() => setTransferOwnershipDialogOpen(true)}
+                                    onClick={handleStepDown}
+                                    loading={demoteLoading}
                                     w="full"
                                     justifyContent="flex-start"
                                     gap={2}
                                     fontWeight="500"
                                     fontSize="sm"
                                 >
-                                    <TbArrowsTransferUp />
-                                    {t('profile.transferOwnership')}
+                                    <FiShield />
+                                    {t('profile.stepDownButton')}
                                 </Button>
                             )}
                             <Button
@@ -694,11 +702,6 @@ export function ProfilePage() {
                 </Box>
             </Box>
 
-            <TransferOwnershipDialog
-                open={transferOwnershipDialogOpen}
-                onClose={() => setTransferOwnershipDialogOpen(false)}
-                onSubmit={handleTransfer}
-            />
             <DeleteAccountDialog
                 open={deleteAccountDialogOpen}
                 onClose={() => setDeleteAccountDialogOpen(false)}
