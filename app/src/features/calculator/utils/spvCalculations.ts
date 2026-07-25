@@ -2,8 +2,8 @@ import { parseNumber, parsePercentage } from '@/utils/numbers';
 import type { FormState, Result } from '@/features/calculator';
 import type { CultivarResponse, } from '@/features/cultivars';
 
-function getPMS(cultivar: CultivarResponse, form: FormState): number {
-  switch (form.cultivarLine) {
+export function getPMS(cultivar: CultivarResponse, form: FormState): number {
+  switch (form.cultivarStandard) {
     case 'podium': return parseNumber(cultivar.pms_podium.toString())
     case 'golden': return parseNumber(cultivar.pms_golden.toString())
     case 'other': return parseNumber(form.customPMS ?? '')
@@ -55,7 +55,7 @@ export function isFormValid(form: FormState | null): boolean {
 
   const commonFieldsValid =
     !!form.cultivarName &&
-    !!form.cultivarLine &&
+    !!form.cultivarStandard &&
     !!form.purityPoint &&
     !!form.viability &&
     !!form.germination &&
@@ -65,7 +65,7 @@ export function isFormValid(form: FormState | null): boolean {
 
   if (!commonFieldsValid) return false;
 
-  if (form.cultivarLine === 'other' && !form.customPMS) return false;
+  if (form.cultivarStandard === 'other' && !form.customPMS) return false;
 
   if (form.plantationMethod === 'inline') {
     return !!form.plantationLineSpacing;

@@ -25,7 +25,7 @@ export function formatValue(value: string | number, locale: string, suffix = '')
   return toLocaleFormat(num, locale) + suffix;
 };
 
-// Helper function to format currency: pt → R$ (Brazilian Real), en/es → $ (USD symbol,
+// Helper function to format currency: pt → R$ (Brazilian Real), en/es → US$ (USD,
 // same underlying number — no exchange-rate conversion, out of scope)
 export function formatCurrency(value: string | number, language: Language): string {
   const num = typeof value === 'string' ? parseNumber(value) : value;
@@ -39,11 +39,11 @@ export function formatCurrency(value: string | number, language: Language): stri
     });
   }
 
-  if (Number.isNaN(num)) return '$ -';
-  return new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency: 'USD',
-  }).format(num);
+  if (Number.isNaN(num)) return 'US$ -';
+  return 'US$ ' + num.toLocaleString(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
 };
 
 // Helper function to format percentage

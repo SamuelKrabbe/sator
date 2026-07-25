@@ -13,7 +13,7 @@ export function useSPVCalculator() {
   const { cultivars } = useCultivars();
   const [form, setForm] = useState<FormState>({
     cultivarName: '',
-    cultivarLine: '',
+    cultivarStandard: '',
     customPMS: null,
     plantationMethod: '',
     plantationLineSpacing: '',
@@ -27,7 +27,7 @@ export function useSPVCalculator() {
 
   const calculate = () => {
     const selectedCultivar = cultivars.find((c: CultivarResponse) => c.name.toString() === form.cultivarName);
-    if (!selectedCultivar || !form.cultivarLine) return;
+    if (!selectedCultivar || !form.cultivarStandard) return;
 
     const newResult = calculateResults(form, selectedCultivar);
     setResult(newResult);

@@ -147,7 +147,7 @@ describe('SPVCalculator flow', () => {
 
         const form: FormState = {
             cultivarName: cultivar().name,
-            cultivarLine: 'podium',
+            cultivarStandard: 'podium',
             customPMS: null,
             plantationMethod: 'throw',
             plantationLineSpacing: '',
@@ -158,7 +158,9 @@ describe('SPVCalculator flow', () => {
             pricePerKg: '25',
         }
 
-        const numericInputs = screen.getAllByRole('textbox')
+        const numericInputs = screen
+            .getAllByRole('textbox')
+            .filter(el => el.getAttribute('data-testid') !== 'known-pms-input')
         expect(numericInputs).toHaveLength(5)
         const [purityInput, viabilityInput, germinationInput, weightInput, priceInput] = numericInputs
 

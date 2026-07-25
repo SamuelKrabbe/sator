@@ -103,12 +103,17 @@ export async function generateAndDownloadPDF(
   doc.setTextColor(...colors.text)
   doc.setFontSize(24)
   doc.setFont('helvetica', 'bold')
-  doc.text(`${__APP_NAME__}`, 14, 22)
+  doc.text(t('pdf.title'), 14, 22)
 
   doc.setFontSize(10)
   doc.setFont('helvetica', 'normal')
   doc.setTextColor(...colors.textLight)
-  doc.text(t('pdf.subtitle'), 14, 29)
+  const standardLabel = form.cultivarStandard === 'podium'
+    ? 'Podium'
+    : form.cultivarStandard === 'golden'
+      ? 'Golden'
+      : t('calculator.standardOther')
+  doc.text(`${form.cultivarName || '-'} — ${standardLabel}`, 14, 29)
 
   if (clientData.clientName || clientData.farmName) {
     const boxX = 120
@@ -174,12 +179,12 @@ export async function generateAndDownloadPDF(
     body: [
       [t('pdf.cultivarName'), form.cultivarName || '-'],
       [
-        t('pdf.line'),
-        form.cultivarLine === 'podium'
+        t('pdf.standard'),
+        form.cultivarStandard === 'podium'
           ? 'Podium'
-          : form.cultivarLine === 'golden'
+          : form.cultivarStandard === 'golden'
             ? 'Golden'
-            : t('calculator.lineOther')
+            : t('calculator.standardOther')
       ],
       [
           t('pdf.pms'),

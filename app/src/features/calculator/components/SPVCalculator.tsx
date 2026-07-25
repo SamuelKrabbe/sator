@@ -4,22 +4,28 @@ import { FormSelect } from '@/components/common'
 import { toaster } from '@/components/ui'
 import { useCultivars } from '@/features/cultivars'
 import { sanitizeNumericInputChars } from '@/utils/numbers'
+import { formatValue } from '@/utils/formatting'
 import { useLanguage } from '@/i18n'
 import {
   type FormState,
   NumericFields,
   SPVResult,
+  getPMS,
   isFormValid,
   useSPVCalculator
 } from '@/features/calculator'
 
 export function SPVCalculator() {
-    const { t } = useLanguage();
+    const { t, locale } = useLanguage();
     const { form, result, setForm, setResult, calculate, isInline } = useSPVCalculator();
-    const { cultivarOptions } = useCultivars();
+    const { cultivarOptions, cultivars } = useCultivars();
     const resultRef = useRef<HTMLDivElement | null>(null)
 
-    const isCustomLine = form.cultivarLine === 'other'
+    const isCustomStandard = form.cultivarStandard === 'other'
+    const selectedCultivar = cultivars.find(c => c.name === form.cultivarName)
+    const knownStandardPMS = !isCustomStandard && selectedCultivar
+        ? formatValue(getPMS(selectedCultivar, form), locale, ' g')
+        : '-'
 
     const handleChange = (key: keyof FormState, value: string) => {
         const nextForm = { ...form, [key]: value }
@@ -27,10 +33,10 @@ export function SPVCalculator() {
         setResult(null)
     }
 
-    const handleLineChange = (value: string) => {
+    const handleStandardChange = (value: string) => {
         const nextForm: FormState = {
             ...form,
-            cultivarLine: value as FormState['cultivarLine'],
+            cultivarStandard: value as FormState['cultivarStandard'],
             customPMS: value === 'other' ? (form.customPMS ?? '') : null,
         }
         setForm(nextForm)
@@ -98,21 +104,21 @@ export function SPVCalculator() {
                                 onChange={(v) => handleChange('cultivarName', v)}
                             />
                             <FormSelect
-                                label={t('calculator.lineLabel')}
-                                value={form.cultivarLine}
+                                label={t('calculator.standardLabel')}
+                                value={form.cultivarStandard}
                                 options={[
                                     { label: 'Podium', value: 'podium' },
                                     { label: 'Golden', value: 'golden' },
-                                    { label: t('calculator.lineOther'), value: 'other' },
+                                    { label: t('calculator.standardOther'), value: 'other' },
                                 ]}
-                                onChange={handleLineChange}
+                                onChange={handleStandardChange}
                             />
 
-                            {isCustomLine && (
-                                <Box>
-                                    <Text fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
-                                        {t('calculator.pmsLabel')}
-                                    </Text>
+                            <Box>
+                                <Text fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
+                                    {t('calculator.pmsLabel')}
+                                </Text>
+                                {isCustomStandard ? (
                                     <Input
                                         data-testid="custom-pms-input"
                                         inputMode="decimal"
@@ -132,8 +138,19 @@ export function SPVCalculator() {
                                             boxShadow: { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
                                         }}
                                     />
-                                </Box>
-                            )}
+                                ) : (
+                                    <Input
+                                        data-testid="known-pms-input"
+                                        readOnly
+                                        value={knownStandardPMS}
+                                        size="sm"
+                                        px={2}
+                                        borderColor="border"
+                                        color="muted"
+                                        bg="border"
+                                    />
+                                )}
+                            </Box>
 
                             <FormSelect
                                 label={t('calculator.methodLabel')}

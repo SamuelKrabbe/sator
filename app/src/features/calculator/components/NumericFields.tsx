@@ -12,7 +12,7 @@ interface NumericFieldsProps {
 
 export function NumericFields({ form, onUpdate }: NumericFieldsProps) {
     const { t, language } = useLanguage();
-    const currencySymbol = language === 'pt' ? 'R$' : '$';
+    const currencySymbol = language === 'pt' ? 'R$' : 'US$';
 
     const fields: { id: StringKeyOf<FormState>; label: string; last: boolean }[] = [
         { id: 'purityPoint', label: t('calculator.purityLabel'), last: false },
