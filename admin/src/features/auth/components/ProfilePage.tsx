@@ -21,6 +21,7 @@ import { toaster } from "@/components/ui";
 import { useUsers } from "@/features/users";
 import { useAuth, DeleteAccountDialog, RemoveAvatarDialog } from "@/features/auth";
 import { useImageURL } from "@/features/images";
+import { ApiError } from "@/lib/api";
 import { useLanguage } from "@/i18n";
 
 const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
@@ -142,8 +143,10 @@ function StatusBanner({ type, message }: { type: "success" | "error"; message: s
 export function ProfilePage() {
     const navigate = useNavigate();
     const { user, setUser, userIsSuperuser, refetchUser, handleLogout } = useAuth();
-    const { update, remove, demote } = useUsers();
+    const { update, remove, demote, users } = useUsers();
     const { t } = useLanguage();
+
+    const isLastSuperuser = userIsSuperuser && users.filter((u) => u.is_superuser).length <= 1;
 
     const [demoteLoading, setDemoteLoading] = useState(false);
     const [deleteAccountDialogOpen, setDeleteAccountDialogOpen] = useState(false);
@@ -244,10 +247,10 @@ export function ProfilePage() {
                 closable: true,
             });
         } catch (err) {
-            const message = err instanceof Error ? err.message : "";
+            const isLastSuperuserError = err instanceof ApiError && err.status === 400;
             toaster.create({
                 title: t('profile.stepDownErrorToast'),
-                description: message.includes("last") ? t('profile.stepDownLastSuperuserError') : t('profile.stepDownErrorDescription'),
+                description: isLastSuperuserError ? t('profile.stepDownLastSuperuserError') : t('profile.stepDownErrorDescription'),
                 type: "error",
                 duration: 4000,
                 closable: true,
@@ -632,24 +635,32 @@ export function ProfilePage() {
 
                         <Stack gap={2}>
                             {userIsSuperuser && (
-                                <Button
-                                    variant="ghost"
-                                    color="text"
-                                    border="1px solid"
-                                    borderColor="border"
-                                    bg="surface"
-                                    _hover={{ bg: "border" }}
-                                    onClick={handleStepDown}
-                                    loading={demoteLoading}
-                                    w="full"
-                                    justifyContent="flex-start"
-                                    gap={2}
-                                    fontWeight="500"
-                                    fontSize="sm"
-                                >
-                                    <FiShield />
-                                    {t('profile.stepDownButton')}
-                                </Button>
+                                <>
+                                    <Button
+                                        variant="ghost"
+                                        color="text"
+                                        border="1px solid"
+                                        borderColor="border"
+                                        bg="surface"
+                                        _hover={{ bg: "border" }}
+                                        onClick={handleStepDown}
+                                        loading={demoteLoading}
+                                        disabled={isLastSuperuser}
+                                        w="full"
+                                        justifyContent="flex-start"
+                                        gap={2}
+                                        fontWeight="500"
+                                        fontSize="sm"
+                                    >
+                                        <FiShield />
+                                        {t('profile.stepDownButton')}
+                                    </Button>
+                                    {isLastSuperuser && (
+                                        <Text fontSize="xs" color="muted" px={1}>
+                                            {t('profile.stepDownLastSuperuserHelp')}
+                                        </Text>
+                                    )}
+                                </>
                             )}
                             <Button
                                 variant="ghost"

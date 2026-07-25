@@ -1,7 +1,16 @@
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
 export async function parseResponse<T>(res: Response, errorMsg: string): Promise<T> {
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new Error(body?.error ?? errorMsg);
+    throw new ApiError(body?.error ?? errorMsg, res.status);
   }
   if (res.status === 204 || res.headers.get("content-length") === "0") {
     return undefined as T;

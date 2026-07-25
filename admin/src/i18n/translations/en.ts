@@ -122,6 +122,7 @@ export const en = {
     stepDownErrorToast: 'Error stepping down',
     stepDownErrorDescription: 'Could not remove your superuser status. Please try again.',
     stepDownLastSuperuserError: 'You are the only superuser — promote someone else before stepping down.',
+    stepDownLastSuperuserHelp: "You're the only superuser, so you can't step down. Promote someone else first.",
     signOut: 'Sign out',
     dangerZoneTitle: 'Danger zone',
     deleteAccount: 'Delete account',

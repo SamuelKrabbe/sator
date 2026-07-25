@@ -122,6 +122,7 @@ export const es = {
     stepDownErrorToast: 'Error al dejar de ser superusuario',
     stepDownErrorDescription: 'No se pudo eliminar tu estado de superusuario. Inténtalo de nuevo.',
     stepDownLastSuperuserError: 'Eres el único superusuario — promueve a otra persona antes de dejar el cargo.',
+    stepDownLastSuperuserHelp: 'Eres el único superusuario, así que no puedes dejar el cargo. Promueve a otra persona primero.',
     signOut: 'Cerrar sesión',
     dangerZoneTitle: 'Zona de peligro',
     deleteAccount: 'Eliminar cuenta',
