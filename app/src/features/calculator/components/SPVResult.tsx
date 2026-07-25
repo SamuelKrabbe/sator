@@ -41,6 +41,13 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
         setAreaInput(sanitizeNumericInputChars(e.target.value))
     }
 
+    const handleAreaKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') {
+            e.preventDefault()
+            e.currentTarget.blur()
+        }
+    }
+
     return (
         <Card.Root
             mt={{ base: 6, lg: 0 }}
@@ -104,8 +111,10 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
                             <Input
                                 inputMode="decimal"
                                 placeholder={t('calculator.valuePlaceholder')}
+                                enterKeyHint="done"
                                 value={areaInput}
                                 onChange={handleAreaChange}
+                                onKeyDown={handleAreaKeyDown}
                                 onFocus={(e) => focusAndScrollIntoView(e.currentTarget)}
                                 size="sm"
                                 px={2}

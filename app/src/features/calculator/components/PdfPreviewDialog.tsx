@@ -1,4 +1,4 @@
-import { Button, Dialog, Portal } from '@chakra-ui/react';
+import { Button, Dialog, HStack, Portal } from '@chakra-ui/react';
 import { useLanguage } from '@/i18n';
 
 interface PdfPreviewDialogProps {
@@ -25,13 +25,15 @@ export function PdfPreviewDialog({
 
     return (
         <Dialog.Root
+            placement="center"
+            scrollBehavior="inside"
             open={open}
             onOpenChange={(e) => !isBusy && !e.open && onCancel()}
         >
             <Portal>
                 <Dialog.Backdrop />
                 <Dialog.Positioner>
-                    <Dialog.Content maxH="90dvh" maxW="90vw" my="auto">
+                    <Dialog.Content maxH="90dvh" maxW="90vw">
                         <Dialog.Header>
                             <Dialog.Title>{t('calculator.pdfPreviewTitle')}</Dialog.Title>
                         </Dialog.Header>
@@ -48,7 +50,7 @@ export function PdfPreviewDialog({
                             )}
                         </Dialog.Body>
 
-                        <Dialog.Footer gap={3} flexWrap="wrap">
+                        <Dialog.Footer gap={2} justifyContent="space-between">
                             <Button
                                 variant="ghost"
                                 color="danger"
@@ -58,25 +60,27 @@ export function PdfPreviewDialog({
                                 {t('common.cancel')}
                             </Button>
 
-                            <Button
-                                variant="outline"
-                                color="primary"
-                                onClick={onDownload}
-                                loading={isDownloading}
-                                disabled={isSharing}
-                            >
-                                {t('calculator.pdfPreviewDownload')}
-                            </Button>
+                            <HStack gap={2}>
+                                <Button
+                                    variant="ghost"
+                                    color="primary"
+                                    onClick={onDownload}
+                                    loading={isDownloading}
+                                    disabled={isSharing}
+                                >
+                                    {t('calculator.pdfPreviewDownload')}
+                                </Button>
 
-                            <Button
-                                variant="ghost"
-                                color="primary"
-                                onClick={onShare}
-                                loading={isSharing}
-                                disabled={isDownloading}
-                            >
-                                {t('calculator.pdfPreviewShare')}
-                            </Button>
+                                <Button
+                                    variant="ghost"
+                                    color="primary"
+                                    onClick={onShare}
+                                    loading={isSharing}
+                                    disabled={isDownloading}
+                                >
+                                    {t('calculator.pdfPreviewShare')}
+                                </Button>
+                            </HStack>
                         </Dialog.Footer>
                     </Dialog.Content>
                 </Dialog.Positioner>

@@ -127,6 +127,7 @@ export function SPVCalculator() {
                                         placeholder={t('calculator.valuePlaceholder')}
                                         value={form.customPMS ?? ''}
                                         onKeyDown={handleCustomInputKeyDown}
+                                        onFocus={(e) => focusAndScrollIntoView(e.currentTarget)}
                                         onChange={e => {
                                             handleChange('customPMS', sanitizeNumericInputChars(e.target.value))
                                         }}
@@ -175,6 +176,7 @@ export function SPVCalculator() {
                                         placeholder={t('calculator.valuePlaceholder')}
                                         value={form.plantationLineSpacing}
                                         onKeyDown={handleCustomInputKeyDown}
+                                        onFocus={(e) => focusAndScrollIntoView(e.currentTarget)}
                                         onChange={e => {
                                             handleChange('plantationLineSpacing', sanitizeNumericInputChars(e.target.value))
                                         }}

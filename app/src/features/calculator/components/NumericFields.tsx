@@ -62,6 +62,7 @@ export function NumericFields({ form, onUpdate }: NumericFieldsProps) {
                         enterKeyHint={f.last ? "done" : "next"}
                         value={form[f.id] ?? ''}
                         onKeyDown={e => handleKeyDown(e, f.last)}
+                        onFocus={(e) => focusAndScrollIntoView(e.currentTarget)}
                         onChange={e => {
                             onUpdate(f.id, sanitizeNumericInputChars(e.target.value));
                         }}
