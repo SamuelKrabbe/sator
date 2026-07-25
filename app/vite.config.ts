@@ -35,7 +35,13 @@ export default defineConfig(({ mode }) => {
           maximumFileSizeToCacheInBytes: 400000, // ~400kb
 
           globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json}'],
-          globIgnores: ['**/pdf-core-*.js', '**/pdf-autotable-*.js', '**/pdf-pako-*.js'],
+          globIgnores: [
+            '**/pdf-core-*.js',
+            '**/pdf-autotable-*.js',
+            '**/pdf-pako-*.js',
+            '**/pdf-viewer-*.js',
+            '**/pdf.worker*.js',
+          ],
 
           runtimeCaching: [
             {
@@ -120,6 +126,7 @@ export default defineConfig(({ mode }) => {
             if (id.includes('jspdf-autotable')) return 'pdf-autotable';
             if (id.includes('pako')) return 'pdf-pako';
             if (id.includes('jspdf')) return 'pdf-core';
+            if (id.includes('pdfjs-dist')) return 'pdf-viewer';
 
             if (id.includes('@zag-js')) return 'chakra-zag';
             if (id.includes('@chakra-ui')) return 'chakra-ui';
