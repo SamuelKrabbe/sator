@@ -72,8 +72,13 @@ preview. This spec replaces that workaround with a real one.
      (worker resolved as its own asset URL, not inlined — the implementation
      plan must confirm Vite emits it as a separate chunk, matching the
      `manualChunks`/`globIgnores` requirements in "Decided" above).
-   - `const doc = await getDocument({ data: arrayBuffer }).promise`
-   - `const page = await doc.getPage(pageNumber)`
+   - `const doc = await getDocument(blobUrl).promise` — `getDocument()` accepts
+     a URL string directly (fetches it internally), so the existing
+     `blobUrl` prop (an object URL from `GeneratePDFDialog.tsx`'s
+     `URL.createObjectURL(built.doc.output('blob'))`) can be passed straight
+     through with no upstream refactor and no manual `ArrayBuffer` fetch.
+   - `const page = await doc.getPage(pageNumber)` (1-indexed; loop
+     `1..doc.numPages`)
    - `const viewport = page.getViewport({ scale })`
    - `await page.render({ canvas, viewport }).promise` — use the `canvas`
      param (a `HTMLCanvasElement`), not `canvasContext`. In 5.x,
