@@ -110,6 +110,7 @@ function cultivar(): CultivarResponse {
 beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
+    sessionStorage.clear()
     getCultivarsMock.mockResolvedValue([cultivar()])
     getCultivarsWithDetailsMock.mockResolvedValue([{ ...cultivar(), details: null }])
     getPartnerByIDMock.mockResolvedValue(null)
@@ -129,20 +130,19 @@ describe('SPVCalculator flow', () => {
         // Lands on "/" (the calculator) after login; wait for the cultivar
         // options (loaded async via the mocked cultivars API) to be selectable.
         const user = userEvent.setup()
-        const selects = await waitFor(() => {
+        const [cultivarSelect] = await waitFor(() => {
             const combos = screen.getAllByRole('combobox')
             expect(combos).toHaveLength(3)
             return combos
         })
-        const [cultivarSelect, lineSelect, methodSelect] = selects
 
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: cultivar().name }))
 
-        await user.click(lineSelect)
+        // Picking a value auto-advances and opens the next select, so no
+        // need to click its trigger — just pick straight from the listbox.
         await user.click(await screen.findByRole('option', { name: 'Podium' }))
 
-        await user.click(methodSelect)
         await user.click(await screen.findByRole('option', { name: 'Broadcast' }))
 
         const form: FormState = {
@@ -191,5 +191,27 @@ describe('SPVCalculator flow', () => {
         await waitFor(() =>
             expect(screen.getAllByRole('button', { name: 'Generate PDF' })).toHaveLength(2),
         )
+    }, 15000)
+
+    it('auto-opens the next select after picking a value, not just focuses it', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+
+        await loginAs('ABCD')
+
+        const user = userEvent.setup()
+        const [cultivarSelect] = await waitFor(() => {
+            const combos = screen.getAllByRole('combobox')
+            expect(combos).toHaveLength(3)
+            return combos
+        })
+
+        await user.click(cultivarSelect)
+        await user.click(await screen.findByRole('option', { name: cultivar().name }))
+
+        // Picking a cultivar advances focus to the standard select — it
+        // should also *open* on its own; the user shouldn't have to click it
+        // again to see "Podium"/"Golden"/"Other".
+        await waitFor(() => expect(screen.getByRole('option', { name: 'Podium' })).toBeInTheDocument())
     }, 15000)
 })
