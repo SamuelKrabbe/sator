@@ -139,7 +139,14 @@ export function PdfPreviewDialog({
             <Portal>
                 <Dialog.Backdrop />
                 <Dialog.Positioner>
-                    <Dialog.Content maxH="90dvh" maxW="90vw">
+                    {/*
+                      The dialog positioner carries a 10vh/20vh top padding
+                      (see theme.ts), so a 90dvh content box ends up ~110vh
+                      tall overall and pushes the footer below the fold. The
+                      canvas body is tall enough to hit that cap every time,
+                      unlike the old fixed-height iframe, so cap it lower.
+                    */}
+                    <Dialog.Content maxH={{ base: "80dvh", sm: "76dvh" }} maxW="90vw">
                         <Dialog.Header>
                             <Dialog.Title>{t('calculator.pdfPreviewTitle')}</Dialog.Title>
                         </Dialog.Header>
