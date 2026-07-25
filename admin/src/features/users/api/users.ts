@@ -44,3 +44,11 @@ export async function updateUser(id: string, data: UpdateUserRequest): Promise<U
 export async function deleteUser(id: string): Promise<void> {
   return fetchWithRefresh<void>(`${ENDPOINT}/${id}`, "DELETE");
 }
+
+export async function promoteUser(id: string): Promise<UserResponse> {
+  return fetchWithRefresh<UserResponse>(`${ENDPOINT}/${id}/promote`, "PATCH");
+}
+
+export async function demoteUser(id: string): Promise<UserResponse> {
+  return fetchWithRefresh<UserResponse>(`${ENDPOINT}/${id}/demote`, "PATCH");
+}

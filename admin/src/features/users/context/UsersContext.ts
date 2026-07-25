@@ -18,6 +18,8 @@ interface UsersContextType {
   create: (data: CreateUserRequest) => Promise<UserResponse>;
   update: (id: string, data: UpdateUserRequest) => Promise<UserResponse>;
   remove: (id: string) => Promise<void>;
+  promote: (id: string) => Promise<UserResponse>;
+  demote: (id: string) => Promise<UserResponse>;
   refetch: () => Promise<void>;
 }
 
@@ -31,6 +33,8 @@ export const UsersContext = createContext<UsersContextType>({
   create: async () => { throw new Error("UsersProvider not mounted"); },
   update: async () => { throw new Error("UsersProvider not mounted"); },
   remove: async () => {},
+  promote: async () => { throw new Error("UsersProvider not mounted"); },
+  demote: async () => { throw new Error("UsersProvider not mounted"); },
   refetch: async () => {},
 });
 

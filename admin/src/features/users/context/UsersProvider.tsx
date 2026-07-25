@@ -86,12 +86,24 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     setUsers(prev => prev.filter(u => u.id !== id));
   };
 
+  const promote = async (id: string) => {
+    const updated = await UsersRepository.promoteUser(id);
+    setUsers(prev => prev.map(u => u.id === id ? updated : u));
+    return updated;
+  };
+
+  const demote = async (id: string) => {
+    const updated = await UsersRepository.demoteUser(id);
+    setUsers(prev => prev.map(u => u.id === id ? updated : u));
+    return updated;
+  };
+
   return (
     <UsersContext.Provider
       value={{
         users, usersCount: users.length,
         isLoading, error,
-        create, update, remove, refetch: runBackgroundSync,
+        create, update, remove, promote, demote, refetch: runBackgroundSync,
       }}
     >
       {children}

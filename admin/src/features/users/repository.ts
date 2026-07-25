@@ -36,6 +36,18 @@ export const UsersRepository = {
     await userCache.deleteCachedUserByID(id); // Auto-remove from cache
   },
 
+  async promoteUser(id: string): Promise<UserResponse> {
+    const networkItem = await api.promoteUser(id);
+    await userCache.cacheUser(networkItem); // Auto-cache updates
+    return networkItem;
+  },
+
+  async demoteUser(id: string): Promise<UserResponse> {
+    const networkItem = await api.demoteUser(id);
+    await userCache.cacheUser(networkItem); // Auto-cache updates
+    return networkItem;
+  },
+
   // ==========================================
   // BACKGROUND SYNCHRONIZATION
   // ==========================================
