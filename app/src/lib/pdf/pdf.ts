@@ -84,6 +84,7 @@ export async function generateAndDownloadPDF(
   const colors = {
     primary: [198, 232, 208] as [number, number, number],
     primaryDark: [156, 203, 171] as [number, number, number],
+    accent: [47, 107, 74] as [number, number, number],
     neutral: [248, 249, 250] as [number, number, number],
     neutralMedium: [233, 236, 239] as [number, number, number],
     text: [52, 58, 64] as [number, number, number],
@@ -93,64 +94,93 @@ export async function generateAndDownloadPDF(
 
   const pageWidth = doc.internal.pageSize.width
   const pageHeight = doc.internal.pageSize.height
+  const marginX = 14
 
-  doc.setFillColor(...colors.primary)
-  doc.rect(0, 0, 210, 50, 'F')
-
-  doc.setFillColor(...colors.primaryDark)
-  doc.rect(0, 0, 210, 8, 'F')
-
-  doc.setTextColor(...colors.text)
-  doc.setFontSize(24)
-  doc.setFont('helvetica', 'bold')
-  doc.text(t('pdf.title'), 14, 22)
-
-  doc.setFontSize(10)
-  doc.setFont('helvetica', 'normal')
-  doc.setTextColor(...colors.textLight)
   const standardLabel = form.cultivarStandard === 'podium'
     ? 'Podium'
     : form.cultivarStandard === 'golden'
       ? 'Golden'
       : t('calculator.standardOther')
-  doc.text(`${form.cultivarName || '-'} — ${standardLabel}`, 14, 29)
+  const headlineText = `${form.cultivarName || '-'} — ${standardLabel}`
 
-  if (clientData.clientName || clientData.farmName) {
-    const boxX = 120
-    const boxY = 14
-    const maxTextWidth = 70
+  const hasClientBox = Boolean(clientData.clientName || clientData.farmName)
+  const boxWidth = 68
+  const boxGap = 10
+  const headlineMaxWidth = hasClientBox
+    ? pageWidth - marginX - boxWidth - boxGap - marginX
+    : pageWidth - marginX * 2
 
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(22)
+  const headlineLines = doc.splitTextToSize(headlineText, headlineMaxWidth)
+  const headlineLineHeight = 8.5
+
+  const eyebrowY = 16
+  const headlineStartY = 27
+  const dateY = headlineStartY + (headlineLines.length - 1) * headlineLineHeight + 9
+  const headerHeight = Math.max(50, dateY + 6)
+
+  doc.setFillColor(...colors.primary)
+  doc.rect(0, 0, pageWidth, headerHeight, 'F')
+
+  doc.setFillColor(...colors.primaryDark)
+  doc.rect(0, 0, pageWidth, 2.5, 'F')
+
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(11)
+  doc.setTextColor(...colors.accent)
+  doc.text(t('pdf.title'), marginX, eyebrowY, { charSpace: 0.5 })
+
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(22)
+  doc.setTextColor(...colors.text)
+  doc.text(headlineLines, marginX, headlineStartY)
+
+  if (hasClientBox) {
+    const boxX = pageWidth - marginX - boxWidth
+    const boxY = 10
+    const boxPad = 4
+    const boxInnerWidth = boxWidth - boxPad * 2
+    const boxHeight = headerHeight - boxY - 8
+
+    doc.setFillColor(...colors.white)
     doc.setDrawColor(...colors.primaryDark)
-    doc.setLineWidth(0.5)
-    doc.roundedRect(boxX, boxY, 76, 28, 2, 2, 'S')
+    doc.setLineWidth(0.4)
+    doc.roundedRect(boxX, boxY, boxWidth, boxHeight, 2, 2, 'FD')
 
-    doc.setFontSize(8)
-    doc.setFont('helvetica', 'bold')
-    doc.setTextColor(...colors.text)
-
-    let infoY = boxY + 5
+    let infoY = boxY + 6.5
 
     if (clientData.clientName) {
-      doc.text(t('pdf.client'), boxX + 3, infoY)
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(9)
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(7)
+      doc.setTextColor(...colors.textLight)
+      doc.text(t('pdf.client'), boxX + boxPad, infoY, { charSpace: 0.3 })
 
-      const clientLines = doc.splitTextToSize(clientData.clientName, maxTextWidth)
-      doc.text(clientLines, boxX + 3, infoY + 4)
-      infoY += 4 + (clientLines.length * 3.5) + 2
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(9.5)
+      doc.setTextColor(...colors.text)
+      const clientLines = doc.splitTextToSize(clientData.clientName, boxInnerWidth)
+      doc.text(clientLines, boxX + boxPad, infoY + 4.5)
+      infoY += 4.5 + (clientLines.length * 4) + 3.5
     }
 
     if (clientData.farmName) {
       doc.setFont('helvetica', 'bold')
-      doc.setFontSize(8)
-      doc.text(t('pdf.farm'), boxX + 3, infoY)
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(9)
+      doc.setFontSize(7)
+      doc.setTextColor(...colors.textLight)
+      doc.text(t('pdf.farm'), boxX + boxPad, infoY, { charSpace: 0.3 })
 
-      const farmLines = doc.splitTextToSize(clientData.farmName, maxTextWidth)
-      doc.text(farmLines, boxX + 3, infoY + 4)
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(9.5)
+      doc.setTextColor(...colors.text)
+      const farmLines = doc.splitTextToSize(clientData.farmName, boxInnerWidth)
+      doc.text(farmLines, boxX + boxPad, infoY + 4.5)
     }
   }
+
+  doc.setDrawColor(...colors.primaryDark)
+  doc.setLineWidth(0.3)
+  doc.line(marginX, dateY - 4, hasClientBox ? pageWidth - marginX - boxWidth - boxGap : pageWidth - marginX, dateY - 4)
 
   doc.setTextColor(...colors.textLight)
   doc.setFontSize(8)
@@ -164,9 +194,9 @@ export async function generateAndDownloadPDF(
     locale,
     { hour: '2-digit', minute: '2-digit' }
   )
-  doc.text(t('pdf.issuedAt', { date: dateStr, time: timeStr }), 14, 45)
+  doc.text(t('pdf.issuedAt', { date: dateStr, time: timeStr }), marginX, dateY)
 
-  let currentY = 60
+  let currentY = headerHeight + 10
 
   // Cultivation Info
   doc.setFont('helvetica', 'bold')

@@ -2,6 +2,7 @@ import { Box, Stack, Card, Text, Input } from '@chakra-ui/react'
 import { lazy, Suspense, useState } from 'react'
 import { formatCurrency } from '@/utils/formatting'
 import { parseNumber, sanitizeNumericInputChars } from '@/utils/numbers'
+import { focusAndScrollIntoView } from '@/utils/dom'
 import { useLanguage } from '@/i18n'
 import {
   type AreaResult,
@@ -105,6 +106,7 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
                                 placeholder={t('calculator.valuePlaceholder')}
                                 value={areaInput}
                                 onChange={handleAreaChange}
+                                onFocus={(e) => focusAndScrollIntoView(e.currentTarget)}
                                 size="sm"
                                 px={2}
                                 borderColor="border"
