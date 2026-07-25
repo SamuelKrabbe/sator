@@ -45,6 +45,11 @@ export function StepDownDialog({ open, onClose, onConfirm, isLoading }: Props) {
                             onClick={() => { onConfirm(); onClose(); }}
                             loading={isLoading}
                             flex={1}
+                            h="auto"
+                            minH={10}
+                            py={2}
+                            whiteSpace="normal"
+                            textAlign="center"
                         >
                             {t('stepDownDialog.confirmButton')}
                         </Button>
