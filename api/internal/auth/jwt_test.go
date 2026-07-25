@@ -20,7 +20,7 @@ func testAuthService(jwtExpiration time.Duration) *AuthService {
 
 func TestGenerateAndValidateAccessToken_RoundTrip(t *testing.T) {
 	s := testAuthService(time.Hour)
-	subj := Subject{ID: "11111111-1111-1111-1111-111111111111", Type: "user", IsOwner: true}
+	subj := Subject{ID: "11111111-1111-1111-1111-111111111111", Type: "user", IsSuperuser: true}
 
 	tok, err := s.GenerateAccessToken(subj)
 	if err != nil {
@@ -31,7 +31,7 @@ func TestGenerateAndValidateAccessToken_RoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ValidateAccessToken: %v", err)
 	}
-	if claims.SubjectID != subj.ID || claims.SubjectType != subj.Type || claims.IsOwner != subj.IsOwner {
+	if claims.SubjectID != subj.ID || claims.SubjectType != subj.Type || claims.IsSuperuser != subj.IsSuperuser {
 		t.Fatalf("claims mismatch: got %+v, want subject %+v", claims, subj)
 	}
 }

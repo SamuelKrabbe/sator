@@ -9,9 +9,9 @@ import (
 )
 
 type Subject struct {
-	ID      string
-	Type    string
-	IsOwner bool
+	ID          string
+	Type        string
+	IsSuperuser bool
 }
 
 type RefreshTokenRecord struct {

@@ -42,7 +42,7 @@ func TestRequireAuth_InvalidCookie(t *testing.T) {
 
 func TestRequireAuth_ValidCookiePutsClaimsInContext(t *testing.T) {
 	s := testAuthService(time.Hour)
-	tok, err := s.GenerateAccessToken(Subject{ID: "u1", Type: "user", IsOwner: true})
+	tok, err := s.GenerateAccessToken(Subject{ID: "u1", Type: "user", IsSuperuser: true})
 	if err != nil {
 		t.Fatalf("GenerateAccessToken: %v", err)
 	}

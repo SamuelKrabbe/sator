@@ -73,9 +73,9 @@ func (s *PartnerAuthService) Login(
 	}
 
 	subj := genericauth.Subject{
-		ID:      brand.ID.String(),
-		Type:    SubjectType,
-		IsOwner: false,
+		ID:          brand.ID.String(),
+		Type:        SubjectType,
+		IsSuperuser: false,
 	}
 
 	accessToken, err := s.a.GenerateAccessToken(subj)

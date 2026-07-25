@@ -10,7 +10,7 @@ import (
 type Claims struct {
 	SubjectID   string `json:"subject_id"`
 	SubjectType string `json:"subject_type"`
-	IsOwner     bool   `json:"is_owner"`
+	IsSuperuser bool   `json:"is_superuser"`
 	jwt.RegisteredClaims
 }
 

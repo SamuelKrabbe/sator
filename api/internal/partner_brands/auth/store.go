@@ -79,8 +79,8 @@ func (s *Store) ResolveSubject(
 		return genericauth.Subject{}, err
 	}
 	return genericauth.Subject{
-		ID:      brand.ID.String(),
-		Type:    SubjectType,
-		IsOwner: false,
+		ID:          brand.ID.String(),
+		Type:        SubjectType,
+		IsSuperuser: false,
 	}, nil
 }

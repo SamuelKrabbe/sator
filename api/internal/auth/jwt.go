@@ -11,7 +11,7 @@ func (s *AuthService) GenerateAccessToken(subj Subject) (string, error) {
 	claims := Claims{
 		SubjectID:   subj.ID,
 		SubjectType: subj.Type,
-		IsOwner:     subj.IsOwner,
+		IsSuperuser: subj.IsSuperuser,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(s.cfg.JWTExpiration)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
