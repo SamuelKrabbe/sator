@@ -1,6 +1,7 @@
 import { Box, Input, Text } from '@chakra-ui/react'
 import type { FormState } from '@/features/calculator'
 import { sanitizeNumericInputChars } from '@/utils/numbers'
+import { focusAndScrollIntoView } from '@/utils/dom'
 import { useLanguage } from '@/i18n'
 
 type StringKeyOf<T> = Extract<keyof T, string>;
@@ -40,7 +41,7 @@ export function NumericFields({ form, onUpdate }: NumericFieldsProps) {
                     
                     const currentIndex = focusableElements.indexOf(e.currentTarget);
                     if (currentIndex > -1 && focusableElements[currentIndex + 1]) {
-                        focusableElements[currentIndex + 1].focus();
+                        focusAndScrollIntoView(focusableElements[currentIndex + 1]);
                     }
                 }
             }

@@ -30,6 +30,7 @@ interface ClientPdfDialogProps {
     spvFormState: FormState | null;
     spvAreaResult?: AreaResult | null;
     disabled?: boolean;
+    variant?: 'compact' | 'full';
 }
 
 export interface ClientData {
@@ -51,7 +52,8 @@ export function GeneratePdfDialog({
     spvResult,
     spvFormState,
     spvAreaResult = null,
-    disabled = false
+    disabled = false,
+    variant = 'compact'
 }: ClientPdfDialogProps) {
     const { brand } = useAuth();
     const { t, language } = useLanguage();
@@ -167,7 +169,23 @@ export function GeneratePdfDialog({
 
     return (
         <>
-            {isMobile ? (
+            {variant === 'full' ? (
+                <Button
+                    size="md"
+                    width="full"
+                    bg={{ _light: "pasture.600", _dark: "pasture.400" }}
+                    color={{ _light: "white", _dark: "gray.900" }}
+                    fontWeight="semibold"
+                    borderRadius="lg"
+                    _hover={{ bg: { _light: "pasture.700", _dark: "pasture.300" } }}
+                    _active={{ bg: { _light: "pasture.800", _dark: "pasture.500" } }}
+                    disabled={disabled}
+                    onClick={() => setIsOpen(true)}
+                >
+                    <FaRegFilePdf />
+                    {t('calculator.generatePdf')}
+                </Button>
+            ) : isMobile ? (
                 <IconButton
                     aria-label={t('calculator.generatePdf')}
                     size="md"

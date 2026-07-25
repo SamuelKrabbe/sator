@@ -134,6 +134,17 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
                             </Stack>
                         )}
                     </Box>
+
+                    <Box mt={1} pt={3} borderTop="1px solid" borderColor={{ _light: "pasture.100", _dark: "pasture.700" }}>
+                        <Suspense fallback={null}>
+                            <GeneratePdfDialog
+                                variant="full"
+                                spvResult={result}
+                                spvFormState={formState}
+                                spvAreaResult={currentAreaResult}
+                            />
+                        </Suspense>
+                    </Box>
                 </Stack>
             </Card.Body>
         </Card.Root>

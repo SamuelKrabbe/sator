@@ -28,13 +28,20 @@ Spec:
 - Change: always show the PMS field. When line is `podium`/`golden`, show it read-only with the value looked up from the selected cultivar (`pms_podium`/`pms_golden`, already available via `useCultivars`/`getPMS`). When `other`, keep it editable as today.
 - File: `app/src/features/calculator/components/SPVCalculator.tsx`.
 
-## 4. [ ] Scroll focused input above mobile keyboard
+## 4. [x] Scroll focused input above mobile keyboard
 Original: "Melhor UX trazendo o campo de input para a vista do usuário"
 Clarified: every input — when user types and taps "next" to advance, the newly focused input stays below the fold and the phone's virtual keyboard covers it.
 
 Spec:
 - Two places programmatically `.focus()` the next field on Enter/next: `NumericFields.tsx` `handleKeyDown` (line ~43) and `SPVCalculator.tsx` `handleCustomInputKeyDown` (line ~50).
 - After `.focus()`, also call `scrollIntoView({ block: 'center', behavior: 'smooth' })` on the newly focused element (likely needs a short delay/`requestAnimationFrame` so it runs after the mobile keyboard resize, not before).
+
+## 4b. [x] Redundant "Generate PDF" button (ad-hoc, not from original emails)
+Added mid-session: PDF trigger was only a small icon button in the results card
+header, easy to miss on mobile. Added a second, full-width pasture-green button
+below the area-specific calculation block (`SPVResult.tsx`), mirroring the
+"Calcular Resultados" button style. `GeneratePdfDialog` got a `variant: 'compact' | 'full'`
+prop; both triggers share the same dialog/state pattern independently.
 
 ## 5. [ ] PDF preview before share/download
 Original: "Permitir visualizar o pdf antes de compartilhá-lo"

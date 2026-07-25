@@ -186,9 +186,10 @@ describe('SPVCalculator flow', () => {
 
         // Explicitly out of scope: clicking "Generate PDF" — jsPDF/canvas
         // rendering isn't meaningfully assertable under jsdom. Just confirm
-        // the (lazy-loaded) trigger showed up alongside the results.
+        // both (lazy-loaded) triggers — header + redundant bottom button —
+        // showed up alongside the results.
         await waitFor(() =>
-            expect(screen.getByRole('button', { name: 'Generate PDF' })).toBeInTheDocument(),
+            expect(screen.getAllByRole('button', { name: 'Generate PDF' })).toHaveLength(2),
         )
     }, 15000)
 })

@@ -5,6 +5,7 @@ import { toaster } from '@/components/ui'
 import { useCultivars } from '@/features/cultivars'
 import { sanitizeNumericInputChars } from '@/utils/numbers'
 import { formatValue } from '@/utils/formatting'
+import { focusAndScrollIntoView } from '@/utils/dom'
 import { useLanguage } from '@/i18n'
 import {
   type FormState,
@@ -53,7 +54,7 @@ export function SPVCalculator() {
                 ) as HTMLElement[];
                 const currentIndex = focusableElements.indexOf(e.currentTarget);
                 if (currentIndex > -1 && focusableElements[currentIndex + 1]) {
-                    focusableElements[currentIndex + 1].focus();
+                    focusAndScrollIntoView(focusableElements[currentIndex + 1]);
                 }
             }
         }
