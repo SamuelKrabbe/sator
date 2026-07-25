@@ -78,6 +78,14 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	// Middleware Setup
 	requireAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName, partnerauth.AuthCookieName)
+	// staffOnly/brandOnly must resolve claims from their own cookie only. Cookies
+	// are scoped to the API host, not the frontend origin, so a browser holding
+	// both a staff (admin/) and brand (app/) session against the same API would
+	// otherwise always resolve to whichever cookie requireAuth checks first,
+	// tripping RequireSubjectType below with a 403 for the other, still-valid
+	// session.
+	requireStaffAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName)
+	requireBrandAuth := auth.RequireAuth(partnerGenericAuth, partnerauth.AuthCookieName)
 	requireStaff := auth.RequireSubjectType(userauth.SubjectType)
 	requireBrand := auth.RequireSubjectType(partnerauth.SubjectType)
 	csrfProtect := auth.CSRFProtect(s.cfg.AllowedOrigins)
@@ -99,8 +107,8 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// (and vice versa) — see handleSessionLogout, which only clears the
 	// cookie pair matching its own subject type.
 	protected := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireAuth(h)) }
-	staffOnly := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireAuth(requireStaff(h))) }
-	brandOnly := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireAuth(requireBrand(h))) }
+	staffOnly := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireStaffAuth(requireStaff(h))) }
+	brandOnly := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireBrandAuth(requireBrand(h))) }
 	handle := func(pattern string, h http.Handler) { s.router.Handle(pattern, h) }
 
 	// ==========================================

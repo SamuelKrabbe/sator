@@ -742,6 +742,22 @@ func TestSecurity_StaffAndBrandSessionsDoNotCollideInSameCookieJar(t *testing.T)
 	if me.Email != ownerEmail {
 		t.Fatalf("expected /auth/me to still report the staff identity, got %+v", me)
 	}
+
+	// The brand session, sharing the same jar, must resolve to the brand
+	// cookie rather than the staff one it sits alongside — this is the
+	// direction that regressed: brandOnly resolved auth from whichever
+	// cookie a single shared RequireAuth instance checked first, so a
+	// leftover staff cookie made every brand-scoped call 403 even though
+	// the brand session itself was perfectly valid.
+	resp, body = e.doJSON(t, owner, http.MethodGet, "/auth/brand/me", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 for brand session on GET /auth/brand/me despite a staff cookie in the same jar, got %d: %s", resp.StatusCode, body.Error)
+	}
+
+	resp, body = e.doJSON(t, owner, http.MethodPost, "/auth/brand/logout", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 for brand session on POST /auth/brand/logout despite a staff cookie in the same jar, got %d: %s", resp.StatusCode, body.Error)
+	}
 }
 
 func TestSecurity_TransferOwnershipCannotBeSpoofed(t *testing.T) {
