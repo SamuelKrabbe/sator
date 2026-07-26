@@ -1,4 +1,5 @@
 import {
+    Box,
     Button,
     Dialog,
     Input,
@@ -7,7 +8,7 @@ import {
     Portal,
     Text,
 } from '@chakra-ui/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LuInfo } from "react-icons/lu";
 import { FaRegFilePdf } from "react-icons/fa6";
 import { FaIdCard } from "react-icons/fa";
@@ -15,6 +16,8 @@ import { ToggleTip, toaster } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { getPartnerByID } from "@/features/partners";
 import { getImageURL } from "@/features/images";
+import { useCultivars } from '@/features/cultivars';
+import { getBrsBrand, type BrsBrand } from '@/features/brs';
 import { useLanguage } from '@/i18n';
 import {
     type AreaResult,
@@ -23,7 +26,7 @@ import {
     isFormValid
 } from "@/features/calculator";
 import { PdfPreviewDialog } from './PdfPreviewDialog';
-import type { BuiltPdf } from '@/lib/pdf';
+import type { BuiltPdf, WatermarkData, WatermarkFallbacks } from '@/lib/pdf';
 import { downloadFile } from '@/lib/share';
 
 interface ClientPdfDialogProps {
@@ -43,11 +46,6 @@ const emptyClientData: ClientData = {
     farmName: ''
 };
 
- export interface WatermarkData {
-    partnerLogoUrl: string;
-    partnerBrandLogoUrl: string;
-} 
-
 export function GeneratePdfDialog({
     spvResult,
     spvFormState,
@@ -56,6 +54,7 @@ export function GeneratePdfDialog({
 }: ClientPdfDialogProps) {
     const { brand } = useAuth();
     const { t, language } = useLanguage();
+    const { cultivars } = useCultivars();
 
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -63,7 +62,73 @@ export function GeneratePdfDialog({
     const [isDownloading, setIsDownloading] = useState(false);
     const [clientData, setClientData] = useState<ClientData>(emptyClientData);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const [brsBrand, setBrsBrand] = useState<BrsBrand | null>(null);
+    const [brsWatermarkData, setBrsWatermarkData] = useState<WatermarkData | null>(null);
+    const [isBrsLoading, setIsBrsLoading] = useState(false);
     const builtPdfRef = useRef<BuiltPdf | null>(null);
+
+    const selectedCultivar = cultivars.find(c => c.name === spvFormState?.cultivarName);
+    const isBrs = selectedCultivar?.is_brs ?? false;
+
+    // Pre-flight resolution of the licensed BRS brand: this must be known
+    // before the user clicks Generate, so the button's disabled state and
+    // the warning shown below are correct from the moment a BRS cultivar is
+    // selected, not only after a failed generation attempt.
+    useEffect(() => {
+        if (!isBrs) {
+            setBrsBrand(null);
+            setBrsWatermarkData(null);
+            setIsBrsLoading(false);
+            return;
+        }
+
+        let cancelled = false;
+        setIsBrsLoading(true);
+        setBrsBrand(null);
+        setBrsWatermarkData(null);
+
+        (async () => {
+            try {
+                const resolvedBrand = await getBrsBrand();
+                if (cancelled) return;
+                setBrsBrand(resolvedBrand);
+
+                if (!resolvedBrand) {
+                    return;
+                }
+
+                let partnerLogoUrl = '';
+                try {
+                    partnerLogoUrl = (await getImageURL(resolvedBrand.partner_logo_image_id)).url;
+                } catch (apiError) {
+                    console.warn("Unable to retrieve the BRS partner logo:", apiError);
+                }
+
+                let partnerBrandLogoUrl = '';
+                try {
+                    partnerBrandLogoUrl = (await getImageURL(resolvedBrand.brand_logo_image_id)).url;
+                } catch (apiError) {
+                    console.warn("Unable to retrieve the BRS brand logo:", apiError);
+                }
+
+                if (cancelled) return;
+                setBrsWatermarkData({ partnerLogoUrl, partnerBrandLogoUrl });
+            } catch (error) {
+                if (cancelled) return;
+                console.warn("Unable to resolve the BRS brand watermark:", error);
+                setBrsBrand(null);
+                setBrsWatermarkData(null);
+            } finally {
+                if (!cancelled) setIsBrsLoading(false);
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [isBrs]);
+
+    const brsUnavailable = isBrs && !isBrsLoading && !brsWatermarkData;
 
     const handleInputChange = (field: keyof ClientData) => (
         e: React.ChangeEvent<HTMLInputElement>
@@ -109,53 +174,90 @@ export function GeneratePdfDialog({
             return;
         }
 
+        if (isBrs && !brsWatermarkData) {
+            toaster.create({
+                title: t('calculator.brsUnavailable'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+            return;
+        }
+
         try {
             setIsLoading(true);
 
-            let partnerLogoUrl = '';
-            if (brand?.partner_id) {
-                try {
-                    const partnerData = await getPartnerByID(brand.partner_id);
-                    if (partnerData?.logo_image_id) {
-                        partnerLogoUrl = (await getImageURL(partnerData.logo_image_id)).url;
+            const { buildPdfDocument, resolveWatermark, BUNDLED_WATERMARK_FALLBACKS } =
+                await import("@/lib/pdf");
+
+            let sessionWatermark: WatermarkData = { partnerLogoUrl: '', partnerBrandLogoUrl: '' };
+
+            if (!isBrs) {
+                let partnerLogoUrl = '';
+                if (brand?.partner_id) {
+                    try {
+                        const partnerData = await getPartnerByID(brand.partner_id);
+                        if (partnerData?.logo_image_id) {
+                            partnerLogoUrl = (await getImageURL(partnerData.logo_image_id)).url;
+                        }
+                    } catch (apiError) {
+                        console.warn(
+                          "Unable to retrieve partner data for the watermark:",
+                          apiError
+                        );
                     }
-                } catch (apiError) {
-                    console.warn(
-                      "Unable to retrieve partner data for the watermark:",
-                      apiError
-                    );
                 }
+
+                let partnerBrandLogoUrl = '';
+                if (brand?.logo_image_id) {
+                    try {
+                        partnerBrandLogoUrl = (await getImageURL(brand.logo_image_id)).url;
+                    } catch (apiError) {
+                        console.warn(
+                          "Unable to retrieve brand logo for the watermark:",
+                          apiError
+                        );
+                    }
+                }
+
+                sessionWatermark = { partnerLogoUrl, partnerBrandLogoUrl };
             }
 
-            let partnerBrandLogoUrl = '';
-            if (brand?.logo_image_id) {
-                try {
-                    partnerBrandLogoUrl = (await getImageURL(brand.logo_image_id)).url;
-                } catch (apiError) {
-                    console.warn(
-                      "Unable to retrieve brand logo for the watermark:",
-                      apiError
-                    );
-                }
+            const watermarkData = resolveWatermark(isBrs, sessionWatermark, brsWatermarkData);
+
+            if (!watermarkData) {
+                toaster.create({
+                    title: t('calculator.brsUnavailable'),
+                    type: "error",
+                    duration: 4000,
+                    closable: true,
+                });
+                return;
             }
 
-            const watermarkData: WatermarkData = {
-                partnerLogoUrl: partnerLogoUrl,
-                partnerBrandLogoUrl: partnerBrandLogoUrl
-            };
-
-            const { buildPdfDocument } = await import("@/lib/pdf");
+            const watermarkFallbacks: WatermarkFallbacks = isBrs
+                ? { partnerLogo: null, partnerBrandLogo: null }
+                : BUNDLED_WATERMARK_FALLBACKS;
 
             const built = await buildPdfDocument(
                 spvResult,
                 spvFormState,
                 clientData,
                 watermarkData,
+                watermarkFallbacks,
                 language,
                 spvAreaResult ?? undefined,
             );
 
             if (!built) {
+                if (isBrs) {
+                    toaster.create({
+                        title: t('calculator.brsUnavailable'),
+                        type: "error",
+                        duration: 4000,
+                        closable: true,
+                    });
+                }
                 return;
             }
 
@@ -303,6 +405,36 @@ export function GeneratePdfDialog({
 
                             <Dialog.Body>
                                 <Stack gap={4}>
+                                    {isBrs && (
+                                        <Box
+                                            borderWidth="1px"
+                                            borderColor={brsUnavailable ? "danger" : "border"}
+                                            borderRadius="md"
+                                            p={3}
+                                        >
+                                            <Stack gap={1}>
+                                                {isBrsLoading ? (
+                                                    <Text fontWeight="semibold">
+                                                        {t('calculator.brsWarningTitle')}
+                                                    </Text>
+                                                ) : brsWatermarkData && brsBrand ? (
+                                                    <>
+                                                        <Text fontWeight="semibold">
+                                                            {t('calculator.brsWarningTitle')}
+                                                        </Text>
+                                                        <Text fontSize="sm" color="muted">
+                                                            {t('calculator.brsWarningBody', { brand: brsBrand.name })}
+                                                        </Text>
+                                                    </>
+                                                ) : (
+                                                    <Text fontSize="sm" color="danger">
+                                                        {t('calculator.brsUnavailable')}
+                                                    </Text>
+                                                )}
+                                            </Stack>
+                                        </Box>
+                                    )}
+
                                     <Field.Root>
                                         <Field.Label>{t('calculator.clientNameLabel')}</Field.Label>
                                         <Input
@@ -342,6 +474,7 @@ export function GeneratePdfDialog({
                                     color="primary"
                                     onClick={handleGenerate}
                                     loading={isLoading}
+                                    disabled={isBrsLoading || brsUnavailable}
                                 >
                                     {t('calculator.generateReport')}
                                 </Button>

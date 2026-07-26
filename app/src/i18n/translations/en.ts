@@ -76,6 +76,9 @@ export const en = {
     pdfPreviewShare: 'Share',
     pdfPreviewDownload: 'Download',
     pdfPreviewUnsupported: 'This browser can\'t display the PDF here. Download or share it to view.',
+    brsWarningTitle: 'Restricted cultivar',
+    brsWarningBody: 'This is a restricted BRS cultivar. The report will be issued under the {{brand}} brand.',
+    brsUnavailable: 'Cannot issue the report for this BRS cultivar: no licensed brand is configured. Contact support.',
   },
   cultivars: {
     cultivarAvailable: 'cultivar available',

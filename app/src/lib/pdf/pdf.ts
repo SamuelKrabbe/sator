@@ -9,9 +9,9 @@ import type {
   AreaResult,
   ClientData,
   FormState,
-  Result,
-  WatermarkData
+  Result
 } from '@/features/calculator';
+import type { WatermarkData, WatermarkFallbacks } from './types';
 
 declare const __APP_NAME__: string
 declare const __APP_VERSION__: string
@@ -99,11 +99,20 @@ export interface BuiltPdf {
   shareText: string
 }
 
+// Bundled static logos used when a presigned partner/brand logo URL fails to
+// load. Only appropriate when an approximate watermark is harmless — see
+// WatermarkFallbacks docs for the BRS case where it is not.
+export const BUNDLED_WATERMARK_FALLBACKS: WatermarkFallbacks = {
+  partnerLogo: '/logos/mhm/mhm_160.png',
+  partnerBrandLogo: '/logos/basso/basso_160.png',
+}
+
 export async function buildPdfDocument(
   result: Result | null,
   form: FormState,
   clientData: ClientData,
   watermarkData: WatermarkData,
+  watermarkFallbacks: WatermarkFallbacks,
   language: Language,
   areaResult?: AreaResult,
 ): Promise<BuiltPdf | null> {
@@ -419,7 +428,9 @@ export async function buildPdfDocument(
   // Watermark
   type WatermarkConfig = {
     url: string | null
-    fallback: string
+    // null means no substitute brand is acceptable here (BRS reports) —
+    // a failed load must abort the whole document, not stamp the wrong logo.
+    fallback: string | null
   }
 
   const WATERMARK_TARGET_HEIGHT = 28
@@ -428,8 +439,8 @@ export async function buildPdfDocument(
   const WATERMARK_OPACITY = 0.07
 
   const watermarks: WatermarkConfig[] = [
-    { url: watermarkData.partnerLogoUrl || null, fallback: '/logos/mhm/mhm_160.png' },
-    { url: watermarkData.partnerBrandLogoUrl || null, fallback: '/logos/basso/basso_160.png' },
+    { url: watermarkData.partnerLogoUrl || null, fallback: watermarkFallbacks.partnerLogo },
+    { url: watermarkData.partnerBrandLogoUrl || null, fallback: watermarkFallbacks.partnerBrandLogo },
   ]
 
   const totalWatermarkH = (
@@ -440,8 +451,18 @@ export async function buildPdfDocument(
   for (const wm of watermarks) {
     let data: string
     try {
-      data = wm.url ? await loadImage(wm.url, 1600) : await fetchImageAsDataUrl(wm.fallback)
+      if (wm.url) {
+        data = await loadImage(wm.url, 1600)
+      } else if (wm.fallback) {
+        data = await fetchImageAsDataUrl(wm.fallback)
+      } else {
+        throw new Error('No watermark URL and no fallback permitted')
+      }
     } catch (e) {
+      if (wm.fallback === null) {
+        console.warn('Could not load watermark logo and no substitute brand is permitted for this report:', e)
+        return null
+      }
       // Partner/brand logo failed (expired presigned URL, offline, CORS, ...) —
       // fall back to the bundled static logo instead of dropping the watermark.
       console.warn(`Could not load watermark logo, falling back to ${wm.fallback}:`, e)

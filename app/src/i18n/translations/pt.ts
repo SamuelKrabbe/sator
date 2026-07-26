@@ -74,6 +74,9 @@ export const pt = {
     pdfPreviewShare: 'Compartilhar',
     pdfPreviewDownload: 'Baixar',
     pdfPreviewUnsupported: 'Este navegador não consegue exibir o PDF aqui. Baixe ou compartilhe para visualizar.',
+    brsWarningTitle: 'Cultivar restrita',
+    brsWarningBody: 'Esta é uma cultivar BRS, de uso restrito. O relatório será emitido com a marca {{brand}}.',
+    brsUnavailable: 'Não é possível emitir o relatório desta cultivar BRS: nenhuma marca licenciada está configurada. Fale com o suporte.',
   },
   cultivars: {
     cultivarAvailable: 'cultivar disponível',
