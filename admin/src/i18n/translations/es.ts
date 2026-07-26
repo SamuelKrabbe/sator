@@ -205,7 +205,7 @@ export const es = {
     namePlaceholder: 'Nombre del cultivar',
     pmsPodiumLabel: 'PMS Podium',
     pmsGoldenLabel: 'PMS Golden',
-    isBrsLabel: 'Cultivar BRS (restringida)',
+    isBrsLabel: 'Cultivar BRS (restringido)',
     isBrsAutoDetected: 'Marcado automáticamente porque el nombre comienza con "BRS". Puedes desmarcarlo.',
     saveButton: 'Guardar',
     addConfirmButton: 'Agregar',

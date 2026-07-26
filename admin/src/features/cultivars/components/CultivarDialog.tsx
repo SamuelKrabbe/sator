@@ -132,7 +132,7 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                                         {t('cultivarsDialog.isBrsLabel')}
                                     </Checkbox.Label>
                                 </Checkbox.Root>
-                                {isBrs && !userTouchedBrs && (
+                                {isBrs && shouldAutoCheckBrs(name, userTouchedBrs) && (
                                     <Text fontSize="xs" color="muted" mt={1}>
                                         {t('cultivarsDialog.isBrsAutoDetected')}
                                     </Text>
