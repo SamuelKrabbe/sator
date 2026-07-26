@@ -1,7 +1,6 @@
 import { Button, Dialog, Flex, HStack, Portal, Spinner, Text } from '@chakra-ui/react';
 import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/i18n';
-import { pdfWorkerSrc } from '@/lib/pdf';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 
 type PreviewStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -50,7 +49,10 @@ export function PdfPreviewDialog({
         (async () => {
             try {
                 const pdfjsLib = await import('pdfjs-dist');
-                pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerSrc;
+                pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+                    'pdfjs-dist/build/pdf.worker.min.mjs',
+                    import.meta.url,
+                ).href;
 
                 const doc = await pdfjsLib.getDocument(blobUrl).promise;
                 if (cancelled) {

@@ -32,19 +32,14 @@ export default defineConfig(({ mode }) => {
           clientsClaim: true,
           skipWaiting: true,
           offlineGoogleAnalytics: false,
-          maximumFileSizeToCacheInBytes: 400000, // ~400kb
+          // Large enough for pdf.js's ~1.25MB worker. The PDF chunks are
+          // deliberately precached rather than left to runtime caching:
+          // generating a report is the app's core flow, and runtime caching
+          // only ever populates after a first online use — which is exactly
+          // the moment a user in the field may have no signal.
+          maximumFileSizeToCacheInBytes: 2000000,
 
-          globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json}'],
-          globIgnores: [
-            '**/pdf-core-*.js',
-            '**/pdf-autotable-*.js',
-            '**/pdf-pako-*.js',
-            '**/pdf-viewer-*.js',
-            // pdf.js emits its worker as .mjs; globPatterns above doesn't list
-            // mjs today, but keep both so a globPatterns change can't silently
-            // pull the ~2MB worker into the precache.
-            '**/pdf.worker*.{js,mjs}',
-          ],
+          globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,woff2,json}'],
 
           runtimeCaching: [
             {
@@ -92,23 +87,6 @@ export default defineConfig(({ mode }) => {
                 expiration: {
                   maxEntries: 60,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
-                },
-              },
-            },
-            {
-              // A module worker's top-level fetch reports destination
-              // 'worker', not 'script', so it doesn't match the
-              // static-resources rule below. It's deliberately excluded from
-              // the precache (globIgnores, ~2MB > maximumFileSizeToCacheInBytes)
-              // but still needs to work offline, so cache it at runtime
-              // instead. Content-hashed filename, so CacheFirst is safe.
-              urlPattern: ({ request }) => request.destination === 'worker',
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'pdf-worker',
-                expiration: {
-                  maxEntries: 5,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
                 },
               },
             },
