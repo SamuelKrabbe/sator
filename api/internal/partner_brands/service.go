@@ -159,11 +159,42 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 		code = *req.Code
 	}
 
+	// UpdatePartnerBrandParams' CanSellBrs/IsDefaultBrsBrand are plain bools,
+	// not pointers, so COALESCE can't tell "unset" from "explicitly false" —
+	// every partial update must carry the existing value forward unless the
+	// request actually touches the field, or an unrelated name/code/logo
+	// edit would silently strip the brand's BRS license and default status.
+	canSellBrs := existingBrand.CanSellBrs
+	if req.CanSellBrs != nil {
+		canSellBrs = *req.CanSellBrs
+	}
+
+	isDefaultBrsBrand := existingBrand.IsDefaultBrsBrand
+	if req.IsDefaultBrsBrand != nil {
+		isDefaultBrsBrand = *req.IsDefaultBrsBrand
+	}
+
+	// The partial unique index allows at most one default BRS brand, so
+	// handing the title to this brand requires stripping it from whoever
+	// holds it first, inside the same transaction as the update that grants
+	// it — otherwise the index rejects the write and an admin has to unset
+	// the old holder by hand before retrying.
+	if req.IsDefaultBrsBrand != nil && *req.IsDefaultBrsBrand {
+		if err := qtx.ClearDefaultBrsBrand(ctx); err != nil {
+			if newImgModel != nil {
+				_ = s.img.DeleteImage(ctx, newImgModel.ID)
+			}
+			return PartnerBrandModel{}, fmt.Errorf("clearing previous default BRS brand: %w", err)
+		}
+	}
+
 	dbBrand, err := qtx.UpdatePartnerBrand(ctx, sqlc.UpdatePartnerBrandParams{
-		ID:          brandID,
-		Name:        name,
-		LogoImageID: logoImageID,
-		Code:        code,
+		ID:                brandID,
+		Name:              name,
+		LogoImageID:       logoImageID,
+		Code:              code,
+		CanSellBrs:        canSellBrs,
+		IsDefaultBrsBrand: isDefaultBrsBrand,
 	})
 	if err != nil {
 		if newImgModel != nil {
@@ -285,6 +316,84 @@ const (
 	brandCodeSpace = 10000
 	maxAttempts    = 20
 )
+
+// brsCandidate is the pure-data shape resolveBrsBrand reasons over, decoupled
+// from the sqlc row types so the resolution rule can be unit-tested without a
+// database.
+type brsCandidate struct {
+	ID                 uuid.UUID
+	Name               string
+	CanSellBrs         bool
+	PartnerLogoImageID uuid.UUID
+	BrandLogoImageID   uuid.UUID
+}
+
+// resolveBrsBrand decides whose logos watermark a BRS (EMBRAPA-restricted)
+// cultivar report. The session's own brand wins when it is licensed to sell
+// BRS; otherwise the single designated default carries the report. Returning
+// an error rather than the session brand is deliberate — an unlicensed
+// watermark on a BRS report is the exact failure this feature exists to
+// prevent.
+func resolveBrsBrand(session brsCandidate, fallback *brsCandidate) (brsCandidate, error) {
+	if session.CanSellBrs {
+		return session, nil
+	}
+	if fallback == nil {
+		return brsCandidate{}, myerrors.ErrNoBrsBrandConfigured
+	}
+	return *fallback, nil
+}
+
+// ResolveBrsBrandForSession loads the requesting brand and the configured
+// default BRS brand, then delegates to resolveBrsBrand to pick whose logos
+// watermark a BRS cultivar report.
+func (s *PartnerBrandService) ResolveBrsBrandForSession(
+	ctx context.Context,
+	brandID uuid.UUID,
+) (BrsBrandModel, error) {
+	sessionRow, err := s.q.GetBrsBrandByID(ctx, brandID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return BrsBrandModel{}, myerrors.ErrBrandNotFound
+		}
+		return BrsBrandModel{}, fmt.Errorf("getting session brand: %w", err)
+	}
+
+	session := brsCandidate{
+		ID:                 sessionRow.ID,
+		Name:               sessionRow.Name,
+		CanSellBrs:         sessionRow.CanSellBrs,
+		PartnerLogoImageID: sessionRow.PartnerLogoImageID,
+		BrandLogoImageID:   sessionRow.LogoImageID,
+	}
+
+	var fallback *brsCandidate
+	defaultRow, err := s.q.GetDefaultBrsBrand(ctx)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return BrsBrandModel{}, fmt.Errorf("getting default BRS brand: %w", err)
+	}
+	if err == nil {
+		fallback = &brsCandidate{
+			ID:                 defaultRow.ID,
+			Name:               defaultRow.Name,
+			CanSellBrs:         true,
+			PartnerLogoImageID: defaultRow.PartnerLogoImageID,
+			BrandLogoImageID:   defaultRow.LogoImageID,
+		}
+	}
+
+	resolved, err := resolveBrsBrand(session, fallback)
+	if err != nil {
+		return BrsBrandModel{}, err
+	}
+
+	return BrsBrandModel{
+		ID:                 resolved.ID,
+		Name:               resolved.Name,
+		PartnerLogoImageID: resolved.PartnerLogoImageID,
+		BrandLogoImageID:   resolved.BrandLogoImageID,
+	}, nil
+}
 
 func (s *PartnerBrandService) SuggestPartnerBrandCode(ctx context.Context) (string, error) {
 	for range maxAttempts {

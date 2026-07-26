@@ -11,8 +11,10 @@ type PartnerBrandCreateRequest struct {
 }
 
 type PartnerBrandUpdateRequest struct {
-	Name *string `json:"name"          validate:"omitempty,min=1"`
-	Code *string `json:"code"          validate:"omitempty,numeric,len=4"`
+	Name              *string `json:"name"          validate:"omitempty,min=1"`
+	Code              *string `json:"code"          validate:"omitempty,numeric,len=4"`
+	CanSellBrs        *bool   `json:"can_sell_brs"`
+	IsDefaultBrsBrand *bool   `json:"is_default_brs_brand"`
 }
 
 type PartnerBrandResponse struct {
@@ -34,4 +36,11 @@ type PartnerBrandSummaryResponse struct {
 	LogoImageID string `json:"logo_image_id"`
 	CreatedAt   string `json:"created_at"`
 	UpdatedAt   string `json:"updated_at"`
+}
+
+type BrsBrandResponse struct {
+	ID                 uuid.UUID `json:"id"`
+	Name               string    `json:"name"`
+	PartnerLogoImageID uuid.UUID `json:"partner_logo_image_id"`
+	BrandLogoImageID   uuid.UUID `json:"brand_logo_image_id"`
 }

@@ -17,3 +17,13 @@ type PartnerBrandModel struct {
 	CreatedAt   time.Time                `json:"created_at"`
 	UpdatedAt   time.Time                `json:"updated_at"`
 }
+
+// BrsBrandModel is the brand whose logos watermark a BRS (EMBRAPA-restricted)
+// cultivar report: either the requesting session's own brand, when licensed
+// to sell BRS, or the single designated default brand otherwise.
+type BrsBrandModel struct {
+	ID                 uuid.UUID `json:"id"`
+	Name               string    `json:"name"`
+	PartnerLogoImageID uuid.UUID `json:"partner_logo_image_id"`
+	BrandLogoImageID   uuid.UUID `json:"brand_logo_image_id"`
+}

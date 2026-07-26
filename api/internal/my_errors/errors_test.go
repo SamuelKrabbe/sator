@@ -56,6 +56,7 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrBrandNotFound, http.StatusNotFound},
 		{ErrUserNotFound, http.StatusNotFound},
 		{ErrImageNotFound, http.StatusNotFound},
+		{ErrNoBrsBrandConfigured, http.StatusNotFound},
 
 		// 409
 		{ErrBrandCodeUnavailable, http.StatusConflict},

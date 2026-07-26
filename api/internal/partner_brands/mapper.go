@@ -74,6 +74,16 @@ func FromGetByCodeRow(row sqlc.GetPartnerBrandByCodeRow) PartnerBrandModel {
 	}
 }
 
+// ToBrsBrandResponse maps the resolved BRS watermark brand to its wire form.
+func ToBrsBrandResponse(m BrsBrandModel) BrsBrandResponse {
+	return BrsBrandResponse{
+		ID:                 m.ID,
+		Name:               m.Name,
+		PartnerLogoImageID: m.PartnerLogoImageID,
+		BrandLogoImageID:   m.BrandLogoImageID,
+	}
+}
+
 // FromListRows handles ListPartnerBrandsByPartnerID's joined rows.
 func FromListRows(rows []sqlc.ListPartnerBrandsByPartnerIDRow) []PartnerBrandModel {
 	models := make([]PartnerBrandModel, len(rows))

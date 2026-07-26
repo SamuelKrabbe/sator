@@ -178,6 +178,11 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("PATCH  "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.UpdatePartnerBrand))
 	handle("DELETE "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.DeletePartnerBrand))
 
+	// BRS watermark resolution (brand-scoped: the brand comes from the
+	// session, not a path parameter, so a brand can only ever resolve its
+	// own report's watermark)
+	handle("GET    "+api+"/brs-brand", brandOnly(partnerBrandsHandler.GetBrsBrand))
+
 	// User Management Operations (admin-only; ListUsers doubles as an email
 	// lookup and would otherwise let a brand session enumerate staff emails)
 	handle("GET    "+api+"/users", staffOnly(userHandler.ListUsers))

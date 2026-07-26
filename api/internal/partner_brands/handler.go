@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
@@ -96,6 +97,22 @@ func (h *PartnerBrandHandler) UpdatePartnerBrand(w http.ResponseWriter, r *http.
 	if val := r.FormValue("code"); val != "" {
 		req.Code = &val
 	}
+	if val := r.FormValue("can_sell_brs"); val != "" {
+		b, err := strconv.ParseBool(val)
+		if err != nil {
+			helpers.WriteError(w, http.StatusBadRequest, errors.New("invalid can_sell_brs value"))
+			return
+		}
+		req.CanSellBrs = &b
+	}
+	if val := r.FormValue("is_default_brs_brand"); val != "" {
+		b, err := strconv.ParseBool(val)
+		if err != nil {
+			helpers.WriteError(w, http.StatusBadRequest, errors.New("invalid is_default_brs_brand value"))
+			return
+		}
+		req.IsDefaultBrsBrand = &b
+	}
 
 	if err := helpers.ValidateStruct(&req); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, err)
@@ -169,6 +186,23 @@ func (h *PartnerBrandHandler) GetPartnerBrandByCode(w http.ResponseWriter, r *ht
 		return
 	}
 	helpers.WriteJSON(w, http.StatusOK, ToResponse(brand))
+}
+
+// GetBrsBrand resolves which brand's logos watermark a BRS (EMBRAPA-restricted)
+// cultivar report for the calling brand session: itself if licensed to sell
+// BRS, otherwise the configured default brand.
+func (h *PartnerBrandHandler) GetBrsBrand(w http.ResponseWriter, r *http.Request) {
+	brandID, err := genericauth.GetSubjectIDFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+	brand, err := h.s.ResolveBrsBrandForSession(r.Context(), brandID)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+	helpers.WriteJSON(w, http.StatusOK, ToBrsBrandResponse(brand))
 }
 
 func (h *PartnerBrandHandler) SuggestPartnerBrandCode(w http.ResponseWriter, r *http.Request) {

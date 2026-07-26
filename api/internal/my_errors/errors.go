@@ -55,6 +55,7 @@ var (
 	ErrBrandCodeLength       = errors.New("brand code must be exactly 4 digits")
 	ErrBrandNameRequired     = errors.New("brand name is required")
 	ErrPartnerInactive       = errors.New("partner is not active")
+	ErrNoBrsBrandConfigured  = errors.New("no brand is configured to sell BRS cultivars")
 
 	// System
 	ErrEnvVarsMissing = errors.New("superuser not set and environment variables missing")
@@ -132,7 +133,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrPartnerNotFound),
 		errors.Is(err, ErrBrandNotFound),
 		errors.Is(err, ErrUserNotFound),
-		errors.Is(err, ErrImageNotFound):
+		errors.Is(err, ErrImageNotFound),
+		errors.Is(err, ErrNoBrsBrandConfigured):
 		return http.StatusNotFound
 
 	// 409 Conflict: Resource state conflicts (e.g., uniqueness constraints)
