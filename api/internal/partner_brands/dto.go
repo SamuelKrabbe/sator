@@ -18,14 +18,16 @@ type PartnerBrandUpdateRequest struct {
 }
 
 type PartnerBrandResponse struct {
-	ID          uuid.UUID                   `json:"id"`
-	PartnerID   uuid.UUID                   `json:"partner_id"`
-	Name        string                      `json:"name"`
-	LogoImageID uuid.UUID                   `json:"logo_image_id"`
-	LogoImage   *image.ImageSummaryResponse `json:"logo_image,omitempty"`
-	Code        string                      `json:"code"`
-	CreatedAt   string                      `json:"created_at"`
-	UpdatedAt   string                      `json:"updated_at"`
+	ID                uuid.UUID                   `json:"id"`
+	PartnerID         uuid.UUID                   `json:"partner_id"`
+	Name              string                      `json:"name"`
+	LogoImageID       uuid.UUID                   `json:"logo_image_id"`
+	LogoImage         *image.ImageSummaryResponse `json:"logo_image,omitempty"`
+	Code              string                      `json:"code"`
+	CanSellBrs        bool                        `json:"can_sell_brs"`
+	IsDefaultBrsBrand bool                        `json:"is_default_brs_brand"`
+	CreatedAt         string                      `json:"created_at"`
+	UpdatedAt         string                      `json:"updated_at"`
 }
 
 type PartnerBrandSummaryResponse struct {
@@ -43,4 +45,11 @@ type BrsBrandResponse struct {
 	Name               string    `json:"name"`
 	PartnerLogoImageID uuid.UUID `json:"partner_logo_image_id"`
 	BrandLogoImageID   uuid.UUID `json:"brand_logo_image_id"`
+}
+
+// DefaultBrsBrandInfoResponse identifies whichever brand currently holds
+// is_default_brs_brand, for the staff-only admin lookup.
+type DefaultBrsBrandInfoResponse struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
 }

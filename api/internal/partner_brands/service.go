@@ -398,6 +398,21 @@ func (s *PartnerBrandService) ResolveBrsBrandForSession(
 	}, nil
 }
 
+// GetDefaultBrsBrandInfo returns the identity of whichever brand currently
+// holds is_default_brs_brand, for the staff-only admin UI to show which
+// brand a toggle would strip the title from. Returns ErrNoBrsBrandConfigured
+// when no brand currently holds it.
+func (s *PartnerBrandService) GetDefaultBrsBrandInfo(ctx context.Context) (DefaultBrsBrandInfoModel, error) {
+	row, err := s.q.GetDefaultBrsBrand(ctx)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DefaultBrsBrandInfoModel{}, myerrors.ErrNoBrsBrandConfigured
+		}
+		return DefaultBrsBrandInfoModel{}, fmt.Errorf("getting default BRS brand: %w", err)
+	}
+	return DefaultBrsBrandInfoModel{ID: row.ID, Name: row.Name}, nil
+}
+
 func (s *PartnerBrandService) SuggestPartnerBrandCode(ctx context.Context) (string, error) {
 	for range maxAttempts {
 		code := fmt.Sprintf("%04d", rand.IntN(brandCodeSpace))

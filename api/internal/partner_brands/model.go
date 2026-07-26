@@ -8,14 +8,24 @@ import (
 )
 
 type PartnerBrandModel struct {
-	ID          uuid.UUID                `json:"id"`
-	PartnerID   uuid.UUID                `json:"partner_id"`
-	Name        string                   `json:"name"`
-	LogoImageID uuid.UUID                `json:"logo_image_id"`
-	LogoImage   *image.ImageSummaryModel `json:"-"`
-	Code        string                   `json:"code"`
-	CreatedAt   time.Time                `json:"created_at"`
-	UpdatedAt   time.Time                `json:"updated_at"`
+	ID                uuid.UUID                `json:"id"`
+	PartnerID         uuid.UUID                `json:"partner_id"`
+	Name              string                   `json:"name"`
+	LogoImageID       uuid.UUID                `json:"logo_image_id"`
+	LogoImage         *image.ImageSummaryModel `json:"-"`
+	Code              string                   `json:"code"`
+	CanSellBrs        bool                     `json:"can_sell_brs"`
+	IsDefaultBrsBrand bool                     `json:"is_default_brs_brand"`
+	CreatedAt         time.Time                `json:"created_at"`
+	UpdatedAt         time.Time                `json:"updated_at"`
+}
+
+// DefaultBrsBrandInfoModel is the minimal identity of whichever brand
+// currently holds is_default_brs_brand, surfaced to staff so the admin UI
+// can show which brand a checkbox toggle would take the title away from.
+type DefaultBrsBrandInfoModel struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
 }
 
 // BrsBrandModel is the brand whose logos watermark a BRS (EMBRAPA-restricted)

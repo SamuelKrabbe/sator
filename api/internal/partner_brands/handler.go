@@ -205,6 +205,18 @@ func (h *PartnerBrandHandler) GetBrsBrand(w http.ResponseWriter, r *http.Request
 	helpers.WriteJSON(w, http.StatusOK, ToBrsBrandResponse(brand))
 }
 
+// GetDefaultBrsBrandInfo tells staff which brand currently holds
+// is_default_brs_brand, so the admin edit form can warn that flipping the
+// toggle for a different brand will take the title away from this one.
+func (h *PartnerBrandHandler) GetDefaultBrsBrandInfo(w http.ResponseWriter, r *http.Request) {
+	brand, err := h.s.GetDefaultBrsBrandInfo(r.Context())
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+	helpers.WriteJSON(w, http.StatusOK, ToDefaultBrsBrandInfoResponse(brand))
+}
+
 func (h *PartnerBrandHandler) SuggestPartnerBrandCode(w http.ResponseWriter, r *http.Request) {
 	code, err := h.s.SuggestPartnerBrandCode(r.Context())
 	if err != nil {

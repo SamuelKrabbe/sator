@@ -9,14 +9,16 @@ import (
 
 func ToResponse(m PartnerBrandModel) PartnerBrandResponse {
 	return PartnerBrandResponse{
-		ID:          m.ID,
-		PartnerID:   m.PartnerID,
-		Name:        m.Name,
-		LogoImageID: m.LogoImageID,
-		LogoImage:   image.ToSummaryResponse(m.LogoImage),
-		Code:        m.Code,
-		CreatedAt:   m.CreatedAt.Format(time.RFC3339),
-		UpdatedAt:   m.UpdatedAt.Format(time.RFC3339),
+		ID:                m.ID,
+		PartnerID:         m.PartnerID,
+		Name:              m.Name,
+		LogoImageID:       m.LogoImageID,
+		LogoImage:         image.ToSummaryResponse(m.LogoImage),
+		Code:              m.Code,
+		CanSellBrs:        m.CanSellBrs,
+		IsDefaultBrsBrand: m.IsDefaultBrsBrand,
+		CreatedAt:         m.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:         m.UpdatedAt.Format(time.RFC3339),
 	}
 }
 
@@ -32,13 +34,15 @@ func ToResponses(models []PartnerBrandModel) []PartnerBrandResponse {
 // (RETURNING *, no image join).
 func FromCreateOrUpdateRow(db sqlc.PartnerBrand) PartnerBrandModel {
 	return PartnerBrandModel{
-		ID:          db.ID,
-		PartnerID:   db.PartnerID,
-		Name:        db.Name,
-		LogoImageID: db.LogoImageID,
-		Code:        db.Code,
-		CreatedAt:   db.CreatedAt,
-		UpdatedAt:   db.UpdatedAt,
+		ID:                db.ID,
+		PartnerID:         db.PartnerID,
+		Name:              db.Name,
+		LogoImageID:       db.LogoImageID,
+		Code:              db.Code,
+		CanSellBrs:        db.CanSellBrs,
+		IsDefaultBrsBrand: db.IsDefaultBrsBrand,
+		CreatedAt:         db.CreatedAt,
+		UpdatedAt:         db.UpdatedAt,
 	}
 }
 
@@ -52,9 +56,11 @@ func FromGetByIDRow(row sqlc.GetPartnerBrandByIDRow) PartnerBrandModel {
 		LogoImage: image.SummaryFromJoinFields(
 			row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
 		),
-		Code:      row.Code,
-		CreatedAt: row.CreatedAt,
-		UpdatedAt: row.UpdatedAt,
+		Code:              row.Code,
+		CanSellBrs:        row.CanSellBrs,
+		IsDefaultBrsBrand: row.IsDefaultBrsBrand,
+		CreatedAt:         row.CreatedAt,
+		UpdatedAt:         row.UpdatedAt,
 	}
 }
 
@@ -68,9 +74,11 @@ func FromGetByCodeRow(row sqlc.GetPartnerBrandByCodeRow) PartnerBrandModel {
 		LogoImage: image.SummaryFromJoinFields(
 			row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
 		),
-		Code:      row.Code,
-		CreatedAt: row.CreatedAt,
-		UpdatedAt: row.UpdatedAt,
+		Code:              row.Code,
+		CanSellBrs:        row.CanSellBrs,
+		IsDefaultBrsBrand: row.IsDefaultBrsBrand,
+		CreatedAt:         row.CreatedAt,
+		UpdatedAt:         row.UpdatedAt,
 	}
 }
 
@@ -81,6 +89,15 @@ func ToBrsBrandResponse(m BrsBrandModel) BrsBrandResponse {
 		Name:               m.Name,
 		PartnerLogoImageID: m.PartnerLogoImageID,
 		BrandLogoImageID:   m.BrandLogoImageID,
+	}
+}
+
+// ToDefaultBrsBrandInfoResponse maps the current default BRS brand holder's
+// identity to its wire form.
+func ToDefaultBrsBrandInfoResponse(m DefaultBrsBrandInfoModel) DefaultBrsBrandInfoResponse {
+	return DefaultBrsBrandInfoResponse{
+		ID:   m.ID,
+		Name: m.Name,
 	}
 }
 
@@ -96,9 +113,11 @@ func FromListRows(rows []sqlc.ListPartnerBrandsByPartnerIDRow) []PartnerBrandMod
 			LogoImage: image.SummaryFromJoinFields(
 				row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
 			),
-			Code:      row.Code,
-			CreatedAt: row.CreatedAt,
-			UpdatedAt: row.UpdatedAt,
+			Code:              row.Code,
+			CanSellBrs:        row.CanSellBrs,
+			IsDefaultBrsBrand: row.IsDefaultBrsBrand,
+			CreatedAt:         row.CreatedAt,
+			UpdatedAt:         row.UpdatedAt,
 		}
 	}
 	return models

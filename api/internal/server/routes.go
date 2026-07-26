@@ -174,6 +174,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("GET    "+api+"/partners/{id}/brands", staffOnly(partnerBrandsHandler.ListPartnerBrandsByPartnerID))
 	handle("POST   "+api+"/partners/{id}/brands", staffOnly(partnerBrandsHandler.CreatePartnerBrand))
 	handle("GET    "+api+"/partnerbrands/code/suggest", staffOnly(partnerBrandsHandler.SuggestPartnerBrandCode))
+	handle("GET    "+api+"/partnerbrands/default-brs-brand", staffOnly(partnerBrandsHandler.GetDefaultBrsBrandInfo))
 	handle("GET    "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.GetPartnerBrandByID))
 	handle("PATCH  "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.UpdatePartnerBrand))
 	handle("DELETE "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.DeletePartnerBrand))
