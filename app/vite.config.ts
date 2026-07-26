@@ -43,7 +43,12 @@ export default defineConfig(({ mode }) => {
 
           runtimeCaching: [
             {
-              urlPattern: ({ url }) => apiOrigin ? url.origin === apiOrigin : url.pathname.startsWith('/api'),
+              // Function urlPatterns are serialized via toString() into sw.js — closures
+              // over build-time vars like apiOrigin don't survive, so bake the value
+              // into a RegExp literal instead (regex source is self-contained).
+              urlPattern: apiOrigin
+                ? new RegExp(`^${apiOrigin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/`)
+                : /^https?:\/\/[^/]+\/api\//,
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'api-cache',
