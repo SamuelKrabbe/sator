@@ -152,7 +152,7 @@ describe('CultivarsTable flow', () => {
 
     it('runs a full create -> update -> delete cycle', async () => {
         acceptLegalTerms()
-        const { testUser } = await loginAndGoToCultivars()
+        const { container, testUser } = await loginAndGoToCultivars()
 
         const table = getTable()
         await waitFor(() => expect(within(table).getByText('No cultivars found.')).toBeInTheDocument())
@@ -170,7 +170,10 @@ describe('CultivarsTable flow', () => {
         const addButton = screen.getByText('Add cultivar').closest('button') as HTMLButtonElement
         await testUser.click(addButton)
 
-        const dialog = await waitFor(() => screen.getByRole('dialog', { hidden: true }))
+        // Scoped to `container`, not the whole document: the BRS info
+        // ToggleTip's popover portals to document.body and also carries
+        // role="dialog", so an unscoped query matches more than one element.
+        const dialog = await waitFor(() => within(container).getByRole('dialog', { hidden: true }))
         await testUser.type(within(dialog).getByPlaceholderText('Cultivar name'), 'Marandu')
         await testUser.type(within(dialog).getByPlaceholderText('PMS Podium'), '300')
         await testUser.type(within(dialog).getByPlaceholderText('PMS Golden'), '310')
@@ -197,7 +200,7 @@ describe('CultivarsTable flow', () => {
         // ancestors, not just checked on the queried element itself.
         await testUser.click(within(row).getByRole('button', { name: 'Edit', hidden: true }))
 
-        const editDialog = await waitFor(() => screen.getByRole('dialog', { hidden: true }))
+        const editDialog = await waitFor(() => within(container).getByRole('dialog', { hidden: true }))
         const nameInput = within(editDialog).getByPlaceholderText('Cultivar name') as HTMLInputElement
         await waitFor(() => expect(nameInput.value).toBe('Marandu'))
         await testUser.clear(nameInput)

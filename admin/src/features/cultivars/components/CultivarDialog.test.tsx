@@ -3,7 +3,7 @@ import type { CultivarResponse } from '@/features/cultivars';
 import { CultivarDialog, shouldAutoCheckBrs } from './CultivarDialog';
 import { Provider } from '@/components/ui/provider';
 import { LanguageProvider } from '@/i18n';
-import { render, screen, within } from '@testing-library/react';
+import { render, within, fireEvent } from '@testing-library/react';
 
 describe('shouldAutoCheckBrs', () => {
   it('detects a BRS prefix', () => {
@@ -39,33 +39,76 @@ function cultivar(overrides: Partial<CultivarResponse> = {}): CultivarResponse {
 }
 
 function renderDialog(editCultivar: CultivarResponse | null) {
-  return render(
+  // Scoped to `container` (not `screen`/document.body): the BRS info
+  // ToggleTip renders its popover into a Portal, and Chakra's popover
+  // content carries role="dialog" just like the actual Dialog.Content —
+  // querying the whole document would match both and throw on ambiguity.
+  const { container } = render(
     <Provider>
       <LanguageProvider>
         <CultivarDialog open onClose={() => {}} onSubmit={vi.fn()} cultivar={editCultivar} />
       </LanguageProvider>
     </Provider>,
   );
+  return container;
 }
 
 const AUTO_DETECTED_HINT = 'Checked automatically because the name starts with "BRS". You can uncheck it.';
 
 describe('CultivarDialog auto-detect hint', () => {
   it('hides the hint for a manually-flagged cultivar whose name does not start with BRS', async () => {
-    renderDialog(cultivar({ name: 'Capim BRS', is_brs: true }));
+    const container = renderDialog(cultivar({ name: 'Capim BRS', is_brs: true }));
 
-    const dialog = await screen.findByRole('dialog', { hidden: true });
+    const dialog = await within(container).findByRole('dialog', { hidden: true });
     const checkbox = within(dialog).getByRole('checkbox', { hidden: true });
     expect(checkbox).toBeChecked();
     expect(within(dialog).queryByText(AUTO_DETECTED_HINT)).not.toBeInTheDocument();
   });
 
   it('shows the hint for an untouched cultivar whose name currently matches the BRS prefix', async () => {
-    renderDialog(cultivar({ name: 'BRS Quenia', is_brs: true }));
+    const container = renderDialog(cultivar({ name: 'BRS Quenia', is_brs: true }));
 
-    const dialog = await screen.findByRole('dialog', { hidden: true });
+    const dialog = await within(container).findByRole('dialog', { hidden: true });
     const checkbox = within(dialog).getByRole('checkbox', { hidden: true });
     expect(checkbox).toBeChecked();
     expect(within(dialog).getByText(AUTO_DETECTED_HINT)).toBeInTheDocument();
+  });
+});
+
+describe('CultivarDialog live auto-toggle while typing', () => {
+  it('auto-checks the box once the name gains a BRS prefix, and auto-unchecks it once removed', async () => {
+    const container = renderDialog(null);
+
+    const dialog = await within(container).findByRole('dialog', { hidden: true });
+    const nameInput = within(dialog).getByPlaceholderText('Cultivar name');
+    const checkbox = within(dialog).getByRole('checkbox', { hidden: true });
+
+    expect(checkbox).not.toBeChecked();
+
+    fireEvent.change(nameInput, { target: { value: 'BRS Quenia' } });
+    expect(checkbox).toBeChecked();
+
+    fireEvent.change(nameInput, { target: { value: 'Quenia' } });
+    expect(checkbox).not.toBeChecked();
+
+    fireEvent.change(nameInput, { target: { value: 'BRS Quenia' } });
+    expect(checkbox).toBeChecked();
+  });
+
+  it('stops auto-toggling once the admin manually touches the checkbox', async () => {
+    const container = renderDialog(null);
+
+    const dialog = await within(container).findByRole('dialog', { hidden: true });
+    const nameInput = within(dialog).getByPlaceholderText('Cultivar name');
+    const checkbox = within(dialog).getByRole('checkbox', { hidden: true });
+
+    fireEvent.change(nameInput, { target: { value: 'BRS Quenia' } });
+    expect(checkbox).toBeChecked();
+
+    fireEvent.click(checkbox);
+    expect(checkbox).not.toBeChecked();
+
+    fireEvent.change(nameInput, { target: { value: 'BRS Quenia 2' } });
+    expect(checkbox).not.toBeChecked();
   });
 });

@@ -5,10 +5,13 @@ import {
     Stack,
     Field,
     Checkbox,
+    HStack,
     Text,
 } from "@chakra-ui/react";
 import { useState, useEffect } from "react";
+import { LuInfo } from "react-icons/lu";
 import { type CultivarResponse } from "@/features/cultivars";
+import { ToggleTip } from "@/components/ui";
 import { useLanguage } from "@/i18n";
 
 interface Props {
@@ -58,8 +61,8 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
 
     const handleNameChange = (value: string) => {
         setName(value);
-        if (shouldAutoCheckBrs(value, userTouchedBrs)) {
-            setIsBrs(true);
+        if (!userTouchedBrs) {
+            setIsBrs(shouldAutoCheckBrs(value, userTouchedBrs));
         }
     };
 
@@ -113,25 +116,45 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                                 />
                             </Field.Root>
                             <Field.Root>
-                                <Checkbox.Root
-                                    checked={isBrs}
-                                    onCheckedChange={(e) => handleBrsChange(e.checked === true)}
-                                    alignItems="flex-start"
-                                >
-                                    <Checkbox.HiddenInput />
-                                    <Checkbox.Control
-                                        mt={0.5}
-                                        borderColor="border"
-                                        _checked={{
-                                            bg: { _light: "pasture.600", _dark: "pasture.400" },
-                                            borderColor: { _light: "pasture.600", _dark: "pasture.400" },
-                                            color: { _light: "white", _dark: "gray.900" },
+                                <HStack align="flex-start" gap={0.5}>
+                                    <Checkbox.Root
+                                        checked={isBrs}
+                                        onCheckedChange={(e) => handleBrsChange(e.checked === true)}
+                                        alignItems="flex-start"
+                                    >
+                                        <Checkbox.HiddenInput />
+                                        <Checkbox.Control
+                                            mt={0.5}
+                                            borderColor="border"
+                                            _checked={{
+                                                bg: { _light: "pasture.600", _dark: "pasture.400" },
+                                                borderColor: { _light: "pasture.600", _dark: "pasture.400" },
+                                                color: { _light: "white", _dark: "gray.900" },
+                                            }}
+                                        />
+                                        <Checkbox.Label fontSize="sm" color="text">
+                                            {t('cultivarsDialog.isBrsLabel')}
+                                        </Checkbox.Label>
+                                    </Checkbox.Root>
+                                    <ToggleTip
+                                        content={t('cultivarsDialog.isBrsInfoTooltip')}
+                                        contentProps={{
+                                            maxW: "260px",
+                                            textAlign: "center"
                                         }}
-                                    />
-                                    <Checkbox.Label fontSize="sm" color="text">
-                                        {t('cultivarsDialog.isBrsLabel')}
-                                    </Checkbox.Label>
-                                </Checkbox.Root>
+                                    >
+                                        <Button
+                                            size="xs"
+                                            variant="ghost"
+                                            color="muted"
+                                            aria-label={t('cultivarsDialog.isBrsInfoAriaLabel')}
+                                            _hover={{ bg: "border" }}
+                                            _open={{ bg: "border" }}
+                                        >
+                                            <LuInfo />
+                                        </Button>
+                                    </ToggleTip>
+                                </HStack>
                                 {isBrs && shouldAutoCheckBrs(name, userTouchedBrs) && (
                                     <Text fontSize="xs" color="muted" mt={1}>
                                         {t('cultivarsDialog.isBrsAutoDetected')}
