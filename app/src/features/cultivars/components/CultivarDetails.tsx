@@ -10,7 +10,6 @@ import {
     Portal,
     Button,
     IconButton,
-    CloseButton,
     Separator,
     Spinner,
 } from '@chakra-ui/react';
@@ -314,12 +313,15 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
             closeOnEscape={true}
         >
             <Portal>
+                <Drawer.Backdrop />
                 <Drawer.Positioner>
                     <Drawer.Content
-                        pt="env(safe-area-inset-top)"
+                        mt="max(env(safe-area-inset-top), 16px)"
+                        h="calc(100dvh - max(env(safe-area-inset-top), 16px))"
                         pb="env(safe-area-inset-bottom)"
                         pl="env(safe-area-inset-left)"
                         pr="env(safe-area-inset-right)"
+                        borderTopRadius="2xl"
                         overflow="hidden"
                     >
                         <Box
@@ -339,7 +341,10 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                             onPointerCancel={handleSheetPointerCancel}
                             onClickCapture={handleSheetClickCapture}
                         >
-                        <Drawer.Header py={5} px={5} borderBottomWidth="1px" borderColor="border" bg="surface">
+                        <HStack justify="center" py={2} bg="surface" aria-hidden>
+                            <Box w="36px" h="4px" borderRadius="full" bg="border" />
+                        </HStack>
+                        <Drawer.Header pt={2} pb={5} px={5} borderBottomWidth="1px" borderColor="border" bg="surface">
                             <HStack justify="space-between" w="full">
                                 <VStack align="start" gap={0.5}>
                                     <Drawer.Title>
@@ -365,12 +370,6 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                     >
                                         <LuImageDown />
                                     </IconButton>
-                                    <CloseButton
-                                        size="md"
-                                        borderRadius="full"
-                                        _hover={{ bg: 'border' }}
-                                        onClick={() => onOpenChange(false)}
-                                    />
                                 </HStack>
                             </HStack>
                         </Drawer.Header>
