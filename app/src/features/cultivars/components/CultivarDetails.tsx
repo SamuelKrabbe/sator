@@ -27,29 +27,6 @@ interface CultivarDetailsProps {
     onOpenChange: (open: boolean) => void;
 }
 
-// Swipe-to-dismiss tuning, modeled after iOS sheets: a downward drag anywhere on
-// the sheet closes it, except over the scrollable body while it's mid-scroll —
-// there it only converts into a dismiss once the body hits its scroll-top boundary.
-const DRAG_COMMIT_THRESHOLD_PX = 8;
-// Real devices (iOS Safari especially) commonly report scrollTop as a small
-// fractional or slightly-negative value during elastic/sub-pixel scroll
-// settling, not an exact 0 — a strict "<= 0" check can miss "already at top".
-const SCROLL_TOP_EPSILON_PX = 1;
-const CLOSE_DISTANCE_RATIO = 0.2;
-const CLOSE_VELOCITY_PX_MS = 0.5;
-const SNAP_TRANSITION = 'transform 240ms cubic-bezier(0.32, 0.72, 0, 1)';
-
-interface DragState {
-    startY: number;
-    startedOverBody: boolean;
-    dragging: boolean;
-    dragBaseY: number;
-    sheetHeight: number;
-    lastY: number;
-    lastT: number;
-    velocity: number;
-}
-
 const getIndicatorLevelKey = (value: number | null | undefined): { key: DictKey; color: string } => {
     if (value == null) return { key: 'cultivars.levelNA', color: '#9ca3af' };
     if (value >= 15) return { key: 'cultivars.levelHigh', color: '#22c55e' };
@@ -110,128 +87,10 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
     const { cultivars, details, isLoading, setCultivarId } = useCultivars();
     const [isExporting, setIsExporting] = useState(false);
     const specsRef = useRef<HTMLDivElement>(null);
-    const sheetRef = useRef<HTMLDivElement>(null);
-    const bodyRef = useRef<HTMLDivElement>(null);
-    const dragRef = useRef<DragState | null>(null);
-    const suppressClickRef = useRef(false);
 
     useEffect(() => {
         setCultivarId(selectedCultivarId);
     }, [selectedCultivarId, setCultivarId]);
-
-    const handleSheetPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        dragRef.current = {
-            startY: e.clientY,
-            startedOverBody: bodyRef.current?.contains(e.target as Node) ?? false,
-            dragging: false,
-            dragBaseY: 0,
-            sheetHeight: sheetRef.current?.getBoundingClientRect().height ?? 0,
-            lastY: e.clientY,
-            lastT: e.timeStamp,
-            velocity: 0,
-        };
-    };
-
-    const handleSheetPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-        const drag = dragRef.current;
-        if (!drag) return;
-        const deltaY = e.clientY - drag.startY;
-        const incrementalDeltaY = e.clientY - drag.lastY;
-
-        if (!drag.dragging) {
-            const scrollTop = bodyRef.current?.scrollTop ?? 0;
-            const committing =
-                deltaY > DRAG_COMMIT_THRESHOLD_PX && (!drag.startedOverBody || scrollTop <= SCROLL_TOP_EPSILON_PX);
-
-            if (!committing) {
-                // Native scrolling is disabled on this whole surface (touchAction="none"
-                // below) so the drag-to-dismiss gesture never races the browser's own
-                // touch-scroll handling — we drive Drawer.Body's scroll ourselves instead,
-                // until the body hits its scroll-top boundary and this converts into a dismiss.
-                if (drag.startedOverBody && bodyRef.current) {
-                    bodyRef.current.scrollTop -= incrementalDeltaY;
-                }
-                drag.lastY = e.clientY;
-                drag.lastT = e.timeStamp;
-                return;
-            }
-
-            drag.dragging = true;
-            drag.dragBaseY = deltaY;
-            e.currentTarget.setPointerCapture?.(e.pointerId);
-            if (sheetRef.current) sheetRef.current.style.transition = 'none';
-        }
-
-        e.preventDefault();
-        const offset = Math.max(0, deltaY - drag.dragBaseY);
-        if (sheetRef.current) sheetRef.current.style.transform = `translateY(${offset}px)`;
-
-        const dt = e.timeStamp - drag.lastT;
-        if (dt > 0) drag.velocity = (e.clientY - drag.lastY) / dt;
-        drag.lastY = e.clientY;
-        drag.lastT = e.timeStamp;
-        suppressClickRef.current = true;
-    };
-
-    const handleSheetPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-        const drag = dragRef.current;
-        dragRef.current = null;
-        if (!drag?.dragging) return;
-
-        const offset = Math.max(0, e.clientY - drag.startY - drag.dragBaseY);
-        const shouldClose =
-            offset > drag.sheetHeight * CLOSE_DISTANCE_RATIO || drag.velocity > CLOSE_VELOCITY_PX_MS;
-
-        const node = sheetRef.current;
-
-        if (shouldClose) {
-            // Hand off to Drawer.Content's own closing animation instead of
-            // animating this wrapper too — clear our drag transform now so
-            // Ark's exit animation starts from a clean baseline, not fighting
-            // a second transform layered underneath it.
-            if (node) {
-                node.style.transition = '';
-                node.style.transform = '';
-            }
-            onOpenChange(false);
-            return;
-        }
-
-        if (!node) return;
-        node.style.transition = SNAP_TRANSITION;
-        node.style.transform = 'translateY(0px)';
-        const handleTransitionEnd = () => {
-            node.removeEventListener('transitionend', handleTransitionEnd);
-            node.style.transition = '';
-            node.style.transform = '';
-        };
-        node.addEventListener('transitionend', handleTransitionEnd);
-    };
-
-    const handleSheetClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
-        if (suppressClickRef.current) {
-            suppressClickRef.current = false;
-            e.preventDefault();
-            e.stopPropagation();
-        }
-    };
-
-    const handleSheetPointerCancel = () => {
-        const drag = dragRef.current;
-        dragRef.current = null;
-        const node = sheetRef.current;
-        if (!drag?.dragging || !node) return;
-
-        node.style.transition = SNAP_TRANSITION;
-        node.style.transform = 'translateY(0px)';
-        const handleTransitionEnd = () => {
-            node.removeEventListener('transitionend', handleTransitionEnd);
-            node.style.transition = '';
-            node.style.transform = '';
-        };
-        node.addEventListener('transitionend', handleTransitionEnd);
-    };
 
     const selectedCultivar = useMemo(
         () => cultivars.find((c) => c.id === selectedCultivarId),
@@ -341,33 +200,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         borderTopRadius="4xl"
                         overflow="hidden"
                     >
-                        <Box
-                            ref={sheetRef}
-                            data-testid="cultivar-details-sheet"
-                            // Drawer.Content is display:flex/flexDirection:column and relies on
-                            // that to bound Drawer.Body's height (flex:1) so it can scroll
-                            // internally — this wrapper must stay a transparent participant in
-                            // that flex chain, not a plain block box, or Body's scroll breaks.
-                            display="flex"
-                            flexDirection="column"
-                            flex="1"
-                            minHeight={0}
-                            // Real touch input can hand a downward drag to the browser's own
-                            // scroll/overscroll handling before our JS gets a chance to
-                            // preventDefault() — disabling native touch panning here and
-                            // driving Drawer.Body's scrollTop ourselves (see
-                            // handleSheetPointerMove) avoids that race entirely.
-                            touchAction="none"
-                            onPointerDown={handleSheetPointerDown}
-                            onPointerMove={handleSheetPointerMove}
-                            onPointerUp={handleSheetPointerUp}
-                            onPointerCancel={handleSheetPointerCancel}
-                            onClickCapture={handleSheetClickCapture}
-                        >
-                        <HStack justify="center" py={2} bg="surface" aria-hidden>
-                            <Box w="36px" h="4px" borderRadius="full" bg="border" />
-                        </HStack>
-                        <Drawer.Header pt={2} pb={5} px={5} borderBottomWidth="1px" borderColor="border" bg="surface">
+                        <Drawer.Header py={5} px={5} borderBottomWidth="1px" borderColor="border" bg="surface">
                             <HStack justify="space-between" w="full">
                                 <VStack align="start" gap={0.5}>
                                     <Drawer.Title>
@@ -397,7 +230,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                             </HStack>
                         </Drawer.Header>
 
-                        <Drawer.Body ref={bodyRef} data-testid="cultivar-details-body" p={0} bg="surface" overflowY="auto" overscrollBehavior="contain">
+                        <Drawer.Body p={0} bg="surface" overflowY="auto">
                             {isLoading ? (
                                 <HStack justify="center" align="center" h="200px">
                                     <Spinner size="md" color="muted" />
@@ -487,7 +320,6 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                 {t('common.close')}
                             </Button>
                         </Drawer.Footer>
-                        </Box>
                     </Drawer.Content>
                 </Drawer.Positioner>
             </Portal>
