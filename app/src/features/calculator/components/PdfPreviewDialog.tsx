@@ -1,6 +1,7 @@
 import { Button, Dialog, Flex, HStack, Portal, Spinner, Text } from '@chakra-ui/react';
 import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/i18n';
+import { pdfWorkerSrc } from '@/lib/pdf';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 
 type PreviewStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -49,10 +50,7 @@ export function PdfPreviewDialog({
         (async () => {
             try {
                 const pdfjsLib = await import('pdfjs-dist');
-                pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-                    'pdfjs-dist/build/pdf.worker.min.mjs',
-                    import.meta.url,
-                ).href;
+                pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerSrc;
 
                 const doc = await pdfjsLib.getDocument(blobUrl).promise;
                 if (cancelled) {
@@ -139,14 +137,8 @@ export function PdfPreviewDialog({
             <Portal>
                 <Dialog.Backdrop />
                 <Dialog.Positioner>
-                    {/*
-                      The dialog positioner carries a 10vh/20vh top padding
-                      (see theme.ts), so a 90dvh content box ends up ~110vh
-                      tall overall and pushes the footer below the fold. The
-                      canvas body is tall enough to hit that cap every time,
-                      unlike the old fixed-height iframe, so cap it lower.
-                    */}
-                    <Dialog.Content maxH={{ base: "80dvh", sm: "76dvh" }} maxW="90vw">
+                    {/* Wider than the theme default; the page canvases need it. */}
+                    <Dialog.Content maxW="90vw">
                         <Dialog.Header>
                             <Dialog.Title>{t('calculator.pdfPreviewTitle')}</Dialog.Title>
                         </Dialog.Header>

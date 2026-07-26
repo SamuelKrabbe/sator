@@ -1,7 +1,8 @@
 import { Box, Stack, Card, Text } from '@chakra-ui/react'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { formatCurrency } from '@/utils/formatting'
 import { parseNumber } from '@/utils/numbers'
+import { warmPdfCaches } from '@/lib/pdf'
 import { useLanguage } from '@/i18n'
 import {
   type AreaResult,
@@ -26,6 +27,11 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
     const isThrow = formState.plantationMethod === 'throw'
     const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
     const [areaInput, setAreaInput] = useState('')
+
+    // Results on screen means a report is the likely next step — pull the PDF
+    // chunks into the service worker cache now, while the user still has the
+    // connection they may not have when they actually tap the button.
+    useEffect(() => { warmPdfCaches() }, [])
 
     const investmentPerHaRaw = parseNumber(result.investmentPerHectare)
     const areaHa = parseNumber(areaInput)
