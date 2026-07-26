@@ -97,12 +97,6 @@ export function Header() {
             <ToggleTip
                 content={t('header.tooltip')}
                 contentProps={{
-                    bg: "surface",
-                    color: "text",
-                    px: 3,
-                    py: 3,
-                    borderRadius: "md",
-                    fontSize: "sm",
                     maxW: "280px",
                     textAlign: "center"
                 }}

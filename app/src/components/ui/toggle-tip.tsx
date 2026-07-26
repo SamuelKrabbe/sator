@@ -37,10 +37,6 @@ export const ToggleTip = React.forwardRef<HTMLDivElement, ToggleTipProps>(
           <ChakraPopover.Positioner>
             <ChakraPopover.Content
               width="auto"
-              px="2"
-              py="1"
-              textStyle="xs"
-              rounded="sm"
               ref={ref}
               {...contentProps}
             >

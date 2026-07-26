@@ -282,12 +282,6 @@ export function GeneratePdfDialog({
                                 <ToggleTip
                                     content={t('calculator.clientDataTooltip')}
                                     contentProps={{
-                                        bg: "surface",
-                                        color: "text",
-                                        px: 3,
-                                        py: 2,
-                                        borderRadius: "md",
-                                        fontSize: "sm",
                                         maxW: "250px",
                                         textAlign: "center"
                                     }}

@@ -167,6 +167,63 @@ const config = defineConfig({
           },
         },
       },
+      tooltip: {
+        slots: ["content", "arrow", "arrowTip"],
+        base: {
+          content: {
+            bg: "surface",
+            color: "text",
+            borderWidth: "1px",
+            borderColor: "border",
+            borderRadius: "md",
+            boxShadow: "md",
+            px: "3",
+            py: "2",
+            fontSize: "sm",
+            fontWeight: "medium",
+          },
+          arrow: {
+            "--arrow-background": "colors.surface",
+          },
+          arrowTip: {
+            borderColor: "border",
+          },
+        },
+      },
+      popover: {
+        slots: ["content", "arrow", "arrowTip"],
+        base: {
+          content: {
+            bg: "surface",
+            color: "text",
+            borderWidth: "1px",
+            borderColor: "border",
+            borderRadius: "md",
+            boxShadow: "md",
+            px: "3",
+            py: "2",
+            fontSize: "sm",
+          },
+          arrow: {
+            "--arrow-background": "colors.surface",
+          },
+          arrowTip: {
+            borderColor: "border",
+          },
+        },
+      },
+      toast: {
+        slots: ["root", "title", "description", "indicator", "closeTrigger", "actionTrigger"],
+        base: {
+          root: {
+            bg: "surface",
+            color: "text",
+            borderWidth: "1px",
+            borderColor: "border",
+            boxShadow: "lg",
+          },
+        },
+      },
     },
   },
 })
