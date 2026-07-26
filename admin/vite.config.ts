@@ -12,7 +12,6 @@ import path from 'path'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
   const version = readFileSync(path.resolve(__dirname, './VERSION'), 'utf-8').trim()
-  const apiOrigin = env.VITE_API_BASE ? new URL(env.VITE_API_BASE).origin : undefined
 
   return {
     define: {
@@ -32,64 +31,8 @@ export default defineConfig(({ mode }) => {
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
-          offlineGoogleAnalytics: false,
-          maximumFileSizeToCacheInBytes: 600000, // ~600kb
-
-          globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json}'],
-          globIgnores: ['**/pdf-core-*.js', '**/pdf-autotable-*.js', '**/pdf-pako-*.js'],
-
-          runtimeCaching: [
-            {
-              urlPattern: ({ url }) => apiOrigin ? url.origin === apiOrigin : url.pathname.startsWith('/api'),
-              handler: 'NetworkOnly',
-            },
-            {
-              urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'google-fonts',
-                expiration: {
-                  maxEntries: 10,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-              },
-            },
-            {
-              urlPattern: ({ request }) => request.destination === 'font',
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'fonts',
-                expiration: {
-                  maxEntries: 20,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-              },
-            },
-            {
-              urlPattern: ({ request }) => request.destination === 'image',
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'images',
-                expiration: {
-                  maxEntries: 60,
-                  maxAgeSeconds: 60 * 60 * 24 * 30,
-                },
-              },
-            },
-            {
-              urlPattern: ({ request }) =>
-                request.destination === 'script' ||
-                request.destination === 'style',
-              handler: 'StaleWhileRevalidate',
-              options: {
-                cacheName: 'static-resources',
-                expiration: {
-                  maxEntries: 30,
-                  maxAgeSeconds: 60 * 60 * 24 * 30,
-                },
-              },
-            },
-          ],
+          // No offline app shell caching — just enough precache for install + SPA nav fallback.
+          globPatterns: ['index.html', 'manifest.webmanifest', '*.png', 'apple-touch-icon.png'],
         },
       }),
       visualizer({
