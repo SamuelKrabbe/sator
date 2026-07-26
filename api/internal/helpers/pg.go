@@ -13,6 +13,11 @@ func IsUniqueViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
+func IsCheckViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23514"
+}
+
 // pgxTransactor defines the capability to start a pgx transaction
 type PGXTransactor interface {
 	Begin(ctx context.Context) (pgx.Tx, error)

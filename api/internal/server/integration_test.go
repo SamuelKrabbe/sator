@@ -203,6 +203,18 @@ func (e *testEnv) loginOwner(t *testing.T) *http.Client {
 	return client
 }
 
+// loginBrand logs in via a brand code, returning a fresh cookie-jar'd
+// client for that session (mirrors loginOwner for staff sessions).
+func (e *testEnv) loginBrand(t *testing.T, code string) *http.Client {
+	t.Helper()
+	client := e.newClient(t)
+	resp, body := e.doJSON(t, client, http.MethodPost, "/auth/brand/login", map[string]string{"code": code})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("brand login failed for code %s: %d %s", code, resp.StatusCode, body.Error)
+	}
+	return client
+}
+
 // inviteTokenFor reads a user's raw invite token directly from the DB --
 // the API never exposes it (it's only delivered via the invite email,
 // which is skipped in tests since RESEND_API_KEY is unset).
@@ -914,5 +926,175 @@ func TestSecurity_BatchPresignRejectsOversizedList(t *testing.T) {
 	resp, _ := e.doJSON(t, owner, http.MethodPost, "/images/batch-urls", map[string]any{"ids": ids})
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("expected 400 for an oversized batch presign request, got %d", resp.StatusCode)
+	}
+}
+
+// --- BRS watermark brand resolution ---
+
+// setBrandBrsFlags is a small wrapper over the multipart brand-update
+// endpoint for the two BRS-only fields, mirroring how the handler expects
+// them (form-encoded "true"/"false", not JSON booleans).
+func (e *testEnv) setBrandBrsFlags(t *testing.T, owner *http.Client, brandID string, fields map[string]string) {
+	t.Helper()
+	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/partnerbrands/"+brandID, fields, "", "", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("updating brand %s BRS flags %+v failed: %d %s", brandID, fields, resp.StatusCode, body.Error)
+	}
+}
+
+func TestBrs_LicensedBrandResolvesToItself(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Nova Safra Co", "nova-safra-co")
+	brand := e.createBrand(t, owner, p.ID, "Nova Safra", "3001")
+	e.setBrandBrsFlags(t, owner, brand.ID, map[string]string{"can_sell_brs": "true"})
+
+	brandClient := e.loginBrand(t, brand.Code)
+
+	resp, body := e.doJSON(t, brandClient, http.MethodGet, "/brs-brand", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /brs-brand failed: %d %s", resp.StatusCode, body.Error)
+	}
+	got := mustField[struct {
+		ID string `json:"id"`
+	}](t, body.Data)
+	if got.ID != brand.ID {
+		t.Fatalf("expected the licensed session brand %s to resolve to itself, got %s", brand.ID, got.ID)
+	}
+}
+
+func TestBrs_UnlicensedBrandResolvesToDefault(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Ponto Alto Co", "ponto-alto-co")
+	defaultBrand := e.createBrand(t, owner, p.ID, "Ponto Alto", "3002")
+	plainBrand := e.createBrand(t, owner, p.ID, "Marca X", "3003")
+
+	e.setBrandBrsFlags(t, owner, defaultBrand.ID, map[string]string{
+		"can_sell_brs":         "true",
+		"is_default_brs_brand": "true",
+	})
+
+	brandClient := e.loginBrand(t, plainBrand.Code)
+
+	resp, body := e.doJSON(t, brandClient, http.MethodGet, "/brs-brand", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /brs-brand failed: %d %s", resp.StatusCode, body.Error)
+	}
+	got := mustField[struct {
+		ID string `json:"id"`
+	}](t, body.Data)
+	if got.ID != defaultBrand.ID {
+		t.Fatalf("expected the unlicensed session brand to fall back to the default %s, got %s", defaultBrand.ID, got.ID)
+	}
+}
+
+func TestBrs_NoDefaultConfiguredUnlicensedBrandReturns404(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "No Default Co", "no-default-co")
+	brand := e.createBrand(t, owner, p.ID, "Plain Brand", "3004")
+
+	brandClient := e.loginBrand(t, brand.Code)
+
+	resp, body := e.doJSON(t, brandClient, http.MethodGet, "/brs-brand", nil)
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("expected 404 with no default BRS brand configured, got %d: %s", resp.StatusCode, body.Error)
+	}
+}
+
+func TestBrs_SettingDefaultMovesIt(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Two Brands Co", "two-brands-co")
+	brandA := e.createBrand(t, owner, p.ID, "Brand A", "3005")
+	brandB := e.createBrand(t, owner, p.ID, "Brand B", "3006")
+
+	e.setBrandBrsFlags(t, owner, brandA.ID, map[string]string{"can_sell_brs": "true"})
+	e.setBrandBrsFlags(t, owner, brandB.ID, map[string]string{"can_sell_brs": "true"})
+
+	e.setBrandBrsFlags(t, owner, brandA.ID, map[string]string{"is_default_brs_brand": "true"})
+	e.setBrandBrsFlags(t, owner, brandB.ID, map[string]string{"is_default_brs_brand": "true"})
+
+	var defaultCount int
+	if err := e.pool.QueryRow(context.Background(),
+		"SELECT count(*) FROM partner_brands WHERE is_default_brs_brand",
+	).Scan(&defaultCount); err != nil {
+		t.Fatalf("counting default BRS brands: %v", err)
+	}
+	if defaultCount != 1 {
+		t.Fatalf("expected exactly one default BRS brand, got %d", defaultCount)
+	}
+
+	var aIsDefault bool
+	if err := e.pool.QueryRow(context.Background(),
+		"SELECT is_default_brs_brand FROM partner_brands WHERE id = $1", brandA.ID,
+	).Scan(&aIsDefault); err != nil {
+		t.Fatalf("reading brand A's default flag: %v", err)
+	}
+	if aIsDefault {
+		t.Fatal("expected brand A to no longer be the default after brand B took it")
+	}
+}
+
+func TestBrs_CheckConstraintRejectsUnlicensedDefault(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Unlicensed Co", "unlicensed-co")
+	brand := e.createBrand(t, owner, p.ID, "Unlicensed Brand", "3007")
+
+	// brand still has can_sell_brs=false (default) -- the check constraint
+	// must reject handing it the default title, and the handler must
+	// surface that as a 4xx, not a generic 500.
+	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/partnerbrands/"+brand.ID,
+		map[string]string{"is_default_brs_brand": "true"}, "", "", nil)
+	if resp.StatusCode < 400 || resp.StatusCode >= 500 {
+		t.Fatalf("expected a 4xx setting is_default_brs_brand on a brand without can_sell_brs, got %d: %s", resp.StatusCode, body.Error)
+	}
+}
+
+func TestBrs_CultivarIsBrsRoundTrips(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	resp, body := e.doJSON(t, owner, http.MethodPost, "/cultivars", map[string]any{
+		"name": "BRS Piata", "pms_golden": "2.1", "pms_podium": "2.2", "is_brs": true,
+	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("creating BRS cultivar failed: %d %s", resp.StatusCode, body.Error)
+	}
+	created := mustField[struct {
+		ID    string `json:"id"`
+		IsBrs bool   `json:"is_brs"`
+	}](t, body.Data)
+	if !created.IsBrs {
+		t.Fatal("expected is_brs=true on create to round-trip in the response")
+	}
+
+	resp, body = e.doJSON(t, owner, http.MethodPatch, "/cultivars/"+created.ID, map[string]any{"is_brs": false})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("updating cultivar is_brs failed: %d %s", resp.StatusCode, body.Error)
+	}
+	updated := mustField[struct {
+		IsBrs bool `json:"is_brs"`
+	}](t, body.Data)
+	if updated.IsBrs {
+		t.Fatal("expected is_brs=false to round-trip after update")
+	}
+
+	resp, body = e.doJSON(t, owner, http.MethodGet, "/cultivars/"+created.ID, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("get cultivar failed: %d %s", resp.StatusCode, body.Error)
+	}
+	fetched := mustField[struct {
+		IsBrs bool `json:"is_brs"`
+	}](t, body.Data)
+	if fetched.IsBrs {
+		t.Fatal("expected persisted is_brs=false on fetch after update")
 	}
 }

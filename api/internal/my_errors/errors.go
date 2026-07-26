@@ -47,15 +47,16 @@ var (
 	ErrPartnerNameAndSlugRequired = errors.New("name and slug are required")
 
 	// Partner Brand
-	ErrBrandCodeUnavailable  = errors.New("brand code already in use")
-	ErrNoBrandCodeSuggestion = errors.New("could not suggest an available partner brand code")
-	ErrBrandNotFound         = errors.New("partner brand not found")
-	ErrBrandCodeRequired     = errors.New("code path parameter is required")
-	ErrInvalidBrandCode      = errors.New("invalid brand code")
-	ErrBrandCodeLength       = errors.New("brand code must be exactly 4 digits")
-	ErrBrandNameRequired     = errors.New("brand name is required")
-	ErrPartnerInactive       = errors.New("partner is not active")
-	ErrNoBrsBrandConfigured  = errors.New("no brand is configured to sell BRS cultivars")
+	ErrBrandCodeUnavailable       = errors.New("brand code already in use")
+	ErrNoBrandCodeSuggestion      = errors.New("could not suggest an available partner brand code")
+	ErrBrandNotFound              = errors.New("partner brand not found")
+	ErrBrandCodeRequired          = errors.New("code path parameter is required")
+	ErrInvalidBrandCode           = errors.New("invalid brand code")
+	ErrBrandCodeLength            = errors.New("brand code must be exactly 4 digits")
+	ErrBrandNameRequired          = errors.New("brand name is required")
+	ErrPartnerInactive            = errors.New("partner is not active")
+	ErrNoBrsBrandConfigured       = errors.New("no brand is configured to sell BRS cultivars")
+	ErrDefaultBrsBrandMustSellBrs = errors.New("a default BRS brand must be licensed to sell BRS cultivars")
 
 	// System
 	ErrEnvVarsMissing = errors.New("superuser not set and environment variables missing")
@@ -106,7 +107,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrPasswordRequired),
 		errors.Is(err, ErrPasswordTooShort),
 		errors.Is(err, ErrImageDimensionsTooLarge),
-		errors.Is(err, ErrInviteOriginNotAllowed):
+		errors.Is(err, ErrInviteOriginNotAllowed),
+		errors.Is(err, ErrDefaultBrsBrandMustSellBrs):
 		return http.StatusBadRequest
 
 	// 401 Unauthorized: Authentication failures

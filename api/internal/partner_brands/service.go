@@ -203,6 +203,9 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 		if helpers.IsUniqueViolation(err) {
 			return PartnerBrandModel{}, myerrors.ErrBrandCodeUnavailable
 		}
+		if helpers.IsCheckViolation(err) {
+			return PartnerBrandModel{}, myerrors.ErrDefaultBrsBrandMustSellBrs
+		}
 		return PartnerBrandModel{}, fmt.Errorf("updating partner brand: %w", err)
 	}
 
