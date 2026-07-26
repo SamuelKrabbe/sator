@@ -31,6 +31,10 @@ interface CultivarDetailsProps {
 // the sheet closes it, except over the scrollable body while it's mid-scroll —
 // there it only converts into a dismiss once the body hits its scroll-top boundary.
 const DRAG_COMMIT_THRESHOLD_PX = 8;
+// Real devices (iOS Safari especially) commonly report scrollTop as a small
+// fractional or slightly-negative value during elastic/sub-pixel scroll
+// settling, not an exact 0 — a strict "<= 0" check can miss "already at top".
+const SCROLL_TOP_EPSILON_PX = 1;
 const CLOSE_DISTANCE_RATIO = 0.2;
 const CLOSE_VELOCITY_PX_MS = 0.5;
 const SNAP_TRANSITION = 'transform 240ms cubic-bezier(0.32, 0.72, 0, 1)';
@@ -133,12 +137,25 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
         const drag = dragRef.current;
         if (!drag) return;
         const deltaY = e.clientY - drag.startY;
+        const incrementalDeltaY = e.clientY - drag.lastY;
 
         if (!drag.dragging) {
-            if (deltaY <= DRAG_COMMIT_THRESHOLD_PX) return;
-            // Over the scrollable body, only take over once it's already at the top —
-            // otherwise this is a normal scroll and we leave it alone.
-            if (drag.startedOverBody && (bodyRef.current?.scrollTop ?? 0) > 0) return;
+            const scrollTop = bodyRef.current?.scrollTop ?? 0;
+            const committing =
+                deltaY > DRAG_COMMIT_THRESHOLD_PX && (!drag.startedOverBody || scrollTop <= SCROLL_TOP_EPSILON_PX);
+
+            if (!committing) {
+                // Native scrolling is disabled on this whole surface (touchAction="none"
+                // below) so the drag-to-dismiss gesture never races the browser's own
+                // touch-scroll handling — we drive Drawer.Body's scroll ourselves instead,
+                // until the body hits its scroll-top boundary and this converts into a dismiss.
+                if (drag.startedOverBody && bodyRef.current) {
+                    bodyRef.current.scrollTop -= incrementalDeltaY;
+                }
+                drag.lastY = e.clientY;
+                drag.lastT = e.timeStamp;
+                return;
+            }
 
             drag.dragging = true;
             drag.dragBaseY = deltaY;
@@ -335,6 +352,12 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                             flexDirection="column"
                             flex="1"
                             minHeight={0}
+                            // Real touch input can hand a downward drag to the browser's own
+                            // scroll/overscroll handling before our JS gets a chance to
+                            // preventDefault() — disabling native touch panning here and
+                            // driving Drawer.Body's scrollTop ourselves (see
+                            // handleSheetPointerMove) avoids that race entirely.
+                            touchAction="none"
                             onPointerDown={handleSheetPointerDown}
                             onPointerMove={handleSheetPointerMove}
                             onPointerUp={handleSheetPointerUp}
