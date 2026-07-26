@@ -9,6 +9,7 @@ export interface CultivarResponse {
   updated_by: string;
   created_at: string;
   updated_at: string;
+  is_brs: boolean;
 }
 
 export interface CultivarOptions {

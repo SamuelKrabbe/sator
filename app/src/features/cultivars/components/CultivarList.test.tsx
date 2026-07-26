@@ -63,6 +63,7 @@ function cultivars(): CultivarWithDetailsResponse[] {
             updated_by: '',
             created_at: '',
             updated_at: '',
+            is_brs: false,
             details: {
                 id: 'details-1',
                 cultivar_id: 'cultivar-1',
@@ -91,6 +92,7 @@ function cultivars(): CultivarWithDetailsResponse[] {
             updated_by: '',
             created_at: '',
             updated_at: '',
+            is_brs: false,
             details: {
                 id: 'details-2',
                 cultivar_id: 'cultivar-2',
