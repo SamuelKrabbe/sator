@@ -4,6 +4,8 @@ import {
     Input,
     Stack,
     Field,
+    Checkbox,
+    Text,
 } from "@chakra-ui/react";
 import { useState, useEffect } from "react";
 import { type CultivarResponse } from "@/features/cultivars";
@@ -12,8 +14,21 @@ import { useLanguage } from "@/i18n";
 interface Props {
     open: boolean;
     onClose: () => void;
-    onSubmit: (data: { name: string; pms_podium: string; pms_golden: string }) => Promise<void>;
+    onSubmit: (data: { name: string; pms_podium: string; pms_golden: string; is_brs: boolean }) => Promise<void>;
     cultivar?: CultivarResponse | null; // if provided, it's edit mode
+}
+
+/**
+ * Whether the BRS checkbox should be auto-ticked for the given name.
+ * Matches only a `^brs` prefix (case-insensitive, ignoring leading
+ * whitespace) — never fires once the admin has manually touched the
+ * checkbox in the current dialog session, so a deliberate un-tick of a
+ * false positive doesn't get overridden on the next keystroke.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- pure helper co-located with the dialog so the test can import it from here
+export function shouldAutoCheckBrs(name: string, userTouchedBrs: boolean): boolean {
+    if (userTouchedBrs) return false;
+    return /^brs/i.test(name.trim());
 }
 
 export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
@@ -22,6 +37,8 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
     const [name, setName] = useState("");
     const [pmsPodium, setPmsPodium] = useState("");
     const [pmsGolden, setPmsGolden] = useState("");
+    const [isBrs, setIsBrs] = useState(false);
+    const [userTouchedBrs, setUserTouchedBrs] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
     useEffect(() => {
@@ -29,17 +46,32 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
             setName(cultivar.name);
             setPmsPodium(cultivar.pms_podium);
             setPmsGolden(cultivar.pms_golden);
+            setIsBrs(cultivar.is_brs);
         } else {
             setName("");
             setPmsPodium("");
             setPmsGolden("");
+            setIsBrs(false);
         }
+        setUserTouchedBrs(false);
     }, [cultivar, open]);
+
+    const handleNameChange = (value: string) => {
+        setName(value);
+        if (shouldAutoCheckBrs(value, userTouchedBrs)) {
+            setIsBrs(true);
+        }
+    };
+
+    const handleBrsChange = (checked: boolean) => {
+        setIsBrs(checked);
+        setUserTouchedBrs(true);
+    };
 
     const handleSubmit = async () => {
         setIsLoading(true);
         try {
-            await onSubmit({ name, pms_podium: pmsPodium, pms_golden: pmsGolden });
+            await onSubmit({ name, pms_podium: pmsPodium, pms_golden: pmsGolden, is_brs: isBrs });
             onClose();
         } finally {
             setIsLoading(false);
@@ -60,7 +92,7 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                                 <Field.Label>{t('cultivarsDialog.nameLabel')}</Field.Label>
                                 <Input
                                     value={name}
-                                    onChange={(e) => setName(e.target.value)}
+                                    onChange={(e) => handleNameChange(e.target.value)}
                                     placeholder={t('cultivarsDialog.namePlaceholder')}
                                 />
                             </Field.Root>
@@ -79,6 +111,32 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                                     onChange={(e) => setPmsGolden(e.target.value)}
                                     placeholder={t('cultivarsDialog.pmsGoldenLabel')}
                                 />
+                            </Field.Root>
+                            <Field.Root>
+                                <Checkbox.Root
+                                    checked={isBrs}
+                                    onCheckedChange={(e) => handleBrsChange(e.checked === true)}
+                                    alignItems="flex-start"
+                                >
+                                    <Checkbox.HiddenInput />
+                                    <Checkbox.Control
+                                        mt={0.5}
+                                        borderColor="border"
+                                        _checked={{
+                                            bg: { _light: "pasture.600", _dark: "pasture.400" },
+                                            borderColor: { _light: "pasture.600", _dark: "pasture.400" },
+                                            color: { _light: "white", _dark: "gray.900" },
+                                        }}
+                                    />
+                                    <Checkbox.Label fontSize="sm" color="text">
+                                        {t('cultivarsDialog.isBrsLabel')}
+                                    </Checkbox.Label>
+                                </Checkbox.Root>
+                                {isBrs && !userTouchedBrs && (
+                                    <Text fontSize="xs" color="muted" mt={1}>
+                                        {t('cultivarsDialog.isBrsAutoDetected')}
+                                    </Text>
+                                )}
                             </Field.Root>
                         </Stack>
                     </Dialog.Body>

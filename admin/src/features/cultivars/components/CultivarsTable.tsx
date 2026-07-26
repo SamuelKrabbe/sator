@@ -9,6 +9,7 @@ import {
     Heading,
     Stack,
     Card,
+    Badge,
 } from "@chakra-ui/react";
 import { useState } from "react";
 import { LuTrash2, LuPencil } from "react-icons/lu";
@@ -42,7 +43,7 @@ export function CultivarsTable() {
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-    const handleSubmit = async (data: { name: string; pms_podium: string; pms_golden: string }) => {
+    const handleSubmit = async (data: { name: string; pms_podium: string; pms_golden: string; is_brs: boolean }) => {
         try {
             if (editingCultivar) {
                 await update(editingCultivar.id, data);
@@ -269,13 +270,14 @@ export function CultivarsTable() {
                                     <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="40%">{t('cultivars.columnName')}</Table.ColumnHeader>
                                     <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="20%">{t('cultivars.columnPmsPodium')}</Table.ColumnHeader>
                                     <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="20%">{t('cultivars.columnPmsGolden')}</Table.ColumnHeader>
+                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide">{t('cultivars.columnIsBrs')}</Table.ColumnHeader>
                                     <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide">{t('cultivars.columnActions')}</Table.ColumnHeader>
                                 </Table.Row>
                             </Table.Header>
                             <Table.Body>
                                 {paginated.length === 0 ? (
                                     <Table.Row>
-                                        <Table.Cell colSpan={4} px={6} py={12} textAlign="center">
+                                        <Table.Cell colSpan={5} px={6} py={12} textAlign="center">
                                             <Flex direction="column" align="center" gap={2}>
                                                 <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><MdOutlineListAlt /></Box>
                                                 <Text color="muted" fontSize="sm">{t('cultivars.emptyState')}</Text>
@@ -298,6 +300,21 @@ export function CultivarsTable() {
                                             </Table.Cell>
                                             <Table.Cell px={6} py={4} fontSize="sm" color="muted">
                                                 {cultivar.pms_golden}
+                                            </Table.Cell>
+                                            <Table.Cell px={6} py={4}>
+                                                {cultivar.is_brs ? (
+                                                    <Badge
+                                                        bg={{ _light: "pasture.50", _dark: "pasture.900" }}
+                                                        color={{ _light: "pasture.700", _dark: "pasture.300" }}
+                                                        borderRadius="full"
+                                                        px={2}
+                                                        fontWeight="600"
+                                                    >
+                                                        {t('cultivars.columnIsBrs')}
+                                                    </Badge>
+                                                ) : (
+                                                    <Text fontSize="sm" color="muted">—</Text>
+                                                )}
                                             </Table.Cell>
                                             <Table.Cell px={6} py={4}>
                                                 <HStack gap={1}>

@@ -27,18 +27,21 @@ export interface CultivarResponse {
   updated_by: string;
   created_at: string;
   updated_at: string;
+  is_brs: boolean;
 }
 
 export interface CultivarCreateRequest {
   name: string;
   pms_golden: string;
   pms_podium: string;
+  is_brs: boolean;
 }
 
 export interface CultivarUpdateRequest {
   name?: string | null;
   pms_golden?: string | null;
   pms_podium?: string | null;
+  is_brs?: boolean | null;
 }
 
 export interface CultivarDetailsRequest {

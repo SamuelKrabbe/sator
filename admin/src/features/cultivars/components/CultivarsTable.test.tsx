@@ -72,6 +72,7 @@ function cultivar(overrides: Partial<CultivarResponse> = {}): CultivarResponse {
         updated_by: 'user-1',
         created_at: '2026-01-01T00:00:00Z',
         updated_at: '2026-01-01T00:00:00Z',
+        is_brs: false,
         ...overrides,
     }
 }
@@ -179,6 +180,7 @@ describe('CultivarsTable flow', () => {
             name: 'Marandu',
             pms_podium: '300',
             pms_golden: '310',
+            is_brs: false,
         }))
         await waitFor(() => expect(within(table).getByText('Marandu')).toBeInTheDocument())
         expect(within(table).getByText('300')).toBeInTheDocument()
@@ -206,6 +208,7 @@ describe('CultivarsTable flow', () => {
             name: 'Marandu Atualizada',
             pms_podium: '300',
             pms_golden: '310',
+            is_brs: false,
         }))
         await waitFor(() => expect(within(table).getByText('Marandu Atualizada')).toBeInTheDocument())
         expect(within(table).queryByText('Marandu')).not.toBeInTheDocument()
