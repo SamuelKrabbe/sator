@@ -116,15 +116,13 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                                 />
                             </Field.Root>
                             <Field.Root>
-                                <HStack align="flex-start" gap={0.5}>
+                                <HStack align="center" gap={0.5}>
                                     <Checkbox.Root
                                         checked={isBrs}
                                         onCheckedChange={(e) => handleBrsChange(e.checked === true)}
-                                        alignItems="flex-start"
                                     >
                                         <Checkbox.HiddenInput />
                                         <Checkbox.Control
-                                            mt={0.5}
                                             borderColor="border"
                                             _checked={{
                                                 bg: { _light: "pasture.600", _dark: "pasture.400" },

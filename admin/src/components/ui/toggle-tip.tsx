@@ -42,7 +42,7 @@ export const ToggleTip = React.forwardRef<HTMLDivElement, ToggleTipProps>(
                   <ChakraPopover.ArrowTip />
                 </ChakraPopover.Arrow>
               )}
-              {content}
+              <ChakraPopover.Body>{content}</ChakraPopover.Body>
             </ChakraPopover.Content>
           </ChakraPopover.Positioner>
         </Portal>
