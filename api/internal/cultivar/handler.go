@@ -36,6 +36,7 @@ func (h *CultivarHandler) CreateCultivar(w http.ResponseWriter, r *http.Request)
 		req.Name,
 		req.PmsPodium,
 		req.PmsGolden,
+		req.IsBrs,
 		actorID,
 	)
 	if err != nil {
@@ -70,6 +71,7 @@ func (h *CultivarHandler) UpdateCultivar(w http.ResponseWriter, r *http.Request)
 		req.Name,
 		req.PmsPodium,
 		req.PmsGolden,
+		req.IsBrs,
 		cultivarID,
 		actorID,
 	)

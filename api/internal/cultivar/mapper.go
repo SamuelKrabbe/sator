@@ -21,6 +21,7 @@ func ToResponse(c CultivarModel) CultivarResponse {
 		UpdatedBy: c.UpdatedBy.String(),
 		CreatedAt: c.CreatedAt.Format(time.RFC3339),
 		UpdatedAt: c.UpdatedAt.Format(time.RFC3339),
+		IsBrs:     c.IsBrs,
 	}
 }
 
@@ -34,6 +35,7 @@ func FromDB(dbCultivar sqlc.Cultivar) CultivarModel {
 		UpdatedBy: dbCultivar.UpdatedBy,
 		CreatedAt: dbCultivar.CreatedAt,
 		UpdatedAt: dbCultivar.UpdatedAt,
+		IsBrs:     dbCultivar.IsBrs,
 	}
 }
 
@@ -195,6 +197,7 @@ func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) CultivarWithDeta
 			UpdatedBy: row.UpdatedBy,
 			CreatedAt: row.CreatedAt,
 			UpdatedAt: row.UpdatedAt,
+			IsBrs:     row.IsBrs,
 		},
 	}
 
@@ -257,6 +260,7 @@ func FromListWithDetailsRow(row sqlc.ListCultivarsWithDetailsRow) CultivarWithDe
 			UpdatedBy: row.UpdatedBy,
 			CreatedAt: row.CreatedAt,
 			UpdatedAt: row.UpdatedAt,
+			IsBrs:     row.IsBrs,
 		},
 	}
 

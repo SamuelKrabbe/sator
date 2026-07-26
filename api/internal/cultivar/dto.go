@@ -19,18 +19,21 @@ type CultivarResponse struct {
 	UpdatedBy string `json:"updated_by"`
 	CreatedAt string `json:"created_at"`
 	UpdatedAt string `json:"updated_at"`
+	IsBrs     bool   `json:"is_brs"`
 }
 
 type CultivarCreateRequest struct {
 	Name      string `json:"name"`
 	PmsGolden string `json:"pms_golden"`
 	PmsPodium string `json:"pms_podium"`
+	IsBrs     bool   `json:"is_brs"`
 }
 
 type CultivarUpdateRequest struct {
 	Name      *string `json:"name"`
 	PmsGolden *string `json:"pms_golden"`
 	PmsPodium *string `json:"pms_podium"`
+	IsBrs     *bool   `json:"is_brs"`
 }
 
 type CultivarDetailsRequest struct {

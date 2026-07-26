@@ -32,6 +32,7 @@ func NewCultivarService(
 func (s *CultivarService) CreateCultivar(
 	ctx context.Context,
 	name, pmsPodium, pmsGolden string,
+	isBrs bool,
 	actorID uuid.UUID,
 ) (CultivarModel, error) {
 	if name == "" {
@@ -52,6 +53,7 @@ func (s *CultivarService) CreateCultivar(
 		PmsGolden: pmsGolden,
 		CreatedBy: actorID,
 		UpdatedBy: actorID,
+		IsBrs:     isBrs,
 	})
 	if err != nil {
 		if helpers.IsUniqueViolation(err) {
@@ -80,6 +82,7 @@ func (s *CultivarService) CreateCultivar(
 func (s *CultivarService) UpdateCultivar(
 	ctx context.Context,
 	name, pmsPodium, pmsGolden *string,
+	isBrs *bool,
 	cultivarID, actorID uuid.UUID,
 ) (CultivarModel, error) {
 	tx, err := s.db.Begin(ctx)
@@ -116,12 +119,18 @@ func (s *CultivarService) UpdateCultivar(
 		updatePmsGolden = *pmsGolden
 	}
 
+	updateIsBrs := existing.IsBrs
+	if isBrs != nil {
+		updateIsBrs = *isBrs
+	}
+
 	dbCultivar, err := qtx.UpdateCultivar(ctx, sqlc.UpdateCultivarParams{
 		ID:        cultivarID,
 		Name:      updateName,
 		PmsPodium: updatePmsPodium,
 		PmsGolden: updatePmsGolden,
 		UpdatedBy: actorID,
+		IsBrs:     updateIsBrs,
 	})
 	if err != nil {
 		if helpers.IsUniqueViolation(err) {

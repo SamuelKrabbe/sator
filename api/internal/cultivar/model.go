@@ -20,6 +20,7 @@ type CultivarModel struct {
 	UpdatedBy uuid.UUID
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	IsBrs     bool
 }
 
 type CultivarDetailsModel struct {
