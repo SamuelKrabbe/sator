@@ -1,6 +1,6 @@
 {
-  "name": "Calculadora SPV",
-  "short_name": "SPV",
+  "name": "Sator",
+  "short_name": "Sator",
   "description": "Calculadora para análise de sementes puras e viáveis",
   "start_url": "/",
   "scope": "/",
