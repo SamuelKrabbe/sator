@@ -126,7 +126,10 @@ const config = defineConfig({
             borderRadius: "xl",
             boxShadow: "2xl",
             maxW: { base: "calc(100vw - 2rem)", sm: "md", md: "lg" },
-            maxH: { base: "calc(80vh - 2rem)", sm: "90vh" },
+            // The positioner above adds a 10vh/20vh top padding, so maxH must
+            // leave room for it (plus the 4-unit margin below) or a dialog tall
+            // enough to hit the cap pushes its own footer off screen.
+            maxH: { base: "calc(80vh - 2rem)", sm: "76vh" },
             m: { base: 0, sm: 4 },
             overflow: "hidden",
             display: "flex",
