@@ -168,19 +168,27 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
             offset > drag.sheetHeight * CLOSE_DISTANCE_RATIO || drag.velocity > CLOSE_VELOCITY_PX_MS;
 
         const node = sheetRef.current;
-        if (!node) {
-            if (shouldClose) onOpenChange(false);
+
+        if (shouldClose) {
+            // Hand off to Drawer.Content's own closing animation instead of
+            // animating this wrapper too — clear our drag transform now so
+            // Ark's exit animation starts from a clean baseline, not fighting
+            // a second transform layered underneath it.
+            if (node) {
+                node.style.transition = '';
+                node.style.transform = '';
+            }
+            onOpenChange(false);
             return;
         }
 
+        if (!node) return;
         node.style.transition = SNAP_TRANSITION;
-        node.style.transform = shouldClose ? 'translateY(100%)' : 'translateY(0px)';
-
+        node.style.transform = 'translateY(0px)';
         const handleTransitionEnd = () => {
             node.removeEventListener('transitionend', handleTransitionEnd);
             node.style.transition = '';
             node.style.transform = '';
-            if (shouldClose) onOpenChange(false);
         };
         node.addEventListener('transitionend', handleTransitionEnd);
     };
@@ -317,6 +325,14 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         <Box
                             ref={sheetRef}
                             data-testid="cultivar-details-sheet"
+                            // Drawer.Content is display:flex/flexDirection:column and relies on
+                            // that to bound Drawer.Body's height (flex:1) so it can scroll
+                            // internally — this wrapper must stay a transparent participant in
+                            // that flex chain, not a plain block box, or Body's scroll breaks.
+                            display="flex"
+                            flexDirection="column"
+                            flex="1"
+                            minHeight={0}
                             onPointerDown={handleSheetPointerDown}
                             onPointerMove={handleSheetPointerMove}
                             onPointerUp={handleSheetPointerUp}
