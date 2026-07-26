@@ -68,7 +68,7 @@ describe('PdfPreviewDialog', () => {
         await waitFor(() => expect(document.querySelectorAll('canvas')).toHaveLength(1))
     })
 
-    it('renders one canvas per page once loaded', async () => {
+    it('renders one canvas per page once loaded, visible only once ready', async () => {
         const load = deferred<unknown>()
         getDocumentMock.mockReturnValue({ promise: load.promise })
 
@@ -84,9 +84,16 @@ describe('PdfPreviewDialog', () => {
 
         load.resolve(makeFakeDoc(2))
 
+        // Canvases are mounted (but kept hidden behind a display:none
+        // wrapper) as soon as pageCount is known, before status ever reaches
+        // 'ready' — so asserting length alone doesn't prove the component
+        // ever left the loading state. toBeVisible() also walks ancestor
+        // styles, so it fails for as long as the wrapper stays display:none,
+        // which is only lifted by the ready-state setStatus('ready') call.
         await waitFor(() => {
             const canvases = document.querySelectorAll('canvas')
             expect(canvases).toHaveLength(2)
+            canvases.forEach((canvas) => expect(canvas).toBeVisible())
         })
     })
 

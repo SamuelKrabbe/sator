@@ -96,6 +96,23 @@ export default defineConfig(({ mode }) => {
               },
             },
             {
+              // A module worker's top-level fetch reports destination
+              // 'worker', not 'script', so it doesn't match the
+              // static-resources rule below. It's deliberately excluded from
+              // the precache (globIgnores, ~2MB > maximumFileSizeToCacheInBytes)
+              // but still needs to work offline, so cache it at runtime
+              // instead. Content-hashed filename, so CacheFirst is safe.
+              urlPattern: ({ request }) => request.destination === 'worker',
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'pdf-worker',
+                expiration: {
+                  maxEntries: 5,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+              },
+            },
+            {
               urlPattern: ({ request }) =>
                 request.destination === 'script' ||
                 request.destination === 'style',
