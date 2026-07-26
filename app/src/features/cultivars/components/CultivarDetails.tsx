@@ -321,7 +321,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         pb="env(safe-area-inset-bottom)"
                         pl="env(safe-area-inset-left)"
                         pr="env(safe-area-inset-right)"
-                        borderTopRadius="2xl"
+                        borderTopRadius="4xl"
                         overflow="hidden"
                     >
                         <Box
