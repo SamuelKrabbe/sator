@@ -14,6 +14,7 @@ type Querier interface {
 	AcceptUserInvite(ctx context.Context, arg AcceptUserInviteParams) (uuid.UUID, error)
 	CheckImageIsReferenced(ctx context.Context, imageID uuid.UUID) (bool, error)
 	CheckPartnerBrandCodeExists(ctx context.Context, code string) (bool, error)
+	ClearDefaultBrsBrand(ctx context.Context) error
 	CountSuperusers(ctx context.Context) (int64, error)
 	CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error)
 	CreateCultivarDetails(ctx context.Context, arg CreateCultivarDetailsParams) (CultivarDetail, error)
@@ -31,10 +32,12 @@ type Querier interface {
 	DeleteRefreshTokenByHash(ctx context.Context, tokenHash string) error
 	DeleteRefreshTokensBySubject(ctx context.Context, arg DeleteRefreshTokensBySubjectParams) error
 	DeleteUser(ctx context.Context, id uuid.UUID) error
+	GetBrsBrandByID(ctx context.Context, id uuid.UUID) (GetBrsBrandByIDRow, error)
 	GetCultivarByID(ctx context.Context, id uuid.UUID) (Cultivar, error)
 	GetCultivarByName(ctx context.Context, name string) (Cultivar, error)
 	GetCultivarDetailsByCultivarID(ctx context.Context, cultivarID uuid.UUID) (CultivarDetail, error)
 	GetCultivarWithDetailsByID(ctx context.Context, id uuid.UUID) (GetCultivarWithDetailsByIDRow, error)
+	GetDefaultBrsBrand(ctx context.Context) (GetDefaultBrsBrandRow, error)
 	GetImageByHash(ctx context.Context, hash string) (Image, error)
 	GetImageByID(ctx context.Context, id uuid.UUID) (Image, error)
 	GetPartnerBrandByCode(ctx context.Context, code string) (GetPartnerBrandByCodeRow, error)

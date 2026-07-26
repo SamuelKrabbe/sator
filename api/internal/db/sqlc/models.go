@@ -64,6 +64,7 @@ type Cultivar struct {
 	UpdatedBy uuid.UUID `json:"updated_by"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+	IsBrs     bool      `json:"is_brs"`
 }
 
 type CultivarDetail struct {
@@ -121,13 +122,15 @@ type Partner struct {
 }
 
 type PartnerBrand struct {
-	ID          uuid.UUID `json:"id"`
-	PartnerID   uuid.UUID `json:"partner_id"`
-	Name        string    `json:"name"`
-	Code        string    `json:"code"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
-	LogoImageID uuid.UUID `json:"logo_image_id"`
+	ID                uuid.UUID `json:"id"`
+	PartnerID         uuid.UUID `json:"partner_id"`
+	Name              string    `json:"name"`
+	Code              string    `json:"code"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
+	LogoImageID       uuid.UUID `json:"logo_image_id"`
+	CanSellBrs        bool      `json:"can_sell_brs"`
+	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
 }
 
 type RefreshToken struct {

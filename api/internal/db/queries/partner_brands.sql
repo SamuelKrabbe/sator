@@ -1,6 +1,6 @@
 -- name: CreatePartnerBrand :one
-INSERT INTO partner_brands (partner_id, name, logo_image_id, code)
-VALUES ($1, $2, $3, $4)
+INSERT INTO partner_brands (partner_id, name, logo_image_id, code, can_sell_brs, is_default_brs_brand)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
 -- name: ListPartnerBrands :many
@@ -62,12 +62,30 @@ ORDER BY pb.created_at DESC;
 -- name: UpdatePartnerBrand :one
 UPDATE partner_brands
 SET
-    name          = COALESCE($2, name),
-    logo_image_id = COALESCE($3, logo_image_id),
-    code          = COALESCE($4, code),
-    updated_at    = NOW()
+    name                  = COALESCE($2, name),
+    logo_image_id         = COALESCE($3, logo_image_id),
+    code                  = COALESCE($4, code),
+    can_sell_brs          = COALESCE($5, can_sell_brs),
+    is_default_brs_brand  = COALESCE($6, is_default_brs_brand),
+    updated_at            = NOW()
 WHERE id = $1
 RETURNING *;
 
 -- name: DeletePartnerBrand :exec
 DELETE FROM partner_brands WHERE id = $1;
+
+-- name: GetDefaultBrsBrand :one
+SELECT pb.id, pb.name, pb.logo_image_id, p.logo_image_id AS partner_logo_image_id
+FROM partner_brands pb
+JOIN partners p ON p.id = pb.partner_id
+WHERE pb.is_default_brs_brand;
+
+-- name: GetBrsBrandByID :one
+SELECT pb.id, pb.name, pb.can_sell_brs, pb.logo_image_id, p.logo_image_id AS partner_logo_image_id
+FROM partner_brands pb
+JOIN partners p ON p.id = pb.partner_id
+WHERE pb.id = $1;
+
+-- name: ClearDefaultBrsBrand :exec
+UPDATE partner_brands SET is_default_brs_brand = false, updated_at = NOW()
+WHERE is_default_brs_brand;

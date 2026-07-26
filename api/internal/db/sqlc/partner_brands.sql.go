@@ -25,17 +25,29 @@ func (q *Queries) CheckPartnerBrandCodeExists(ctx context.Context, code string) 
 	return exists, err
 }
 
+const clearDefaultBrsBrand = `-- name: ClearDefaultBrsBrand :exec
+UPDATE partner_brands SET is_default_brs_brand = false, updated_at = NOW()
+WHERE is_default_brs_brand
+`
+
+func (q *Queries) ClearDefaultBrsBrand(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, clearDefaultBrsBrand)
+	return err
+}
+
 const createPartnerBrand = `-- name: CreatePartnerBrand :one
-INSERT INTO partner_brands (partner_id, name, logo_image_id, code)
-VALUES ($1, $2, $3, $4)
-RETURNING id, partner_id, name, code, created_at, updated_at, logo_image_id
+INSERT INTO partner_brands (partner_id, name, logo_image_id, code, can_sell_brs, is_default_brs_brand)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, partner_id, name, code, created_at, updated_at, logo_image_id, can_sell_brs, is_default_brs_brand
 `
 
 type CreatePartnerBrandParams struct {
-	PartnerID   uuid.UUID `json:"partner_id"`
-	Name        string    `json:"name"`
-	LogoImageID uuid.UUID `json:"logo_image_id"`
-	Code        string    `json:"code"`
+	PartnerID         uuid.UUID `json:"partner_id"`
+	Name              string    `json:"name"`
+	LogoImageID       uuid.UUID `json:"logo_image_id"`
+	Code              string    `json:"code"`
+	CanSellBrs        bool      `json:"can_sell_brs"`
+	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
 }
 
 func (q *Queries) CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrandParams) (PartnerBrand, error) {
@@ -44,6 +56,8 @@ func (q *Queries) CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrand
 		arg.Name,
 		arg.LogoImageID,
 		arg.Code,
+		arg.CanSellBrs,
+		arg.IsDefaultBrsBrand,
 	)
 	var i PartnerBrand
 	err := row.Scan(
@@ -54,6 +68,8 @@ func (q *Queries) CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrand
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LogoImageID,
+		&i.CanSellBrs,
+		&i.IsDefaultBrsBrand,
 	)
 	return i, err
 }
@@ -67,9 +83,63 @@ func (q *Queries) DeletePartnerBrand(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const getBrsBrandByID = `-- name: GetBrsBrandByID :one
+SELECT pb.id, pb.name, pb.can_sell_brs, pb.logo_image_id, p.logo_image_id AS partner_logo_image_id
+FROM partner_brands pb
+JOIN partners p ON p.id = pb.partner_id
+WHERE pb.id = $1
+`
+
+type GetBrsBrandByIDRow struct {
+	ID                 uuid.UUID `json:"id"`
+	Name               string    `json:"name"`
+	CanSellBrs         bool      `json:"can_sell_brs"`
+	LogoImageID        uuid.UUID `json:"logo_image_id"`
+	PartnerLogoImageID uuid.UUID `json:"partner_logo_image_id"`
+}
+
+func (q *Queries) GetBrsBrandByID(ctx context.Context, id uuid.UUID) (GetBrsBrandByIDRow, error) {
+	row := q.db.QueryRow(ctx, getBrsBrandByID, id)
+	var i GetBrsBrandByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.CanSellBrs,
+		&i.LogoImageID,
+		&i.PartnerLogoImageID,
+	)
+	return i, err
+}
+
+const getDefaultBrsBrand = `-- name: GetDefaultBrsBrand :one
+SELECT pb.id, pb.name, pb.logo_image_id, p.logo_image_id AS partner_logo_image_id
+FROM partner_brands pb
+JOIN partners p ON p.id = pb.partner_id
+WHERE pb.is_default_brs_brand
+`
+
+type GetDefaultBrsBrandRow struct {
+	ID                 uuid.UUID `json:"id"`
+	Name               string    `json:"name"`
+	LogoImageID        uuid.UUID `json:"logo_image_id"`
+	PartnerLogoImageID uuid.UUID `json:"partner_logo_image_id"`
+}
+
+func (q *Queries) GetDefaultBrsBrand(ctx context.Context) (GetDefaultBrsBrandRow, error) {
+	row := q.db.QueryRow(ctx, getDefaultBrsBrand)
+	var i GetDefaultBrsBrandRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.LogoImageID,
+		&i.PartnerLogoImageID,
+	)
+	return i, err
+}
+
 const getPartnerBrandByCode = `-- name: GetPartnerBrandByCode :one
 SELECT
-    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id,
+    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id, pb.can_sell_brs, pb.is_default_brs_brand,
     p.is_active AS partner_is_active,
     i.storage_key AS logo_storage_key,
     i.mime_type   AS logo_mime_type,
@@ -83,19 +153,21 @@ WHERE pb.code = $1
 `
 
 type GetPartnerBrandByCodeRow struct {
-	ID              uuid.UUID `json:"id"`
-	PartnerID       uuid.UUID `json:"partner_id"`
-	Name            string    `json:"name"`
-	Code            string    `json:"code"`
-	CreatedAt       time.Time `json:"created_at"`
-	UpdatedAt       time.Time `json:"updated_at"`
-	LogoImageID     uuid.UUID `json:"logo_image_id"`
-	PartnerIsActive bool      `json:"partner_is_active"`
-	LogoStorageKey  *string   `json:"logo_storage_key"`
-	LogoMimeType    *string   `json:"logo_mime_type"`
-	LogoWidth       *int32    `json:"logo_width"`
-	LogoHeight      *int32    `json:"logo_height"`
-	LogoHash        *string   `json:"logo_hash"`
+	ID                uuid.UUID `json:"id"`
+	PartnerID         uuid.UUID `json:"partner_id"`
+	Name              string    `json:"name"`
+	Code              string    `json:"code"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
+	LogoImageID       uuid.UUID `json:"logo_image_id"`
+	CanSellBrs        bool      `json:"can_sell_brs"`
+	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
+	PartnerIsActive   bool      `json:"partner_is_active"`
+	LogoStorageKey    *string   `json:"logo_storage_key"`
+	LogoMimeType      *string   `json:"logo_mime_type"`
+	LogoWidth         *int32    `json:"logo_width"`
+	LogoHeight        *int32    `json:"logo_height"`
+	LogoHash          *string   `json:"logo_hash"`
 }
 
 func (q *Queries) GetPartnerBrandByCode(ctx context.Context, code string) (GetPartnerBrandByCodeRow, error) {
@@ -109,6 +181,8 @@ func (q *Queries) GetPartnerBrandByCode(ctx context.Context, code string) (GetPa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LogoImageID,
+		&i.CanSellBrs,
+		&i.IsDefaultBrsBrand,
 		&i.PartnerIsActive,
 		&i.LogoStorageKey,
 		&i.LogoMimeType,
@@ -121,7 +195,7 @@ func (q *Queries) GetPartnerBrandByCode(ctx context.Context, code string) (GetPa
 
 const getPartnerBrandByID = `-- name: GetPartnerBrandByID :one
 SELECT 
-    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id,
+    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id, pb.can_sell_brs, pb.is_default_brs_brand,
     i.storage_key AS logo_storage_key,
     i.mime_type   AS logo_mime_type,
     i.width       AS logo_width,
@@ -133,18 +207,20 @@ WHERE pb.id = $1
 `
 
 type GetPartnerBrandByIDRow struct {
-	ID             uuid.UUID `json:"id"`
-	PartnerID      uuid.UUID `json:"partner_id"`
-	Name           string    `json:"name"`
-	Code           string    `json:"code"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
-	LogoImageID    uuid.UUID `json:"logo_image_id"`
-	LogoStorageKey *string   `json:"logo_storage_key"`
-	LogoMimeType   *string   `json:"logo_mime_type"`
-	LogoWidth      *int32    `json:"logo_width"`
-	LogoHeight     *int32    `json:"logo_height"`
-	LogoHash       *string   `json:"logo_hash"`
+	ID                uuid.UUID `json:"id"`
+	PartnerID         uuid.UUID `json:"partner_id"`
+	Name              string    `json:"name"`
+	Code              string    `json:"code"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
+	LogoImageID       uuid.UUID `json:"logo_image_id"`
+	CanSellBrs        bool      `json:"can_sell_brs"`
+	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
+	LogoStorageKey    *string   `json:"logo_storage_key"`
+	LogoMimeType      *string   `json:"logo_mime_type"`
+	LogoWidth         *int32    `json:"logo_width"`
+	LogoHeight        *int32    `json:"logo_height"`
+	LogoHash          *string   `json:"logo_hash"`
 }
 
 func (q *Queries) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPartnerBrandByIDRow, error) {
@@ -158,6 +234,8 @@ func (q *Queries) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPar
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LogoImageID,
+		&i.CanSellBrs,
+		&i.IsDefaultBrsBrand,
 		&i.LogoStorageKey,
 		&i.LogoMimeType,
 		&i.LogoWidth,
@@ -230,7 +308,7 @@ func (q *Queries) ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow
 
 const listPartnerBrandsByPartnerID = `-- name: ListPartnerBrandsByPartnerID :many
 SELECT 
-    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id,
+    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id, pb.can_sell_brs, pb.is_default_brs_brand,
     i.storage_key AS logo_storage_key,
     i.mime_type   AS logo_mime_type,
     i.width       AS logo_width,
@@ -243,18 +321,20 @@ ORDER BY pb.created_at DESC
 `
 
 type ListPartnerBrandsByPartnerIDRow struct {
-	ID             uuid.UUID `json:"id"`
-	PartnerID      uuid.UUID `json:"partner_id"`
-	Name           string    `json:"name"`
-	Code           string    `json:"code"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
-	LogoImageID    uuid.UUID `json:"logo_image_id"`
-	LogoStorageKey *string   `json:"logo_storage_key"`
-	LogoMimeType   *string   `json:"logo_mime_type"`
-	LogoWidth      *int32    `json:"logo_width"`
-	LogoHeight     *int32    `json:"logo_height"`
-	LogoHash       *string   `json:"logo_hash"`
+	ID                uuid.UUID `json:"id"`
+	PartnerID         uuid.UUID `json:"partner_id"`
+	Name              string    `json:"name"`
+	Code              string    `json:"code"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
+	LogoImageID       uuid.UUID `json:"logo_image_id"`
+	CanSellBrs        bool      `json:"can_sell_brs"`
+	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
+	LogoStorageKey    *string   `json:"logo_storage_key"`
+	LogoMimeType      *string   `json:"logo_mime_type"`
+	LogoWidth         *int32    `json:"logo_width"`
+	LogoHeight        *int32    `json:"logo_height"`
+	LogoHash          *string   `json:"logo_hash"`
 }
 
 func (q *Queries) ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]ListPartnerBrandsByPartnerIDRow, error) {
@@ -274,6 +354,8 @@ func (q *Queries) ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uu
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.LogoImageID,
+			&i.CanSellBrs,
+			&i.IsDefaultBrsBrand,
 			&i.LogoStorageKey,
 			&i.LogoMimeType,
 			&i.LogoWidth,
@@ -293,19 +375,23 @@ func (q *Queries) ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uu
 const updatePartnerBrand = `-- name: UpdatePartnerBrand :one
 UPDATE partner_brands
 SET
-    name          = COALESCE($2, name),
-    logo_image_id = COALESCE($3, logo_image_id),
-    code          = COALESCE($4, code),
-    updated_at    = NOW()
+    name                  = COALESCE($2, name),
+    logo_image_id         = COALESCE($3, logo_image_id),
+    code                  = COALESCE($4, code),
+    can_sell_brs          = COALESCE($5, can_sell_brs),
+    is_default_brs_brand  = COALESCE($6, is_default_brs_brand),
+    updated_at            = NOW()
 WHERE id = $1
-RETURNING id, partner_id, name, code, created_at, updated_at, logo_image_id
+RETURNING id, partner_id, name, code, created_at, updated_at, logo_image_id, can_sell_brs, is_default_brs_brand
 `
 
 type UpdatePartnerBrandParams struct {
-	ID          uuid.UUID `json:"id"`
-	Name        string    `json:"name"`
-	LogoImageID uuid.UUID `json:"logo_image_id"`
-	Code        string    `json:"code"`
+	ID                uuid.UUID `json:"id"`
+	Name              string    `json:"name"`
+	LogoImageID       uuid.UUID `json:"logo_image_id"`
+	Code              string    `json:"code"`
+	CanSellBrs        bool      `json:"can_sell_brs"`
+	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
 }
 
 func (q *Queries) UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrandParams) (PartnerBrand, error) {
@@ -314,6 +400,8 @@ func (q *Queries) UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrand
 		arg.Name,
 		arg.LogoImageID,
 		arg.Code,
+		arg.CanSellBrs,
+		arg.IsDefaultBrsBrand,
 	)
 	var i PartnerBrand
 	err := row.Scan(
@@ -324,6 +412,8 @@ func (q *Queries) UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrand
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LogoImageID,
+		&i.CanSellBrs,
+		&i.IsDefaultBrsBrand,
 	)
 	return i, err
 }
