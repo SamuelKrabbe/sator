@@ -246,8 +246,8 @@ func (q *Queries) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPar
 }
 
 const listPartnerBrands = `-- name: ListPartnerBrands :many
-SELECT 
-    pb.id, pb.partner_id, pb.name, pb.logo_image_id, pb.code, pb.created_at, pb.updated_at,
+SELECT
+    pb.id, pb.partner_id, pb.name, pb.logo_image_id, pb.code, pb.created_at, pb.updated_at, pb.can_sell_brs, pb.is_default_brs_brand,
     i.storage_key AS logo_storage_key,
     i.mime_type   AS logo_mime_type,
     i.width       AS logo_width,
@@ -259,18 +259,20 @@ ORDER BY pb.name ASC
 `
 
 type ListPartnerBrandsRow struct {
-	ID             uuid.UUID `json:"id"`
-	PartnerID      uuid.UUID `json:"partner_id"`
-	Name           string    `json:"name"`
-	LogoImageID    uuid.UUID `json:"logo_image_id"`
-	Code           string    `json:"code"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
-	LogoStorageKey *string   `json:"logo_storage_key"`
-	LogoMimeType   *string   `json:"logo_mime_type"`
-	LogoWidth      *int32    `json:"logo_width"`
-	LogoHeight     *int32    `json:"logo_height"`
-	LogoHash       *string   `json:"logo_hash"`
+	ID                uuid.UUID `json:"id"`
+	PartnerID         uuid.UUID `json:"partner_id"`
+	Name              string    `json:"name"`
+	LogoImageID       uuid.UUID `json:"logo_image_id"`
+	Code              string    `json:"code"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
+	CanSellBrs        bool      `json:"can_sell_brs"`
+	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
+	LogoStorageKey    *string   `json:"logo_storage_key"`
+	LogoMimeType      *string   `json:"logo_mime_type"`
+	LogoWidth         *int32    `json:"logo_width"`
+	LogoHeight        *int32    `json:"logo_height"`
+	LogoHash          *string   `json:"logo_hash"`
 }
 
 func (q *Queries) ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow, error) {
@@ -290,6 +292,8 @@ func (q *Queries) ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow
 			&i.Code,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.CanSellBrs,
+			&i.IsDefaultBrsBrand,
 			&i.LogoStorageKey,
 			&i.LogoMimeType,
 			&i.LogoWidth,
