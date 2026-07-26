@@ -64,6 +64,7 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
         removeBrand: remove,
         refetchBrands: refetch,
         suggestBrandCode: suggestCode,
+        getDefaultBrsBrandInfo,
     } = usePartners();
 
     useEffect(() => {
@@ -372,6 +373,7 @@ export function PartnerBrandsDialog({ open, partner, onClose, onChange }: Props)
                 onChange={onChange}
                 onSubmit={handleFormSubmit}
                 onSuggestCode={suggestCode}
+                onGetDefaultBrsBrandInfo={getDefaultBrsBrandInfo}
             />
         </>
     );

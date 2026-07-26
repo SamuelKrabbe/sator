@@ -6,6 +6,7 @@ import type {
   UpdatePartnerRequest,
   CreatePartnerBrandRequest,
   UpdatePartnerBrandRequest,
+  DefaultBrsBrandInfo,
 } from "@/features/partners";
 
 interface PartnersContextType {
@@ -36,6 +37,7 @@ interface PartnersContextType {
   removeBrand: (id: string) => Promise<void>;
   refetchBrands: () => Promise<void>;
   suggestBrandCode: () => Promise<string>;
+  getDefaultBrsBrandInfo: () => Promise<DefaultBrsBrandInfo | null>;
 }
 
 export const PartnersContext = createContext<PartnersContextType>({
@@ -59,6 +61,7 @@ export const PartnersContext = createContext<PartnersContextType>({
   removeBrand: async () => {},
   refetchBrands: async () => {},
   suggestBrandCode: async () => "",
+  getDefaultBrsBrandInfo: async () => null,
 });
 
 export const usePartners = () => useContext(PartnersContext);

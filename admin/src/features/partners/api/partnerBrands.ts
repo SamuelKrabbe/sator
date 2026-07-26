@@ -1,9 +1,10 @@
-import { API_BASE } from "@/lib/api";
+import { API_BASE, ApiError } from "@/lib/api";
 import { fetchWithRefresh, fetchMultipartWithRefresh } from "@/features/auth";
 import type {
   PartnerBrand,
   CreatePartnerBrandRequest,
-  UpdatePartnerBrandRequest
+  UpdatePartnerBrandRequest,
+  DefaultBrsBrandInfo
 } from "@/features/partners";
 
 const PARTNERS_ENDPOINT = `${API_BASE}/partners`;
@@ -24,7 +25,24 @@ function toBrandFormData(data: CreatePartnerBrandRequest | UpdatePartnerBrandReq
   if (data.name !== undefined) form.set("name", data.name);
   if (data.code !== undefined) form.set("code", data.code);
   if (data.logo) form.set("logo", data.logo);
+  if ("can_sell_brs" in data && data.can_sell_brs !== undefined) {
+    form.set("can_sell_brs", String(data.can_sell_brs));
+  }
+  if ("is_default_brs_brand" in data && data.is_default_brs_brand !== undefined) {
+    form.set("is_default_brs_brand", String(data.is_default_brs_brand));
+  }
   return form;
+}
+
+// Tells staff which brand currently holds is_default_brs_brand; null when no
+// brand holds it (the backend 404s in that case).
+export async function getDefaultBrsBrandInfo(): Promise<DefaultBrsBrandInfo | null> {
+  try {
+    return await fetchWithRefresh<DefaultBrsBrandInfo>(`${BRANDS_ENDPOINT}/default-brs-brand`, "GET");
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
 }
 
 export async function createPartnerBrand(

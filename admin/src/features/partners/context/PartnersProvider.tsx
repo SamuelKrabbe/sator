@@ -157,6 +157,8 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
 
   const suggestBrandCode = async () => PartnersRepository.suggestPartnerBrandCode();
 
+  const getDefaultBrsBrandInfo = async () => PartnersRepository.getDefaultBrsBrandInfo();
+
   return (
     <PartnersContext.Provider
       value={{
@@ -168,6 +170,7 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
         createBrand, updateBrand, removeBrand,
         refetchBrands: () => selectedPartnerId ? runBrandsSync(selectedPartnerId) : Promise.resolve(),
         suggestBrandCode,
+        getDefaultBrsBrandInfo,
       }}
     >
       {children}

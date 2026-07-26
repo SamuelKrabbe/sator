@@ -11,10 +11,12 @@ import {
     HStack,
     IconButton,
     Skeleton,
+    Checkbox,
+    Switch,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LuX, LuImageOff, LuRefreshCw } from "react-icons/lu";
-import { type PartnerBrand } from "@/features/partners";
+import { type PartnerBrand, type DefaultBrsBrandInfo } from "@/features/partners";
 import { useImageURL } from "@/features/images";
 import { useLanguage } from "@/i18n";
 
@@ -33,6 +35,8 @@ const EMPTY_FORM: BrandFormData = {
 
 export interface PartnerBrandSubmitData extends BrandFormData {
     logo?: File;
+    can_sell_brs?: boolean;
+    is_default_brs_brand?: boolean;
 }
 
 interface Props {
@@ -42,6 +46,7 @@ interface Props {
     onChange: () => void;
     onSubmit: (data: PartnerBrandSubmitData) => Promise<void>;
     onSuggestCode: () => Promise<string>;
+    onGetDefaultBrsBrandInfo: () => Promise<DefaultBrsBrandInfo | null>;
 }
 
 export function PartnerBrandFormDialog({
@@ -51,6 +56,7 @@ export function PartnerBrandFormDialog({
     onChange,
     onSubmit,
     onSuggestCode,
+    onGetDefaultBrsBrandInfo,
 }: Props) {
     const { t } = useLanguage();
     const isEdit = !!brand;
@@ -66,6 +72,9 @@ export function PartnerBrandFormDialog({
     const [isLoading, setIsLoading] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [codeError, setCodeError] = useState<string | null>(null);
+    const [canSellBrs, setCanSellBrs] = useState(false);
+    const [isDefaultBrsBrand, setIsDefaultBrsBrand] = useState(false);
+    const [defaultBrsBrandInfo, setDefaultBrsBrandInfo] = useState<DefaultBrsBrandInfo | null>(null);
 
     // Resolves the already-persisted logo (edit mode) via a presigned URL;
     // a newly selected but unsubmitted file is previewed locally instead.
@@ -84,17 +93,34 @@ export function PartnerBrandFormDialog({
         setUploadError(null);
         setCodeError(null);
         setLogoFile(null);
+        setDefaultBrsBrandInfo(null);
 
         if (brand) {
             setForm({
                 name: brand.name,
                 code: brand.code,
             });
+            setCanSellBrs(brand.can_sell_brs);
+            setIsDefaultBrsBrand(brand.is_default_brs_brand);
             setIsInitializing(false);
+
+            // Supplementary hint only — never blocks the skeleton, since the
+            // rest of the form is already usable without it.
+            onGetDefaultBrsBrandInfo()
+                .then((info) => {
+                    if (!isMountedRef.current) return;
+                    setDefaultBrsBrandInfo(info);
+                })
+                .catch(() => {
+                    if (!isMountedRef.current) return;
+                    setDefaultBrsBrandInfo(null);
+                });
             return;
         }
 
         setForm(EMPTY_FORM);
+        setCanSellBrs(false);
+        setIsDefaultBrsBrand(false);
         setIsInitializing(true);
 
         onSuggestCode()
@@ -110,7 +136,7 @@ export function PartnerBrandFormDialog({
                 if (!isMountedRef.current) return;
                 setIsInitializing(false);
             });
-    }, [brand, open, onSuggestCode, t]);
+    }, [brand, open, onSuggestCode, onGetDefaultBrsBrandInfo, t]);
 
     // Local object URL preview for the newly selected file; revoked whenever
     // it's replaced or cleared so it doesn't leak.
@@ -182,6 +208,14 @@ export function PartnerBrandFormDialog({
         setLogoFile(null);
     }, []);
 
+    // Mirrors the database's default_brs_brand_must_sell_brs check
+    // constraint client-side, so unchecking the license never leaves the
+    // default toggle in a state the backend would reject.
+    const handleCanSellBrsChange = useCallback((checked: boolean) => {
+        setCanSellBrs(checked);
+        if (!checked) setIsDefaultBrsBrand(false);
+    }, []);
+
     const displayUrl = previewUrl ?? existingLogoUrl;
 
     const isValid =
@@ -195,13 +229,21 @@ export function PartnerBrandFormDialog({
         setIsLoading(true);
 
         try {
-            await onSubmit({ ...form, logo: logoFile ?? undefined });
+            await onSubmit({
+                ...form,
+                logo: logoFile ?? undefined,
+                // Create requests can't carry these fields at all — only
+                // send them in edit mode.
+                ...(isEdit
+                    ? { can_sell_brs: canSellBrs, is_default_brs_brand: isDefaultBrsBrand }
+                    : {}),
+            });
             onClose();
             onChange();
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }
-    }, [form, logoFile, isValid, onSubmit, onClose, onChange]);
+    }, [form, logoFile, isValid, isEdit, canSellBrs, isDefaultBrsBrand, onSubmit, onClose, onChange]);
 
     return (
         <Dialog.Root
@@ -384,6 +426,64 @@ export function PartnerBrandFormDialog({
                                     )}
                                 </Field.Root>
                             </Skeleton>
+
+                            {isEdit && (
+                                <>
+                                    <Skeleton loading={isInitializing}>
+                                        <Field.Root>
+                                            <Checkbox.Root
+                                                checked={canSellBrs}
+                                                onCheckedChange={(e) => handleCanSellBrsChange(e.checked === true)}
+                                                alignItems="flex-start"
+                                            >
+                                                <Checkbox.HiddenInput />
+                                                <Checkbox.Control
+                                                    mt={0.5}
+                                                    borderColor="border"
+                                                    _checked={{
+                                                        bg: { _light: "pasture.600", _dark: "pasture.400" },
+                                                        borderColor: { _light: "pasture.600", _dark: "pasture.400" },
+                                                        color: { _light: "white", _dark: "gray.900" },
+                                                    }}
+                                                />
+                                                <Checkbox.Label fontSize="sm" color="text">
+                                                    {t('partnersBrandFormDialog.canSellBrsLabel')}
+                                                </Checkbox.Label>
+                                            </Checkbox.Root>
+                                        </Field.Root>
+                                    </Skeleton>
+
+                                    <Skeleton loading={isInitializing}>
+                                        <Field.Root>
+                                            <Switch.Root
+                                                checked={isDefaultBrsBrand}
+                                                disabled={!canSellBrs}
+                                                onCheckedChange={(e) => setIsDefaultBrsBrand(e.checked === true)}
+                                            >
+                                                <Switch.HiddenInput />
+                                                <Switch.Control
+                                                    _checked={{
+                                                        bg: { _light: "pasture.600", _dark: "pasture.400" },
+                                                    }}
+                                                >
+                                                    <Switch.Thumb />
+                                                </Switch.Control>
+                                                <Switch.Label fontSize="sm" color="text">
+                                                    {t('partnersBrandFormDialog.isDefaultBrsBrandLabel')}
+                                                </Switch.Label>
+                                            </Switch.Root>
+
+                                            {defaultBrsBrandInfo && defaultBrsBrandInfo.id !== brand?.id && (
+                                                <Text fontSize="xs" color="muted" mt={1}>
+                                                    {t('partnersBrandFormDialog.isDefaultBrsBrandHint', {
+                                                        brand: defaultBrsBrandInfo.name,
+                                                    })}
+                                                </Text>
+                                            )}
+                                        </Field.Root>
+                                    </Skeleton>
+                                </>
+                            )}
                         </Stack>
                     </Dialog.Body>
 

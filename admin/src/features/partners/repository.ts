@@ -9,6 +9,7 @@ import type {
   CreatePartnerBrandRequest,
   UpdatePartnerBrandRequest,
   PartnerBrand,
+  DefaultBrsBrandInfo,
 } from "@/features/partners";
 
 export const PartnersRepository = {
@@ -60,6 +61,10 @@ export const PartnersRepository = {
 
   async suggestPartnerBrandCode(): Promise<string> {
     return api.suggestPartnerBrandCode();
+  },
+
+  async getDefaultBrsBrandInfo(): Promise<DefaultBrsBrandInfo | null> {
+    return api.getDefaultBrsBrandInfo();
   },
 
   // ==========================================
