@@ -44,6 +44,9 @@ func (s *PartnerBrandService) CreatePartnerBrand(
 	if logoFile == nil {
 		return PartnerBrandModel{}, errors.New("brand logo image is required")
 	}
+	if req.IsDefaultBrsBrand && !req.CanSellBrs {
+		return PartnerBrandModel{}, myerrors.ErrDefaultBrsBrandMustSellBrs
+	}
 
 	imgModel, err := s.img.UploadAndSave(ctx, logoFile)
 	if err != nil {
@@ -60,11 +63,23 @@ func (s *PartnerBrandService) CreatePartnerBrand(
 
 	qtx := sqlc.New(tx)
 
+	// The partial unique index allows at most one default BRS brand, so
+	// granting it to a brand being created still has to strip whoever holds
+	// it first, inside the same transaction as the insert.
+	if req.IsDefaultBrsBrand {
+		if err := qtx.ClearDefaultBrsBrand(ctx); err != nil {
+			_ = s.img.DeleteImage(ctx, imgModel.ID)
+			return PartnerBrandModel{}, fmt.Errorf("clearing previous default BRS brand: %w", err)
+		}
+	}
+
 	dbBrand, err := qtx.CreatePartnerBrand(ctx, sqlc.CreatePartnerBrandParams{
-		PartnerID:   partnerID,
-		Name:        req.Name,
-		LogoImageID: imgModel.ID,
-		Code:        req.Code,
+		PartnerID:         partnerID,
+		Name:              req.Name,
+		LogoImageID:       imgModel.ID,
+		Code:              req.Code,
+		CanSellBrs:        req.CanSellBrs,
+		IsDefaultBrsBrand: req.IsDefaultBrsBrand,
 	})
 	if err != nil {
 		_ = s.img.DeleteImage(ctx, imgModel.ID) // Undo storage save on constraint failures

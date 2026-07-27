@@ -17,6 +17,8 @@ export interface CreatePartnerBrandRequest {
     name: string;
     logo: File;
     code: string;
+    can_sell_brs?: boolean;
+    is_default_brs_brand?: boolean;
 }
 
 export interface UpdatePartnerBrandRequest {

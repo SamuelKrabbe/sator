@@ -123,6 +123,18 @@ export function PartnerBrandFormDialog({
         setIsDefaultBrsBrand(false);
         setIsInitializing(true);
 
+        // Supplementary hint only — never blocks the skeleton, since the
+        // rest of the form is already usable without it.
+        onGetDefaultBrsBrandInfo()
+            .then((info) => {
+                if (!isMountedRef.current) return;
+                setDefaultBrsBrandInfo(info);
+            })
+            .catch(() => {
+                if (!isMountedRef.current) return;
+                setDefaultBrsBrandInfo(null);
+            });
+
         onSuggestCode()
             .then((code) => {
                 if (!isMountedRef.current) return;
@@ -232,18 +244,15 @@ export function PartnerBrandFormDialog({
             await onSubmit({
                 ...form,
                 logo: logoFile ?? undefined,
-                // Create requests can't carry these fields at all — only
-                // send them in edit mode.
-                ...(isEdit
-                    ? { can_sell_brs: canSellBrs, is_default_brs_brand: isDefaultBrsBrand }
-                    : {}),
+                can_sell_brs: canSellBrs,
+                is_default_brs_brand: isDefaultBrsBrand,
             });
             onClose();
             onChange();
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }
-    }, [form, logoFile, isValid, isEdit, canSellBrs, isDefaultBrsBrand, onSubmit, onClose, onChange]);
+    }, [form, logoFile, isValid, canSellBrs, isDefaultBrsBrand, onSubmit, onClose, onChange]);
 
     return (
         <Dialog.Root
@@ -427,63 +436,59 @@ export function PartnerBrandFormDialog({
                                 </Field.Root>
                             </Skeleton>
 
-                            {isEdit && (
-                                <>
-                                    <Skeleton loading={isInitializing}>
-                                        <Field.Root>
-                                            <Checkbox.Root
-                                                checked={canSellBrs}
-                                                onCheckedChange={(e) => handleCanSellBrsChange(e.checked === true)}
-                                                alignItems="flex-start"
-                                            >
-                                                <Checkbox.HiddenInput />
-                                                <Checkbox.Control
-                                                    mt={0.5}
-                                                    borderColor="border"
-                                                    _checked={{
-                                                        bg: { _light: "pasture.600", _dark: "pasture.400" },
-                                                        borderColor: { _light: "pasture.600", _dark: "pasture.400" },
-                                                        color: { _light: "white", _dark: "gray.900" },
-                                                    }}
-                                                />
-                                                <Checkbox.Label fontSize="sm" color="text">
-                                                    {t('partnersBrandFormDialog.canSellBrsLabel')}
-                                                </Checkbox.Label>
-                                            </Checkbox.Root>
-                                        </Field.Root>
-                                    </Skeleton>
+                            <Skeleton loading={isInitializing}>
+                                <Field.Root>
+                                    <Checkbox.Root
+                                        checked={canSellBrs}
+                                        onCheckedChange={(e) => handleCanSellBrsChange(e.checked === true)}
+                                        alignItems="flex-start"
+                                    >
+                                        <Checkbox.HiddenInput />
+                                        <Checkbox.Control
+                                            mt={0.5}
+                                            borderColor="border"
+                                            _checked={{
+                                                bg: { _light: "pasture.600", _dark: "pasture.400" },
+                                                borderColor: { _light: "pasture.600", _dark: "pasture.400" },
+                                                color: { _light: "white", _dark: "gray.900" },
+                                            }}
+                                        />
+                                        <Checkbox.Label fontSize="sm" color="text">
+                                            {t('partnersBrandFormDialog.canSellBrsLabel')}
+                                        </Checkbox.Label>
+                                    </Checkbox.Root>
+                                </Field.Root>
+                            </Skeleton>
 
-                                    <Skeleton loading={isInitializing}>
-                                        <Field.Root>
-                                            <Switch.Root
-                                                checked={isDefaultBrsBrand}
-                                                disabled={!canSellBrs}
-                                                onCheckedChange={(e) => setIsDefaultBrsBrand(e.checked === true)}
-                                            >
-                                                <Switch.HiddenInput />
-                                                <Switch.Control
-                                                    _checked={{
-                                                        bg: { _light: "pasture.600", _dark: "pasture.400" },
-                                                    }}
-                                                >
-                                                    <Switch.Thumb />
-                                                </Switch.Control>
-                                                <Switch.Label fontSize="sm" color="text">
-                                                    {t('partnersBrandFormDialog.isDefaultBrsBrandLabel')}
-                                                </Switch.Label>
-                                            </Switch.Root>
+                            <Skeleton loading={isInitializing}>
+                                <Field.Root>
+                                    <Switch.Root
+                                        checked={isDefaultBrsBrand}
+                                        disabled={!canSellBrs}
+                                        onCheckedChange={(e) => setIsDefaultBrsBrand(e.checked === true)}
+                                    >
+                                        <Switch.HiddenInput />
+                                        <Switch.Control
+                                            _checked={{
+                                                bg: { _light: "pasture.600", _dark: "pasture.400" },
+                                            }}
+                                        >
+                                            <Switch.Thumb />
+                                        </Switch.Control>
+                                        <Switch.Label fontSize="sm" color="text">
+                                            {t('partnersBrandFormDialog.isDefaultBrsBrandLabel')}
+                                        </Switch.Label>
+                                    </Switch.Root>
 
-                                            {defaultBrsBrandInfo && defaultBrsBrandInfo.id !== brand?.id && (
-                                                <Text fontSize="xs" color="muted" mt={1}>
-                                                    {t('partnersBrandFormDialog.isDefaultBrsBrandHint', {
-                                                        brand: defaultBrsBrandInfo.name,
-                                                    })}
-                                                </Text>
-                                            )}
-                                        </Field.Root>
-                                    </Skeleton>
-                                </>
-                            )}
+                                    {defaultBrsBrandInfo && defaultBrsBrandInfo.id !== brand?.id && (
+                                        <Text fontSize="xs" color="muted" mt={1}>
+                                            {t('partnersBrandFormDialog.isDefaultBrsBrandHint', {
+                                                brand: defaultBrsBrandInfo.name,
+                                            })}
+                                        </Text>
+                                    )}
+                                </Field.Root>
+                            </Skeleton>
                         </Stack>
                     </Dialog.Body>
 

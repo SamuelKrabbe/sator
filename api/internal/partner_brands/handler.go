@@ -50,6 +50,23 @@ func (h *PartnerBrandHandler) CreatePartnerBrand(w http.ResponseWriter, r *http.
 	req.Name = r.FormValue("name")
 	req.Code = r.FormValue("code")
 
+	if val := r.FormValue("can_sell_brs"); val != "" {
+		b, err := strconv.ParseBool(val)
+		if err != nil {
+			helpers.WriteError(w, http.StatusBadRequest, errors.New("invalid can_sell_brs value"))
+			return
+		}
+		req.CanSellBrs = b
+	}
+	if val := r.FormValue("is_default_brs_brand"); val != "" {
+		b, err := strconv.ParseBool(val)
+		if err != nil {
+			helpers.WriteError(w, http.StatusBadRequest, errors.New("invalid is_default_brs_brand value"))
+			return
+		}
+		req.IsDefaultBrsBrand = b
+	}
+
 	if err := helpers.ValidateStruct(&req); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, err)
 		return

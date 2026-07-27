@@ -6,8 +6,10 @@ import (
 )
 
 type PartnerBrandCreateRequest struct {
-	Name string `json:"name"          validate:"required,min=1"`
-	Code string `json:"code"          validate:"required,numeric,len=4"`
+	Name              string `json:"name"          validate:"required,min=1"`
+	Code              string `json:"code"          validate:"required,numeric,len=4"`
+	CanSellBrs        bool   `json:"can_sell_brs"`
+	IsDefaultBrsBrand bool   `json:"is_default_brs_brand"`
 }
 
 type PartnerBrandUpdateRequest struct {
