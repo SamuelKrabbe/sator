@@ -28,7 +28,7 @@
 ## File Structure
 
 **Created — api/**
-- `internal/db/migrations/00018_add_brand_standards.sql` — tables, backfill, drop old columns
+- `internal/db/migrations/00019_add_brand_standards.sql` — tables, backfill, drop old columns
 - `internal/db/queries/standards.sql` — sqlc queries for all three tables
 - `internal/standard/model.go` — domain models
 - `internal/standard/dto.go` — request/response shapes
@@ -73,7 +73,7 @@
 ### Task 1: Schema, backfill, and generated queries
 
 **Files:**
-- Create: `api/internal/db/migrations/00018_add_brand_standards.sql`
+- Create: `api/internal/db/migrations/00019_add_brand_standards.sql`
 - Create: `api/internal/db/queries/standards.sql`
 - Modify: `api/internal/db/queries/cultivars.sql`
 
@@ -273,17 +273,44 @@ In `api/internal/db/queries/cultivars.sql`, delete `pms_golden, pms_podium` from
 cd api && sqlc generate
 cd /home/samuel/code/sator && ./run up -d && ./run migrate
 ```
-Expected: migration `00018` applies with no error. Confirm the backfill:
+Expected: migration `00019` applies with no error. Confirm the backfill:
 ```bash
 ./run logs api | tail -20
 ```
 Then tear down: `./run down`
 
-- [ ] **Step 5: Commit**
+> **Ordering note (fixed after plan review):** `sqlc generate` above already
+> removes `PmsGolden`/`PmsPodium` from every generated cultivar struct, since
+> Step 3 dropped those columns from the queries. That leaves
+> `api/internal/cultivar/{model,dto,mapper,service,handler}.go` referencing
+> fields that no longer exist — a whole-repo `go build ./...` is broken from
+> this point until the fix below runs. The plan originally deferred that fix
+> to Task 5, which sits after Tasks 2-4's own `go build ./...` verification
+> steps; those steps cannot pass in between through no fault of the
+> standard-domain code being built. Fixing it here instead, immediately
+> after generation, keeps the whole repo buildable for every task that
+> follows. Task 5 has been reduced to just the version bump.
+
+- [ ] **Step 5: Strip PMS from the cultivar domain (moved up from the original Task 5)**
+
+- `model.go` — drop `PmsGolden`, `PmsPodium` from `CultivarModel` (was cited at `:17-18`; re-locate by field name, this plan's line numbers may have drifted).
+- `dto.go` — drop them from the create request, update request and response (was cited at `:16-17,26-27,32-33`).
+- `mapper.go` — drop them from every mapping (was cited at `:18-19,31-32,192-193,254-255`).
+- `service.go` — drop the parameters and the `updatePmsPodium`/`updatePmsGolden` blocks (was cited at `:32-52,80-131`).
+- `handler.go` — drop them from request handling (was cited at `:37-38,71-72`).
+
+This produces `CultivarService.CreateCultivar(ctx, name string, actorID uuid.UUID)` and `UpdateCultivar(ctx, name *string, cultivarID, actorID uuid.UUID)` — both lose their PMS parameters.
+
+- [ ] **Step 6: Verify the compiler found every site**
+
+Run: `cd api && go build ./... 2>&1 | head -30`
+Expected: clean build. Any remaining reference is a compile error naming the exact file and line — fix and rerun until clean.
+
+- [ ] **Step 7: Commit**
 
 ```bash
-git add api/internal/db/migrations/00018_add_brand_standards.sql api/internal/db/queries/ api/internal/db/sqlc/
-git commit -m "feat(api): add brand_standards, pms_sets and pms_set_values tables"
+git add api/internal/db/migrations/00019_add_brand_standards.sql api/internal/db/queries/ api/internal/db/sqlc/ api/internal/cultivar/
+git commit -m "feat(api): add brand_standards tables and strip global PMS from cultivars"
 ```
 
 ---
@@ -1214,46 +1241,38 @@ git commit -m "feat(api): expose standard endpoints for staff and brand sessions
 
 ---
 
-### Task 5: Strip PMS from the cultivar domain and bump the API major
+### Task 5: Bump the API major version
+
+> **Reduced during plan review:** this task originally also stripped PMS
+> fields from the cultivar domain. That step moved to Task 1 (its new
+> Steps 5-6) to fix a plan-ordering bug — Tasks 2-4's own `go build ./...`
+> verification steps couldn't have passed with the cultivar domain broken
+> in between. See the note at Task 1 Step 4.
 
 **Files:**
-- Modify: `api/internal/cultivar/{model,dto,mapper,service,handler}.go`
 - Modify: `VERSION` via `./bump-version.sh major`
 
 **Interfaces:**
-- Consumes: Task 1's regenerated sqlc types (no `PmsPodium`/`PmsGolden`).
-- Produces: `CultivarService.CreateCultivar(ctx, name string, actorID uuid.UUID)` and `UpdateCultivar(ctx, name *string, cultivarID, actorID uuid.UUID)` — both lose their PMS parameters.
+- Consumes: Task 1's stripped cultivar domain (no PMS parameters).
+- Produces: nothing new — a version bump only.
 
-- [ ] **Step 1: Remove the fields**
-
-- `model.go:17-18` — drop `PmsGolden`, `PmsPodium` from `CultivarModel`.
-- `dto.go:16-17,26-27,32-33` — drop them from the create request, update request and response.
-- `mapper.go:18-19,31-32,192-193,254-255` — drop them from every mapping.
-- `service.go:32-52,80-131` — drop the parameters and the `updatePmsPodium`/`updatePmsGolden` blocks.
-- `handler.go:37-38,71-72` — drop them from request handling.
-
-- [ ] **Step 2: Verify the compiler found every site**
-
-Run: `cd api && go build ./... 2>&1 | head -30`
-Expected: clean build. Any remaining reference is a compile error naming the exact file and line — fix and rerun until clean.
-
-- [ ] **Step 3: Bump the API major version**
+- [ ] **Step 1: Bump the API major version**
 
 ```bash
 cd /home/samuel/code/sator && ./bump-version.sh major && cat VERSION
 ```
 Expected: major incremented, and `api/VERSION`, `app/VERSION`, `admin/VERSION` updated to match. This changes the route prefix to the new `/api/v{major}`, which is why both frontends must ship together.
 
-- [ ] **Step 4: Verify**
+- [ ] **Step 2: Verify**
 
 Run: `cd api && gofmt -l . && go vet ./... && go test -race ./... && go build ./...`
 Expected: all pass.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 3: Commit**
 
 ```bash
-git add api/internal/cultivar/ VERSION api/VERSION app/VERSION admin/VERSION
-git commit -m "feat(api)!: remove global pms_podium and pms_golden from cultivars"
+git add VERSION api/VERSION app/VERSION admin/VERSION
+git commit -m "feat(api)!: bump API major version for the brand-standards change"
 ```
 
 ---
@@ -1508,9 +1527,9 @@ git commit -m "feat(admin): manage brand standards and PMS values from the brand
 ### Task 9: Admin — drop PMS from the cultivar UI
 
 **Files:**
-- Modify: `admin/src/features/cultivars/types/cultivars.ts:24-25,34-35,40-41`
-- Modify: `admin/src/features/cultivars/components/CultivarDialog.tsx:15,23-24,30-31,34-35,42,68-80`
-- Modify: `admin/src/features/cultivars/components/CultivarsTable.tsx:45,223-234,297-300`
+- Modify: `admin/src/features/cultivars/types/cultivars.ts` (pms fields currently ~24-25,35-36,42-43 — re-check, don't trust these)
+- Modify: `admin/src/features/cultivars/components/CultivarDialog.tsx` (line numbers below are stale — the BRS-restricted-cultivars work added an `is_brs` checkbox with an info tooltip to this file after this plan was drafted, shifting everything; grep for `pms_podium`/`pms_golden`/`Pms` instead of trusting line numbers)
+- Modify: `admin/src/features/cultivars/components/CultivarsTable.tsx` (same caveat)
 - Modify: `admin/src/i18n/translations/{en,es,pt}.ts`
 
 **Interfaces:**
@@ -1519,7 +1538,7 @@ git commit -m "feat(admin): manage brand standards and PMS values from the brand
 
 - [ ] **Step 1: Remove the fields and columns**
 
-Drop `pms_golden`/`pms_podium` from the types, the two form inputs from the dialog, and the two table columns. Delete the now-unused `columnPmsPodium`, `columnPmsGolden`, `pmsPodiumLabel`, `pmsGoldenLabel` keys from all three locale files.
+Drop `pms_golden`/`pms_podium` from the types, the two form inputs from the dialog, and the two table columns. Delete the now-unused `columnPmsPodium`, `columnPmsGolden`, `pmsPodiumLabel`, `pmsGoldenLabel` keys from all three locale files. Do this additively against the current file state: `CultivarDialog.tsx`'s `onSubmit` callback and `CultivarsTable.tsx`'s `handleSubmit` now also carry `is_brs: boolean` (unrelated BRS work, already shipped) — keep that field and its checkbox/tooltip UI untouched, remove only the PMS pieces.
 
 - [ ] **Step 2: Verify**
 
@@ -1551,7 +1570,7 @@ git commit -m "refactor(admin): remove podium and golden PMS from the cultivar s
 
 - [ ] **Step 1: Bump DB_VERSION and add the store**
 
-In `app/src/lib/db/index.ts`, change `DB_VERSION` from `3` to `4` and add inside `onupgradeneeded`, alongside the existing stores:
+In `app/src/lib/db/index.ts`, change `DB_VERSION` from `4` to `5` (the BRS-restricted-cultivars work already took 3→4 for a `brs_brand` store — read the file's current value before editing, don't assume) and add inside `onupgradeneeded`, alongside the existing stores:
 
 ```ts
 if (!db.objectStoreNames.contains("standards")) {
@@ -1601,7 +1620,7 @@ git commit -m "feat(app): fetch and cache brand standards with their PMS values"
 - Modify: `app/src/features/calculator/types/spvCalculator.ts:3`
 - Modify: `app/src/features/calculator/utils/spvCalculations.ts:6-13`
 - Modify: `app/src/features/calculator/components/SPVCalculator.tsx:94-98`
-- Modify: `app/src/lib/pdf/pdf.ts:141-146,255-259`
+- Modify: `app/src/lib/pdf/pdf.ts` (podium/golden label logic currently at ~150-155 and ~264-266 — re-locate by content, not these numbers; the BRS-restricted-cultivars work reshaped this file after this plan was drafted, moving `WatermarkData` out to `app/src/lib/pdf/types.ts` and giving `buildPdfDocument` a new `watermarkFallbacks` parameter right after `watermarkData` — read the file's current state before editing, don't assume the plan's line numbers or signatures)
 - Modify: `app/src/i18n/translations/{en,es,pt}.ts`
 - Test: `app/src/features/calculator/utils/spvCalculations.test.ts`
 
@@ -1689,7 +1708,7 @@ In `SPVCalculator.tsx:94-98`, replace the two hardcoded options with the fetched
 
 - [ ] **Step 6: De-duplicate the PDF label**
 
-`pdf.ts` builds the same podium/golden label twice, at lines 141-146 and 255-259. Replace both with one helper:
+`pdf.ts` builds the same podium/golden label twice (currently ~150-155 and ~264-266 — locate by the `form.cultivarStandard === 'podium'` pattern, not these numbers, since the file has been reshaped since this plan was drafted). Both sites currently declare a local `const standardLabel = ...`; that name collides with the new exported helper below, so both local declarations must be removed, not just their bodies replaced. Replace both with one helper:
 
 ```ts
 export function standardLabel(form: FormState, standards: StandardWithPms[], t: TFunction): string {
@@ -1698,7 +1717,7 @@ export function standardLabel(form: FormState, standards: StandardWithPms[], t: 
 }
 ```
 
-Standard names are admin-entered data, so they are returned verbatim and never passed through `t`.
+Standard names are admin-entered data, so they are returned verbatim and never passed through `t`. Also check `GeneratePDFDialog.tsx` (which grew substantially during the BRS-restricted-cultivars work — a pre-flight resolution effect, warning banner, `brsError` state) for the same podium/golden label pattern; if it duplicates the logic too, route it through this same helper instead of leaving a third copy.
 
 - [ ] **Step 7: Verify**
 
