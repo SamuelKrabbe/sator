@@ -18,6 +18,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands"
 	partnerauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/standard"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/system"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/user"
 	userauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/user/auth"
@@ -56,6 +57,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	partnerService := partner.NewPartnerService(s.pool, s.queries, eventService, imageService)
 	partnerBrandsService := partnerbrands.NewPartnerBrandService(s.pool, s.queries, eventService, imageService)
 	cultivarService := cultivar.NewCultivarService(s.pool, s.queries, eventService)
+	standardService := standard.NewStandardService(s.pool, s.queries, eventService)
 	feedbackService := feedback.NewFeedbackService(s.queries, feedbackEmailService)
 
 	// Initialize System (Set System Owner)
@@ -72,6 +74,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	partnerHandler := partner.NewPartnerHandler(partnerService)
 	partnerBrandsHandler := partnerbrands.NewPartnerBrandHandler(partnerBrandsService)
 	cultivarHandler := cultivar.NewCultivarHandler(cultivarService)
+	standardHandler := standard.NewStandardHandler(standardService)
 	imageHandler := image.NewImageHandler(imageService, s.cfg.ImagePresignExpiry)
 	feedbackHandler := feedback.NewFeedbackHandler(feedbackService)
 
@@ -183,6 +186,20 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// session, not a path parameter, so a brand can only ever resolve its
 	// own report's watermark)
 	handle("GET    "+api+"/brs-brand", brandOnly(partnerBrandsHandler.GetBrsBrand))
+
+	// Standards (staff-managed, per partner brand)
+	handle("GET    "+api+"/partner-brands/{id}/standards", staffOnly(standardHandler.ListForBrand))
+	handle("POST   "+api+"/partner-brands/{id}/standards", staffOnly(standardHandler.Create))
+	handle("PATCH  "+api+"/standards/{id}", staffOnly(standardHandler.Update))
+	handle("DELETE "+api+"/standards/{id}", staffOnly(standardHandler.Delete))
+	handle("GET    "+api+"/standards/{id}/pms", staffOnly(standardHandler.ListPms))
+	handle("PUT    "+api+"/standards/{id}/pms/{cultivarId}", staffOnly(standardHandler.SetPms))
+	handle("DELETE "+api+"/standards/{id}/pms/{cultivarId}", staffOnly(standardHandler.ClearPms))
+
+	// Standards for the logged-in brand session (customer app): the brand
+	// comes from the session, not a path parameter, so a brand can only
+	// ever see its own standards.
+	handle("GET    "+api+"/standards", brandOnly(standardHandler.ListForSession))
 
 	// User Management Operations (admin-only; ListUsers doubles as an email
 	// lookup and would otherwise let a brand session enumerate staff emails)
