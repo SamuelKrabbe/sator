@@ -1,5 +1,16 @@
 # CLAUDE.md
 
+> **TEMPORARY — erase this block once absorbed into a session.** The
+> BRS-restricted-cultivars plan just finished on `v2` (2026-07-26); it
+> touched files the upcoming brand-standards/PMS-remodel plan
+> (`docs/superpowers/plans/2026-07-26-brand-standards.md`) also plans to
+> touch, and that plan's own file was written before those changes. Read
+> `docs/superpowers/2026-07-26-brs-session-summary.md` before starting the
+> brand-standards plan — it lists concrete drift (migration number now
+> taken, `DB_VERSION` already bumped once, `pdf.ts`/`GeneratePDFDialog.tsx`
+> reshaped) that plan doesn't know about yet. Delete this note and the
+> summary file once that plan is under way and has absorbed the context.
+
 Sator: platform calc SPV (Sementes Puras Viáveis) for agri clients. Monorepo, 3 independent components (no shared package, conventions parallel only):
 
 - `api/` — Go backend (REST, Postgres/sqlc, JWT). Source of truth for business rules.
