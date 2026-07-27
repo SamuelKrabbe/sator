@@ -422,7 +422,7 @@ func TestCultivarCRUD(t *testing.T) {
 	owner := e.loginOwner(t)
 
 	resp, body := e.doJSON(t, owner, http.MethodPost, "/cultivars", map[string]string{
-		"name": "Xaraes", "pms_golden": "2.5", "pms_podium": "2.6",
+		"name": "Xaraes",
 	})
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("creating cultivar failed: %d %s", resp.StatusCode, body.Error)
@@ -434,7 +434,7 @@ func TestCultivarCRUD(t *testing.T) {
 
 	// Duplicate name -> 409
 	resp, _ = e.doJSON(t, owner, http.MethodPost, "/cultivars", map[string]string{
-		"name": "Xaraes", "pms_golden": "1", "pms_podium": "1",
+		"name": "Xaraes",
 	})
 	if resp.StatusCode != http.StatusConflict {
 		t.Fatalf("expected 409 for duplicate cultivar name, got %d", resp.StatusCode)
@@ -472,7 +472,7 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 	owner := e.loginOwner(t)
 
 	resp, body := e.doJSON(t, owner, http.MethodPost, "/cultivars", map[string]string{
-		"name": "Marandu", "pms_golden": "2.2", "pms_podium": "2.3",
+		"name": "Marandu",
 	})
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("creating cultivar failed: %d %s", resp.StatusCode, body.Error)
@@ -756,7 +756,7 @@ func TestSecurity_BrandTokenRejectedOnStaffRoutes(t *testing.T) {
 	}
 
 	resp, _ = e.doJSON(t, brandClient, http.MethodPost, "/cultivars", map[string]string{
-		"name": "Should Not Exist", "pms_golden": "1", "pms_podium": "1",
+		"name": "Should Not Exist",
 	})
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected 403 for brand session on a staff-only route, got %d", resp.StatusCode)
@@ -792,7 +792,7 @@ func TestSecurity_StaffAndBrandSessionsDoNotCollideInSameCookieJar(t *testing.T)
 	// The staff session must still work for a staff-only write — the brand
 	// login must not have clobbered it.
 	resp, body := e.doJSON(t, owner, http.MethodPost, "/cultivars", map[string]string{
-		"name": "Should Exist", "pms_golden": "1", "pms_podium": "1",
+		"name": "Should Exist",
 	})
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("expected staff session to still create cultivars after a brand login in the same jar, got %d: %s", resp.StatusCode, body.Error)
@@ -926,6 +926,357 @@ func TestSecurity_BatchPresignRejectsOversizedList(t *testing.T) {
 	resp, _ := e.doJSON(t, owner, http.MethodPost, "/images/batch-urls", map[string]any{"ids": ids})
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("expected 400 for an oversized batch presign request, got %d", resp.StatusCode)
+	}
+}
+
+// --- Standards ---
+
+type createdStandard struct {
+	ID             string `json:"id"`
+	PartnerBrandID string `json:"partner_brand_id"`
+	Name           string `json:"name"`
+	SharedWith     []struct {
+		BrandID   string `json:"brand_id"`
+		BrandName string `json:"brand_name"`
+	} `json:"shared_with"`
+}
+
+func (e *testEnv) createStandard(t *testing.T, owner *http.Client, brandID string, body map[string]any) createdStandard {
+	t.Helper()
+	resp, respBody := e.doJSON(t, owner, http.MethodPost, "/partner-brands/"+brandID+"/standards", body)
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("creating standard %+v for brand %s failed: %d %s", body, brandID, resp.StatusCode, respBody.Error)
+	}
+	return mustField[createdStandard](t, respBody.Data)
+}
+
+func (e *testEnv) listStandardsForBrand(t *testing.T, owner *http.Client, brandID string) []createdStandard {
+	t.Helper()
+	resp, body := e.doJSON(t, owner, http.MethodGet, "/partner-brands/"+brandID+"/standards", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("listing standards for brand %s failed: %d %s", brandID, resp.StatusCode, body.Error)
+	}
+	return mustField[[]createdStandard](t, body.Data)
+}
+
+// findStandard locates a standard by id in a brand's standards list, failing
+// the test loudly rather than returning a zero value the caller might not
+// notice is meaningless.
+func findStandard(t *testing.T, list []createdStandard, id string) createdStandard {
+	t.Helper()
+	for _, s := range list {
+		if s.ID == id {
+			return s
+		}
+	}
+	t.Fatalf("standard %s not found in list %+v", id, list)
+	return createdStandard{}
+}
+
+func (e *testEnv) createCultivar(t *testing.T, owner *http.Client, name string) string {
+	t.Helper()
+	resp, body := e.doJSON(t, owner, http.MethodPost, "/cultivars", map[string]string{"name": name})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("creating cultivar %q failed: %d %s", name, resp.StatusCode, body.Error)
+	}
+	created := mustField[struct {
+		ID string `json:"id"`
+	}](t, body.Data)
+	return created.ID
+}
+
+func (e *testEnv) setPms(t *testing.T, owner *http.Client, standardID, cultivarID string, pms float64) {
+	t.Helper()
+	resp, body := e.doJSON(t, owner, http.MethodPut, "/standards/"+standardID+"/pms/"+cultivarID, map[string]float64{"pms": pms})
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("setting pms for standard %s cultivar %s failed: %d %s", standardID, cultivarID, resp.StatusCode, body.Error)
+	}
+}
+
+type pmsValueEntry struct {
+	CultivarID string   `json:"cultivar_id"`
+	Pms        *float64 `json:"pms"`
+}
+
+func (e *testEnv) getPms(t *testing.T, owner *http.Client, standardID, cultivarID string) *float64 {
+	t.Helper()
+	resp, body := e.doJSON(t, owner, http.MethodGet, "/standards/"+standardID+"/pms", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("listing pms for standard %s failed: %d %s", standardID, resp.StatusCode, body.Error)
+	}
+	values := mustField[[]pmsValueEntry](t, body.Data)
+	for _, v := range values {
+		if v.CultivarID == cultivarID {
+			return v.Pms
+		}
+	}
+	t.Fatalf("cultivar %s not present in pms values for standard %s (got %+v)", cultivarID, standardID, values)
+	return nil
+}
+
+func requirePms(t *testing.T, got *float64, want float64) {
+	t.Helper()
+	if got == nil {
+		t.Fatalf("expected pms %v, got nil", want)
+	}
+	if *got != want {
+		t.Fatalf("expected pms %v, got %v", want, *got)
+	}
+}
+
+type sessionStandard struct {
+	ID   string             `json:"id"`
+	Name string             `json:"name"`
+	Pms  map[string]float64 `json:"pms"`
+}
+
+// TestStandard_ShareLinksCopyDiverges covers scenario 1: a share-sourced
+// standard tracks its source's pms_set live, while a copy-sourced one is
+// forked onto its own pms_set at creation time and stops following later
+// edits to the source.
+func TestStandard_ShareLinksCopyDiverges(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Share Copy Co", "share-copy-co")
+	brand1 := e.createBrand(t, owner, p.ID, "Brand One", "5001")
+	brand2 := e.createBrand(t, owner, p.ID, "Brand Two", "5002")
+	brand3 := e.createBrand(t, owner, p.ID, "Brand Three", "5003")
+
+	cultivarID := e.createCultivar(t, owner, "Xaraes Share")
+
+	a := e.createStandard(t, owner, brand1.ID, map[string]any{"name": "Standard A"})
+	e.setPms(t, owner, a.ID, cultivarID, 2.5)
+
+	b := e.createStandard(t, owner, brand2.ID, map[string]any{
+		"name": "Standard B", "source": "share", "from_standard_id": a.ID,
+	})
+	requirePms(t, e.getPms(t, owner, b.ID, cultivarID), 2.5)
+
+	e.setPms(t, owner, a.ID, cultivarID, 3.0)
+	requirePms(t, e.getPms(t, owner, b.ID, cultivarID), 3.0)
+
+	c := e.createStandard(t, owner, brand3.ID, map[string]any{
+		"name": "Standard C", "source": "copy", "from_standard_id": a.ID,
+	})
+	e.setPms(t, owner, a.ID, cultivarID, 4.0)
+
+	requirePms(t, e.getPms(t, owner, a.ID, cultivarID), 4.0)
+	requirePms(t, e.getPms(t, owner, c.ID, cultivarID), 3.0)
+}
+
+// TestStandard_RenameIsPrivate covers scenario 2: renaming a shared standard
+// only changes its own name, never the sharing sibling's, and the sharing
+// relationship itself survives the rename on both sides.
+func TestStandard_RenameIsPrivate(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Rename Co", "rename-co")
+	brand1 := e.createBrand(t, owner, p.ID, "Rename Brand One", "5101")
+	brand2 := e.createBrand(t, owner, p.ID, "Rename Brand Two", "5102")
+
+	a := e.createStandard(t, owner, brand1.ID, map[string]any{"name": "Original A"})
+	b := e.createStandard(t, owner, brand2.ID, map[string]any{
+		"name": "Original B", "source": "share", "from_standard_id": a.ID,
+	})
+
+	resp, body := e.doJSON(t, owner, http.MethodPatch, "/standards/"+a.ID, map[string]any{"name": "Renamed A"})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("renaming A failed: %d %s", resp.StatusCode, body.Error)
+	}
+	renamedA := mustField[createdStandard](t, body.Data)
+	if renamedA.Name != "Renamed A" {
+		t.Fatalf("expected A's name to change, got %q", renamedA.Name)
+	}
+
+	bAfter := findStandard(t, e.listStandardsForBrand(t, owner, brand2.ID), b.ID)
+	if bAfter.Name != "Original B" {
+		t.Fatalf("expected B's name to stay private after A's rename, got %q", bAfter.Name)
+	}
+
+	if len(renamedA.SharedWith) != 1 || renamedA.SharedWith[0].BrandID != brand2.ID {
+		t.Fatalf("expected A to still report B in shared_with, got %+v", renamedA.SharedWith)
+	}
+	if len(bAfter.SharedWith) != 1 || bAfter.SharedWith[0].BrandID != brand1.ID {
+		t.Fatalf("expected B to still report A in shared_with, got %+v", bAfter.SharedWith)
+	}
+}
+
+// TestStandard_DetachForks covers scenario 3: detaching a shared standard
+// forks it onto a brand-new pms_set (copying current values), clears
+// shared_with on both former siblings, and subsequent edits to the other
+// side no longer reach the detached standard.
+func TestStandard_DetachForks(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Detach Co", "detach-co")
+	brand1 := e.createBrand(t, owner, p.ID, "Detach Brand One", "5201")
+	brand2 := e.createBrand(t, owner, p.ID, "Detach Brand Two", "5202")
+
+	cultivarID := e.createCultivar(t, owner, "Xaraes Detach")
+
+	a := e.createStandard(t, owner, brand1.ID, map[string]any{"name": "A"})
+	e.setPms(t, owner, a.ID, cultivarID, 1.5)
+	b := e.createStandard(t, owner, brand2.ID, map[string]any{
+		"name": "B", "source": "share", "from_standard_id": a.ID,
+	})
+
+	resp, body := e.doJSON(t, owner, http.MethodPatch, "/standards/"+b.ID, map[string]any{
+		"name": "Tratada", "detach": true,
+	})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("detaching B failed: %d %s", resp.StatusCode, body.Error)
+	}
+	detached := mustField[createdStandard](t, body.Data)
+	if detached.Name != "Tratada" {
+		t.Fatalf("expected B's name to change to Tratada, got %q", detached.Name)
+	}
+	if len(detached.SharedWith) != 0 {
+		t.Fatalf("expected B's shared_with to be empty after detach, got %+v", detached.SharedWith)
+	}
+
+	aAfter := findStandard(t, e.listStandardsForBrand(t, owner, brand1.ID), a.ID)
+	if len(aAfter.SharedWith) != 0 {
+		t.Fatalf("expected A's shared_with to be empty after B detached, got %+v", aAfter.SharedWith)
+	}
+
+	e.setPms(t, owner, a.ID, cultivarID, 9.9)
+	requirePms(t, e.getPms(t, owner, b.ID, cultivarID), 1.5)
+}
+
+// TestStandard_DetachOnUnsharedIsNoop covers scenario 4: detaching a
+// standard that was never shared must not fork it onto a new (empty)
+// pms_set -- its recorded values must still be there afterward.
+func TestStandard_DetachOnUnsharedIsNoop(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Lone Co", "lone-co")
+	brand := e.createBrand(t, owner, p.ID, "Lone Brand", "5301")
+
+	cultivarID := e.createCultivar(t, owner, "Xaraes Lone")
+
+	lone := e.createStandard(t, owner, brand.ID, map[string]any{"name": "Lone Standard"})
+	e.setPms(t, owner, lone.ID, cultivarID, 4.2)
+
+	resp, body := e.doJSON(t, owner, http.MethodPatch, "/standards/"+lone.ID, map[string]any{"detach": true})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("no-op detach failed: %d %s", resp.StatusCode, body.Error)
+	}
+	updated := mustField[createdStandard](t, body.Data)
+	if updated.Name != "Lone Standard" {
+		t.Fatalf("expected name unchanged by a detach-only request, got %q", updated.Name)
+	}
+
+	requirePms(t, e.getPms(t, owner, lone.ID, cultivarID), 4.2)
+}
+
+// TestStandard_DuplicateNameConflictsPerBrandOnly covers scenario 5: the
+// UNIQUE(partner_brand_id, name) constraint is scoped per brand, not global.
+func TestStandard_DuplicateNameConflictsPerBrandOnly(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Dup Name Co", "dup-name-co")
+	brand1 := e.createBrand(t, owner, p.ID, "Dup Brand One", "5401")
+	brand2 := e.createBrand(t, owner, p.ID, "Dup Brand Two", "5402")
+
+	e.createStandard(t, owner, brand1.ID, map[string]any{"name": "Shared Name"})
+
+	resp, body := e.doJSON(t, owner, http.MethodPost, "/partner-brands/"+brand1.ID+"/standards", map[string]any{"name": "Shared Name"})
+	if resp.StatusCode != http.StatusConflict {
+		t.Fatalf("expected 409 for a duplicate standard name within the same brand, got %d: %s", resp.StatusCode, body.Error)
+	}
+
+	resp, body = e.doJSON(t, owner, http.MethodPost, "/partner-brands/"+brand2.ID+"/standards", map[string]any{"name": "Shared Name"})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("expected 201 for the same name under a different brand, got %d: %s", resp.StatusCode, body.Error)
+	}
+}
+
+// TestStandard_DeleteKeepsSharedSetAlive covers scenario 6: deleting one
+// side of a shared pair must not touch the shared pms_set the surviving
+// side still needs -- the service only drops the set when the deleted
+// standard was the last one pointing at it.
+func TestStandard_DeleteKeepsSharedSetAlive(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Delete Set Co", "delete-set-co")
+	brand1 := e.createBrand(t, owner, p.ID, "Delete Brand One", "5501")
+	brand2 := e.createBrand(t, owner, p.ID, "Delete Brand Two", "5502")
+
+	cultivarID := e.createCultivar(t, owner, "Xaraes Delete Set")
+
+	a := e.createStandard(t, owner, brand1.ID, map[string]any{"name": "A"})
+	e.setPms(t, owner, a.ID, cultivarID, 6.6)
+	b := e.createStandard(t, owner, brand2.ID, map[string]any{
+		"name": "B", "source": "share", "from_standard_id": a.ID,
+	})
+
+	resp, body := e.doJSON(t, owner, http.MethodDelete, "/standards/"+a.ID, nil)
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("deleting A failed: %d %s", resp.StatusCode, body.Error)
+	}
+
+	requirePms(t, e.getPms(t, owner, b.ID, cultivarID), 6.6)
+}
+
+// TestStandard_DeletePartnerBrandLeavesOthersWorking covers scenario 7:
+// deleting a partner brand cascades (ON DELETE CASCADE on
+// brand_standards.partner_brand_id) straight through the DB, bypassing the
+// standard service's own orphan-pms_set cleanup -- another brand still
+// pointing at the same shared pms_set must keep working afterward.
+func TestStandard_DeletePartnerBrandLeavesOthersWorking(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Delete Brand Co", "delete-brand-co")
+	brand1 := e.createBrand(t, owner, p.ID, "Delete Brand One", "5601")
+	brand2 := e.createBrand(t, owner, p.ID, "Delete Brand Two", "5602")
+
+	cultivarID := e.createCultivar(t, owner, "Xaraes Delete Brand")
+
+	a := e.createStandard(t, owner, brand1.ID, map[string]any{"name": "A"})
+	e.setPms(t, owner, a.ID, cultivarID, 7.7)
+	b := e.createStandard(t, owner, brand2.ID, map[string]any{
+		"name": "B", "source": "share", "from_standard_id": a.ID,
+	})
+
+	resp, body := e.doJSON(t, owner, http.MethodDelete, "/partnerbrands/"+brand1.ID, nil)
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("deleting partner brand one failed: %d %s", resp.StatusCode, body.Error)
+	}
+
+	requirePms(t, e.getPms(t, owner, b.ID, cultivarID), 7.7)
+}
+
+// TestStandard_ListForSessionIsBrandScoped covers scenario 8: the
+// brand-session GET /standards endpoint resolves its brand from the
+// authenticated session, never a URL parameter, and must return only that
+// brand's own standards.
+func TestStandard_ListForSessionIsBrandScoped(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Scope Co", "scope-co")
+	brand1 := e.createBrand(t, owner, p.ID, "Scope Brand One", "5701")
+	brand2 := e.createBrand(t, owner, p.ID, "Scope Brand Two", "5702")
+
+	e.createStandard(t, owner, brand1.ID, map[string]any{"name": "Brand One Standard"})
+	e.createStandard(t, owner, brand2.ID, map[string]any{"name": "Brand Two Standard"})
+
+	brandClient := e.loginBrand(t, brand1.Code)
+
+	resp, body := e.doJSON(t, brandClient, http.MethodGet, "/standards", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /standards failed: %d %s", resp.StatusCode, body.Error)
+	}
+	list := mustField[[]sessionStandard](t, body.Data)
+	if len(list) != 1 || list[0].Name != "Brand One Standard" {
+		t.Fatalf("expected a brand-scoped session to see only its own standard, got %+v", list)
 	}
 }
 
@@ -1063,7 +1414,7 @@ func TestBrs_CultivarIsBrsRoundTrips(t *testing.T) {
 	owner := e.loginOwner(t)
 
 	resp, body := e.doJSON(t, owner, http.MethodPost, "/cultivars", map[string]any{
-		"name": "BRS Piata", "pms_golden": "2.1", "pms_podium": "2.2", "is_brs": true,
+		"name": "BRS Piata", "is_brs": true,
 	})
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("creating BRS cultivar failed: %d %s", resp.StatusCode, body.Error)
