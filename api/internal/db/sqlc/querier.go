@@ -15,23 +15,31 @@ type Querier interface {
 	CheckImageIsReferenced(ctx context.Context, imageID uuid.UUID) (bool, error)
 	CheckPartnerBrandCodeExists(ctx context.Context, code string) (bool, error)
 	ClearDefaultBrsBrand(ctx context.Context) error
+	CopyPmsSetValues(ctx context.Context, arg CopyPmsSetValuesParams) error
+	CountStandardsByPmsSet(ctx context.Context, pmsSetID uuid.UUID) (int64, error)
 	CountSuperusers(ctx context.Context) (int64, error)
+	CreateBrandStandard(ctx context.Context, arg CreateBrandStandardParams) (BrandStandard, error)
 	CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error)
 	CreateCultivarDetails(ctx context.Context, arg CreateCultivarDetailsParams) (CultivarDetail, error)
 	CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error)
 	CreateImage(ctx context.Context, arg CreateImageParams) (Image, error)
 	CreatePartner(ctx context.Context, arg CreatePartnerParams) (Partner, error)
 	CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrandParams) (PartnerBrand, error)
+	CreatePmsSet(ctx context.Context, createdBy uuid.UUID) (PmsSet, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) error
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
+	DeleteBrandStandard(ctx context.Context, id uuid.UUID) error
 	DeleteCultivar(ctx context.Context, id uuid.UUID) error
 	DeleteCultivarDetails(ctx context.Context, cultivarID uuid.UUID) error
 	DeleteImage(ctx context.Context, id uuid.UUID) error
 	DeletePartner(ctx context.Context, id uuid.UUID) error
 	DeletePartnerBrand(ctx context.Context, id uuid.UUID) error
+	DeletePmsSet(ctx context.Context, id uuid.UUID) error
+	DeletePmsValue(ctx context.Context, arg DeletePmsValueParams) error
 	DeleteRefreshTokenByHash(ctx context.Context, tokenHash string) error
 	DeleteRefreshTokensBySubject(ctx context.Context, arg DeleteRefreshTokensBySubjectParams) error
 	DeleteUser(ctx context.Context, id uuid.UUID) error
+	GetBrandStandardByID(ctx context.Context, id uuid.UUID) (BrandStandard, error)
 	GetBrsBrandByID(ctx context.Context, id uuid.UUID) (GetBrsBrandByIDRow, error)
 	GetCultivarByID(ctx context.Context, id uuid.UUID) (Cultivar, error)
 	GetCultivarByName(ctx context.Context, name string) (Cultivar, error)
@@ -50,6 +58,7 @@ type Querier interface {
 	GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow, error)
 	GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UUID) (User, error)
 	GetUserByResetToken(ctx context.Context, resetToken *uuid.UUID) (User, error)
+	ListBrandStandardsByBrand(ctx context.Context, partnerBrandID uuid.UUID) ([]BrandStandard, error)
 	ListCultivarDetails(ctx context.Context) ([]CultivarDetail, error)
 	ListCultivars(ctx context.Context) ([]Cultivar, error)
 	ListCultivarsWithDetails(ctx context.Context) ([]ListCultivarsWithDetailsRow, error)
@@ -62,6 +71,9 @@ type Querier interface {
 	ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]ListPartnerBrandsByPartnerIDRow, error)
 	ListPartners(ctx context.Context, isActive *bool) ([]ListPartnersRow, error)
 	ListPartnersWithBrands(ctx context.Context, isActive *bool) ([]ListPartnersWithBrandsRow, error)
+	ListPmsValuesByStandard(ctx context.Context, pmsSetID uuid.UUID) ([]ListPmsValuesByStandardRow, error)
+	ListSharingBrands(ctx context.Context, arg ListSharingBrandsParams) ([]ListSharingBrandsRow, error)
+	ListStandardsWithPmsByBrand(ctx context.Context, partnerBrandID uuid.UUID) ([]ListStandardsWithPmsByBrandRow, error)
 	ListSuperuserIDsForUpdate(ctx context.Context) ([]uuid.UUID, error)
 	ListUsers(ctx context.Context) ([]ListUsersRow, error)
 	ResetUserPassword(ctx context.Context, arg ResetUserPasswordParams) (uuid.UUID, error)
@@ -69,11 +81,14 @@ type Querier interface {
 	SearchCultivarsByName(ctx context.Context, dollar_1 *string) ([]Cultivar, error)
 	SetUserResetToken(ctx context.Context, arg SetUserResetTokenParams) error
 	SetUserSuperuser(ctx context.Context, arg SetUserSuperuserParams) (User, error)
+	UpdateBrandStandardName(ctx context.Context, arg UpdateBrandStandardNameParams) (BrandStandard, error)
+	UpdateBrandStandardPmsSet(ctx context.Context, arg UpdateBrandStandardPmsSetParams) (BrandStandard, error)
 	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)
 	UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error)
 	UpdatePartner(ctx context.Context, arg UpdatePartnerParams) (Partner, error)
 	UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrandParams) (PartnerBrand, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error)
+	UpsertPmsValue(ctx context.Context, arg UpsertPmsValueParams) error
 }
 
 var _ Querier = (*Queries)(nil)

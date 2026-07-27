@@ -15,8 +15,6 @@ func ToResponse(c CultivarModel) CultivarResponse {
 	return CultivarResponse{
 		ID:        c.ID.String(),
 		Name:      c.Name,
-		PmsGolden: c.PmsGolden,
-		PmsPodium: c.PmsPodium,
 		CreatedBy: c.CreatedBy.String(),
 		UpdatedBy: c.UpdatedBy.String(),
 		CreatedAt: c.CreatedAt.Format(time.RFC3339),
@@ -29,8 +27,6 @@ func FromDB(dbCultivar sqlc.Cultivar) CultivarModel {
 	return CultivarModel{
 		ID:        dbCultivar.ID,
 		Name:      dbCultivar.Name,
-		PmsGolden: dbCultivar.PmsGolden,
-		PmsPodium: dbCultivar.PmsPodium,
 		CreatedBy: dbCultivar.CreatedBy,
 		UpdatedBy: dbCultivar.UpdatedBy,
 		CreatedAt: dbCultivar.CreatedAt,
@@ -191,8 +187,6 @@ func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) CultivarWithDeta
 		Cultivar: CultivarModel{
 			ID:        row.ID,
 			Name:      row.Name,
-			PmsGolden: row.PmsGolden,
-			PmsPodium: row.PmsPodium,
 			CreatedBy: row.CreatedBy,
 			UpdatedBy: row.UpdatedBy,
 			CreatedAt: row.CreatedAt,
@@ -254,8 +248,6 @@ func FromListWithDetailsRow(row sqlc.ListCultivarsWithDetailsRow) CultivarWithDe
 		Cultivar: CultivarModel{
 			ID:        row.ID,
 			Name:      row.Name,
-			PmsGolden: row.PmsGolden,
-			PmsPodium: row.PmsPodium,
 			CreatedBy: row.CreatedBy,
 			UpdatedBy: row.UpdatedBy,
 			CreatedAt: row.CreatedAt,

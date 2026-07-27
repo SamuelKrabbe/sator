@@ -34,8 +34,6 @@ func (h *CultivarHandler) CreateCultivar(w http.ResponseWriter, r *http.Request)
 	cultivar, err := h.s.CreateCultivar(
 		r.Context(),
 		req.Name,
-		req.PmsPodium,
-		req.PmsGolden,
 		req.IsBrs,
 		actorID,
 	)
@@ -69,8 +67,6 @@ func (h *CultivarHandler) UpdateCultivar(w http.ResponseWriter, r *http.Request)
 	cultivar, err := h.s.UpdateCultivar(
 		r.Context(),
 		req.Name,
-		req.PmsPodium,
-		req.PmsGolden,
 		req.IsBrs,
 		cultivarID,
 		actorID,

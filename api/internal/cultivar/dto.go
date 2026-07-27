@@ -13,8 +13,6 @@ type NumericRangeResponse struct {
 type CultivarResponse struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
-	PmsGolden string `json:"pms_golden"`
-	PmsPodium string `json:"pms_podium"`
 	CreatedBy string `json:"created_by"`
 	UpdatedBy string `json:"updated_by"`
 	CreatedAt string `json:"created_at"`
@@ -23,17 +21,13 @@ type CultivarResponse struct {
 }
 
 type CultivarCreateRequest struct {
-	Name      string `json:"name"`
-	PmsGolden string `json:"pms_golden"`
-	PmsPodium string `json:"pms_podium"`
-	IsBrs     bool   `json:"is_brs"`
+	Name  string `json:"name"`
+	IsBrs bool   `json:"is_brs"`
 }
 
 type CultivarUpdateRequest struct {
-	Name      *string `json:"name"`
-	PmsGolden *string `json:"pms_golden"`
-	PmsPodium *string `json:"pms_podium"`
-	IsBrs     *bool   `json:"is_brs"`
+	Name  *string `json:"name"`
+	IsBrs *bool   `json:"is_brs"`
 }
 
 type CultivarDetailsRequest struct {

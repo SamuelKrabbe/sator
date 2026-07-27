@@ -55,11 +55,20 @@ func (ns NullGrowthCycleEnum) Value() (driver.Value, error) {
 	return string(ns.GrowthCycleEnum), nil
 }
 
+type BrandStandard struct {
+	ID             uuid.UUID `json:"id"`
+	PartnerBrandID uuid.UUID `json:"partner_brand_id"`
+	PmsSetID       uuid.UUID `json:"pms_set_id"`
+	Name           string    `json:"name"`
+	CreatedBy      uuid.UUID `json:"created_by"`
+	UpdatedBy      uuid.UUID `json:"updated_by"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+}
+
 type Cultivar struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
-	PmsGolden string    `json:"pms_golden"`
-	PmsPodium string    `json:"pms_podium"`
 	CreatedBy uuid.UUID `json:"created_by"`
 	UpdatedBy uuid.UUID `json:"updated_by"`
 	CreatedAt time.Time `json:"created_at"`
@@ -131,6 +140,22 @@ type PartnerBrand struct {
 	LogoImageID       uuid.UUID `json:"logo_image_id"`
 	CanSellBrs        bool      `json:"can_sell_brs"`
 	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
+}
+
+type PmsSet struct {
+	ID        uuid.UUID `json:"id"`
+	CreatedBy uuid.UUID `json:"created_by"`
+	UpdatedBy uuid.UUID `json:"updated_by"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type PmsSetValue struct {
+	PmsSetID   uuid.UUID      `json:"pms_set_id"`
+	CultivarID uuid.UUID      `json:"cultivar_id"`
+	Pms        pgtype.Numeric `json:"pms"`
+	CreatedAt  time.Time      `json:"created_at"`
+	UpdatedAt  time.Time      `json:"updated_at"`
 }
 
 type RefreshToken struct {

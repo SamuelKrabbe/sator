@@ -31,7 +31,7 @@ func NewCultivarService(
 
 func (s *CultivarService) CreateCultivar(
 	ctx context.Context,
-	name, pmsPodium, pmsGolden string,
+	name string,
 	isBrs bool,
 	actorID uuid.UUID,
 ) (CultivarModel, error) {
@@ -49,8 +49,6 @@ func (s *CultivarService) CreateCultivar(
 
 	dbCultivar, err := qtx.CreateCultivar(ctx, sqlc.CreateCultivarParams{
 		Name:      name,
-		PmsPodium: pmsPodium,
-		PmsGolden: pmsGolden,
 		CreatedBy: actorID,
 		UpdatedBy: actorID,
 		IsBrs:     isBrs,
@@ -81,7 +79,7 @@ func (s *CultivarService) CreateCultivar(
 
 func (s *CultivarService) UpdateCultivar(
 	ctx context.Context,
-	name, pmsPodium, pmsGolden *string,
+	name *string,
 	isBrs *bool,
 	cultivarID, actorID uuid.UUID,
 ) (CultivarModel, error) {
@@ -109,16 +107,6 @@ func (s *CultivarService) UpdateCultivar(
 		updateName = *name
 	}
 
-	updatePmsPodium := existing.PmsPodium
-	if pmsPodium != nil {
-		updatePmsPodium = *pmsPodium
-	}
-
-	updatePmsGolden := existing.PmsGolden
-	if pmsGolden != nil {
-		updatePmsGolden = *pmsGolden
-	}
-
 	updateIsBrs := existing.IsBrs
 	if isBrs != nil {
 		updateIsBrs = *isBrs
@@ -127,8 +115,6 @@ func (s *CultivarService) UpdateCultivar(
 	dbCultivar, err := qtx.UpdateCultivar(ctx, sqlc.UpdateCultivarParams{
 		ID:        cultivarID,
 		Name:      updateName,
-		PmsPodium: updatePmsPodium,
-		PmsGolden: updatePmsGolden,
 		UpdatedBy: actorID,
 		IsBrs:     updateIsBrs,
 	})
