@@ -81,6 +81,15 @@ var (
 
 	// Feedback
 	ErrFeedbackDeliveryFailed = errors.New("failed to deliver feedback email")
+
+	// Standard
+	ErrStandardNotFound        = errors.New("standard not found")
+	ErrStandardNameRequired    = errors.New("standard name is required")
+	ErrStandardNameUnavailable = errors.New("a standard with this name already exists for this brand")
+	ErrSourceStandardRequired  = errors.New("a source standard is required for copy and share")
+	ErrSourceStandardNotFound  = errors.New("source standard not found")
+	ErrInvalidStandardSource   = errors.New("invalid standard source mode")
+	ErrPmsNotPositive          = errors.New("pms must be greater than zero")
 )
 
 func HTTPStatus(err error) int {
@@ -108,7 +117,11 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrPasswordTooShort),
 		errors.Is(err, ErrImageDimensionsTooLarge),
 		errors.Is(err, ErrInviteOriginNotAllowed),
-		errors.Is(err, ErrDefaultBrsBrandMustSellBrs):
+		errors.Is(err, ErrDefaultBrsBrandMustSellBrs),
+		errors.Is(err, ErrStandardNameRequired),
+		errors.Is(err, ErrSourceStandardRequired),
+		errors.Is(err, ErrInvalidStandardSource),
+		errors.Is(err, ErrPmsNotPositive):
 		return http.StatusBadRequest
 
 	// 401 Unauthorized: Authentication failures
@@ -136,7 +149,9 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrBrandNotFound),
 		errors.Is(err, ErrUserNotFound),
 		errors.Is(err, ErrImageNotFound),
-		errors.Is(err, ErrNoBrsBrandConfigured):
+		errors.Is(err, ErrNoBrsBrandConfigured),
+		errors.Is(err, ErrStandardNotFound),
+		errors.Is(err, ErrSourceStandardNotFound):
 		return http.StatusNotFound
 
 	// 409 Conflict: Resource state conflicts (e.g., uniqueness constraints)
@@ -147,7 +162,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrEmailUnavailable),
 		errors.Is(err, ErrImageInUse),
 		errors.Is(err, ErrImageHashExists),
-		errors.Is(err, ErrAlreadySuperuser):
+		errors.Is(err, ErrAlreadySuperuser),
+		errors.Is(err, ErrStandardNameUnavailable):
 		return http.StatusConflict
 
 	// 429 Too Many Requests

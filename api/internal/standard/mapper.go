@@ -1,0 +1,105 @@
+package standard
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+func validateStandardName(name string) error {
+	if strings.TrimSpace(name) == "" {
+		return myerrors.ErrStandardNameRequired
+	}
+	return nil
+}
+
+func validateCreateSource(mode SourceMode, from *uuid.UUID) error {
+	switch mode {
+	case SourceEmpty:
+		return nil
+	case SourceCopy, SourceShare:
+		if from == nil {
+			return myerrors.ErrSourceStandardRequired
+		}
+		return nil
+	default:
+		return myerrors.ErrInvalidStandardSource
+	}
+}
+
+// ToNumeric goes through the decimal string form rather than a float scan so
+// the stored value matches what the admin typed at NUMERIC(10,3).
+func ToNumeric(v float64) (pgtype.Numeric, error) {
+	var n pgtype.Numeric
+	if err := n.Scan(fmt.Sprintf("%.3f", v)); err != nil {
+		return pgtype.Numeric{}, fmt.Errorf("converting %v to numeric: %w", v, err)
+	}
+	return n, nil
+}
+
+func NumericToFloat(n pgtype.Numeric) *float64 {
+	if !n.Valid {
+		return nil
+	}
+	f, err := n.Float64Value()
+	if err != nil || !f.Valid {
+		return nil
+	}
+	return &f.Float64
+}
+
+func FromDB(s sqlc.BrandStandard) StandardModel {
+	return StandardModel{
+		ID:             s.ID,
+		PartnerBrandID: s.PartnerBrandID,
+		PmsSetID:       s.PmsSetID,
+		Name:           s.Name,
+		CreatedBy:      s.CreatedBy,
+		UpdatedBy:      s.UpdatedBy,
+		CreatedAt:      s.CreatedAt,
+		UpdatedAt:      s.UpdatedAt,
+	}
+}
+
+func ToStandardResponse(m StandardWithSharingModel) StandardResponse {
+	shared := make([]SharingBrandResponse, 0, len(m.SharedWith))
+	for _, b := range m.SharedWith {
+		shared = append(shared, SharingBrandResponse{BrandID: b.BrandID, BrandName: b.BrandName})
+	}
+	return StandardResponse{
+		ID:             m.ID,
+		PartnerBrandID: m.PartnerBrandID,
+		Name:           m.Name,
+		SharedWith:     shared,
+		CreatedAt:      m.CreatedAt,
+		UpdatedAt:      m.UpdatedAt,
+	}
+}
+
+func ToPmsValueResponses(values []PmsValueModel) []PmsValueResponse {
+	out := make([]PmsValueResponse, 0, len(values))
+	for _, v := range values {
+		out = append(out, PmsValueResponse{
+			CultivarID:   v.CultivarID,
+			CultivarName: v.CultivarName,
+			Pms:          v.Pms,
+		})
+	}
+	return out
+}
+
+func ToStandardWithPmsResponses(models []StandardWithPmsModel) []StandardWithPmsResponse {
+	out := make([]StandardWithPmsResponse, 0, len(models))
+	for _, m := range models {
+		pms := make(map[string]float64, len(m.Pms))
+		for cultivarID, v := range m.Pms {
+			pms[cultivarID.String()] = v
+		}
+		out = append(out, StandardWithPmsResponse{ID: m.ID, Name: m.Name, Pms: pms})
+	}
+	return out
+}
