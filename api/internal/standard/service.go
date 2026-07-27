@@ -259,6 +259,33 @@ func (s *StandardService) DeleteStandard(ctx context.Context, standardID, actorI
 	return nil
 }
 
+// ListSharingBrandsForStandard returns the other brands whose standards
+// currently point at the same pms_set_id as (pmsSetID, standardID) —
+// "sharing" a standard means two brand_standards rows point at one
+// pms_set_id. Exported so handlers can attach accurate sharing state to a
+// create/update response instead of assuming a freshly built model has
+// none: CreateStandard(source=share) points the new standard's PmsSetID at
+// an existing, already-shared set from the moment it's created, and
+// UpdateStandard (rename and/or detach=false) leaves an existing sharing
+// relationship untouched either way.
+func (s *StandardService) ListSharingBrandsForStandard(
+	ctx context.Context,
+	pmsSetID, standardID uuid.UUID,
+) ([]SharingBrandModel, error) {
+	sharing, err := s.q.ListSharingBrands(ctx, sqlc.ListSharingBrandsParams{
+		PmsSetID: pmsSetID,
+		ID:       standardID,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("listing sharing brands: %w", err)
+	}
+	shared := make([]SharingBrandModel, 0, len(sharing))
+	for _, b := range sharing {
+		shared = append(shared, SharingBrandModel{BrandID: b.ID, BrandName: b.Name})
+	}
+	return shared, nil
+}
+
 func (s *StandardService) ListStandardsForBrand(
 	ctx context.Context,
 	brandID uuid.UUID,
@@ -270,16 +297,9 @@ func (s *StandardService) ListStandardsForBrand(
 
 	out := make([]StandardWithSharingModel, 0, len(rows))
 	for _, r := range rows {
-		sharing, err := s.q.ListSharingBrands(ctx, sqlc.ListSharingBrandsParams{
-			PmsSetID: r.PmsSetID,
-			ID:       r.ID,
-		})
+		shared, err := s.ListSharingBrandsForStandard(ctx, r.PmsSetID, r.ID)
 		if err != nil {
-			return nil, fmt.Errorf("listing sharing brands: %w", err)
-		}
-		shared := make([]SharingBrandModel, 0, len(sharing))
-		for _, b := range sharing {
-			shared = append(shared, SharingBrandModel{BrandID: b.ID, BrandName: b.Name})
+			return nil, err
 		}
 		out = append(out, StandardWithSharingModel{StandardModel: FromDB(r), SharedWith: shared})
 	}

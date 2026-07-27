@@ -1,13 +1,27 @@
 package standard
 
 import (
+	"context"
 	"errors"
 	"testing"
 
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+// fakeStandardQuerier implements sqlc.Querier via a nil embed (any
+// unimplemented method panics loudly if a test path hits it) and overrides
+// only ListSharingBrands, which is all ListSharingBrandsForStandard needs.
+type fakeStandardQuerier struct {
+	sqlc.Querier
+	sharing []sqlc.ListSharingBrandsRow
+}
+
+func (f *fakeStandardQuerier) ListSharingBrands(_ context.Context, _ sqlc.ListSharingBrandsParams) ([]sqlc.ListSharingBrandsRow, error) {
+	return f.sharing, nil
+}
 
 func TestValidateStandardName(t *testing.T) {
 	tests := []struct {
@@ -81,5 +95,44 @@ func TestNumericRoundTrip(t *testing.T) {
 func TestNumericToFloat_InvalidIsNil(t *testing.T) {
 	if got := NumericToFloat(pgtype.Numeric{}); got != nil {
 		t.Fatalf("expected nil for an invalid numeric, got %v", *got)
+	}
+}
+
+// Regression test for the bug where Create/Update handler responses always
+// reported shared_with as empty, regardless of the standard's actual
+// sharing state. ListSharingBrandsForStandard is the query path both
+// handlers now call to build an accurate SharedWith list.
+func TestListSharingBrandsForStandard(t *testing.T) {
+	otherBrandID := uuid.New()
+	q := &fakeStandardQuerier{sharing: []sqlc.ListSharingBrandsRow{
+		{ID: otherBrandID, Name: "Brand B"},
+	}}
+	s := NewStandardService(nil, q, nil)
+
+	shared, err := s.ListSharingBrandsForStandard(context.Background(), uuid.New(), uuid.New())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(shared) != 1 {
+		t.Fatalf("expected exactly one sharing brand, got %+v", shared)
+	}
+	if shared[0].BrandID != otherBrandID || shared[0].BrandName != "Brand B" {
+		t.Fatalf("expected {%v Brand B}, got %+v", otherBrandID, shared[0])
+	}
+}
+
+func TestListSharingBrandsForStandard_NoneShared(t *testing.T) {
+	q := &fakeStandardQuerier{sharing: nil}
+	s := NewStandardService(nil, q, nil)
+
+	shared, err := s.ListSharingBrandsForStandard(context.Background(), uuid.New(), uuid.New())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if shared == nil {
+		t.Fatal("expected a non-nil empty slice (renders as JSON [], not null), got nil")
+	}
+	if len(shared) != 0 {
+		t.Fatalf("expected no sharing brands, got %+v", shared)
 	}
 }

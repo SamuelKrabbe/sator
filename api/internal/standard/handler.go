@@ -17,6 +17,19 @@ func NewStandardHandler(service *StandardService) *StandardHandler {
 	return &StandardHandler{service: service}
 }
 
+// defaultSourceMode maps an omitted/empty "source" request field to
+// SourceEmpty. A JSON body that leaves out "source" (the plain-create case)
+// decodes CreateStandardRequest.Source to "", which is not the same string
+// as SourceEmpty ("empty") — left uncorrected, validateCreateSource's
+// switch has no "" case and falls through to its default, rejecting every
+// plain create with ErrInvalidStandardSource.
+func defaultSourceMode(raw string) SourceMode {
+	if raw == "" {
+		return SourceEmpty
+	}
+	return SourceMode(raw)
+}
+
 // cultivarIDFromPath mirrors helpers.ParseUUID, which only ever reads the
 // "id" path value; standard/pms routes additionally carry a "cultivarId"
 // segment that needs the same required/valid-UUID handling.
@@ -77,7 +90,7 @@ func (h *StandardHandler) Create(w http.ResponseWriter, r *http.Request) {
 		r.Context(),
 		brandID,
 		req.Name,
-		SourceMode(req.Source),
+		defaultSourceMode(req.Source),
 		req.FromStandardID,
 		actorID,
 	)
@@ -86,7 +99,16 @@ func (h *StandardHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusCreated, ToStandardResponse(StandardWithSharingModel{StandardModel: created}))
+	// Reflect real sharing state: source=share points the new standard's
+	// PmsSetID at an existing, already-shared set from the instant of
+	// creation, so the response must not assume an empty SharedWith.
+	shared, err := h.service.ListSharingBrandsForStandard(r.Context(), created.PmsSetID, created.ID)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+
+	helpers.WriteJSON(w, http.StatusCreated, ToStandardResponse(StandardWithSharingModel{StandardModel: created, SharedWith: shared}))
 }
 
 func (h *StandardHandler) Update(w http.ResponseWriter, r *http.Request) {
@@ -116,7 +138,17 @@ func (h *StandardHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, ToStandardResponse(StandardWithSharingModel{StandardModel: updated}))
+	// Reflect real sharing state: a rename and/or a no-op detach (already
+	// unshared, or still the sole standard on its set) leaves any existing
+	// sharing relationship untouched, so the response must not assume an
+	// empty SharedWith.
+	shared, err := h.service.ListSharingBrandsForStandard(r.Context(), updated.PmsSetID, updated.ID)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+
+	helpers.WriteJSON(w, http.StatusOK, ToStandardResponse(StandardWithSharingModel{StandardModel: updated, SharedWith: shared}))
 }
 
 func (h *StandardHandler) Delete(w http.ResponseWriter, r *http.Request) {
