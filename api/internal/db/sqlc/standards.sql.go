@@ -143,6 +143,45 @@ func (q *Queries) GetBrandStandardByID(ctx context.Context, id uuid.UUID) (Brand
 	return i, err
 }
 
+const listAllBrandStandards = `-- name: ListAllBrandStandards :many
+SELECT bs.id, bs.name, bs.partner_brand_id, pb.name AS brand_name
+FROM brand_standards bs
+JOIN partner_brands pb ON pb.id = bs.partner_brand_id
+ORDER BY pb.name ASC, bs.name ASC
+`
+
+type ListAllBrandStandardsRow struct {
+	ID             uuid.UUID `json:"id"`
+	Name           string    `json:"name"`
+	PartnerBrandID uuid.UUID `json:"partner_brand_id"`
+	BrandName      string    `json:"brand_name"`
+}
+
+func (q *Queries) ListAllBrandStandards(ctx context.Context) ([]ListAllBrandStandardsRow, error) {
+	rows, err := q.db.Query(ctx, listAllBrandStandards)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAllBrandStandardsRow
+	for rows.Next() {
+		var i ListAllBrandStandardsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.PartnerBrandID,
+			&i.BrandName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listBrandStandardsByBrand = `-- name: ListBrandStandardsByBrand :many
 SELECT id, partner_brand_id, pms_set_id, name, created_by, updated_by, created_at, updated_at FROM brand_standards WHERE partner_brand_id = $1 ORDER BY name ASC
 `

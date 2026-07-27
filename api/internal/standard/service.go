@@ -434,6 +434,27 @@ func (s *StandardService) ClearPmsValue(
 	return nil
 }
 
+// ListAllStandards returns every brand's standards in one call for the admin
+// create-dialog's copy/share source picker, which needs a cross-brand list
+// rather than the per-brand ListStandardsForBrand.
+func (s *StandardService) ListAllStandards(ctx context.Context) ([]StandardWithBrandModel, error) {
+	rows, err := s.q.ListAllBrandStandards(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing all standards: %w", err)
+	}
+
+	out := make([]StandardWithBrandModel, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, StandardWithBrandModel{
+			ID:             r.ID,
+			PartnerBrandID: r.PartnerBrandID,
+			Name:           r.Name,
+			BrandName:      r.BrandName,
+		})
+	}
+	return out, nil
+}
+
 func (s *StandardService) ListStandardsWithPmsForBrand(
 	ctx context.Context,
 	brandID uuid.UUID,

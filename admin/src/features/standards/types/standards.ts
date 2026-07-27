@@ -30,3 +30,10 @@ export interface PmsValueResponse {
   cultivar_name: string;
   pms: number | null;
 }
+
+export interface StandardWithBrand {
+  id: string;
+  partner_brand_id: string;
+  name: string;
+  brand_name: string;
+}

@@ -103,3 +103,16 @@ func ToStandardWithPmsResponses(models []StandardWithPmsModel) []StandardWithPms
 	}
 	return out
 }
+
+func ToStandardWithBrandResponses(models []StandardWithBrandModel) []StandardWithBrandResponse {
+	out := make([]StandardWithBrandResponse, 0, len(models))
+	for _, m := range models {
+		out = append(out, StandardWithBrandResponse{
+			ID:             m.ID,
+			PartnerBrandID: m.PartnerBrandID,
+			Name:           m.Name,
+			BrandName:      m.BrandName,
+		})
+	}
+	return out
+}

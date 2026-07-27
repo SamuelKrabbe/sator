@@ -58,6 +58,7 @@ type Querier interface {
 	GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow, error)
 	GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UUID) (User, error)
 	GetUserByResetToken(ctx context.Context, resetToken *uuid.UUID) (User, error)
+	ListAllBrandStandards(ctx context.Context) ([]ListAllBrandStandardsRow, error)
 	ListBrandStandardsByBrand(ctx context.Context, partnerBrandID uuid.UUID) ([]BrandStandard, error)
 	ListCultivarDetails(ctx context.Context) ([]CultivarDetail, error)
 	ListCultivars(ctx context.Context) ([]Cultivar, error)

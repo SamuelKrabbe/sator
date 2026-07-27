@@ -46,3 +46,10 @@ type StandardWithPmsResponse struct {
 	Name string             `json:"name"`
 	Pms  map[string]float64 `json:"pms"`
 }
+
+type StandardWithBrandResponse struct {
+	ID             uuid.UUID `json:"id"`
+	PartnerBrandID uuid.UUID `json:"partner_brand_id"`
+	Name           string    `json:"name"`
+	BrandName      string    `json:"brand_name"`
+}

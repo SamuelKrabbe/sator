@@ -190,6 +190,12 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// Standards (staff-managed, per partner brand)
 	handle("GET    "+api+"/partner-brands/{id}/standards", staffOnly(standardHandler.ListForBrand))
 	handle("POST   "+api+"/partner-brands/{id}/standards", staffOnly(standardHandler.Create))
+	// Cross-brand listing for the admin create-dialog's copy/share source
+	// picker. Two path segments vs. three for the {id} route above, so
+	// net/http's ServeMux (which prefers the more specific literal segment
+	// and never confuses patterns of different lengths) can't conflate this
+	// with a brand id literally named "standards".
+	handle("GET    "+api+"/partner-brands/standards", staffOnly(standardHandler.ListAll))
 	handle("PATCH  "+api+"/standards/{id}", staffOnly(standardHandler.Update))
 	handle("DELETE "+api+"/standards/{id}", staffOnly(standardHandler.Delete))
 	handle("GET    "+api+"/standards/{id}/pms", staffOnly(standardHandler.ListPms))

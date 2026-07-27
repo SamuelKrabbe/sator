@@ -4,11 +4,16 @@ import type {
   StandardCreateRequest,
   StandardUpdateRequest,
   PmsValueResponse,
+  StandardWithBrand,
 } from "@/features/standards";
 import { fetchWithRefresh } from "@/features/auth";
 
 export async function getStandards(brandId: string): Promise<StandardResponse[]> {
   return fetchWithRefresh<StandardResponse[]>(`${API_BASE}/partner-brands/${brandId}/standards`, "GET");
+}
+
+export async function getAllStandards(): Promise<StandardWithBrand[]> {
+  return fetchWithRefresh<StandardWithBrand[]>(`${API_BASE}/partner-brands/standards`, "GET");
 }
 
 export async function createStandard(brandId: string, data: StandardCreateRequest): Promise<StandardResponse> {

@@ -68,3 +68,9 @@ FROM brand_standards bs
 LEFT JOIN pms_set_values v ON v.pms_set_id = bs.pms_set_id
 WHERE bs.partner_brand_id = $1
 ORDER BY bs.name ASC;
+
+-- name: ListAllBrandStandards :many
+SELECT bs.id, bs.name, bs.partner_brand_id, pb.name AS brand_name
+FROM brand_standards bs
+JOIN partner_brands pb ON pb.id = bs.partner_brand_id
+ORDER BY pb.name ASC, bs.name ASC;

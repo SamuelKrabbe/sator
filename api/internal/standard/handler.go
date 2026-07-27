@@ -245,6 +245,19 @@ func (h *StandardHandler) ClearPms(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// ListAll returns every brand's standards for the admin create-dialog's
+// copy/share source picker (staff-only, cross-brand — see
+// StandardService.ListAllStandards).
+func (h *StandardHandler) ListAll(w http.ResponseWriter, r *http.Request) {
+	standards, err := h.service.ListAllStandards(r.Context())
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+
+	helpers.WriteJSON(w, http.StatusOK, ToStandardWithBrandResponses(standards))
+}
+
 // --- Brand Session Endpoint (customer app) ---
 
 func (h *StandardHandler) ListForSession(w http.ResponseWriter, r *http.Request) {
