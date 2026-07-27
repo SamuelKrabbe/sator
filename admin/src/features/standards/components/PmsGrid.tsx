@@ -1,0 +1,281 @@
+import { Box, Button, Dialog, Flex, HStack, Input, Spinner, Table, Text } from "@chakra-ui/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toaster } from "@/components/ui";
+import { ErrorState, SearchBar, TablePagination } from "@/components/common";
+import {
+    type StandardResponse,
+    type PmsValueResponse,
+    getPmsValues,
+    setPmsValue,
+    clearPmsValue,
+    updateStandard,
+} from "@/features/standards";
+import { useLanguage } from "@/i18n";
+
+const PAGE_SIZE = 10;
+
+interface Props {
+    standard: StandardResponse | null;
+    onClose: () => void;
+    onDetached?: (standard: StandardResponse) => void;
+}
+
+export function PmsGrid({ standard, onClose, onDetached }: Props) {
+    const { t } = useLanguage();
+    const isMountedRef = useRef(false);
+    const open = !!standard;
+    const standardId = standard?.id ?? null;
+
+    const [values, setValues] = useState<PmsValueResponse[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [search, setSearch] = useState("");
+    const [page, setPage] = useState(1);
+    const [savingId, setSavingId] = useState<string | null>(null);
+    const [isDetaching, setIsDetaching] = useState(false);
+
+    useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+            isMountedRef.current = false;
+        };
+    }, []);
+
+    const load = useCallback(async (id: string) => {
+        setIsLoading(true);
+        try {
+            const fresh = await getPmsValues(id);
+            if (!isMountedRef.current) return;
+            setValues(fresh);
+            setError(null);
+        } catch {
+            if (!isMountedRef.current) return;
+            setError(t('standards.pmsLoadError'));
+        } finally {
+            if (isMountedRef.current) setIsLoading(false);
+        }
+    }, [t]);
+
+    useEffect(() => {
+        if (!standardId) return;
+        setSearch("");
+        setPage(1);
+        void load(standardId);
+    }, [standardId, load]);
+
+    const filtered = values.filter((v) =>
+        v.cultivar_name?.toLowerCase().includes(search.toLowerCase())
+    );
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+    const handleCommit = useCallback(async (cultivarId: string, raw: string) => {
+        if (!standardId) return;
+        const trimmed = raw.trim();
+
+        setSavingId(cultivarId);
+        try {
+            if (trimmed === "") {
+                await clearPmsValue(standardId, cultivarId);
+                setValues((prev) => prev.map((v) => v.cultivar_id === cultivarId ? { ...v, pms: null } : v));
+                return;
+            }
+
+            const parsed = Number(trimmed);
+            if (!Number.isFinite(parsed) || parsed <= 0) {
+                // Invalid entry — leave the stored value untouched and let the
+                // input re-render from `values` on the next render.
+                return;
+            }
+
+            await setPmsValue(standardId, cultivarId, parsed);
+            setValues((prev) => prev.map((v) => v.cultivar_id === cultivarId ? { ...v, pms: parsed } : v));
+        } catch {
+            toaster.create({
+                title: t('standards.pmsSaveError'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+        } finally {
+            if (isMountedRef.current) setSavingId(null);
+        }
+    }, [standardId, t]);
+
+    const handleMakeIndependent = useCallback(async () => {
+        if (!standard) return;
+        setIsDetaching(true);
+        try {
+            const updated = await updateStandard(standard.id, { detach: true });
+            onDetached?.(updated);
+        } catch {
+            toaster.create({
+                title: t('standards.saveErrorDescription'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+        } finally {
+            if (isMountedRef.current) setIsDetaching(false);
+        }
+    }, [standard, onDetached, t]);
+
+    const isShared = (standard?.shared_with.length ?? 0) > 0;
+
+    return (
+        <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
+            <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
+                <Dialog.Backdrop />
+                <Dialog.Content borderRadius="2xl" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto" maxW="640px">
+                    <Dialog.Header>
+                        <Dialog.Title>{standard?.name}</Dialog.Title>
+                    </Dialog.Header>
+                    <Dialog.Body>
+                        {isShared && standard && (
+                            <Flex
+                                align={{ base: "flex-start", sm: "center" }}
+                                direction={{ base: "column", sm: "row" }}
+                                justify="space-between"
+                                gap={2}
+                                mb={4}
+                                p={3}
+                                borderRadius="lg"
+                                bg={{ _light: "pasture.50", _dark: "pasture.900" }}
+                            >
+                                <Text fontSize="sm" color={{ _light: "pasture.800", _dark: "pasture.200" }}>
+                                    {t('standards.sharedBanner', {
+                                        brands: standard.shared_with.map((b) => b.brand_name).join(", "),
+                                    })}
+                                </Text>
+                                <Button
+                                    size="xs"
+                                    variant="outline"
+                                    flexShrink={0}
+                                    borderColor={{ _light: "pasture.300", _dark: "pasture.600" }}
+                                    color={{ _light: "pasture.700", _dark: "pasture.300" }}
+                                    _hover={{ bg: { _light: "pasture.100", _dark: "pasture.800" } }}
+                                    onClick={handleMakeIndependent}
+                                    loading={isDetaching}
+                                >
+                                    {t('standards.makeIndependent')}
+                                </Button>
+                            </Flex>
+                        )}
+
+                        <Box mb={3}>
+                            <SearchBar
+                                value={search}
+                                placeholder={t('standards.searchPlaceholder')}
+                                onChange={(val) => { setSearch(val); setPage(1); }}
+                            />
+                        </Box>
+
+                        {isLoading ? (
+                            <Flex align="center" justify="center" w="full" minH="120px">
+                                <Spinner size="lg" />
+                            </Flex>
+                        ) : error ? (
+                            <ErrorState message={error} onRetry={() => standardId && load(standardId)} />
+                        ) : (
+                            <>
+                                <Box borderRadius="xl" border="1px solid" borderColor="border" overflow="auto">
+                                    <Table.Root minW="360px">
+                                        <Table.Header>
+                                            <Table.Row bg={{ _light: "pasture.50", _dark: "pasture.900" }}>
+                                                <Table.ColumnHeader px={4} py={3} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide">
+                                                    {t('standards.columnCultivar')}
+                                                </Table.ColumnHeader>
+                                                <Table.ColumnHeader px={4} py={3} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="140px">
+                                                    {t('standards.pmsColumn')}
+                                                </Table.ColumnHeader>
+                                            </Table.Row>
+                                        </Table.Header>
+                                        <Table.Body>
+                                            {paginated.map((v) => (
+                                                <PmsRow
+                                                    key={v.cultivar_id}
+                                                    value={v}
+                                                    isSaving={savingId === v.cultivar_id}
+                                                    unsetLabel={t('standards.pmsUnset')}
+                                                    onCommit={(raw) => handleCommit(v.cultivar_id, raw)}
+                                                />
+                                            ))}
+                                        </Table.Body>
+                                    </Table.Root>
+                                </Box>
+
+                                <TablePagination
+                                    page={page}
+                                    totalPages={totalPages}
+                                    totalRecords={filtered.length}
+                                    pageSize={PAGE_SIZE}
+                                    onPageChange={setPage}
+                                />
+                            </>
+                        )}
+                    </Dialog.Body>
+
+                    <Dialog.Footer>
+                        <Button
+                            variant="ghost"
+                            color="muted"
+                            _hover={{ bg: "border", color: "text" }}
+                            onClick={onClose}
+                        >
+                            {t('common.close')}
+                        </Button>
+                    </Dialog.Footer>
+                    <Dialog.CloseTrigger />
+                </Dialog.Content>
+            </Dialog.Positioner>
+        </Dialog.Root>
+    );
+}
+
+function PmsRow({
+    value,
+    isSaving,
+    unsetLabel,
+    onCommit,
+}: {
+    value: PmsValueResponse;
+    isSaving: boolean;
+    unsetLabel: string;
+    onCommit: (raw: string) => void;
+}) {
+    const [prevPms, setPrevPms] = useState(value.pms);
+    const [draft, setDraft] = useState(value.pms === null ? "" : String(value.pms));
+
+    // Adjusts local draft state when the server-confirmed value changes
+    // (following a commit or a refetch) — done during render rather than in
+    // an effect, per React's guidance for resetting state from props.
+    if (prevPms !== value.pms) {
+        setPrevPms(value.pms);
+        setDraft(value.pms === null ? "" : String(value.pms));
+    }
+
+    return (
+        <Table.Row borderTop="1px solid" borderColor="border">
+            <Table.Cell px={4} py={2} fontSize="sm" color="text">
+                {value.cultivar_name}
+            </Table.Cell>
+            <Table.Cell px={4} py={2}>
+                <HStack gap={2}>
+                    <Input
+                        size="sm"
+                        type="number"
+                        min={0}
+                        step="any"
+                        value={draft}
+                        placeholder={unsetLabel}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onBlur={() => onCommit(draft)}
+                        disabled={isSaving}
+                        w="100px"
+                    />
+                    {isSaving && <Spinner size="xs" />}
+                </HStack>
+            </Table.Cell>
+        </Table.Row>
+    );
+}

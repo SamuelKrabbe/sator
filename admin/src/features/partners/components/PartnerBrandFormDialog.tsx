@@ -13,11 +13,13 @@ import {
     Skeleton,
     Checkbox,
     Switch,
+    Separator,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LuX, LuImageOff, LuRefreshCw } from "react-icons/lu";
 import { type PartnerBrand, type DefaultBrsBrandInfo } from "@/features/partners";
 import { useImageURL } from "@/features/images";
+import { StandardsSection } from "@/features/standards";
 import { useLanguage } from "@/i18n";
 
 const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
@@ -489,6 +491,13 @@ export function PartnerBrandFormDialog({
                                     )}
                                 </Field.Root>
                             </Skeleton>
+
+                            {isEdit && brand && (
+                                <>
+                                    <Separator borderColor="border" />
+                                    <StandardsSection brandId={brand.id} />
+                                </>
+                            )}
                         </Stack>
                     </Dialog.Body>
 
