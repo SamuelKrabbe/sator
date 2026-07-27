@@ -13,7 +13,7 @@ import { LuInfo } from "react-icons/lu";
 import { FaRegFilePdf } from "react-icons/fa6";
 import { FaIdCard } from "react-icons/fa";
 import { ToggleTip, toaster } from '@/components/ui';
-import { useAuth } from '@/features/auth';
+import { useAuth, SessionExpiredError } from '@/features/auth';
 import { getPartnerByID } from "@/features/partners";
 import { getImageURL } from "@/features/images";
 import { useCultivars } from '@/features/cultivars';
@@ -46,6 +46,19 @@ const emptyClientData: ClientData = {
     farmName: ''
 };
 
+type BrsError = 'unconfigured' | 'logo-failed' | 'session-expired' | null;
+
+// `calculator.brsUnavailable` ("no licensed brand configured") only actually
+// matches one of the three ways BRS resolution can fail — this maps each to
+// its own copy so the message the user sees always names the real cause.
+function brsErrorMessageKey(
+    error: BrsError
+): 'calculator.brsUnavailable' | 'calculator.brsLogoUnavailable' | 'common.sessionExpiredToast' {
+    if (error === 'logo-failed') return 'calculator.brsLogoUnavailable';
+    if (error === 'session-expired') return 'common.sessionExpiredToast';
+    return 'calculator.brsUnavailable';
+}
+
 export function GeneratePdfDialog({
     spvResult,
     spvFormState,
@@ -64,6 +77,7 @@ export function GeneratePdfDialog({
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [brsBrand, setBrsBrand] = useState<BrsBrand | null>(null);
     const [brsWatermarkData, setBrsWatermarkData] = useState<WatermarkData | null>(null);
+    const [brsError, setBrsError] = useState<BrsError>(null);
     const [isBrsLoading, setIsBrsLoading] = useState(false);
     const builtPdfRef = useRef<BuiltPdf | null>(null);
 
@@ -78,6 +92,7 @@ export function GeneratePdfDialog({
         if (!isBrs) {
             setBrsBrand(null);
             setBrsWatermarkData(null);
+            setBrsError(null);
             setIsBrsLoading(false);
             return;
         }
@@ -86,14 +101,16 @@ export function GeneratePdfDialog({
         setIsBrsLoading(true);
         setBrsBrand(null);
         setBrsWatermarkData(null);
+        setBrsError(null);
 
         (async () => {
             try {
-                const resolvedBrand = await getBrsBrand();
+                const resolvedBrand = await getBrsBrand(brand?.id ?? '');
                 if (cancelled) return;
                 setBrsBrand(resolvedBrand);
 
                 if (!resolvedBrand) {
+                    setBrsError('unconfigured');
                     return;
                 }
 
@@ -112,12 +129,23 @@ export function GeneratePdfDialog({
                 }
 
                 if (cancelled) return;
+
+                if (!partnerLogoUrl || !partnerBrandLogoUrl) {
+                    setBrsError('logo-failed');
+                    return;
+                }
+
                 setBrsWatermarkData({ partnerLogoUrl, partnerBrandLogoUrl });
             } catch (error) {
                 if (cancelled) return;
-                console.warn("Unable to resolve the BRS brand watermark:", error);
                 setBrsBrand(null);
                 setBrsWatermarkData(null);
+                if (error instanceof SessionExpiredError) {
+                    setBrsError('session-expired');
+                } else {
+                    console.warn("Unable to resolve the BRS brand watermark:", error);
+                    setBrsError('unconfigured');
+                }
             } finally {
                 if (!cancelled) setIsBrsLoading(false);
             }
@@ -126,7 +154,7 @@ export function GeneratePdfDialog({
         return () => {
             cancelled = true;
         };
-    }, [isBrs]);
+    }, [isBrs, brand?.id]);
 
     const brsUnavailable = isBrs && !isBrsLoading && !brsWatermarkData;
 
@@ -176,7 +204,7 @@ export function GeneratePdfDialog({
 
         if (isBrs && !brsWatermarkData) {
             toaster.create({
-                title: t('calculator.brsUnavailable'),
+                title: t(brsErrorMessageKey(brsError)),
                 type: "error",
                 duration: 4000,
                 closable: true,
@@ -223,17 +251,10 @@ export function GeneratePdfDialog({
                 sessionWatermark = { partnerLogoUrl, partnerBrandLogoUrl };
             }
 
-            const watermarkData = resolveWatermark(isBrs, sessionWatermark, brsWatermarkData);
-
-            if (!watermarkData) {
-                toaster.create({
-                    title: t('calculator.brsUnavailable'),
-                    type: "error",
-                    duration: 4000,
-                    closable: true,
-                });
-                return;
-            }
+            // isBrs && !brsWatermarkData already returned above, and
+            // resolveWatermark only returns null in exactly that
+            // combination — so this is always non-null here.
+            const watermarkData = resolveWatermark(isBrs, sessionWatermark, brsWatermarkData)!;
 
             const watermarkFallbacks: WatermarkFallbacks = isBrs
                 ? { partnerLogo: null, partnerBrandLogo: null }
@@ -428,7 +449,7 @@ export function GeneratePdfDialog({
                                                     </>
                                                 ) : (
                                                     <Text fontSize="sm" color="danger">
-                                                        {t('calculator.brsUnavailable')}
+                                                        {t(brsErrorMessageKey(brsError))}
                                                     </Text>
                                                 )}
                                             </Stack>

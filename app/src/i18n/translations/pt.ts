@@ -6,6 +6,7 @@ export const pt = {
     close: 'Fechar',
     requiredField: 'Campo obrigatório.',
     tryAgain: 'Por favor, tente novamente',
+    sessionExpiredToast: 'Sua sessão expirou. Faça login novamente.',
   },
   header: {
     tooltip: 'Calculadora de Sementes Forrageiras Puras e Viáveis',
@@ -77,6 +78,7 @@ export const pt = {
     brsWarningTitle: 'Cultivar restrita',
     brsWarningBody: 'Esta é uma cultivar BRS, de uso restrito. O relatório será emitido com a marca {{brand}}.',
     brsUnavailable: 'Não é possível emitir o relatório desta cultivar BRS: nenhuma marca licenciada está configurada. Fale com o suporte.',
+    brsLogoUnavailable: 'Não foi possível carregar a marca licenciada desta cultivar BRS. Tente novamente.',
   },
   cultivars: {
     cultivarAvailable: 'cultivar disponível',
