@@ -1,4 +1,4 @@
-package br.com.calculadoraspv.sator.ui.navigation
+package br.com.calculadoraspv.sator.navigation
 
 import kotlinx.serialization.Serializable
 

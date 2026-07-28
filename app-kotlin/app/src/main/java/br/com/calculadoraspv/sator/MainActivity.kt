@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import br.com.calculadoraspv.sator.ui.navigation.SatorNavHost
+import br.com.calculadoraspv.sator.navigation.SatorNavHost
 import br.com.calculadoraspv.sator.ui.theme.SatorTheme
 
 class MainActivity : ComponentActivity() {
