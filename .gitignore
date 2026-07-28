@@ -12,7 +12,7 @@ go.work.sum
 back/internal/db/backups/
 
 # Binary output
-main
+/main
 
 # Node / Vite
 node_modules/
