@@ -12,7 +12,7 @@ import {
 import { MdOutlineAdminPanelSettings, MdLock, MdMailOutline } from "react-icons/md";
 import { useState } from "react";
 import { useNavigate, Link as RouterLink } from "react-router-dom";
-import { toaster } from "@/components/ui";
+import { toaster, PasswordInput } from "@/components/ui";
 import { login, useAuth } from "@/features/auth";
 import { useLanguage } from "@/i18n";
 
@@ -174,8 +174,7 @@ export function SignIn() {
                                     >
                                         <MdLock size={16} />
                                     </Box>
-                                    <Input
-                                        type="password"
+                                    <PasswordInput
                                         placeholder={t('signIn.passwordPlaceholder')}
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}

@@ -3,7 +3,6 @@ import {
     Flex,
     Text,
     Button,
-    Input,
     Stack,
     Field,
 } from "@chakra-ui/react";
@@ -11,6 +10,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { acceptInvite } from "@/features/auth";
 import { useLanguage } from "@/i18n";
+import { PasswordInput } from "@/components/ui";
 
 export function AcceptInvitePage() {
     const [searchParams] = useSearchParams();
@@ -83,8 +83,7 @@ export function AcceptInvitePage() {
                             <Stack gap={4}>
                                 <Field.Root>
                                     <Field.Label>{t('acceptInvite.newPasswordLabel')}</Field.Label>
-                                    <Input
-                                        type="password"
+                                    <PasswordInput
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder={t('acceptInvite.newPasswordPlaceholder')}
@@ -93,8 +92,7 @@ export function AcceptInvitePage() {
                                 </Field.Root>
                                 <Field.Root>
                                     <Field.Label>{t('acceptInvite.confirmPasswordLabel')}</Field.Label>
-                                    <Input
-                                        type="password"
+                                    <PasswordInput
                                         value={confirm}
                                         onChange={(e) => setConfirm(e.target.value)}
                                         placeholder={t('acceptInvite.confirmPasswordPlaceholder')}

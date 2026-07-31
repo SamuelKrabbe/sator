@@ -6,6 +6,8 @@ export const es = {
     save: 'Guardar',
     close: 'Cerrar',
     retry: 'Intentar de nuevo',
+    showPassword: 'Mostrar contraseña',
+    hidePassword: 'Ocultar contraseña',
   },
   header: {
     languageLabel: 'Idioma',

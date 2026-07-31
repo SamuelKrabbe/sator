@@ -17,7 +17,7 @@ import { useNavigate } from "react-router-dom";
 import { MdOutlineAccountCircle, MdLockOutline, MdCheckCircleOutline, MdErrorOutline } from "react-icons/md";
 import { FiTrash2, FiLogOut, FiShield, FiFileText, FiChevronRight } from "react-icons/fi";
 import { LuCamera } from "react-icons/lu";
-import { toaster } from "@/components/ui";
+import { toaster, PasswordInput } from "@/components/ui";
 import { useUsers } from "@/features/users";
 import { useAuth, DeleteAccountDialog, RemoveAvatarDialog, StepDownDialog } from "@/features/auth";
 import { useImageURL } from "@/features/images";
@@ -519,8 +519,7 @@ export function ProfilePage() {
                                     <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
                                         {t('profile.currentPasswordLabel')}
                                     </Field.Label>
-                                    <Input
-                                        type="password"
+                                    <PasswordInput
                                         value={currentPassword}
                                         onChange={(e) => setCurrentPassword(e.target.value)}
                                         placeholder="••••••••"
@@ -533,8 +532,7 @@ export function ProfilePage() {
                                     <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
                                         {t('profile.newPasswordLabel')}
                                     </Field.Label>
-                                    <Input
-                                        type="password"
+                                    <PasswordInput
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
                                         placeholder={t('profile.newPasswordPlaceholder')}
@@ -545,8 +543,7 @@ export function ProfilePage() {
                                     <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
                                         {t('profile.confirmNewPasswordLabel')}
                                     </Field.Label>
-                                    <Input
-                                        type="password"
+                                    <PasswordInput
                                         value={confirmPassword}
                                         onChange={(e) => setConfirmPassword(e.target.value)}
                                         placeholder={t('profile.confirmNewPasswordPlaceholder')}

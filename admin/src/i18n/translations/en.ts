@@ -6,6 +6,8 @@ export const en = {
     save: 'Save',
     close: 'Close',
     retry: 'Try again',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
   },
   header: {
     languageLabel: 'Language',

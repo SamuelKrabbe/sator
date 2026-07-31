@@ -4,6 +4,8 @@ export const pt = {
     save: 'Salvar',
     close: 'Fechar',
     retry: 'Tentar novamente',
+    showPassword: 'Mostrar senha',
+    hidePassword: 'Ocultar senha',
   },
   header: {
     languageLabel: 'Idioma',
