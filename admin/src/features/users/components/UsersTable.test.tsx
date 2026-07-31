@@ -40,6 +40,7 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
 // each of these three must be mocked for any authenticated render.
 vi.mock('@/features/partners/api', () => ({
     getPartners: getPartnersMock,
+    getAllPartnerBrands: vi.fn().mockResolvedValue([]),
 }))
 vi.mock('@/features/cultivars/api', () => ({
     getCultivarsWithDetails: getCultivarsWithDetailsMock,

@@ -44,7 +44,7 @@ vi.mock('@/features/partners/api', () => ({
     updatePartner: updatePartnerMock,
     deletePartner: deletePartnerMock,
     getPartnerBrandByID: vi.fn(),
-    getPartnerBrands: vi.fn(),
+    getAllPartnerBrands: vi.fn().mockResolvedValue([]),
     createPartnerBrand: vi.fn(),
     updatePartnerBrand: vi.fn(),
     deletePartnerBrand: vi.fn(),

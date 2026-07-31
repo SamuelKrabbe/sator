@@ -14,11 +14,10 @@ import {
 
 export function PartnersProvider({ children }: { children: ReactNode }) {
   const [partners, setPartners] = useState<PartnerResponse[]>([]);
-  const [selectedPartnerId, setSelectedPartnerIdState] = useState<string | null>(null);
-  const [brands, setBrands] = useState<PartnerBrand[]>([]);
+  const [allBrands, setAllBrands] = useState<PartnerBrand[]>([]);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isBrandsLoading, setIsBrandsLoading] = useState<boolean>(false);
+  const [isBrandsLoading, setIsBrandsLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | string | null>(null);
   const { lastEvent } = useEvents();
   const { isAuthenticated } = useAuth();
@@ -35,11 +34,11 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Background sync trigger (brands of the selected partner)
-  const runBrandsSync = useCallback(async (partnerId: string) => {
+  // Background sync trigger (every brand, across every partner)
+  const runBrandsSync = useCallback(async () => {
     try {
-      const updatedBrands = await PartnersRepository.syncBrandsWithServer(partnerId);
-      setBrands(updatedBrands);
+      const updatedBrands = await PartnersRepository.syncAllBrandsWithServer();
+      setAllBrands(updatedBrands);
     } catch (err) {
       console.error("[PartnersProvider] Brands sync failed background task", err);
     }
@@ -56,21 +55,33 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
 
     const boot = async () => {
       setIsLoading(true);
+      setIsBrandsLoading(true);
+
       // Load local cache instantly for instantaneous rendering
-      const cached = await PartnersRepository.getCachedPartners();
-      if (isMounted && cached.length > 0) {
-        setPartners(cached);
+      const [cachedPartners, cachedBrands] = await Promise.all([
+        PartnersRepository.getCachedPartners(),
+        PartnersRepository.getCachedAllBrands(),
+      ]);
+      if (isMounted && cachedPartners.length > 0) {
+        setPartners(cachedPartners);
         setIsLoading(false);
+      }
+      if (isMounted && cachedBrands.length > 0) {
+        setAllBrands(cachedBrands);
+        setIsBrandsLoading(false);
       }
 
       // Perform silent background update
-      await runBackgroundSync();
-      if (isMounted) setIsLoading(false);
+      await Promise.all([runBackgroundSync(), runBrandsSync()]);
+      if (isMounted) {
+        setIsLoading(false);
+        setIsBrandsLoading(false);
+      }
     };
 
     void boot();
     return () => { isMounted = false; };
-  }, [runBackgroundSync, isAuthenticated]);
+  }, [runBackgroundSync, runBrandsSync, isAuthenticated]);
 
   // Real-time Update Lifecycle (SSE Listener)
   useEffect(() => {
@@ -80,46 +91,10 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
       void runBackgroundSync();
     }
 
-    if (lastEvent.entity === "partner_brands" && selectedPartnerId) {
-      void runBrandsSync(selectedPartnerId);
+    if (lastEvent.entity === "partner_brands") {
+      void runBrandsSync();
     }
-  }, [lastEvent, selectedPartnerId, runBackgroundSync, runBrandsSync]);
-
-  // Load brands for the selected partner
-  useEffect(() => {
-    if (!selectedPartnerId) {
-      setBrands([]);
-      return;
-    }
-
-    let isMounted = true;
-    setIsBrandsLoading(true);
-    setError(null);
-
-    const loadBrands = async () => {
-      try {
-        const cached = await PartnersRepository.getCachedBrandsByPartnerID(selectedPartnerId);
-        if (isMounted && cached.length > 0) {
-          setBrands(cached);
-          setIsBrandsLoading(false);
-        }
-
-        await runBrandsSync(selectedPartnerId);
-      } catch {
-        if (isMounted) setError("Falha ao carregar marcas do parceiro.");
-      } finally {
-        if (isMounted) setIsBrandsLoading(false);
-      }
-    };
-
-    void loadBrands();
-    return () => { isMounted = false; };
-  }, [selectedPartnerId, runBrandsSync]);
-
-  const setSelectedPartnerId = useCallback((id: string | null) => {
-    setSelectedPartnerIdState(id);
-    if (!id) { setBrands([]); setError(null); }
-  }, []);
+  }, [lastEvent, runBackgroundSync, runBrandsSync]);
 
   // API Call abstractions mapped directly into context values
   const create = async (data: CreatePartnerRequest) => {
@@ -137,22 +112,19 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     setPartners(prev => prev.filter(p => p.id !== id));
   };
 
-  const createBrand = async (data: CreatePartnerBrandRequest) => {
-    if (!selectedPartnerId) {
-      throw new Error("Não foi possível salvar: Nenhum parceiro ativo selecionado.");
-    }
-    const fresh = await PartnersRepository.createPartnerBrand(selectedPartnerId, data);
-    setBrands(prev => [...prev, fresh]);
+  const createBrand = async (partnerId: string, data: CreatePartnerBrandRequest) => {
+    const fresh = await PartnersRepository.createPartnerBrand(partnerId, data);
+    setAllBrands(prev => [...prev, fresh]);
   };
 
   const updateBrand = async (id: string, data: UpdatePartnerBrandRequest) => {
     const updated = await PartnersRepository.updatePartnerBrand(id, data);
-    setBrands(prev => prev.map(b => b.id === id ? updated : b));
+    setAllBrands(prev => prev.map(b => b.id === id ? updated : b));
   };
 
   const removeBrand = async (id: string) => {
     await PartnersRepository.deletePartnerBrand(id);
-    setBrands(prev => prev.filter(b => b.id !== id));
+    setAllBrands(prev => prev.filter(b => b.id !== id));
   };
 
   const suggestBrandCode = async () => PartnersRepository.suggestPartnerBrandCode();
@@ -163,12 +135,11 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     <PartnersContext.Provider
       value={{
         partners, partnersCount: partners.length,
-        brands, brandsCount: brands.length,
-        selectedPartnerId, setSelectedPartnerId,
+        allBrands,
         isLoading, isBrandsLoading, error,
         create, update, remove, refetch: runBackgroundSync,
         createBrand, updateBrand, removeBrand,
-        refetchBrands: () => selectedPartnerId ? runBrandsSync(selectedPartnerId) : Promise.resolve(),
+        refetchBrands: runBrandsSync,
         suggestBrandCode,
         getDefaultBrsBrandInfo,
       }}

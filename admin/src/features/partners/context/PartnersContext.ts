@@ -14,11 +14,8 @@ interface PartnersContextType {
   partners: PartnerResponse[];
   partnersCount: number;
 
-  // Brands State (scoped to the currently selected partner)
-  brands: PartnerBrand[];
-  brandsCount: number;
-  selectedPartnerId: string | null;
-  setSelectedPartnerId: (id: string | null) => void;
+  // Brands State (global, across every partner)
+  allBrands: PartnerBrand[];
 
   // Global Domain State
   isLoading: boolean;
@@ -32,7 +29,7 @@ interface PartnersContextType {
   refetch: () => Promise<void>;
 
   // Partner Brand Mutations
-  createBrand: (data: CreatePartnerBrandRequest) => Promise<void>;
+  createBrand: (partnerId: string, data: CreatePartnerBrandRequest) => Promise<void>;
   updateBrand: (id: string, data: UpdatePartnerBrandRequest) => Promise<void>;
   removeBrand: (id: string) => Promise<void>;
   refetchBrands: () => Promise<void>;
@@ -43,10 +40,7 @@ interface PartnersContextType {
 export const PartnersContext = createContext<PartnersContextType>({
   partners: [],
   partnersCount: 0,
-  brands: [],
-  brandsCount: 0,
-  selectedPartnerId: null,
-  setSelectedPartnerId: () => {},
+  allBrands: [],
   isLoading: true,
   isBrandsLoading: false,
   error: null,
