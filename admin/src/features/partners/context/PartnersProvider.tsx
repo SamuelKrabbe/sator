@@ -88,6 +88,9 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     if (!lastEvent) return;
 
     if (lastEvent.entity === "partners") {
+      // Same fire-and-forget background sync pattern as CultivarsProvider/UsersProvider;
+      // the linter's set-state-in-effect heuristic flags this shape here but not there.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       void runBackgroundSync();
     }
 
