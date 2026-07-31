@@ -21,6 +21,7 @@ export const en = {
   },
   nav: {
     partners: 'Partners',
+    brands: 'Brands',
     cultivars: 'Cultivars',
     users: 'Users',
     profile: 'Profile',
@@ -324,6 +325,7 @@ export const en = {
     removeErrorToast: 'Error removing brand',
   },
   partnersBrandFormDialog: {
+    partnerLabel: 'Partner',
     addTitle: 'Add brand',
     editTitle: 'Edit brand',
     nameLabel: 'Name',
@@ -338,6 +340,16 @@ export const en = {
     isDefaultBrsBrandHint: 'BRS cultivar reports from unlicensed brands will use this brand. Enabling here removes the status from {{brand}}.',
     saveButton: 'Save',
     addConfirmButton: 'Add',
+  },
+  brands: {
+    pageTitle: 'Brands',
+    searchPlaceholder: 'Search brand or partner...',
+    emptyState: 'No brands found.',
+    loadError: 'Could not load brands.',
+    partnerFilterLabel: 'Filter by partner',
+    allPartnersOption: 'All partners',
+    brsBadge: 'BRS',
+    defaultBrsBadge: 'Default BRS',
   },
   users: {
     pageTitle: 'Users',

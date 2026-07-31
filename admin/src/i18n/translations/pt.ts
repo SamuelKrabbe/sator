@@ -19,6 +19,7 @@ export const pt = {
   },
   nav: {
     partners: 'Parceiros',
+    brands: 'Marcas',
     cultivars: 'Cultivares',
     users: 'Usuários',
     profile: 'Perfil',
@@ -322,6 +323,7 @@ export const pt = {
     removeErrorToast: 'Erro ao remover marca',
   },
   partnersBrandFormDialog: {
+    partnerLabel: 'Parceiro',
     addTitle: 'Adicionar marca',
     editTitle: 'Editar marca',
     nameLabel: 'Nome',
@@ -336,6 +338,16 @@ export const pt = {
     isDefaultBrsBrandHint: 'Relatórios de cultivares BRS de marcas não licenciadas usarão esta marca. Ativar aqui remove de {{brand}}.',
     saveButton: 'Salvar',
     addConfirmButton: 'Adicionar',
+  },
+  brands: {
+    pageTitle: 'Marcas',
+    searchPlaceholder: 'Buscar marca ou parceiro...',
+    emptyState: 'Nenhuma marca encontrada.',
+    loadError: 'Não foi possível carregar as marcas.',
+    partnerFilterLabel: 'Filtrar por parceiro',
+    allPartnersOption: 'Todos os parceiros',
+    brsBadge: 'BRS',
+    defaultBrsBadge: 'BRS padrão',
   },
   users: {
     pageTitle: 'Usuários',

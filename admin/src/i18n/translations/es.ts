@@ -21,6 +21,7 @@ export const es = {
   },
   nav: {
     partners: 'Socios',
+    brands: 'Marcas',
     cultivars: 'Cultivares',
     users: 'Usuarios',
     profile: 'Perfil',
@@ -324,6 +325,7 @@ export const es = {
     removeErrorToast: 'Error al eliminar marca',
   },
   partnersBrandFormDialog: {
+    partnerLabel: 'Socio',
     addTitle: 'Agregar marca',
     editTitle: 'Editar marca',
     nameLabel: 'Nombre',
@@ -338,6 +340,16 @@ export const es = {
     isDefaultBrsBrandHint: 'Los informes de cultivares BRS de marcas no licenciadas usarán esta marca. Activar aquí quita el estado de {{brand}}.',
     saveButton: 'Guardar',
     addConfirmButton: 'Agregar',
+  },
+  brands: {
+    pageTitle: 'Marcas',
+    searchPlaceholder: 'Buscar marca o socio...',
+    emptyState: 'No se encontraron marcas.',
+    loadError: 'No se pudieron cargar las marcas.',
+    partnerFilterLabel: 'Filtrar por socio',
+    allPartnersOption: 'Todos los socios',
+    brsBadge: 'BRS',
+    defaultBrsBadge: 'BRS predeterminado',
   },
   users: {
     pageTitle: 'Usuarios',
