@@ -16,8 +16,8 @@ export async function getPartnerBrandByID(id: string): Promise<PartnerBrand> {
   return fetchWithRefresh<PartnerBrand>(`${BRANDS_ENDPOINT}/${id}`, "GET");
 }
 
-export async function getPartnerBrands(partnerId: string): Promise<PartnerBrand[]> {
-  return fetchWithRefresh<PartnerBrand[]>(`${PARTNERS_ENDPOINT}/${partnerId}/brands`, "GET");
+export async function getAllPartnerBrands(): Promise<PartnerBrand[]> {
+  return fetchWithRefresh<PartnerBrand[]>(`${BRANDS_ENDPOINT}`, "GET");
 }
 
 function toBrandFormData(data: CreatePartnerBrandRequest | UpdatePartnerBrandRequest): FormData {

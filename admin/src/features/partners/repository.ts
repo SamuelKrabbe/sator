@@ -19,7 +19,7 @@ export const PartnersRepository = {
 
   getCachedPartners: () => partnerCache.listCachedPartners(),
   getCachedPartnerByID: (id: string) => partnerCache.getCachedPartnerByID(id),
-  getCachedBrandsByPartnerID: (partnerId: string) => brandCache.getCachedPartnerBrandsByPartnerID(partnerId),
+  getCachedAllBrands: () => brandCache.listCachedPartnerBrands(),
 
   // ==========================================
   // UNIFIED MUTATIONS (Dual-Writes: API + Cache)
@@ -82,10 +82,10 @@ export const PartnersRepository = {
     return partners;
   },
 
-  async syncBrandsWithServer(partnerId: string): Promise<PartnerBrand[]> {
-    const brands = await api.getPartnerBrands(partnerId);
+  async syncAllBrandsWithServer(): Promise<PartnerBrand[]> {
+    const brands = await api.getAllPartnerBrands();
 
-    await brandCache.deleteCachedPartnerBrandsByPartnerID(partnerId);
+    await brandCache.deleteCachedPartnerBrands();
     if (brands.length > 0) {
       await brandCache.cachePartnerBrands(brands);
     }

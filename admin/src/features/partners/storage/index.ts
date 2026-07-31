@@ -11,8 +11,6 @@ export {
   cachePartnerBrand,
   cachePartnerBrands,
   listCachedPartnerBrands,
-  getCachedPartnerBrandsByPartnerID,
   deleteCachedPartnerBrandByID,
-  deleteCachedPartnerBrandsByPartnerID,
   deleteCachedPartnerBrands
 } from './partnerBrandsStorage';
