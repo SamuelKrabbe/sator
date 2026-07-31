@@ -174,6 +174,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	// Partner Brands Operations (admin-only management; a brand session
 	// must never be able to list/edit sibling brands or codes)
+	handle("GET    "+api+"/partnerbrands", staffOnly(partnerBrandsHandler.ListAllPartnerBrands))
 	handle("GET    "+api+"/partners/{id}/brands", staffOnly(partnerBrandsHandler.ListPartnerBrandsByPartnerID))
 	handle("POST   "+api+"/partners/{id}/brands", staffOnly(partnerBrandsHandler.CreatePartnerBrand))
 	handle("GET    "+api+"/partnerbrands/code/suggest", staffOnly(partnerBrandsHandler.SuggestPartnerBrandCode))

@@ -314,6 +314,17 @@ func (s *PartnerBrandService) ListPartnerBrandsByPartnerID(ctx context.Context, 
 	return FromListRows(dbBrands), nil
 }
 
+// ListAllPartnerBrands returns every brand across every partner, for the
+// admin Brands page's global grid (staff-only — see
+// PartnerBrandHandler.ListAllPartnerBrands).
+func (s *PartnerBrandService) ListAllPartnerBrands(ctx context.Context) ([]PartnerBrandModel, error) {
+	dbBrands, err := s.q.ListPartnerBrands(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing all partner brands: %w", err)
+	}
+	return FromListAllRows(dbBrands), nil
+}
+
 func (s *PartnerBrandService) GetPartnerBrandByID(ctx context.Context, brandID uuid.UUID) (PartnerBrandModel, error) {
 	dbBrand, err := s.q.GetPartnerBrandByID(ctx, brandID)
 	if err != nil {

@@ -177,6 +177,18 @@ func (h *PartnerBrandHandler) ListPartnerBrandsByPartnerID(w http.ResponseWriter
 	helpers.WriteJSON(w, http.StatusOK, ToResponses(brands))
 }
 
+// ListAllPartnerBrands returns every brand across every partner for the
+// admin Brands page's global grid (staff-only — see
+// PartnerBrandService.ListAllPartnerBrands).
+func (h *PartnerBrandHandler) ListAllPartnerBrands(w http.ResponseWriter, r *http.Request) {
+	brands, err := h.s.ListAllPartnerBrands(r.Context())
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+	helpers.WriteJSON(w, http.StatusOK, ToResponses(brands))
+}
+
 func (h *PartnerBrandHandler) GetPartnerBrandByID(w http.ResponseWriter, r *http.Request) {
 	brandID, err := helpers.ParseUUID(r)
 	if err != nil {
