@@ -17,6 +17,7 @@ import { useAuth, SessionExpiredError } from '@/features/auth';
 import { getPartnerByID } from "@/features/partners";
 import { getImageURL } from "@/features/images";
 import { useCultivars } from '@/features/cultivars';
+import type { StandardWithPms } from '@/features/standards';
 import { getBrsBrand, type BrsBrand } from '@/features/brs';
 import { useLanguage } from '@/i18n';
 import {
@@ -33,6 +34,7 @@ interface ClientPdfDialogProps {
     spvResult: Result | null;
     spvFormState: FormState | null;
     spvAreaResult?: AreaResult | null;
+    standards: StandardWithPms[];
     disabled?: boolean;
 }
 
@@ -63,6 +65,7 @@ export function GeneratePdfDialog({
     spvResult,
     spvFormState,
     spvAreaResult = null,
+    standards,
     disabled = false,
 }: ClientPdfDialogProps) {
     const { brand } = useAuth();
@@ -267,6 +270,7 @@ export function GeneratePdfDialog({
                 watermarkData,
                 watermarkFallbacks,
                 language,
+                standards,
                 spvAreaResult ?? undefined,
             );
 

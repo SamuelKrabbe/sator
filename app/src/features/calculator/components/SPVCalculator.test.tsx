@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthBrandResponse } from '@/features/partners'
 import type { CultivarResponse } from '@/features/cultivars'
+import type { StandardWithPms } from '@/features/standards'
 import { calculateResults, type FormState } from '@/features/calculator'
 import { formatCurrency } from '@/utils/formatting'
 import { screen, userEvent, waitFor, loginAs, acceptLegalTerms } from '@/test/utils'
@@ -52,12 +53,14 @@ const {
     getPartnersMock,
     getCultivarsMock,
     getCultivarsWithDetailsMock,
+    getStandardsMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
     getPartnersMock: vi.fn(),
     getCultivarsMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
+    getStandardsMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -81,6 +84,13 @@ vi.mock('@/features/cultivars/api', () => ({
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
 }))
 
+// useStandards() bootstraps unconditionally on mount too (SPVCalculator's
+// standard dropdown is now data-driven from it) — same requirement as
+// cultivars above, or its background sync throws against a real fetch.
+vi.mock('@/features/standards/api', () => ({
+    getStandards: getStandardsMock,
+}))
+
 function brand(): AuthBrandResponse {
     return {
         id: 'brand-1',
@@ -98,14 +108,19 @@ function cultivar(): CultivarResponse {
     return {
         id: 'cultivar-1',
         name: 'BRS Piatã',
-        pms_podium: '25',
-        pms_golden: '30',
         created_by: '',
         updated_by: '',
         created_at: '',
         updated_at: '',
         is_brs: false,
     }
+}
+
+function standards(): StandardWithPms[] {
+    return [
+        { id: 'podium', name: 'Podium', pms: { [cultivar().id]: 25 } },
+        { id: 'golden', name: 'Golden', pms: { [cultivar().id]: 30 } },
+    ]
 }
 
 beforeEach(() => {
@@ -116,6 +131,7 @@ beforeEach(() => {
     getCultivarsWithDetailsMock.mockResolvedValue([{ ...cultivar(), details: null }])
     getPartnerByIDMock.mockResolvedValue(null)
     getPartnersMock.mockResolvedValue([])
+    getStandardsMock.mockResolvedValue(standards())
 })
 
 describe('SPVCalculator flow', () => {
@@ -176,7 +192,7 @@ describe('SPVCalculator flow', () => {
         // Derive the expected result from the real calculation utility using
         // the exact same fixture rather than hand-computing/duplicating the
         // math here, so the assertion can't silently drift from the formula.
-        const expected = calculateResults(form, cultivar())
+        const expected = calculateResults(form, cultivar(), standards())
 
         await waitFor(() => expect(screen.getByText('Analysis Results')).toBeInTheDocument())
         expect(screen.getByText(expected.pureAndViableSeedsPerM2)).toBeInTheDocument()

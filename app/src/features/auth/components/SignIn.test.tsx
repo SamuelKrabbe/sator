@@ -2,13 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthBrandResponse } from '@/features/partners'
 import { screen, userEvent, waitFor, renderApp, loginAs, acceptLegalTerms } from '@/test/utils'
 
-const { loginMock, logoutMock, getPartnerByIDMock, getPartnersMock, getCultivarsMock, getCultivarsWithDetailsMock } = vi.hoisted(() => ({
+const { loginMock, logoutMock, getPartnerByIDMock, getPartnersMock, getCultivarsMock, getCultivarsWithDetailsMock, getStandardsMock } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     logoutMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
     getPartnersMock: vi.fn(),
     getCultivarsMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
+    getStandardsMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -33,6 +34,13 @@ vi.mock('@/features/cultivars/api', () => ({
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
 }))
 
+// The calculator (the "/" landing route once authenticated) bootstraps
+// standards unconditionally on mount too — same requirement as cultivars
+// above, or its background sync throws against a real fetch.
+vi.mock('@/features/standards/api', () => ({
+    getStandards: getStandardsMock,
+}))
+
 function brand(): AuthBrandResponse {
     return {
         id: 'brand-1',
@@ -54,6 +62,7 @@ beforeEach(() => {
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getPartnerByIDMock.mockResolvedValue(null)
     getPartnersMock.mockResolvedValue([])
+    getStandardsMock.mockResolvedValue([])
 })
 
 describe('SignIn flow', () => {

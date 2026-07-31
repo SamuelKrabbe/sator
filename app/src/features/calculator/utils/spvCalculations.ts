@@ -1,22 +1,30 @@
 import { parseNumber, parsePercentage } from '@/utils/numbers';
 import type { FormState, Result } from '@/features/calculator';
 import type { CultivarResponse, } from '@/features/cultivars';
+import type { StandardWithPms } from '@/features/standards';
 import { validatePercentRange, validatePositive } from './validation';
 
-export function getPMS(cultivar: CultivarResponse, form: FormState): number {
-  switch (form.cultivarStandard) {
-    case 'podium': return parseNumber(cultivar.pms_podium.toString())
-    case 'golden': return parseNumber(cultivar.pms_golden.toString())
-    case 'other': return parseNumber(form.customPMS ?? '')
-    default: return 0
-  }
+export function getPMS(
+  cultivar: CultivarResponse,
+  form: FormState,
+  standards: StandardWithPms[]
+): number {
+  if (form.cultivarStandard === '') return 0
+  if (form.cultivarStandard === 'other') return parseNumber(form.customPMS ?? '')
+
+  const standard = standards.find(s => s.id === form.cultivarStandard)
+  const recorded = standard?.pms[cultivar.id]
+  // No recorded value is not an error: the user types it, exactly as 'other' does.
+  if (recorded === undefined) return parseNumber(form.customPMS ?? '')
+  return recorded
 }
 
 export function calculateResults(
   form: FormState,
-  cultivar: CultivarResponse
+  cultivar: CultivarResponse,
+  standards: StandardWithPms[]
 ): Result {
-  const pms = getPMS(cultivar, form)
+  const pms = getPMS(cultivar, form, standards)
   if (!pms) throw new Error('PMS inválido')
 
   const viability = parsePercentage(form.viability)
@@ -66,7 +74,10 @@ export function isFormValid(form: FormState | null): boolean {
 
   if (!commonFieldsValid) return false;
 
-  if (form.cultivarStandard === 'other' && !!validatePositive(form.customPMS ?? '')) return false;
+  // customPMS is non-null exactly when the PMS field is user-editable
+  // (explicit "Other", or a standard with no recorded value for this
+  // cultivar) — see SPVCalculator.tsx's handleStandardChange.
+  if (form.customPMS !== null && !!validatePositive(form.customPMS)) return false;
 
   if (form.plantationMethod === 'inline') {
     return !validatePositive(form.plantationLineSpacing);

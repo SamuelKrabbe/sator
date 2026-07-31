@@ -9,6 +9,7 @@ import {
   type Result,
   NumericField
 } from '@/features/calculator'
+import type { StandardWithPms } from '@/features/standards'
 
 const GeneratePdfDialog = lazy(() => 
   import("@/features/calculator")
@@ -19,9 +20,10 @@ interface SPVResultDisplayProps {
     result: Result;
     formState: FormState;
     weightPerHectare: string;
+    standards: StandardWithPms[];
 }
 
-export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisplayProps) {
+export function SPVResult({ result, formState, weightPerHectare, standards }: SPVResultDisplayProps) {
     const { t, locale, language } = useLanguage()
     const isThrow = formState.plantationMethod === 'throw'
     const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
@@ -117,6 +119,7 @@ export function SPVResult({ result, formState, weightPerHectare }: SPVResultDisp
                                 spvResult={result}
                                 spvFormState={formState}
                                 spvAreaResult={currentAreaResult}
+                                standards={standards}
                             />
                         </Suspense>
                     </Box>

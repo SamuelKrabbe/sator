@@ -18,14 +18,22 @@ import {
 
 export function SPVCalculator() {
     const { t, locale } = useLanguage();
-    const { form, result, setForm, setResult, calculate, isInline } = useSPVCalculator();
+    const { form, result, standards, setForm, setResult, calculate, isInline } = useSPVCalculator();
     const { cultivarOptions, cultivars } = useCultivars();
     const resultRef = useRef<HTMLDivElement | null>(null)
 
-    const isCustomStandard = form.cultivarStandard === 'other'
     const selectedCultivar = cultivars.find(c => c.name === form.cultivarName)
+    const selectedStandard = standards.find(s => s.id === form.cultivarStandard)
+    const hasRecordedPMS = !!selectedCultivar && !!selectedStandard
+        && selectedStandard.pms[selectedCultivar.id] !== undefined
+    // Editable whenever there's nothing recorded to fall back to — either the
+    // explicit "Other" option, or a real standard with no PMS on file for the
+    // selected cultivar (previously this threw "PMS inválido" instead of
+    // letting the user type one in).
+    const isCustomStandard = form.cultivarStandard === 'other'
+        || (form.cultivarStandard !== '' && !hasRecordedPMS)
     const knownStandardPMS = !isCustomStandard && selectedCultivar
-        ? formatValue(getPMS(selectedCultivar, form), locale, ' g')
+        ? formatValue(getPMS(selectedCultivar, form, standards), locale, ' g')
         : '-'
 
     const handleChange = (key: keyof FormState, value: string) => {
@@ -35,10 +43,13 @@ export function SPVCalculator() {
     }
 
     const handleStandardChange = (value: string) => {
+        const standard = standards.find(s => s.id === value)
+        const recorded = selectedCultivar && standard ? standard.pms[selectedCultivar.id] : undefined
+        const needsCustomPMS = value === 'other' || (value !== '' && recorded === undefined)
         const nextForm: FormState = {
             ...form,
-            cultivarStandard: value as FormState['cultivarStandard'],
-            customPMS: value === 'other' ? (form.customPMS ?? '') : null,
+            cultivarStandard: value,
+            customPMS: needsCustomPMS ? (form.customPMS ?? '') : null,
         }
         setForm(nextForm)
         setResult(null)
@@ -92,8 +103,7 @@ export function SPVCalculator() {
                                 label={t('calculator.standardLabel')}
                                 value={form.cultivarStandard}
                                 options={[
-                                    { label: 'Podium', value: 'podium' },
-                                    { label: 'Golden', value: 'golden' },
+                                    ...standards.map(s => ({ label: s.name, value: s.id })),
                                     { label: t('calculator.standardOther'), value: 'other' },
                                 ]}
                                 onChange={handleStandardChange}
@@ -176,6 +186,7 @@ export function SPVCalculator() {
                         result={result}
                         formState={form}
                         weightPerHectare={form.weightPerHectare}
+                        standards={standards}
                     />
                 )}
             </Box>

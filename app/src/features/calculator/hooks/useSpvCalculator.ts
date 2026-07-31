@@ -8,6 +8,7 @@ import {
   type CultivarResponse,
   useCultivars
 } from '@/features/cultivars';
+import { useStandards } from '@/features/standards';
 
 const emptyForm: FormState = {
   cultivarName: '',
@@ -38,8 +39,14 @@ function readFromStorage<T>(key: string, fallback: T): T {
   }
 }
 
+// Called here, and only here: useStandards() runs its own IndexedDB
+// bootstrap effect and SSE listener on every call site, so mounting it a
+// second time (e.g. directly inside GeneratePdfDialog too) would duplicate
+// network fetches and IndexedDB write cycles. The resulting `standards` are
+// threaded down as a prop to whatever else needs them instead.
 export function useSPVCalculator() {
   const { cultivars } = useCultivars();
+  const { standards } = useStandards();
   const [form, setForm] = useState<FormState>(() => readFromStorage(FORM_STORAGE_KEY, emptyForm));
   const [result, setResult] = useState<Result | null>(() => readFromStorage(RESULT_STORAGE_KEY, null));
 
@@ -67,7 +74,7 @@ export function useSPVCalculator() {
     const selectedCultivar = cultivars.find((c: CultivarResponse) => c.name.toString() === form.cultivarName);
     if (!selectedCultivar || !form.cultivarStandard) return;
 
-    const newResult = calculateResults(form, selectedCultivar);
+    const newResult = calculateResults(form, selectedCultivar, standards);
     setResult(newResult);
     return newResult;
   };
@@ -75,6 +82,7 @@ export function useSPVCalculator() {
   return {
     form,
     result,
+    standards,
     setForm,
     setResult,
     calculate,

@@ -11,6 +11,7 @@ import type {
   FormState,
   Result
 } from '@/features/calculator';
+import type { StandardWithPms } from '@/features/standards';
 import type { WatermarkData, WatermarkFallbacks } from './types';
 
 declare const __APP_NAME__: string
@@ -107,6 +108,17 @@ export const BUNDLED_WATERMARK_FALLBACKS: WatermarkFallbacks = {
   partnerBrandLogo: '/logos/basso/basso_160.png',
 }
 
+// Standard names are admin-entered data, not translation keys — return them
+// verbatim and never pass them through `t`.
+export function standardLabel(
+  form: FormState,
+  standards: StandardWithPms[],
+  t: (key: DictKey, params?: Record<string, string | number>) => string
+): string {
+  if (form.cultivarStandard === 'other') return t('calculator.standardOther')
+  return standards.find(s => s.id === form.cultivarStandard)?.name ?? '-'
+}
+
 export async function buildPdfDocument(
   result: Result | null,
   form: FormState,
@@ -114,6 +126,7 @@ export async function buildPdfDocument(
   watermarkData: WatermarkData,
   watermarkFallbacks: WatermarkFallbacks,
   language: Language,
+  standards: StandardWithPms[],
   areaResult?: AreaResult,
 ): Promise<BuiltPdf | null> {
   const t = (key: DictKey, params?: Record<string, string | number>) =>
@@ -147,12 +160,7 @@ export async function buildPdfDocument(
   const pageHeight = doc.internal.pageSize.height
   const marginX = 14
 
-  const standardLabel = form.cultivarStandard === 'podium'
-    ? 'Podium'
-    : form.cultivarStandard === 'golden'
-      ? 'Golden'
-      : t('calculator.standardOther')
-  const headlineText = `${form.cultivarName || '-'} — ${standardLabel}`
+  const headlineText = `${form.cultivarName || '-'} — ${standardLabel(form, standards, t)}`
 
   const hasClientBox = Boolean(clientData.clientName || clientData.farmName)
   const boxWidth = 68
@@ -259,14 +267,7 @@ export async function buildPdfDocument(
     startY: currentY + 3,
     body: [
       [t('pdf.cultivarName'), form.cultivarName || '-'],
-      [
-        t('pdf.standard'),
-        form.cultivarStandard === 'podium'
-          ? 'Podium'
-          : form.cultivarStandard === 'golden'
-            ? 'Golden'
-            : t('calculator.standardOther')
-      ],
+      [t('pdf.standard'), standardLabel(form, standards, t)],
       [
           t('pdf.pms'),
           formatValue(result.pms || form.customPMS || '-', locale, ' g')

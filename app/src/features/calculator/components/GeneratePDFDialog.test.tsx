@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthBrandResponse } from '@/features/partners'
 import type { CultivarResponse } from '@/features/cultivars'
+import type { StandardWithPms } from '@/features/standards'
 import type { BrsBrand } from '@/features/brs'
 import { screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
 
@@ -52,6 +53,7 @@ const {
     getCultivarsWithDetailsMock,
     getBrsBrandMock,
     getImageURLMock,
+    getStandardsMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
@@ -60,6 +62,7 @@ const {
     getCultivarsWithDetailsMock: vi.fn(),
     getBrsBrandMock: vi.fn(),
     getImageURLMock: vi.fn(),
+    getStandardsMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -81,6 +84,13 @@ vi.mock('@/features/partners/api', () => ({
 vi.mock('@/features/cultivars/api', () => ({
     getCultivars: getCultivarsMock,
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
+}))
+
+// useStandards() bootstraps unconditionally on mount too (SPVCalculator's
+// standard dropdown is now data-driven from it) — same requirement as
+// cultivars above, or its background sync throws against a real fetch.
+vi.mock('@/features/standards/api', () => ({
+    getStandards: getStandardsMock,
 }))
 
 vi.mock('@/features/brs/api', () => ({
@@ -109,14 +119,19 @@ function cultivar(): CultivarResponse {
     return {
         id: 'cultivar-1',
         name: 'BRS Piatã',
-        pms_podium: '25',
-        pms_golden: '30',
         created_by: '',
         updated_by: '',
         created_at: '',
         updated_at: '',
         is_brs: true,
     }
+}
+
+function standards(): StandardWithPms[] {
+    return [
+        { id: 'podium', name: 'Podium', pms: { [cultivar().id]: 25 } },
+        { id: 'golden', name: 'Golden', pms: { [cultivar().id]: 30 } },
+    ]
 }
 
 const BRS_BRAND: BrsBrand = {
@@ -138,6 +153,7 @@ beforeEach(() => {
     getCultivarsWithDetailsMock.mockResolvedValue([{ ...cultivar(), details: null }])
     getPartnerByIDMock.mockResolvedValue(null)
     getPartnersMock.mockResolvedValue([])
+    getStandardsMock.mockResolvedValue(standards())
 })
 
 /**

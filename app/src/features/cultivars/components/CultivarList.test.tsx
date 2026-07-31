@@ -9,12 +9,14 @@ const {
     getPartnersMock,
     getCultivarsMock,
     getCultivarsWithDetailsMock,
+    getStandardsMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
     getPartnersMock: vi.fn(),
     getCultivarsMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
+    getStandardsMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -36,6 +38,13 @@ vi.mock('@/features/partners/api', () => ({
 vi.mock('@/features/cultivars/api', () => ({
     getCultivars: getCultivarsMock,
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
+}))
+
+// The "/" landing route (the calculator) mounts briefly on the way to
+// wherever the test navigates, and its dropdown now bootstraps standards on
+// mount too — mock it or that background sync throws against a real fetch.
+vi.mock('@/features/standards/api', () => ({
+    getStandards: getStandardsMock,
 }))
 
 function brand(): AuthBrandResponse {
@@ -130,6 +139,7 @@ beforeEach(() => {
     getCultivarsWithDetailsMock.mockResolvedValue(list)
     getPartnerByIDMock.mockResolvedValue(null)
     getPartnersMock.mockResolvedValue([])
+    getStandardsMock.mockResolvedValue([])
 })
 
 describe('CultivarList flow', () => {

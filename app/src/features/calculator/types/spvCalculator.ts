@@ -1,6 +1,6 @@
 export interface FormState {
   cultivarName: string;
-  cultivarStandard: 'podium' | 'golden' | 'other' | '';
+  cultivarStandard: string; // a standard id, 'other', or '' when unselected
   customPMS: string | null;
   plantationMethod: 'throw' | 'inline' | '';
   plantationLineSpacing: string;
