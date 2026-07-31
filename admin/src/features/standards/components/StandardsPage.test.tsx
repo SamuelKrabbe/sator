@@ -1,0 +1,198 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AuthUserResponse } from '@/features/users'
+import type { PartnerResponse, PartnerBrand } from '@/features/partners'
+import { screen, userEvent, waitFor, fireEvent, loginAs, acceptLegalTerms } from '@/test/utils'
+
+const {
+    loginMock,
+    getMeMock,
+    getPartnersMock,
+    getAllPartnerBrandsMock,
+    getStandardsMock,
+    getCultivarsWithDetailsMock,
+    getUsersMock,
+} = vi.hoisted(() => ({
+    loginMock: vi.fn(),
+    getMeMock: vi.fn(),
+    getPartnersMock: vi.fn(),
+    getAllPartnerBrandsMock: vi.fn(),
+    getStandardsMock: vi.fn(),
+    getCultivarsWithDetailsMock: vi.fn(),
+    getUsersMock: vi.fn(),
+}))
+
+vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    login: loginMock,
+    getMe: getMeMock,
+}))
+
+vi.mock('@/features/partners/api', () => ({
+    getPartners: getPartnersMock,
+    getPartnerByID: vi.fn(),
+    createPartner: vi.fn(),
+    updatePartner: vi.fn(),
+    deletePartner: vi.fn(),
+    getPartnerBrandByID: vi.fn(),
+    getAllPartnerBrands: getAllPartnerBrandsMock,
+    createPartnerBrand: vi.fn(),
+    updatePartnerBrand: vi.fn(),
+    deletePartnerBrand: vi.fn(),
+    suggestPartnerBrandCode: vi.fn(),
+    getDefaultBrsBrandInfo: vi.fn().mockResolvedValue(null),
+}))
+vi.mock('@/features/standards/api', () => ({
+    getStandards: getStandardsMock,
+    getAllStandards: vi.fn(),
+    createStandard: vi.fn(),
+    updateStandard: vi.fn(),
+    deleteStandard: vi.fn(),
+    getPmsValues: vi.fn(),
+    setPmsValue: vi.fn(),
+    clearPmsValue: vi.fn(),
+}))
+vi.mock('@/features/cultivars/api', () => ({
+    getCultivarsWithDetails: getCultivarsWithDetailsMock,
+}))
+vi.mock('@/features/users/api', () => ({
+    getUsers: getUsersMock,
+}))
+
+function authUser(): AuthUserResponse {
+    return {
+        id: 'user-1',
+        email: 'owner@example.com',
+        name: 'Owner',
+        is_superuser: true,
+        avatar_image_id: '',
+        created_at: '',
+    }
+}
+
+function partner(overrides: Partial<PartnerResponse> = {}): PartnerResponse {
+    return {
+        id: 'partner-1',
+        name: 'Acme Seeds',
+        slug: 'acme-seeds',
+        logo_image_id: '',
+        website_url: '',
+        description: '',
+        is_active: true,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        metadata: { brandsCount: 0 },
+        ...overrides,
+    }
+}
+
+function brand(overrides: Partial<PartnerBrand> = {}): PartnerBrand {
+    return {
+        id: 'brand-1',
+        partner_id: 'partner-1',
+        name: 'Nova Safra',
+        logo_image_id: '',
+        code: '1234',
+        can_sell_brs: false,
+        is_default_brs_brand: false,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        ...overrides,
+    }
+}
+
+let serverPartners: PartnerResponse[] = []
+let serverBrands: PartnerBrand[] = []
+
+beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    serverPartners = []
+    serverBrands = []
+    getMeMock.mockResolvedValue(null)
+    getPartnersMock.mockImplementation(async () => serverPartners)
+    getAllPartnerBrandsMock.mockImplementation(async () => serverBrands)
+    getStandardsMock.mockResolvedValue([])
+    getCultivarsWithDetailsMock.mockResolvedValue([])
+    getUsersMock.mockResolvedValue([])
+})
+
+/**
+ * Logs in through the real SignIn form, then navigates to /standards via
+ * MobileNav's icon-only link (found by href — same technique
+ * BrandsGrid.test.tsx uses for /brands). MobileNav isn't mounted yet the
+ * instant loginAs() resolves, so the href lookup retries.
+ */
+async function loginAndGoToStandards() {
+    loginMock.mockResolvedValue(authUser())
+    getMeMock.mockResolvedValueOnce(null)
+    getMeMock.mockResolvedValue(authUser())
+
+    const { container } = await loginAs('owner@example.com', 'password')
+
+    const testUser = userEvent.setup()
+    const standardsLink = await waitFor(() => {
+        const el = document.querySelector('a[href="/standards"]')
+        if (!el) throw new Error('standards nav link not mounted yet')
+        return el as HTMLAnchorElement
+    })
+    fireEvent.click(standardsLink)
+
+    await waitFor(() =>
+        expect(screen.getByRole('heading', { name: 'Standards', hidden: true })).toBeInTheDocument(),
+    )
+
+    return { container, testUser }
+}
+
+describe('StandardsPage flow', () => {
+    it('renders the empty-state prompt when no brand is selected', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand()]
+
+        await loginAndGoToStandards()
+
+        expect(await screen.findByText('Select a brand to view its standards.')).toBeInTheDocument()
+        expect(screen.queryByText('Add standard')).not.toBeInTheDocument()
+        expect(getStandardsMock).not.toHaveBeenCalled()
+    })
+
+    it('renders the standards section for the brand picked via the filter dropdown', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner(), partner({ id: 'partner-2', name: 'Green Fields', slug: 'green-fields' })]
+        serverBrands = [
+            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111' }),
+            brand({ id: 'brand-2', partner_id: 'partner-2', name: 'Ponto Alto', code: '2222' }),
+        ]
+
+        const { container } = await loginAndGoToStandards()
+
+        await screen.findByText('Select a brand to view its standards.')
+
+        const brandSelect = container.querySelector('select') as HTMLSelectElement
+        fireEvent.change(brandSelect, { target: { value: 'brand-1' } })
+
+        expect(await screen.findByText('Add standard')).toBeInTheDocument()
+        expect(screen.queryByText('Select a brand to view its standards.')).not.toBeInTheDocument()
+        await waitFor(() => expect(getStandardsMock).toHaveBeenCalledWith('brand-1'))
+    })
+
+    it('labels each brand option "brand name — partner name"', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner(), partner({ id: 'partner-2', name: 'Green Fields', slug: 'green-fields' })]
+        serverBrands = [
+            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111' }),
+            brand({ id: 'brand-2', partner_id: 'partner-2', name: 'Ponto Alto', code: '2222' }),
+        ]
+
+        const { container } = await loginAndGoToStandards()
+
+        await screen.findByText('Select a brand to view its standards.')
+
+        const brandSelect = container.querySelector('select') as HTMLSelectElement
+        const optionLabels = Array.from(brandSelect.options).map((option) => option.textContent)
+
+        expect(optionLabels).toContain('Nova Safra — Acme Seeds')
+        expect(optionLabels).toContain('Ponto Alto — Green Fields')
+    })
+})
