@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
     Box,
     Flex,
@@ -20,7 +21,6 @@ import {
   type PartnerSubmitData,
   usePartners,
   PartnerDialog,
-  PartnerBrandsDialog
 } from "@/features/partners";
 import { useImageURLs } from "@/features/images";
 import { useLanguage } from "@/i18n";
@@ -47,13 +47,12 @@ function PartnerLogo({ name, url }: { name: string; url: string | undefined }) {
 export function PartnersGrid() {
     const { t } = useLanguage();
     const { partners, isLoading, error, create, update, remove, refetch } = usePartners();
+    const navigate = useNavigate();
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingPartner, setEditingPartner] = useState<PartnerResponse | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
-    const [brandsDialogOpen, setBrandsDialogOpen] = useState(false);
-    const [brandsPartner, setBrandsPartner] = useState<PartnerResponse | null>(null);
 
     const filtered: PartnerResponse[] = partners.filter((p: PartnerResponse) =>
         p.name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -66,11 +65,6 @@ export function PartnersGrid() {
     // Resolve every visible partner's logo in one batched request rather than
     // one request per card.
     const logoUrls = useImageURLs(paginated.map((p) => p.logo_image_id));
-
-    const handleOpenBrands = (partner: PartnerResponse) => {
-        setBrandsPartner(partner);
-        setBrandsDialogOpen(true);
-    };
 
     const handleSubmit = async (data: PartnerSubmitData) => {
         const payload = {
@@ -327,7 +321,7 @@ export function PartnersGrid() {
                                                         borderRadius="md" aria-label={t('partners.brandsAria')}
                                                         flex="1"
                                                         _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
-                                                        onClick={() => handleOpenBrands(partner)}
+                                                        onClick={() => navigate(`/brands?partner=${partner.id}`)}
                                                     >
                                                         <LuTags />
                                                     </IconButton>
@@ -396,12 +390,6 @@ export function PartnersGrid() {
                 onClose={() => setDialogOpen(false)}
                 onSubmit={handleSubmit}
                 partner={editingPartner}
-            />
-            <PartnerBrandsDialog
-                open={brandsDialogOpen}
-                partner={brandsPartner}
-                onClose={() => setBrandsDialogOpen(false)}
-                onChange={refetch}
             />
         </>
     );
