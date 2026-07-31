@@ -1,7 +1,6 @@
 import { Box, Card, Flex, Stack, Text } from '@chakra-ui/react'
 import { useState, lazy, memo, useCallback } from 'react'
 import { MdOutlineListAlt } from "react-icons/md";
-import { toDisplayFormat } from '@/utils/formatting'
 import { useLanguage } from '@/i18n'
 import { type CultivarResponse, useCultivars } from '@/features/cultivars'
 
@@ -56,7 +55,7 @@ interface CultivarCardProps {
 }
 
 const CultivarCard = memo(function CultivarCard({ cultivar, onClick }: CultivarCardProps) {
-    const { t, locale } = useLanguage();
+    const { t } = useLanguage();
 
     return (
         <Card.Root
@@ -89,27 +88,6 @@ const CultivarCard = memo(function CultivarCard({ cultivar, onClick }: CultivarC
                               {t('cultivars.details')}
                           </Text>
                       </Stack>
-                    </Stack>
-
-                    {/* Stats */}
-                    <Stack direction="row" gap={3}>
-                        <Box flex={1} bg={{ _light: "pasture.50", _dark: "pasture.900" }} p={2} borderRadius="md">
-                            <Text fontSize="xs" color={{ _light: "pasture.700", _dark: "pasture.300" }} mb={0.5} translate="no">
-                                PMS Podium
-                            </Text>
-                            <Text fontSize="sm" fontWeight="bold" color={{ _light: "pasture.800", _dark: "pasture.200" }}>
-                                {toDisplayFormat(cultivar.pms_podium, locale, 1, 1)}
-                            </Text>
-                        </Box>
-
-                        <Box flex={1} bg="border" p={2} borderRadius="md">
-                            <Text fontSize="xs" color="muted" mb={0.5} translate="no">
-                                PMS Golden
-                            </Text>
-                            <Text fontSize="sm" fontWeight="bold" color="text">
-                                {toDisplayFormat(cultivar.pms_golden, locale, 1, 1)}
-                            </Text>
-                        </Box>
                     </Stack>
                 </Stack>
             </Card.Body>

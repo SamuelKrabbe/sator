@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthBrandResponse } from '@/features/partners'
 import type { CultivarWithDetailsResponse } from '@/features/cultivars'
-import { toDisplayFormat } from '@/utils/formatting'
 import { screen, userEvent, waitFor, loginAs, acceptLegalTerms } from '@/test/utils'
 
 const {
@@ -57,8 +56,6 @@ function cultivars(): CultivarWithDetailsResponse[] {
         {
             id: 'cultivar-1',
             name: 'BRS Piatã',
-            pms_podium: '25',
-            pms_golden: '30',
             created_by: '',
             updated_by: '',
             created_at: '',
@@ -86,8 +83,6 @@ function cultivars(): CultivarWithDetailsResponse[] {
         {
             id: 'cultivar-2',
             name: 'Xaraés',
-            pms_podium: '20',
-            pms_golden: '22',
             created_by: '',
             updated_by: '',
             created_at: '',
@@ -126,8 +121,6 @@ beforeEach(() => {
         list.map((c) => ({
             id: c.id,
             name: c.name,
-            pms_podium: c.pms_podium,
-            pms_golden: c.pms_golden,
             created_by: c.created_by,
             updated_by: c.updated_by,
             created_at: c.created_at,
@@ -157,12 +150,6 @@ describe('CultivarList flow', () => {
             expect(screen.getByText(first.name)).toBeInTheDocument()
             expect(screen.getByText(second.name)).toBeInTheDocument()
         })
-
-        // Card PMS values are locale-formatted rather than raw strings — derive
-        // the expected text from the same formatting util the component uses
-        // instead of hand-computing/duplicating its rounding behavior here.
-        expect(screen.getByText(toDisplayFormat(first.pms_podium, 'en-US', 1, 1))).toBeInTheDocument()
-        expect(screen.getByText(toDisplayFormat(first.pms_golden, 'en-US', 1, 1))).toBeInTheDocument()
 
         await user.click(screen.getByText(first.name))
 
