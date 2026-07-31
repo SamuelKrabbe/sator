@@ -19,6 +19,26 @@ export function getPMS(
   return recorded
 }
 
+// Whether the PMS field is user-editable for the current
+// (cultivarStandard, cultivar) pair — the explicit "Other" option, or a real
+// standard with no recorded PMS for the selected cultivar. Computed fresh
+// from form/cultivar/standards every call (not read off form.customPMS's
+// null-ness) so it stays correct across cultivar changes too, not just
+// standard changes — see SPVCalculator.tsx's handleChange('cultivarName', ...),
+// which (correctly) never touches customPMS itself.
+export function isCustomStandard(
+  form: Pick<FormState, 'cultivarStandard'>,
+  cultivar: CultivarResponse | undefined,
+  standards: StandardWithPms[]
+): boolean {
+  if (form.cultivarStandard === '') return false
+  if (form.cultivarStandard === 'other') return true
+
+  const standard = standards.find(s => s.id === form.cultivarStandard)
+  const recorded = cultivar ? standard?.pms[cultivar.id] : undefined
+  return recorded === undefined
+}
+
 export function calculateResults(
   form: FormState,
   cultivar: CultivarResponse,
@@ -59,7 +79,11 @@ export function calculateResults(
   }
 }
 
-export function isFormValid(form: FormState | null): boolean {
+export function isFormValid(
+  form: FormState | null,
+  cultivar: CultivarResponse | undefined,
+  standards: StandardWithPms[]
+): boolean {
   if (!form) return false;
 
   const commonFieldsValid =
@@ -74,10 +98,14 @@ export function isFormValid(form: FormState | null): boolean {
 
   if (!commonFieldsValid) return false;
 
-  // customPMS is non-null exactly when the PMS field is user-editable
-  // (explicit "Other", or a standard with no recorded value for this
-  // cultivar) — see SPVCalculator.tsx's handleStandardChange.
-  if (form.customPMS !== null && !!validatePositive(form.customPMS)) return false;
+  // Whether the PMS field requires a typed value is derived fresh from
+  // (form, cultivar, standards) via isCustomStandard — not from
+  // form.customPMS's null-ness, which is only ever synchronized on standard
+  // changes (handleStandardChange) and goes stale the moment the cultivar
+  // changes instead. See the "Fix round 1" note in task-11-report.md.
+  if (isCustomStandard(form, cultivar, standards) && !!validatePositive(form.customPMS ?? '')) {
+    return false;
+  }
 
   if (form.plantationMethod === 'inline') {
     return !validatePositive(form.plantationLineSpacing);

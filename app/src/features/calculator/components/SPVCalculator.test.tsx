@@ -209,6 +209,98 @@ describe('SPVCalculator flow', () => {
         )
     }, 15000)
 
+    // Regression for the Task 11 review finding: form.customPMS's null-ness
+    // used to gate both the editable/read-only render switch AND
+    // isFormValid, but it's only resynchronized inside handleStandardChange
+    // (a standard change), never on a cultivar change. Picking a standard
+    // with a recorded PMS, then switching the cultivar to one with no
+    // record for that same standard, used to leave customPMS === null while
+    // the UI correctly rendered an empty editable field — so Calculate
+    // would sail past isFormValid and crash inside calculateResults with
+    // "PMS inválido". This drives that exact sequence through the real UI.
+    it('requires a typed PMS after switching to a cultivar with no recorded value for the selected standard', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+
+        const cultivarA: CultivarResponse = { ...cultivar(), id: 'cultivar-a', name: 'BRS Piatã' }
+        const cultivarB: CultivarResponse = { ...cultivar(), id: 'cultivar-b', name: 'BRS Zuri' }
+        // Podium has a recorded PMS for cultivar A only — cultivar B has no
+        // record, which is exactly the gap the bug fell into.
+        const gappedStandards: StandardWithPms[] = [
+            { id: 'podium', name: 'Podium', pms: { [cultivarA.id]: 25 } },
+        ]
+        getCultivarsMock.mockResolvedValue([cultivarA, cultivarB])
+        getCultivarsWithDetailsMock.mockResolvedValue([
+            { ...cultivarA, details: null },
+            { ...cultivarB, details: null },
+        ])
+        getStandardsMock.mockResolvedValue(gappedStandards)
+
+        await loginAs('ABCD')
+
+        const user = userEvent.setup()
+        const [cultivarSelect] = await waitFor(() => {
+            const combos = screen.getAllByRole('combobox')
+            expect(combos).toHaveLength(3)
+            return combos
+        })
+
+        await user.click(cultivarSelect)
+        await user.click(await screen.findByRole('option', { name: cultivarA.name }))
+        await user.click(await screen.findByRole('option', { name: 'Podium' }))
+        await user.click(await screen.findByRole('option', { name: 'Broadcast' }))
+
+        // Podium is recorded for cultivar A: the PMS field renders read-only.
+        expect(await screen.findByTestId('known-pms-input')).toBeInTheDocument()
+        expect(screen.queryByTestId('custom-pms-input')).not.toBeInTheDocument()
+
+        // Switch only the cultivar — the standard selection (Podium) is
+        // left untouched, same as the reported reproduction.
+        await user.click(cultivarSelect)
+        await user.click(await screen.findByRole('option', { name: cultivarB.name }))
+
+        // Same auto-advance as any other select pick: reopens the standard
+        // select shortly after (FormSelect's advanceOnSelect). Podium stays
+        // selected — just close it deterministically instead of racing its
+        // ~100ms delayed re-open against the typing below.
+        await waitFor(() => expect(screen.getByRole('option', { name: 'Podium' })).toBeInTheDocument())
+        await user.keyboard('{Escape}')
+
+        // Podium has no record for cultivar B: the field must now render
+        // editable and empty, not stale.
+        const customPmsInput = await screen.findByTestId('custom-pms-input')
+        expect(customPmsInput).toHaveValue('')
+        expect(screen.queryByTestId('known-pms-input')).not.toBeInTheDocument()
+
+        // Fill in every other field, but deliberately leave the PMS blank.
+        const otherInputs = screen
+            .getAllByRole('textbox')
+            .filter(el => el.getAttribute('data-testid') !== 'custom-pms-input')
+        expect(otherInputs).toHaveLength(5)
+        const [purityInput, viabilityInput, germinationInput, weightInput, priceInput] = otherInputs
+
+        await user.type(purityInput, '99')
+        await user.type(viabilityInput, '90')
+        await user.type(germinationInput, '85')
+        await user.type(weightInput, '15')
+        await user.type(priceInput, '25')
+
+        await user.click(screen.getByRole('button', { name: 'Calculate Results' }))
+
+        // Must not crash (an uncaught throw from calculateResults would
+        // fail this test) and must not produce a result — the form is
+        // correctly rejected until a PMS value is typed in.
+        await waitFor(() =>
+            expect(screen.getByText('Fill in all fields to calculate the result.')).toBeInTheDocument(),
+        )
+        expect(screen.queryByText('Analysis Results')).not.toBeInTheDocument()
+
+        // Typing a value now lets the same submission succeed.
+        await user.type(customPmsInput, '9,5')
+        await user.click(screen.getByRole('button', { name: 'Calculate Results' }))
+        await waitFor(() => expect(screen.getByText('Analysis Results')).toBeInTheDocument())
+    }, 15000)
+
     it('auto-opens the next select after picking a value, not just focuses it', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())

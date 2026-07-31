@@ -11,6 +11,7 @@ import {
   NumericFields,
   SPVResult,
   getPMS,
+  isCustomStandard,
   isFormValid,
   useSPVCalculator,
   validatePositive
@@ -23,16 +24,15 @@ export function SPVCalculator() {
     const resultRef = useRef<HTMLDivElement | null>(null)
 
     const selectedCultivar = cultivars.find(c => c.name === form.cultivarName)
-    const selectedStandard = standards.find(s => s.id === form.cultivarStandard)
-    const hasRecordedPMS = !!selectedCultivar && !!selectedStandard
-        && selectedStandard.pms[selectedCultivar.id] !== undefined
     // Editable whenever there's nothing recorded to fall back to — either the
     // explicit "Other" option, or a real standard with no PMS on file for the
     // selected cultivar (previously this threw "PMS inválido" instead of
-    // letting the user type one in).
-    const isCustomStandard = form.cultivarStandard === 'other'
-        || (form.cultivarStandard !== '' && !hasRecordedPMS)
-    const knownStandardPMS = !isCustomStandard && selectedCultivar
+    // letting the user type one in). Recomputed fresh every render from
+    // (form, selectedCultivar, standards) — NOT read off form.customPMS's
+    // null-ness — so it stays correct when the cultivar changes, not just
+    // the standard.
+    const isCustom = isCustomStandard(form, selectedCultivar, standards)
+    const knownStandardPMS = !isCustom && selectedCultivar
         ? formatValue(getPMS(selectedCultivar, form, standards), locale, ' g')
         : '-'
 
@@ -62,7 +62,7 @@ export function SPVCalculator() {
             document.activeElement.blur();
         }
 
-        if (!isFormValid(form)) {
+        if (!isFormValid(form, selectedCultivar, standards)) {
             toaster.create({
                 title: t('calculator.fillAllFieldsToast'),
                 type: "error",
@@ -109,7 +109,7 @@ export function SPVCalculator() {
                                 onChange={handleStandardChange}
                             />
 
-                            {isCustomStandard ? (
+                            {isCustom ? (
                                 <NumericField
                                     testId="custom-pms-input"
                                     label={t('calculator.pmsLabel')}
