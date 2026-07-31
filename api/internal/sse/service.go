@@ -14,12 +14,19 @@ import (
 )
 
 // Entities a partner-brand session may observe over SSE — kept in sync with
-// the routes.go `protected` comment: brand sessions only need cultivar and
-// partner read access, never staff/user or partner-brand-management events.
+// the routes.go `protected` comment: brand sessions only need cultivar,
+// partner, and their own brand's standards read access, never staff/user or
+// partner-brand-management events. brand_standards is safe here even though
+// Broadcast() doesn't scope by brand id: a brand session already has full
+// read access to its own standards via GET /standards (brandOnly), the event
+// payload carries no standard/brand data (just id/type/entity/created_by/
+// created_at), and the frontend only uses the event as a signal to refetch
+// its own already-authorized data — same reasoning as cultivars/partners.
 var brandVisibleEntities = map[string]bool{
 	"cultivars":        true,
 	"cultivar_details": true,
 	"partners":         true,
+	"brand_standards":  true,
 }
 
 type EventService struct {
