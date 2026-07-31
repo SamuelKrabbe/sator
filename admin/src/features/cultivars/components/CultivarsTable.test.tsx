@@ -67,8 +67,6 @@ function cultivar(overrides: Partial<CultivarResponse> = {}): CultivarResponse {
     return {
         id: 'cult-1',
         name: 'Xaraes',
-        pms_podium: '250',
-        pms_golden: '260',
         created_by: 'user-1',
         updated_by: 'user-1',
         created_at: '2026-01-01T00:00:00Z',
@@ -138,8 +136,6 @@ describe('CultivarsTable flow', () => {
 
         const table = getTable()
         await waitFor(() => expect(within(table).getByText('Xaraes')).toBeInTheDocument())
-        expect(within(table).getByText('250')).toBeInTheDocument()
-        expect(within(table).getByText('260')).toBeInTheDocument()
     })
 
     it('shows the empty state when there are no cultivars', async () => {
@@ -159,7 +155,7 @@ describe('CultivarsTable flow', () => {
         await waitFor(() => expect(within(table).getByText('No cultivars found.')).toBeInTheDocument())
 
         // ---- CREATE ----
-        const created = cultivar({ id: 'cult-new', name: 'Marandu', pms_podium: '300', pms_golden: '310' })
+        const created = cultivar({ id: 'cult-new', name: 'Marandu' })
         createCultivarMock.mockResolvedValue(created)
 
         // The "Add cultivar" label is wrapped in a Box with
@@ -176,19 +172,13 @@ describe('CultivarsTable flow', () => {
         // role="dialog", so an unscoped query matches more than one element.
         const dialog = await waitFor(() => within(container).getByRole('dialog', { hidden: true }))
         await testUser.type(within(dialog).getByPlaceholderText('Cultivar name'), 'Marandu')
-        await testUser.type(within(dialog).getByPlaceholderText('PMS Podium'), '300')
-        await testUser.type(within(dialog).getByPlaceholderText('PMS Golden'), '310')
         await testUser.click(within(dialog).getByRole('button', { name: 'Add' }))
 
         await waitFor(() => expect(createCultivarMock).toHaveBeenCalledWith({
             name: 'Marandu',
-            pms_podium: '300',
-            pms_golden: '310',
             is_brs: false,
         }))
         await waitFor(() => expect(within(table).getByText('Marandu')).toBeInTheDocument())
-        expect(within(table).getByText('300')).toBeInTheDocument()
-        expect(within(table).getByText('310')).toBeInTheDocument()
 
         // ---- UPDATE ----
         const updated = { ...created, name: 'Marandu Atualizada' }
@@ -210,8 +200,6 @@ describe('CultivarsTable flow', () => {
 
         await waitFor(() => expect(updateCultivarMock).toHaveBeenCalledWith('cult-new', {
             name: 'Marandu Atualizada',
-            pms_podium: '300',
-            pms_golden: '310',
             is_brs: false,
         }))
         await waitFor(() => expect(within(table).getByText('Marandu Atualizada')).toBeInTheDocument())

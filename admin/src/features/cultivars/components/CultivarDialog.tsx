@@ -17,7 +17,7 @@ import { useLanguage } from "@/i18n";
 interface Props {
     open: boolean;
     onClose: () => void;
-    onSubmit: (data: { name: string; pms_podium: string; pms_golden: string; is_brs: boolean }) => Promise<void>;
+    onSubmit: (data: { name: string; is_brs: boolean }) => Promise<void>;
     cultivar?: CultivarResponse | null; // if provided, it's edit mode
 }
 
@@ -38,8 +38,6 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
     const { t } = useLanguage();
     const isEdit = !!cultivar;
     const [name, setName] = useState("");
-    const [pmsPodium, setPmsPodium] = useState("");
-    const [pmsGolden, setPmsGolden] = useState("");
     const [isBrs, setIsBrs] = useState(false);
     const [userTouchedBrs, setUserTouchedBrs] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -47,13 +45,9 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
     useEffect(() => {
         if (cultivar) {
             setName(cultivar.name);
-            setPmsPodium(cultivar.pms_podium);
-            setPmsGolden(cultivar.pms_golden);
             setIsBrs(cultivar.is_brs);
         } else {
             setName("");
-            setPmsPodium("");
-            setPmsGolden("");
             setIsBrs(false);
         }
         setUserTouchedBrs(false);
@@ -74,7 +68,7 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
     const handleSubmit = async () => {
         setIsLoading(true);
         try {
-            await onSubmit({ name, pms_podium: pmsPodium, pms_golden: pmsGolden, is_brs: isBrs });
+            await onSubmit({ name, is_brs: isBrs });
             onClose();
         } finally {
             setIsLoading(false);
@@ -97,22 +91,6 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                                     value={name}
                                     onChange={(e) => handleNameChange(e.target.value)}
                                     placeholder={t('cultivarsDialog.namePlaceholder')}
-                                />
-                            </Field.Root>
-                            <Field.Root>
-                                <Field.Label>{t('cultivarsDialog.pmsPodiumLabel')}</Field.Label>
-                                <Input
-                                    value={pmsPodium}
-                                    onChange={(e) => setPmsPodium(e.target.value)}
-                                    placeholder={t('cultivarsDialog.pmsPodiumLabel')}
-                                />
-                            </Field.Root>
-                            <Field.Root>
-                                <Field.Label>{t('cultivarsDialog.pmsGoldenLabel')}</Field.Label>
-                                <Input
-                                    value={pmsGolden}
-                                    onChange={(e) => setPmsGolden(e.target.value)}
-                                    placeholder={t('cultivarsDialog.pmsGoldenLabel')}
                                 />
                             </Field.Root>
                             <Field.Root>

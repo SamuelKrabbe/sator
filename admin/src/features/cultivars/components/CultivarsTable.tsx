@@ -43,7 +43,7 @@ export function CultivarsTable() {
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-    const handleSubmit = async (data: { name: string; pms_podium: string; pms_golden: string; is_brs: boolean }) => {
+    const handleSubmit = async (data: { name: string; is_brs: boolean }) => {
         try {
             if (editingCultivar) {
                 await update(editingCultivar.id, data);
@@ -217,26 +217,6 @@ export function CultivarsTable() {
                                                 </HStack>
                                             </Stack>
 
-                                            {/* Stats */}
-                                            <Stack direction="row" gap={3}>
-                                                <Box flex={1} bg={{ _light: "pasture.50", _dark: "pasture.900" }} p={2} borderRadius="md">
-                                                    <Text fontSize="xs" color={{ _light: "pasture.700", _dark: "pasture.300" }} mb={0.5} translate="no">
-                                                        {t('cultivars.columnPmsPodium')}
-                                                    </Text>
-                                                    <Text fontSize="sm" fontWeight="bold" color={{ _light: "pasture.800", _dark: "pasture.200" }}>
-                                                        {cultivar.pms_podium}
-                                                    </Text>
-                                                </Box>
-                                                <Box flex={1} bg="border" p={2} borderRadius="md">
-                                                    <Text fontSize="xs" color="muted" mb={0.5} translate="no">
-                                                        {t('cultivars.columnPmsGolden')}
-                                                    </Text>
-                                                    <Text fontSize="sm" fontWeight="bold" color="text">
-                                                        {cultivar.pms_golden}
-                                                    </Text>
-                                                </Box>
-                                            </Stack>
-
                                             {/* Details affordance */}
                                             <Stack direction="row" justify="flex-end" align="center" gap={1} color={{ _light: "pasture.600", _dark: "pasture.400" }}>
                                                 <MdOutlineListAlt size={14} />
@@ -268,8 +248,6 @@ export function CultivarsTable() {
                             <Table.Header>
                                 <Table.Row bg={{ _light: "pasture.50", _dark: "pasture.900" }}>
                                     <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="40%">{t('cultivars.columnName')}</Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="20%">{t('cultivars.columnPmsPodium')}</Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="20%">{t('cultivars.columnPmsGolden')}</Table.ColumnHeader>
                                     <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide">{t('cultivars.columnIsBrs')}</Table.ColumnHeader>
                                     <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide">{t('cultivars.columnActions')}</Table.ColumnHeader>
                                 </Table.Row>
@@ -277,7 +255,7 @@ export function CultivarsTable() {
                             <Table.Body>
                                 {paginated.length === 0 ? (
                                     <Table.Row>
-                                        <Table.Cell colSpan={5} px={6} py={12} textAlign="center">
+                                        <Table.Cell colSpan={3} px={6} py={12} textAlign="center">
                                             <Flex direction="column" align="center" gap={2}>
                                                 <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><MdOutlineListAlt /></Box>
                                                 <Text color="muted" fontSize="sm">{t('cultivars.emptyState')}</Text>
@@ -294,12 +272,6 @@ export function CultivarsTable() {
                                         >
                                             <Table.Cell px={6} py={4} fontSize="sm" fontWeight="500" color="text">
                                                 {cultivar.name}
-                                            </Table.Cell>
-                                            <Table.Cell px={6} py={4} fontSize="sm" color="muted">
-                                                {cultivar.pms_podium}
-                                            </Table.Cell>
-                                            <Table.Cell px={6} py={4} fontSize="sm" color="muted">
-                                                {cultivar.pms_golden}
                                             </Table.Cell>
                                             <Table.Cell px={6} py={4}>
                                                 {cultivar.is_brs ? (

@@ -27,8 +27,6 @@ function cultivar(overrides: Partial<CultivarResponse> = {}): CultivarResponse {
   return {
     id: 'cult-1',
     name: 'Xaraes',
-    pms_podium: '250',
-    pms_golden: '260',
     created_by: 'user-1',
     updated_by: 'user-1',
     created_at: '2026-01-01T00:00:00Z',

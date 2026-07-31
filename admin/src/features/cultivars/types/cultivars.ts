@@ -21,8 +21,6 @@ export const GROWTH_CYCLE_LABELS: Record<GrowthCycleEnum, string> = {
 export interface CultivarResponse {
   id: string;
   name: string;
-  pms_golden: string;
-  pms_podium: string;
   created_by: string;
   updated_by: string;
   created_at: string;
@@ -32,15 +30,11 @@ export interface CultivarResponse {
 
 export interface CultivarCreateRequest {
   name: string;
-  pms_golden: string;
-  pms_podium: string;
   is_brs: boolean;
 }
 
 export interface CultivarUpdateRequest {
   name?: string | null;
-  pms_golden?: string | null;
-  pms_podium?: string | null;
   is_brs?: boolean | null;
 }
 
