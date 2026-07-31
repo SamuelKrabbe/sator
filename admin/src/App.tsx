@@ -5,6 +5,7 @@ import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ForgotPasswordPag
 import { CultivarsTable } from '@/features/cultivars'
 import { UsersTable } from '@/features/users'
 import { PartnersGrid, BrandsGrid } from '@/features/partners'
+import { StandardsPage } from '@/features/standards'
 import { AcceptTerms, LegalPage, useLegalAcceptance } from '@/features/legal';
 
 function Layout() {
@@ -27,6 +28,7 @@ function Layout() {
                         <Route path="/" element={<Navigate to="/partners" replace />} />
                         <Route path="/partners" element={<PartnersGrid />} />
                         <Route path="/brands" element={<BrandsGrid />} />
+                        <Route path="/standards" element={<StandardsPage />} />
                         <Route path="/cultivars" element={<CultivarsTable />} />
                         <Route path="/users" element={<UsersTable />} />
                         <Route path="/profile" element={<ProfilePage />} />

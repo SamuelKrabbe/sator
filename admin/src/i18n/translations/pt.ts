@@ -20,6 +20,7 @@ export const pt = {
   nav: {
     partners: 'Parceiros',
     brands: 'Marcas',
+    standards: 'Padrões',
     cultivars: 'Cultivares',
     users: 'Usuários',
     profile: 'Perfil',
@@ -309,6 +310,7 @@ export const pt = {
   partnersBrandsDialog: {
     titlePrefix: 'Marcas de {{name}}',
     emptyState: 'Nenhuma marca cadastrada ainda.',
+    standardsAria: 'Ver padrões',
     editAria: 'Editar marca',
     addButton: 'Adicionar marca',
     closeButton: 'Fechar',
@@ -420,5 +422,11 @@ export const pt = {
     pmsLoadError: 'Não foi possível carregar os valores de PMS.',
     pmsSaveError: 'Não foi possível salvar o valor de PMS.',
     sourceStandardRequired: 'Selecione um padrão de origem.',
+  },
+  standardsPage: {
+    pageTitle: 'Padrões',
+    brandFilterLabel: 'Filtrar por marca',
+    selectBrandOption: 'Selecione uma marca',
+    selectBrandPrompt: 'Selecione uma marca para ver seus padrões.',
   },
 }

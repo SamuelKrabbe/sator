@@ -22,6 +22,7 @@ export const en = {
   nav: {
     partners: 'Partners',
     brands: 'Brands',
+    standards: 'Standards',
     cultivars: 'Cultivars',
     users: 'Users',
     profile: 'Profile',
@@ -311,6 +312,7 @@ export const en = {
   partnersBrandsDialog: {
     titlePrefix: '{{name}} brands',
     emptyState: 'No brands registered yet.',
+    standardsAria: 'View standards',
     editAria: 'Edit brand',
     addButton: 'Add brand',
     closeButton: 'Close',
@@ -422,5 +424,11 @@ export const en = {
     pmsLoadError: 'Could not load the PMS values.',
     pmsSaveError: 'Could not save the PMS value.',
     sourceStandardRequired: 'Select a source standard.',
+  },
+  standardsPage: {
+    pageTitle: 'Standards',
+    brandFilterLabel: 'Filter by brand',
+    selectBrandOption: 'Select a brand',
+    selectBrandPrompt: 'Select a brand to view its standards.',
   },
 } satisfies typeof pt

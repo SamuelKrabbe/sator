@@ -22,6 +22,7 @@ export const es = {
   nav: {
     partners: 'Socios',
     brands: 'Marcas',
+    standards: 'Estándares',
     cultivars: 'Cultivares',
     users: 'Usuarios',
     profile: 'Perfil',
@@ -311,6 +312,7 @@ export const es = {
   partnersBrandsDialog: {
     titlePrefix: 'Marcas de {{name}}',
     emptyState: 'Aún no hay marcas registradas.',
+    standardsAria: 'Ver estándares',
     editAria: 'Editar marca',
     addButton: 'Agregar marca',
     closeButton: 'Cerrar',
@@ -422,5 +424,11 @@ export const es = {
     pmsLoadError: 'No se pudieron cargar los valores de PMS.',
     pmsSaveError: 'No se pudo guardar el valor de PMS.',
     sourceStandardRequired: 'Selecciona un estándar de origen.',
+  },
+  standardsPage: {
+    pageTitle: 'Estándares',
+    brandFilterLabel: 'Filtrar por marca',
+    selectBrandOption: 'Selecciona una marca',
+    selectBrandPrompt: 'Selecciona una marca para ver sus estándares.',
   },
 } satisfies typeof pt

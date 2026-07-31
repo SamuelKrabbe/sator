@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
     Box,
     Flex,
@@ -13,7 +13,7 @@ import {
     Heading,
     NativeSelect,
 } from "@chakra-ui/react";
-import { LuTrash2, LuPencil, LuImageOff } from "react-icons/lu";
+import { LuTrash2, LuPencil, LuImageOff, LuRuler } from "react-icons/lu";
 import { MdAdd, MdOutlineListAlt } from "react-icons/md";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
@@ -53,6 +53,7 @@ export function BrandsGrid() {
         suggestBrandCode,
         getDefaultBrsBrandInfo,
     } = usePartners();
+    const navigate = useNavigate();
 
     const [searchParams, setSearchParams] = useSearchParams();
     const [search, setSearch] = useState("");
@@ -311,6 +312,16 @@ export function BrandsGrid() {
 
                                                     <Separator borderColor="border" />
                                                     <HStack px={{ base: 2, sm: 3 }} py={{ base: 1.5, sm: 2 }} gap={1}>
+                                                        <IconButton
+                                                            size="xs" variant="ghost" color="muted"
+                                                            borderRadius="md" aria-label={t('partnersBrandsDialog.standardsAria')}
+                                                            flex="1"
+                                                            _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                                                            onClick={() => navigate(`/standards?brand=${brand.id}`)}
+                                                        >
+                                                            <LuRuler />
+                                                        </IconButton>
+
                                                         <IconButton
                                                             size="xs" variant="ghost" color="muted"
                                                             borderRadius="md" aria-label={t('partnersBrandsDialog.editAria')}
