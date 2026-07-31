@@ -426,7 +426,8 @@ export const en = {
   standardsPage: {
     pageTitle: 'Standards',
     brandFilterLabel: 'Filter by brand',
-    selectBrandOption: 'Select a brand',
-    selectBrandPrompt: 'Select a brand to view its standards.',
+    allBrandsOption: 'All brands',
+    emptyAll: 'No standards created yet.',
+    loadAllError: 'Could not load standards.',
   },
 } satisfies typeof pt

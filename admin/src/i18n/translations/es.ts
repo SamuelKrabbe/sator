@@ -426,7 +426,8 @@ export const es = {
   standardsPage: {
     pageTitle: 'Estándares',
     brandFilterLabel: 'Filtrar por marca',
-    selectBrandOption: 'Selecciona una marca',
-    selectBrandPrompt: 'Selecciona una marca para ver sus estándares.',
+    allBrandsOption: 'Todas las marcas',
+    emptyAll: 'Aún no hay estándares registrados.',
+    loadAllError: 'No se pudieron cargar los estándares.',
   },
 } satisfies typeof pt

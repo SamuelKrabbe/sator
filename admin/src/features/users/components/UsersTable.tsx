@@ -244,7 +244,12 @@ export function UsersTable() {
                                     px={4}
                                     py={3}
                                 >
-                                    <Flex justify="space-between" align="center" gap={3}>
+                                    <Flex
+                                        direction={{ base: "column", sm: "row" }}
+                                        justify="space-between"
+                                        align={{ base: "stretch", sm: "center" }}
+                                        gap={{ base: 2.5, sm: 3 }}
+                                    >
                                         <HStack gap={3} minW={0}>
                                             <UserAvatar name={user.name} email={user.email} url={avatarUrls[user.avatar_image_id ?? ""]} />
                                             <Box minW={0}>
@@ -268,7 +273,7 @@ export function UsersTable() {
                                                 </Text>
                                             </Box>
                                         </HStack>
-                                        <HStack gap={2} flexShrink={0}>
+                                        <HStack gap={2} justify={{ base: "flex-end", sm: "flex-start" }} flexShrink={0} wrap="wrap">
                                             {!isMe(user) && (
                                               <HStack gap={1}>
                                                   <Box

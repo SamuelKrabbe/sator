@@ -9,6 +9,7 @@ const {
     getPartnersMock,
     getAllPartnerBrandsMock,
     getStandardsMock,
+    getAllStandardsMock,
     getCultivarsWithDetailsMock,
     getUsersMock,
 } = vi.hoisted(() => ({
@@ -17,6 +18,7 @@ const {
     getPartnersMock: vi.fn(),
     getAllPartnerBrandsMock: vi.fn(),
     getStandardsMock: vi.fn(),
+    getAllStandardsMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
     getUsersMock: vi.fn(),
 }))
@@ -43,7 +45,7 @@ vi.mock('@/features/partners/api', () => ({
 }))
 vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
-    getAllStandards: vi.fn(),
+    getAllStandards: getAllStandardsMock,
     createStandard: vi.fn(),
     updateStandard: vi.fn(),
     deleteStandard: vi.fn(),
@@ -112,6 +114,7 @@ beforeEach(() => {
     getPartnersMock.mockImplementation(async () => serverPartners)
     getAllPartnerBrandsMock.mockImplementation(async () => serverBrands)
     getStandardsMock.mockResolvedValue([])
+    getAllStandardsMock.mockResolvedValue([])
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
 })
@@ -145,16 +148,40 @@ async function loginAndGoToStandards() {
 }
 
 describe('StandardsPage flow', () => {
-    it('renders the empty-state prompt when no brand is selected', async () => {
+    it('renders the empty-all state when no brand is selected and nothing exists yet', async () => {
         acceptLegalTerms()
         serverPartners = [partner()]
         serverBrands = [brand()]
+        getAllStandardsMock.mockResolvedValue([])
 
         await loginAndGoToStandards()
 
-        expect(await screen.findByText('Select a brand to view its standards.')).toBeInTheDocument()
+        expect(await screen.findByText('No standards created yet.')).toBeInTheDocument()
         expect(screen.queryByText('Add standard')).not.toBeInTheDocument()
         expect(getStandardsMock).not.toHaveBeenCalled()
+    })
+
+    it('lists every brand\'s standards by default, and clicking one drills into that brand', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner(), partner({ id: 'partner-2', name: 'Green Fields', slug: 'green-fields' })]
+        serverBrands = [
+            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111' }),
+            brand({ id: 'brand-2', partner_id: 'partner-2', name: 'Ponto Alto', code: '2222' }),
+        ]
+        getAllStandardsMock.mockResolvedValue([
+            { id: 'std-1', partner_brand_id: 'brand-1', name: 'Revestida', brand_name: 'Nova Safra' },
+            { id: 'std-2', partner_brand_id: 'brand-2', name: 'Grafitada', brand_name: 'Ponto Alto' },
+        ])
+
+        await loginAndGoToStandards()
+
+        expect(await screen.findByText('Revestida')).toBeInTheDocument()
+        expect(screen.getByText('Grafitada')).toBeInTheDocument()
+
+        fireEvent.click(screen.getByText('Revestida'))
+
+        expect(await screen.findByText('Add standard')).toBeInTheDocument()
+        await waitFor(() => expect(getStandardsMock).toHaveBeenCalledWith('brand-1'))
     })
 
     it('renders the standards section for the brand picked via the filter dropdown', async () => {
@@ -167,13 +194,13 @@ describe('StandardsPage flow', () => {
 
         const { container } = await loginAndGoToStandards()
 
-        await screen.findByText('Select a brand to view its standards.')
+        await screen.findByText('No standards created yet.')
 
         const brandSelect = container.querySelector('select') as HTMLSelectElement
         fireEvent.change(brandSelect, { target: { value: 'brand-1' } })
 
         expect(await screen.findByText('Add standard')).toBeInTheDocument()
-        expect(screen.queryByText('Select a brand to view its standards.')).not.toBeInTheDocument()
+        expect(screen.queryByText('No standards created yet.')).not.toBeInTheDocument()
         await waitFor(() => expect(getStandardsMock).toHaveBeenCalledWith('brand-1'))
     })
 
@@ -187,7 +214,7 @@ describe('StandardsPage flow', () => {
 
         const { container } = await loginAndGoToStandards()
 
-        await screen.findByText('Select a brand to view its standards.')
+        await screen.findByText('No standards created yet.')
 
         const brandSelect = container.querySelector('select') as HTMLSelectElement
         const optionLabels = Array.from(brandSelect.options).map((option) => option.textContent)

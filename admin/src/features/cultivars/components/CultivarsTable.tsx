@@ -178,52 +178,44 @@ export function CultivarsTable() {
                                     onClick={() => setCultivarDetails(cultivar)}
                                 >
                                     <Card.Body p={3}>
-                                        <Stack gap={2}>
-                                            {/* Title row */}
-                                            <Stack direction="row" justify="space-between" alignItems="center">
-                                                <Text fontSize="sm" fontWeight="semibold" color={{ _light: "pasture.800", _dark: "pasture.200" }} translate="no">
+                                        <Stack direction="row" justify="space-between" alignItems="center" gap={2}>
+                                            <Stack direction="row" align="center" gap={1.5} minW={0} color={{ _light: "pasture.600", _dark: "pasture.400" }}>
+                                                <MdOutlineListAlt size={14} />
+                                                <Text fontSize="sm" fontWeight="semibold" color={{ _light: "pasture.800", _dark: "pasture.200" }} translate="no" truncate>
                                                     {cultivar.name}
                                                 </Text>
-
-                                                <HStack gap={1} flexShrink={0}>
-                                                    <IconButton
-                                                        size="xs" variant="ghost" color="muted"
-                                                        borderRadius="md" aria-label={t('cultivars.editAria')}
-                                                        _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
-                                                        onClick={(e) => { e.stopPropagation(); handleEdit(cultivar); }}
-                                                    >
-                                                        <LuPencil />
-                                                    </IconButton>
-                                                    <Button
-                                                        size="xs"
-                                                        variant="ghost"
-                                                        borderRadius="md"
-                                                        px={2}
-                                                        fontWeight="500"
-                                                        color={deletingId === cultivar.id ? "white" : "muted"}
-                                                        bg={deletingId === cultivar.id ? "red.500" : "transparent"}
-                                                        _hover={{
-                                                            color: deletingId === cultivar.id ? "white" : { _light: "red.500", _dark: "red.400" },
-                                                            bg: deletingId === cultivar.id ? "red.600" : { _light: "red.50", _dark: "red.900" },
-                                                        }}
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handleDeleteClick(cultivar.id);
-                                                        }}
-                                                        onBlur={() => setDeletingId(null)}
-                                                    >
-                                                        {deletingId === cultivar.id ? t('cultivars.confirmButton') : <LuTrash2 />}
-                                                    </Button>
-                                                </HStack>
                                             </Stack>
 
-                                            {/* Details affordance */}
-                                            <Stack direction="row" justify="flex-end" align="center" gap={1} color={{ _light: "pasture.600", _dark: "pasture.400" }}>
-                                                <MdOutlineListAlt size={14} />
-                                                <Text fontSize="xs" fontWeight="600">
-                                                    {t('cultivars.detailsButton')}
-                                                </Text>
-                                            </Stack>
+                                            <HStack gap={1} flexShrink={0}>
+                                                <IconButton
+                                                    size="xs" variant="ghost" color="muted"
+                                                    borderRadius="md" aria-label={t('cultivars.editAria')}
+                                                    _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                                                    onClick={(e) => { e.stopPropagation(); handleEdit(cultivar); }}
+                                                >
+                                                    <LuPencil />
+                                                </IconButton>
+                                                <Button
+                                                    size="xs"
+                                                    variant="ghost"
+                                                    borderRadius="md"
+                                                    px={2}
+                                                    fontWeight="500"
+                                                    color={deletingId === cultivar.id ? "white" : "muted"}
+                                                    bg={deletingId === cultivar.id ? "red.500" : "transparent"}
+                                                    _hover={{
+                                                        color: deletingId === cultivar.id ? "white" : { _light: "red.500", _dark: "red.400" },
+                                                        bg: deletingId === cultivar.id ? "red.600" : { _light: "red.50", _dark: "red.900" },
+                                                    }}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleDeleteClick(cultivar.id);
+                                                    }}
+                                                    onBlur={() => setDeletingId(null)}
+                                                >
+                                                    {deletingId === cultivar.id ? t('cultivars.confirmButton') : <LuTrash2 />}
+                                                </Button>
+                                            </HStack>
                                         </Stack>
                                     </Card.Body>
                                 </Card.Root>

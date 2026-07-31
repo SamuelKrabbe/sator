@@ -424,7 +424,8 @@ export const pt = {
   standardsPage: {
     pageTitle: 'Padrões',
     brandFilterLabel: 'Filtrar por marca',
-    selectBrandOption: 'Selecione uma marca',
-    selectBrandPrompt: 'Selecione uma marca para ver seus padrões.',
+    allBrandsOption: 'Todas as marcas',
+    emptyAll: 'Nenhum padrão cadastrado ainda.',
+    loadAllError: 'Não foi possível carregar os padrões.',
   },
 }

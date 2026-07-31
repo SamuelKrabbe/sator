@@ -1,14 +1,17 @@
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Box, Flex, Text, Heading, NativeSelect } from "@chakra-ui/react";
+import { Box, Flex, Text, Heading, NativeSelect, Stack } from "@chakra-ui/react";
 import { MdOutlineListAlt } from "react-icons/md";
 import { usePartners } from "@/features/partners";
 import { useLanguage } from "@/i18n";
-import { StandardsSection } from "@/features/standards";
+import { useEvents } from "@/features/events";
+import { ErrorState, LoadingSpinner } from "@/components/common";
+import { StandardsSection, getAllStandards, type StandardWithBrand } from "@/features/standards";
 
 export function StandardsPage() {
     const { t } = useLanguage();
     const { partners, allBrands } = usePartners();
+    const { lastEvent } = useEvents();
     const [searchParams, setSearchParams] = useSearchParams();
 
     const brandFilter = searchParams.get("brand") ?? "";
@@ -18,6 +21,35 @@ export function StandardsPage() {
     };
 
     const partnersById = useMemo(() => new Map(partners.map((p) => [p.id, p])), [partners]);
+
+    const [allStandards, setAllStandards] = useState<StandardWithBrand[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    const loadAll = useCallback(async () => {
+        try {
+            const fresh = await getAllStandards();
+            setAllStandards(fresh);
+            setError(null);
+        } catch {
+            setError(t('standardsPage.loadAllError'));
+        } finally {
+            setIsLoading(false);
+        }
+    }, [t]);
+
+    // Only the unfiltered, cross-brand list needs its own data: once a brand
+    // is picked, StandardsSection owns loading and re-syncing that brand's data.
+    useEffect(() => {
+        if (brandFilter) return;
+        setIsLoading(true);
+        void loadAll();
+    }, [brandFilter, loadAll]);
+
+    useEffect(() => {
+        if (!lastEvent || brandFilter) return;
+        if (lastEvent.entity === "brand_standards") void loadAll();
+    }, [lastEvent, brandFilter, loadAll]);
 
     return (
         <Box flex="1" minH="100vh" bg="bg">
@@ -41,7 +73,7 @@ export function StandardsPage() {
                             onChange={(e) => setBrandFilter(e.target.value)}
                             aria-label={t('standardsPage.brandFilterLabel')}
                         >
-                            <option value="">{t('standardsPage.selectBrandOption')}</option>
+                            <option value="">{t('standardsPage.allBrandsOption')}</option>
                             {allBrands.map((brand) => {
                                 const partner = partnersById.get(brand.partner_id);
                                 return (
@@ -59,11 +91,42 @@ export function StandardsPage() {
                     <Box bg="surface" border="1px solid" borderColor="border" borderRadius="2xl" p={{ base: 4, md: 6 }}>
                         <StandardsSection brandId={brandFilter} />
                     </Box>
-                ) : (
+                ) : isLoading ? (
+                    <LoadingSpinner />
+                ) : error ? (
+                    <ErrorState message={error} onRetry={loadAll} />
+                ) : allStandards.length === 0 ? (
                     <Flex direction="column" align="center" justify="center" py={20} gap={3}>
                         <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><MdOutlineListAlt /></Box>
-                        <Text color="muted" fontSize="sm">{t('standardsPage.selectBrandPrompt')}</Text>
+                        <Text color="muted" fontSize="sm">{t('standardsPage.emptyAll')}</Text>
                     </Flex>
+                ) : (
+                    <Stack gap={2}>
+                        {allStandards.map((standard) => (
+                            <Box
+                                key={standard.id}
+                                role="button"
+                                tabIndex={0}
+                                bg="surface"
+                                border="1px solid"
+                                borderColor="border"
+                                borderRadius="xl"
+                                px={4}
+                                py={3}
+                                cursor="pointer"
+                                transition="border-color 0.15s, box-shadow 0.15s"
+                                _hover={{ borderColor: { _light: "pasture.300", _dark: "pasture.700" }, shadow: "sm" }}
+                                onClick={() => setBrandFilter(standard.partner_brand_id)}
+                            >
+                                <Text fontSize="sm" fontWeight="600" color="text" truncate>
+                                    {standard.name}
+                                </Text>
+                                <Text fontSize="xs" color="muted" truncate>
+                                    {standard.brand_name}
+                                </Text>
+                            </Box>
+                        ))}
+                    </Stack>
                 )}
             </Box>
         </Box>
