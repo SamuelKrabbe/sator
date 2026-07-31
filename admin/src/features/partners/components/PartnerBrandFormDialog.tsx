@@ -14,10 +14,11 @@ import {
     Checkbox,
     Switch,
     Separator,
+    NativeSelect,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LuX, LuImageOff, LuRefreshCw } from "react-icons/lu";
-import { type PartnerBrand, type DefaultBrsBrandInfo } from "@/features/partners";
+import { type PartnerBrand, type PartnerResponse, type DefaultBrsBrandInfo } from "@/features/partners";
 import { useImageURL } from "@/features/images";
 import { StandardsSection } from "@/features/standards";
 import { useLanguage } from "@/i18n";
@@ -36,6 +37,7 @@ const EMPTY_FORM: BrandFormData = {
 };
 
 export interface PartnerBrandSubmitData extends BrandFormData {
+    partner_id: string;
     logo?: File;
     can_sell_brs?: boolean;
     is_default_brs_brand?: boolean;
@@ -44,6 +46,8 @@ export interface PartnerBrandSubmitData extends BrandFormData {
 interface Props {
     open: boolean;
     brand?: PartnerBrand | null;
+    partners: PartnerResponse[];
+    defaultPartnerId?: string;
     onClose: () => void;
     onChange: () => void;
     onSubmit: (data: PartnerBrandSubmitData) => Promise<void>;
@@ -54,6 +58,8 @@ interface Props {
 export function PartnerBrandFormDialog({
     open,
     brand,
+    partners,
+    defaultPartnerId,
     onClose,
     onChange,
     onSubmit,
@@ -67,6 +73,7 @@ export function PartnerBrandFormDialog({
     const isMountedRef = useRef(false);
 
     const [form, setForm] = useState<BrandFormData>(EMPTY_FORM);
+    const [partnerId, setPartnerId] = useState("");
     const [logoFile, setLogoFile] = useState<File | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [isInitializing, setIsInitializing] = useState(true);
@@ -96,6 +103,7 @@ export function PartnerBrandFormDialog({
         setCodeError(null);
         setLogoFile(null);
         setDefaultBrsBrandInfo(null);
+        setPartnerId(brand ? brand.partner_id : (defaultPartnerId ?? ""));
 
         if (brand) {
             setForm({
@@ -150,7 +158,7 @@ export function PartnerBrandFormDialog({
                 if (!isMountedRef.current) return;
                 setIsInitializing(false);
             });
-    }, [brand, open, onSuggestCode, onGetDefaultBrsBrandInfo, t]);
+    }, [brand, open, onSuggestCode, onGetDefaultBrsBrandInfo, t, defaultPartnerId]);
 
     // Local object URL preview for the newly selected file; revoked whenever
     // it's replaced or cleared so it doesn't leak.
@@ -235,6 +243,7 @@ export function PartnerBrandFormDialog({
     const isValid =
         form.name.trim() !== "" &&
         form.code.length === 4 &&
+        partnerId !== "" &&
         (isEdit || !!logoFile);
 
     const handleSubmit = useCallback(async () => {
@@ -245,6 +254,7 @@ export function PartnerBrandFormDialog({
         try {
             await onSubmit({
                 ...form,
+                partner_id: partnerId,
                 logo: logoFile ?? undefined,
                 can_sell_brs: canSellBrs,
                 is_default_brs_brand: isDefaultBrsBrand,
@@ -254,7 +264,7 @@ export function PartnerBrandFormDialog({
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }
-    }, [form, logoFile, isValid, canSellBrs, isDefaultBrsBrand, onSubmit, onClose, onChange]);
+    }, [form, partnerId, logoFile, isValid, canSellBrs, isDefaultBrsBrand, onSubmit, onClose, onChange]);
 
     return (
         <Dialog.Root
@@ -284,6 +294,24 @@ export function PartnerBrandFormDialog({
 
                     <Dialog.Body>
                         <Stack gap={4}>
+                            <Skeleton loading={isInitializing}>
+                                <Field.Root>
+                                    <Field.Label>{t('partnersBrandFormDialog.partnerLabel')}</Field.Label>
+                                    <NativeSelect.Root disabled={isEdit}>
+                                        <NativeSelect.Field
+                                            value={partnerId}
+                                            onChange={(e) => setPartnerId(e.target.value)}
+                                        >
+                                            <option value="" disabled>—</option>
+                                            {partners.map((p) => (
+                                                <option key={p.id} value={p.id}>{p.name}</option>
+                                            ))}
+                                        </NativeSelect.Field>
+                                        <NativeSelect.Indicator />
+                                    </NativeSelect.Root>
+                                </Field.Root>
+                            </Skeleton>
+
                             <Skeleton loading={isInitializing}>
                                 <Field.Root>
                                     <Field.Label>{t('partnersBrandFormDialog.nameLabel')}</Field.Label>
