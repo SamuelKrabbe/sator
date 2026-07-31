@@ -665,7 +665,7 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
 - [ ] **Step 3: Typecheck**
 
 Run: `cd admin && npx tsc -b --noEmit`
-Expected: clean now, *except* wherever `PartnerBrandsDialog.tsx`/`PartnerBrandFormDialog.tsx` reference the now-removed `brands`/`selectedPartnerId`/`setSelectedPartnerId` — that's expected; Tasks 5 and 7 fix those files. Confirm the errors are confined to those two files.
+Expected: errors confined to `PartnerBrandsDialog.tsx` — it calls `usePartners()` and destructures the now-removed `brands`/`setSelectedPartnerId`, and calls `createBrand(data)` with one argument where the signature now requires two. (`PartnerBrandFormDialog.tsx` doesn't call `usePartners()` at all — it's pure props — so it won't error until Task 6 gives it new required props.) That's expected; Task 5 deletes `PartnerBrandsDialog.tsx` entirely. Confirm no *other* file has new errors.
 
 - [ ] **Step 4: Add the missing mock stub to the four unrelated test files**
 
@@ -737,14 +737,117 @@ git commit -m "feat(admin): make PartnersProvider's brand state global"
 
 ---
 
-### Task 5: Admin — `PartnerBrandFormDialog` gains a partner picker
+### Task 5: Admin — retire `PartnerBrandsDialog`, link from `PartnersGrid` instead
+
+**Files:**
+- Delete: `admin/src/features/partners/components/PartnerBrandsDialog.tsx`
+- Modify: `admin/src/features/partners/components/index.ts` (drop its export)
+- Modify: `admin/src/features/partners/components/PartnersGrid.tsx`
+
+**Interfaces:**
+- Consumes: nothing yet — the rewired button navigates to `/brands?partner=<id>` as a plain string. That route doesn't exist until Task 7, but a `navigate()` call has no compile-time dependency on the route being registered, so doing this now (right after Task 4 breaks this dialog) avoids leaving `PartnerBrandsDialog.tsx` broken-but-present for two more tasks.
+- Produces: nothing new — this task only removes dead code and rewires one click handler.
+
+- [ ] **Step 1: Delete the dialog and drop its barrel export**
+
+```bash
+git rm admin/src/features/partners/components/PartnerBrandsDialog.tsx
+```
+
+`admin/src/features/partners/components/index.ts` becomes:
+```ts
+export * from "./PartnersGrid";
+export * from "./PartnerDialog";
+export * from "./PartnerBrandFormDialog";
+```
+
+- [ ] **Step 2: Rewire the "Brands" button on each partner card**
+
+In `admin/src/features/partners/components/PartnersGrid.tsx`, add the router import:
+```tsx
+import { useNavigate } from "react-router-dom";
+```
+
+Remove the `PartnerBrandsDialog` import from the `@/features/partners` import block (it currently reads):
+```ts
+import {
+  type PartnerResponse,
+  type PartnerSubmitData,
+  usePartners,
+  PartnerDialog,
+  PartnerBrandsDialog
+} from "@/features/partners";
+```
+becomes:
+```ts
+import {
+  type PartnerResponse,
+  type PartnerSubmitData,
+  usePartners,
+  PartnerDialog,
+} from "@/features/partners";
+```
+
+Inside `PartnersGrid`, add `const navigate = useNavigate();` right after the `useLanguage()`/`usePartners()` destructuring, and remove the two brands-dialog state variables and the `handleOpenBrands` function:
+```ts
+    const [brandsDialogOpen, setBrandsDialogOpen] = useState(false);
+    const [brandsPartner, setBrandsPartner] = useState<PartnerResponse | null>(null);
+```
+and:
+```ts
+    const handleOpenBrands = (partner: PartnerResponse) => {
+        setBrandsPartner(partner);
+        setBrandsDialogOpen(true);
+    };
+```
+are both deleted.
+
+Change the "Brands" `IconButton`'s `onClick`:
+```tsx
+                                                        onClick={() => handleOpenBrands(partner)}
+```
+to:
+```tsx
+                                                        onClick={() => navigate(`/brands?partner=${partner.id}`)}
+```
+
+Remove the `<PartnerBrandsDialog .../>` block at the bottom of the component (right after `<PartnerDialog ... />`):
+```tsx
+            <PartnerBrandsDialog
+                open={brandsDialogOpen}
+                partner={brandsPartner}
+                onClose={() => setBrandsDialogOpen(false)}
+                onChange={refetch}
+            />
+```
+
+- [ ] **Step 3: Typecheck**
+
+Run: `cd admin && npx tsc -b --noEmit`
+Expected: clean, no errors anywhere — this was the only file left broken by Task 4's context changes, and it's fixed now (`PartnerBrandFormDialog.tsx` isn't touched until Task 6, and has no other consumer yet).
+
+- [ ] **Step 4: Run the full admin test suite**
+
+Run: `cd admin && npm test`
+Expected: all tests pass, including the existing `PartnersGrid.test.tsx` create→update→delete cycle (it never exercised the Brands button, so this rewiring doesn't touch it).
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add -A admin/src/features/partners/components
+git commit -m "refactor(admin): retire PartnerBrandsDialog, link Partners to Brands page"
+```
+
+---
+
+### Task 6: Admin — `PartnerBrandFormDialog` gains a partner picker
 
 **Files:**
 - Modify: `admin/src/features/partners/components/PartnerBrandFormDialog.tsx`
 
 **Interfaces:**
-- Consumes: `usePartners().partners: PartnerResponse[]` (already existed); Task 4's `createBrand(partnerId, data)` shape (consumed by Task 6's `BrandsGrid`, not by this file directly — this file just needs to *emit* `partner_id` on submit).
-- Produces: `PartnerBrandSubmitData` gains a required `partner_id: string` field; `Props` gains `partners: PartnerResponse[]` and `defaultPartnerId?: string`. Task 6's `BrandsGrid` passes both.
+- Consumes: `usePartners().partners: PartnerResponse[]` (already existed); Task 4's `createBrand(partnerId, data)` shape (consumed by Task 7's `BrandsGrid`, not by this file directly — this file just needs to *emit* `partner_id` on submit).
+- Produces: `PartnerBrandSubmitData` gains a required `partner_id: string` field; `Props` gains `partners: PartnerResponse[]` and `defaultPartnerId?: string`. Task 7's `BrandsGrid` passes both.
 
 - [ ] **Step 1: Add `PartnerResponse` to the type import and `NativeSelect` to the Chakra import**
 
@@ -957,7 +1060,7 @@ Right after the opening `<Stack gap={4}>` in `Dialog.Body` (before the existing 
 - [ ] **Step 8: Typecheck**
 
 Run: `cd admin && npx tsc -b --noEmit`
-Expected: errors now confined to `PartnerBrandsDialog.tsx` (which passes `PartnerBrandFormDialog` without the two new required props) — that file is deleted in Task 7. Confirm no *other* file has new errors.
+Expected: clean — `PartnerBrandsDialog.tsx` (the only file that used to pass `PartnerBrandFormDialog` without the two new required props) was already deleted in Task 5, and `BrandsGrid` (Task 7's `PartnerBrandFormDialog` consumer) doesn't exist yet, so nothing currently constructs this component at all.
 
 - [ ] **Step 9: Commit**
 
@@ -968,7 +1071,7 @@ git commit -m "feat(admin): add partner picker to PartnerBrandFormDialog"
 
 ---
 
-### Task 6: Admin — new `BrandsGrid` page, nav item, and route
+### Task 7: Admin — new `BrandsGrid` page, nav item, and route
 
 **Files:**
 - Create: `admin/src/features/partners/components/BrandsGrid.tsx`
@@ -977,8 +1080,8 @@ git commit -m "feat(admin): add partner picker to PartnerBrandFormDialog"
 - Modify: `admin/src/App.tsx` (route)
 
 **Interfaces:**
-- Consumes: `usePartners()` → `partners`, `allBrands`, `isBrandsLoading`, `error`, `createBrand(partnerId, data)`, `updateBrand(id, data)`, `removeBrand(id)`, `refetchBrands()`, `suggestBrandCode()`, `getDefaultBrsBrandInfo()` (Task 4); `PartnerBrandFormDialog` with its new `partners`/`defaultPartnerId` props (Task 5); `useImageURLs` (`@/features/images`, unchanged); `ErrorState`/`LoadingSpinner`/`SearchBar`/`TablePagination` (`@/components/common`, unchanged).
-- Produces: route `/brands`; nav item `nav.brands`. Task 7's `PartnersGrid` link (`/brands?partner=<id>`) depends on this route existing and reading `?partner=`.
+- Consumes: `usePartners()` → `partners`, `allBrands`, `isBrandsLoading`, `error`, `createBrand(partnerId, data)`, `updateBrand(id, data)`, `removeBrand(id)`, `refetchBrands()`, `suggestBrandCode()`, `getDefaultBrsBrandInfo()` (Task 4); `PartnerBrandFormDialog` with its new `partners`/`defaultPartnerId` props (Task 6); `useImageURLs` (`@/features/images`, unchanged); `ErrorState`/`LoadingSpinner`/`SearchBar`/`TablePagination` (`@/components/common`, unchanged).
+- Produces: route `/brands`; nav item `nav.brands`. Task 5's `PartnersGrid` link (`/brands?partner=<id>`) starts actually resolving to something once this route exists.
 
 - [ ] **Step 1: Create `BrandsGrid.tsx`**
 
@@ -1361,14 +1464,13 @@ export function BrandsGrid() {
 
 - [ ] **Step 2: Export it from the components barrel**
 
-`admin/src/features/partners/components/index.ts` becomes:
+`admin/src/features/partners/components/index.ts` (Task 5 already dropped the `PartnerBrandsDialog` line) becomes:
 ```ts
 export * from "./PartnersGrid";
 export * from "./PartnerDialog";
 export * from "./BrandsGrid";
 export * from "./PartnerBrandFormDialog";
 ```
-(`PartnerBrandsDialog` is removed here — it's deleted in Task 7, not this one, but leaving its export in place would break the build the moment that file is gone; since Task 7 comes right after this one in execution order, drop the line now.)
 
 - [ ] **Step 3: Add the nav item**
 
@@ -1418,108 +1520,13 @@ import { PartnersGrid, BrandsGrid } from '@/features/partners'
 - [ ] **Step 5: Typecheck**
 
 Run: `cd admin && npx tsc -b --noEmit`
-Expected: errors now confined to `PartnerBrandsDialog.tsx` (no longer exported from the barrel, and its `PartnerBrandFormDialog` usage is missing the two new required props) — deleted next task.
+Expected: clean — every prior task in this plan already left the build in a working state (Tasks 5 and 6 dealt with `PartnerBrandsDialog`/`PartnerBrandFormDialog` already), so this task's new page and route are the only change here.
 
 - [ ] **Step 6: Commit**
 
 ```bash
 git add admin/src/features/partners/components/BrandsGrid.tsx admin/src/features/partners/components/index.ts admin/src/constants/navigation.ts admin/src/App.tsx
 git commit -m "feat(admin): add the Brands nav page, route, and grid"
-```
-
----
-
-### Task 7: Admin — retire `PartnerBrandsDialog`, link from `PartnersGrid` instead
-
-**Files:**
-- Delete: `admin/src/features/partners/components/PartnerBrandsDialog.tsx`
-- Modify: `admin/src/features/partners/components/PartnersGrid.tsx`
-
-**Interfaces:**
-- Consumes: `/brands` route (Task 6).
-- Produces: nothing new — this task only removes dead code and rewires one click handler.
-
-- [ ] **Step 1: Delete the dialog**
-
-```bash
-git rm admin/src/features/partners/components/PartnerBrandsDialog.tsx
-```
-
-- [ ] **Step 2: Rewire the "Brands" button on each partner card**
-
-In `admin/src/features/partners/components/PartnersGrid.tsx`, add the router import:
-```tsx
-import { useNavigate } from "react-router-dom";
-```
-
-Remove the `PartnerBrandsDialog` import from the `@/features/partners` import block (it currently reads):
-```ts
-import {
-  type PartnerResponse,
-  type PartnerSubmitData,
-  usePartners,
-  PartnerDialog,
-  PartnerBrandsDialog
-} from "@/features/partners";
-```
-becomes:
-```ts
-import {
-  type PartnerResponse,
-  type PartnerSubmitData,
-  usePartners,
-  PartnerDialog,
-} from "@/features/partners";
-```
-
-Inside `PartnersGrid`, add `const navigate = useNavigate();` right after the `useLanguage()`/`usePartners()` destructuring, and remove the two brands-dialog state variables and the `handleOpenBrands` function:
-```ts
-    const [brandsDialogOpen, setBrandsDialogOpen] = useState(false);
-    const [brandsPartner, setBrandsPartner] = useState<PartnerResponse | null>(null);
-```
-and:
-```ts
-    const handleOpenBrands = (partner: PartnerResponse) => {
-        setBrandsPartner(partner);
-        setBrandsDialogOpen(true);
-    };
-```
-are both deleted.
-
-Change the "Brands" `IconButton`'s `onClick`:
-```tsx
-                                                        onClick={() => handleOpenBrands(partner)}
-```
-to:
-```tsx
-                                                        onClick={() => navigate(`/brands?partner=${partner.id}`)}
-```
-
-Remove the `<PartnerBrandsDialog .../>` block at the bottom of the component (right after `<PartnerDialog ... />`):
-```tsx
-            <PartnerBrandsDialog
-                open={brandsDialogOpen}
-                partner={brandsPartner}
-                onClose={() => setBrandsDialogOpen(false)}
-                onChange={refetch}
-            />
-```
-
-- [ ] **Step 3: Typecheck**
-
-Run: `cd admin && npx tsc -b --noEmit`
-Expected: clean, no errors anywhere.
-
-- [ ] **Step 4: Run the full admin test suite**
-
-Run: `cd admin && npm test`
-Expected: all tests pass, including the existing `PartnersGrid.test.tsx` create→update→delete cycle (it never exercised the Brands button, so this rewiring doesn't touch it).
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add -A admin/src/features/partners/components
-git commit -m "refactor(admin): retire PartnerBrandsDialog, link Partners to Brands page"
 ```
 
 ---
@@ -1646,6 +1653,12 @@ beforeEach(() => {
     getMeMock.mockResolvedValue(null)
     getPartnersMock.mockImplementation(async () => serverPartners)
     getAllPartnerBrandsMock.mockImplementation(async () => serverBrands)
+    // PartnerBrandFormDialog unconditionally calls onSuggestCode().then(...)
+    // the instant it opens in create mode — a bare, unconfigured vi.fn()
+    // returns undefined instead of a Promise there, which crashes with
+    // "Cannot read properties of undefined (reading 'then')" the moment the
+    // create test opens the dialog.
+    suggestPartnerBrandCodeMock.mockResolvedValue('0000')
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
 })
@@ -1746,6 +1759,14 @@ describe('BrandsGrid flow', () => {
         // --- Create ---
         await testUser.click(screen.getByText('Add brand').closest('button') as HTMLButtonElement)
 
+        // Every field in the dialog (including the partner picker) is
+        // wrapped in a `Skeleton` that only renders its children once
+        // onSuggestCode() resolves — querying for `<select>` elements before
+        // that settles would only find the grid's own filter dropdown.
+        // Waiting on the name input (also skeleton-gated) first guarantees
+        // the dialog's picker is mounted too.
+        const nameInput = await screen.findByPlaceholderText('Brand name')
+
         // The dialog's own partner picker is a second `<select>` layered on
         // top of the grid's still-mounted filter dropdown — both would
         // otherwise resolve to the same accessible name ("Partner"), so grab
@@ -1758,7 +1779,6 @@ describe('BrandsGrid flow', () => {
         // field filled in — this is the whole point of the picker.
         fireEvent.change(dialogPartnerSelect, { target: { value: 'partner-1' } })
 
-        const nameInput = await screen.findByPlaceholderText('Brand name')
         await testUser.type(nameInput, created.name)
 
         const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
