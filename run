@@ -2,6 +2,14 @@
 
 set -uo pipefail
 
+# Job control: makes each `&`-launched pipeline its own process group, so
+# cleanup_pids can kill the whole group (`go run`'s spawned binary, `npm`'s
+# spawned `vite`, etc.) instead of just the immediate child — without this,
+# `kill` on the recorded PID only kills that one wrapper process and leaves
+# its actual listener (e.g. the compiled API binary) orphaned, squatting the
+# port on the next `up`.
+set -m
+
 # Catppuccin Mocha palette (truecolor ANSI)
 RESET=$'\033[0m'
 BOLD=$'\033[1m'
@@ -95,7 +103,10 @@ cleanup_pids() {
   load_pids
   for pid in "${PIDS[@]}"; do
     if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
-      kill -TERM "$pid" 2>/dev/null || true
+      # Negative PID targets the whole process group (see `set -m` above),
+      # so this reaches grandchildren like the binary `go run` spawns —
+      # falls back to killing just the recorded PID if the group is gone.
+      kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
     fi
   done
   rm -f "$PID_FILE"
