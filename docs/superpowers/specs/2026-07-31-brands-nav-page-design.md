@@ -83,6 +83,7 @@ New file `features/partners/components/BrandsGrid.tsx`, structurally mirroring `
 
 - `constants/navigation.ts`: add `{ labelKey: "nav.brands", path: "/brands", icon: LuTags, section: "management" }`, placed right after the Partners entry.
 - `App.tsx`: add `<Route path="/brands" element={<BrandsGrid />} />` inside the existing protected `Layout` routes.
+- `MobileNav.tsx` renders every `NAV_ITEMS` entry unfiltered (no section-based subset), so the new tab appears there automatically as a 5th evenly-spaced icon — no mobile-nav code change needed.
 - i18n: new `nav.brands` key plus a `brands.*` namespace (page title, search placeholder, partner-filter label + "all partners" option, empty state, add button, per-card partner-badge label) in `en`/`es`/`pt`. Existing `partnersBrandFormDialog.*` and `partnersBrandsDialog.*` toast/error keys are reused as-is for the form's create/update/delete/code-in-use messaging; only the new partner-select field needs a couple of new keys (label + required-validation message) under `partnersBrandFormDialog.*`.
 
 ## Testing
