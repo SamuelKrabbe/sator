@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import type { StandardResponse } from '@/features/standards';
+import { Provider } from '@/components/ui/provider';
+import { LanguageProvider } from '@/i18n';
+import { RenameStandardDialog } from './RenameStandardDialog';
+
+const { updateStandardMock } = vi.hoisted(() => ({
+    updateStandardMock: vi.fn(),
+}));
+
+vi.mock('@/features/standards/api', () => ({
+    getStandards: vi.fn(),
+    getAllStandards: vi.fn(),
+    createStandard: vi.fn(),
+    updateStandard: updateStandardMock,
+    deleteStandard: vi.fn(),
+    getPmsValues: vi.fn(),
+    setPmsValue: vi.fn(),
+    clearPmsValue: vi.fn(),
+}));
+
+function sharedStandard(overrides: Partial<StandardResponse> = {}): StandardResponse {
+    return {
+        id: 'standard-1',
+        partner_brand_id: 'brand-1',
+        name: 'Padrão A',
+        shared_with: [{ brand_id: 'brand-2', brand_name: 'Other Brand' }],
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        ...overrides,
+    };
+}
+
+function renderDialog(standard: StandardResponse, onRenamed = vi.fn()) {
+    return render(
+        <Provider>
+            <LanguageProvider>
+                <RenameStandardDialog standard={standard} onClose={() => {}} onRenamed={onRenamed} />
+            </LanguageProvider>
+        </Provider>,
+    );
+}
+
+beforeEach(() => {
+    vi.clearAllMocks();
+});
+
+describe('RenameStandardDialog sharing choice', () => {
+    it('defaults to keep-sharing and sends only {name} when submitted without touching the choice', async () => {
+        const standard = sharedStandard();
+        updateStandardMock.mockResolvedValue(standard);
+        renderDialog(standard);
+
+        await screen.findByRole('button', { name: 'Keep sharing' });
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+        await waitFor(() =>
+            expect(updateStandardMock).toHaveBeenCalledWith('standard-1', { name: 'Padrão A' }),
+        );
+    });
+
+    it('sends {name, detach: true} once "make independent" is chosen', async () => {
+        const standard = sharedStandard();
+        updateStandardMock.mockResolvedValue(standard);
+        renderDialog(standard);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Make independent' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+        await waitFor(() =>
+            expect(updateStandardMock).toHaveBeenCalledWith('standard-1', {
+                name: 'Padrão A',
+                detach: true,
+            }),
+        );
+    });
+});

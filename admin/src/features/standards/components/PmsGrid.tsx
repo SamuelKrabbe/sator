@@ -69,8 +69,11 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-    const handleCommit = useCallback(async (cultivarId: string, raw: string) => {
-        if (!standardId) return;
+    // Returns whether the commit was accepted, so the row can revert its
+    // visible draft back to the last known-good value when it wasn't
+    // (invalid input, or a save/clear request that failed).
+    const handleCommit = useCallback(async (cultivarId: string, raw: string): Promise<boolean> => {
+        if (!standardId) return false;
         const trimmed = raw.trim();
 
         setSavingId(cultivarId);
@@ -78,18 +81,19 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
             if (trimmed === "") {
                 await clearPmsValue(standardId, cultivarId);
                 setValues((prev) => prev.map((v) => v.cultivar_id === cultivarId ? { ...v, pms: null } : v));
-                return;
+                return true;
             }
 
             const parsed = Number(trimmed);
             if (!Number.isFinite(parsed) || parsed <= 0) {
-                // Invalid entry — leave the stored value untouched and let the
-                // input re-render from `values` on the next render.
-                return;
+                // Invalid entry — reject without touching `values` or calling
+                // the API; the row reverts its own draft on a false return.
+                return false;
             }
 
             await setPmsValue(standardId, cultivarId, parsed);
             setValues((prev) => prev.map((v) => v.cultivar_id === cultivarId ? { ...v, pms: parsed } : v));
+            return true;
         } catch {
             toaster.create({
                 title: t('standards.pmsSaveError'),
@@ -97,6 +101,7 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
                 duration: 4000,
                 closable: true,
             });
+            return false;
         } finally {
             if (isMountedRef.current) setSavingId(null);
         }
@@ -241,7 +246,7 @@ function PmsRow({
     value: PmsValueResponse;
     isSaving: boolean;
     unsetLabel: string;
-    onCommit: (raw: string) => void;
+    onCommit: (raw: string) => Promise<boolean>;
 }) {
     const [prevPms, setPrevPms] = useState(value.pms);
     const [draft, setDraft] = useState(value.pms === null ? "" : String(value.pms));
@@ -253,6 +258,17 @@ function PmsRow({
         setPrevPms(value.pms);
         setDraft(value.pms === null ? "" : String(value.pms));
     }
+
+    const handleBlur = () => {
+        void onCommit(draft).then((accepted) => {
+            // A rejected commit (invalid input, or a failed save/clear) never
+            // changes `value.pms`, so the render-time reset above wouldn't
+            // otherwise fire — snap the draft back explicitly here instead.
+            if (!accepted) {
+                setDraft(value.pms === null ? "" : String(value.pms));
+            }
+        });
+    };
 
     return (
         <Table.Row borderTop="1px solid" borderColor="border">
@@ -269,7 +285,7 @@ function PmsRow({
                         value={draft}
                         placeholder={unsetLabel}
                         onChange={(e) => setDraft(e.target.value)}
-                        onBlur={() => onCommit(draft)}
+                        onBlur={handleBlur}
                         disabled={isSaving}
                         w="100px"
                     />
