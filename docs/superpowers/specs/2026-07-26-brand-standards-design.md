@@ -321,10 +321,24 @@ unset the old one first.
 
 ## Admin UI
 
-No new top-level tab. `pms_sets` is never surfaced; the admin never encounters
-the concept. Everything lives inside the existing Brands screen.
+`pms_sets` is never surfaced; the admin never encounters the concept.
 
-- A brand's page gains a Standards section listing that brand's standards.
+> **Amended after Task 8 shipped (addendum Task 8b):** this section
+> originally read "No new top-level tab... Everything lives inside the
+> existing Brands screen," reflecting the Brands screen as it existed when
+> this spec was written (a `PartnerBrandFormDialog` edit dialog, no
+> standalone page). A separate, later piece of work (unrelated to this
+> plan) added a top-level Brands nav page (`admin/src/features/partners/components/BrandsGrid.tsx`)
+> with a card grid and a partner-filter mechanism, mirroring the existing
+> Partners→Brands link (`/brands?partner=<id>`). Task 8b moves the
+> Standards CRUD out of the edit dialog into its own top-level Standards
+> page, filterable by brand the same way, linked from each brand's card —
+> see Task 8b in the plan for the exact mechanism. The bullets below are
+> updated to match.
+
+- Standards get their own top-level page, with a brand filter mirroring the
+  Brands page's partner filter. Each brand's card gains a link that opens
+  this page pre-filtered to that brand.
 - Opening a standard shows the global cultivar list with a single PMS column.
   This is the table the admin already knows, with one column instead of two.
 - **Add standard** asks for a name, then offers: start empty, copy PMS from
@@ -355,9 +369,10 @@ prompt while its Standards section is empty, and the customer app degrades to
 The Cultivars tab keeps working as today, minus its two PMS columns. PMS is no
 longer a property of a cultivar.
 
-The cost of having no global standards list is that finding every brand using a
-given name means going brand by brand. The shared-with badge covers the case
-that matters, which is knowing who a PMS edit will affect.
+The shared-with badge covers the case that matters, which is knowing who a
+PMS edit will affect — the standards page's brand filter (added in Task 8b)
+separately covers browsing by brand without going through the Brands page
+each time.
 
 The cultivar dialog gains an `is_brs` checkbox. Typing a name matching `BRS`
 case-insensitively at the start ticks it automatically and shows an inline note

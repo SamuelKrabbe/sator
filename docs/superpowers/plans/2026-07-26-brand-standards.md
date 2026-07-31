@@ -4,7 +4,7 @@
 
 **Goal:** Replace the two global `pms_podium`/`pms_golden` columns with brand-owned standards whose PMS values live in shareable sets.
 
-**Architecture:** Three new tables. `brand_standards` is the standard as the admin thinks of it — one brand, one name. It points at a `pms_sets` row, which owns the cultivar-to-PMS matrix in `pms_set_values`. Two brands sharing values point at one set; renaming touches only `brand_standards.name`, so names stay private while values are shared. A new `internal/standard/` Go domain follows the existing handler/service/model+mapper/dto layering. The admin surfaces this inside the existing Brands screen; `pms_sets` is never shown.
+**Architecture:** Three new tables. `brand_standards` is the standard as the admin thinks of it — one brand, one name. It points at a `pms_sets` row, which owns the cultivar-to-PMS matrix in `pms_set_values`. Two brands sharing values point at one set; renaming touches only `brand_standards.name`, so names stay private while values are shared. A new `internal/standard/` Go domain follows the existing handler/service/model+mapper/dto layering. `pms_sets` is never shown to the admin. Task 8 originally surfaced standards inside the Brands edit dialog; Task 8b (addendum, added after a separate top-level Brands nav page shipped outside this plan) moves that CRUD to its own top-level Standards page instead, filterable by brand and linked from each brand's card — see Task 8b.
 
 **Tech Stack:** Go 1.x + pgx/v5 + sqlc + goose migrations; React 19 + TypeScript + Chakra 3 + Vite in `admin/` and `app/`; vitest.
 
@@ -52,9 +52,21 @@
 - `src/features/standards/index.ts`
 
 **Modified — admin/**
-- partner brand detail screen — mount `StandardsSection`
+- partner brand detail screen — mount `StandardsSection` (Task 8; relocated
+  again by Task 8b once the standalone Standards page exists)
 - `src/features/cultivars/**` — drop PMS columns and fields
 - `src/i18n/translations/{en,es,pt}.ts`
+
+**Created — admin/ (Task 8b addendum)**
+- `src/features/standards/components/StandardsPage.tsx`
+
+**Modified — admin/ (Task 8b addendum)**
+- `src/constants/navigation.ts` — add the Standards nav item
+- `src/App.tsx` — add the `/standards` route
+- `src/features/partners/components/PartnerBrandFormDialog.tsx` — remove the `StandardsSection` mount
+- `src/features/partners/components/BrandsGrid.tsx` — add the link to the filtered Standards page
+- `src/features/standards/index.ts` — export `StandardsPage`
+- `src/i18n/translations/{en,es,pt}.ts` — nav label and any new page strings
 
 **Created — app/**
 - `src/features/standards/{types,api,index}.ts`
@@ -1520,6 +1532,72 @@ Expected: pass.
 ```bash
 git add admin/src/features/standards/ admin/src/features/partners/ admin/src/i18n/
 git commit -m "feat(admin): manage brand standards and PMS values from the brand page"
+```
+
+---
+
+### Task 8b (addendum): Admin — move standards CRUD to a dedicated Standards page
+
+> **Why this exists:** Task 8 mounted `StandardsSection` on the partner
+> brand detail screen because that was the only brand-detail surface that
+> existed at the time — a `PartnerBrandFormDialog` edit dialog reached from
+> the Partners screen. Since then, separate work unrelated to this plan
+> added a top-level Brands nav page (`BrandsGrid.tsx`, route `/brands`)
+> with its own card grid and a partner-filter mechanism
+> (`/brands?partner=<id>`, read via `useSearchParams` in `BrandsGrid`,
+> written via `navigate()` from an icon button on each partner card in
+> `PartnersGrid.tsx` — see `PartnersGrid.tsx` around its actions `HStack`,
+> the `onClick={() => navigate(\`/brands?partner=${partner.id}\`)}` icon
+> button). Burying full standards CRUD (list, add, rename, delete, PMS
+> grid, sharing) inside a small edit-dialog no longer fits now that brands
+> have a real page of their own; it belongs on an equally first-class
+> Standards page, reached the same way brands are reached from partners.
+
+**Files:**
+- Create: `admin/src/features/standards/components/StandardsPage.tsx`
+- Modify: `admin/src/constants/navigation.ts`
+- Modify: `admin/src/App.tsx`
+- Modify: `admin/src/features/partners/components/PartnerBrandFormDialog.tsx`
+- Modify: `admin/src/features/partners/components/BrandsGrid.tsx`
+- Modify: `admin/src/features/standards/index.ts`
+- Modify: `admin/src/i18n/translations/{en,es,pt}.ts`
+
+**Interfaces:**
+- Consumes: Task 8's `StandardsSection` (reused as-is, not rewritten), `usePartners()`'s `allBrands`/`partners` (already loaded globally per `PartnersProvider`, same data `BrandsGrid` reads).
+- Produces: `<StandardsPage />` mounted at route `/standards`; a `brand` query param it reads via `useSearchParams`, matching exactly how `BrandsGrid` already reads its `partner` query param.
+
+- [ ] **Step 1: Build StandardsPage**
+
+Read `BrandsGrid.tsx` first — this page's filter mechanism must match it exactly, not just resemble it: a `useSearchParams`-backed `brand` param (`searchParams.get("brand")`), a `NativeSelect` populated from `allBrands` (label each option `${brand.name} — ${partner.name}` since brand names are not globally unique, using the same `partnersById` map pattern `BrandsGrid` builds), and `setSearchParams({ brand: id })` when the admin changes the picker (mirroring `BrandsGrid`'s `setPartnerFilter`). No brand selected renders an empty-state prompt (new i18n key, e.g. `standards.selectBrandPrompt`) instead of any list. A brand selected renders the existing `<StandardsSection brandId={selectedBrandId} />` unmodified — do not change `StandardsSection`'s own internals, this task only changes where it's mounted and how the brand id reaches it.
+
+- [ ] **Step 2: Wire the route and nav item**
+
+`admin/src/constants/navigation.ts`: add `{ labelKey: "nav.standards", path: "/standards", icon: <pick an unused lucide/md icon distinct from LuTags (Brands) and MdOutlineGrass (Cultivars)>, section: "management" }`, placed after the Brands entry.
+
+`admin/src/App.tsx`: add `<Route path="/standards" element={<StandardsPage />} />` alongside the existing routes, importing `StandardsPage` from `@/features/standards`.
+
+- [ ] **Step 3: Link from the brand card**
+
+In `BrandsGrid.tsx`'s per-brand card actions `HStack` (currently edit + delete icon buttons), add one more `IconButton` before them, following `PartnersGrid.tsx`'s brands-link button exactly: same size/variant/hover treatment, `onClick={() => navigate(\`/standards?brand=${brand.id}\`)}`, a new `aria-label` i18n key. Import and call `useNavigate` in `BrandsGrid.tsx` if it doesn't already.
+
+- [ ] **Step 4: Unmount from the edit dialog**
+
+Remove the `<StandardsSection brandId={brand.id} />` mount (and now-unused import) from `PartnerBrandFormDialog.tsx`. Leave the rest of that dialog (brand fields, logo, BRS toggles) untouched — this task only removes the standards mount, it does not restructure the dialog further.
+
+- [ ] **Step 5: i18n**
+
+Add `nav.standards` and the new keys from Steps 1 and 3 to all three of `en.ts`, `es.ts`, `pt.ts`, Portuguese first. Do not touch the existing `standards.*` namespace from Task 8 — this task only adds page-chrome strings, not standard-CRUD strings.
+
+- [ ] **Step 6: Verify**
+
+Run: `cd admin && npm test && npx tsc -b --noEmit && npm run lint && npm run build`
+Expected: pass. Existing `StandardsSection`/dialog/PmsGrid tests should need no changes since that component isn't touched; `PartnerBrandFormDialog` tests may need updating for the removed mount — check its existing test file and update assertions that reference the standards section there, rather than deleting coverage.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add admin/src/features/standards/ admin/src/features/partners/ admin/src/constants/ admin/src/App.tsx admin/src/i18n/
+git commit -m "refactor(admin): move standards CRUD to a dedicated, brand-filterable page"
 ```
 
 ---

@@ -203,6 +203,13 @@ up() {
   save_pids
 
   if (( detach )); then
+    # Detached services must outlive this invocation of the script — but the
+    # EXIT trap (set below, for the Ctrl+C/foreground case) fires on ANY
+    # script exit, including this normal return. Left in place, it would
+    # immediately kill the very processes we just backgrounded via
+    # cleanup_pids. Clear it here so only an explicit `./run down` (a fresh
+    # invocation, with its own trap) tears them down.
+    trap - EXIT
     success "All services started in background."
     dim "Postgres: localhost:5432 | API: http://localhost:8080 | App: http://localhost:5173 | Admin: http://localhost:5174"
   else

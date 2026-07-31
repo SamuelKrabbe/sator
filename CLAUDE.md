@@ -3,37 +3,52 @@
 > **TEMPORARY — erase this block once absorbed into a session.** The
 > brand-standards/PMS-remodel plan (`docs/superpowers/plans/2026-07-26-brand-standards.md`)
 > is being executed task-by-task via `superpowers:subagent-driven-development`,
-> paused mid-run on 2026-07-27 for a token-budget checkpoint, on branch `v2`.
+> paused again on 2026-07-31 for a token-budget checkpoint, on branch `v2`.
 >
-> **Done, reviewed, committed:** Tasks 1-7 and an unplanned addendum Task 8a
-> (a cross-brand standards-listing endpoint the plan didn't anticipate —
-> `GET /partner-brands/standards`, staff-only — needed by Task 8's admin
-> picker; see the plan-fix notes below). The plan doc
-> itself was amended in-place during pre-flight review: migration renumbered
-> 00018→00019 (00018 was taken by the just-shipped BRS-restricted-cultivars
-> work), `DB_VERSION` step corrected 3→4 to 4→5, a genuine task-ordering bug
-> fixed (cultivar-domain PMS stripping moved from Task 5 into Task 1 so
-> `go build ./...` doesn't break between tasks — see Task 1's "Ordering
-> note" and Task 5's reduced scope in the plan file), and several stale
-> line-number references flagged for re-derivation by content instead of
-> trusting the plan's own numbers (`pdf.ts`, `CultivarDialog.tsx`).
+> **Done, reviewed, committed:** Tasks 1-7, addendum Task 8a (cross-brand
+> standards-listing endpoint, `GET /partner-brands/standards`), and now
+> **Task 8** (admin standards CRUD — StandardsSection/StandardDialog/
+> RenameStandardDialog/PmsGrid) — its outstanding review (flagged at the
+> last checkpoint as not yet run) has now run: found one real bug (PmsGrid
+> didn't visually revert invalid PMS input) plus missing test coverage,
+> both fixed and re-reviewed clean in commit `a28b266`. Task 8 is fully
+> done as of this checkpoint.
 >
-> **Implemented, NOT yet reviewed:** Task 8 (admin standards UI —
-> StandardsSection, dialogs, PmsGrid) finished and committed as `ddfa245`
-> just as this checkpoint was being written — its task review (the normal
-> per-task gate every other task in this plan went through) has not run
-> yet. Do that before starting Task 9: generate the review package for
-> `2eb68c9..ddfa245` and dispatch a task reviewer per
-> `superpowers:subagent-driven-development`'s SKILL.md, same as every
-> earlier task. Full resume instructions are in the plan's SDD ledger:
+> Between the last checkpoint and this one, a separate developer-driven
+> effort — NOT part of this plan, no SDD briefs — added a top-level Brands
+> nav page (`admin/src/features/partners/components/BrandsGrid.tsx`, route
+> `/brands`, commits `2fed2ba..74b3a1a`). This made Task 8's original
+> mount point ("the partner brand detail screen", i.e. the
+> `PartnerBrandFormDialog` edit dialog) feel wrong now that brands have a
+> real page. Samuel asked for the plan to be amended and the flow resumed
+> formally rather than doing this ad hoc — done: added **Task 8b
+> (addendum)** to the plan file, right after Task 8, and updated
+> `docs/superpowers/specs/2026-07-26-brand-standards-design.md`'s Admin UI
+> section to match. Task 8b moves standards CRUD out of the edit dialog
+> into a new dedicated, brand-filterable Standards page (mirroring
+> `BrandsGrid`'s own partner-filter mechanism and the existing
+> Partners→Brands link pattern), linked from each brand's card.
+>
+> **In flight, uncommitted:** Task 8b's implementer was dispatched
+> (BASE=`a28b266`) and was still running when this session paused — its
+> background agent does NOT survive a session end, so do not try to
+> resume it. At pause time, `git status` showed uncommitted changes:
+> `admin/src/features/standards/components/index.ts` (modified) and
+> `admin/src/features/standards/components/StandardsPage.tsx` (new,
+> untracked) — no other brief files (nav, route, `PartnerBrandFormDialog`
+> unmount, `BrandsGrid` link, i18n) touched yet, and nothing committed.
+> **Full, precise resume instructions are in the plan's SDD ledger:**
 > `.superpowers/sdd/2026-07-26-brand-standards/progress.md` (git-ignored,
-> local-only — read it first, it's the source of truth over this note).
+> local-only — read it first, it's the source of truth over this note,
+> and it spells out exactly what to check and do next for Task 8b).
 >
 > **Not started:** Task 9 (drop PMS from cultivar admin UI), Task 10 (app
 > standards feature + offline store, `DB_VERSION` there is currently 4 →
 > bump to 5, not the plan's stale "3→4"), Task 11 (app calculator/PDF —
 > `pdf.ts` has been reshaped by the BRS work, re-locate by content), Task 12
-> (end-to-end check), then the final whole-branch review.
+> (end-to-end check), then the final whole-branch review. These four are
+> unchanged from the original plan — no amendments needed there, only
+> Task 8/8b were affected by the intervening Brands-page work.
 >
 > Also parked, not yet brainstormed: two feature requests (login analytics
 > with IP-geo city + per-brand active-session counts; a mobile
