@@ -1,13 +1,11 @@
-import { Flex, Box, Icon, Image } from '@chakra-ui/react';
+import { Flex, Box, Icon } from '@chakra-ui/react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { NAV_ITEMS } from '@/constants/navigation';
-import { useAuth } from '@/features/auth';
-import { useImageURL } from '@/features/images';
+
+const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((item) => item.path !== '/profile');
 
 export function MobileNav() {
   const location = useLocation();
-  const { user } = useAuth();
-  const { url: avatarUrl } = useImageURL(user?.avatar_image_id);
 
   return (
     <Flex
@@ -25,7 +23,7 @@ export function MobileNav() {
     zIndex="10"
     boxShadow={{ _light: "0 -2px 10px rgba(0,0,0,0.03)", _dark: "0 -2px 10px rgba(0,0,0,0.3)" }}
     >
-    {NAV_ITEMS.map((item) => {
+    {MOBILE_NAV_ITEMS.map((item) => {
       const isActive = location.pathname === item.path;
 
       return (
@@ -41,27 +39,13 @@ export function MobileNav() {
                 textDecoration: 'none'
               }}
             >
-                {item.path === '/profile' && avatarUrl ? (
-                    <Box
-                        boxSize="24px"
-                        borderRadius="full"
-                        overflow="hidden"
-                        border="2px solid"
-                        borderColor={isActive ? { _light: 'pasture.600', _dark: 'pasture.400' } : 'transparent'}
-                        transition="all 0.2s"
-                        transform={isActive ? 'scale(1.15)' : 'scale(1)'}
-                    >
-                        <Image src={avatarUrl} alt={user?.name ?? user?.email ?? 'Avatar'} w="full" h="full" objectFit="cover" />
-                    </Box>
-                ) : (
-                    <Icon
-                    as={item.icon}
-                    boxSize="24px"
-                    color={isActive ? { _light: 'pasture.600', _dark: 'pasture.400' } : 'muted'}
-                    transition="all 0.2s"
-                    transform={isActive ? 'scale(1.15)' : 'scale(1)'}
-                    />
-                )}
+                <Icon
+                as={item.icon}
+                boxSize="24px"
+                color={isActive ? { _light: 'pasture.600', _dark: 'pasture.400' } : 'muted'}
+                transition="all 0.2s"
+                transform={isActive ? 'scale(1.15)' : 'scale(1)'}
+                />
             </RouterLink>
         </Box>
       );

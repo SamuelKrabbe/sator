@@ -1,8 +1,11 @@
-import { Flex, Heading, Text, HStack, Button, Menu, Portal } from "@chakra-ui/react";
+import { Flex, Heading, Text, HStack, Button, Menu, Portal, Image } from "@chakra-ui/react";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 import { FaGlobe, FaCheck } from "react-icons/fa6";
 import { LuCrown } from "react-icons/lu";
-import { ColorModeButton, Tooltip } from "@/components/ui";
+import { MdOutlineAccountCircle } from "react-icons/md";
+import { ColorModeButton, ToggleTip } from "@/components/ui";
 import { useAuth } from "@/features/auth";
+import { useImageURL } from "@/features/images";
 import { useLanguage, type Language } from "@/i18n";
 
 declare const __APP_VERSION__: string;
@@ -77,6 +80,39 @@ function LanguageSwitcher() {
     );
 }
 
+function ProfileLink() {
+    const { t } = useLanguage();
+    const { user } = useAuth();
+    const { pathname } = useLocation();
+    const { url: avatarUrl } = useImageURL(user?.avatar_image_id);
+    const isActive = pathname === "/profile";
+
+    return (
+        <Flex
+            asChild
+            display={{ base: "flex", lg: "none" }}
+            align="center"
+            justify="center"
+            boxSize="28px"
+            borderRadius="full"
+            overflow="hidden"
+            border="2px solid"
+            borderColor={isActive ? { _light: "pasture.600", _dark: "pasture.400" } : "transparent"}
+            bg={{ _light: "green.100", _dark: "green.800" }}
+            color={{ _light: "green.700", _dark: "green.300" }}
+            flexShrink={0}
+        >
+            <RouterLink to="/profile" aria-label={t('sidebar.myProfile')}>
+                {avatarUrl ? (
+                    <Image src={avatarUrl} alt={user?.name ?? user?.email ?? "Avatar"} w="full" h="full" objectFit="cover" />
+                ) : (
+                    <MdOutlineAccountCircle size={18} />
+                )}
+            </RouterLink>
+        </Flex>
+    );
+}
+
 export function Header() {
     const { t } = useLanguage();
     const { userIsSuperuser } = useAuth();
@@ -114,7 +150,7 @@ export function Header() {
                     v{__APP_VERSION__}
                 </Text>
                 {userIsSuperuser && (
-                    <Tooltip content={t('header.superuserTooltip')}>
+                    <ToggleTip content={t('header.superuserTooltip')}>
                         <Flex
                             align="center"
                             justify="center"
@@ -124,18 +160,21 @@ export function Header() {
                             bg={{ _light: "yellow.100", _dark: "yellow.900" }}
                             color={{ _light: "yellow.700", _dark: "yellow.400" }}
                             flexShrink={0}
-                            cursor="default"
+                            cursor="pointer"
+                            role="button"
+                            tabIndex={0}
                             aria-label={t('header.superuserTooltip')}
                         >
                             <LuCrown size={12} />
                         </Flex>
-                    </Tooltip>
+                    </ToggleTip>
                 )}
             </HStack>
 
             <HStack gap={{ base: 1, sm: 2 }} flexShrink={0}>
                 <ColorModeButton size="sm" variant="ghost" color="muted" aria-label={t('header.themeLabel')} />
                 <LanguageSwitcher />
+                <ProfileLink />
             </HStack>
         </Flex>
     );

@@ -1,8 +1,12 @@
-import { Flex, Heading, Text, HStack, Button, Menu, Portal } from "@chakra-ui/react"
+import { Flex, Heading, Text, HStack, Button, Menu, Portal, Icon } from "@chakra-ui/react"
+import { Link as RouterLink, useLocation } from "react-router-dom"
 import { FaGlobe, FaCheck } from "react-icons/fa6"
 import { ToggleTip, ColorModeButton } from '@/components/ui'
 import { FeedbackDialog } from '@/features/feedback'
+import { NAV_ITEMS } from '@/constants/navigation'
 import { useLanguage, type Language } from '@/i18n'
+
+const PROFILE_NAV_ITEM = NAV_ITEMS.find((item) => item.path === '/profile')!
 
 declare const __APP_VERSION__: string
 declare const __APP_NAME__: string
@@ -76,6 +80,28 @@ function LanguageSwitcher() {
     )
 }
 
+function ProfileLink() {
+    const { pathname } = useLocation()
+    const isActive = pathname === '/profile'
+
+    return (
+        <Flex
+            asChild
+            display={{ base: "flex", lg: "none" }}
+            align="center"
+            justify="center"
+            boxSize="28px"
+            borderRadius="full"
+            color={isActive ? 'primary' : 'muted'}
+            flexShrink={0}
+        >
+            <RouterLink to="/profile" aria-label={PROFILE_NAV_ITEM.label}>
+                <Icon as={PROFILE_NAV_ITEM.icon} boxSize="20px" />
+            </RouterLink>
+        </Flex>
+    )
+}
+
 export function Header() {
     const { t } = useLanguage()
 
@@ -125,6 +151,7 @@ export function Header() {
                 <ColorModeButton />
                 <FeedbackDialog />
                 <LanguageSwitcher />
+                <ProfileLink />
             </HStack>
         </Flex>
     )

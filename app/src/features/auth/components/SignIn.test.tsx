@@ -142,8 +142,10 @@ describe('SignIn flow', () => {
 
         // Layout (nav included) mounts a beat after loginAs's own wait
         // condition (pin cells gone) is satisfied, so the nav link needs its
-        // own wait rather than an immediate getByRole.
-        const profileLink = await waitFor(() => screen.getByRole('link', { name: 'Perfil', hidden: true }))
+        // own wait rather than an immediate getByRole. Two "Perfil" links now
+        // exist (DesktopNav + Header's mobile-only ProfileLink, both /profile)
+        // — CSS media queries pick one in a real browser, jsdom shows both.
+        const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Perfil', hidden: true })[0])
         await user.click(profileLink)
         await user.click(screen.getByRole('button', { name: 'Sign Out' }))
 
@@ -177,7 +179,7 @@ describe('SignIn flow', () => {
         )
 
         const user = userEvent.setup()
-        const profileLink = await waitFor(() => screen.getByRole('link', { name: 'Perfil', hidden: true }))
+        const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Perfil', hidden: true })[0])
         await user.click(profileLink)
         await user.click(screen.getByRole('button', { name: 'Sign Out' }))
 

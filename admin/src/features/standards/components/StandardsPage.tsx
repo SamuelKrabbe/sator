@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Box, Flex, Text, Heading, NativeSelect, Stack } from "@chakra-ui/react";
 import { MdOutlineListAlt } from "react-icons/md";
+import { LuChevronRight } from "react-icons/lu";
 import { usePartners } from "@/features/partners";
 import { useLanguage } from "@/i18n";
 import { useEvents } from "@/features/events";
@@ -103,10 +104,12 @@ export function StandardsPage() {
                 ) : (
                     <Stack gap={2}>
                         {allStandards.map((standard) => (
-                            <Box
+                            <Flex
                                 key={standard.id}
                                 role="button"
                                 tabIndex={0}
+                                align="center"
+                                gap={3}
                                 bg="surface"
                                 border="1px solid"
                                 borderColor="border"
@@ -118,13 +121,18 @@ export function StandardsPage() {
                                 _hover={{ borderColor: { _light: "pasture.300", _dark: "pasture.700" }, shadow: "sm" }}
                                 onClick={() => setBrandFilter(standard.partner_brand_id)}
                             >
-                                <Text fontSize="sm" fontWeight="600" color="text" truncate>
-                                    {standard.name}
-                                </Text>
-                                <Text fontSize="xs" color="muted" truncate>
-                                    {standard.brand_name}
-                                </Text>
-                            </Box>
+                                <Box flex="1" minW={0}>
+                                    <Text fontSize="sm" fontWeight="600" color="text" truncate>
+                                        {standard.name}
+                                    </Text>
+                                    <Text fontSize="xs" color="muted" truncate>
+                                        {standard.brand_name}
+                                    </Text>
+                                </Box>
+                                <Box color="muted" flexShrink={0}>
+                                    <LuChevronRight size={18} />
+                                </Box>
+                            </Flex>
                         ))}
                     </Stack>
                 )}
