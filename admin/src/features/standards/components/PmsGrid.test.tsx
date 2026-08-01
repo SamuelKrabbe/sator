@@ -74,6 +74,24 @@ describe('PmsGrid invalid input handling', () => {
         expect(setPmsValueMock).not.toHaveBeenCalled();
         expect(clearPmsValueMock).not.toHaveBeenCalled();
     });
+
+    // Regression for the final-review Finding 2 fix: the input used to be
+    // type="number", whose DOM value-sanitization silently blanks .value for
+    // any string the browser's number parser rejects (like a pt-BR decimal
+    // comma) — reading back as "", indistinguishable from the user actually
+    // clearing the field, which then deleted the value instead of erroring.
+    it('reverts the input rather than clearing the value for a non-empty unparseable entry', async () => {
+        getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 250 })]);
+        renderGrid(standard());
+
+        const input = await screen.findByDisplayValue('250');
+        fireEvent.change(input, { target: { value: 'abc' } });
+        fireEvent.blur(input);
+
+        await waitFor(() => expect(screen.getByDisplayValue('250')).toBeInTheDocument());
+        expect(setPmsValueMock).not.toHaveBeenCalled();
+        expect(clearPmsValueMock).not.toHaveBeenCalled();
+    });
 });
 
 describe('PmsGrid valid commits', () => {
@@ -103,5 +121,24 @@ describe('PmsGrid valid commits', () => {
         await waitFor(() =>
             expect(clearPmsValueMock).toHaveBeenCalledWith('standard-1', 'cult-1'),
         );
+    });
+
+    // Regression for the final-review Finding 2 fix: pt-BR decimal-comma
+    // input must be accepted (via parseNumber), not treated as clear or as
+    // an invalid revert — the app-side calculator already accepts this same
+    // format (spvCalculations.test.ts asserts "9,5" works).
+    it('accepts a comma-decimal value and commits the parsed number', async () => {
+        getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 250 })]);
+        setPmsValueMock.mockResolvedValue(undefined);
+        renderGrid(standard());
+
+        const input = await screen.findByDisplayValue('250');
+        fireEvent.change(input, { target: { value: '19,027' } });
+        fireEvent.blur(input);
+
+        await waitFor(() =>
+            expect(setPmsValueMock).toHaveBeenCalledWith('standard-1', 'cult-1', 19.027),
+        );
+        expect(clearPmsValueMock).not.toHaveBeenCalled();
     });
 });

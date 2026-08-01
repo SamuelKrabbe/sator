@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useEvents } from "@/features/events";
+import { useAuth } from "@/features/auth";
 import {
   type StandardWithPms,
   getStandards,
@@ -13,28 +14,36 @@ import {
 // background so stale offline data self-heals as soon as connectivity (or a
 // fresher SSE-triggered fetch) allows.
 export function useStandards() {
+  const { brand } = useAuth();
+  const sessionBrandId = brand?.id ?? "";
   const [standards, setStandards] = useState<StandardWithPms[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | string | null>(null);
   const { lastEvent } = useEvents();
 
-  // PURE BACKGROUND SYNC: Fetches standards and dumps to IndexedDB
+  // PURE BACKGROUND SYNC: Fetches standards and dumps to IndexedDB. Stamps
+  // every row with the current session's brand id (getAllStandards rejects a
+  // stamp mismatch as a cache miss) and — unlike a bare console.error — also
+  // surfaces the failure via `error` so a caller can't mistake a failed sync
+  // for a successful, merely-empty one.
   const syncStandardsToIndexedDB = useCallback(async () => {
     try {
       const data = await getStandards();
       await deleteAllStandards();
       if (data.length > 0) {
-        await saveStandards(data);
+        await saveStandards(data, sessionBrandId);
       }
+      setError(null);
     } catch (err) {
       console.error("[useStandards] Background sync failed:", err);
+      setError(err instanceof Error ? err : new Error(String(err)));
     }
-  }, []);
+  }, [sessionBrandId]);
 
   // BOOTSTRAP STANDARDS FROM CACHE
   const loadStandardsFromCache = useCallback(async () => {
     try {
-      const cached = await getAllStandards();
+      const cached = await getAllStandards(sessionBrandId);
       if (cached.length > 0) {
         setStandards(cached);
       } else {
@@ -43,7 +52,7 @@ export function useStandards() {
         setStandards(result);
         if (result.length > 0) {
           await deleteAllStandards();
-          await saveStandards(result);
+          await saveStandards(result, sessionBrandId);
         }
       }
     } catch (err) {
@@ -51,7 +60,7 @@ export function useStandards() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [sessionBrandId]);
 
   // EAGER BOOTSTRAP: Load cache immediately -> silent background sync of EVERYTHING
   useEffect(() => {
@@ -62,14 +71,14 @@ export function useStandards() {
       await syncStandardsToIndexedDB();
 
       if (isMounted) {
-        const updatedStandards = await getAllStandards();
+        const updatedStandards = await getAllStandards(sessionBrandId);
         setStandards(updatedStandards);
       }
     };
 
     void bootstrap();
     return () => { isMounted = false; };
-  }, [loadStandardsFromCache, syncStandardsToIndexedDB]);
+  }, [loadStandardsFromCache, syncStandardsToIndexedDB, sessionBrandId]);
 
   // SSE LISTENER: Re-syncs standards silently when the backend broadcasts a change
   useEffect(() => {
@@ -79,12 +88,12 @@ export function useStandards() {
       const handleSSE = async () => {
         await syncStandardsToIndexedDB();
 
-        const updatedStandards = await getAllStandards();
+        const updatedStandards = await getAllStandards(sessionBrandId);
         setStandards(updatedStandards);
       };
       void handleSSE();
     }
-  }, [lastEvent, syncStandardsToIndexedDB]);
+  }, [lastEvent, syncStandardsToIndexedDB, sessionBrandId]);
 
   const refetch = useCallback(async () => {
     setIsLoading(true);

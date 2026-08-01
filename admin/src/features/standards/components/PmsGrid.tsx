@@ -11,6 +11,7 @@ import {
     updateStandard,
 } from "@/features/standards";
 import { useLanguage } from "@/i18n";
+import { parseNumber } from "@/utils";
 
 const PAGE_SIZE = 10;
 
@@ -84,7 +85,13 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
                 return true;
             }
 
-            const parsed = Number(trimmed);
+            // Comma-aware: pt-BR decimals (e.g. "19,027") are the expected
+            // input shape here (see CLAUDE.md's i18n note) — plain Number()
+            // rejects them, and with the input as type="number" that
+            // rejection was indistinguishable from the user clearing the
+            // field (the DOM's own sanitization already blanks .value for an
+            // unparseable number-input string before this code ever runs).
+            const parsed = parseNumber(trimmed);
             if (!Number.isFinite(parsed) || parsed <= 0) {
                 // Invalid entry — reject without touching `values` or calling
                 // the API; the row reverts its own draft on a false return.
@@ -279,9 +286,8 @@ function PmsRow({
                 <HStack gap={2}>
                     <Input
                         size="sm"
-                        type="number"
-                        min={0}
-                        step="any"
+                        type="text"
+                        inputMode="decimal"
                         value={draft}
                         placeholder={unsetLabel}
                         onChange={(e) => setDraft(e.target.value)}

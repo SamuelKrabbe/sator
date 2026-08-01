@@ -1,6 +1,30 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthBrandResponse } from '@/features/partners'
+import type { StandardWithPms } from '@/features/standards'
+import { openDB } from '@/lib/db'
 import { screen, userEvent, waitFor, renderApp, loginAs, acceptLegalTerms } from '@/test/utils'
+
+const FORM_STORAGE_KEY = 'spv-calculator-form'
+
+async function readCachedStandards(): Promise<unknown[]> {
+    const db = await openDB()
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('standards', 'readonly')
+        const req = tx.objectStore('standards').getAll()
+        req.onsuccess = () => resolve(req.result)
+        req.onerror = () => reject(req.error)
+    })
+}
+
+async function clearCachedStandards(): Promise<void> {
+    const db = await openDB()
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('standards', 'readwrite')
+        tx.objectStore('standards').clear()
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => reject(tx.error)
+    })
+}
 
 const { loginMock, logoutMock, getPartnerByIDMock, getPartnersMock, getCultivarsMock, getCultivarsWithDetailsMock, getStandardsMock } = vi.hoisted(() => ({
     loginMock: vi.fn(),
@@ -55,9 +79,11 @@ function brand(): AuthBrandResponse {
     }
 }
 
-beforeEach(() => {
+beforeEach(async () => {
     vi.clearAllMocks()
     localStorage.clear()
+    sessionStorage.clear()
+    await clearCachedStandards()
     getCultivarsMock.mockResolvedValue([])
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getPartnerByIDMock.mockResolvedValue(null)
@@ -123,5 +149,45 @@ describe('SignIn flow', () => {
 
         await waitFor(() => expect(logoutMock).toHaveBeenCalled())
         await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(4))
+    })
+
+    // Regression for the final-review Finding 1 fix: on a shared device, a
+    // second brand logging in after this one must never see this brand's
+    // cached standards or its last-picked cultivarStandard selection.
+    it('logout clears the cached standards store and the persisted cultivarStandard selection', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+        logoutMock.mockResolvedValue(undefined)
+        getStandardsMock.mockResolvedValue([
+            { id: 'podium', name: 'Podium', pms: {} } satisfies StandardWithPms,
+        ])
+
+        await loginAs('ABCD')
+
+        // Wait for the calculator's background sync to actually land the
+        // fetched standard in IndexedDB before logging out.
+        await waitFor(async () => {
+            expect(await readCachedStandards()).toHaveLength(1)
+        })
+
+        // Simulate a standard the user had picked earlier in this session.
+        sessionStorage.setItem(
+            FORM_STORAGE_KEY,
+            JSON.stringify({ cultivarName: 'BRS Piatã', cultivarStandard: 'podium' }),
+        )
+
+        const user = userEvent.setup()
+        const profileLink = await waitFor(() => screen.getByRole('link', { name: 'Perfil', hidden: true }))
+        await user.click(profileLink)
+        await user.click(screen.getByRole('button', { name: 'Sign Out' }))
+
+        await waitFor(() => expect(logoutMock).toHaveBeenCalled())
+        await waitFor(async () => {
+            expect(await readCachedStandards()).toHaveLength(0)
+        })
+
+        const persistedForm = JSON.parse(sessionStorage.getItem(FORM_STORAGE_KEY) ?? '{}')
+        expect(persistedForm.cultivarStandard).toBeUndefined()
+        expect(persistedForm.cultivarName).toBe('BRS Piatã')
     })
 })

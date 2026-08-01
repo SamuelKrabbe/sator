@@ -10,6 +10,7 @@ import {
     savePartner,
     deletePartner
 } from "@/features/partners";
+import { deleteAllStandards } from "@/features/standards";
 
 declare const __APP_NAME__: string;
 
@@ -23,6 +24,27 @@ function getCachedBrand(): AuthBrandResponse | null {
     } catch {
         localStorage.removeItem(STORAGE_KEY);
         return null;
+    }
+}
+
+// Same class of stale-session-data bug as the IndexedDB standards store
+// cleared below: useSpvCalculator persists the last-selected form (including
+// cultivarStandard, a standard id only meaningful within the brand session
+// that fetched it) to sessionStorage under this key so it survives Android's
+// aggressive tab reloads. Not imported from features/calculator to avoid a
+// cross-feature dependency for one field — this is a self-contained mirror
+// of its FORM_STORAGE_KEY.
+const CALCULATOR_FORM_STORAGE_KEY = "spv-calculator-form";
+
+function clearCultivarStandardFromSession(): void {
+    try {
+        const raw = sessionStorage.getItem(CALCULATOR_FORM_STORAGE_KEY);
+        if (!raw) return;
+        const form = JSON.parse(raw);
+        delete form.cultivarStandard;
+        sessionStorage.setItem(CALCULATOR_FORM_STORAGE_KEY, JSON.stringify(form));
+    } catch {
+        sessionStorage.removeItem(CALCULATOR_FORM_STORAGE_KEY);
     }
 }
 
@@ -97,6 +119,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const handleLogout = async () => {
         await logout();
         setBrand(null);
+        await deleteAllStandards();
+        clearCultivarStandardFromSession();
         navigate("/sign-in");
     };
 
