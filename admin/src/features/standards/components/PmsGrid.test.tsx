@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { StandardResponse, PmsValueResponse } from '@/features/standards';
 import { Provider } from '@/components/ui/provider';
+import { EventsContext, type SSEEvent } from '@/features/events';
 import { LanguageProvider } from '@/i18n';
 import { PmsGrid } from './PmsGrid';
 
@@ -52,6 +53,29 @@ function renderGrid(std: StandardResponse | null) {
         <Provider>
             <LanguageProvider>
                 <PmsGrid standard={std} onClose={() => {}} />
+            </LanguageProvider>
+        </Provider>,
+    );
+}
+
+function sseEvent(overrides: Partial<SSEEvent> = {}): SSEEvent {
+    return {
+        id: 1,
+        type: "updated",
+        entity: "brand_standards",
+        created_by: "user-2",
+        created_at: '2026-01-01T00:00:00Z',
+        ...overrides,
+    };
+}
+
+function renderGridWithEvents(std: StandardResponse | null, lastEvent: SSEEvent | null) {
+    return render(
+        <Provider>
+            <LanguageProvider>
+                <EventsContext.Provider value={{ lastEvent, error: null }}>
+                    <PmsGrid standard={std} onClose={() => {}} />
+                </EventsContext.Provider>
             </LanguageProvider>
         </Provider>,
     );
@@ -140,5 +164,55 @@ describe('PmsGrid valid commits', () => {
             expect(setPmsValueMock).toHaveBeenCalledWith('standard-1', 'cult-1', 19.027),
         );
         expect(clearPmsValueMock).not.toHaveBeenCalled();
+    });
+});
+
+// Regression for the PmsGrid live-sync gap tracked in
+// docs/superpowers/2026-07-27-deferred-feature-requests.md item 4: the grid
+// used to fetch once on open and never refetch, so a value edited from
+// another open grid for the same shared standard stayed stale until closed
+// and reopened.
+describe('PmsGrid SSE live-sync', () => {
+    it('refetches while open when a brand_standards event arrives', async () => {
+        getPmsValuesMock.mockResolvedValueOnce([pmsValue({ pms: 250 })]);
+        const { rerender } = renderGridWithEvents(standard(), null);
+
+        await screen.findByDisplayValue('250');
+        expect(getPmsValuesMock).toHaveBeenCalledTimes(1);
+
+        getPmsValuesMock.mockResolvedValueOnce([pmsValue({ pms: 400 })]);
+        rerender(
+            <Provider>
+                <LanguageProvider>
+                    <EventsContext.Provider value={{ lastEvent: sseEvent(), error: null }}>
+                        <PmsGrid standard={standard()} onClose={() => {}} />
+                    </EventsContext.Provider>
+                </LanguageProvider>
+            </Provider>,
+        );
+
+        await waitFor(() => expect(getPmsValuesMock).toHaveBeenCalledTimes(2));
+        await screen.findByDisplayValue('400');
+    });
+
+    it('ignores events for other entities', async () => {
+        getPmsValuesMock.mockResolvedValueOnce([pmsValue({ pms: 250 })]);
+        const { rerender } = renderGridWithEvents(standard(), null);
+
+        await screen.findByDisplayValue('250');
+        expect(getPmsValuesMock).toHaveBeenCalledTimes(1);
+
+        rerender(
+            <Provider>
+                <LanguageProvider>
+                    <EventsContext.Provider value={{ lastEvent: sseEvent({ entity: "cultivars" }), error: null }}>
+                        <PmsGrid standard={standard()} onClose={() => {}} />
+                    </EventsContext.Provider>
+                </LanguageProvider>
+            </Provider>,
+        );
+
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(getPmsValuesMock).toHaveBeenCalledTimes(1);
     });
 });
