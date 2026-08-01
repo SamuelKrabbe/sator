@@ -216,11 +216,26 @@ const config = defineConfig({
         slots: ["root", "title", "description", "indicator", "closeTrigger", "actionTrigger"],
         base: {
           root: {
-            bg: "surface",
+            bg: { _light: "whiteAlpha.800", _dark: "blackAlpha.600" },
+            backdropFilter: "blur(20px) saturate(180%)",
             color: "text",
             borderWidth: "1px",
-            borderColor: "border",
-            boxShadow: "lg",
+            borderColor: { _light: "whiteAlpha.400", _dark: "whiteAlpha.100" },
+            borderRadius: "2xl",
+            boxShadow: {
+              _light: "0 10px 40px -10px rgba(0,0,0,0.25), 0 2px 8px rgba(0,0,0,0.08)",
+              _dark: "0 10px 40px -10px rgba(0,0,0,0.6)",
+            },
+            px: "4",
+            py: "3.5",
+          },
+          title: {
+            fontWeight: "semibold",
+            fontSize: "sm",
+          },
+          description: {
+            fontSize: "sm",
+            color: "muted",
           },
         },
       },
