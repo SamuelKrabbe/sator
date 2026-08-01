@@ -17,14 +17,16 @@
 > skill's Finish step — git history (`git log v2`) is the record now.
 >
 > **Known, deliberately non-blocking items carried forward** (none block
-> shipping): admin's `PmsGrid` PMS *values* have no live SSE subscription
-> (list-level is live, values require reopen — parked in
-> `docs/superpowers/2026-07-27-deferred-feature-requests.md` item 4); `VERSION`
-> stays at `2.0.0` rather than bumping to `3.0.0` for this breaking API
-> change — Samuel's explicit call: the whole `v2` branch is one large breaking
-> rewrite in progress across multiple plans, version bumps once at merge/ship
-> time for the branch as a whole, not per-plan — **do this
-> (`./bump-version.sh major`) before `v2` actually ships**; a handful of Minor
+> shipping): admin's `PmsGrid` PMS *values* SSE gap from item 4 is now fixed
+> (`admin/src/features/standards/components/PmsGrid.tsx` subscribes to
+> `useEvents()`/`lastEvent`, refetches on `brand_standards` events). `VERSION`
+> is now `3.0.0` (bumped 2026-08-01) — **superseded policy:** version bumps no
+> longer wait for merge/ship time; Samuel now bumps as soon as a breaking
+> change has actually landed on the branch, independent of `v2`'s merge
+> status. This bump matches the brand-standards change's own already-attempted
+> `2→3` bump (`ba27738`, reverted same day by `4108889` only because of the
+> old batch-at-merge policy) — no second breaking change was found in git
+> history to justify `4.0.0`. A handful of Minor
 > polish items (dead i18n keys, a `shared_with.join()` duplicated 3×, a new
 > `features/auth`↔`features/standards` barrel import cycle — real but
 > confirmed non-breaking) recorded in git history, not reproduced here.
