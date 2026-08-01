@@ -2,7 +2,9 @@ import { Box, Card, Flex, Stack, Text } from '@chakra-ui/react'
 import { useState, lazy, memo, useCallback } from 'react'
 import { MdOutlineListAlt } from "react-icons/md";
 import { useLanguage } from '@/i18n'
+import { toDisplayFormat } from '@/utils/formatting'
 import { type CultivarResponse, useCultivars } from '@/features/cultivars'
+import { type StandardWithPms, useStandards } from '@/features/standards'
 
 const CultivarDetails = lazy(() => 
   import('@/features/cultivars')
@@ -12,6 +14,7 @@ const CultivarDetails = lazy(() =>
 export function CultivarList() {
     const { t } = useLanguage();
     const { cultivars, cultivarsCount } = useCultivars();
+    const { standards } = useStandards();
     const [selectedCultivarId, setSelectedCultivarId] = useState<string | null>(null)
     const [isOpen, setIsOpen] = useState(false)
 
@@ -34,6 +37,7 @@ export function CultivarList() {
                         <CultivarCard
                             key={cultivar.id}
                             cultivar={cultivar}
+                            standards={standards}
                             onClick={() => handleCultivarClick(cultivar.id)}
                         />
                     ))}
@@ -51,11 +55,21 @@ export function CultivarList() {
 
 interface CultivarCardProps {
     cultivar: CultivarResponse
+    standards: StandardWithPms[]
     onClick: () => void
 }
 
-const CultivarCard = memo(function CultivarCard({ cultivar, onClick }: CultivarCardProps) {
-    const { t } = useLanguage();
+// Standard names are user data, never routed through i18n/t() — see
+// docs/superpowers/plans/2026-07-26-brand-standards.md's Global Constraints.
+// A standard with no recorded PMS for this cultivar is a valid, expected
+// state (mirrors the calculator's empty/editable PMS field for the same case).
+function formatStandardPms(value: number | undefined, locale: string): string {
+    if (value === undefined) return '—'
+    return toDisplayFormat(String(value), locale, 1, 1)
+}
+
+const CultivarCard = memo(function CultivarCard({ cultivar, standards, onClick }: CultivarCardProps) {
+    const { t, locale } = useLanguage();
 
     return (
         <Card.Root
@@ -89,6 +103,29 @@ const CultivarCard = memo(function CultivarCard({ cultivar, onClick }: CultivarC
                           </Text>
                       </Stack>
                     </Stack>
+
+                    {/* Stats */}
+                    {standards.length > 0 && (
+                        <Stack direction="row" gap={3} wrap="wrap">
+                            {standards.map((standard) => (
+                                <Box
+                                    key={standard.id}
+                                    flex="1 1 auto"
+                                    minW="80px"
+                                    bg={{ _light: "pasture.50", _dark: "pasture.900" }}
+                                    p={2}
+                                    borderRadius="md"
+                                >
+                                    <Text fontSize="xs" color={{ _light: "pasture.700", _dark: "pasture.300" }} mb={0.5} translate="no">
+                                        {standard.name}
+                                    </Text>
+                                    <Text fontSize="sm" fontWeight="bold" color={{ _light: "pasture.800", _dark: "pasture.200" }}>
+                                        {formatStandardPms(standard.pms[cultivar.id], locale)}
+                                    </Text>
+                                </Box>
+                            ))}
+                        </Stack>
+                    )}
                 </Stack>
             </Card.Body>
         </Card.Root>

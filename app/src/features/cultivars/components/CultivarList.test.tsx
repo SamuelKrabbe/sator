@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthBrandResponse } from '@/features/partners'
 import type { CultivarWithDetailsResponse } from '@/features/cultivars'
-import { screen, userEvent, waitFor, loginAs, acceptLegalTerms } from '@/test/utils'
+import type { StandardWithPms } from '@/features/standards'
+import { screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
 
 const {
     loginMock,
@@ -119,6 +120,18 @@ function cultivars(): CultivarWithDetailsResponse[] {
     ]
 }
 
+// A user-provided name that would be a giveaway if it ever got routed
+// through t() — a real i18n key would never resolve to gibberish like this.
+function standards(): StandardWithPms[] {
+    const [first, second] = cultivars()
+    return [
+        { id: 'standard-1', name: 'PMS Alpha ~xyzzy~', pms: { [first.id]: 25.5 } },
+        // second cultivar has no recorded PMS for this standard — expected,
+        // valid state, must fall back cleanly instead of crashing/"undefined".
+        { id: 'standard-2', name: 'PMS Beta ~plugh~', pms: { [second.id]: 30 } },
+    ]
+}
+
 beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
@@ -168,5 +181,68 @@ describe('CultivarList flow', () => {
         expect(screen.getByText(first.details!.usage!)).toBeInTheDocument()
         // The other cultivar's details must not leak into the open drawer.
         expect(screen.queryByText(second.details!.growth_form!)).not.toBeInTheDocument()
+    })
+
+    it('renders zero standards cleanly, with no stat boxes on the cards', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+        getStandardsMock.mockResolvedValue([])
+
+        await loginAs('ABCD')
+        const user = userEvent.setup()
+
+        const cultivarsLink = await waitFor(() =>
+            screen.getByRole('link', { name: 'Cultivares', hidden: true }),
+        )
+        await user.click(cultivarsLink)
+
+        const [first, second] = cultivars()
+        await waitFor(() => {
+            expect(screen.getByText(first.name)).toBeInTheDocument()
+            expect(screen.getByText(second.name)).toBeInTheDocument()
+        })
+
+        // Neither the fallback dash nor any standard name should appear
+        // anywhere — a brand with no standards gets no stat boxes at all.
+        expect(screen.queryByText('—')).not.toBeInTheDocument()
+    })
+
+    it("shows each standard's PMS per cultivar card, verbatim (not via t()), with a fallback for unrecorded values", async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+        getStandardsMock.mockResolvedValue(standards())
+
+        await loginAs('ABCD')
+        const user = userEvent.setup()
+
+        const cultivarsLink = await waitFor(() =>
+            screen.getByRole('link', { name: 'Cultivares', hidden: true }),
+        )
+        await user.click(cultivarsLink)
+
+        const [first, second] = cultivars()
+        await waitFor(() => {
+            expect(screen.getByText(first.name)).toBeInTheDocument()
+            expect(screen.getByText(second.name)).toBeInTheDocument()
+        })
+
+        const firstCard = screen.getByText(first.name).closest('[role="button"]') as HTMLElement
+        const secondCard = screen.getByText(second.name).closest('[role="button"]') as HTMLElement
+        expect(firstCard).toBeTruthy()
+        expect(secondCard).toBeTruthy()
+
+        // Standard names are user data, rendered verbatim — a real i18n key
+        // would never resolve to this exact string, so this also proves
+        // they aren't being routed through t().
+        expect(within(firstCard).getByText('PMS Alpha ~xyzzy~')).toBeInTheDocument()
+        expect(within(firstCard).getByText('PMS Beta ~plugh~')).toBeInTheDocument()
+
+        // First cultivar: PMS Alpha recorded (25.5), PMS Beta unrecorded (fallback).
+        expect(within(firstCard).getByText('25.5')).toBeInTheDocument()
+        expect(within(firstCard).getByText('—')).toBeInTheDocument()
+
+        // Second cultivar: PMS Alpha unrecorded (fallback), PMS Beta recorded (30.0).
+        expect(within(secondCard).getByText('—')).toBeInTheDocument()
+        expect(within(secondCard).getByText('30.0')).toBeInTheDocument()
     })
 })
