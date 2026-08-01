@@ -6,7 +6,6 @@ import {
     VStack,
     Text,
     Portal,
-    useBreakpointValue
 } from "@chakra-ui/react";
 import { useState } from 'react';
 import { FaHeadset } from "react-icons/fa6";
@@ -19,7 +18,6 @@ import type { FeedbackCategory } from '@/features/feedback';
 
 export function FeedbackDialog() {
     const { t } = useLanguage();
-    const isMobile = useBreakpointValue({ base: true, md: false });
 
     const [isOpen, setIsOpen] = useState(false);
     const [category, setCategory] = useState<string>("");
@@ -99,29 +97,28 @@ export function FeedbackDialog() {
 
     return (
         <>
-            {isMobile ? (
-                <IconButton
-                    aria-label={t('feedback.ariaLabel')}
-                    size="md"
-                    variant="ghost"
-                    color={{ _light: "pasture.700", _dark: "pasture.400" }}
-                    _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
-                    onClick={() => setIsOpen(true)}
-                >
-                    <FaHeadset />
-                </IconButton>
-            ) : (
-                <Button
-                    size="md"
-                    variant="ghost"
-                    color={{ _light: "pasture.700", _dark: "pasture.400" }}
-                    _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
-                    onClick={() => setIsOpen(true)}
-                >
-                    <FaHeadset />
-                    {t('feedback.button')}
-                </Button>
-            )}
+            <IconButton
+                display={{ base: "inline-flex", md: "none" }}
+                aria-label={t('feedback.ariaLabel')}
+                size="md"
+                variant="ghost"
+                color={{ _light: "pasture.700", _dark: "pasture.400" }}
+                _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
+                onClick={() => setIsOpen(true)}
+            >
+                <FaHeadset />
+            </IconButton>
+            <Button
+                display={{ base: "none", md: "inline-flex" }}
+                size="md"
+                variant="ghost"
+                color={{ _light: "pasture.700", _dark: "pasture.400" }}
+                _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
+                onClick={() => setIsOpen(true)}
+            >
+                <FaHeadset />
+                {t('feedback.button')}
+            </Button>
             <Dialog.Root open={isOpen} onOpenChange={(e) => setIsOpen(e.open)}>
                 <Portal>
                     <Dialog.Backdrop />
