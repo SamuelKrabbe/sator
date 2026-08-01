@@ -39,23 +39,20 @@ source, same pipeline, into `internal/partner_brands/auth`.
   bump — see drift warnings in `2026-07-26-brs-session-summary.md` for
   current version number before touching that store).
 
-## 3. Small UX asks from Task 12 end-to-end QA (2026-07-31)
+## 3. Small UX asks from Task 12 end-to-end QA (2026-07-31) — done 2026-08-01
 
-Raised by Samuel at the bottom of `.superpowers/sdd/2026-07-26-brand-standards/task-12-report.md`, out of scope for the brand-standards plan:
+Raised by Samuel at the bottom of `.superpowers/sdd/2026-07-26-brand-standards/task-12-report.md`, out of scope for the brand-standards plan. Fixed directly (no brainstorming needed, small independent punch list):
 
-- Standards page cards (`admin/src/features/standards/components/StandardsPage.tsx`) need a visual affordance (e.g. chevron-right) showing they're clickable.
-- Superuser crown icon in the header should be clickable/tappable on mobile.
-- Navbar should cap at 5 items on mobile, with the profile icon moving into the header — applies to both `admin` and `app`.
+- Standards page cards (`admin/src/features/standards/components/StandardsPage.tsx`) now show a chevron-right affordance.
+- Superuser crown icon in admin's header is now a `ToggleTip` (tap-to-open), matching the codebase's existing tap-friendly tooltip pattern, instead of a hover-only `Tooltip`.
+- Both `admin` and `app`'s mobile bottom nav no longer render a profile item; a profile link/avatar was added to both `Header.tsx` components (mobile-only via responsive `display`), capping admin's mobile nav at 5 items.
 
-Not yet brainstormed or speced.
+## 4. Admin PmsGrid live-sync gap — done 2026-08-01
 
-## 4. Admin PmsGrid live-sync gap (found during Task 12 QA, not a request but worth tracking here)
-
-`admin/src/features/standards/components/PmsGrid.tsx` has no `useEvents()`/`lastEvent` SSE subscription — it fetches PMS values once when its dialog opens and never refetches while open, unlike `StandardsSection.tsx` (list-level, which is live). Confirmed via dual-context browser test: editing a shared PMS value from one open grid does not appear in another already-open grid for the same shared standard until it's closed and reopened. Not a regression against any written brief in the brand-standards plan — flagged for triage/backlog, not blocking.
+`admin/src/features/standards/components/PmsGrid.tsx` now subscribes to `useEvents()`/`lastEvent` and refetches while open on any `brand_standards` event, matching `StandardsSection.tsx`'s pattern. Regression tests added in `PmsGrid.test.tsx`.
 
 ---
 
 **Next time:** brainstorm #1 first (per user's stated priority order:
-telemetry, then login count, then comparison), then #2, then #3/#4 as
-smaller standalone fixes. Delete this file once all are absorbed into
-their own specs or fixed.
+telemetry, then login count), then #2. Delete this file once both are
+absorbed into their own specs.
