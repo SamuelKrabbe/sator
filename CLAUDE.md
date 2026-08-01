@@ -2,60 +2,61 @@
 
 > **TEMPORARY — erase this block once absorbed into a session.** The
 > brand-standards/PMS-remodel plan (`docs/superpowers/plans/2026-07-26-brand-standards.md`)
-> is being executed task-by-task via `superpowers:subagent-driven-development`,
-> paused again on 2026-07-31 for a token-budget checkpoint, on branch `v2`.
+> was executed task-by-task via `superpowers:subagent-driven-development`,
+> on branch `v2`. As of 2026-08-01: **all 12 tasks, plus addenda 8a and 8b,
+> are done, reviewed, and committed.** Only the final whole-branch review
+> remains before this plan can ship.
 >
-> **Done, reviewed, committed:** Tasks 1-7, addendum Task 8a (cross-brand
-> standards-listing endpoint, `GET /partner-brands/standards`), and now
-> **Task 8** (admin standards CRUD — StandardsSection/StandardDialog/
-> RenameStandardDialog/PmsGrid) — its outstanding review (flagged at the
-> last checkpoint as not yet run) has now run: found one real bug (PmsGrid
-> didn't visually revert invalid PMS input) plus missing test coverage,
-> both fixed and re-reviewed clean in commit `a28b266`. Task 8 is fully
-> done as of this checkpoint.
+> **Task 12 (end-to-end check), commit `870a635`:** ran the full manual QA
+> flow across admin + app per its brief. Found and fixed one real infra bug:
+> `./run up -d`'s detach path never called `wait`, so the global `EXIT` trap
+> fired on script exit and killed the just-backgrounded services within
+> ~10s — fixed with `trap - EXIT` in the detach branch. All manual flows
+> passed: admin standard/PMS CRUD, sharing + reciprocal badges, rename +
+> "make independent" divergence; app standard dropdown (real brand names,
+> no more Podium/Golden), empty/editable PMS for an unrecorded cultivar,
+> PDF generation with the real standard name. SSE was verified explicitly
+> per surface, not folded into "tests pass": app calculator dropdown —
+> live, pass; admin Standards list — live, pass; **admin PmsGrid values —
+> NOT live**, no `useEvents()` subscription, requires closing/reopening the
+> dialog to see another session's edit. This is a real, non-blocking gap
+> (no brief ever mandated it), parked as item 4 in
+> `docs/superpowers/2026-07-27-deferred-feature-requests.md`. Offline/
+> IndexedDB cache-first render also verified (`DB_VERSION` 5 confirmed
+> live). Full test/build/lint clean across `api`, `admin`, `app`. Full
+> detail: `.superpowers/sdd/2026-07-26-brand-standards/task-12-report.md`
+> (git-ignored, local-only).
 >
-> Between the last checkpoint and this one, a separate developer-driven
-> effort — NOT part of this plan, no SDD briefs — added a top-level Brands
-> nav page (`admin/src/features/partners/components/BrandsGrid.tsx`, route
-> `/brands`, commits `2fed2ba..74b3a1a`). This made Task 8's original
-> mount point ("the partner brand detail screen", i.e. the
-> `PartnerBrandFormDialog` edit dialog) feel wrong now that brands have a
-> real page. Samuel asked for the plan to be amended and the flow resumed
-> formally rather than doing this ad hoc — done: added **Task 8b
-> (addendum)** to the plan file, right after Task 8, and updated
-> `docs/superpowers/specs/2026-07-26-brand-standards-design.md`'s Admin UI
-> section to match. Task 8b moves standards CRUD out of the edit dialog
-> into a new dedicated, brand-filterable Standards page (mirroring
-> `BrandsGrid`'s own partner-filter mechanism and the existing
-> Partners→Brands link pattern), linked from each brand's card.
+> **This checkpoint block was itself stale until now — that's why it
+> changed twice.** Task 12's own review caught it: commit `870a635` had
+> rewritten this block to say Task 8b was "in flight, uncommitted" with a
+> live background agent, and that Tasks 9-12 were "not started" — but by
+> that commit, Tasks 8b/9/10/11 were already committed at its base
+> (`dbbeeff`), and that commit *was* Task 12's own completion. The review
+> also flagged that `870a635` carried these doc rewrites (CLAUDE.md/plan.md/
+> spec.md) undisclosed in `task-12-report.md`, against a brief that said
+> "Files: none" — disclosed now via an addendum to that report. Plan.md and
+> spec.md's own Task 8b content was checked against that same standard and
+> found accurate (real addendum, not stale) — left untouched.
 >
-> **In flight, uncommitted:** Task 8b's implementer was dispatched
-> (BASE=`a28b266`) and was still running when this session paused — its
-> background agent does NOT survive a session end, so do not try to
-> resume it. At pause time, `git status` showed uncommitted changes:
-> `admin/src/features/standards/components/index.ts` (modified) and
-> `admin/src/features/standards/components/StandardsPage.tsx` (new,
-> untracked) — no other brief files (nav, route, `PartnerBrandFormDialog`
-> unmount, `BrandsGrid` link, i18n) touched yet, and nothing committed.
-> **Full, precise resume instructions are in the plan's SDD ledger:**
-> `.superpowers/sdd/2026-07-26-brand-standards/progress.md` (git-ignored,
-> local-only — read it first, it's the source of truth over this note,
-> and it spells out exactly what to check and do next for Task 8b).
+> **Next and only remaining step:** the final whole-branch review per
+> `superpowers:subagent-driven-development`'s own closing step, then
+> `superpowers:finishing-a-development-branch`. The SDD ledger
+> (`.superpowers/sdd/2026-07-26-brand-standards/progress.md`, git-ignored,
+> local-only) remains the source of truth over this note if the two ever
+> disagree.
 >
-> **Not started:** Task 9 (drop PMS from cultivar admin UI), Task 10 (app
-> standards feature + offline store, `DB_VERSION` there is currently 4 →
-> bump to 5, not the plan's stale "3→4"), Task 11 (app calculator/PDF —
-> `pdf.ts` has been reshaped by the BRS work, re-locate by content), Task 12
-> (end-to-end check), then the final whole-branch review. These four are
-> unchanged from the original plan — no amendments needed there, only
-> Task 8/8b were affected by the intervening Brands-page work.
->
-> Also parked, not yet brainstormed: two feature requests (login analytics
-> with IP-geo city + per-brand active-session counts; a mobile
-> calculation-comparison UI in `app`) — noted in
-> `docs/superpowers/2026-07-27-deferred-feature-requests.md`, deliberately
-> deferred until this plan ships. Delete this whole block once the
-> brand-standards plan is complete and merged.
+> Parked, not yet brainstormed, in
+> `docs/superpowers/2026-07-27-deferred-feature-requests.md` (4 items):
+> (1) login analytics — IP-geo city + per-brand active-session counts;
+> (2) mobile calculation-comparison UI in `app`; both deferred pre-Task-12.
+> Added during Task 12 QA: (3) small UX asks from Samuel — Standards page
+> cards need a clickable affordance, superuser crown icon should be
+> tappable on mobile, navbar should cap at 5 items on mobile with the
+> profile icon moving into the header (both apps); (4) the PmsGrid
+> live-sync gap above. All deliberately deferred until this plan ships.
+> Delete this whole block once the brand-standards plan is complete and
+> merged.
 
 Sator: platform calc SPV (Sementes Puras Viáveis) for agri clients. Monorepo, 3 independent components (no shared package, conventions parallel only):
 
