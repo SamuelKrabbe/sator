@@ -1,15 +1,16 @@
 import { Box, Card, Flex, Stack, Text } from '@chakra-ui/react'
-import { useState, lazy, memo, useCallback } from 'react'
+import { useState, lazy, memo, useCallback, useEffect, Suspense } from 'react'
 import { MdOutlineListAlt } from "react-icons/md";
 import { useLanguage } from '@/i18n'
 import { toDisplayFormat } from '@/utils/formatting'
 import { type CultivarResponse, useCultivars } from '@/features/cultivars'
 import { type StandardWithPms, useStandards } from '@/features/standards'
 
-const CultivarDetails = lazy(() => 
+const importCultivarDetails = () =>
   import('@/features/cultivars')
-  .then(module => ({ default: module.CultivarDetails }))
-);
+  .then(module => ({ default: module.CultivarDetails }));
+
+const CultivarDetails = lazy(importCultivarDetails);
 
 export function CultivarList() {
     const { t } = useLanguage();
@@ -17,6 +18,12 @@ export function CultivarList() {
     const { standards } = useStandards();
     const [selectedCultivarId, setSelectedCultivarId] = useState<string | null>(null)
     const [isOpen, setIsOpen] = useState(false)
+
+    // Warm the chunk as soon as the list mounts so the first card click
+    // doesn't stall the drawer's open animation on a network+eval round trip.
+    useEffect(() => {
+        void importCultivarDetails();
+    }, [])
 
     const handleCultivarClick = useCallback((cultivarId: string) => {
         setSelectedCultivarId(cultivarId)
@@ -44,11 +51,13 @@ export function CultivarList() {
                 </Flex>
             </Box>
 
-                <CultivarDetails
-                    selectedCultivarId={selectedCultivarId}
-                    isOpen={isOpen}
-                    onOpenChange={setIsOpen}
-                />
+                <Suspense fallback={null}>
+                    <CultivarDetails
+                        selectedCultivarId={selectedCultivarId}
+                        isOpen={isOpen}
+                        onOpenChange={setIsOpen}
+                    />
+                </Suspense>
         </>
     )
 }
