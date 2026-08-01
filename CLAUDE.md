@@ -2,61 +2,43 @@
 
 > **TEMPORARY — erase this block once absorbed into a session.** The
 > brand-standards/PMS-remodel plan (`docs/superpowers/plans/2026-07-26-brand-standards.md`)
-> was executed task-by-task via `superpowers:subagent-driven-development`,
-> on branch `v2`. As of 2026-08-01: **all 12 tasks, plus addenda 8a and 8b,
-> are done, reviewed, and committed.** Only the final whole-branch review
-> remains before this plan can ship.
+> is **fully complete on branch `v2`** as of 2026-08-01: all 12 tasks + addenda
+> 8a/8b, Task 12's end-to-end QA (found+fixed a `./run up -d` EXIT-trap bug),
+> and the final whole-branch review (verdict: ready to merge with fixes — both
+> Important findings fixed in `e104ae6`: app's standards IndexedDB cache now
+> stamps `sessionBrandId`/treats mismatch as a cache miss per the
+> `features/brs/api.ts` precedent, and admin's PmsGrid no longer silently
+> deletes a value on an unparseable comma-decimal). One more live bug found by
+> Samuel after that (`5b13019`): `app`'s cultivar-list cards had lost their PMS
+> display when an earlier task deleted rather than rewired the old hardcoded
+> Podium/Golden boxes — now shows one stat box per brand standard. All of the
+> above individually task-reviewed clean. `.superpowers/sdd/2026-07-26-brand-standards/`
+> (the ledger + every brief/report/review-package) has been deleted per the SDD
+> skill's Finish step — git history (`git log v2`) is the record now.
 >
-> **Task 12 (end-to-end check), commit `870a635`:** ran the full manual QA
-> flow across admin + app per its brief. Found and fixed one real infra bug:
-> `./run up -d`'s detach path never called `wait`, so the global `EXIT` trap
-> fired on script exit and killed the just-backgrounded services within
-> ~10s — fixed with `trap - EXIT` in the detach branch. All manual flows
-> passed: admin standard/PMS CRUD, sharing + reciprocal badges, rename +
-> "make independent" divergence; app standard dropdown (real brand names,
-> no more Podium/Golden), empty/editable PMS for an unrecorded cultivar,
-> PDF generation with the real standard name. SSE was verified explicitly
-> per surface, not folded into "tests pass": app calculator dropdown —
-> live, pass; admin Standards list — live, pass; **admin PmsGrid values —
-> NOT live**, no `useEvents()` subscription, requires closing/reopening the
-> dialog to see another session's edit. This is a real, non-blocking gap
-> (no brief ever mandated it), parked as item 4 in
-> `docs/superpowers/2026-07-27-deferred-feature-requests.md`. Offline/
-> IndexedDB cache-first render also verified (`DB_VERSION` 5 confirmed
-> live). Full test/build/lint clean across `api`, `admin`, `app`. Full
-> detail: `.superpowers/sdd/2026-07-26-brand-standards/task-12-report.md`
-> (git-ignored, local-only).
+> **Known, deliberately non-blocking items carried forward** (none block
+> shipping): admin's `PmsGrid` PMS *values* have no live SSE subscription
+> (list-level is live, values require reopen — parked in
+> `docs/superpowers/2026-07-27-deferred-feature-requests.md` item 4); `VERSION`
+> stays at `2.0.0` rather than bumping to `3.0.0` for this breaking API
+> change — Samuel's explicit call: the whole `v2` branch is one large breaking
+> rewrite in progress across multiple plans, version bumps once at merge/ship
+> time for the branch as a whole, not per-plan — **do this
+> (`./bump-version.sh major`) before `v2` actually ships**; a handful of Minor
+> polish items (dead i18n keys, a `shared_with.join()` duplicated 3×, a new
+> `features/auth`↔`features/standards` barrel import cycle — real but
+> confirmed non-breaking) recorded in git history, not reproduced here.
 >
-> **This checkpoint block was itself stale until now — that's why it
-> changed twice.** Task 12's own review caught it: commit `870a635` had
-> rewritten this block to say Task 8b was "in flight, uncommitted" with a
-> live background agent, and that Tasks 9-12 were "not started" — but by
-> that commit, Tasks 8b/9/10/11 were already committed at its base
-> (`dbbeeff`), and that commit *was* Task 12's own completion. The review
-> also flagged that `870a635` carried these doc rewrites (CLAUDE.md/plan.md/
-> spec.md) undisclosed in `task-12-report.md`, against a brief that said
-> "Files: none" — disclosed now via an addendum to that report. Plan.md and
-> spec.md's own Task 8b content was checked against that same standard and
-> found accurate (real addendum, not stale) — left untouched.
+> Also parked, not yet brainstormed, in
+> `docs/superpowers/2026-07-27-deferred-feature-requests.md` (4 items): (1)
+> login analytics — IP-geo city + per-brand active-session counts; (2) mobile
+> calculation-comparison UI in `app`; (3) small UX asks from Samuel — Standards
+> page cards need a clickable affordance, superuser crown icon should be
+> tappable on mobile, navbar should cap at 5 items on mobile with the profile
+> icon moving into the header (both apps); (4) the PmsGrid live-sync gap above.
 >
-> **Next and only remaining step:** the final whole-branch review per
-> `superpowers:subagent-driven-development`'s own closing step, then
-> `superpowers:finishing-a-development-branch`. The SDD ledger
-> (`.superpowers/sdd/2026-07-26-brand-standards/progress.md`, git-ignored,
-> local-only) remains the source of truth over this note if the two ever
-> disagree.
->
-> Parked, not yet brainstormed, in
-> `docs/superpowers/2026-07-27-deferred-feature-requests.md` (4 items):
-> (1) login analytics — IP-geo city + per-brand active-session counts;
-> (2) mobile calculation-comparison UI in `app`; both deferred pre-Task-12.
-> Added during Task 12 QA: (3) small UX asks from Samuel — Standards page
-> cards need a clickable affordance, superuser crown icon should be
-> tappable on mobile, navbar should cap at 5 items on mobile with the
-> profile icon moving into the header (both apps); (4) the PmsGrid
-> live-sync gap above. All deliberately deferred until this plan ships.
-> Delete this whole block once the brand-standards plan is complete and
-> merged.
+> **Next step:** `superpowers:finishing-a-development-branch` to decide how
+> `v2` gets integrated. Delete this whole block once that's done.
 
 Sator: platform calc SPV (Sementes Puras Viáveis) for agri clients. Monorepo, 3 independent components (no shared package, conventions parallel only):
 
