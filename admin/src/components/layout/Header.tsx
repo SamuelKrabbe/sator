@@ -27,9 +27,10 @@ function LanguageSwitcher() {
             <Menu.Trigger asChild>
                 <Button
                     aria-label={t('header.languageLabel')}
-                    size="sm"
+                    size="md"
                     variant="ghost"
                     color={{ _light: "pasture.700", _dark: "pasture.400" }}
+                    minH="44px"
                     px={{ base: 1, sm: 2 }}
                     fontSize={{ base: "xs", sm: "sm" }}
                     _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
@@ -93,21 +94,29 @@ function ProfileLink() {
             display={{ base: "flex", lg: "none" }}
             align="center"
             justify="center"
-            boxSize="28px"
-            borderRadius="full"
-            overflow="hidden"
-            border="2px solid"
-            borderColor={isActive ? { _light: "pasture.600", _dark: "pasture.400" } : "transparent"}
-            bg={{ _light: "green.100", _dark: "green.800" }}
-            color={{ _light: "green.700", _dark: "green.300" }}
+            boxSize="44px"
             flexShrink={0}
         >
             <RouterLink to="/profile" aria-label={t('sidebar.myProfile')}>
-                {avatarUrl ? (
-                    <Image src={avatarUrl} alt={user?.name ?? user?.email ?? "Avatar"} w="full" h="full" objectFit="cover" />
-                ) : (
-                    <MdOutlineAccountCircle size={18} />
-                )}
+                {/* The link owns the 44px target; the circle stays smaller so it
+                    does not dominate a 52px header. */}
+                <Flex
+                    align="center"
+                    justify="center"
+                    boxSize="36px"
+                    borderRadius="full"
+                    overflow="hidden"
+                    border="2px solid"
+                    borderColor={isActive ? { _light: "pasture.600", _dark: "pasture.400" } : "transparent"}
+                    bg={{ _light: "green.100", _dark: "green.800" }}
+                    color={{ _light: "green.700", _dark: "green.300" }}
+                >
+                    {avatarUrl ? (
+                        <Image src={avatarUrl} alt={user?.name ?? user?.email ?? "Avatar"} w="full" h="full" objectFit="cover" />
+                    ) : (
+                        <MdOutlineAccountCircle size={18} />
+                    )}
+                </Flex>
             </RouterLink>
         </Flex>
     );
@@ -172,7 +181,7 @@ export function Header() {
             </HStack>
 
             <HStack gap={{ base: 1, sm: 2 }} flexShrink={0}>
-                <ColorModeButton size="sm" variant="ghost" color="muted" aria-label={t('header.themeLabel')} />
+                <ColorModeButton size="md" variant="ghost" color="muted" minH="44px" minW="44px" aria-label={t('header.themeLabel')} />
                 <LanguageSwitcher />
                 <ProfileLink />
             </HStack>

@@ -6,13 +6,15 @@ import {
     MdChevronLeft, MdChevronRight,
 } from "react-icons/md";
 import { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link as RouterLink, useNavigate, useLocation } from "react-router-dom";
 import { logout } from "@/features/auth/api";
 import { useAuth } from "@/features/auth/context";
 import { useBreakpointValue } from "@chakra-ui/react";
 import { NAV_ITEMS, type NavItem } from '@/constants/navigation';
 import { useImageURL } from "@/features/images";
 import { useLanguage } from "@/i18n";
+
+const SIDEBAR_COLLAPSED_KEY = "sator-admin-sidebar-collapsed";
 
 const groupedNav = NAV_ITEMS.reduce<Record<string, NavItem[]>>((acc, item) => {
   if (item.section !== "mobile") {
@@ -31,10 +33,21 @@ export function Sidebar() {
     const { t } = useLanguage();
 
     const isDesktop = useBreakpointValue({ base: false, xl: true });
-    const [manualOverride, setManualOverride] = useState<boolean | null>(null);
+    // A stored value is a manual override, so absence has to keep falling
+    // through to the isDesktop default rather than resolving to false.
+    const [manualOverride, setManualOverride] = useState<boolean | null>(() => {
+        const stored = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+        if (stored === "true") return false;
+        if (stored === "false") return true;
+        return null;
+    });
     const isOpen = manualOverride ?? isDesktop ?? false;
 
-    const toggle = () => setManualOverride(!isOpen);
+    const toggle = () => {
+        const next = !isOpen;
+        setManualOverride(next);
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(!next));
+    };
 
     const handleLogout = async () => {
         await logout();
@@ -42,8 +55,7 @@ export function Sidebar() {
         navigate("/sign-in");
     };
 
-    const handleNavigation = (path: string) => {
-        navigate(path);
+    const collapseOnMobile = () => {
         if (!isDesktop) setManualOverride(false);
     };
 
@@ -107,48 +119,49 @@ export function Sidebar() {
                                     const isActive = pathname === item.path;
                                     const Icon = item.icon;
 
-                                    const inner = (
+                                    return (
                                         <HStack
+                                            asChild
                                             key={item.path}
                                             gap={3}
                                             px={isOpen ? 3 : 0}
                                             py={2.5}
                                             borderRadius="lg"
-                                            cursor="pointer"
                                             color={isActive ? { _light: "pasture.700", _dark: "pasture.300" } : "muted"}
                                             bg={isActive ? { _light: "pasture.50", _dark: "pasture.900" } : "transparent"}
                                             fontWeight={isActive ? "600" : "400"}
                                             fontSize="sm"
                                             transition="all 0.12s ease"
                                             justify={isOpen ? "flex-start" : "center"}
+                                            textDecoration="none"
                                             _hover={{
                                                 bg: isActive ? { _light: "pasture.50", _dark: "pasture.900" } : "border",
                                                 color: isActive ? { _light: "pasture.700", _dark: "pasture.300" } : "text",
                                             }}
-                                            onClick={() => handleNavigation(item.path)}
-                                            role="button"
-                                            aria-current={isActive ? "page" : undefined}
                                         >
-                                            <Box
-                                                color={isActive ? { _light: "pasture.600", _dark: "pasture.400" } : "muted"}
-                                                flexShrink={0}
-                                                display="flex"
-                                                transition="color 0.12s ease"
+                                            <RouterLink
+                                                to={item.path}
+                                                // The visible label is dropped when collapsed, so the name
+                                                // has to come from here or the row is an unlabelled icon.
+                                                aria-label={t(item.labelKey)}
+                                                aria-current={isActive ? "page" : undefined}
+                                                onClick={collapseOnMobile}
                                             >
-                                                <Icon size={18} />
-                                            </Box>
-                                            {isOpen && (
-                                                <Text as="span" lineHeight="1">
-                                                    {t(item.labelKey)}
-                                                </Text>
-                                            )}
+                                                <Box
+                                                    color={isActive ? { _light: "pasture.600", _dark: "pasture.400" } : "muted"}
+                                                    flexShrink={0}
+                                                    display="flex"
+                                                    transition="color 0.12s ease"
+                                                >
+                                                    <Icon size={18} />
+                                                </Box>
+                                                {isOpen && (
+                                                    <Text as="span" lineHeight="1">
+                                                        {t(item.labelKey)}
+                                                    </Text>
+                                                )}
+                                            </RouterLink>
                                         </HStack>
-                                    );
-
-                                    return isOpen ? (
-                                        <Box key={item.path}>{inner}</Box>
-                                    ) : (
-                                        <Box key={item.path}>{inner}</Box>
                                     );
                                 })}
                             </VStack>
@@ -160,83 +173,87 @@ export function Sidebar() {
 
                 {/* Account footer */}
                 <Box px={isOpen ? 3 : 2} py={3}>
-                    <HStack gap={2} align="center">
+                    <Flex gap={2} align="center" direction={isOpen ? "row" : "column"}>
                         <HStack
-                            flex={1}
+                            asChild
+                            flex={isOpen ? 1 : undefined}
                             minW={0}
                             gap={3}
                             px={2}
                             py={2}
                             borderRadius="lg"
-                            cursor="pointer"
                             color="muted"
                             transition="all 0.12s ease"
                             justify={isOpen ? "flex-start" : "center"}
+                            textDecoration="none"
                             _hover={{ bg: "border", color: "text" }}
-                            onClick={() => handleNavigation("/profile")}
-                            role="button"
-                            aria-label={t('sidebar.myProfile')}
                         >
-                            {/* Avatar circle */}
-                            <Flex
-                                align="center"
-                                justify="center"
-                                w={8}
-                                h={8}
-                                borderRadius="full"
-                                bg={{ _light: "green.100", _dark: "green.800" }}
-                                color={{ _light: "green.700", _dark: "green.300" }}
-                                flexShrink={0}
-                                fontWeight="700"
-                                fontSize="xs"
-                                letterSpacing="0.05em"
-                                overflow="hidden"
+                            <RouterLink
+                                to="/profile"
+                                aria-label={t('sidebar.myProfile')}
+                                onClick={collapseOnMobile}
                             >
-                                {avatarUrl ? (
-                                    <Image
-                                        src={avatarUrl}
-                                        alt={user?.name ?? user?.email ?? "Avatar"}
-                                        w="full"
-                                        h="full"
-                                        objectFit="cover"
-                                        borderRadius="full"
-                                    />
-                                ) : user?.name ? (
-                                    user.name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
-                                ) : (
-                                    <MdOutlineAccountCircle size={18} />
-                                )}
-                            </Flex>
-
-                            {isOpen && (
-                                <Box overflow="hidden" flex={1}>
-                                    {user?.name && (
-                                        <Text fontWeight="600" fontSize="sm" color="text" lineClamp={1}>
-                                            {user?.name ?? "—"}
-                                        </Text>
+                                {/* Avatar circle */}
+                                <Flex
+                                    align="center"
+                                    justify="center"
+                                    w={8}
+                                    h={8}
+                                    borderRadius="full"
+                                    bg={{ _light: "green.100", _dark: "green.800" }}
+                                    color={{ _light: "green.700", _dark: "green.300" }}
+                                    flexShrink={0}
+                                    fontWeight="700"
+                                    fontSize="xs"
+                                    letterSpacing="0.05em"
+                                    overflow="hidden"
+                                >
+                                    {avatarUrl ? (
+                                        <Image
+                                            src={avatarUrl}
+                                            alt={user?.name ?? user?.email ?? "Avatar"}
+                                            w="full"
+                                            h="full"
+                                            objectFit="cover"
+                                            borderRadius="full"
+                                        />
+                                    ) : user?.name ? (
+                                        user.name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
+                                    ) : (
+                                        <MdOutlineAccountCircle size={18} />
                                     )}
-                                    <Text fontSize="11px" color="muted" lineClamp={1}>
-                                        {user?.email ?? "—"}
-                                    </Text>
-                                </Box>
-                            )}
+                                </Flex>
+
+                                {isOpen && (
+                                    <Box overflow="hidden" flex={1}>
+                                        {user?.name && (
+                                            <Text fontWeight="600" fontSize="sm" color="text" lineClamp={1}>
+                                                {user.name}
+                                            </Text>
+                                        )}
+                                        <Text fontSize="11px" color="muted" lineClamp={1}>
+                                            {user?.email ?? "—"}
+                                        </Text>
+                                    </Box>
+                                )}
+                            </RouterLink>
                         </HStack>
 
-                        {isOpen && (
-                            <IconButton
-                                size="xs"
-                                variant="ghost"
-                                color="muted"
-                                aria-label={t('sidebar.signOut')}
-                                borderRadius="md"
-                                flexShrink={0}
-                                _hover={{ bg: { _light: "red.50", _dark: "red.900" }, color: { _light: "red.600", _dark: "red.300" } }}
-                                onClick={handleLogout}
-                            >
-                                <MdLogout size={16} />
-                            </IconButton>
-                        )}
-                    </HStack>
+                        {/* Rendered in both states: gating this on isOpen left a
+                            collapsed sidebar with no way to sign out at all. */}
+                        <IconButton
+                            size="sm"
+                            variant="ghost"
+                            color="muted"
+                            aria-label={t('sidebar.signOut')}
+                            borderRadius="md"
+                            flexShrink={0}
+                            _hover={{ bg: { _light: "red.50", _dark: "red.900" }, color: { _light: "red.600", _dark: "red.300" } }}
+                            onClick={handleLogout}
+                        >
+                            <MdLogout size={16} />
+                        </IconButton>
+                    </Flex>
                 </Box>
             </Flex>
         </>
