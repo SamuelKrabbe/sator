@@ -9,7 +9,6 @@ import type {
 
 const ENDPOINT = `${API_BASE}/partners`;
 
-// Protected
 export async function getPartners(data: ListPartnersRequest): Promise<PartnerResponse[]> {
   const params = new URLSearchParams();
   if (data.is_active !== undefined) params.set("is_active", String(data.is_active));

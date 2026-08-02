@@ -29,8 +29,6 @@ interface LoginPayload {
   password: string;
 }
 
-// Protected
-
 export async function logout(): Promise<void> {
   try {
     const res = await withRefresh(() => jsonFetch(`${ENDPOINT}/logout`, "POST"));
@@ -53,8 +51,6 @@ export async function getMe(): Promise<AuthUserResponse | null> {
     throw e;
   }
 }
-
-// Public
 
 export async function login(payload: LoginPayload): Promise<UserResponse> {
   const res = await jsonFetch(`${ENDPOINT}/login`, "POST", payload);

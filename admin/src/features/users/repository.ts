@@ -8,49 +8,37 @@ import type {
 } from "@/features/users";
 
 export const UsersRepository = {
-  // ==========================================
-  // READ OPERATIONS (Local Cache Direct Access)
-  // ==========================================
-
   getCachedUsers: () => userCache.listCachedUsers(),
   getCachedUserByID: (id: string) => userCache.getCachedUserByID(id),
 
-  // ==========================================
-  // UNIFIED MUTATIONS (Dual-Writes: API + Cache)
-  // ==========================================
-
   async createUser(data: CreateUserRequest): Promise<UserResponse> {
     const networkItem = await api.createUser(data);
-    await userCache.cacheUser(networkItem); // Auto-cache
+    await userCache.cacheUser(networkItem);
     return networkItem;
   },
 
   async updateUser(id: string, data: UpdateUserRequest): Promise<UserResponse> {
     const networkItem = await api.updateUser(id, data);
-    await userCache.cacheUser(networkItem); // Auto-cache updates
+    await userCache.cacheUser(networkItem);
     return networkItem;
   },
 
   async deleteUser(id: string): Promise<void> {
     await api.deleteUser(id);
-    await userCache.deleteCachedUserByID(id); // Auto-remove from cache
+    await userCache.deleteCachedUserByID(id);
   },
 
   async promoteUser(id: string): Promise<UserResponse> {
     const networkItem = await api.promoteUser(id);
-    await userCache.cacheUser(networkItem); // Auto-cache updates
+    await userCache.cacheUser(networkItem);
     return networkItem;
   },
 
   async demoteUser(id: string): Promise<UserResponse> {
     const networkItem = await api.demoteUser(id);
-    await userCache.cacheUser(networkItem); // Auto-cache updates
+    await userCache.cacheUser(networkItem);
     return networkItem;
   },
-
-  // ==========================================
-  // BACKGROUND SYNCHRONIZATION
-  // ==========================================
 
   async syncUsersWithServer(): Promise<UserResponse[]> {
     const users = await api.getUsers();

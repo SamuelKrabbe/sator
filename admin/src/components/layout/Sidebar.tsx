@@ -44,7 +44,6 @@ export function Sidebar() {
 
     const handleNavigation = (path: string) => {
         navigate(path);
-        // Auto-close on mobile after navigation
         if (!isDesktop) setManualOverride(false);
     };
 

@@ -23,7 +23,6 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
   const { lastEvent } = useEvents();
   const { isAuthenticated } = useAuth();
 
-  // Unified background sync trigger
   const runBackgroundSync = useCallback(async () => {
     try {
       const updatedCultivars = await CultivarsRepository.syncDomainWithServer();
@@ -36,7 +35,6 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Initial Bootstrap Lifecycle
   useEffect(() => {
     // Runs again once login completes: mounted once at app root, so without this
     // guard+dependency the first (pre-login) fetch would never retry, since
@@ -47,7 +45,6 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
 
     const boot = async () => {
       setIsLoading(true);
-      // Load local cache instantly for instantaneous rendering
       const cached = await CultivarsRepository.getCachedCultivars();
       if (isMounted && cached.length > 0) {
         setCultivars(cached);
@@ -55,7 +52,6 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         setIsLoading(false);
       }
 
-      // Perform silent background update
       await runBackgroundSync();
       if (isMounted) setIsLoading(false);
     };
@@ -64,7 +60,6 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     return () => { isMounted = false; };
   }, [runBackgroundSync, isAuthenticated]);
 
-  // Real-time Update Lifecycle (SSE Listener)
   useEffect(() => {
     if (lastEvent && ["sync", "cultivars", "cultivar_details"].includes(lastEvent.entity)) {
       void runBackgroundSync().then(async () => {
@@ -76,15 +71,14 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     }
   }, [lastEvent, cultivarId, runBackgroundSync]);
 
-  // Load selected details view
   useEffect(() => {
     if (!cultivarId) {
       setDetails(null);
       return;
     }
-    
+
     let isMounted = true;
-    setIsDetailsLoading(true); // ★ Usa o carregamento isolado aqui
+    setIsDetailsLoading(true);
     setError(null);
 
     const loadDetails = async () => {
@@ -96,7 +90,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
       } catch {
         if (isMounted) setError("Falha ao carregar detalhes contextuais.");
       } finally {
-        if (isMounted) setIsDetailsLoading(false); // ★ Desliga o carregamento isolado
+        if (isMounted) setIsDetailsLoading(false);
       }
     };
 
@@ -104,13 +98,11 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     return () => { isMounted = false; };
   }, [cultivarId]);
 
-  // Context View Drawer Control
   const setCultivarId = useCallback((id: string | null) => {
     setCultivarIdState(id);
     if (!id) { setDetails(null); setError(null); }
   }, []);
 
-  // API Call abstractions mapped directly into context values
   const create = async (data: CultivarCreateRequest) => {
     const fresh = await CultivarsRepository.createCultivar(data);
     setCultivars(prev => [...prev, fresh]);

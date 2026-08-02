@@ -11,10 +11,6 @@ import { fetchWithRefresh } from "@/features/auth";
 
 const ENDPOINT = `${API_BASE}/cultivars`;
 
-// ==========================================
-// BASE CULTIVAR ENDPOINTS (Protected)
-// ==========================================
-
 export async function getCultivars(): Promise<CultivarResponse[]> {
   return fetchWithRefresh<CultivarResponse[]>(`${ENDPOINT}`, "GET");
 }
@@ -42,10 +38,6 @@ export async function updateCultivar(id: string, data: CultivarUpdateRequest): P
 export async function deleteCultivar(id: string): Promise<void> {
   return fetchWithRefresh<void>(`${ENDPOINT}/${id}`, "DELETE");
 }
-
-// ==========================================
-// CULTIVAR DETAILS ENDPOINTS (Protected)
-// ==========================================
 
 export async function getCultivarDetailsByCultivarID(cultivarId: string): Promise<CultivarDetailsResponse> {
   return fetchWithRefresh<CultivarDetailsResponse>(`${ENDPOINT}/${cultivarId}/details`, "GET");

@@ -6,15 +6,12 @@ import type {
 } from "@/features/users";
 
 interface UsersContextType {
-  // Users State
   users: UserResponse[];
   usersCount: number;
 
-  // Global Domain State
   isLoading: boolean;
   error: Error | string | null;
 
-  // User Mutations
   create: (data: CreateUserRequest) => Promise<UserResponse>;
   update: (id: string, data: UpdateUserRequest) => Promise<UserResponse>;
   remove: (id: string) => Promise<void>;
@@ -29,7 +26,6 @@ export const UsersContext = createContext<UsersContextType>({
   isLoading: true,
   error: null,
 
-  // Placeholder stubs for mutations
   create: async () => { throw new Error("UsersProvider not mounted"); },
   update: async () => { throw new Error("UsersProvider not mounted"); },
   remove: async () => {},

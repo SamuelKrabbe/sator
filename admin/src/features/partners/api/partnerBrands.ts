@@ -10,8 +10,6 @@ import type {
 const PARTNERS_ENDPOINT = `${API_BASE}/partners`;
 const BRANDS_ENDPOINT = `${API_BASE}/partnerbrands`;
 
-// Protected
-
 export async function getPartnerBrandByID(id: string): Promise<PartnerBrand> {
   return fetchWithRefresh<PartnerBrand>(`${BRANDS_ENDPOINT}/${id}`, "GET");
 }

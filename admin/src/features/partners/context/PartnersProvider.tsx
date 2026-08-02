@@ -22,7 +22,6 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
   const { lastEvent } = useEvents();
   const { isAuthenticated } = useAuth();
 
-  // Unified background sync trigger (partners list)
   const runBackgroundSync = useCallback(async () => {
     try {
       const updatedPartners = await PartnersRepository.syncPartnersWithServer();
@@ -34,7 +33,6 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Background sync trigger (every brand, across every partner)
   const runBrandsSync = useCallback(async () => {
     try {
       const updatedBrands = await PartnersRepository.syncAllBrandsWithServer();
@@ -44,7 +42,6 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Initial Bootstrap Lifecycle
   useEffect(() => {
     // Runs again once login completes: mounted once at app root, so without this
     // guard+dependency the first (pre-login) fetch would never retry, since
@@ -57,7 +54,6 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
       setIsLoading(true);
       setIsBrandsLoading(true);
 
-      // Load local cache instantly for instantaneous rendering
       const [cachedPartners, cachedBrands] = await Promise.all([
         PartnersRepository.getCachedPartners(),
         PartnersRepository.getCachedAllBrands(),
@@ -71,7 +67,6 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
         setIsBrandsLoading(false);
       }
 
-      // Perform silent background update
       await Promise.all([runBackgroundSync(), runBrandsSync()]);
       if (isMounted) {
         setIsLoading(false);
@@ -83,7 +78,6 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     return () => { isMounted = false; };
   }, [runBackgroundSync, runBrandsSync, isAuthenticated]);
 
-  // Real-time Update Lifecycle (SSE Listener)
   useEffect(() => {
     if (!lastEvent) return;
 
@@ -99,7 +93,6 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     }
   }, [lastEvent, runBackgroundSync, runBrandsSync]);
 
-  // API Call abstractions mapped directly into context values
   const create = async (data: CreatePartnerRequest) => {
     const fresh = await PartnersRepository.createPartner(data);
     setPartners(prev => [...prev, fresh]);

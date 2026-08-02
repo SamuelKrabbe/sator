@@ -1,7 +1,3 @@
-// ==========================================
-// SHARED & ENUM TYPES
-// ==========================================
-
 export interface NumericRange {
   lower: string | null;
   upper: string | null;
@@ -13,10 +9,6 @@ export const GROWTH_CYCLE_LABELS: Record<GrowthCycleEnum, string> = {
   perene: "Perene",
   anual: "Anual",
 };
-
-// ==========================================
-// API RESPONSES & REQUESTS
-// ==========================================
 
 export interface CultivarResponse {
   id: string;
@@ -82,10 +74,6 @@ export interface CultivarWithDetailsResponse extends CultivarResponse {
   details: CultivarDetailsResponse | null;
 }
 
-// ==========================================
-// FORM UTILITIES & HELPERS
-// ==========================================
-
 export const emptyRange = (): NumericRange => ({
   lower: null,
   upper: null,
@@ -129,7 +117,6 @@ export function detailsToForm(d: CultivarDetailsResponse | null | undefined): Cu
 }
 
 export function cleanDetailsDTO(form: CultivarDetailsRequest): CultivarDetailsRequest {
-  // Handles null, undefined, AND empty form strings ("") cleanly
   const cleanRange = (r: NumericRange | null | undefined): NumericRange | null => {
     if (!r) return null;
     const lower = r.lower?.trim() ? r.lower : null;

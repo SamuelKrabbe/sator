@@ -13,50 +13,42 @@ import type {
 } from "@/features/partners";
 
 export const PartnersRepository = {
-  // ==========================================
-  // READ OPERATIONS (Local Cache Direct Access)
-  // ==========================================
-
   getCachedPartners: () => partnerCache.listCachedPartners(),
   getCachedPartnerByID: (id: string) => partnerCache.getCachedPartnerByID(id),
   getCachedAllBrands: () => brandCache.listCachedPartnerBrands(),
 
-  // ==========================================
-  // UNIFIED MUTATIONS (Dual-Writes: API + Cache)
-  // ==========================================
-
   async createPartner(data: CreatePartnerRequest): Promise<PartnerResponse> {
     const networkItem = await api.createPartner(data);
-    await partnerCache.cachePartner(networkItem); // Auto-cache
+    await partnerCache.cachePartner(networkItem);
     return networkItem;
   },
 
   async updatePartner(id: string, data: UpdatePartnerRequest): Promise<PartnerResponse> {
     const networkItem = await api.updatePartner(id, data);
-    await partnerCache.cachePartner(networkItem); // Auto-cache updates
+    await partnerCache.cachePartner(networkItem);
     return networkItem;
   },
 
   async deletePartner(id: string): Promise<void> {
     await api.deletePartner(id);
-    await partnerCache.deleteCachedPartnerByID(id); // Auto-remove from cache
+    await partnerCache.deleteCachedPartnerByID(id);
   },
 
   async createPartnerBrand(partnerId: string, data: CreatePartnerBrandRequest): Promise<PartnerBrand> {
     const networkItem = await api.createPartnerBrand(partnerId, data);
-    await brandCache.cachePartnerBrand(networkItem); // Auto-cache
+    await brandCache.cachePartnerBrand(networkItem);
     return networkItem;
   },
 
   async updatePartnerBrand(id: string, data: UpdatePartnerBrandRequest): Promise<PartnerBrand> {
     const networkItem = await api.updatePartnerBrand(id, data);
-    await brandCache.cachePartnerBrand(networkItem); // Auto-cache updates
+    await brandCache.cachePartnerBrand(networkItem);
     return networkItem;
   },
 
   async deletePartnerBrand(id: string): Promise<void> {
     await api.deletePartnerBrand(id);
-    await brandCache.deleteCachedPartnerBrandByID(id); // Auto-remove from cache
+    await brandCache.deleteCachedPartnerBrandByID(id);
   },
 
   async suggestPartnerBrandCode(): Promise<string> {
@@ -66,10 +58,6 @@ export const PartnersRepository = {
   async getDefaultBrsBrandInfo(): Promise<DefaultBrsBrandInfo | null> {
     return api.getDefaultBrsBrandInfo();
   },
-
-  // ==========================================
-  // BACKGROUND SYNCHRONIZATION
-  // ==========================================
 
   async syncPartnersWithServer(): Promise<PartnerResponse[]> {
     const partners = await api.getPartners({});

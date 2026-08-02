@@ -35,7 +35,6 @@ export async function getCachedCultivarDetailsByID(id: string): Promise<Cultivar
   });
 }
 
-// Scan all records to find by cultivar_id (no index needed this way)
 export async function getCachedCultivarDetailsByCultivarID(
   cultivarId: string
 ): Promise<CultivarDetailsResponse | null> {

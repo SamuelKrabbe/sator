@@ -17,7 +17,6 @@ export function UsersProvider({ children }: { children: ReactNode }) {
   const { lastEvent } = useEvents();
   const { isAuthenticated } = useAuth();
 
-  // Unified background sync trigger
   const runBackgroundSync = useCallback(async () => {
     try {
       const updatedUsers = await UsersRepository.syncUsersWithServer();
@@ -29,7 +28,6 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Initial Bootstrap Lifecycle
   useEffect(() => {
     // Runs again once login completes: mounted once at app root, so without this
     // guard+dependency the first (pre-login) fetch's 401 would stick forever, since
@@ -40,14 +38,12 @@ export function UsersProvider({ children }: { children: ReactNode }) {
 
     const boot = async () => {
       setIsLoading(true);
-      // Load local cache instantly for instantaneous rendering
       const cached = await UsersRepository.getCachedUsers();
       if (isMounted && cached.length > 0) {
         setUsers(cached);
         setIsLoading(false);
       }
 
-      // Perform silent background update
       await runBackgroundSync();
       if (isMounted) setIsLoading(false);
     };
@@ -56,7 +52,6 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     return () => { isMounted = false; };
   }, [runBackgroundSync, isAuthenticated]);
 
-  // Real-time Update Lifecycle (SSE Listener)
   useEffect(() => {
     if (!lastEvent) return;
 
@@ -68,7 +63,6 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     }
   }, [lastEvent, runBackgroundSync]);
 
-  // API Call abstractions mapped directly into context values
   const create = async (data: CreateUserRequest) => {
     const fresh = await UsersRepository.createUser(data);
     setUsers(prev => [...prev, fresh]);

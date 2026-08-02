@@ -10,25 +10,20 @@ import type {
 } from "@/features/partners";
 
 interface PartnersContextType {
-  // Partners State
   partners: PartnerResponse[];
   partnersCount: number;
 
-  // Brands State (global, across every partner)
   allBrands: PartnerBrand[];
 
-  // Global Domain State
   isLoading: boolean;
   isBrandsLoading: boolean;
   error: Error | string | null;
 
-  // Partner Mutations
   create: (data: CreatePartnerRequest) => Promise<void>;
   update: (id: string, data: UpdatePartnerRequest) => Promise<void>;
   remove: (id: string) => Promise<void>;
   refetch: () => Promise<void>;
 
-  // Partner Brand Mutations
   createBrand: (partnerId: string, data: CreatePartnerBrandRequest) => Promise<void>;
   updateBrand: (id: string, data: UpdatePartnerBrandRequest) => Promise<void>;
   removeBrand: (id: string) => Promise<void>;
@@ -45,7 +40,6 @@ export const PartnersContext = createContext<PartnersContextType>({
   isBrandsLoading: false,
   error: null,
 
-  // Placeholder stubs for mutations
   create: async () => {},
   update: async () => {},
   remove: async () => {},
