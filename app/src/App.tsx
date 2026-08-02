@@ -3,7 +3,7 @@ import { Routes, Route, Navigate, useLocation } from "react-router-dom"
 import { Header, DesktopNav, MobileNav, Footer } from "@/components/layout"
 import { ProtectedRoute, GuestRoute, SignIn, ProfilePage } from "@/features/auth"
 import { LegalPage, useLegalAcceptance, AcceptTerms } from "@/features/legal"
-import { SPVCalculator } from "@/features/calculator"
+import { SPVCalculator, ComparisonPage } from "@/features/calculator"
 import { CultivarList } from "@/features/cultivars"
 
 function Layout() {
@@ -30,6 +30,7 @@ function Layout() {
                           <SPVCalculator />
                       } />
                       <Route path="/cultivars" element={<CultivarList />} />
+                      <Route path="/comparison" element={<ComparisonPage />} />
                       <Route path="/profile" element={<ProfilePage />} />
                       <Route path="*" element={<Navigate to="/" replace />} />
                   </Routes>

@@ -1,0 +1,84 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { LanguageProvider } from '@/i18n'
+import { render, screen, userEvent } from '@/test/utils'
+import { ComparisonPage } from './ComparisonPage'
+
+const { removeComparison, clearComparisons, useSPVCalculatorMock } = vi.hoisted(() => ({
+    removeComparison: vi.fn(),
+    clearComparisons: vi.fn(),
+    useSPVCalculatorMock: vi.fn(),
+}))
+
+// Mocking the whole '@/features/calculator' barrel via importOriginal()
+// deadlocks here: ComparisonPage.tsx itself re-imports from that same
+// barrel, so the original-module reload triggered by importOriginal()
+// recurses back into the very module currently being mocked and resolves
+// to the unmocked useSPVCalculator. Importing ComparisonCard directly
+// (bypassing the barrel) sidesteps the cycle.
+vi.mock('@/features/calculator', async () => {
+    const { ComparisonCard } = await import('./ComparisonCard')
+    return {
+        ComparisonCard,
+        useSPVCalculator: useSPVCalculatorMock,
+    }
+})
+
+function oneComparison() {
+    return [
+        {
+            id: 'a',
+            addedAt: 1,
+            cultivarName: 'Marandu',
+            standardName: 'Podium',
+            form: { pricePerKg: '30', weightPerHectare: '10' },
+            result: { pureAndViableSeedsPerM2: '120', investmentPerHectare: '300', pms: '8' },
+        },
+    ]
+}
+
+function renderComparisonPage() {
+    return render(
+        <LanguageProvider>
+            <ComparisonPage />
+        </LanguageProvider>
+    )
+}
+
+beforeEach(() => {
+    vi.clearAllMocks()
+    useSPVCalculatorMock.mockReturnValue({
+        comparisons: oneComparison(),
+        removeComparison,
+        clearComparisons,
+    })
+})
+
+describe('ComparisonPage', () => {
+    it('renders one card per entry', () => {
+        renderComparisonPage()
+        expect(screen.getByText('Marandu')).toBeInTheDocument()
+        // "Podium" itself is a sibling text node inside a "Standard: Podium"
+        // <p> (t() interpolation split across JSX expressions), so an exact
+        // match on 'Podium' alone won't isolate it — a substring match does.
+        expect(screen.getByText(/Podium/)).toBeInTheDocument()
+    })
+
+    it('removes the targeted entry', async () => {
+        const user = userEvent.setup()
+        renderComparisonPage()
+        await user.click(screen.getByRole('button', { name: /remove/i }))
+        expect(removeComparison).toHaveBeenCalledWith('a')
+    })
+
+    it('shows the empty-state copy when there are no comparisons', () => {
+        useSPVCalculatorMock.mockReturnValue({
+            comparisons: [],
+            removeComparison,
+            clearComparisons,
+        })
+        renderComparisonPage()
+        expect(
+            screen.getByText('No calculations added yet. Run a calculation and tap "Add to comparison".'),
+        ).toBeInTheDocument()
+    })
+})

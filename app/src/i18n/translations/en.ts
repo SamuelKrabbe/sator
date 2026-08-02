@@ -82,6 +82,17 @@ export const en = {
     brsUnavailable: 'Cannot issue the report for this BRS cultivar: no licensed brand is configured. Contact support.',
     brsLogoUnavailable: "Couldn't load this BRS cultivar's licensed brand. Please try again.",
   },
+  comparison: {
+    navLabel: 'Comparison',
+    title: 'Calculation comparison',
+    empty: 'No calculations added yet. Run a calculation and tap "Add to comparison".',
+    addButton: 'Add to comparison',
+    addedToast: 'Calculation added to the comparison',
+    removeLabel: 'Remove calculation',
+    clearAll: 'Clear comparison',
+    clearForm: 'Clear form',
+    standardLabel: 'Standard',
+  },
   cultivars: {
     cultivarAvailable: 'cultivar available',
     cultivarsAvailable: 'cultivars available',
