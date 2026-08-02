@@ -235,7 +235,7 @@ const config = defineConfig({
           },
           description: {
             fontSize: "sm",
-            color: "muted",
+            color: "colorPalette.contrast",
           },
         },
       },

@@ -1,9 +1,11 @@
 import { Box, Container, Flex, Icon, Text } from "@chakra-ui/react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import { NAV_ITEMS } from "@/constants/navigation";
+import { useLanguage } from "@/i18n";
 
 export function DesktopNav() {
     const location = useLocation();
+    const { t } = useLanguage();
     return (
         <Box
             display={{ base: "none", lg: "block" }}
@@ -33,7 +35,7 @@ export function DesktopNav() {
                                     borderColor={isActive ? { _light: 'pasture.100', _dark: 'pasture.700' } : 'transparent'}
                                 >
                                     <Icon as={item.icon} boxSize="18px" />
-                                    <Text fontSize="sm">{item.label}</Text>
+                                    <Text fontSize="sm">{t(item.labelKey)}</Text>
                                 </Flex>
                             </RouterLink>
                         );

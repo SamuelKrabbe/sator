@@ -80,8 +80,13 @@ export const pt = {
     brsUnavailable: 'Não é possível emitir o relatório desta cultivar BRS: nenhuma marca licenciada está configurada. Fale com o suporte.',
     brsLogoUnavailable: 'Não foi possível carregar a marca licenciada desta cultivar BRS. Tente novamente.',
   },
+  nav: {
+    calculator: 'Calculadora',
+    cultivars: 'Cultivares',
+    comparison: 'Comparação',
+    profile: 'Perfil',
+  },
   comparison: {
-    navLabel: 'Comparação',
     title: 'Comparação de cálculos',
     empty: 'Nenhum cálculo adicionado ainda. Faça um cálculo e toque em "Adicionar à comparação".',
     addButton: 'Adicionar à comparação',

@@ -46,6 +46,16 @@ export function ComparisonCard({ entry, onRemove }: ComparisonCardProps) {
                         value={entry.form.weightPerHectare}
                     />
                     <CardRow
+                        label={t('pdf.pricePerKg')}
+                        value={formatCurrency(entry.form.pricePerKg, language)}
+                    />
+                    {!isThrow && (
+                        <CardRow
+                            label={t('pdf.lineSpacing')}
+                            value={entry.form.plantationLineSpacing}
+                        />
+                    )}
+                    <CardRow
                         label={t('calculator.totalInvestmentPerHa')}
                         value={formatCurrency(entry.result.investmentPerHectare, language)}
                     />

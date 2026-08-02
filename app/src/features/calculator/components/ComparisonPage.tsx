@@ -9,6 +9,7 @@ export function ComparisonPage() {
     if (comparisons.length === 0) {
         return (
             <Box maxW="560px" mx="auto" py={10} textAlign="center">
+                <Heading size="md" color="text" mb={2}>{t('comparison.title')}</Heading>
                 <Text fontSize="sm" color="muted">{t('comparison.empty')}</Text>
             </Box>
         )

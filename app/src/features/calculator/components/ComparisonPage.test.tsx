@@ -70,6 +70,13 @@ describe('ComparisonPage', () => {
         expect(removeComparison).toHaveBeenCalledWith('a')
     })
 
+    it('clears every entry when Clear comparison is pressed', async () => {
+        const user = userEvent.setup()
+        renderComparisonPage()
+        await user.click(screen.getByRole('button', { name: /clear comparison/i }))
+        expect(clearComparisons).toHaveBeenCalledTimes(1)
+    })
+
     it('shows the empty-state copy when there are no comparisons', () => {
         useComparisonsMock.mockReturnValue({
             comparisons: [],

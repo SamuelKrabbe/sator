@@ -111,7 +111,7 @@ describe('SignIn flow', () => {
         // icon-only with no accessible name. `hidden: true` bypasses RTL's
         // CSS-visibility filtering, which is meaningless without a real viewport.
         await waitFor(() =>
-            expect(screen.getByRole('link', { name: 'Calcuradora', hidden: true })).toBeInTheDocument(),
+            expect(screen.getByRole('link', { name: 'Calculator', hidden: true })).toBeInTheDocument(),
         )
     })
 
@@ -145,7 +145,7 @@ describe('SignIn flow', () => {
         // own wait rather than an immediate getByRole. Two "Perfil" links now
         // exist (DesktopNav + Header's mobile-only ProfileLink, both /profile)
         // — CSS media queries pick one in a real browser, jsdom shows both.
-        const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Perfil', hidden: true })[0])
+        const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Profile', hidden: true })[0])
         await user.click(profileLink)
         await user.click(screen.getByRole('button', { name: 'Sign Out' }))
 
@@ -179,7 +179,7 @@ describe('SignIn flow', () => {
         )
 
         const user = userEvent.setup()
-        const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Perfil', hidden: true })[0])
+        const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Profile', hidden: true })[0])
         await user.click(profileLink)
         await user.click(screen.getByRole('button', { name: 'Sign Out' }))
 
@@ -214,7 +214,7 @@ describe('SignIn flow', () => {
         )
 
         const user = userEvent.setup()
-        const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Perfil', hidden: true })[0])
+        const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Profile', hidden: true })[0])
         await user.click(profileLink)
         await user.click(screen.getByRole('button', { name: 'Sign Out' }))
 

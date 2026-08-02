@@ -3,7 +3,6 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ChakraProvider } from '@chakra-ui/react'
 import { MobileNav } from './MobileNav'
-import { NAV_ITEMS } from '@/constants/navigation'
 import { system } from '@/theme'
 
 describe('MobileNav', () => {
@@ -17,7 +16,6 @@ describe('MobileNav', () => {
     )
 
     const links = screen.getAllByRole('link')
-    expect(links).toHaveLength(NAV_ITEMS.length)
-    expect(links.map((l) => l.getAttribute('href'))).toContain('/profile')
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/cultivars', '/comparison', '/profile'])
   })
 })

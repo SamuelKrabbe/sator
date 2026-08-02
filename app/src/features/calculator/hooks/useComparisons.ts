@@ -11,7 +11,13 @@ function readArrayFromStorage<T>(key: string): T[] {
   try {
     const raw = sessionStorage.getItem(key);
     const parsed = raw ? JSON.parse(raw) : null;
-    return Array.isArray(parsed) ? (parsed as T[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    // A truncated write or a stale entry from a prior app version could
+    // survive a reload with a missing field — drop it rather than render
+    // a card with `undefined` in it.
+    return parsed.filter(
+      (e): e is T => !!e && typeof e === 'object' && 'id' in e && 'form' in e && 'result' in e,
+    );
   } catch {
     return [];
   }

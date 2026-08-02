@@ -164,7 +164,7 @@ describe('CultivarList flow', () => {
         const user = userEvent.setup()
 
         const cultivarsLink = await waitFor(() =>
-            screen.getByRole('link', { name: 'Cultivares', hidden: true }),
+            screen.getByRole('link', { name: 'Cultivars', hidden: true }),
         )
         await user.click(cultivarsLink)
 
@@ -192,7 +192,7 @@ describe('CultivarList flow', () => {
         const user = userEvent.setup()
 
         const cultivarsLink = await waitFor(() =>
-            screen.getByRole('link', { name: 'Cultivares', hidden: true }),
+            screen.getByRole('link', { name: 'Cultivars', hidden: true }),
         )
         await user.click(cultivarsLink)
 
@@ -216,7 +216,7 @@ describe('CultivarList flow', () => {
         const user = userEvent.setup()
 
         const cultivarsLink = await waitFor(() =>
-            screen.getByRole('link', { name: 'Cultivares', hidden: true }),
+            screen.getByRole('link', { name: 'Cultivars', hidden: true }),
         )
         await user.click(cultivarsLink)
 
