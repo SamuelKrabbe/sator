@@ -15,3 +15,15 @@ Decisions made autonomously while the user was away, and anything left blocked f
 - **Revert:** Nothing to revert on this decision itself; if the resulting plan is unwanted, discard/edit the plan file it produces (path will be in the next log entry).
 
 ## [2026-08-01 10:19] --- afk off ---
+
+## [2026-08-02 09:01] BLOCKED: Delete Plan 1 SDD workspace
+- **Action:** rm -rf 
+  /home/samuel/code/sator/.superpowers/sdd/2026-08-01-comment-cleanup
+- **Why blocked:** rm -rf is a destructive/irreversible action, still requires 
+  explicit approval under afk
+- **Recommended choice:** Delete it — Plan 1 is fully complete (all 3 tasks + 
+  final review clean, commits 1d52162..abd7a33), the workspace is git-ignored 
+  scratch, git history is the permanent record
+- **Status:** waiting on user
+
+## [2026-08-02 10:02] --- afk off ---
