@@ -120,13 +120,6 @@ export function GeneratePdfDialog({
                     return;
                 }
 
-                let partnerLogoUrl = '';
-                try {
-                    partnerLogoUrl = (await getImageURL(resolvedBrand.partner_logo_image_id)).url;
-                } catch (apiError) {
-                    console.warn("Unable to retrieve the BRS partner logo:", apiError);
-                }
-
                 let partnerBrandLogoUrl = '';
                 try {
                     partnerBrandLogoUrl = (await getImageURL(resolvedBrand.brand_logo_image_id)).url;
@@ -136,12 +129,14 @@ export function GeneratePdfDialog({
 
                 if (cancelled) return;
 
-                if (!partnerLogoUrl || !partnerBrandLogoUrl) {
+                if (!partnerBrandLogoUrl) {
                     setBrsError('logo-failed');
                     return;
                 }
 
-                setBrsWatermarkData({ partnerLogoUrl, partnerBrandLogoUrl });
+                // partnerLogoUrl is filled in at generate time from the
+                // session's own partner; only the brand logo is resolved here.
+                setBrsWatermarkData({ partnerLogoUrl: '', partnerBrandLogoUrl });
             } catch (error) {
                 if (cancelled) return;
                 setBrsBrand(null);
@@ -224,38 +219,36 @@ export function GeneratePdfDialog({
             const { buildPdfDocument, resolveWatermark, BUNDLED_WATERMARK_FALLBACKS } =
                 await import("@/lib/pdf");
 
-            let sessionWatermark: WatermarkData = { partnerLogoUrl: '', partnerBrandLogoUrl: '' };
-
-            if (!isBrs) {
-                let partnerLogoUrl = '';
-                if (brand?.partner_id) {
-                    try {
-                        const partnerData = await getPartnerByID(brand.partner_id);
-                        if (partnerData?.logo_image_id) {
-                            partnerLogoUrl = (await getImageURL(partnerData.logo_image_id)).url;
-                        }
-                    } catch (apiError) {
-                        console.warn(
-                          "Unable to retrieve partner data for the watermark:",
-                          apiError
-                        );
+            // The issuing partner is the logged-in user's own on every
+            // report, BRS or not — only the brand mark differs.
+            let partnerLogoUrl = '';
+            if (brand?.partner_id) {
+                try {
+                    const partnerData = await getPartnerByID(brand.partner_id);
+                    if (partnerData?.logo_image_id) {
+                        partnerLogoUrl = (await getImageURL(partnerData.logo_image_id)).url;
                     }
+                } catch (apiError) {
+                    console.warn(
+                      "Unable to retrieve partner data for the watermark:",
+                      apiError
+                    );
                 }
-
-                let partnerBrandLogoUrl = '';
-                if (brand?.logo_image_id) {
-                    try {
-                        partnerBrandLogoUrl = (await getImageURL(brand.logo_image_id)).url;
-                    } catch (apiError) {
-                        console.warn(
-                          "Unable to retrieve brand logo for the watermark:",
-                          apiError
-                        );
-                    }
-                }
-
-                sessionWatermark = { partnerLogoUrl, partnerBrandLogoUrl };
             }
+
+            let partnerBrandLogoUrl = '';
+            if (!isBrs && brand?.logo_image_id) {
+                try {
+                    partnerBrandLogoUrl = (await getImageURL(brand.logo_image_id)).url;
+                } catch (apiError) {
+                    console.warn(
+                      "Unable to retrieve brand logo for the watermark:",
+                      apiError
+                    );
+                }
+            }
+
+            const sessionWatermark: WatermarkData = { partnerLogoUrl, partnerBrandLogoUrl };
 
             // isBrs && !brsWatermarkData already returned above, and
             // resolveWatermark only returns null in exactly that
@@ -263,7 +256,13 @@ export function GeneratePdfDialog({
             const watermarkData = resolveWatermark(isBrs, sessionWatermark, brsWatermarkData)!;
 
             const watermarkFallbacks: WatermarkFallbacks = isBrs
-                ? { partnerLogo: null, partnerBrandLogo: null }
+                // The licensed brand logo has no fallback on purpose: an
+                // approximate brand mark on a BRS report is the exact
+                // compliance failure this feature exists to prevent, so
+                // generation aborts instead. The partner logo is the user's
+                // own either way, so it degrades to the bundled art like any
+                // other report.
+                ? { partnerLogo: BUNDLED_WATERMARK_FALLBACKS.partnerLogo, partnerBrandLogo: null }
                 : BUNDLED_WATERMARK_FALLBACKS;
 
             const built = await buildPdfDocument(

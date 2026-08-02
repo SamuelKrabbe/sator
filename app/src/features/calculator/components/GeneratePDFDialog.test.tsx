@@ -4,7 +4,7 @@ import type { CultivarResponse } from '@/features/cultivars'
 import type { StandardWithPms } from '@/features/standards'
 import type { BrsBrand } from '@/features/brs'
 import type { FormState, Result } from '@/features/calculator'
-import type { BuiltPdf } from '@/lib/pdf'
+import type { BuiltPdf, WatermarkData } from '@/lib/pdf'
 import { LanguageProvider } from '@/i18n'
 import { render, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
 import { GeneratePdfDialog } from './GeneratePDFDialog'
@@ -119,7 +119,14 @@ vi.mock('@/features/images/api', () => ({
 vi.mock('@/lib/pdf', () => ({
     buildPdfDocument: buildPdfDocumentMock,
     shareOrDownloadPdf: vi.fn(),
-    resolveWatermark: (isBrs: boolean, session: unknown, brs: unknown) => (isBrs ? brs : session),
+    resolveWatermark: (isBrs: boolean, session: WatermarkData, brs: WatermarkData | null) => {
+        if (!isBrs) return session
+        if (!brs) return null
+        return {
+            partnerLogoUrl: session.partnerLogoUrl,
+            partnerBrandLogoUrl: brs.partnerBrandLogoUrl,
+        }
+    },
     BUNDLED_WATERMARK_FALLBACKS: { partnerLogo: null, partnerBrandLogo: null },
 }))
 
@@ -404,5 +411,26 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
 
         const generateButton = within(dialog).getByRole('button', { name: 'Generate Report' })
         expect(generateButton).toBeDisabled()
+    }, 15000)
+
+    it("still enables Generate when only the licensed brand's partner logo fails", async () => {
+        getBrsBrandMock.mockResolvedValue(BRS_BRAND)
+        getImageURLMock.mockImplementation((id: string) =>
+            id === BRS_BRAND.partner_logo_image_id
+                ? Promise.reject(new Error('Unable to fetch image URL'))
+                : Promise.resolve(resolvedImageURL()),
+        )
+
+        const { dialog } = await openGeneratePdfDialogForBrsCultivar()
+
+        await waitFor(() =>
+            expect(
+                within(dialog).getByText(
+                    `This is a restricted BRS cultivar. The report will be issued under the ${BRS_BRAND.name} brand.`,
+                ),
+            ).toBeInTheDocument(),
+        )
+
+        expect(within(dialog).getByRole('button', { name: 'Generate Report' })).not.toBeDisabled()
     }, 15000)
 })

@@ -9,8 +9,11 @@ describe('resolveWatermark', () => {
     expect(resolveWatermark(false, session, brs)).toEqual(session);
   });
 
-  it('replaces both halves for a BRS cultivar', () => {
-    expect(resolveWatermark(true, session, brs)).toEqual(brs);
+  it('pairs the session partner logo with the licensed brand logo for a BRS cultivar', () => {
+    expect(resolveWatermark(true, session, brs)).toEqual({
+      partnerLogoUrl: session.partnerLogoUrl,
+      partnerBrandLogoUrl: brs.partnerBrandLogoUrl,
+    });
   });
 
   it('still uses the session watermark for a normal cultivar with no BRS brand', () => {
