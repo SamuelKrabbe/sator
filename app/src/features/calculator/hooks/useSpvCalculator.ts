@@ -9,7 +9,7 @@ import {
   useCultivars
 } from '@/features/cultivars';
 import { type StandardWithPms, getBrsStandards, useStandards } from '@/features/standards';
-import { useAuth, SessionExpiredError } from '@/features/auth';
+import { useAuth } from '@/features/auth';
 import { useComparisons } from './useComparisons';
 
 export const emptyForm: FormState = {
@@ -65,7 +65,6 @@ export function useSPVCalculator() {
     getBrsStandards(sessionBrandId)
       .then((data) => { if (!cancelled) setBrsStandards(data); })
       .catch((e) => {
-        if (e instanceof SessionExpiredError) throw e;
         console.error('[useSPVCalculator] BRS standards fetch failed:', e);
         if (!cancelled) setBrsStandards([]);
       });
