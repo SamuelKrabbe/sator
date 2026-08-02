@@ -25,7 +25,6 @@ func (s *ImageService) UploadAndSave(
 	ctx context.Context,
 	rawReader io.Reader,
 ) (ImageModel, error) {
-	// Transform and hash the image
 	processed, err := ProcessLogo(rawReader, 1024) // 1024x1024 max bounding box
 	if err != nil {
 		return ImageModel{}, err
@@ -34,14 +33,11 @@ func (s *ImageService) UploadAndSave(
 	// Deduplication check: If hash exists, return existing DB record
 	existing, err := s.q.GetImageByHash(ctx, processed.Hash)
 	if err == nil {
-		// Image already exists! No need to upload to cloud storage again.
 		return FromDB(existing), nil
 	}
 
-	// Generate a unique storage key (e.g., using UUID + extension)
 	storageKey := fmt.Sprintf("api-uploads/%s.png", uuid.New().String())
 
-	// Upload to cloud storage (via agnostic interface)
 	if err := s.storage.Upload(ctx, storageKey, processed.Buffer, processed.Size, processed.MimeType); err != nil {
 		return ImageModel{}, fmt.Errorf("cloud storage upload failed: %w", err)
 	}
@@ -129,7 +125,6 @@ func (s *ImageService) DeleteImage(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("deleting image from db: %w", err)
 	}
 
-	// Delete from cloud storage
 	if err := s.storage.Delete(ctx, img.StorageKey); err != nil {
 		// The DB row is gone, but the file was orphaned in cloud storage.
 		fmt.Printf("WARNING: failed to delete storage key %s: %v\n", img.StorageKey, err)

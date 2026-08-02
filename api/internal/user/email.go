@@ -17,7 +17,6 @@ type EmailService struct {
 }
 
 func NewEmailService(cfg *config.Config) *EmailService {
-	// Dynamic fallback for the App Name
 	appName := cfg.AppName
 	if appName == "" {
 		appName = "Sator"

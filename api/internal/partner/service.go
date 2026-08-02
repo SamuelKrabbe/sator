@@ -121,7 +121,6 @@ func (s *PartnerService) UpdatePartner(
 	oldLogoID := existing.LogoImageID
 	var newImgModel *image.ImageModel
 
-	// If a new logo was uploaded, process and save it first
 	if logoFile != nil {
 		img, err := s.img.UploadAndSave(ctx, logoFile)
 		if err != nil {

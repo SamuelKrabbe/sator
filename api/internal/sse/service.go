@@ -77,7 +77,6 @@ func (s *EventService) RegisterClient(
 	var lastSentID int64
 
 	// CATCH-UP PHASE
-	// Replay table-level events the client missed while offline
 	if lastEventID != "" {
 		if id, err := strconv.ParseInt(lastEventID, 10, 64); err == nil {
 			lastSentID = id
@@ -92,10 +91,8 @@ func (s *EventService) RegisterClient(
 	for {
 		select {
 		case <-s.shutdownCtx.Done():
-			// Server is shutting down — close this SSE connection cleanly
 			return
 		case <-ctx.Done():
-			// Client disconnected
 			return
 		case <-heartbeat.C:
 			fmt.Fprintf(w, ": heartbeat\n\n")
@@ -120,7 +117,6 @@ func (s *EventService) RegisterClient(
 			}
 			flusher.Flush()
 
-			// Advance the local ID tracker
 			if e.ID > lastSentID {
 				lastSentID = e.ID
 			}

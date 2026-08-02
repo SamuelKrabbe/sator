@@ -34,7 +34,6 @@ func (h *PartnerHandler) CreatePartner(w http.ResponseWriter, r *http.Request) {
 	}
 	defer r.MultipartForm.RemoveAll()
 
-	// Extract the uploaded file stream
 	file, _, err := r.FormFile("logo")
 	if err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, myerrors.ErrPartnerLogoRequired)
@@ -89,7 +88,7 @@ func (h *PartnerHandler) UpdatePartner(w http.ResponseWriter, r *http.Request) {
 	}
 	defer r.MultipartForm.RemoveAll()
 
-	// Extract file stream (optional on update)
+	// Optional on update
 	var file io.Reader
 	if f, _, err := r.FormFile("logo"); err == nil {
 		defer f.Close()

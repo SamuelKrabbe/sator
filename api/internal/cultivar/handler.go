@@ -16,8 +16,6 @@ func NewCultivarHandler(s *CultivarService) *CultivarHandler {
 	return &CultivarHandler{s: s}
 }
 
-// --- Cultivar Endpoints ---
-
 func (h *CultivarHandler) CreateCultivar(w http.ResponseWriter, r *http.Request) {
 	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
@@ -153,8 +151,6 @@ func (h *CultivarHandler) DeleteCultivar(w http.ResponseWriter, r *http.Request)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
-
-// --- Cultivar Details Endpoints ---
 
 func (h *CultivarHandler) CreateCultivarDetails(w http.ResponseWriter, r *http.Request) {
 	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())

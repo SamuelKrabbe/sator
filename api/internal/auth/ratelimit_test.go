@@ -81,8 +81,6 @@ func TestRateLimiter_SweepEvictsExpiredEntries(t *testing.T) {
 	}
 }
 
-// --- Adversarial / concurrency ---
-
 // A parallel flood against a single key must not let the attacker squeeze
 // out more than maxTries successes — the whole point of the limiter. Run
 // with -race to also catch any lost-update bug in the lock/read/write path.

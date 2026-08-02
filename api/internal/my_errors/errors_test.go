@@ -11,7 +11,6 @@ func TestHTTPStatus(t *testing.T) {
 		err  error
 		want int
 	}{
-		// 400
 		{ErrCultivarNameRequired, http.StatusBadRequest},
 		{ErrCultivarIDRequired, http.StatusBadRequest},
 		{ErrIndicatorOutOfRange, http.StatusBadRequest},
@@ -34,7 +33,6 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrPasswordTooShort, http.StatusBadRequest},
 		{ErrImageDimensionsTooLarge, http.StatusBadRequest},
 
-		// 401
 		{ErrUnauthenticated, http.StatusUnauthorized},
 		{ErrInvalidToken, http.StatusUnauthorized},
 		{ErrInvalidInviteToken, http.StatusUnauthorized},
@@ -45,11 +43,9 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrInvalidCredentials, http.StatusUnauthorized},
 		{ErrSubjectTypeMismatch, http.StatusUnauthorized},
 
-		// 403
 		{ErrForbidden, http.StatusForbidden},
 		{ErrCannotRemoveSuperuser, http.StatusForbidden},
 
-		// 404
 		{ErrCultivarNotFound, http.StatusNotFound},
 		{ErrCultivarDetailsNotFound, http.StatusNotFound},
 		{ErrPartnerNotFound, http.StatusNotFound},
@@ -58,7 +54,6 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrImageNotFound, http.StatusNotFound},
 		{ErrNoBrsBrandConfigured, http.StatusNotFound},
 
-		// 409
 		{ErrBrandCodeUnavailable, http.StatusConflict},
 		{ErrCultivarNameUnavailable, http.StatusConflict},
 		{ErrCultivarExists, http.StatusConflict},
@@ -68,7 +63,6 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrImageHashExists, http.StatusConflict},
 		{ErrAlreadySuperuser, http.StatusConflict},
 
-		// 429
 		{ErrRateLimitExceeded, http.StatusTooManyRequests},
 		{ErrPasswordResetRateLimitExceeded, http.StatusTooManyRequests},
 

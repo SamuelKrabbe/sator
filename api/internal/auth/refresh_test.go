@@ -121,7 +121,6 @@ func TestRefreshAccessToken_RotatesAndDeletesOldHash(t *testing.T) {
 		t.Fatalf("expected ErrInvalidRefreshToken reusing a rotated token, got %v", err)
 	}
 
-	// The new one must.
 	if _, _, err := s.RefreshAccessToken(context.Background(), newRefresh); err != nil {
 		t.Fatalf("expected the newly rotated token to work, got %v", err)
 	}

@@ -11,7 +11,6 @@ import (
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 )
 
-// --- PartnerAuthService.Login ---
 // (RateLimiter itself is unit-tested in internal/auth/ratelimit_test.go,
 // since it's now shared with the staff auth system.)
 

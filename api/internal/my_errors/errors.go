@@ -6,7 +6,6 @@ import (
 )
 
 var (
-	// Auth & Tokens
 	ErrUnexpectedSignMethod           = errors.New("unexpected signing method")
 	ErrInvalidToken                   = errors.New("invalid or expired token")
 	ErrInvalidInviteToken             = errors.New("invalid or expired invite token")
@@ -23,22 +22,18 @@ var (
 	ErrSubjectTypeMismatch            = errors.New("token subject type mismatch for this authentication service")
 	ErrPasswordTooShort               = errors.New("password must be at least 8 characters long")
 
-	// Helpers
 	ErrIDRequired = errors.New("id path parameter is required")
 	ErrInvalidID  = errors.New("invalid id format")
 
-	// Cultivar
 	ErrCultivarNameRequired    = errors.New("cultivar name is required")
 	ErrCultivarNameUnavailable = errors.New("cultivar name already in use by another cultivar")
 	ErrCultivarExists          = errors.New("cultivar already exists")
 	ErrCultivarNotFound        = errors.New("cultivar not found")
 	ErrCultivarIDRequired      = errors.New("cultivar_id is required")
 
-	// Cultivar Details
 	ErrCultivarDetailsNotFound = errors.New("cultivar details not found")
 	ErrIndicatorOutOfRange     = errors.New("indicator must be between 0 and 20")
 
-	// Partner
 	ErrSlugUnavailable            = errors.New("slug already in use")
 	ErrPartnerNameRequired        = errors.New("partner name is required")
 	ErrPartnerSlugRequired        = errors.New("partner slug is required")
@@ -46,7 +41,6 @@ var (
 	ErrPartnerNotFound            = errors.New("partner not found")
 	ErrPartnerNameAndSlugRequired = errors.New("name and slug are required")
 
-	// Partner Brand
 	ErrBrandCodeUnavailable       = errors.New("brand code already in use")
 	ErrNoBrandCodeSuggestion      = errors.New("could not suggest an available partner brand code")
 	ErrBrandNotFound              = errors.New("partner brand not found")
@@ -58,10 +52,8 @@ var (
 	ErrNoBrsBrandConfigured       = errors.New("no brand is configured to sell BRS cultivars")
 	ErrDefaultBrsBrandMustSellBrs = errors.New("a default BRS brand must be licensed to sell BRS cultivars")
 
-	// System
 	ErrEnvVarsMissing = errors.New("superuser not set and environment variables missing")
 
-	// User
 	ErrUserNotFound           = errors.New("user not found")
 	ErrEmailUnavailable       = errors.New("email already in use")
 	ErrEmailRequired          = errors.New("email is required")
@@ -73,16 +65,13 @@ var (
 	ErrPasswordRequired       = errors.New("password is required")
 	ErrInviteOriginNotAllowed = errors.New("appURL is not an allowed invite origin")
 
-	// Image
 	ErrImageNotFound           = errors.New("image not found")
 	ErrImageInUse              = errors.New("image is still referenced by a partner, brand, or user and cannot be deleted")
 	ErrImageHashExists         = errors.New("an image with this hash already exists")
 	ErrImageDimensionsTooLarge = errors.New("image dimensions exceed the maximum allowed size")
 
-	// Feedback
 	ErrFeedbackDeliveryFailed = errors.New("failed to deliver feedback email")
 
-	// Standard
 	ErrStandardNotFound        = errors.New("standard not found")
 	ErrStandardNameRequired    = errors.New("standard name is required")
 	ErrStandardNameUnavailable = errors.New("a standard with this name already exists for this brand")
@@ -166,7 +155,6 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrStandardNameUnavailable):
 		return http.StatusConflict
 
-	// 429 Too Many Requests
 	case errors.Is(err, ErrRateLimitExceeded),
 		errors.Is(err, ErrPasswordResetRateLimitExceeded):
 		return http.StatusTooManyRequests

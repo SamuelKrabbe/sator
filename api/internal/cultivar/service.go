@@ -27,8 +27,6 @@ func NewCultivarService(
 	return &CultivarService{db: db, q: q, e: e}
 }
 
-// --- Cultivar Operations ---
-
 func (s *CultivarService) CreateCultivar(
 	ctx context.Context,
 	name string,
@@ -236,8 +234,6 @@ func (s *CultivarService) GetCultivarWithDetailsByID(
 	}
 	return FromWithDetailsRow(dbRow), nil
 }
-
-// --- Cultivar Details Operations ---
 
 func validateIndicator(i *int32, field string) error {
 	if i != nil && (*i < 0 || *i > 20) {

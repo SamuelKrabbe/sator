@@ -28,11 +28,9 @@ import (
 func (s *Server) MapHandlers(ctx context.Context) error {
 	api := "/api/" + s.apiVersion()
 
-	// Core Generic Token Services
 	userGenericAuth := userauth.NewAuthService(s.queries, s.cfg)
 	partnerGenericAuth := partnerauth.NewAuthService(s.queries, s.cfg)
 
-	// High-Level Domain Services
 	eventService := sse.NewEventService(s.queries, s.sseCtx)
 	emailService := user.NewEmailService(s.cfg)
 	feedbackEmailService := feedback.NewEmailService(s.cfg)
@@ -40,9 +38,6 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	partnerAuthService := partnerauth.NewPartnerAuthService(partnerGenericAuth, s.queries, s.cfg)
 	systemService := system.NewSystemService(s.queries, userAuthService, s.cfg)
 
-	// ==========================================
-	// === Image Engine & Storage Wiring
-	// ==========================================
 	imageStorage := s.storage
 	if imageStorage == nil {
 		provider, err := image.NewS3CompatibleProvider(ctx, s.cfg)
@@ -60,13 +55,11 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	standardService := standard.NewStandardService(s.pool, s.queries, eventService)
 	feedbackService := feedback.NewFeedbackService(s.queries, feedbackEmailService)
 
-	// Initialize System (Set System Owner)
 	if err := systemService.InitializeSystem(ctx); err != nil {
 		return fmt.Errorf("system initialization failed: %w", err)
 	}
 	s.logger.Info("system initialized successfully")
 
-	// Domain Handlers
 	eventHandler := sse.NewEventHandler(eventService)
 	userAuthHandler := userauth.NewUserAuthHandler(userAuthService, s.cfg.TrustProxyHeaders)
 	partnerAuthHandler := partnerauth.NewPartnerAuthHandler(partnerAuthService, s.cfg.TrustProxyHeaders)
@@ -78,7 +71,6 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	imageHandler := image.NewImageHandler(imageService, s.cfg.ImagePresignExpiry)
 	feedbackHandler := feedback.NewFeedbackHandler(feedbackService)
 
-	// Middleware Setup
 	requireAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName, partnerauth.AuthCookieName)
 	// staffOnly/brandOnly must resolve claims from their own cookie only. Cookies
 	// are scoped to the API host, not the frontend origin, so a browser holding
@@ -113,13 +105,8 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	brandOnly := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireBrandAuth(requireBrand(h))) }
 	handle := func(pattern string, h http.Handler) { s.router.Handle(pattern, h) }
 
-	// ==========================================
-	// === PUBLIC ROUTES
-	// ==========================================
-
 	s.router.HandleFunc("GET /health", s.handleHealthCheck)
 
-	// Public Domain Auth
 	s.router.HandleFunc("POST "+api+"/auth/login", userAuthHandler.Login)
 	s.router.HandleFunc("POST "+api+"/auth/brand/login", partnerAuthHandler.Login)
 	s.router.HandleFunc("POST "+api+"/auth/accept-invite", userAuthHandler.AcceptUserInvite)
@@ -132,17 +119,11 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	s.router.HandleFunc("POST "+api+"/auth/refresh", s.handleSessionRefresh(userGenericAuth, userauth.RefreshCookieName, userauth.AuthCookieName))
 	s.router.HandleFunc("POST "+api+"/auth/brand/refresh", s.handleSessionRefresh(partnerGenericAuth, partnerauth.RefreshCookieName, partnerauth.AuthCookieName))
 
-	// ==========================================
-	// === PROTECTED ROUTES
-	// ==========================================
-
-	// Auth Session Operations
 	handle("POST "+api+"/auth/logout", staffOnly(s.handleSessionLogout(userGenericAuth, userauth.RefreshCookieName, userauth.AuthCookieName)))
 	handle("POST "+api+"/auth/brand/logout", brandOnly(s.handleSessionLogout(partnerGenericAuth, partnerauth.RefreshCookieName, partnerauth.AuthCookieName)))
 	handle("GET  "+api+"/auth/me", staffOnly(s.handleSessionMe))
 	handle("GET  "+api+"/auth/brand/me", brandOnly(s.handleSessionMe))
 
-	// Real-time SSE Events
 	handle("GET  "+api+"/events", protected(eventHandler.ServeEvents))
 
 	// Feedback (any authenticated subject, incl. brand sessions in the
@@ -217,17 +198,12 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("PATCH  "+api+"/users/{id}/promote", staffOnly(userHandler.PromoteUser))
 	handle("PATCH  "+api+"/users/{id}/demote", staffOnly(userHandler.DemoteUser))
 
-	// Image Downloads (presigned URLs for private storage objects)
 	handle("GET    "+api+"/images/{id}/url", protected(imageHandler.PresignDownloadURL))
 	handle("POST   "+api+"/images/batch-urls", protected(imageHandler.BatchPresignDownloadURLs))
 
 	s.handler = cors(s.router)
 	return nil
 }
-
-// ==========================================
-// === SESSION & SYSTEM HANDLERS
-// ==========================================
 
 func (s *Server) handleHealthCheck(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")

@@ -41,7 +41,7 @@ func solidJPEG(t *testing.T, width, height int) []byte {
 	return buf.Bytes()
 }
 
-// fakeDimReader reports huge dimensions via image.DecodeConfig (by writing a
+// hugePNG reports huge dimensions via image.DecodeConfig (by writing a
 // PNG header with an inflated IHDR) without actually allocating the pixels,
 // so the maxSourceDim guard can be tested without a multi-gigabyte fixture.
 // Building this by hand is error-prone; instead we rely on a real image

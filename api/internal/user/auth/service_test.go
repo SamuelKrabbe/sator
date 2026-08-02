@@ -128,8 +128,6 @@ func newTestService(q *fakeUserQuerier, store *fakeTokenStore) *UserAuthService 
 	return NewUserAuthService(a, q, cfg, emailer)
 }
 
-// --- RequestPasswordReset ---
-
 func TestRequestPasswordReset_RateLimitTripsAfterFiveAttempts(t *testing.T) {
 	q := &fakeUserQuerier{byEmail: map[string]sqlc.GetUserByEmailRow{}}
 	s := newTestService(q, &fakeTokenStore{})
@@ -202,8 +200,6 @@ func TestRequestPasswordReset_KnownEmailSetsTokenWithOneHourExpiry(t *testing.T)
 		t.Fatalf("expected expiry ~1h from now, got %v", call.ResetTokenExpiresAt)
 	}
 }
-
-// --- ResetPassword ---
 
 func TestResetPassword_MissingFieldsRejected(t *testing.T) {
 	s := newTestService(&fakeUserQuerier{}, &fakeTokenStore{})

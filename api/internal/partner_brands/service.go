@@ -53,7 +53,6 @@ func (s *PartnerBrandService) CreatePartnerBrand(
 		return PartnerBrandModel{}, fmt.Errorf("processing brand logo: %w", err)
 	}
 
-	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		_ = s.img.DeleteImage(ctx, imgModel.ID) // Cleanup on system failure
@@ -99,7 +98,6 @@ func (s *PartnerBrandService) CreatePartnerBrand(
 		return PartnerBrandModel{}, fmt.Errorf("creating event: %w", err)
 	}
 
-	// COMMIT TRANSACTION
 	if err := tx.Commit(ctx); err != nil {
 		return PartnerBrandModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
@@ -136,7 +134,6 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 	oldLogoID := existingBrand.LogoImageID
 	var newImgModel *image.ImageModel
 
-	// Process new brand image stream if updated by user
 	if logoFile != nil {
 		img, err := s.img.UploadAndSave(ctx, logoFile)
 		if err != nil {
@@ -146,7 +143,6 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 		newImgModel = &img
 	}
 
-	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		if newImgModel != nil {
@@ -233,14 +229,12 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 		return PartnerBrandModel{}, fmt.Errorf("creating event: %w", err)
 	}
 
-	// COMMIT TRANSACTION
 	if err := tx.Commit(ctx); err != nil {
 		return PartnerBrandModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
 
 	s.e.Broadcast(event)
 
-	// Trigger automated cleanup of obsolete image file if replaced
 	if logoFile != nil && oldLogoID != logoImageID {
 		_ = s.img.DeleteImage(ctx, oldLogoID)
 	}
@@ -271,7 +265,6 @@ func (s *PartnerBrandService) DeletePartnerBrand(
 		return fmt.Errorf("getting partner brand: %w", err)
 	}
 
-	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("starting transaction: %w", err)
@@ -293,7 +286,6 @@ func (s *PartnerBrandService) DeletePartnerBrand(
 		return fmt.Errorf("creating event: %w", err)
 	}
 
-	// COMMIT TRANSACTION
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("committing transaction: %w", err)
 	}

@@ -21,8 +21,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// --- test server plumbing ---
-
 const (
 	ownerEmail    = "owner@test.local"
 	ownerPassword = "owner-super-secret-password-123"
@@ -188,8 +186,6 @@ func mustField[T any](t *testing.T, raw json.RawMessage) T {
 	return v
 }
 
-// --- fixtures ---
-
 func (e *testEnv) loginOwner(t *testing.T) *http.Client {
 	t.Helper()
 	client := e.newClient(t)
@@ -297,8 +293,6 @@ func (e *testEnv) createBrand(t *testing.T, owner *http.Client, partnerID, name,
 	return mustField[createdBrand](t, body.Data)
 }
 
-// --- Auth ---
-
 func TestAuth_OwnerLoginAndMe(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -352,7 +346,6 @@ func TestAuth_RefreshRotatesToken(t *testing.T) {
 		t.Fatalf("expected a freshly rotated refresh_token cookie, got %q (old %q)", newRefresh, oldRefresh)
 	}
 
-	// Reusing the old (now rotated-away) refresh token must fail.
 	replay := e.newClient(t)
 	replay.Jar.SetCookies(u.URL, []*http.Cookie{{Name: "user_refresh_token", Value: oldRefresh}})
 	resp, _ = e.doJSON(t, replay, http.MethodPost, "/auth/refresh", nil)
@@ -415,8 +408,6 @@ func TestAuth_BrandLoginAndMe(t *testing.T) {
 	}
 }
 
-// --- Cultivars ---
-
 func TestCultivarCRUD(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -432,7 +423,6 @@ func TestCultivarCRUD(t *testing.T) {
 		Name string `json:"name"`
 	}](t, body.Data)
 
-	// Duplicate name -> 409
 	resp, _ = e.doJSON(t, owner, http.MethodPost, "/cultivars", map[string]string{
 		"name": "Xaraes",
 	})
@@ -481,7 +471,6 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 		ID string `json:"id"`
 	}](t, body.Data)
 
-	// Out-of-range indicator -> 400
 	resp, _ = e.doJSON(t, owner, http.MethodPost, "/cultivars/"+cultivar.ID+"/details", map[string]any{
 		"ind_soil_fertility": 99,
 	})
@@ -514,8 +503,6 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 		t.Fatalf("delete details failed: %d", resp.StatusCode)
 	}
 }
-
-// --- Partners & Partner Brands ---
 
 func TestPartnerCRUD(t *testing.T) {
 	e := newTestEnv(t)
@@ -555,7 +542,6 @@ func TestPartnerBrandCRUD(t *testing.T) {
 	p := e.createPartner(t, owner, "Blue River", "blue-river")
 	brand := e.createBrand(t, owner, p.ID, "Blue River Brand", "2468")
 
-	// Duplicate code -> 409
 	resp, _ := e.doMultipart(t, owner, http.MethodPost, "/partners/"+p.ID+"/brands",
 		map[string]string{"name": "Dup", "code": "2468"}, "logo", "logo.png", testutil.PNGBytes(32, 32))
 	if resp.StatusCode != http.StatusConflict {
@@ -589,21 +575,17 @@ func TestPartnerBrandCRUD(t *testing.T) {
 	}
 }
 
-// --- Users ---
-
 func TestUsers_InviteUpdateDelete(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
 
 	staff, staffID := e.createStaffUser(t, owner, "staff1@test.local", "staff-password-123")
 
-	// Self-update is allowed.
 	resp, body := e.doMultipart(t, staff, http.MethodPatch, "/users/"+staffID, map[string]string{"name": "Staff One"}, "", "", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("self-update failed: %d %s", resp.StatusCode, body.Error)
 	}
 
-	// Self-delete is allowed.
 	resp, body = e.doJSON(t, staff, http.MethodDelete, "/users/"+staffID, nil)
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("self-delete failed: %d %s", resp.StatusCode, body.Error)
@@ -639,8 +621,6 @@ func TestUsers_CannotDeleteOwner(t *testing.T) {
 		t.Fatalf("expected 400 deleting the owner account, got %d", resp.StatusCode)
 	}
 }
-
-// --- Users: promote/demote ---
 
 func TestUsers_PromoteAndDemote(t *testing.T) {
 	e := newTestEnv(t)
@@ -719,8 +699,6 @@ func TestSecurity_PeerCannotDemoteOrDeleteSuperuser(t *testing.T) {
 	}
 }
 
-// --- Images ---
-
 func TestImages_PresignSingleAndBatch(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -739,8 +717,6 @@ func TestImages_PresignSingleAndBatch(t *testing.T) {
 		t.Fatalf("presign batch failed: %d %s", resp.StatusCode, body.Error)
 	}
 }
-
-// --- Security regressions ---
 
 func TestSecurity_BrandTokenRejectedOnStaffRoutes(t *testing.T) {
 	e := newTestEnv(t)
@@ -789,8 +765,6 @@ func TestSecurity_StaffAndBrandSessionsDoNotCollideInSameCookieJar(t *testing.T)
 		t.Fatalf("brand login failed: %d", resp.StatusCode)
 	}
 
-	// The staff session must still work for a staff-only write — the brand
-	// login must not have clobbered it.
 	resp, body := e.doJSON(t, owner, http.MethodPost, "/cultivars", map[string]string{
 		"name": "Should Exist",
 	})
@@ -928,8 +902,6 @@ func TestSecurity_BatchPresignRejectsOversizedList(t *testing.T) {
 		t.Fatalf("expected 400 for an oversized batch presign request, got %d", resp.StatusCode)
 	}
 }
-
-// --- Standards ---
 
 type createdStandard struct {
 	ID             string `json:"id"`
@@ -1279,8 +1251,6 @@ func TestStandard_ListForSessionIsBrandScoped(t *testing.T) {
 		t.Fatalf("expected a brand-scoped session to see only its own standard, got %+v", list)
 	}
 }
-
-// --- BRS watermark brand resolution ---
 
 // setBrandBrsFlags is a small wrapper over the multipart brand-update
 // endpoint for the two BRS-only fields, mirroring how the handler expects

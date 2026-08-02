@@ -66,7 +66,6 @@ func (s *UserService) CreateInvitedUser(
 		return UserModel{}, false, err
 	}
 
-	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return UserModel{}, false, fmt.Errorf("starting transaction: %w", err)
@@ -132,7 +131,6 @@ func (s *UserService) UpdateUser(
 		newImgModel = &img
 	}
 
-	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		if newImgModel != nil {
@@ -213,7 +211,6 @@ func (s *UserService) UpdateUser(
 		return UserModel{}, fmt.Errorf("updating user: %w", err)
 	}
 
-	// COMMIT TRANSACTION
 	if err := tx.Commit(ctx); err != nil {
 		if newImgModel != nil {
 			_ = s.img.DeleteImage(ctx, newImgModel.ID)
@@ -250,7 +247,6 @@ func (s *UserService) DeleteUser(
 ) error {
 	isSelf := actorID == userID
 
-	// START TRANSACTION
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("starting transaction: %w", err)
@@ -298,7 +294,6 @@ func (s *UserService) DeleteUser(
 		return fmt.Errorf("creating event: %w", err)
 	}
 
-	// COMMIT TRANSACTION
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("committing transaction: %w", err)
 	}

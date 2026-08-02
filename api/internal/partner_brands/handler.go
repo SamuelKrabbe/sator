@@ -100,7 +100,6 @@ func (h *PartnerBrandHandler) UpdatePartnerBrand(w http.ResponseWriter, r *http.
 	}
 	defer r.MultipartForm.RemoveAll()
 
-	// Extract optional logo modification file stream
 	var file io.Reader
 	if f, _, err := r.FormFile("logo"); err == nil {
 		defer f.Close()

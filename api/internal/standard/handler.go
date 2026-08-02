@@ -45,8 +45,6 @@ func cultivarIDFromPath(r *http.Request) (uuid.UUID, error) {
 	return parsed, nil
 }
 
-// --- Staff Endpoints (per partner brand) ---
-
 func (h *StandardHandler) ListForBrand(w http.ResponseWriter, r *http.Request) {
 	brandID, err := helpers.ParseUUID(r)
 	if err != nil {
@@ -257,8 +255,6 @@ func (h *StandardHandler) ListAll(w http.ResponseWriter, r *http.Request) {
 
 	helpers.WriteJSON(w, http.StatusOK, ToStandardWithBrandResponses(standards))
 }
-
-// --- Brand Session Endpoint (customer app) ---
 
 func (h *StandardHandler) ListForSession(w http.ResponseWriter, r *http.Request) {
 	// The brand comes from the authenticated session, never the URL: a brand

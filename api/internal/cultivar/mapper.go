@@ -9,8 +9,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// --- Cultivar Mappers ---
-
 func ToResponse(c CultivarModel) CultivarResponse {
 	return CultivarResponse{
 		ID:        c.ID.String(),
@@ -34,8 +32,6 @@ func FromDB(dbCultivar sqlc.Cultivar) CultivarModel {
 		IsBrs:     dbCultivar.IsBrs,
 	}
 }
-
-// --- Cultivar Details Mappers ---
 
 func ToDetailsResponse(m CultivarDetailsModel) CultivarDetailsResponse {
 	return CultivarDetailsResponse{
@@ -169,8 +165,6 @@ func FromDetailsRequest(req *CultivarDetailsRequest, cultivarID, actorID uuid.UU
 	}, nil
 }
 
-// --- Joined Offline Mappers ---
-
 func ToWithDetailsResponse(c CultivarWithDetailsModel) CultivarWithDetailsResponse {
 	resp := CultivarWithDetailsResponse{
 		CultivarResponse: ToResponse(c.Cultivar),
@@ -303,8 +297,6 @@ func FromListWithDetailsRow(row sqlc.ListCultivarsWithDetailsRow) CultivarWithDe
 
 	return model
 }
-
-// --- Private Helpers ---
 
 func ToNumericRange(r *NumericRangeRequest) (pgtype.Range[pgtype.Numeric], error) {
 	if r == nil {
