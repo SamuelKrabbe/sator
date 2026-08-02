@@ -149,12 +149,10 @@ describe('SignIn flow', () => {
         await loginAs('ABCD')
 
         expect(loginMock).toHaveBeenCalledWith({ code: 'ABCD' })
-        // DesktopNav (which has text labels) is responsive-hidden at jsdom's
-        // default viewport-less "base" breakpoint; MobileNav's links are
-        // icon-only with no accessible name. `hidden: true` bypasses RTL's
-        // CSS-visibility filtering, which is meaningless without a real viewport.
+        // DesktopNav is responsive-hidden at jsdom's default viewport-less
+        // "base" breakpoint, so only MobileNav's (now labelled) link matches.
         await waitFor(() =>
-            expect(screen.getByRole('link', { name: 'Calculator', hidden: true })).toBeInTheDocument(),
+            expect(screen.getByRole('link', { name: 'Calculator' })).toBeInTheDocument(),
         )
     })
 
@@ -185,9 +183,9 @@ describe('SignIn flow', () => {
 
         // Layout (nav included) mounts a beat after loginAs's own wait
         // condition (pin cells gone) is satisfied, so the nav link needs its
-        // own wait rather than an immediate getByRole. Two "Perfil" links now
-        // exist (DesktopNav + Header's mobile-only ProfileLink, both /profile)
-        // — CSS media queries pick one in a real browser, jsdom shows both.
+        // own wait rather than an immediate getByRole. Three "Profile" links now
+        // exist (DesktopNav + Header's mobile-only ProfileLink + MobileNav, all
+        // /profile) — CSS media queries pick one in a real browser, jsdom shows all.
         const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Profile', hidden: true })[0])
         await user.click(profileLink)
         await user.click(screen.getByRole('button', { name: 'Sign Out' }))

@@ -1,5 +1,6 @@
 import { Box, Container, HStack, Separator } from '@chakra-ui/react';
 import { usePartners } from '@/features/partners';
+import { MOBILE_NAV_TOTAL_HEIGHT } from '@/constants/layout';
 
 interface PartnerLogoProps {
     name: string;
@@ -51,8 +52,10 @@ export function Footer() {
             borderTop="1px solid"
             borderColor="border"
             mt="auto"
-            // Add 60px (MobileNav height) + 16px buffer to mobile bottom padding
-            pb={{ base: "76px", lg: 7 }}
+            // The Footer is the last element in the flow, so it is what has to
+            // clear the fixed bar — its height plus the safe-area inset, plus a
+            // 1rem buffer.
+            pb={{ base: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + 1rem)`, lg: 7 }}
             pt={{ base: 5, md: 7 }}
         >
             <Container

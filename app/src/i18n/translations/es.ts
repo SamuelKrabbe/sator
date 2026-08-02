@@ -84,6 +84,7 @@ export const es = {
     brsStandardsLoadError: 'No se pudieron cargar los estándares de este cultivar BRS. Vuelve a intentarlo.',
   },
   nav: {
+    ariaLabel: 'Navegación principal',
     calculator: 'Calculadora',
     cultivars: 'Cultivares',
     comparison: 'Comparación',

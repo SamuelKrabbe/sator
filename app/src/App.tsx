@@ -18,7 +18,7 @@ function Layout() {
 
             <DesktopNav />
 
-            <Box as="main" flex="1" pb={{ base: "70px", lg: 7 }}>
+            <Box as="main" flex="1" pb={{ base: 4, lg: 7 }}>
                 <Container
                     maxW="8xl"
                     marginInline="auto"
