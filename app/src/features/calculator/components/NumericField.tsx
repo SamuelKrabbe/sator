@@ -67,7 +67,10 @@ export function NumericField({
                     placeholder={placeholder}
                     value={value}
                     onKeyDown={handleKeyDown}
-                    onFocus={(e) => focusAndScrollIntoView(e.currentTarget)}
+                    onFocus={(e) => {
+                        e.currentTarget.select()
+                        focusAndScrollIntoView(e.currentTarget)
+                    }}
                     onBlur={() => setTouched(true)}
                     onChange={e => onChange(sanitizeNumericInputChars(e.target.value))}
                     size="sm"
