@@ -51,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const userData = await getMe();
             handleSetUser(userData);
         } catch {
+            // If the token is invalid/expired, wipe the cache and log out
             handleSetUser(null);
         } finally {
             setIsLoading(false);

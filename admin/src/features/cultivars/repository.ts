@@ -54,6 +54,8 @@ export const CultivarsRepository = {
     await detailsCache.deleteCachedCultivarDetailsByID(detailsId);
   },
 
+  // Leverages the unified `/detailed` endpoint to refresh both stores in a
+  // single network trip instead of using multi-step loops.
   async syncDomainWithServer(): Promise<CultivarResponse[]> {
     const detailedList = await api.getCultivarsWithDetails();
 
