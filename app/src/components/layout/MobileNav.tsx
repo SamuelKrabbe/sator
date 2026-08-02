@@ -2,8 +2,6 @@ import { Flex, Box, Icon } from '@chakra-ui/react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { NAV_ITEMS } from '@/constants/navigation';
 
-const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((item) => item.path !== '/profile');
-
 export function MobileNav() {
     const location = useLocation();
     return (
@@ -22,7 +20,7 @@ export function MobileNav() {
             zIndex="10"
             boxShadow={{ _light: "0 -2px 10px rgba(0,0,0,0.03)", _dark: "0 -2px 10px rgba(0,0,0,0.3)" }}
         >
-            {MOBILE_NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.map((item) => {
                 const isActive = location.pathname === item.path;
                 return (
                     <Box key={item.path} flex="1" height="100%">
