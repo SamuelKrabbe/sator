@@ -19,7 +19,7 @@ import {
 
 export function SPVCalculator() {
     const { t, locale } = useLanguage();
-    const { form, result, standards, setForm, setResult, calculate, addToComparison, clearForm, isInline } = useSPVCalculator();
+    const { form, result, standards, standardsLoading, standardsError, setForm, setResult, calculate, addToComparison, clearForm, isInline } = useSPVCalculator();
     const { cultivarOptions, cultivars } = useCultivars();
     const resultRef = useRef<HTMLDivElement | null>(null)
 
@@ -37,7 +37,20 @@ export function SPVCalculator() {
         : '-'
 
     const handleChange = (key: keyof FormState, value: string) => {
-        const nextForm = { ...form, [key]: value }
+        let nextForm = { ...form, [key]: value }
+        // The standard option list is scoped to is_brs (own-brand standards vs
+        // BRS-resolved ones — see useSPVCalculator) and swaps wholesale on a
+        // cultivar change, unlike before this feature when it was invariant.
+        // A retained cultivarStandard id can point at nothing in the new list,
+        // which isCustomStandard silently reads as "Other" with no customPMS —
+        // same hazard class as AuthProvider's clearCultivarStandardFromSession.
+        if (key === 'cultivarName') {
+            const prevIsBrs = selectedCultivar?.is_brs ?? false
+            const nextIsBrs = cultivars.find(c => c.name === value)?.is_brs ?? false
+            if (prevIsBrs !== nextIsBrs) {
+                nextForm = { ...nextForm, cultivarStandard: '', customPMS: null }
+            }
+        }
         setForm(nextForm)
         setResult(null)
     }
@@ -117,6 +130,8 @@ export function SPVCalculator() {
                                     { label: t('calculator.standardOther'), value: 'other' },
                                 ]}
                                 onChange={handleStandardChange}
+                                disabled={standardsLoading}
+                                errorText={standardsError ? t('calculator.brsStandardsLoadError') : undefined}
                             />
 
                             {isCustom ? (

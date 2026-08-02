@@ -10,7 +10,7 @@ import {
     savePartner,
     deletePartner
 } from "@/features/partners";
-import { deleteAllStandards } from "@/features/standards";
+import { deleteAllStandards, deleteAllBrsStandards } from "@/features/standards";
 
 declare const __APP_NAME__: string;
 
@@ -122,6 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await logout();
         setBrand(null);
         await deleteAllStandards();
+        await deleteAllBrsStandards();
         clearCultivarStandardFromSession();
         sessionStorage.removeItem(CALCULATOR_COMPARISONS_STORAGE_KEY);
         navigate("/sign-in");

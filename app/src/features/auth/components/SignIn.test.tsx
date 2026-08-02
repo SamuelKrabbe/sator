@@ -4,6 +4,17 @@ import type { StandardWithPms } from '@/features/standards'
 import { openDB } from '@/lib/db'
 import { screen, userEvent, waitFor, renderApp, loginAs, acceptLegalTerms } from '@/test/utils'
 
+// The real toaster (createToaster is a module-level singleton) fires a
+// duration-based toast on every loginAs() in this file, whose auto-dismiss
+// timer can outlive the test that created it and surface as an act()
+// warning on a later, unrelated test. None of these tests assert on toast
+// content, so replace it with an inert stub rather than trying to flush its
+// internal timers.
+vi.mock('@/components/ui/toaster', () => ({
+    toaster: { create: vi.fn(), remove: vi.fn(), dismiss: vi.fn() },
+    Toaster: () => null,
+}))
+
 const FORM_STORAGE_KEY = 'spv-calculator-form'
 
 async function readCachedStandards(): Promise<unknown[]> {
@@ -21,6 +32,37 @@ async function clearCachedStandards(): Promise<void> {
     return new Promise((resolve, reject) => {
         const tx = db.transaction('standards', 'readwrite')
         tx.objectStore('standards').clear()
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => reject(tx.error)
+    })
+}
+
+async function readCachedBrsStandards(): Promise<unknown[]> {
+    const db = await openDB()
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('brs_standards', 'readonly')
+        const req = tx.objectStore('brs_standards').getAll()
+        req.onsuccess = () => resolve(req.result)
+        req.onerror = () => reject(req.error)
+    })
+}
+
+async function seedCachedBrsStandards(rows: (StandardWithPms & { sessionBrandId: string })[]): Promise<void> {
+    const db = await openDB()
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('brs_standards', 'readwrite')
+        const store = tx.objectStore('brs_standards')
+        rows.forEach((row) => store.put(row))
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => reject(tx.error)
+    })
+}
+
+async function clearCachedBrsStandards(): Promise<void> {
+    const db = await openDB()
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('brs_standards', 'readwrite')
+        tx.objectStore('brs_standards').clear()
         tx.oncomplete = () => resolve()
         tx.onerror = () => reject(tx.error)
     })
@@ -84,6 +126,7 @@ beforeEach(async () => {
     localStorage.clear()
     sessionStorage.clear()
     await clearCachedStandards()
+    await clearCachedBrsStandards()
     getCultivarsMock.mockResolvedValue([])
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getPartnerByIDMock.mockResolvedValue(null)
@@ -191,6 +234,38 @@ describe('SignIn flow', () => {
         const persistedForm = JSON.parse(sessionStorage.getItem(FORM_STORAGE_KEY) ?? '{}')
         expect(persistedForm.cultivarStandard).toBeUndefined()
         expect(persistedForm.cultivarName).toBe('BRS Piatã')
+    })
+
+    // Regression for the final fix-report Finding #4: brs_standards holds the
+    // same class of session-scoped data as the plain standards store above
+    // (standard names plus per-cultivar PMS tables), but was left uncleared
+    // on logout. Not a live leak today — getCachedBrsStandards already
+    // refuses a sessionBrandId mismatch — but should be cleared for the same
+    // reason the plain store is: this data means nothing outside the brand
+    // session that fetched it.
+    it('logout clears the cached BRS standards store', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+        logoutMock.mockResolvedValue(undefined)
+
+        await loginAs('ABCD')
+
+        await seedCachedBrsStandards([
+            { id: 'podium', name: 'Podium', pms: {}, sessionBrandId: 'brand-1' },
+        ])
+        await waitFor(async () => {
+            expect(await readCachedBrsStandards()).toHaveLength(1)
+        })
+
+        const user = userEvent.setup()
+        const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Profile', hidden: true })[0])
+        await user.click(profileLink)
+        await user.click(screen.getByRole('button', { name: 'Sign Out' }))
+
+        await waitFor(() => expect(logoutMock).toHaveBeenCalled())
+        await waitFor(async () => {
+            expect(await readCachedBrsStandards()).toHaveLength(0)
+        })
     })
 
     // Regression for the final-review Finding 1 fix: comparison entries also

@@ -19,19 +19,22 @@ type Props = {
     onChange: (value: string) => void;
     /** Advance focus to the next field once a value is picked. Only fires inside a <form>, so it's a no-op wherever the select isn't part of a longer field sequence. */
     advanceOnSelect?: boolean;
+    disabled?: boolean;
+    /** Shown below the field in place of the required-field message, regardless of touched state — for surfacing an async load failure rather than a validation error. */
+    errorText?: string;
 };
 
-export function FormSelect({ label, value, options, onChange, advanceOnSelect = true }: Props) {
+export function FormSelect({ label, value, options, onChange, advanceOnSelect = true, disabled = false, errorText }: Props) {
     const { t } = useLanguage();
     const triggerRef = useRef<HTMLButtonElement>(null);
     const [touched, setTouched] = useState(false);
-    const isInvalid = touched && !value;
+    const isInvalid = (touched && !value) || !!errorText;
     const collection = createListCollection({
         items: options,
     });
 
     return (
-        <Field.Root invalid={isInvalid}>
+        <Field.Root invalid={isInvalid} disabled={disabled}>
             <Field.Label fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
                 {label}
             </Field.Label>
@@ -46,6 +49,7 @@ export function FormSelect({ label, value, options, onChange, advanceOnSelect = 
                     }
                 }}
                 onOpenChange={(e) => !e.open && setTouched(true)}
+                disabled={disabled}
                 size="sm"
             >
                 <Select.HiddenSelect />
@@ -99,7 +103,7 @@ export function FormSelect({ label, value, options, onChange, advanceOnSelect = 
             </Select.Root>
             {isInvalid && (
                 <Field.ErrorText fontSize="xs" color="danger">
-                    {t('common.requiredField')}
+                    {errorText ?? t('common.requiredField')}
                 </Field.ErrorText>
             )}
         </Field.Root>

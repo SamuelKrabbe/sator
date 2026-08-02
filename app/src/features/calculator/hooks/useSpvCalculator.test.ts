@@ -1,14 +1,36 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
+import { renderHook, act, waitFor } from '@testing-library/react'
+import type { SSEEvent } from '@/features/events'
 import { useSPVCalculator } from './useSpvCalculator'
+
+// eventsState is mutated directly by tests (not via React state) to simulate
+// a new SSE event landing between renders — mocking useEvents() to read off
+// it means a plain rerender() picks up the new value, same as the real
+// EventsProvider updating context and triggering a re-render.
+const { eventsState, getBrsStandardsMock } = vi.hoisted(() => ({
+  eventsState: { lastEvent: null as SSEEvent | null },
+  getBrsStandardsMock: vi.fn(),
+}))
 
 // useSPVCalculator calls useCultivars() and useStandards(), which fetch and
 // touch IndexedDB — stub both so this test covers only comparison bookkeeping.
+// A BRS cultivar is included alongside the plain one so the BRS-standards
+// tests below can select into/out of it.
 vi.mock('@/features/cultivars', () => ({
-  useCultivars: () => ({ cultivars: [{ id: 'c1', name: 'Marandu', is_brs: false }], cultivarOptions: [] }),
+  useCultivars: () => ({
+    cultivars: [
+      { id: 'c1', name: 'Marandu', is_brs: false },
+      { id: 'c2', name: 'BRS Zuri', is_brs: true },
+    ],
+    cultivarOptions: [],
+  }),
 }))
 vi.mock('@/features/standards', () => ({
   useStandards: () => ({ standards: [{ id: 's1', name: 'Podium', pms: { c1: 8 } }], isLoading: false, error: null, refetch: () => {} }),
+  getBrsStandards: (...args: unknown[]) => getBrsStandardsMock(...args),
+}))
+vi.mock('@/features/events', () => ({
+  useEvents: () => eventsState,
 }))
 
 type Hook = ReturnType<typeof useSPVCalculator>
@@ -84,5 +106,92 @@ describe('useSPVCalculator comparisons', () => {
 
     expect(result.current.form.cultivarName).toBe('')
     expect(result.current.comparisons).toHaveLength(1)
+  })
+})
+
+function selectBrsCultivar(result: { current: Hook }) {
+  act(() => {
+    result.current.setForm({ ...result.current.form, cultivarName: 'BRS Zuri' })
+  })
+}
+
+describe('useSPVCalculator BRS standards', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    eventsState.lastEvent = null
+    getBrsStandardsMock.mockReset()
+  })
+
+  // Finding #1 regression: brsStandards used to be fetched once per
+  // false->true transition and then held in state indefinitely, with no way
+  // to notice a mid-session can_sell_brs flip. Reverting the partner_brands
+  // SSE effect (both new useEffect blocks in useSpvCalculator.ts) makes this
+  // fail: getBrsStandardsMock is called only once and `standards` stays on
+  // the stale ('Podium') value forever.
+  it('refetches BRS standards when a partner_brands SSE event arrives', async () => {
+    getBrsStandardsMock.mockResolvedValue([{ id: 'podium', name: 'Podium', pms: {} }])
+    const { result, rerender } = renderHook(() => useSPVCalculator())
+
+    selectBrsCultivar(result)
+    await waitFor(() => expect(getBrsStandardsMock).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(result.current.standards).toEqual([{ id: 'podium', name: 'Podium', pms: {} }]))
+
+    getBrsStandardsMock.mockResolvedValue([{ id: 'golden', name: 'Golden', pms: {} }])
+    eventsState.lastEvent = { id: 1, type: 'update', entity: 'partner_brands', created_by: '', created_at: '' }
+    rerender()
+
+    await waitFor(() => expect(getBrsStandardsMock).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(result.current.standards).toEqual([{ id: 'golden', name: 'Golden', pms: {} }]))
+  })
+
+  it('does not refetch on an SSE event for an unrelated entity', async () => {
+    getBrsStandardsMock.mockResolvedValue([{ id: 'podium', name: 'Podium', pms: {} }])
+    const { result, rerender } = renderHook(() => useSPVCalculator())
+
+    selectBrsCultivar(result)
+    await waitFor(() => expect(getBrsStandardsMock).toHaveBeenCalledTimes(1))
+
+    eventsState.lastEvent = { id: 2, type: 'update', entity: 'brand_standards', created_by: '', created_at: '' }
+    rerender()
+    await act(async () => {})
+
+    expect(getBrsStandardsMock).toHaveBeenCalledTimes(1)
+  })
+
+  // Finding #2 regression: the hook used to collapse a failed fetch straight
+  // to `standards: []`, indistinguishable from a genuinely empty (no BRS
+  // brand configured) response. Reverting the loading/error state in
+  // useSpvCalculator.ts's fetchBrsStandards makes standardsError stay null
+  // here, failing this assertion.
+  it('surfaces a failed fetch as an error, not an indistinguishable empty list', async () => {
+    let rejectFetch!: (e: unknown) => void
+    getBrsStandardsMock.mockImplementation(
+      () => new Promise((_resolve, reject) => { rejectFetch = reject }),
+    )
+
+    const { result } = renderHook(() => useSPVCalculator())
+    selectBrsCultivar(result)
+
+    await waitFor(() => expect(result.current.standardsLoading).toBe(true))
+    expect(result.current.standardsError).toBeNull()
+
+    await act(async () => {
+      rejectFetch(new Error('network down'))
+    })
+
+    await waitFor(() => expect(result.current.standardsLoading).toBe(false))
+    expect(result.current.standardsError).not.toBeNull()
+    expect(result.current.standards).toEqual([])
+  })
+
+  it('a genuinely empty BRS standards response is not reported as an error', async () => {
+    getBrsStandardsMock.mockResolvedValue([])
+
+    const { result } = renderHook(() => useSPVCalculator())
+    selectBrsCultivar(result)
+
+    await waitFor(() => expect(result.current.standardsLoading).toBe(false))
+    expect(result.current.standardsError).toBeNull()
+    expect(result.current.standards).toEqual([])
   })
 })

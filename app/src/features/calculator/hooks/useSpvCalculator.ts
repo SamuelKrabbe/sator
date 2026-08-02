@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   type FormState,
   type Result,
@@ -10,6 +10,7 @@ import {
 } from '@/features/cultivars';
 import { type StandardWithPms, getBrsStandards, useStandards } from '@/features/standards';
 import { useAuth } from '@/features/auth';
+import { useEvents } from '@/features/events';
 import { useComparisons } from './useComparisons';
 
 export const emptyForm: FormState = {
@@ -58,20 +59,59 @@ export function useSPVCalculator() {
   const selectedCultivar = cultivars.find((c: CultivarResponse) => c.name === form.cultivarName);
   const isBrsCultivar = selectedCultivar?.is_brs ?? false;
   const [brsStandards, setBrsStandards] = useState<StandardWithPms[]>([]);
+  const [brsStandardsLoading, setBrsStandardsLoading] = useState(false);
+  const [brsStandardsError, setBrsStandardsError] = useState<Error | string | null>(null);
+  const { lastEvent } = useEvents();
+
+  // Bumped on every new fetch so a response that resolves after a newer one
+  // was already kicked off (stale cultivar/brand, or an SSE-triggered
+  // refetch racing the mount fetch) can't clobber fresher state.
+  const brsRequestIdRef = useRef(0);
+
+  const fetchBrsStandards = useCallback(() => {
+    const requestId = ++brsRequestIdRef.current;
+    setBrsStandardsLoading(true);
+    setBrsStandardsError(null);
+    return getBrsStandards(sessionBrandId)
+      .then((data) => {
+        if (brsRequestIdRef.current !== requestId) return;
+        setBrsStandards(data);
+        setBrsStandardsLoading(false);
+      })
+      .catch((e) => {
+        if (brsRequestIdRef.current !== requestId) return;
+        console.error('[useSPVCalculator] BRS standards fetch failed:', e);
+        setBrsStandards([]);
+        setBrsStandardsError(e instanceof Error ? e : new Error(String(e)));
+        setBrsStandardsLoading(false);
+      });
+  }, [sessionBrandId]);
 
   useEffect(() => {
+    // Reacting to an external system (network fetch), same shape allowed
+    // elsewhere (e.g. AuthProvider's partner sync) — setBrsStandardsLoading
+    // happens synchronously inside fetchBrsStandards before the network call
+    // resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (isBrsCultivar) void fetchBrsStandards();
+  }, [isBrsCultivar, fetchBrsStandards]);
+
+  // getBrsStandards is deliberately network-first (see brsApi.ts) specifically
+  // because a can_sell_brs revocation must never keep serving a cached/stale
+  // resolved brand's standards — but React state doesn't know a licence
+  // changed mid-session unless told. can_sell_brs flips broadcast on the
+  // partner_brands SSE entity (not brand_standards, which wouldn't fire for
+  // this at all), so that's what triggers the refetch here.
+  useEffect(() => {
     if (!isBrsCultivar) return;
-    let cancelled = false;
-    getBrsStandards(sessionBrandId)
-      .then((data) => { if (!cancelled) setBrsStandards(data); })
-      .catch((e) => {
-        console.error('[useSPVCalculator] BRS standards fetch failed:', e);
-        if (!cancelled) setBrsStandards([]);
-      });
-    return () => { cancelled = true; };
-  }, [isBrsCultivar, sessionBrandId]);
+    if (!lastEvent || lastEvent.entity !== 'partner_brands') return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchBrsStandards();
+  }, [lastEvent, isBrsCultivar, fetchBrsStandards]);
 
   const activeStandards = isBrsCultivar ? brsStandards : standards;
+  const standardsLoading = isBrsCultivar ? brsStandardsLoading : false;
+  const standardsError = isBrsCultivar ? brsStandardsError : null;
 
   useEffect(() => {
     try {
@@ -126,6 +166,8 @@ export function useSPVCalculator() {
     form,
     result,
     standards: activeStandards,
+    standardsLoading,
+    standardsError,
     comparisons,
     setForm,
     setResult,

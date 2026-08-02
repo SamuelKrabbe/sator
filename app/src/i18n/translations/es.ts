@@ -81,6 +81,7 @@ export const es = {
     brsWarningBody: 'Este es un cultivar BRS, de uso restringido. El informe se emitirá con la marca {{brand}}.',
     brsUnavailable: 'No es posible emitir el informe de este cultivar BRS: no hay ninguna marca licenciada configurada. Comuníquese con soporte.',
     brsLogoUnavailable: 'No se pudo cargar la marca licenciada de este cultivar BRS. Vuelve a intentarlo.',
+    brsStandardsLoadError: 'No se pudieron cargar los estándares de este cultivar BRS. Vuelve a intentarlo.',
   },
   nav: {
     calculator: 'Calculadora',

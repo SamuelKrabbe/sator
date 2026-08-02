@@ -410,6 +410,63 @@ describe('SPVCalculator flow', () => {
         expect(screen.queryByRole('option', { name: 'Revestida' })).not.toBeInTheDocument()
     }, 15000)
 
+    // Regression for final-review Finding #3: the standard option list swaps
+    // wholesale on a BRS<->non-BRS cultivar switch (see the test above), but
+    // handleChange('cultivarName', ...) used to leave a retained
+    // cultivarStandard id pointing at nothing in the new list. isCustomStandard
+    // then silently read that as "Other" and rendered an empty editable
+    // custom-PMS field instead of forcing the user back through a fresh
+    // selection.
+    it('clears the retained standard selection when switching between a BRS and non-BRS cultivar', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+
+        const ownCultivar = cultivar()
+        const brsCultivar: CultivarResponse = { ...cultivar(), id: 'cultivar-brs', name: 'BRS Zuri', is_brs: true }
+        getCultivarsMock.mockResolvedValue([ownCultivar, brsCultivar])
+        getCultivarsWithDetailsMock.mockResolvedValue([
+            { ...ownCultivar, details: null },
+            { ...brsCultivar, details: null },
+        ])
+        // Recorded for ownCultivar, so selecting it renders the read-only
+        // known-PMS box rather than the editable custom one.
+        getStandardsMock.mockResolvedValue([{ id: 'revestida', name: 'Revestida', pms: { [ownCultivar.id]: 22 } }])
+        getBrsStandardsMock.mockResolvedValue([
+            { id: 'podium', name: 'Podium', pms: {} },
+            { id: 'golden', name: 'Golden', pms: {} },
+        ])
+
+        await loginAs('ABCD')
+
+        const user = userEvent.setup()
+        const [cultivarSelect] = await waitFor(() => {
+            const combos = screen.getAllByRole('combobox')
+            expect(combos).toHaveLength(3)
+            return combos
+        })
+
+        await user.click(cultivarSelect)
+        await user.click(await screen.findByRole('option', { name: ownCultivar.name }))
+        await user.click(await screen.findByRole('option', { name: 'Revestida' }))
+
+        expect(await screen.findByTestId('known-pms-input')).toBeInTheDocument()
+        expect(screen.queryByTestId('custom-pms-input')).not.toBeInTheDocument()
+
+        await user.click(cultivarSelect)
+        await user.click(await screen.findByRole('option', { name: brsCultivar.name }))
+
+        // Standard select auto-opens post-switch (same advanceOnSelect as
+        // every other pick) — close it deterministically before asserting.
+        await waitFor(() => expect(screen.getByRole('option', { name: 'Podium' })).toBeInTheDocument())
+        await user.keyboard('{Escape}')
+
+        // A cleared selection renders the known-PMS branch (cultivarStandard
+        // === '' short-circuits isCustomStandard to false), not a stale
+        // custom-PMS field carrying an id that no longer resolves to anything.
+        expect(screen.queryByTestId('custom-pms-input')).not.toBeInTheDocument()
+        expect(await screen.findByTestId('known-pms-input')).toBeInTheDocument()
+    }, 15000)
+
     // Button labels/asserted text below are English, not the plan's Portuguese
     // examples: jsdom's default navigator.language resolves this suite's
     // useLanguage() to "en" (same as every other test in this file, e.g.

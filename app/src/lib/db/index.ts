@@ -41,10 +41,26 @@ export function openDB(): Promise<IDBDatabase> {
         db.createObjectStore("brs_standards", { keyPath: "id" });
       }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      // A second tab/PWA instance still holding the pre-upgrade connection
+      // won't close on its own without this — it just sits there, ready to
+      // `blocked` the next version bump too.
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
     req.onerror = () => {
       dbPromise = null;
       reject(req.error);
+    };
+    // Fires when an already-open connection (e.g. another tab on the
+    // previous DB_VERSION) doesn't close in response to `versionchange` —
+    // neither `onsuccess` nor `onerror` fires after this, so without an
+    // explicit handler `dbPromise` never settles and every `await openDB()`
+    // in the app hangs forever instead of surfacing an error.
+    req.onblocked = () => {
+      dbPromise = null;
+      reject(new Error('IndexedDB upgrade blocked by another open connection — close other tabs and reload.'));
     };
   });
   return dbPromise;
