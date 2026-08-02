@@ -8,7 +8,8 @@ import {
   type CultivarResponse,
   useCultivars
 } from '@/features/cultivars';
-import { useStandards } from '@/features/standards';
+import { type StandardWithPms, getBrsStandards, useStandards } from '@/features/standards';
+import { useAuth, SessionExpiredError } from '@/features/auth';
 import { useComparisons } from './useComparisons';
 
 export const emptyForm: FormState = {
@@ -48,9 +49,30 @@ function readFromStorage<T>(key: string, fallback: T): T {
 export function useSPVCalculator() {
   const { cultivars } = useCultivars();
   const { standards } = useStandards();
+  const { brand } = useAuth();
+  const sessionBrandId = brand?.id ?? '';
   const [form, setForm] = useState<FormState>(() => readFromStorage(FORM_STORAGE_KEY, emptyForm));
   const [result, setResult] = useState<Result | null>(() => readFromStorage(RESULT_STORAGE_KEY, null));
   const { comparisons, addComparison, removeComparison, clearComparisons } = useComparisons();
+
+  const selectedCultivar = cultivars.find((c: CultivarResponse) => c.name === form.cultivarName);
+  const isBrsCultivar = selectedCultivar?.is_brs ?? false;
+  const [brsStandards, setBrsStandards] = useState<StandardWithPms[]>([]);
+
+  useEffect(() => {
+    if (!isBrsCultivar) return;
+    let cancelled = false;
+    getBrsStandards(sessionBrandId)
+      .then((data) => { if (!cancelled) setBrsStandards(data); })
+      .catch((e) => {
+        if (e instanceof SessionExpiredError) throw e;
+        console.error('[useSPVCalculator] BRS standards fetch failed:', e);
+        if (!cancelled) setBrsStandards([]);
+      });
+    return () => { cancelled = true; };
+  }, [isBrsCultivar, sessionBrandId]);
+
+  const activeStandards = isBrsCultivar ? brsStandards : standards;
 
   useEffect(() => {
     try {
@@ -73,17 +95,16 @@ export function useSPVCalculator() {
   }, [result]);
 
   const calculate = () => {
-    const selectedCultivar = cultivars.find((c: CultivarResponse) => c.name.toString() === form.cultivarName);
     if (!selectedCultivar || !form.cultivarStandard) return;
 
-    const newResult = calculateResults(form, selectedCultivar, standards);
+    const newResult = calculateResults(form, selectedCultivar, activeStandards);
     setResult(newResult);
     return newResult;
   };
 
   const addToComparison = () => {
     if (!result) return;
-    const standard = standards.find((s) => s.id === form.cultivarStandard);
+    const standard = activeStandards.find((s) => s.id === form.cultivarStandard);
     addComparison({
       id: crypto.randomUUID(),
       addedAt: Date.now(),
@@ -105,7 +126,7 @@ export function useSPVCalculator() {
   return {
     form,
     result,
-    standards,
+    standards: activeStandards,
     comparisons,
     setForm,
     setResult,

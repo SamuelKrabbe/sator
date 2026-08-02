@@ -54,6 +54,7 @@ const {
     getCultivarsMock,
     getCultivarsWithDetailsMock,
     getStandardsMock,
+    getBrsStandardsMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
@@ -61,6 +62,7 @@ const {
     getCultivarsMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
     getStandardsMock: vi.fn(),
+    getBrsStandardsMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -89,6 +91,13 @@ vi.mock('@/features/cultivars/api', () => ({
 // cultivars above, or its background sync throws against a real fetch.
 vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
+}))
+
+// useSPVCalculator fetches BRS standards whenever the selected cultivar is
+// is_brs — must be mocked alongside getStandards or the BRS-cultivar test
+// below throws against a real (unmocked) fetch.
+vi.mock('@/features/standards/brsApi', () => ({
+    getBrsStandards: getBrsStandardsMock,
 }))
 
 function brand(): AuthBrandResponse {
@@ -132,6 +141,7 @@ beforeEach(() => {
     getPartnerByIDMock.mockResolvedValue(null)
     getPartnersMock.mockResolvedValue([])
     getStandardsMock.mockResolvedValue(standards())
+    getBrsStandardsMock.mockResolvedValue([])
 })
 
 // Shared by the two Task 6 tests below, which both need a calculated result
@@ -357,6 +367,47 @@ describe('SPVCalculator flow', () => {
         // should also *open* on its own; the user shouldn't have to click it
         // again to see "Podium"/"Golden"/"Other".
         await waitFor(() => expect(screen.getByRole('option', { name: 'Podium' })).toBeInTheDocument())
+    }, 15000)
+
+    it('offers the BRS-resolved standards when a BRS cultivar is selected, and the own-brand standards otherwise', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+
+        const ownCultivar = cultivar()
+        const brsCultivar: CultivarResponse = { ...cultivar(), id: 'cultivar-brs', name: 'BRS Zuri', is_brs: true }
+        getCultivarsMock.mockResolvedValue([ownCultivar, brsCultivar])
+        getCultivarsWithDetailsMock.mockResolvedValue([
+            { ...ownCultivar, details: null },
+            { ...brsCultivar, details: null },
+        ])
+        getStandardsMock.mockResolvedValue([{ id: 'revestida', name: 'Revestida', pms: {} }])
+        getBrsStandardsMock.mockResolvedValue([
+            { id: 'podium', name: 'Podium', pms: {} },
+            { id: 'golden', name: 'Golden', pms: {} },
+        ])
+
+        await loginAs('ABCD')
+
+        const user = userEvent.setup()
+        const [cultivarSelect] = await waitFor(() => {
+            const combos = screen.getAllByRole('combobox')
+            expect(combos).toHaveLength(3)
+            return combos
+        })
+
+        await user.click(cultivarSelect)
+        await user.click(await screen.findByRole('option', { name: ownCultivar.name }))
+
+        // Picking a cultivar auto-opens the standard select — no extra click.
+        expect(await screen.findByRole('option', { name: 'Revestida' })).toBeInTheDocument()
+        expect(screen.queryByRole('option', { name: 'Podium' })).not.toBeInTheDocument()
+        await user.keyboard('{Escape}')
+
+        await user.click(cultivarSelect)
+        await user.click(await screen.findByRole('option', { name: brsCultivar.name }))
+        expect(await screen.findByRole('option', { name: 'Podium' })).toBeInTheDocument()
+        expect(screen.getByRole('option', { name: 'Golden' })).toBeInTheDocument()
+        expect(screen.queryByRole('option', { name: 'Revestida' })).not.toBeInTheDocument()
     }, 15000)
 
     // Button labels/asserted text below are English, not the plan's Portuguese

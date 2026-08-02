@@ -58,6 +58,7 @@ const {
     getBrsBrandMock,
     getImageURLMock,
     getStandardsMock,
+    getBrsStandardsMock,
     buildPdfDocumentMock,
     downloadFileMock,
 } = vi.hoisted(() => ({
@@ -69,6 +70,7 @@ const {
     getBrsBrandMock: vi.fn(),
     getImageURLMock: vi.fn(),
     getStandardsMock: vi.fn(),
+    getBrsStandardsMock: vi.fn(),
     buildPdfDocumentMock: vi.fn(),
     downloadFileMock: vi.fn(),
 }))
@@ -99,6 +101,13 @@ vi.mock('@/features/cultivars/api', () => ({
 // cultivars above, or its background sync throws against a real fetch.
 vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
+}))
+
+// useSPVCalculator fetches BRS standards whenever the selected cultivar is
+// is_brs (true for this file's default cultivar fixture) — must be mocked
+// alongside getStandards or the real (unmocked) fetch throws.
+vi.mock('@/features/standards/brsApi', () => ({
+    getBrsStandards: getBrsStandardsMock,
 }))
 
 vi.mock('@/features/brs/api', () => ({
@@ -190,6 +199,10 @@ beforeEach(() => {
     getPartnerByIDMock.mockResolvedValue(null)
     getPartnersMock.mockResolvedValue([])
     getStandardsMock.mockResolvedValue(standards())
+    // Fixture cultivar is_brs: true, so the dropdown is driven by this, not
+    // getStandardsMock — same set as `standards()` so existing 'Podium'
+    // selections below keep working unchanged.
+    getBrsStandardsMock.mockResolvedValue(standards())
     buildPdfDocumentMock.mockResolvedValue(builtPdf())
     downloadFileMock.mockImplementation(() => {})
 })
