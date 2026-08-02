@@ -1,4 +1,4 @@
-import { Box, Stack, Card, Text } from '@chakra-ui/react'
+import { Box, Button, Stack, Card, Text } from '@chakra-ui/react'
 import { lazy, Suspense, useState } from 'react'
 import { formatCurrency } from '@/utils/formatting'
 import { parseNumber } from '@/utils/numbers'
@@ -22,9 +22,10 @@ interface SPVResultDisplayProps {
     weightPerHectare: string;
     standards: StandardWithPms[];
     onPdfDelivered?: () => void;
+    onAddToComparison: () => void;
 }
 
-export function SPVResult({ result, formState, weightPerHectare, standards, onPdfDelivered }: SPVResultDisplayProps) {
+export function SPVResult({ result, formState, weightPerHectare, standards, onPdfDelivered, onAddToComparison }: SPVResultDisplayProps) {
     const { t, locale, language } = useLanguage()
     const isThrow = formState.plantationMethod === 'throw'
     const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
@@ -115,6 +116,15 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                     </Box>
 
                     <Box mt={1} pt={3} borderTop="1px solid" borderColor={{ _light: "pasture.100", _dark: "pasture.700" }}>
+                        <Button
+                            width="100%"
+                            size="sm"
+                            variant="outline"
+                            mb={2}
+                            onClick={onAddToComparison}
+                        >
+                            {t('comparison.addButton')}
+                        </Button>
                         <Suspense fallback={null}>
                             <GeneratePdfDialog
                                 spvResult={result}

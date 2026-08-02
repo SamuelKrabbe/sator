@@ -134,6 +134,42 @@ beforeEach(() => {
     getStandardsMock.mockResolvedValue(standards())
 })
 
+// Shared by the two Task 6 tests below, which both need a calculated result
+// on screen before they can exercise "Add to comparison"/"Clear form" — the
+// exact login+select+type+submit sequence the first test in this file
+// performs inline. Factored out here rather than duplicated a third time.
+async function loginFillAndCalculate(user: ReturnType<typeof userEvent.setup>) {
+    acceptLegalTerms()
+    loginMock.mockResolvedValue(brand())
+
+    await loginAs('ABCD')
+
+    const [cultivarSelect] = await waitFor(() => {
+        const combos = screen.getAllByRole('combobox')
+        expect(combos).toHaveLength(3)
+        return combos
+    })
+
+    await user.click(cultivarSelect)
+    await user.click(await screen.findByRole('option', { name: cultivar().name }))
+    await user.click(await screen.findByRole('option', { name: 'Podium' }))
+    await user.click(await screen.findByRole('option', { name: 'Broadcast' }))
+
+    const numericInputs = screen
+        .getAllByRole('textbox')
+        .filter(el => el.getAttribute('data-testid') !== 'known-pms-input')
+    const [purityInput, viabilityInput, germinationInput, weightInput, priceInput] = numericInputs
+
+    await user.type(purityInput, '99')
+    await user.type(viabilityInput, '90')
+    await user.type(germinationInput, '85')
+    await user.type(weightInput, '15')
+    await user.type(priceInput, '25')
+
+    await user.click(screen.getByRole('button', { name: 'Calculate Results' }))
+    await waitFor(() => expect(screen.getByText('Analysis Results')).toBeInTheDocument())
+}
+
 describe('SPVCalculator flow', () => {
     // Heaviest interaction in the suite (3 real Select open/select cycles +
     // char-by-char typing into 5 inputs) — default 5000ms testTimeout is too
@@ -321,5 +357,31 @@ describe('SPVCalculator flow', () => {
         // should also *open* on its own; the user shouldn't have to click it
         // again to see "Podium"/"Golden"/"Other".
         await waitFor(() => expect(screen.getByRole('option', { name: 'Podium' })).toBeInTheDocument())
+    }, 15000)
+
+    // Button labels/asserted text below are English, not the plan's Portuguese
+    // examples: jsdom's default navigator.language resolves this suite's
+    // useLanguage() to "en" (same as every other test in this file, e.g.
+    // "Analysis Results"/"Calculate Results" above), so the rendered copy is
+    // en.ts's, not pt.ts's.
+    it('adds the current result to the comparison and keeps the form filled', async () => {
+        const user = userEvent.setup()
+        await loginFillAndCalculate(user)
+
+        await user.click(screen.getByRole('button', { name: /add to comparison/i }))
+
+        // The form keeps its values so the user can tweak one and add again.
+        expect(screen.getByDisplayValue(cultivar().name)).toBeInTheDocument()
+        // The result panel is gone until the user calculates again.
+        expect(screen.queryByText(/analysis results/i)).not.toBeInTheDocument()
+    }, 15000)
+
+    it('clears every field when Clear form is pressed', async () => {
+        const user = userEvent.setup()
+        await loginFillAndCalculate(user)
+
+        await user.click(screen.getByRole('button', { name: /clear form/i }))
+
+        expect(screen.queryByDisplayValue(cultivar().name)).not.toBeInTheDocument()
     }, 15000)
 })

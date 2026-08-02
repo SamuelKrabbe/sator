@@ -20,7 +20,7 @@ import {
 
 export function SPVCalculator() {
     const { t, locale } = useLanguage();
-    const { form, result, standards, setForm, setResult, calculate, isInline } = useSPVCalculator();
+    const { form, result, standards, setForm, setResult, calculate, addToComparison, clearForm, isInline } = useSPVCalculator();
     const { cultivarOptions, cultivars } = useCultivars();
     const resultRef = useRef<HTMLDivElement | null>(null)
 
@@ -80,6 +80,16 @@ export function SPVCalculator() {
                 resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
             }
         }, 350)
+    }
+
+    const handleAddToComparison = () => {
+        addToComparison()
+        toaster.create({
+            title: t('comparison.addedToast'),
+            type: 'success',
+            duration: 2000,
+            closable: true,
+        })
     }
 
     return (
@@ -176,6 +186,15 @@ export function SPVCalculator() {
                             >
                                 {t('calculator.calculateButton')}
                             </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                color="muted"
+                                onClick={clearForm}
+                            >
+                                {t('comparison.clearForm')}
+                            </Button>
                         </Stack>
                     </Card.Body>
                 </Card.Root>
@@ -192,6 +211,7 @@ export function SPVCalculator() {
                             setForm(emptyForm)
                             setResult(null)
                         }}
+                        onAddToComparison={handleAddToComparison}
                     />
                 )}
             </Box>
