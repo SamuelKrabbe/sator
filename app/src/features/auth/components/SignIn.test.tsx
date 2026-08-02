@@ -192,4 +192,33 @@ describe('SignIn flow', () => {
         expect(persistedForm.cultivarStandard).toBeUndefined()
         expect(persistedForm.cultivarName).toBe('BRS Piatã')
     })
+
+    // Regression for the final-review Finding 1 fix: comparison entries also
+    // carry a cultivarStandard id and resolved names scoped to the brand
+    // session that built them (spec's non-goals explicitly rule out
+    // comparing calculations across brands/sessions), so they must not
+    // survive into the next brand's session either.
+    it('logout clears the persisted comparisons', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+        logoutMock.mockResolvedValue(undefined)
+
+        await loginAs('ABCD')
+
+        // Simulate a comparison entry the user had built up earlier in this session.
+        sessionStorage.setItem(
+            'spv-calculator-comparisons',
+            JSON.stringify([
+                { id: '1', addedAt: Date.now(), cultivarName: 'BRS Piatã', standardName: 'Podium', form: {}, result: {} },
+            ]),
+        )
+
+        const user = userEvent.setup()
+        const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Perfil', hidden: true })[0])
+        await user.click(profileLink)
+        await user.click(screen.getByRole('button', { name: 'Sign Out' }))
+
+        await waitFor(() => expect(logoutMock).toHaveBeenCalled())
+        await waitFor(() => expect(sessionStorage.getItem('spv-calculator-comparisons')).toBeNull())
+    })
 })

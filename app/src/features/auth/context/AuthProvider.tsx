@@ -36,6 +36,13 @@ function getCachedBrand(): AuthBrandResponse | null {
 // of its FORM_STORAGE_KEY.
 const CALCULATOR_FORM_STORAGE_KEY = "spv-calculator-form";
 
+// Same rationale as CALCULATOR_FORM_STORAGE_KEY above: each comparison entry
+// embeds a cultivarStandard id plus resolved cultivar/standard display names
+// scoped to the brand session that built them, so a leftover entry would
+// leak into the next brand's /comparison page. Mirrors useSpvCalculator's
+// COMPARISONS_STORAGE_KEY.
+const CALCULATOR_COMPARISONS_STORAGE_KEY = "spv-calculator-comparisons";
+
 function clearCultivarStandardFromSession(): void {
     try {
         const raw = sessionStorage.getItem(CALCULATOR_FORM_STORAGE_KEY);
@@ -116,6 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setBrand(null);
         await deleteAllStandards();
         clearCultivarStandardFromSession();
+        sessionStorage.removeItem(CALCULATOR_COMPARISONS_STORAGE_KEY);
         navigate("/sign-in");
     };
 

@@ -3,23 +3,23 @@ import { LanguageProvider } from '@/i18n'
 import { render, screen, userEvent } from '@/test/utils'
 import { ComparisonPage } from './ComparisonPage'
 
-const { removeComparison, clearComparisons, useSPVCalculatorMock } = vi.hoisted(() => ({
+const { removeComparison, clearComparisons, useComparisonsMock } = vi.hoisted(() => ({
     removeComparison: vi.fn(),
     clearComparisons: vi.fn(),
-    useSPVCalculatorMock: vi.fn(),
+    useComparisonsMock: vi.fn(),
 }))
 
 // Mocking the whole '@/features/calculator' barrel via importOriginal()
 // deadlocks here: ComparisonPage.tsx itself re-imports from that same
 // barrel, so the original-module reload triggered by importOriginal()
 // recurses back into the very module currently being mocked and resolves
-// to the unmocked useSPVCalculator. Importing ComparisonCard directly
+// to the unmocked useComparisons. Importing ComparisonCard directly
 // (bypassing the barrel) sidesteps the cycle.
 vi.mock('@/features/calculator', async () => {
     const { ComparisonCard } = await import('./ComparisonCard')
     return {
         ComparisonCard,
-        useSPVCalculator: useSPVCalculatorMock,
+        useComparisons: useComparisonsMock,
     }
 })
 
@@ -46,7 +46,7 @@ function renderComparisonPage() {
 
 beforeEach(() => {
     vi.clearAllMocks()
-    useSPVCalculatorMock.mockReturnValue({
+    useComparisonsMock.mockReturnValue({
         comparisons: oneComparison(),
         removeComparison,
         clearComparisons,
@@ -71,7 +71,7 @@ describe('ComparisonPage', () => {
     })
 
     it('shows the empty-state copy when there are no comparisons', () => {
-        useSPVCalculatorMock.mockReturnValue({
+        useComparisonsMock.mockReturnValue({
             comparisons: [],
             removeComparison,
             clearComparisons,

@@ -1,10 +1,10 @@
 import { Box, Button, Heading, HStack, SimpleGrid, Text } from '@chakra-ui/react'
 import { useLanguage } from '@/i18n'
-import { ComparisonCard, useSPVCalculator } from '@/features/calculator'
+import { ComparisonCard, useComparisons } from '@/features/calculator'
 
 export function ComparisonPage() {
     const { t } = useLanguage()
-    const { comparisons, removeComparison, clearComparisons } = useSPVCalculator()
+    const { comparisons, removeComparison, clearComparisons } = useComparisons()
 
     if (comparisons.length === 0) {
         return (

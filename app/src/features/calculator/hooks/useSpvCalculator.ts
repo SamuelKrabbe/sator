@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  type ComparisonEntry,
   type FormState,
   type Result,
   calculateResults
@@ -10,6 +9,7 @@ import {
   useCultivars
 } from '@/features/cultivars';
 import { useStandards } from '@/features/standards';
+import { useComparisons } from './useComparisons';
 
 export const emptyForm: FormState = {
   cultivarName: '',
@@ -30,7 +30,6 @@ export const emptyForm: FormState = {
 // tab is actually closed.
 const FORM_STORAGE_KEY = 'spv-calculator-form';
 const RESULT_STORAGE_KEY = 'spv-calculator-result';
-const COMPARISONS_STORAGE_KEY = 'spv-calculator-comparisons';
 
 function readFromStorage<T>(key: string, fallback: T): T {
   try {
@@ -38,19 +37,6 @@ function readFromStorage<T>(key: string, fallback: T): T {
     return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
   } catch {
     return fallback;
-  }
-}
-
-// readFromStorage spreads the parsed value over the fallback, which is
-// correct for objects but wrong for an array — this sibling reader keeps
-// that behavior for comparisons instead.
-function readArrayFromStorage<T>(key: string): T[] {
-  try {
-    const raw = sessionStorage.getItem(key);
-    const parsed = raw ? JSON.parse(raw) : null;
-    return Array.isArray(parsed) ? (parsed as T[]) : [];
-  } catch {
-    return [];
   }
 }
 
@@ -64,9 +50,7 @@ export function useSPVCalculator() {
   const { standards } = useStandards();
   const [form, setForm] = useState<FormState>(() => readFromStorage(FORM_STORAGE_KEY, emptyForm));
   const [result, setResult] = useState<Result | null>(() => readFromStorage(RESULT_STORAGE_KEY, null));
-  const [comparisons, setComparisons] = useState<ComparisonEntry[]>(
-    () => readArrayFromStorage<ComparisonEntry>(COMPARISONS_STORAGE_KEY),
-  );
+  const { comparisons, addComparison, removeComparison, clearComparisons } = useComparisons();
 
   useEffect(() => {
     try {
@@ -88,14 +72,6 @@ export function useSPVCalculator() {
     }
   }, [result]);
 
-  useEffect(() => {
-    try {
-      sessionStorage.setItem(COMPARISONS_STORAGE_KEY, JSON.stringify(comparisons));
-    } catch (e) {
-      console.warn('Could not persist calculator comparisons to sessionStorage:', e);
-    }
-  }, [comparisons]);
-
   const calculate = () => {
     const selectedCultivar = cultivars.find((c: CultivarResponse) => c.name.toString() === form.cultivarName);
     if (!selectedCultivar || !form.cultivarStandard) return;
@@ -108,27 +84,18 @@ export function useSPVCalculator() {
   const addToComparison = () => {
     if (!result) return;
     const standard = standards.find((s) => s.id === form.cultivarStandard);
-    setComparisons((prev) => [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
-        addedAt: Date.now(),
-        cultivarName: form.cultivarName,
-        standardName: standard?.name ?? '',
-        form,
-        result,
-      },
-    ]);
+    addComparison({
+      id: crypto.randomUUID(),
+      addedAt: Date.now(),
+      cultivarName: form.cultivarName,
+      standardName: standard?.name ?? '',
+      form,
+      result,
+    });
     // Same effect as editing any field: the user must Calculate again before
     // adding, which stops an identical entry being added twice by accident.
     setResult(null);
   };
-
-  const removeComparison = (id: string) => {
-    setComparisons((prev) => prev.filter((entry) => entry.id !== id));
-  };
-
-  const clearComparisons = () => setComparisons([]);
 
   const clearForm = () => {
     setForm(emptyForm);
