@@ -22,6 +22,7 @@ export const en = {
     signOut: 'Sign out',
   },
   nav: {
+    ariaLabel: 'Main navigation',
     partners: 'Partners',
     brands: 'Brands',
     standards: 'Standards',

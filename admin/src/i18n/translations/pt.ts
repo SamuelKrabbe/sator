@@ -20,6 +20,7 @@ export const pt = {
     signOut: 'Sair da conta',
   },
   nav: {
+    ariaLabel: 'Navegação principal',
     partners: 'Parceiros',
     brands: 'Marcas',
     standards: 'Padrões',

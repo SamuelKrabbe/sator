@@ -7,13 +7,14 @@ import { UsersTable } from '@/features/users'
 import { PartnersGrid, BrandsGrid } from '@/features/partners'
 import { StandardsPage } from '@/features/standards'
 import { AcceptTerms, LegalPage, useLegalAcceptance } from '@/features/legal';
+import { MOBILE_NAV_TOTAL_HEIGHT } from '@/constants/layout';
 
 function Layout() {
     return (
         <Flex direction="column" h="100vh" overflow="hidden">
             <PromotionNotifier />
             <Header />
-            <Flex flex="1" minH={0} flexDirection={{ base: 'column', md: 'row' }}>
+            <Flex flex="1" minH={0} flexDirection={{ base: 'column', lg: 'row' }}>
                 <Box display={{ base: 'none', lg: 'block' }}>
                     <Sidebar />
                 </Box>
@@ -22,7 +23,10 @@ function Layout() {
                     flex="1"
                     overflow="auto"
                     p={{ base: 4, md: 8 }}
-                    pb={{ base: '70px', md: 8 }}
+                    // The bar renders up to lg, so the clearance has to as
+                    // well — at md it previously dropped to 8 and the bar
+                    // covered the last row of every table.
+                    pb={{ base: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + 1rem)`, lg: 8 }}
                 >
                     <Routes>
                         <Route path="/" element={<Navigate to="/partners" replace />} />

@@ -22,6 +22,7 @@ export const es = {
     signOut: 'Cerrar sesión',
   },
   nav: {
+    ariaLabel: 'Navegación principal',
     partners: 'Socios',
     brands: 'Marcas',
     standards: 'Estándares',
