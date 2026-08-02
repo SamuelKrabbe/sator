@@ -95,7 +95,7 @@ export function Header() {
             // on an ancestor it only offsets the initial position and the
             // header slides under the status bar as soon as the page scrolls.
             pt="env(safe-area-inset-top)"
-            h={{ base: "calc(60px + env(safe-area-inset-top))", md: "calc(72px + env(safe-area-inset-top))" }}
+            h={{ base: "60px", md: "72px" }}
             boxSizing="content-box"
             align="center"
             justify="space-between"
