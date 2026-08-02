@@ -43,10 +43,12 @@ export function openDB(): Promise<IDBDatabase> {
     };
     req.onsuccess = () => {
       const db = req.result;
-      // A second tab/PWA instance still holding the pre-upgrade connection
-      // won't close on its own without this — it just sits there, ready to
-      // `blocked` the next version bump too.
-      db.onversionchange = () => db.close();
+      // Closing lets another tab's upgrade through; clearing dbPromise stops
+      // later callers reusing the closed connection (InvalidStateError).
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
       resolve(db);
     };
     req.onerror = () => {

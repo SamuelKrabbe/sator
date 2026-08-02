@@ -37,4 +37,23 @@ describe('openDB', () => {
 
         await expect(openDB()).rejects.toThrow(/blocked/i)
     })
+
+    // Regression: onversionchange closed the connection but left dbPromise
+    // memoized to it, so every later openDB() handed back a closed handle.
+    it('reopens after another connection closes ours via versionchange', async () => {
+        const db = await openDB()
+
+        // deleteDatabase fires `versionchange` on open connections, same as a
+        // newer build's DB_VERSION bump in another tab would.
+        await new Promise<void>((resolve, reject) => {
+            const req = indexedDB.deleteDatabase(DB_NAME)
+            req.onsuccess = () => resolve()
+            req.onerror = () => reject(req.error)
+            req.onblocked = () => reject(new Error('delete blocked — versionchange did not close the connection'))
+        })
+
+        const reopened = await openDB()
+        expect(reopened).not.toBe(db)
+        expect(() => reopened.transaction('standards', 'readonly')).not.toThrow()
+    })
 })
