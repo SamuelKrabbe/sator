@@ -21,15 +21,8 @@ a real HTTP round-trip, cross-service behavior.
 ## Fast verification (no server needed)
 
 ### api/ (Go) — mirrors `.github/workflows/api-ci.yml`
-```bash
-cd api
-gofmt -l .          # must print nothing; gofmt -w . to fix
-go vet ./...
-go test -race ./...
-go build ./...
-```
-`go test ./...` alone is enough for iterating — it's pure unit tests, no DB
-required. There's one `//go:build integration` file
+Run `scripts/verify-api.sh`. `go test ./...` alone is enough for iterating —
+it's pure unit tests, no DB required. There's one `//go:build integration` file
 (`internal/server/integration_test.go`) excluded by default; it needs a live
 postgres (`./run up` first) and isn't part of CI, so don't chase it unless
 asked specifically.
@@ -38,14 +31,9 @@ If you touched `internal/db/queries/` or `migrations/`, run `sqlc generate`
 from `api/` before testing — never hand-edit `internal/db/sqlc/`.
 
 ### app/ and admin/ (Vite+React+TS) — mirrors `app-ci.yml` / `admin-ci.yml`
-```bash
-cd app   # or admin
-npm test                    # vitest run
-npx tsc -b --noEmit         # fast typecheck; `npm run build` (tsc -b && vite build) is the full CI equivalent
-npm run lint                # eslint — not gated in CI but keep it clean
-```
-Run `npm test` + typecheck on every change; save the full `npm run build`
-for right before you'd call the work done, since it's slower.
+Run `scripts/verify-frontend.sh app` (or `admin`) on every change; add
+`--full` right before you'd call the work done — it also runs `npm run build`,
+which is slower.
 
 Never hand-edit generated code; if a test only fails because of a UI text
 change you made on purpose, update the assertion — don't loosen it to make
@@ -79,12 +67,10 @@ start → poll-until-ready → do the thing → teardown in **one** Bash
 invocation:
 
 ```bash
-cd /home/samuel/code/sator
-(./run up -d -q > /tmp/sator-run.log 2>&1 &)
-for i in $(seq 1 60); do curl -sf http://localhost:8080/health >/dev/null 2>&1 && break; sleep 1; done
-# ... do the actual verification against :8080 / :5173 / :5174 ...
-./run down
+scripts/with-stack.sh "<your verification command, e.g. a curl or npm run e2e call>"
 ```
+The script handles start, health-poll, and guaranteed teardown in one call —
+just fill in the verification step.
 (check `/tmp/sator-run.log` if the readiness poll times out — usually a
 pending migration or a missing `.env` value it couldn't auto-fill)
 
@@ -106,10 +92,10 @@ to point it at":
   the component under test with fixture props, inside whatever providers it
   needs (check the real `main.tsx` for the provider stack — most are safe to
   mount standalone since they degrade gracefully without a backend).
-  1. Copy the original `main.tsx` somewhere safe first.
+  1. Run `scripts/swap-entrypoint.sh app backup` (or `admin`).
   2. Write the temporary harness, screenshot it.
-  3. Restore the **exact** original content before finishing — diff against
-     the backup to confirm, don't just eyeball it.
+  3. Run `scripts/swap-entrypoint.sh app restore` — it diffs against the
+     backup and fails loudly if the restore isn't byte-exact.
   This is faster than seeding real data through the full auth+API flow when
   the thing you're actually checking is spacing, color, or layout.
 
