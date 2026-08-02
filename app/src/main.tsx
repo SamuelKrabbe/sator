@@ -10,7 +10,6 @@ import { CultivarsProvider } from "@/features/cultivars";
 import { AuthProvider } from '@/features/auth/index.ts'
 import { FeedbackSyncProvider } from "@/features/feedback";
 import { LanguageProvider } from "@/i18n"
-// import './index.css'
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>

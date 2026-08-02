@@ -108,7 +108,7 @@ export function ProfilePage() {
   };
 
   return (
-    <Box flex="1" minH="100vh" bg="bg">
+    <Box flex="1" bg="bg">
       <Box px={{ base: 4, md: 6 }} pt={{ base: 4, md: 8 }} maxW="md" mx="auto">
         {/* Hierarchical Brand / Partner Card */}
         <Box
