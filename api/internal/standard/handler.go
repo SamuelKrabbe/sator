@@ -1,6 +1,7 @@
 package standard
 
 import (
+	"context"
 	"net/http"
 
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
@@ -9,12 +10,21 @@ import (
 	"github.com/google/uuid"
 )
 
-type StandardHandler struct {
-	service *StandardService
+// BrsBrandResolver reports which brand's data applies to a BRS cultivar for
+// the calling session — its own brand when licensed, otherwise the
+// configured default. Declared here as a one-method interface so this
+// package does not depend on partner_brands.
+type BrsBrandResolver interface {
+	ResolveBrsBrandIDForSession(ctx context.Context, brandID uuid.UUID) (uuid.UUID, error)
 }
 
-func NewStandardHandler(service *StandardService) *StandardHandler {
-	return &StandardHandler{service: service}
+type StandardHandler struct {
+	service *StandardService
+	brs     BrsBrandResolver
+}
+
+func NewStandardHandler(service *StandardService, brs BrsBrandResolver) *StandardHandler {
+	return &StandardHandler{service: service, brs: brs}
 }
 
 // defaultSourceMode maps an omitted/empty "source" request field to
@@ -266,6 +276,33 @@ func (h *StandardHandler) ListForSession(w http.ResponseWriter, r *http.Request)
 	}
 
 	standards, err := h.service.ListStandardsWithPmsForBrand(r.Context(), brandID)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+
+	helpers.WriteJSON(w, http.StatusOK, ToStandardWithPmsResponses(standards))
+}
+
+// ListBrsForSession returns the standards that apply when the session is
+// calculating with a BRS cultivar: its own when it is licensed to sell BRS,
+// otherwise the default BRS brand's. Same resolution as the report
+// watermark, so the standards and the logo can never disagree about which
+// brand is carrying the cultivar.
+func (h *StandardHandler) ListBrsForSession(w http.ResponseWriter, r *http.Request) {
+	brandID, err := genericauth.GetSubjectIDFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+
+	resolvedID, err := h.brs.ResolveBrsBrandIDForSession(r.Context(), brandID)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+
+	standards, err := h.service.ListStandardsWithPmsForBrand(r.Context(), resolvedID)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return

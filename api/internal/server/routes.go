@@ -67,7 +67,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	partnerHandler := partner.NewPartnerHandler(partnerService)
 	partnerBrandsHandler := partnerbrands.NewPartnerBrandHandler(partnerBrandsService)
 	cultivarHandler := cultivar.NewCultivarHandler(cultivarService)
-	standardHandler := standard.NewStandardHandler(standardService)
+	standardHandler := standard.NewStandardHandler(standardService, partnerBrandsService)
 	imageHandler := image.NewImageHandler(imageService, s.cfg.ImagePresignExpiry)
 	feedbackHandler := feedback.NewFeedbackHandler(feedbackService)
 
@@ -188,6 +188,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// comes from the session, not a path parameter, so a brand can only
 	// ever see its own standards.
 	handle("GET    "+api+"/standards", brandOnly(standardHandler.ListForSession))
+	handle("GET    "+api+"/standards/brs", brandOnly(standardHandler.ListBrsForSession))
 
 	// User Management Operations (admin-only; ListUsers doubles as an email
 	// lookup and would otherwise let a brand session enumerate staff emails)

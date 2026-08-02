@@ -416,6 +416,18 @@ func (s *PartnerBrandService) ResolveBrsBrandForSession(
 	}, nil
 }
 
+// ResolveBrsBrandIDForSession is ResolveBrsBrandForSession narrowed to just
+// the brand id, so consumers that only need "whose data applies to a BRS
+// report" (e.g. the standards handler) can depend on a one-method interface
+// instead of importing this package's models.
+func (s *PartnerBrandService) ResolveBrsBrandIDForSession(ctx context.Context, brandID uuid.UUID) (uuid.UUID, error) {
+	brand, err := s.ResolveBrsBrandForSession(ctx, brandID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return brand.ID, nil
+}
+
 // GetDefaultBrsBrandInfo returns the identity of whichever brand currently
 // holds is_default_brs_brand, for the staff-only admin UI to show which
 // brand a toggle would strip the title from. Returns ErrNoBrsBrandConfigured
