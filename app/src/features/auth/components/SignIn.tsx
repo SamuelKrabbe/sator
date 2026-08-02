@@ -52,7 +52,6 @@ export function SignIn() {
                 duration: 4000,
                 closable: true,
             });
-            // Resets the inputs cleanly if the API check fails
             setCode("");
         } finally {
             setLoading(false);

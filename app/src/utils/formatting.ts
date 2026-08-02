@@ -18,15 +18,14 @@ export function toDisplayFormat(value: string, locale: string, minDecimals = 0, 
   return toLocaleFormat(number, locale, minDecimals, maxDecimals)
 }
 
-// Helper function to safely format numeric values
 export function formatValue(value: string | number, locale: string, suffix = ''): string {
   const num = typeof value === 'string' ? parseNumber(value) : value;
   if (Number.isNaN(num)) return '-';
   return toLocaleFormat(num, locale) + suffix;
 };
 
-// Helper function to format currency: pt → R$ (Brazilian Real), en/es → US$ (USD,
-// same underlying number — no exchange-rate conversion, out of scope)
+// pt → R$ (Brazilian Real), en/es → US$ (USD, same underlying number —
+// no exchange-rate conversion, out of scope)
 export function formatCurrency(value: string | number, language: Language): string {
   const num = typeof value === 'string' ? parseNumber(value) : value;
   const locale = LOCALE_BY_LANGUAGE[language];
@@ -46,7 +45,6 @@ export function formatCurrency(value: string | number, language: Language): stri
   });
 };
 
-// Helper function to format percentage
 export function formatPercentage(value: string | number, locale: string): string {
   const num = typeof value === 'string' ? parseNumber(value) : value;
   if (Number.isNaN(num)) return '-';

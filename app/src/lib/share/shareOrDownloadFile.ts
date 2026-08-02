@@ -19,7 +19,6 @@ export async function shareOrDownloadFile({ blob, filename, mimeType, shareTitle
   try {
     const file = new File([blob], filename, { type: mimeType })
 
-    // Checks if the device supports sending files via the share sheet
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ title: shareTitle, text: shareText, files: [file] })
       return
@@ -31,6 +30,5 @@ export async function shareOrDownloadFile({ blob, filename, mimeType, shareTitle
     console.warn('Falha ao acionar compartilhamento nativo, caindo para download padrão:', error)
   }
 
-  // Fallback: If it's not mobile or if the sharing API isn't available, download it instead
   downloadFile(blob, filename)
 }

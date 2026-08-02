@@ -257,7 +257,6 @@ export async function buildPdfDocument(
 
   let currentY = headerHeight + 10
 
-  // Cultivation Info
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(12)
   doc.setTextColor(...colors.text)
@@ -291,7 +290,6 @@ export async function buildPdfDocument(
     margin: { left: 14, right: 14 },
   })
 
-  // Seed Quality
   currentY = doc.lastAutoTable.finalY + 6
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(12)
@@ -319,7 +317,6 @@ export async function buildPdfDocument(
     margin: { left: 14, right: 14 },
   })
 
-  // Economic Info
   currentY = doc.lastAutoTable.finalY + 6
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(12)
@@ -346,7 +343,6 @@ export async function buildPdfDocument(
     margin: { left: 14, right: 14 },
   })
 
-  // Results
   currentY = doc.lastAutoTable.finalY + 8
   doc.setFillColor(...colors.primary)
   doc.rect(14, currentY - 5, 182, 9, 'F')
@@ -394,7 +390,6 @@ export async function buildPdfDocument(
     margin: { left: 14, right: 14 },
   })
 
-  // Area-specific results (optional)
   if (areaResult) {
     currentY = doc.lastAutoTable.finalY + 8
     doc.setFillColor(...colors.primary)
@@ -426,7 +421,6 @@ export async function buildPdfDocument(
     })
   }
 
-  // Watermark
   type WatermarkConfig = {
     url: string | null
     // null means no substitute brand is acceptable here (BRS reports) —
@@ -489,7 +483,6 @@ export async function buildPdfDocument(
     }
   }
 
-  // Footer
   const footerY = pageHeight - 15
 
   doc.setDrawColor(...colors.primaryDark)
@@ -531,7 +524,6 @@ export async function buildPdfDocument(
     { align: 'center' }
   )
 
-  // Filename Generation
   const appName = __APP_NAME__ ? sanitizeForFilename(__APP_NAME__) : t('pdf.filenameFallback')
 
   const year = now.getFullYear()

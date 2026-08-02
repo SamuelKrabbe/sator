@@ -17,15 +17,12 @@ import {
 } from "@/features/cultivars";
 
 export function CultivarsProvider({ children }: { children: ReactNode }) {
-    // --- CULTIVARS STATE ---
     const [cultivars, setCultivars] = useState<CultivarResponse[]>([]);
     const [cultivarsCount, setCultivarsCount] = useState<number>(0);
-    
-    // --- DETAILS STATE ---
+
     const [cultivarId, setCultivarIdState] = useState<string | null>(null);
     const [details, setDetails] = useState<CultivarDetailsResponse | null>(null);
-    
-    // --- SHARED STATUS ---
+
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<Error | string | null>(null);
     const { lastEvent } = useEvents();
@@ -35,7 +32,6 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         value: c.name.toString()
     }));
 
-    // PURE BACKGROUND SYNC: Fetches cultivars + details in one request and dumps to IndexedDB
     const syncDomainToIndexedDB = useCallback(async () => {
         try {
             const detailedList = await getCultivarsWithDetails();
@@ -62,7 +58,6 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         }
     }, []);
 
-    // BOOTSTRAP CULTIVARS FROM CACHE
     const loadCultivarsFromCache = useCallback(async () => {
         try {
             const cached = await getAllCultivars();
@@ -86,16 +81,14 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         }
     }, []);
 
-    // 3. UI HANDLER: Instant cleanup when opening/closing details drawer
     const setCultivarId = useCallback((id: string | null) => {
         setCultivarIdState(id);
         if (!id) setDetails(null);
     }, []);
 
-    // 4. EAGER BOOTSTRAP: Load cache immediately -> silent background sync of EVERYTHING
     useEffect(() => {
         let isMounted = true;
-        
+
         const bootstrap = async () => {
             await loadCultivarsFromCache();
             await syncDomainToIndexedDB();
@@ -111,7 +104,6 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         return () => { isMounted = false; };
     }, [loadCultivarsFromCache, syncDomainToIndexedDB]);
 
-    // 5. READ DETAILS FROM CACHE WHEN ID CHANGES
     useEffect(() => {
         if (!cultivarId) return;
         
@@ -123,7 +115,6 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
                 if (isMounted) {
                     if (cachedData) setDetails(cachedData);
                     else {
-                        // Fallback network read if cache missed
                         getCultivarDetailsByCultivarID(cultivarId).then(data => {
                             setDetails(data);
                             if (data?.id) saveCultivarDetails(data);
@@ -137,20 +128,17 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         return () => { isMounted = false; };
     }, [cultivarId]);
 
-    // 6. SINGLE SSE LISTENER: Re-syncs domain silently when server updates
     useEffect(() => {
         if (!lastEvent) return;
-        
+
         if (["sync", "cultivars", "cultivar_details"].includes(lastEvent.entity)) {
             const handleSSE = async () => {
                 await syncDomainToIndexedDB();
-                
-                // Refresh cultivars state
+
                 const updatedCultivars = await getAllCultivars();
                 setCultivars(updatedCultivars);
                 setCultivarsCount(updatedCultivars.length);
 
-                // Refresh active detail view if open
                 if (cultivarId) {
                     const updatedDetail = await getCachedDetailsByCultivarID(cultivarId);
                     setDetails(updatedDetail);

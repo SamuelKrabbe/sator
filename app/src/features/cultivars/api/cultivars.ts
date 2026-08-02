@@ -2,7 +2,6 @@ import type { CultivarResponse, CultivarWithDetailsResponse } from "@/features/c
 import { API_BASE } from "@/lib/api";
 import { fetchWithRefresh } from "@/features/auth";
 
-// Protected
 export async function getCultivars(): Promise<CultivarResponse[]> {
   return fetchWithRefresh<CultivarResponse[]>(`${API_BASE}/cultivars`, "GET");
 }

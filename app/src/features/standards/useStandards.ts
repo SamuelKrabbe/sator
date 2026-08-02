@@ -40,7 +40,6 @@ export function useStandards() {
     }
   }, [sessionBrandId]);
 
-  // BOOTSTRAP STANDARDS FROM CACHE
   const loadStandardsFromCache = useCallback(async () => {
     try {
       const cached = await getAllStandards(sessionBrandId);
@@ -62,7 +61,6 @@ export function useStandards() {
     }
   }, [sessionBrandId]);
 
-  // EAGER BOOTSTRAP: Load cache immediately -> silent background sync of EVERYTHING
   useEffect(() => {
     let isMounted = true;
 
@@ -80,7 +78,6 @@ export function useStandards() {
     return () => { isMounted = false; };
   }, [loadStandardsFromCache, syncStandardsToIndexedDB, sessionBrandId]);
 
-  // SSE LISTENER: Re-syncs standards silently when the backend broadcasts a change
   useEffect(() => {
     if (!lastEvent) return;
 

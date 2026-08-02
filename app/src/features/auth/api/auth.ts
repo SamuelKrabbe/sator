@@ -33,13 +33,11 @@ export async function withRefresh(fn: () => Promise<Response>): Promise<Response
   return fn();
 }
 
-// Protected
 export async function login(payload: LoginPayload): Promise<AuthBrandResponse | null> {
   const res = await jsonFetch(`${ENDPOINT}/brand/login`, "POST", payload);
   return parseResponse<AuthBrandResponse>(res, "Failed to login");
 }
 
-// Public
 export async function logout(): Promise<void> {
   try {
     const res = await withRefresh(() => jsonFetch(`${ENDPOINT}/brand/logout`, "POST"));

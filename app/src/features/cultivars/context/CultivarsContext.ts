@@ -6,17 +6,14 @@ import type {
 } from "@/features/cultivars";
 
 interface CultivarsContextType {
-  // Cultivars State
   cultivars: CultivarResponse[];
   cultivarOptions: CultivarOptions[];
   cultivarsCount: number;
-  
-  // Details State
+
   details: CultivarDetailsResponse | null;
   cultivarId: string | null;
   setCultivarId: (id: string | null) => void;
-  
-  // Global Domain State
+
   isLoading: boolean;
   error: Error | string | null;
   refetch: () => Promise<void>;

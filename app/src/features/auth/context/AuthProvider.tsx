@@ -55,7 +55,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [isLoading] = useState<boolean>(false);
     const { lastEvent } = useEvents();
 
-    // 1. PURE BACKGROUND SYNC: Fetches partner from API and dumps to IndexedDB
     const syncPartnerToDB = useCallback(async (partnerId: string) => {
         try {
             const data = await getPartnerByID(partnerId);
@@ -69,7 +68,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
     }, []);
 
-    // 2. EAGER BOOTSTRAP: When brand changes/loads, read partner from DB immediately
     useEffect(() => {
         if (!brand?.partner_id) {
             // Clearing derived state when the brand loses its partner, not syncing
@@ -82,12 +80,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         let isMounted = true;
 
         const loadPartner = async () => {
-            // Instant load from IndexedDB
             const cached = await getCachedPartnerByID(brand.partner_id!);
             if (isMounted && cached) {
                 setPartner(cached);
             }
-            // Silent network sync in the background
             await syncPartnerToDB(brand.partner_id!);
         };
 
@@ -96,7 +92,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return () => { isMounted = false; };
     }, [brand?.partner_id, syncPartnerToDB]);
 
-    // 3. SSE LISTENER: Re-syncs the cached partner when it changes server-side
     useEffect(() => {
         if (!lastEvent || lastEvent.entity !== "partners") return;
         if (!brand?.partner_id) return;

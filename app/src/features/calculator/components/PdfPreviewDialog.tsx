@@ -33,7 +33,6 @@ export function PdfPreviewDialog({
     const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
     const containerRef = useRef<HTMLDivElement>(null);
 
-    // Load the document whenever the dialog opens with a new blobUrl.
     useEffect(() => {
         if (!open || !blobUrl) {
             docRef.current?.destroy();
@@ -80,7 +79,6 @@ export function PdfPreviewDialog({
         };
     }, [open, blobUrl]);
 
-    // Render each page's canvas once the document and page count are known.
     // containerRef is always mounted while the dialog is open (see JSX below),
     // so its width is measurable here even before any page has rendered.
     // Canvases are always rendered to the DOM (even if hidden) so they can be
