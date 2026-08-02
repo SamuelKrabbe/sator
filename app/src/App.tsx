@@ -8,12 +8,7 @@ import { CultivarList } from "@/features/cultivars"
 
 function Layout() {
     return (
-        <Flex
-            direction="column"
-            minH="100vh"
-            pt="env(safe-area-inset-top)"
-            pb="env(safe-area-inset-bottom)"
-        >
+        <Flex direction="column" minH="100dvh">
             <Header />
 
             <DesktopNav />

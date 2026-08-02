@@ -11,7 +11,9 @@ const config = defineConfig({
         "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
     },
     "#root": {
-      paddingInline: { base: 4, md: 6 },
+      // Horizontal gutters belong to each route's own Container — applying
+      // them here too double-padded every screen. The insets stay: they are
+      // the landscape-notch guard.
       paddingLeft: "env(safe-area-inset-left)",
       paddingRight: "env(safe-area-inset-right)",
     },

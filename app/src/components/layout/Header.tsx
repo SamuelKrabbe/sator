@@ -23,10 +23,11 @@ function LanguageSwitcher() {
             <Menu.Trigger asChild>
                 <Button
                     aria-label={t('header.languageLabel')}
-                    size="sm"
+                    size="md"
                     variant="ghost"
                     color={{ _light: "pasture.700", _dark: "pasture.400" }}
-                    px={{ base: 1, sm: 2 }}
+                    minH="44px"
+                    px={{ base: 2, sm: 3 }}
                     fontSize={{ base: "xs", sm: "sm" }}
                     _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
                 >
@@ -90,7 +91,12 @@ export function Header() {
             bg="surface"
             px={{ base: 3, md: 6 }}
             gap={2}
-            h={{ base: "60px", md: "72px" }}
+            // Sticky pins to the viewport, so the top inset has to live here —
+            // on an ancestor it only offsets the initial position and the
+            // header slides under the status bar as soon as the page scrolls.
+            pt="env(safe-area-inset-top)"
+            h={{ base: "calc(60px + env(safe-area-inset-top))", md: "calc(72px + env(safe-area-inset-top))" }}
+            boxSizing="content-box"
             align="center"
             justify="space-between"
         >
