@@ -102,7 +102,7 @@ export function isFormValid(
   // (form, cultivar, standards) via isCustomStandard — not from
   // form.customPMS's null-ness, which is only ever synchronized on standard
   // changes (handleStandardChange) and goes stale the moment the cultivar
-  // changes instead. See the "Fix round 1" note in task-11-report.md.
+  // changes.
   if (isCustomStandard(form, cultivar, standards) && !!validatePositive(form.customPMS ?? '')) {
     return false;
   }

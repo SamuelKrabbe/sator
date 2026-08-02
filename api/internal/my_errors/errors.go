@@ -155,6 +155,7 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrStandardNameUnavailable):
 		return http.StatusConflict
 
+	// 429 Too Many Requests: rate limiter tripped
 	case errors.Is(err, ErrRateLimitExceeded),
 		errors.Is(err, ErrPasswordResetRateLimitExceeded):
 		return http.StatusTooManyRequests
