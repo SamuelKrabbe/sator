@@ -10,6 +10,7 @@ import {
   NumericField,
   NumericFields,
   SPVResult,
+  emptyForm,
   getPMS,
   isCustomStandard,
   isFormValid,
@@ -187,6 +188,10 @@ export function SPVCalculator() {
                         formState={form}
                         weightPerHectare={form.weightPerHectare}
                         standards={standards}
+                        onPdfDelivered={() => {
+                            setForm(emptyForm)
+                            setResult(null)
+                        }}
                     />
                 )}
             </Box>

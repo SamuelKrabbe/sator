@@ -10,7 +10,7 @@ import {
 } from '@/features/cultivars';
 import { useStandards } from '@/features/standards';
 
-const emptyForm: FormState = {
+export const emptyForm: FormState = {
   cultivarName: '',
   cultivarStandard: '',
   customPMS: null,

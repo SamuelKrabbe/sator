@@ -21,9 +21,10 @@ interface SPVResultDisplayProps {
     formState: FormState;
     weightPerHectare: string;
     standards: StandardWithPms[];
+    onPdfDelivered?: () => void;
 }
 
-export function SPVResult({ result, formState, weightPerHectare, standards }: SPVResultDisplayProps) {
+export function SPVResult({ result, formState, weightPerHectare, standards, onPdfDelivered }: SPVResultDisplayProps) {
     const { t, locale, language } = useLanguage()
     const isThrow = formState.plantationMethod === 'throw'
     const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
@@ -120,6 +121,7 @@ export function SPVResult({ result, formState, weightPerHectare, standards }: SP
                                 spvFormState={formState}
                                 spvAreaResult={currentAreaResult}
                                 standards={standards}
+                                onPdfDelivered={onPdfDelivered}
                             />
                         </Suspense>
                     </Box>

@@ -3,7 +3,11 @@ import type { AuthBrandResponse } from '@/features/partners'
 import type { CultivarResponse } from '@/features/cultivars'
 import type { StandardWithPms } from '@/features/standards'
 import type { BrsBrand } from '@/features/brs'
-import { screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
+import type { FormState, Result } from '@/features/calculator'
+import type { BuiltPdf } from '@/lib/pdf'
+import { LanguageProvider } from '@/i18n'
+import { render, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
+import { GeneratePdfDialog } from './GeneratePDFDialog'
 
 // jsdom implements none of these DOM APIs, which Chakra's zag-js-backed
 // Select (floating-ui positioning + pointer-capture handling) touches when
@@ -54,6 +58,8 @@ const {
     getBrsBrandMock,
     getImageURLMock,
     getStandardsMock,
+    buildPdfDocumentMock,
+    downloadFileMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
@@ -63,6 +69,8 @@ const {
     getBrsBrandMock: vi.fn(),
     getImageURLMock: vi.fn(),
     getStandardsMock: vi.fn(),
+    buildPdfDocumentMock: vi.fn(),
+    downloadFileMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -100,6 +108,27 @@ vi.mock('@/features/brs/api', () => ({
 vi.mock('@/features/images/api', () => ({
     getImageURL: getImageURLMock,
     getImageURLs: vi.fn(),
+}))
+
+// handleGenerate/handleShare/handleDownload each dynamically `import("@/lib/pdf")`
+// — building a real jsPDF document (fonts, autotable, watermark image fetches)
+// isn't meaningfully exercisable under jsdom (see SPVCalculator.test.tsx's
+// "Explicitly out of scope" note), so this replaces the whole module with a
+// controllable stub. resolveWatermark is reimplemented (not the real one)
+// because it's pure and trivial, keeping this mock fully self-contained.
+vi.mock('@/lib/pdf', () => ({
+    buildPdfDocument: buildPdfDocumentMock,
+    shareOrDownloadPdf: vi.fn(),
+    resolveWatermark: (isBrs: boolean, session: unknown, brs: unknown) => (isBrs ? brs : session),
+    BUNDLED_WATERMARK_FALLBACKS: { partnerLogo: null, partnerBrandLogo: null },
+}))
+
+// downloadFile is a plain static import in GeneratePDFDialog.tsx (not dynamic
+// like @/lib/pdf above) — stubbed the same way so handleDownload's success/
+// failure path is controllable without touching the DOM anchor-click/Blob-URL
+// machinery it normally drives.
+vi.mock('@/lib/share', () => ({
+    downloadFile: downloadFileMock,
 }))
 
 function brand(): AuthBrandResponse {
@@ -154,6 +183,113 @@ beforeEach(() => {
     getPartnerByIDMock.mockResolvedValue(null)
     getPartnersMock.mockResolvedValue([])
     getStandardsMock.mockResolvedValue(standards())
+    buildPdfDocumentMock.mockResolvedValue(builtPdf())
+    downloadFileMock.mockImplementation(() => {})
+})
+
+/**
+ * A non-BRS form, deliberately not routed through the BRS cultivar/brand
+ * resolution flow above (irrelevant to the delivery-callback behavior under
+ * test here). cultivarStandard: 'other' makes isCustomStandard() return true
+ * unconditionally, so isFormValid() only needs customPMS filled in — it never
+ * has to resolve a real cultivar/standard record.
+ */
+function nonBrsFormState(): FormState {
+    return {
+        cultivarName: 'Any Cultivar',
+        cultivarStandard: 'other',
+        customPMS: '25',
+        plantationMethod: 'throw',
+        plantationLineSpacing: '',
+        purityPoint: '99',
+        viability: '90',
+        germination: '85',
+        weightPerHectare: '15',
+        pricePerKg: '25',
+    }
+}
+
+function spvResult(): Result {
+    return {
+        pureAndViableSeedsPerM2: '100',
+        pureAndViableSeedsPerLinearM: '10',
+        establishedPlantsPerM2: '80',
+        establishedPlantsPerLinearM: '8',
+        investmentPerHectare: '375',
+        pms: '25',
+    }
+}
+
+function builtPdf(): BuiltPdf {
+    return {
+        // Only `.output()` is ever called on this (by handleGenerate's preview
+        // and handleDownload) — a minimal stand-in is enough since jsPDF
+        // itself is out of scope here (see the @/lib/pdf mock above).
+        doc: { output: vi.fn(() => new Blob(['fake'], { type: 'application/pdf' })) } as unknown as BuiltPdf['doc'],
+        filename: 'test.pdf',
+        shareTitle: 'Test title',
+        shareText: 'Test text',
+    }
+}
+
+/**
+ * Renders GeneratePdfDialog directly (not through the full app, unlike
+ * openGeneratePdfDialogForBrsCultivar above) — onPdfDelivered is a prop only
+ * this component exposes, and there's no way to inject a test spy for it
+ * through SPVCalculator/SPVResult's real rendering path, which wires it to
+ * form-clearing state, not a caller-supplied callback. useAuth()/useCultivars()
+ * both fall back to safe empty defaults with no provider mounted, and this
+ * form deliberately never needs a real BRS/cultivar/brand resolution.
+ */
+function renderGeneratePdfDialog(onPdfDelivered: () => void) {
+    return render(
+        <LanguageProvider>
+            <GeneratePdfDialog
+                spvResult={spvResult()}
+                spvFormState={nonBrsFormState()}
+                standards={[]}
+                onPdfDelivered={onPdfDelivered}
+            />
+        </LanguageProvider>
+    )
+}
+
+async function generatePdfAndOpenPreview(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: 'Generate Report' }))
+
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Generate Report' }))
+
+    return screen.findByRole('button', { name: 'Download' })
+}
+
+describe('GeneratePdfDialog onPdfDelivered', () => {
+    it('calls onPdfDelivered after a successful download, and not on a failure', async () => {
+        const onPdfDelivered = vi.fn()
+        renderGeneratePdfDialog(onPdfDelivered)
+        const user = userEvent.setup()
+
+        const downloadButton = await generatePdfAndOpenPreview(user)
+        await user.click(downloadButton)
+
+        await waitFor(() => expect(onPdfDelivered).toHaveBeenCalledTimes(1))
+        expect(downloadFileMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not call onPdfDelivered when download throws', async () => {
+        const onPdfDelivered = vi.fn()
+        downloadFileMock.mockImplementation(() => {
+            throw new Error('boom')
+        })
+        renderGeneratePdfDialog(onPdfDelivered)
+        const user = userEvent.setup()
+
+        const downloadButton = await generatePdfAndOpenPreview(user)
+        await user.click(downloadButton)
+
+        await waitFor(() => expect(screen.getByText('Error generating PDF')).toBeInTheDocument())
+        expect(onPdfDelivered).not.toHaveBeenCalled()
+    })
 })
 
 /**

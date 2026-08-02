@@ -36,6 +36,8 @@ interface ClientPdfDialogProps {
     spvAreaResult?: AreaResult | null;
     standards: StandardWithPms[];
     disabled?: boolean;
+    /** Called only after the PDF actually reaches the user (share or download succeeded). */
+    onPdfDelivered?: () => void;
 }
 
 export interface ClientData {
@@ -67,6 +69,7 @@ export function GeneratePdfDialog({
     spvAreaResult = null,
     standards,
     disabled = false,
+    onPdfDelivered,
 }: ClientPdfDialogProps) {
     const { brand } = useAuth();
     const { t, language } = useLanguage();
@@ -322,6 +325,7 @@ export function GeneratePdfDialog({
             });
 
             resetForm();
+            onPdfDelivered?.();
         } catch (error) {
             toaster.create({
                 title: t('calculator.pdfErrorToast'),
@@ -355,6 +359,7 @@ export function GeneratePdfDialog({
             });
 
             resetForm();
+            onPdfDelivered?.();
         } catch (error) {
             toaster.create({
                 title: t('calculator.pdfErrorToast'),
