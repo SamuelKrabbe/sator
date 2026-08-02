@@ -413,7 +413,12 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
         expect(generateButton).toBeDisabled()
     }, 15000)
 
-    it("still enables Generate when only the licensed brand's partner logo fails", async () => {
+    // The licensed brand's *partner* logo is deliberately never fetched: a BRS
+    // report carries the logged-in user's own partner mark, so requiring that
+    // image would let an unrelated brand's broken logo block generation. The
+    // reject stub proves a failure of it is harmless; the call assertion is what
+    // actually fails if the removed fetch is ever reintroduced.
+    it("never fetches the licensed brand's partner logo, so its failure cannot block Generate", async () => {
         getBrsBrandMock.mockResolvedValue(BRS_BRAND)
         getImageURLMock.mockImplementation((id: string) =>
             id === BRS_BRAND.partner_logo_image_id
@@ -431,6 +436,8 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
             ).toBeInTheDocument(),
         )
 
+        expect(getImageURLMock).toHaveBeenCalledWith(BRS_BRAND.brand_logo_image_id)
+        expect(getImageURLMock).not.toHaveBeenCalledWith(BRS_BRAND.partner_logo_image_id)
         expect(within(dialog).getByRole('button', { name: 'Generate Report' })).not.toBeDisabled()
     }, 15000)
 })
