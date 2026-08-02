@@ -65,7 +65,7 @@ Task 1 is first because it is frontend-only, small, and independently shippable;
 
 4. The `logo-failed` error state is set in the pre-resolution `useEffect` by `if (!partnerLogoUrl || !partnerBrandLogoUrl)` (~line 134). That `partnerLogoUrl` is the *resolved BRS brand's* partner logo, which this change stops using entirely — so that half of the condition must go, not just be relaxed.
 
-- [ ] **Step 1: Write the failing unit test for `resolveWatermark`**
+- [x] **Step 1: Write the failing unit test for `resolveWatermark`**
 
 In `app/src/lib/pdf/watermark.test.ts`, add:
 
@@ -83,12 +83,12 @@ it('pairs the session partner logo with the licensed brand logo for a BRS cultiv
 
 Keep the file's existing cases (non-BRS returns the session watermark; BRS with a `null` brs watermark returns `null`) passing unchanged.
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `cd app && npm test -- watermark`
 Expected: FAIL — `partnerLogoUrl` comes back as `'ponto-alto-partner.png'`, because the function returns `brsWatermark` wholesale today.
 
-- [ ] **Step 3: Make `resolveWatermark` compose**
+- [x] **Step 3: Make `resolveWatermark` compose**
 
 In `app/src/lib/pdf/watermark.ts`:
 
@@ -109,12 +109,12 @@ export function resolveWatermark(
 }
 ```
 
-- [ ] **Step 4: Run it to verify it passes**
+- [x] **Step 4: Run it to verify it passes**
 
 Run: `cd app && npm test -- watermark`
 Expected: PASS, all cases in the file.
 
-- [ ] **Step 5: Write the failing dialog tests**
+- [x] **Step 5: Write the failing dialog tests**
 
 In `app/src/features/calculator/components/GeneratePDFDialog.test.tsx`, using the existing `openGeneratePdfDialogForBrsCultivar` helper (~line 166) and the stubbing style of the existing logo-failure test (~line 259):
 
@@ -129,12 +129,12 @@ it('still enables Generate when only the licensed brand\'s partner logo fails, f
 
 The existing test "disables Generate and shows the logo-failure message when a logo fails to load (regression for Bug A)" must keep passing — if it stubs the *brand* logo as failing it needs no change; if it stubs the partner logo, retarget it at the brand logo so it still covers the case that must block.
 
-- [ ] **Step 6: Run them to verify the new one fails**
+- [x] **Step 6: Run them to verify the new one fails**
 
 Run: `cd app && npm test -- GeneratePDFDialog`
 Expected: the new test FAILS — Generate is disabled, because `if (!partnerLogoUrl || !partnerBrandLogoUrl)` in the pre-resolution effect sets `logo-failed` on either failure.
 
-- [ ] **Step 7: Stop requiring the resolved brand's partner logo**
+- [x] **Step 7: Stop requiring the resolved brand's partner logo**
 
 In the pre-resolution `useEffect` (~line 94), delete the fetch of `resolvedBrand.partner_logo_image_id` and its `partnerLogoUrl` variable entirely — this change never uses that image again. Narrow the guard to the brand logo alone:
 
@@ -151,7 +151,7 @@ In the pre-resolution `useEffect` (~line 94), delete the fetch of `resolvedBrand
 
 Keep `unconfigured` and `session-expired` exactly as they are.
 
-- [ ] **Step 8: Fetch the session's own partner logo for BRS reports too**
+- [x] **Step 8: Fetch the session's own partner logo for BRS reports too**
 
 In `handleGenerate`, the partner-logo fetch currently sits inside `if (!isBrs) { ... }` (~line 225). Hoist just that half out so it runs unconditionally, leaving the session *brand*-logo fetch gated behind `!isBrs`:
 
@@ -184,7 +184,7 @@ In `handleGenerate`, the partner-logo fetch currently sits inside `if (!isBrs) {
 
 `sessionWatermark` is currently declared with `let` before the `if (!isBrs)` block — replace that declaration and the block with the above.
 
-- [ ] **Step 9: Split the watermark fallback**
+- [x] **Step 9: Split the watermark fallback**
 
 In `GeneratePDFDialog.tsx` (~line 262 — this is in the dialog, **not** in `pdf.ts`):
 
@@ -202,17 +202,17 @@ In `GeneratePDFDialog.tsx` (~line 262 — this is in the dialog, **not** in `pdf
 
 Both properties are required by the `WatermarkFallbacks` interface, so neither can be omitted.
 
-- [ ] **Step 10: Run the tests to verify they pass**
+- [x] **Step 10: Run the tests to verify they pass**
 
 Run: `cd app && npm test -- GeneratePDFDialog watermark`
 Expected: PASS, including the pre-existing brand-logo-failure regression test.
 
-- [ ] **Step 11: Run the full app suite**
+- [x] **Step 11: Run the full app suite**
 
 Run: `cd app && npm test && npx tsc -b --noEmit && npm run lint`
 Expected: all pass.
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add app/src
@@ -240,7 +240,7 @@ git commit -m "fix(app): keep the user's own partner logo on BRS reports"
 
 **Design note for the implementer:** the resolver is declared as an interface *in package `standard`*, returning only a `uuid.UUID`, specifically so `standard` does not import `partner_brands`. `*PartnerBrandService` satisfies it structurally. Do not import `partner_brands` into `standard`.
 
-- [ ] **Step 1: Write the failing handler test**
+- [x] **Step 1: Write the failing handler test**
 
 In `api/internal/standard/handler_test.go`, add a fake resolver and three cases. Follow the existing tests in that file for how the handler, context subject id, and response are set up:
 
@@ -260,12 +260,12 @@ Cases:
 2. Resolver returns a *different* brand id (the unlicensed-falls-back-to-default case) → the response contains the *other* brand's standards, proving the handler lists for the resolved id rather than the session id.
 3. Resolver returns `myerrors.ErrNoBrsBrandConfigured` → HTTP status matches `myerrors.HTTPStatus(myerrors.ErrNoBrsBrandConfigured)` (assert against that call, not a hardcoded number).
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `cd api && go test ./internal/standard/...`
 Expected: FAIL — compile error, `ListBrsForSession` and `BrsBrandResolver` are undefined.
 
-- [ ] **Step 3: Add the ID-only resolver wrapper**
+- [x] **Step 3: Add the ID-only resolver wrapper**
 
 In `api/internal/partner_brands/service.go`, after `ResolveBrsBrandForSession`:
 
@@ -283,7 +283,7 @@ func (s *PartnerBrandService) ResolveBrsBrandIDForSession(ctx context.Context, b
 }
 ```
 
-- [ ] **Step 4: Add the interface, dependency, and handler**
+- [x] **Step 4: Add the interface, dependency, and handler**
 
 In `api/internal/standard/handler.go`, add the interface and extend the constructor:
 
@@ -330,7 +330,7 @@ func (h *StandardHandler) ListBrsForSession(w http.ResponseWriter, r *http.Reque
 }
 ```
 
-- [ ] **Step 5: Wire it up**
+- [x] **Step 5: Wire it up**
 
 In `api/internal/server/routes.go`, update line 77 to pass the resolver:
 
@@ -346,17 +346,17 @@ Register the route next to the existing session-scoped one (~line 209). It must 
 	handle("GET    "+api+"/standards/brs", brandOnly(standardHandler.ListBrsForSession))
 ```
 
-- [ ] **Step 6: Run the tests to verify they pass**
+- [x] **Step 6: Run the tests to verify they pass**
 
 Run: `cd api && go test ./internal/standard/... ./internal/partner_brands/...`
 Expected: PASS, all three new cases.
 
-- [ ] **Step 7: Run the full API verification**
+- [x] **Step 7: Run the full API verification**
 
 Run: `cd api && gofmt -l . && go vet ./... && go test -race ./... && go build ./...`
 Expected: `gofmt -l .` prints nothing; everything else passes.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add api/
@@ -380,7 +380,7 @@ git commit -m "feat(api): add GET /standards/brs scoped to the resolved BRS bran
 
 **Design note for the implementer:** model this on `app/src/features/brs/api.ts` (`getBrsBrand`), **not** on `useStandards.ts`. `getBrsBrand` is network-first — it always hits the network, using IndexedDB only as an offline fallback, and has no SSE listener. That is the right shape here for a concrete reason: flipping a brand's `can_sell_brs` broadcasts a `partner_brands` SSE event, not `brand_standards`, so a cache-first hook listening on `brand_standards` (as `useStandards` does) would keep serving standards resolved under a stale license. Network-first sidesteps that entirely.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `app/src/features/standards/brsApi.test.ts`, mirroring the structure of `app/src/features/brs/api.test.ts` (read it first — it already stubs `fetch`, IndexedDB, and `withRefresh`). Cases:
 
@@ -390,12 +390,12 @@ Create `app/src/features/standards/brsApi.test.ts`, mirroring the structure of `
 4. Returns `[]` on a 404 / `ErrNoBrsBrandConfigured` response rather than throwing.
 5. Re-throws `SessionExpiredError` rather than falling back to cache.
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `cd app && npm test -- brsApi`
 Expected: FAIL — the module does not exist.
 
-- [ ] **Step 3: Add the object store**
+- [x] **Step 3: Add the object store**
 
 In `app/src/lib/db/index.ts`, bump `DB_VERSION` from `5` to `6` (line 9) and add the store to `onupgradeneeded`, after the `standards` block:
 
@@ -407,7 +407,7 @@ In `app/src/lib/db/index.ts`, bump `DB_VERSION` from `5` to `6` (line 9) and add
 
 The guarded `if (!contains(...))` form matters: `onupgradeneeded` runs for users on any older version, so every store must be created idempotently rather than assuming a specific prior version.
 
-- [ ] **Step 4: Write `getBrsStandards`**
+- [x] **Step 4: Write `getBrsStandards`**
 
 Create `app/src/features/standards/brsApi.ts`, structurally mirroring `app/src/features/brs/api.ts`:
 
@@ -452,12 +452,12 @@ export async function getBrsStandards(sessionBrandId: string): Promise<StandardW
 
 Export it from `app/src/features/standards/index.ts`.
 
-- [ ] **Step 5: Run the test to verify it passes**
+- [x] **Step 5: Run the test to verify it passes**
 
 Run: `cd app && npm test -- brsApi`
 Expected: PASS, all five cases.
 
-- [ ] **Step 6: Write the failing calculator test**
+- [x] **Step 6: Write the failing calculator test**
 
 Add to `app/src/features/calculator/components/SPVCalculator.test.tsx`, following its existing cultivar-selection tests:
 
@@ -473,12 +473,12 @@ it('offers the BRS-resolved standards when a BRS cultivar is selected, and the o
 
 Fill in the interactions using the file's existing select helpers rather than inventing new ones.
 
-- [ ] **Step 7: Run it to verify it fails**
+- [x] **Step 7: Run it to verify it fails**
 
 Run: `cd app && npm test -- SPVCalculator`
 Expected: FAIL — the dropdown shows the own-brand standards for both cultivars.
 
-- [ ] **Step 8: Fetch and switch in the hook**
+- [x] **Step 8: Fetch and switch in the hook**
 
 In `useSpvCalculator.ts`, add state for the BRS standards and an effect that fetches them when the selected cultivar is BRS. The selected cultivar is already derivable from `form.cultivarName` and `cultivars`:
 
@@ -507,12 +507,12 @@ In `useSpvCalculator.ts`, add state for the BRS standards and an effect that fet
 
 Return `activeStandards` as `standards` from the hook so every existing consumer (`SPVCalculator`, `SPVResult`, `GeneratePdfDialog`, `calculateResults`, `isCustomStandard`) picks up the switch with no further change. Keep the internal name distinct from the raw `standards` so the two are not confused.
 
-- [ ] **Step 9: Run the tests to verify they pass**
+- [x] **Step 9: Run the tests to verify they pass**
 
 Run: `cd app && npm test -- SPVCalculator brsApi`
 Expected: PASS.
 
-- [ ] **Step 10: Run the full verification**
+- [x] **Step 10: Run the full verification**
 
 Run: `cd app && npm test && npx tsc -b --noEmit && npm run lint && npm run build`
 Expected: all pass.
@@ -521,7 +521,7 @@ Expected: all pass.
 
 Consult the `run-sator` skill first, then in a single shell invocation: start the stack, log into `app` as a brand *without* `can_sell_brs`, select a BRS cultivar, confirm the standards dropdown shows the default brand's standards (Podium/Golden) and the generated PDF carries your own partner logo beside the Ponto Alto brand logo — then `./run down` in the same invocation.
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add app/src
