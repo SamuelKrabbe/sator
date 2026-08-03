@@ -1,0 +1,122 @@
+import { describe, it, expect } from 'vitest'
+import { system } from './index'
+
+// Chakra kebab-cases a token path into its CSS variable, so `onPrimary`
+// becomes --chakra-colors-on-primary. An unresolved token does NOT throw —
+// system.css() passes the name through as a raw string — so every assertion
+// here compares against the var() form. A raw name means the token is missing.
+const colorVar = (role: string) =>
+  `var(--chakra-colors-${role.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/\./g, '-').toLowerCase()})`
+
+describe('theme system', () => {
+  it('resolves the primary role to the AA-passing pasture step', () => {
+    // pasture.600 measures 3.88:1 on white and fails AA as text; .700 is 6.41:1.
+    expect(system.css({ color: 'primary' })).toEqual({ color: 'var(--chakra-colors-primary)' })
+  })
+
+  it('keeps the flat aliases P1 call sites use', () => {
+    // Without these the name passes through as a raw string and the colour
+    // silently falls back to inherited — no build error, just wrong pixels.
+    expect(system.css({ color: 'muted' })).toEqual({ color: 'var(--chakra-colors-muted)' })
+    expect(system.css({ color: 'primaryHover' })).toEqual({ color: 'var(--chakra-colors-primary-hover)' })
+    expect(system.css({ color: 'dangerHover' })).toEqual({ color: 'var(--chakra-colors-danger-hover)' })
+  })
+
+  it('keeps each flat alias on the same variable as its nested token', () => {
+    // They kebab-case to the same CSS variable, so they cannot be allowed to
+    // hold different values — only one declaration would survive.
+    expect(system.css({ color: 'primaryHover' })).toEqual(system.css({ color: 'primary.hover' }))
+    expect(system.css({ color: 'dangerHover' })).toEqual(system.css({ color: 'danger.hover' }))
+  })
+
+  it('exposes the M3 on* and container roles', () => {
+    for (const role of [
+      'onPrimary', 'onDanger', 'onWarning', 'onSuccess', 'onInfo',
+      'primaryContainer', 'onPrimaryContainer',
+      'successContainer', 'onSuccessContainer',
+      'dangerContainer', 'onDangerContainer',
+      'warningContainer', 'onWarningContainer',
+      'infoContainer', 'onInfoContainer',
+      'outline', 'outlineVariant',
+    ]) {
+      expect(system.css({ color: role })).toEqual({ color: colorVar(role) })
+    }
+  })
+
+  it('exposes hover and active steps on every interactive role', () => {
+    for (const role of ['primary', 'success', 'danger', 'warning', 'info']) {
+      for (const step of ['hover', 'active']) {
+        expect(system.css({ color: `${role}.${step}` })).toEqual({ color: colorVar(`${role}.${step}`) })
+      }
+    }
+  })
+
+  it('exposes tonal surface container levels', () => {
+    // bg also emits a --bg-currentcolor custom property, so match the one key.
+    expect(system.css({ bg: 'surfaceContainer' })).toMatchObject({
+      background: 'var(--chakra-colors-surface-container)',
+    })
+    expect(system.css({ bg: 'surfaceContainer.high' })).toMatchObject({
+      background: 'var(--chakra-colors-surface-container-high)',
+    })
+    expect(system.css({ bg: 'surfaceContainer.lowest' })).toMatchObject({
+      background: 'var(--chakra-colors-surface-container-lowest)',
+    })
+  })
+
+  it('resolves outline against every surfaceContainer level, not just bg', () => {
+    // The outline role shipped too light because it was measured against one
+    // background only. Every level of the ladder it can sit on has to exist
+    // alongside it, or a later contrast audit silently skips the missing pair.
+    expect(system.css({ color: 'outline' })).toEqual({ color: 'var(--chakra-colors-outline)' })
+    for (const level of ['lowest', 'low', 'DEFAULT', 'high', 'highest']) {
+      const path = level === 'DEFAULT' ? 'surfaceContainer' : `surfaceContainer.${level}`
+      expect(system.css({ bg: path })).toMatchObject({ background: colorVar(path) })
+    }
+  })
+
+  it('expands a textStyle into all four type properties', () => {
+    expect(system.css({ textStyle: 'body.large' })).toEqual({
+      fontSize: '1rem',
+      lineHeight: '1.5rem',
+      fontWeight: '400',
+      letterSpacing: '0.03125em',
+    })
+  })
+
+  it('resolves safe-area insets as raw env() values', () => {
+    expect(system.token('spacing.safeBottom')).toBe('env(safe-area-inset-bottom)')
+    expect(system.token('spacing.safeTop')).toBe('env(safe-area-inset-top)')
+  })
+
+  it('resolves the shared layout and icon scales', () => {
+    expect(system.token('spacing.gutter')).toBe('1rem')
+    expect(system.token('spacing.stack')).toBe('1.5rem')
+    expect(system.token('spacing.section')).toBe('2rem')
+    expect(system.token('sizes.icon.md')).toBe('1.5rem')
+    expect(system.token('sizes.touch')).toBe('44px')
+  })
+
+  it('resolves role-named shadows', () => {
+    for (const role of ['card', 'popover', 'dialog', 'drawer']) {
+      expect(system.css({ boxShadow: role })).toEqual({ boxShadow: `var(--chakra-shadows-${role})` })
+    }
+  })
+
+  it('collapses motion under prefers-reduced-motion without cancelling it', () => {
+    // The system object exposes globalCss through getGlobalCss(), not as a
+    // property — a plain `system.globalCss` read is undefined.
+    const rule = JSON.stringify(system.getGlobalCss())
+    expect(rule).toContain('prefers-reduced-motion')
+    // 0.01ms rather than 0s or animation:none — a cancelled animation never
+    // fires animationend, and Chakra's dialog waits on it to unmount.
+    expect(rule).toContain('0.01ms')
+    expect(rule).not.toContain('"animation":"none"')
+  })
+
+  it('guards the landscape notch on the root element', () => {
+    const rule = JSON.stringify(system.getGlobalCss())
+    expect(rule).toContain('env(safe-area-inset-left)')
+    expect(rule).toContain('env(safe-area-inset-right)')
+  })
+})

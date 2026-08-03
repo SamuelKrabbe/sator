@@ -1,4 +1,4 @@
-// Per-app, deliberately NOT byte-identical with admin's copy and not CI-guarded:
+// Per-app, deliberately NOT byte-identical with app's copy and not CI-guarded:
 // admin needs a compact DataTable variant and app needs a bottom sheet, neither
 // of which has an equivalent in the other app.
 //
