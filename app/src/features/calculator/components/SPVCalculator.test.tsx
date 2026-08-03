@@ -255,6 +255,42 @@ describe('SPVCalculator flow', () => {
         )
     }, 15000)
 
+    // Reproduces the reported bug: pressing Enter in the last field
+    // (pricePerKg) should submit the form via native implicit submission,
+    // same as clicking "Calculate results".
+    it('calculates when Enter is pressed in the last field', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+
+        await loginAs('ABCD')
+
+        const user = userEvent.setup()
+        const [cultivarSelect] = await waitFor(() => {
+            const combos = screen.getAllByRole('combobox')
+            expect(combos).toHaveLength(3)
+            return combos
+        })
+
+        await user.click(cultivarSelect)
+        await user.click(await screen.findByRole('option', { name: cultivar().name }))
+        await user.click(await screen.findByRole('option', { name: 'Podium' }))
+        await user.click(await screen.findByRole('option', { name: 'Broadcast' }))
+
+        const numericInputs = screen
+            .getAllByRole('textbox')
+            .filter(el => el.getAttribute('data-testid') !== 'known-pms-input')
+        const [purityInput, viabilityInput, germinationInput, weightInput, priceInput] = numericInputs
+
+        await user.type(purityInput, '99')
+        await user.type(viabilityInput, '90')
+        await user.type(germinationInput, '85')
+        await user.type(weightInput, '15')
+        await user.type(priceInput, '25')
+        await user.keyboard('{Enter}')
+
+        await waitFor(() => expect(screen.getByText('Analysis results')).toBeInTheDocument())
+    }, 15000)
+
     // Regression for the Task 11 review finding: form.customPMS's null-ness
     // used to gate both the editable/read-only render switch AND
     // isFormValid, but it's only resynchronized inside handleStandardChange
