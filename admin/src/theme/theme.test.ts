@@ -179,6 +179,18 @@ describe('theme system', () => {
     expect(rule).toContain('env(safe-area-inset-right)')
   })
 
+  it('resolves Sator\'s own radius scale', () => {
+    expect(system.token('radii.control')).toBe('8px')
+    expect(system.token('radii.surface')).toBe('14px')
+  })
+
+  it('leaves Chakra\'s radii resolvable so the migration can be gradual', () => {
+    // 32 call sites still say borderRadius="md". Overriding that key instead of
+    // adding new names would have reshaped all of them with no reviewable diff.
+    expect(system.token('radii.md')).toBeDefined()
+    expect(system.token('radii.md')).not.toBe('14px')
+  })
+
   it('resolves the Inter Variable font stack with a system fallback', () => {
     const body = system.token('fonts.body')
     expect(body).toContain('Inter Variable')

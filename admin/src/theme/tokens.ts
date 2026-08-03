@@ -95,6 +95,15 @@ export const tokens = {
     touch: { value: "44px" },
   },
 
+  // Named by role, not by t-shirt size, so they cannot collide with Chakra's
+  // scale — 32 call sites still resolve borderRadius="md" and must keep doing
+  // so until P5 migrates them one at a time. 14px is deliberately not a
+  // framework default.
+  radii: {
+    control: { value: "8px" },
+    surface: { value: "14px" },
+  },
+
   // For hover, focus and colour transitions that should stay CSS. Anything
   // spatial uses the springs in ./springs.ts instead.
   durations: {
