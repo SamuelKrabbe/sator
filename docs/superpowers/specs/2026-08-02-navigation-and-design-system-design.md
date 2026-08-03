@@ -687,3 +687,92 @@ implemented as a scale replacement** — see spacing note above. This is the
 one place this session overrode the older document rather than deferring
 to it, and the reasoning is recorded here so it reads as a decision, not
 an oversight.
+
+---
+
+## P2 outcome and items carried into later phases (2026-08-03)
+
+P2 completed 2026-08-03, commits `44bad61`..`f064627` (8 commits, plan +
+6 tasks + 1 fix wave). Both apps green on `npm test`, `tsc -b --noEmit` and
+`npm run build`; `admin` lint sits at exactly its 5 pre-existing errors.
+Whole-branch reviewed, verdict ready to merge.
+
+Each app now carries `src/theme/{tokens,semantic,springs,recipes,index}.ts`
+plus `theme.test.ts` and `springs.test.ts`; `src/theme.ts` is deleted in both.
+`.github/workflows/design-tokens-ci.yml` diffs the three guarded layers, one
+step per layer, and was observed both passing and failing on a deliberate
+one-character break.
+
+**Two values were changed mid-phase and are NOT what the P2 design decisions
+above describe.** Both were WCAG AA failures found in review, approved by
+Samuel, and the plan document was corrected to match what shipped:
+
+- Dark `outline` is `gray.400`, not `gray.500`. The original was measured
+  against `gray.900` only; on the elevated tonal surfaces it also sits on it
+  fell under the 3:1 floor (2.16 on `gray.700`, 1.60 on `gray.600`).
+- The light `warning` chain is `.500`/`.600`/`.700`, not `.600`/`.700`/`.800`.
+  Black on the old active step is 3.80:1. The whole chain moved, so light
+  `warning.DEFAULT` is now a visibly brighter yellow (`#DE911D` → `#F0B429`).
+
+**Two visual changes shipped, both worth eyes in P5's pass:**
+
+- Light `primary` `pasture.600` → `pasture.700` (the planned AA fix; `.600`
+  was 3.88:1 on white). Light `primaryHover` moved `.700` → `.800` with it.
+- `app`'s legal pages change appearance. Moving `bg`/`border` to the nested
+  `DEFAULT` shape also un-broke Chakra's default sub-tokens, which were
+  silently not painting under the old flat shape. Affects
+  `app/src/features/legal/components/LegalPage.tsx:26,74` and
+  `MarkdownViewer.tsx:90,106,123,150,156`. A fix, not a regression — `admin`
+  was already nested — but nothing had recorded it.
+
+**Must be written into the P5 brief:**
+
+- `muted` light (`gray.500`) is 3.81 on `surfaceContainer.high` and 3.27 on
+  `.highest`. Inert only because nothing renders on the tonal levels yet; the
+  first muted text placed on one ships an AA failure. This is a P5 line item,
+  not a note.
+- Dark `outline` (`gray.400`) is 3.02 on `surfaceContainer.highest` — clears
+  3:1 but is the tightest margin in the ladder. The mitigation is a P5 rule:
+  no dark surface lighter than `gray.600`.
+- Role-named shadows (`card`/`popover`/`dialog`/`drawer`) exist while the
+  recipes still use numeric ones (`boxShadow: "md"` at
+  `app/src/theme/recipes.ts:36,70,122,145`, `admin` `:36,70,122`). Most
+  visible at `popover`, which has both. P5 retargets them or they stay dead.
+- The 15 M3 `textStyle`s and the tonal `surfaceContainer` levels have no
+  consumer yet. Same deal.
+- `Sator*`-prefixed vs unprefixed component naming is still unresolved — see
+  the P2 design decisions section above. Settle it before P5 is planned.
+
+**Deferred with a ruling, not lost:**
+
+- `app` is on Chakra 3.31.0, `admin` on 3.33.0. The CI guard diffs source
+  bytes, so identical bytes could in principle resolve differently across the
+  skew. Every ramp and role P2 touches was verified to resolve identically on
+  both today, so there is no live defect — but the guard structurally cannot
+  catch this. Align the versions in a later phase.
+- `design-tokens-ci.yml` does not guard `theme.test.ts`, which is also kept
+  byte-identical. One added `diff` step whenever that workflow is next
+  touched.
+- The reduced-motion test asserts Chakra-internal shape (`@layer base`
+  wrapper, `&`-prefixed selectors), verified identical on both installed
+  versions. A Chakra upgrade would fail it loudly at the assertion rather
+  than silently. If it is ever touched, the better form is walking
+  `getGlobalCss()` and matching keys by regex — dependency-free and not
+  coupled to internals.
+- `springs.ts` has no consumer in either app. **P3 owns wiring it**, together
+  with installing `motion` and adding `MotionConfig reducedMotion="user"` at
+  each app root.
+
+**Decision still unassigned, and it blocks P5 being worth running.** No phase
+owns the visual-direction decision — type hierarchy, density, screen
+restraint, motion character. P5 as specced is a component-and-screen sweep,
+which produces *consistent* but not *considered*; run as written it would make
+the current look uniform rather than better. P2 also inherited Chakra's
+spacing, radii and fontSize scales verbatim, which is the single biggest
+reason the result would still read as templated — the tokens are now the one
+place to override them. Samuel's stated bar, in his own words on 2026-08-03,
+is that people should look at the app and say it "was made by google or
+apple, for it's so good and professional and polished, and fluid". Run
+`superpowers:brainstorming` on visual direction before P5 is planned and make
+that session's output P5's brief. Note "keep the SATOR visual identity" means
+keep the brand, not the current look.
