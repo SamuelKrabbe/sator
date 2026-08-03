@@ -80,9 +80,20 @@ CI-guarded byte-identical token files meaningless.
 
 ### 3.1 Typeface
 
-Adopt **Inter Variable**, self-hosted, Latin subset, `woff2`, precached by the
-existing service worker. It replaces the `system-ui, -apple-system, …` stack
-currently set in `src/theme/index.ts` and duplicated in each `index.html`.
+Adopt **Inter Variable**, self-hosted, Latin subset, `woff2`. It replaces the
+`system-ui, -apple-system, …` stack currently set in `src/theme/index.ts` and
+duplicated in each `index.html`.
+
+Offline is already handled: `app/vite.config.ts:42` has `woff2` in the Workbox
+`globPatterns`, so a self-hosted font in the build output is precached with no
+config change. The `fonts.googleapis.com` runtime-caching rule at `:66` becomes
+dead once the font is local — remove it rather than leave a rule for a host the
+app no longer contacts.
+
+The face must be the **variable** build, not a set of static weights: §3.2 uses
+550, 620 and 650, which only exist on a continuous weight axis. Those three
+values also need custom `fontWeights` tokens, since Chakra ships only the
+round hundreds.
 
 Rationale: `system-ui` is the main reason a web app reads as unstyled, and it
 renders three materially different ways across the Android / iOS / desktop
@@ -140,19 +151,28 @@ a review failure. The semantic layout tokens P2 added (`gutter` 1rem, `stack`
 
 ### 3.4 Radii — own scale, three values
 
-This is where framework inheritance shows most. Today's code mixes `lg`, `xl`
-and `2xl` freely with no rule. Sator declares its own and uses only these:
+This is where framework inheritance shows most. Today's code mixes radii with
+no rule at all — measured across both apps: `full` ×38, `lg` ×35, `2xl` ×32,
+`md` ×28, `xl` ×21, `sm` ×1, a raw `2px` ×1, plus 8 uses of the `rounded`
+shorthand.
 
-- `xs` — **8px** — inputs, buttons, chips, small controls
-- `md` — **14px** — cards, sheets, dialogs, panels
+Sator declares three, and components use only these:
+
+- `control` — **8px** — inputs, buttons, chips, small controls
+- `surface` — **14px** — cards, sheets, dialogs, panels
 - `full` — avatars, pills, badges
 
 14px is deliberately not a framework default. It is cheap distinctiveness that
 costs nothing to maintain.
 
-Overriding `radii` in `tokens.ts` shadows Chakra's defaults for these three
-keys. The remaining Chakra radius keys stay available but are **not to be used
-in components** — same review rule as spacing.
+**These are new token names, not overrides of Chakra's `xs`/`md`.** That is
+deliberate and it matters: `md` alone has 32 existing call sites, and
+redefining Chakra's `md` from 6px to 14px would silently reshape all of them
+the moment the token landed, with no diff at the call site to review. New names
+force P5 to migrate the 126 non-`full` call sites one at a time, deliberately.
+
+Chakra's own radius keys stay resolvable so nothing breaks mid-migration, but
+using one in a component after P5 is a review failure — same rule as spacing.
 
 ### 3.5 Density
 
@@ -247,6 +267,22 @@ Rules:
   root by P3 together with installing `motion`.
 - Colour and opacity transitions stay CSS, using `durations` and `easings`
   from `tokens.ts`. Anything spatial uses the springs.
+
+### 3.10 Focus
+
+Not covered by the original brief's checklist beyond "visible focus", but it is
+one of the details that separates considered from generic, and it is the
+keyboard user's entire experience of `admin/`.
+
+- `:focus-visible` only — never `:focus`. A mouse click must not leave a ring.
+- One treatment everywhere: a 2px `primary` ring at 2px offset, on top of
+  whatever the control's own border is. Not a colour swap, not a shadow.
+- The ring is the one place green appears outside §3.7's three, because it is
+  state, not decoration.
+- It must clear 3:1 against **both** the control and the surface behind it.
+  Measured in P5 alongside §3.8's table.
+- Never removed for aesthetics, including on custom-styled inputs and on the
+  avatar trigger P4 builds.
 
 ---
 
@@ -507,7 +543,8 @@ the easy ones.
 
 - Which single value is the headline `metric` on the result surface (§5.3).
   Depends on plantation method; recorded when P5 makes it.
-- The measured contrast table for `gray.600` (§3.8).
+- The measured contrast table for `gray.600` (§3.8) and for the focus ring
+  (§3.10).
 - Chakra version alignment between the two apps (§7).
 - Anything about P6's formula placement or `resolvedBrandId` (§8).
 
