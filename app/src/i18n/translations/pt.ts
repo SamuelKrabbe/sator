@@ -31,6 +31,7 @@ export const pt = {
     errorDescription: 'Não foi possível enviar seu feedback. Tente novamente.',
   },
   calculator: {
+    formHeading: 'Dados da amostra',
     cultivarLabel: 'Cultivar',
     standardLabel: 'Padrão',
     standardOther: 'Outro',

@@ -1,4 +1,4 @@
-import { Box, Button, Skeleton, Stack, Text, Grid } from '@chakra-ui/react'
+import { Box, Button, Flex, Skeleton, Stack, Text, Grid } from '@chakra-ui/react'
 import { motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { FormSelect } from '@/components/common'
@@ -139,13 +139,14 @@ export function SPVCalculator() {
 
     return (
         <Grid
-            templateColumns={{ base: '1fr', lg: result ? 'minmax(0,1fr) minmax(340px,420px)' : '1fr' }}
+            templateColumns={{ base: 'minmax(0,1fr)', lg: result ? 'minmax(0,1fr) minmax(340px,420px)' : 'minmax(0,1fr)' }}
             gap={{ base: 0, lg: 6 }}
             alignItems="start"
             maxWidth={{ lg: result ? '900px' : '560px', xl: result ? '1100px' : '560px', '2xl': result ? '1280px' : '560px' }}
             mx={{ lg: 'auto' }}
         >
             <Box
+                minW={0}
                 // A card earns a border only when it has a visible peer — on
                 // mobile the screen edge is the boundary, and once a result
                 // exists on lg the form recedes (surface, no border) so the
@@ -155,21 +156,23 @@ export function SPVCalculator() {
                 p={{ base: 0, lg: result ? 6 : 0 }}
             >
                 <Stack as="form" onSubmit={handleCalculate} gap={3}>
-                    {hasUserInput && (
-                        <PressableFull>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                width="full"
-                                justifyContent="flex-end"
-                                color="muted"
-                                onClick={clearForm}
-                            >
-                                {t('comparison.clearForm')}
-                            </Button>
-                        </PressableFull>
-                    )}
+                    {/* Stable header row — always present, never appears/disappears, so the
+                        form below never shifts (spec 4.1's "Limpar formulário" removal). */}
+                    <Flex justify="space-between" align="center" minW={0}>
+                        <Text textStyle="sectionTitle" color="text">
+                            {t('calculator.formHeading')}
+                        </Text>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            color="muted"
+                            disabled={!hasUserInput}
+                            onClick={clearForm}
+                        >
+                            {t('comparison.clearForm')}
+                        </Button>
+                    </Flex>
                     <FormSelect
                         label={t('calculator.cultivarLabel')}
                         value={form.cultivarName}
@@ -257,7 +260,7 @@ export function SPVCalculator() {
                 </Stack>
             </Box>
 
-            <Box ref={resultRef} display={{ base: result ? 'block' : 'none', xl: result ? 'block' : 'none' }}>
+            <Box ref={resultRef} minW={0} display={{ base: result ? 'block' : 'none', xl: result ? 'block' : 'none' }}>
                 {result && form && (
                     <SPVResult
                         result={result}

@@ -151,7 +151,11 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                         )}
                     </Box>
 
-                    <Stack direction="row" gap={2} pt={3} borderTop="1px solid" borderColor="border">
+                    {/* Two long Portuguese labels ("Adicionar à comparação" / "Gerar
+                        Relatório") don't fit side by side at 360px — stack them and
+                        keep the primary action (PDF) last; from sm up there's room to
+                        sit them in a row. */}
+                    <Stack direction={{ base: 'column', sm: 'row' }} gap={2} pt={3} borderTop="1px solid" borderColor="border">
                         <Pressable flex="1">
                             <Button
                                 width="100%"
@@ -192,13 +196,15 @@ interface SPVResultRowProps {
 function SPVResultRow({ label, value, unit = "", isTotal = false, isHeadline = false }: SPVResultRowProps) {
     return (
         <Stack direction="row" justify="space-between" alignItems="center" gap={2}>
-            <Text textStyle="label" color="muted">
+            <Text textStyle="label" color="muted" minW={0} whiteSpace="normal">
                 {label}
             </Text>
             <Text
                 textStyle={isHeadline ? 'metric' : 'body'}
                 color="text"
                 fontWeight={isTotal && !isHeadline ? 'semibold' : undefined}
+                whiteSpace="nowrap"
+                flexShrink={0}
             >
                 {value} {unit}
             </Text>
