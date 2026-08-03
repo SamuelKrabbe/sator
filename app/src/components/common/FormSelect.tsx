@@ -35,7 +35,7 @@ export function FormSelect({ label, value, options, onChange, advanceOnSelect = 
 
     return (
         <Field.Root invalid={isInvalid} disabled={disabled}>
-            <Field.Label fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
+            <Field.Label textStyle="label" color="muted" mb={1.5}>
                 {label}
             </Field.Label>
             <Select.Root
@@ -50,22 +50,21 @@ export function FormSelect({ label, value, options, onChange, advanceOnSelect = 
                 }}
                 onOpenChange={(e) => !e.open && setTouched(true)}
                 disabled={disabled}
-                size="sm"
             >
                 <Select.HiddenSelect />
                 <Select.Control>
+                    {/* h={12} = 48px, app/'s touch density floor (spec 3.5); the global
+                        :focus-visible ring replaces any hand-rolled _focus style. A
+                        border-colour-only hover survives — app/ is touch-first, but this
+                        control also renders on desktop at lg+ (spec 3.9). */}
                     <Select.Trigger
                         ref={triggerRef}
+                        h={12}
                         borderColor={isInvalid ? 'danger' : 'border'}
-                        borderRadius="md"
+                        borderRadius="control"
                         px={2}
-                        _focus={{
-                            borderColor: isInvalid ? 'danger' : { _light: "pasture.500", _dark: "pasture.400" },
-                            boxShadow: isInvalid
-                                ? '0 0 0 1px var(--chakra-colors-danger)'
-                                : { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
-                        }}
-                        _hover={{ borderColor: { _light: "pasture.300", _dark: "pasture.600" } }}
+                        textStyle="body"
+                        _hover={{ borderColor: isInvalid ? 'danger' : 'outline' }}
                     >
                         <Select.ValueText
                             placeholder={t('common.selectOption')}
@@ -73,14 +72,14 @@ export function FormSelect({ label, value, options, onChange, advanceOnSelect = 
                         />
                     </Select.Trigger>
                     <Select.IndicatorGroup>
-                        <Select.Indicator color={{ _light: "pasture.600", _dark: "pasture.400" }} />
+                        <Select.Indicator color="muted" />
                     </Select.IndicatorGroup>
                 </Select.Control>
                 <Select.Positioner>
                     <Select.Content
-                        borderRadius="lg"
+                        borderRadius="surface"
                         borderColor="border"
-                        boxShadow="lg"
+                        boxShadow="popover"
                         bg="surface"
                         py={2}
                     >
@@ -88,12 +87,13 @@ export function FormSelect({ label, value, options, onChange, advanceOnSelect = 
                             <Select.Item
                                 key={item.value}
                                 item={item.value}
-                                fontSize="md"
+                                textStyle="body"
                                 px={2}
                                 py={1}
+                                borderRadius="control"
                                 color="text"
-                                _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
-                                _selected={{ bg: { _light: "pasture.100", _dark: "pasture.800" }, color: { _light: "pasture.800", _dark: "pasture.200" } }}
+                                _hover={{ bg: 'surfaceContainer.high' }}
+                                _selected={{ bg: 'primaryContainer', color: 'onPrimaryContainer' }}
                             >
                                 {item.label}
                             </Select.Item>
@@ -102,7 +102,7 @@ export function FormSelect({ label, value, options, onChange, advanceOnSelect = 
                 </Select.Positioner>
             </Select.Root>
             {isInvalid && (
-                <Field.ErrorText fontSize="xs" color="danger">
+                <Field.ErrorText textStyle="bodySm" color="danger">
                     {errorText ?? t('common.requiredField')}
                 </Field.ErrorText>
             )}

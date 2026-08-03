@@ -48,18 +48,20 @@ export function NumericField({
     }
 
     const unitText = unit ? (
-        <Text fontSize="xs" color="muted">{unit}</Text>
+        <Text textStyle="bodySm" color="muted">{unit}</Text>
     ) : undefined
 
     return (
         <Field.Root invalid={!!errorKey}>
-            <Field.Label fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
+            <Field.Label textStyle="label" color="muted" mb={1.5}>
                 {label}
             </Field.Label>
             <InputGroup
                 startElement={unitPosition === 'prefix' ? unitText : undefined}
                 endElement={unitPosition === 'suffix' ? unitText : undefined}
             >
+                {/* h={12} = 48px, app/'s touch density floor (spec 3.5); the global
+                    :focus-visible ring replaces the old hand-rolled _focus block. */}
                 <Input
                     data-testid={testId}
                     inputMode="decimal"
@@ -73,20 +75,16 @@ export function NumericField({
                     }}
                     onBlur={() => setTouched(true)}
                     onChange={e => onChange(sanitizeNumericInputChars(e.target.value))}
-                    size="sm"
+                    h={12}
                     px={2}
+                    textStyle="body"
+                    borderRadius="control"
                     borderColor={errorKey ? 'danger' : 'border'}
                     color="text"
-                    _focus={{
-                        borderColor: errorKey ? 'danger' : { _light: "pasture.500", _dark: "pasture.400" },
-                        boxShadow: errorKey
-                            ? '0 0 0 1px var(--chakra-colors-danger)'
-                            : { _light: "0 0 0 1px var(--chakra-colors-pasture-500)", _dark: "0 0 0 1px var(--chakra-colors-pasture-400)" },
-                    }}
                 />
             </InputGroup>
             {errorKey && (
-                <Field.ErrorText fontSize="xs" color="danger">
+                <Field.ErrorText textStyle="bodySm" color="danger">
                     {t(errorKey)}
                 </Field.ErrorText>
             )}
