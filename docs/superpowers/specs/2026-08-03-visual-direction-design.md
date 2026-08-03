@@ -299,8 +299,16 @@ generalise four concrete removals agreed on the calculator flow.
 2. **One container per depth level.** A card earns its border only when it has
    a visible peer. On mobile the screen edge is the boundary.
 3. **No hover-only affordance in `app/`.**
-4. **One primary action per region.** Everything else is secondary, moves to
-   the header, or appears only when relevant.
+4. **One primary action per region.** Everything else is secondary and sits
+   below the primary, quieter. **Ruled 2026-08-03 after testing the calculator
+   slice on a phone:** a secondary action is *always rendered* and `disabled`
+   when it has nothing to act on — never conditionally mounted. A button that
+   appears once a form goes dirty shifts everything below it, which reads worse
+   than a permanently visible quiet one. Do not move secondary actions into a
+   header row invented for the purpose: a heading that exists only to give a
+   button somewhere to sit is not restraint. Screens get a heading when the
+   heading earns its place, and the calculator's form does not need one — the
+   nav already says where you are.
 5. **Read-only data is text, not a disabled field.**
 6. **Separators or backgrounds, never both.**
 

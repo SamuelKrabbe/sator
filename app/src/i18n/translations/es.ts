@@ -33,7 +33,6 @@ export const es = {
     errorDescription: 'No se pudieron enviar sus comentarios. Inténtalo de nuevo.',
   },
   calculator: {
-    formHeading: 'Datos de la muestra',
     cultivarLabel: 'Cultivar',
     standardLabel: 'Estándar',
     standardOther: 'Otro',

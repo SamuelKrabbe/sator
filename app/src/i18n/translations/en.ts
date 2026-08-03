@@ -33,7 +33,6 @@ export const en = {
     errorDescription: 'Could not send your feedback. Please try again.',
   },
   calculator: {
-    formHeading: 'Sample data',
     cultivarLabel: 'Cultivar',
     standardLabel: 'Standard',
     standardOther: 'Other',

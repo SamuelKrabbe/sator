@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Skeleton, Stack, Text, Grid } from '@chakra-ui/react'
+import { Box, Button, Skeleton, Stack, Text, Grid } from '@chakra-ui/react'
 import { motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { FormSelect } from '@/components/common'
@@ -156,23 +156,6 @@ export function SPVCalculator() {
                 p={{ base: 0, lg: result ? 6 : 0 }}
             >
                 <Stack as="form" onSubmit={handleCalculate} gap={3}>
-                    {/* Stable header row — always present, never appears/disappears, so the
-                        form below never shifts (spec 4.1's "Limpar formulário" removal). */}
-                    <Flex justify="space-between" align="center" minW={0}>
-                        <Text textStyle="sectionTitle" color="text">
-                            {t('calculator.formHeading')}
-                        </Text>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            color="muted"
-                            disabled={!hasUserInput}
-                            onClick={clearForm}
-                        >
-                            {t('comparison.clearForm')}
-                        </Button>
-                    </Flex>
                     <FormSelect
                         label={t('calculator.cultivarLabel')}
                         value={form.cultivarName}
@@ -257,6 +240,18 @@ export function SPVCalculator() {
                             {t('calculator.calculateButton')}
                         </Button>
                     </PressableFull>
+                    {/* Always rendered, disabled when pristine: a button that only
+                        appears once the form is dirty shifts everything below it. */}
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        color="muted"
+                        disabled={!hasUserInput}
+                        onClick={clearForm}
+                    >
+                        {t('comparison.clearForm')}
+                    </Button>
                 </Stack>
             </Box>
 
