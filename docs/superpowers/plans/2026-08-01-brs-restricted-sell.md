@@ -517,7 +517,7 @@ Expected: PASS.
 Run: `cd app && npm test && npx tsc -b --noEmit && npm run lint && npm run build`
 Expected: all pass.
 
-- [ ] **Step 11: Verify end to end against a real backend**
+- [x] **Step 11: Verify end to end against a real backend**
 
 Consult the `run-sator` skill first, then in a single shell invocation: start the stack, log into `app` as a brand *without* `can_sell_brs`, select a BRS cultivar, confirm the standards dropdown shows the default brand's standards (Podium/Golden) and the generated PDF carries your own partner logo beside the Ponto Alto brand logo — then `./run down` in the same invocation.
 
@@ -527,3 +527,40 @@ Consult the `run-sator` skill first, then in a single shell invocation: start th
 git add app/src
 git commit -m "feat(app): scope calculator standards to the resolved BRS brand"
 ```
+
+---
+
+## Step 11 result — verified 2026-08-02
+
+Run against the local stack (`./run up` + Firefox/Playwright), logged into `app`
+as brand code `3190` ("Task12 Brand B", `can_sell_brs = false`). The local DB had
+no BRS-licensed brand at all, so the scenario was seeded first: "Smoke Brand
+Renamed" (code `1111`, a *different* partner, so the two logos are
+distinguishable) became the default BRS brand, with two new standards — Podium
+(PMS 33.5 for the BRS cultivar) and Golden (41.2).
+
+**Verified:**
+
+- `GET /standards/brs` as the unlicensed brand returns the *default* brand's
+  standards — Podium, Golden, Grafitada, Revestida — and not its own
+  ("PMS Beta Renamed").
+- Selecting the BRS cultivar in the calculator swaps the standard dropdown to
+  exactly those, and the own-brand standard disappears from it.
+- Switching to the BRS cultivar clears the previously selected standard, which
+  is Task 3's reset behaving correctly (the field re-renders as "Required").
+- Picking Podium auto-fills TSW to 33.5 g — the seeded PMS, so the resolved
+  brand's data is what actually reaches the calculation.
+- The PDF dialog states "This is a restricted BRS cultivar. The report will be
+  issued under the Smoke Brand Renamed brand."
+- Generating the report fetches **both** logos: the resolved BRS brand's
+  (`api-uploads/08e00859…`) and the session's own
+  (`api-uploads/7236b029…`) — the own-partner logo is not dropped.
+
+**Not verified:** the rendered PDF's visual layout — the pdf.js preview did not
+finish painting inside the harness's timeout, so logo *placement* rests on
+`GeneratePDFDialog.test.tsx` and the watermark unit tests, not on this run.
+
+**Unrelated defect found while doing this** — see the navigation program spec's
+P1 section: `app` fetches `/cultivars` while still on the sign-in page, gets
+`401`, and nothing refetches once the session cookie lands. On a first-ever
+login the cultivar dropdown is empty until a manual reload.
