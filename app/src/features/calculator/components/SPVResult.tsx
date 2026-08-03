@@ -1,8 +1,10 @@
-import { Box, Button, Stack, Card, Text } from '@chakra-ui/react'
+import { Box, Button, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
+import { motion } from 'motion/react'
 import { lazy, Suspense, useState } from 'react'
 import { formatCurrency } from '@/utils/formatting'
 import { parseNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
+import { springs } from '@/theme/springs'
 import {
   type AreaResult,
   type FormState,
@@ -11,10 +13,38 @@ import {
 } from '@/features/calculator'
 import type { StandardWithPms } from '@/features/standards'
 
-const GeneratePdfDialog = lazy(() => 
+const GeneratePdfDialog = lazy(() =>
   import("@/features/calculator")
   .then(module => ({ default: module.GeneratePdfDialog }))
 );
+
+// Chakra's Box already declares a `transition` style prop (CSS string) that
+// collides with framer's `transition` prop (a spring/tween config object) —
+// motion.create(Box) fails to typecheck with both in scope. A plain
+// motion.div wrapper avoids the collision; the layout props that used to
+// live on the animated element move to a plain Box child instead.
+const entrySpring = springs.expressive.spatial.default
+const entryTransition = {
+  type: 'spring' as const,
+  stiffness: entrySpring.stiffness,
+  damping: entrySpring.damping,
+  mass: entrySpring.mass,
+}
+const pressSpring = springs.standard.spatial.fast
+const pressTransition = {
+  type: 'spring' as const,
+  stiffness: pressSpring.stiffness,
+  damping: pressSpring.damping,
+  mass: pressSpring.mass,
+}
+
+function Pressable({ flex, children }: { flex?: string; children: React.ReactNode }) {
+  return (
+    <motion.div style={{ flex }} whileTap={{ scale: 0.98 }} transition={pressTransition}>
+      {children}
+    </motion.div>
+  )
+}
 
 interface SPVResultDisplayProps {
     result: Result;
@@ -30,6 +60,9 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
     const isThrow = formState.plantationMethod === 'throw'
     const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
     const [areaInput, setAreaInput] = useState('')
+    // lg+ shows the result as a sticky side column next to the form — fade
+    // only there, no rise, no layout shift (spec 5.3).
+    const isSideColumn = useBreakpointValue({ base: false, lg: true }) ?? false
 
     const investmentPerHaRaw = parseNumber(result.investmentPerHectare)
     const areaHa = parseNumber(areaInput)
@@ -41,38 +74,44 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
         totalInvestment: areaHa * investmentPerHaRaw,
     } : null
 
+    // The namesake value: pure viable seeds per unit is what the comparison
+    // feature argues from, not the investment total — exactly one metric
+    // headline per screen.
+    const headlineValue = isThrow ? result.pureAndViableSeedsPerM2 : result.pureAndViableSeedsPerLinearM
+
     return (
-        <Card.Root
-            mt={{ base: 6, lg: 0 }}
-            borderRadius="xl"
-            overflow="hidden"
-            height={{ lg: 'fit-content' }}
-            position={{ lg: 'sticky' }}
-            top={{ lg: 4 }}
+        <motion.div
+            initial={{ opacity: 0, y: isSideColumn ? 0 : 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={entryTransition}
         >
             <Box
-                bg={{ _light: "pasture.50", _dark: "pasture.900" }}
-                px={4}
-                py={3}
-                borderBottom="1px solid"
-                borderColor={{ _light: "pasture.100", _dark: "pasture.700" }}
+                mt={{ base: 6, lg: 0 }}
+                bg="surfaceContainer.low"
+                borderWidth="1px"
+                borderColor="border"
+                borderRadius="surface"
+                overflow="hidden"
+                height={{ lg: 'fit-content' }}
+                position={{ lg: 'sticky' }}
+                top={{ lg: 4 }}
+                p={4}
             >
-                <Text fontSize="md" fontWeight="semibold" color={{ _light: "pasture.800", _dark: "pasture.200" }}>
+                <Text textStyle="cardTitle" color="text" mb={4}>
                     {t('calculator.resultsTitle')}
                 </Text>
-            </Box>
 
-            <Card.Body bg="surface" p={4}>
                 <Stack gap={3}>
                     <SPVResultRow
                         label={t('calculator.pureSeedsPerUnit', { unit })}
-                        value={isThrow ? result.pureAndViableSeedsPerM2 : result.pureAndViableSeedsPerLinearM}
+                        value={headlineValue}
+                        isHeadline
                     />
                     <SPVResultRow
                         label={t('calculator.establishedPlantsPerUnit', { unit })}
                         value={isThrow ? result.establishedPlantsPerM2 : result.establishedPlantsPerLinearM}
                     />
-                    <Box mt={1} pt={3} borderTop="1px solid" borderColor={{ _light: "pasture.100", _dark: "pasture.700" }}>
+                    <Box pt={3} borderTop="1px solid" borderColor="border">
                         <SPVResultRow
                             label={t('calculator.totalInvestmentPerHa')}
                             value={formatCurrency(result.investmentPerHectare, language)}
@@ -80,9 +119,8 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                         />
                     </Box>
 
-                    {/* Area-specific calculation */}
-                    <Box mt={1} p={3} borderRadius="lg" bg={{ _light: "pasture.50", _dark: "pasture.900" }}>
-                        <Text fontSize="xs" fontWeight="semibold" color="muted" mb={3} textTransform="uppercase" letterSpacing="wide">
+                    <Box pt={3} borderTop="1px solid" borderColor="border">
+                        <Text textStyle="label" color="muted" mb={3}>
                             {t('calculator.calculateForArea')}
                         </Text>
                         <Box mb={3}>
@@ -103,41 +141,43 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                                     value={currentAreaResult.totalSeeds.toLocaleString(locale, { maximumFractionDigits: 0 })}
                                     unit="Kg"
                                     isTotal
-                                    bg={{ _light: "pasture.50", _dark: "pasture.900" }}
                                 />
                                 <SPVResultRow
                                     label={t('calculator.totalInvestment')}
                                     value={formatCurrency(currentAreaResult.totalInvestment, language)}
                                     isTotal
-                                    bg={{ _light: "pasture.50", _dark: "pasture.900" }}
                                 />
                             </Stack>
                         )}
                     </Box>
 
-                    <Box mt={1} pt={3} borderTop="1px solid" borderColor={{ _light: "pasture.100", _dark: "pasture.700" }}>
-                        <Button
-                            width="100%"
-                            size="sm"
-                            variant="outline"
-                            mb={2}
-                            onClick={onAddToComparison}
-                        >
-                            {t('comparison.addButton')}
-                        </Button>
-                        <Suspense fallback={null}>
-                            <GeneratePdfDialog
-                                spvResult={result}
-                                spvFormState={formState}
-                                spvAreaResult={currentAreaResult}
-                                standards={standards}
-                                onPdfDelivered={onPdfDelivered}
-                            />
-                        </Suspense>
-                    </Box>
+                    <Stack direction="row" gap={2} pt={3} borderTop="1px solid" borderColor="border">
+                        <Pressable flex="1">
+                            <Button
+                                width="100%"
+                                size="sm"
+                                variant="outline"
+                                borderRadius="control"
+                                onClick={onAddToComparison}
+                            >
+                                {t('comparison.addButton')}
+                            </Button>
+                        </Pressable>
+                        <Box flex="1.4">
+                            <Suspense fallback={null}>
+                                <GeneratePdfDialog
+                                    spvResult={result}
+                                    spvFormState={formState}
+                                    spvAreaResult={currentAreaResult}
+                                    standards={standards}
+                                    onPdfDelivered={onPdfDelivered}
+                                />
+                            </Suspense>
+                        </Box>
+                    </Stack>
                 </Stack>
-            </Card.Body>
-        </Card.Root>
+            </Box>
+        </motion.div>
     )
 }
 
@@ -146,29 +186,20 @@ interface SPVResultRowProps {
     value: string | number;
     unit?: string;
     isTotal?: boolean;
-    icon?: string;
-    bg?: string | { _light: string; _dark: string };
+    isHeadline?: boolean;
 }
 
-function SPVResultRow({ label, value, unit = "", isTotal = false, icon, bg = "surface" }: SPVResultRowProps) {
+function SPVResultRow({ label, value, unit = "", isTotal = false, isHeadline = false }: SPVResultRowProps) {
     return (
-        <Stack
-            direction="row"
-            justify="space-between"
-            alignItems="center"
-            p={2}
-            borderRadius="lg"
-            bg={bg}
-            transition="all 0.2s"
-            _hover={{ bg: isTotal ? { _light: "pasture.100", _dark: "pasture.800" } : "border" }}
-        >
-            <Stack direction="row" alignItems="center" gap={1.5}>
-                {icon && <Text fontSize="md">{icon}</Text>}
-                <Text fontSize="sm" fontWeight="medium" color={isTotal ? { _light: "pasture.800", _dark: "pasture.200" } : "text"}>
-                    {label}
-                </Text>
-            </Stack>
-            <Text fontWeight="bold" fontSize="md" color={isTotal ? { _light: "pasture.600", _dark: "pasture.400" } : { _light: "pasture.700", _dark: "pasture.300" }}>
+        <Stack direction="row" justify="space-between" alignItems="center" gap={2}>
+            <Text textStyle="label" color="muted">
+                {label}
+            </Text>
+            <Text
+                textStyle={isHeadline ? 'metric' : 'body'}
+                color="text"
+                fontWeight={isTotal && !isHeadline ? 'semibold' : undefined}
+            >
                 {value} {unit}
             </Text>
         </Stack>

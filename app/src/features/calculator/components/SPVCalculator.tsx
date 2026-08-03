@@ -1,15 +1,18 @@
-import { Box, Button, Input, Stack, Card, Text, Grid } from '@chakra-ui/react'
-import { useRef } from 'react'
+import { Box, Button, Skeleton, Stack, Text, Grid } from '@chakra-ui/react'
+import { motion } from 'motion/react'
+import { useEffect, useRef } from 'react'
 import { FormSelect } from '@/components/common'
 import { toaster } from '@/components/ui'
 import { useCultivars } from '@/features/cultivars'
 import { formatValue } from '@/utils/formatting'
 import { useLanguage } from '@/i18n'
+import { springs } from '@/theme/springs'
 import {
   type FormState,
   NumericField,
   NumericFields,
   SPVResult,
+  emptyForm,
   getPMS,
   isCustomStandard,
   isFormValid,
@@ -17,11 +20,36 @@ import {
   validatePositive
 } from '@/features/calculator'
 
+// motion.create(Button) fails to typecheck — Chakra's Button already declares
+// a `transition` style prop (CSS string) that collides with framer's
+// `transition` prop (a spring/tween config object). A plain motion.div
+// wrapper sidesteps the collision and gets the same tap-scale effect, since
+// pointerdown on the child bubbles to it.
+const pressSpring = springs.standard.spatial.fast
+const pressTransition = {
+  type: 'spring' as const,
+  stiffness: pressSpring.stiffness,
+  damping: pressSpring.damping,
+  mass: pressSpring.mass,
+}
+
+function PressableFull({ children }: { children: React.ReactNode }) {
+  return (
+    <motion.div style={{ width: '100%' }} whileTap={{ scale: 0.98 }} transition={pressTransition}>
+      {children}
+    </motion.div>
+  )
+}
+
 export function SPVCalculator() {
     const { t, locale } = useLanguage();
     const { form, result, standards, standardsLoading, standardsError, setForm, setResult, calculate, addToComparison, clearForm, isInline } = useSPVCalculator();
     const { cultivarOptions, cultivars } = useCultivars();
     const resultRef = useRef<HTMLDivElement | null>(null)
+    // Set by handleCalculate, consumed by the effect below — scrolling only
+    // follows a user-triggered calculation, never the initial mount when a
+    // result is restored from sessionStorage.
+    const shouldScrollRef = useRef(false)
 
     const selectedCultivar = cultivars.find(c => c.name === form.cultivarName)
     // Editable whenever there's nothing recorded to fall back to — either the
@@ -35,6 +63,7 @@ export function SPVCalculator() {
     const knownStandardPMS = !isCustom && selectedCultivar
         ? formatValue(getPMS(selectedCultivar, form, standards), locale, ' g')
         : '-'
+    const hasUserInput = JSON.stringify(form) !== JSON.stringify(emptyForm)
 
     const handleChange = (key: keyof FormState, value: string) => {
         let nextForm = { ...form, [key]: value }
@@ -86,13 +115,17 @@ export function SPVCalculator() {
         }
 
         const newResult = calculate() ?? null
-
-        setTimeout(() => {
-            if (newResult) {
-                resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            }
-        }, 350)
+        if (newResult) shouldScrollRef.current = true
     }
+
+    // Fires on the same commit as SPVResult's entrance animation — no
+    // artificial delay between the number appearing and the scroll starting.
+    useEffect(() => {
+        if (result && shouldScrollRef.current) {
+            shouldScrollRef.current = false
+            resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+    }, [result])
 
     const handleAddToComparison = () => {
         addToComparison()
@@ -112,106 +145,116 @@ export function SPVCalculator() {
             maxWidth={{ lg: result ? '900px' : '560px', xl: result ? '1100px' : '560px', '2xl': result ? '1280px' : '560px' }}
             mx={{ lg: 'auto' }}
         >
-            <Box>
-                <Card.Root borderRadius="xl" overflow="hidden" bg="surface">
-                    <Card.Body p={4}>
-                        <Stack as="form" onSubmit={handleCalculate} gap={3}>
-                            <FormSelect
-                                label={t('calculator.cultivarLabel')}
-                                value={form.cultivarName}
-                                options={cultivarOptions}
-                                onChange={(v) => handleChange('cultivarName', v)}
-                            />
-                            <FormSelect
-                                label={t('calculator.standardLabel')}
-                                value={form.cultivarStandard}
-                                options={[
-                                    ...standards.map(s => ({ label: s.name, value: s.id })),
-                                    { label: t('calculator.standardOther'), value: 'other' },
-                                ]}
-                                onChange={handleStandardChange}
-                                disabled={standardsLoading}
-                                errorText={standardsError ? t('calculator.brsStandardsLoadError') : undefined}
-                            />
-
-                            {isCustom ? (
-                                <NumericField
-                                    testId="custom-pms-input"
-                                    label={t('calculator.pmsLabel')}
-                                    placeholder={t('calculator.valuePlaceholder')}
-                                    value={form.customPMS ?? ''}
-                                    onChange={(value) => handleChange('customPMS', value)}
-                                    validate={validatePositive}
-                                    unit="g"
-                                />
-                            ) : (
-                                <Box>
-                                    <Text fontSize="xs" fontWeight="medium" color="text" mb={1.5}>
-                                        {t('calculator.pmsLabel')}
-                                    </Text>
-                                    <Input
-                                        data-testid="known-pms-input"
-                                        readOnly
-                                        value={knownStandardPMS}
-                                        size="sm"
-                                        px={2}
-                                        borderColor="border"
-                                        color="muted"
-                                        bg="border"
-                                    />
-                                </Box>
-                            )}
-
-                            <FormSelect
-                                label={t('calculator.methodLabel')}
-                                value={form.plantationMethod}
-                                options={[
-                                    { label: t('calculator.methodThrow'), value: 'throw' },
-                                    { label: t('calculator.methodInline'), value: 'inline' },
-                                ]}
-                                onChange={(v) => handleChange('plantationMethod', v)}
-                            />
-
-                            {isInline && (
-                                <NumericField
-                                    testId="line-spacing-input"
-                                    label={t('calculator.lineSpacingLabel')}
-                                    placeholder={t('calculator.valuePlaceholder')}
-                                    value={form.plantationLineSpacing}
-                                    onChange={(value) => handleChange('plantationLineSpacing', value)}
-                                    validate={validatePositive}
-                                    unit="cm"
-                                />
-                            )}
-
-                            <NumericFields form={form} onUpdate={handleChange} />
-
-                            <Button
-                                type="submit"
-                                size="md"
-                                width="full"
-                                bg={{ _light: "pasture.600", _dark: "pasture.400" }}
-                                color={{ _light: "white", _dark: "gray.900" }}
-                                fontWeight="semibold"
-                                borderRadius="lg"
-                                _hover={{ bg: { _light: "pasture.700", _dark: "pasture.300" } }}
-                                _active={{ bg: { _light: "pasture.800", _dark: "pasture.500" } }}
-                                mt={2}
-                            >
-                                {t('calculator.calculateButton')}
-                            </Button>
+            <Box
+                // A card earns a border only when it has a visible peer — on
+                // mobile the screen edge is the boundary, and once a result
+                // exists on lg the form recedes (surface, no border) so the
+                // result reads as the point (spec 5.3).
+                bg={{ base: 'transparent', lg: result ? 'surfaceContainer.low' : 'transparent' }}
+                borderRadius={{ lg: 'surface' }}
+                p={{ base: 0, lg: result ? 6 : 0 }}
+            >
+                <Stack as="form" onSubmit={handleCalculate} gap={3}>
+                    {hasUserInput && (
+                        <PressableFull>
                             <Button
                                 type="button"
-                                size="sm"
                                 variant="ghost"
+                                size="sm"
+                                width="full"
+                                justifyContent="flex-end"
                                 color="muted"
                                 onClick={clearForm}
                             >
                                 {t('comparison.clearForm')}
                             </Button>
+                        </PressableFull>
+                    )}
+                    <FormSelect
+                        label={t('calculator.cultivarLabel')}
+                        value={form.cultivarName}
+                        options={cultivarOptions}
+                        onChange={(v) => handleChange('cultivarName', v)}
+                    />
+                    {standardsLoading ? (
+                        <Stack gap={2}>
+                            <Skeleton height="0.75rem" width="30%" borderRadius="control" />
+                            <Skeleton height="32px" borderRadius="control" />
                         </Stack>
-                    </Card.Body>
-                </Card.Root>
+                    ) : (
+                        <FormSelect
+                            label={t('calculator.standardLabel')}
+                            value={form.cultivarStandard}
+                            options={[
+                                ...standards.map(s => ({ label: s.name, value: s.id })),
+                                { label: t('calculator.standardOther'), value: 'other' },
+                            ]}
+                            onChange={handleStandardChange}
+                            errorText={standardsError ? t('calculator.brsStandardsLoadError') : undefined}
+                        />
+                    )}
+
+                    {isCustom ? (
+                        <NumericField
+                            testId="custom-pms-input"
+                            label={t('calculator.pmsLabel')}
+                            placeholder={t('calculator.valuePlaceholder')}
+                            value={form.customPMS ?? ''}
+                            onChange={(value) => handleChange('customPMS', value)}
+                            validate={validatePositive}
+                            unit="g"
+                        />
+                    ) : (
+                        <Box>
+                            <Text textStyle="label" color="muted" mb={2}>
+                                {t('calculator.pmsLabel')}
+                            </Text>
+                            <Text textStyle="body" color="text" data-testid="known-pms-input">
+                                {knownStandardPMS}
+                            </Text>
+                        </Box>
+                    )}
+
+                    <FormSelect
+                        label={t('calculator.methodLabel')}
+                        value={form.plantationMethod}
+                        options={[
+                            { label: t('calculator.methodThrow'), value: 'throw' },
+                            { label: t('calculator.methodInline'), value: 'inline' },
+                        ]}
+                        onChange={(v) => handleChange('plantationMethod', v)}
+                    />
+
+                    {isInline && (
+                        <NumericField
+                            testId="line-spacing-input"
+                            label={t('calculator.lineSpacingLabel')}
+                            placeholder={t('calculator.valuePlaceholder')}
+                            value={form.plantationLineSpacing}
+                            onChange={(value) => handleChange('plantationLineSpacing', value)}
+                            validate={validatePositive}
+                            unit="cm"
+                        />
+                    )}
+
+                    <NumericFields form={form} onUpdate={handleChange} />
+
+                    <PressableFull>
+                        <Button
+                            type="submit"
+                            size="md"
+                            width="full"
+                            bg="primary"
+                            color="onPrimary"
+                            fontWeight="semibold"
+                            borderRadius="control"
+                            _active={{ bg: "primary.active" }}
+                            mt={2}
+                        >
+                            {t('calculator.calculateButton')}
+                        </Button>
+                    </PressableFull>
+                </Stack>
             </Box>
 
             <Box ref={resultRef} display={{ base: result ? 'block' : 'none', xl: result ? 'block' : 'none' }}>
