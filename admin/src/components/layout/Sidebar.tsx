@@ -2,9 +2,9 @@ import {
     Box, Flex, HStack, Separator, Text, VStack, IconButton, Image,
 } from "@chakra-ui/react";
 import {
-    MdLogout, MdOutlineAccountCircle,
-    MdChevronLeft, MdChevronRight,
-} from "react-icons/md";
+    LuLogOut, LuCircleUser,
+    LuChevronLeft, LuChevronRight,
+} from "react-icons/lu";
 import { useState } from "react";
 import { Link as RouterLink, useNavigate, useLocation } from "react-router-dom";
 import { logout } from "@/features/auth/api";
@@ -93,7 +93,7 @@ export function Sidebar() {
                     zIndex="sticky"
                     boxShadow="sm"
                 >
-                    {isOpen ? <MdChevronLeft size={14} /> : <MdChevronRight size={14} />}
+                    {isOpen ? <LuChevronLeft size={14} /> : <LuChevronRight size={14} />}
                 </IconButton>
 
                 {/* Navigation */}
@@ -220,7 +220,7 @@ export function Sidebar() {
                                     ) : user?.name ? (
                                         user.name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
                                     ) : (
-                                        <MdOutlineAccountCircle size={18} />
+                                        <LuCircleUser size={18} />
                                     )}
                                 </Flex>
 
@@ -251,7 +251,7 @@ export function Sidebar() {
                             _hover={{ bg: { _light: "red.50", _dark: "red.900" }, color: { _light: "red.600", _dark: "red.300" } }}
                             onClick={handleLogout}
                         >
-                            <MdLogout size={16} />
+                            <LuLogOut size={16} />
                         </IconButton>
                     </Flex>
                 </Box>

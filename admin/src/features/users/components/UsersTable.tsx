@@ -8,8 +8,7 @@ import {
     Image,
 } from "@chakra-ui/react";
 import { useState } from "react";
-import { LuCrown, LuTrash2 } from "react-icons/lu";
-import { MdAdd, MdOutlineAccountCircle, MdOutlinePeopleAlt } from "react-icons/md";
+import { LuCrown, LuTrash2, LuPlus, LuCircleUser, LuUsers } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
 import { useAuth } from "@/features/auth";
@@ -47,7 +46,7 @@ function UserAvatar({ name, email, url }: { name?: string | null; email: string;
             ) : initials ? (
                 initials
             ) : (
-                <MdOutlineAccountCircle size={18} />
+                <LuCircleUser size={18} />
             )}
         </Flex>
     );
@@ -219,7 +218,7 @@ export function UsersTable() {
                                 _hover={{ bg: "primaryHover" }}
                                 onClick={handleInvite}
                             >
-                                <MdAdd />
+                                <LuPlus />
                                 <Box as="span" display={{ base: "none", sm: "inline" }}>
                                     {t('users.inviteButton')}
                                 </Box>
@@ -229,7 +228,7 @@ export function UsersTable() {
 
                     {paginated.length === 0 ? (
                         <Flex direction="column" align="center" gap={2} py={12}>
-                            <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><MdOutlinePeopleAlt /></Box>
+                            <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><LuUsers /></Box>
                             <Text color="muted" fontSize="sm">{t('users.emptyState')}</Text>
                         </Flex>
                     ) : (

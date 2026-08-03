@@ -12,8 +12,7 @@ import {
     Separator,
     Heading,
 } from "@chakra-ui/react";
-import { LuTrash2, LuPencil, LuExternalLink, LuPower, LuPowerOff, LuTags } from "react-icons/lu";
-import { MdAdd, MdOutlineListAlt } from "react-icons/md";
+import { LuTrash2, LuPencil, LuExternalLink, LuPower, LuPowerOff, LuTags, LuPlus, LuList } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
 import {
@@ -207,7 +206,7 @@ export function PartnersGrid() {
                                     _hover={{ bg: { _light: "pasture.600", _dark: "pasture.300" } }}
                                     onClick={handleAdd}
                                 >
-                                    <MdAdd />
+                                    <LuPlus />
                                     <Box as="span" display={{ base: "none", sm: "inline" }}>
                                         {t('partners.addButton')}
                                     </Box>
@@ -217,7 +216,7 @@ export function PartnersGrid() {
                             {/* Cards */}
                             {paginated.length === 0 ? (
                                 <Flex direction="column" align="center" justify="center" py={20} gap={3}>
-                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><MdOutlineListAlt /></Box>
+                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><LuList /></Box>
                                     <Text color="muted" fontSize="sm">{t('partners.emptyState')}</Text>
                                 </Flex>
                             ) : (

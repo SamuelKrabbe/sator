@@ -9,7 +9,7 @@ import {
     Text,
     VStack,
 } from "@chakra-ui/react";
-import { MdOutlineAdminPanelSettings, MdLock, MdMailOutline } from "react-icons/md";
+import { LuShieldCheck, LuLock, LuMail } from "react-icons/lu";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toaster } from "@/components/ui";
@@ -85,7 +85,7 @@ export function SignUp() {
                             bg={{ _light: "pasture.600", _dark: "pasture.400" }}
                             color={{ _light: "white", _dark: "gray.900" }}
                         >
-                            <MdOutlineAdminPanelSettings size={24} />
+                            <LuShieldCheck size={24} />
                         </Flex>
                         <VStack gap={0.5} align="center">
                             <Heading
@@ -121,7 +121,7 @@ export function SignUp() {
                                         pointerEvents="none"
                                         zIndex={1}
                                     >
-                                        <MdMailOutline size={16} />
+                                        <LuMail size={16} />
                                     </Box>
                                     <Input
                                         type="email"
@@ -153,7 +153,7 @@ export function SignUp() {
                                         pointerEvents="none"
                                         zIndex={1}
                                     >
-                                        <MdLock size={16} />
+                                        <LuLock size={16} />
                                     </Box>
                                     <Input
                                         type="password"
@@ -185,7 +185,7 @@ export function SignUp() {
                                         pointerEvents="none"
                                         zIndex={1}
                                     >
-                                        <MdLock size={16} />
+                                        <LuLock size={16} />
                                     </Box>
                                     <Input
                                         type="password"

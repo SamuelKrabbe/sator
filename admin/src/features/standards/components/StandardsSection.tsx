@@ -1,7 +1,6 @@
 import { Box, Button, Flex, HStack, IconButton, Separator, Spinner, Stack, Text, Badge } from "@chakra-ui/react";
 import { useCallback, useEffect, useState } from "react";
-import { LuPencil, LuTrash2, LuTable2 } from "react-icons/lu";
-import { MdAdd } from "react-icons/md";
+import { LuPencil, LuTrash2, LuTable2, LuPlus } from "react-icons/lu";
 import { toaster } from "@/components/ui";
 import { ErrorState } from "@/components/common";
 import { useEvents } from "@/features/events";
@@ -208,7 +207,7 @@ export function StandardsSection({ brandId }: Props) {
                         onClick={() => setCreateOpen(true)}
                         mt={2}
                     >
-                        <MdAdd />
+                        <LuPlus />
                         {t('standards.addButton')}
                     </Button>
                 </Stack>

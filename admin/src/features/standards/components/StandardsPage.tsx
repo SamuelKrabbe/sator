@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Box, Flex, Text, Heading, NativeSelect, Stack } from "@chakra-ui/react";
-import { MdOutlineListAlt } from "react-icons/md";
-import { LuChevronRight } from "react-icons/lu";
+import { LuChevronRight, LuList } from "react-icons/lu";
 import { usePartners } from "@/features/partners";
 import { useLanguage } from "@/i18n";
 import { useEvents } from "@/features/events";
@@ -98,7 +97,7 @@ export function StandardsPage() {
                     <ErrorState message={error} onRetry={loadAll} />
                 ) : allStandards.length === 0 ? (
                     <Flex direction="column" align="center" justify="center" py={20} gap={3}>
-                        <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><MdOutlineListAlt /></Box>
+                        <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><LuList /></Box>
                         <Text color="muted" fontSize="sm">{t('standardsPage.emptyAll')}</Text>
                     </Flex>
                 ) : (

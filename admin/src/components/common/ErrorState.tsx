@@ -1,5 +1,5 @@
 import { Box, Button, Flex, Text } from "@chakra-ui/react";
-import { MdOutlineErrorOutline } from "react-icons/md";
+import { LuCircleAlert } from "react-icons/lu";
 import { useLanguage } from "@/i18n";
 
 interface ErrorStateProps {
@@ -11,7 +11,7 @@ export function ErrorState({ message, onRetry }: ErrorStateProps) {
     const { t } = useLanguage();
     return (
         <Flex direction="column" align="center" justify="center" gap={3} py={20} px={4} textAlign="center">
-            <Box color={{ _light: "red.300", _dark: "red.700" }} fontSize="40px"><MdOutlineErrorOutline /></Box>
+            <Box color={{ _light: "red.300", _dark: "red.700" }} fontSize="40px"><LuCircleAlert /></Box>
             <Text color="muted" fontSize="sm" maxW="360px">{message}</Text>
             {onRetry && (
                 <Button

@@ -14,9 +14,18 @@ import {
 } from "@chakra-ui/react";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MdOutlineAccountCircle, MdLockOutline, MdCheckCircleOutline, MdErrorOutline } from "react-icons/md";
-import { FiTrash2, FiLogOut, FiShield, FiFileText, FiChevronRight } from "react-icons/fi";
-import { LuCamera } from "react-icons/lu";
+import {
+    LuCircleUser,
+    LuLock,
+    LuCircleCheck,
+    LuCircleAlert,
+    LuTrash2,
+    LuLogOut,
+    LuShield,
+    LuFileText,
+    LuChevronRight,
+    LuCamera,
+} from "react-icons/lu";
 import { toaster, PasswordInput } from "@/components/ui";
 import { useUsers } from "@/features/users";
 import { useAuth, DeleteAccountDialog, RemoveAvatarDialog, StepDownDialog } from "@/features/auth";
@@ -74,7 +83,7 @@ function LegalLink({ icon, label, onClick }: LegalLinkProps) {
                 {label}
             </Text>
 
-            <Icon as={FiChevronRight} fontSize="md" color="muted" flexShrink={0} />
+            <Icon as={LuChevronRight} fontSize="md" color="muted" flexShrink={0} />
         </Flex>
     );
 }
@@ -131,7 +140,7 @@ function StatusBanner({ type, message }: { type: "success" | "error"; message: s
             borderColor={isSuccess ? { _light: "pasture.200", _dark: "pasture.700" } : { _light: "red.200", _dark: "red.700" }}
         >
             <Box color={isSuccess ? { _light: "pasture.600", _dark: "pasture.400" } : { _light: "red.500", _dark: "red.400" }} flexShrink={0}>
-                {isSuccess ? <MdCheckCircleOutline size={16} /> : <MdErrorOutline size={16} />}
+                {isSuccess ? <LuCircleCheck size={16} /> : <LuCircleAlert size={16} />}
             </Box>
             <Text fontSize="sm" color={isSuccess ? { _light: "pasture.700", _dark: "pasture.300" } : { _light: "red.600", _dark: "red.300" }} fontWeight="500">
                 {message}
@@ -476,7 +485,7 @@ export function ProfilePage() {
                             </Stack>
                         </Box>
 
-                        <SectionCard icon={<MdOutlineAccountCircle size={16} />} title={t('profile.displayNameSectionTitle')}>
+                        <SectionCard icon={<LuCircleUser size={16} />} title={t('profile.displayNameSectionTitle')}>
                             <Stack gap={4}>
                                 <Field.Root>
                                     <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
@@ -513,7 +522,7 @@ export function ProfilePage() {
                             </Stack>
                         </SectionCard>
 
-                        <SectionCard icon={<MdLockOutline size={16} />} title={t('profile.passwordSectionTitle')}>
+                        <SectionCard icon={<LuLock size={16} />} title={t('profile.passwordSectionTitle')}>
                             <Stack gap={4}>
                                 <Field.Root>
                                     <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
@@ -617,13 +626,13 @@ export function ProfilePage() {
                             >
                                 <Stack gap={1}>
                                     <LegalLink
-                                        icon={FiShield}
+                                        icon={LuShield}
                                         label={t('profile.privacyPolicy')}
                                         onClick={() => navigate("/legal/privacy")}
                                     />
                                     <Box borderBottomWidth="1px" borderColor="border/40" mx={3} />
                                     <LegalLink
-                                        icon={FiFileText}
+                                        icon={LuFileText}
                                         label={t('profile.termsOfUse')}
                                         onClick={() => navigate("/legal/terms")}
                                     />
@@ -650,7 +659,7 @@ export function ProfilePage() {
                                         fontWeight="500"
                                         fontSize="sm"
                                     >
-                                        <FiShield />
+                                        <LuShield />
                                         {t('profile.stepDownButton')}
                                     </Button>
                                     {isLastSuperuser && (
@@ -674,7 +683,7 @@ export function ProfilePage() {
                                 fontWeight="500"
                                 fontSize="sm"
                             >
-                                <FiLogOut />
+                                <LuLogOut />
                                 {t('profile.signOut')}
                             </Button>
                         </Stack>
@@ -703,7 +712,7 @@ export function ProfilePage() {
                                 fontWeight="500"
                                 fontSize="sm"
                             >
-                                <FiTrash2 />
+                                <LuTrash2 />
                                 {t('profile.deleteAccount')}
                             </Button>
                         </Box>

@@ -1,5 +1,5 @@
 import { Box, Flex, Text, Button, Grid, GridItem, Icon } from "@chakra-ui/react";
-import { MdOutlineListAlt } from "react-icons/md";
+import { LuList } from "react-icons/lu";
 import { Section, Field, FieldValue, RangeDisplay, IndicatorDisplay } from "./primitives";
 import { type CultivarDetailsResponse, GROWTH_CYCLE_LABELS } from "@/features/cultivars";
 import { useLanguage } from "@/i18n";
@@ -21,7 +21,7 @@ export function DetailsView({ details, onEdit }: Props) {
                     bg={{ _light: "pasture.50", _dark: "pasture.900" }} border="1px dashed" borderColor={{ _light: "pasture.200", _dark: "pasture.700" }}
                     display="flex" alignItems="center" justifyContent="center"
                 >
-                    <Icon as={MdOutlineListAlt} boxSize={6} color={{ _light: "pasture.500", _dark: "pasture.400" }} />
+                    <Icon as={LuList} boxSize={6} color={{ _light: "pasture.500", _dark: "pasture.400" }} />
                 </Box>
                 <Box>
                     <Text fontWeight="600" color="text" fontSize="sm" mb={1}>{t('cultivarsDetails.noDetailsTitle')}</Text>

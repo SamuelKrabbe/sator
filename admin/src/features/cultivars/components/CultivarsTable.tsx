@@ -12,8 +12,7 @@ import {
     Badge,
 } from "@chakra-ui/react";
 import { useState } from "react";
-import { LuTrash2, LuPencil } from "react-icons/lu";
-import { MdAdd, MdOutlineListAlt } from "react-icons/md";
+import { LuTrash2, LuPencil, LuPlus, LuList } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
 import {
@@ -152,7 +151,7 @@ export function CultivarsTable() {
                             _hover={{ bg: "primaryHover" }}
                             onClick={handleAdd}
                         >
-                            <MdAdd />
+                            <LuPlus />
                             <Box as="span" display={{ base: "none", sm: "inline" }}>
                                 {t('cultivars.addButton')}
                             </Box>
@@ -180,7 +179,7 @@ export function CultivarsTable() {
                                     <Card.Body p={3}>
                                         <Stack direction="row" justify="space-between" alignItems="center" gap={2}>
                                             <Stack direction="row" align="center" gap={1.5} minW={0} color={{ _light: "pasture.600", _dark: "pasture.400" }}>
-                                                <MdOutlineListAlt size={14} />
+                                                <LuList size={14} />
                                                 <Text fontSize="sm" fontWeight="semibold" color={{ _light: "pasture.800", _dark: "pasture.200" }} translate="no" truncate>
                                                     {cultivar.name}
                                                 </Text>
@@ -223,7 +222,7 @@ export function CultivarsTable() {
 
                             {paginated.length === 0 && (
                                 <Flex direction="column" align="center" gap={2} py={12}>
-                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><MdOutlineListAlt /></Box>
+                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><LuList /></Box>
                                     <Text color="muted" fontSize="sm">{t('cultivars.emptyState')}</Text>
                                 </Flex>
                             )}
@@ -249,7 +248,7 @@ export function CultivarsTable() {
                                     <Table.Row>
                                         <Table.Cell colSpan={3} px={6} py={12} textAlign="center">
                                             <Flex direction="column" align="center" gap={2}>
-                                                <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><MdOutlineListAlt /></Box>
+                                                <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><LuList /></Box>
                                                 <Text color="muted" fontSize="sm">{t('cultivars.emptyState')}</Text>
                                             </Flex>
                                         </Table.Cell>
@@ -289,7 +288,7 @@ export function CultivarsTable() {
                                                         _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                         onClick={() => setCultivarDetails(cultivar)}
                                                     >
-                                                        <MdOutlineListAlt />
+                                                        <LuList />
                                                         <Box as="span" display={{ base: "inline", md: "inline" }}>
                                                             {t('cultivars.detailsButton')}
                                                         </Box>

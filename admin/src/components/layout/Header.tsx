@@ -1,8 +1,6 @@
 import { Flex, Heading, Text, HStack, Button, Menu, Portal, Image } from "@chakra-ui/react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
-import { FaGlobe, FaCheck } from "react-icons/fa6";
-import { LuCrown } from "react-icons/lu";
-import { MdOutlineAccountCircle } from "react-icons/md";
+import { LuGlobe, LuCheck, LuCrown, LuCircleUser } from "react-icons/lu";
 import { ColorModeButton, ToggleTip } from "@/components/ui";
 import { useAuth } from "@/features/auth";
 import { useImageURL } from "@/features/images";
@@ -35,7 +33,7 @@ function LanguageSwitcher() {
                     fontSize={{ base: "xs", sm: "sm" }}
                     _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
                 >
-                    <FaGlobe />
+                    <LuGlobe />
                     {LANGUAGE_CODE[language]}
                 </Button>
             </Menu.Trigger>
@@ -69,7 +67,7 @@ function LanguageSwitcher() {
                                 >
                                     {item.label}
                                     <Menu.ItemIndicator>
-                                        <FaCheck size={12} color="var(--chakra-colors-pasture-600)" />
+                                        <LuCheck size={12} color="var(--chakra-colors-pasture-600)" />
                                     </Menu.ItemIndicator>
                                 </Menu.RadioItem>
                             ))}
@@ -114,7 +112,7 @@ function ProfileLink() {
                     {avatarUrl ? (
                         <Image src={avatarUrl} alt={user?.name ?? user?.email ?? "Avatar"} w="full" h="full" objectFit="cover" />
                     ) : (
-                        <MdOutlineAccountCircle size={18} />
+                        <LuCircleUser size={18} />
                     )}
                 </Flex>
             </RouterLink>
