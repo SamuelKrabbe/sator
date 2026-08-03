@@ -1,5 +1,5 @@
-// Primitive scales. Byte-identical with admin/src/theme/tokens.ts and guarded
-// in CI — edit app's copy and cp it across, never hand-edit both.
+// Primitive scales. Byte-identical across app/ and admin/ and guarded in CI —
+// edit one copy and cp it across, never hand-edit both.
 //
 // Chakra's own spacing, radii, fontSizes and zIndex scales are deliberately
 // not redeclared: M3's 4dp grid with 8dp rhythm is already Chakra's scale, so

@@ -1,5 +1,5 @@
-// M3 colour roles, working subset. Byte-identical with admin/src/theme/semantic.ts
-// and guarded in CI — edit app's copy and cp it across.
+// M3 colour roles, working subset. Byte-identical across app/ and admin/ and
+// guarded in CI — edit one copy and cp it across, never hand-edit both.
 //
 // Skipped from the full M3 role graph: tertiary (no second brand colour to
 // seed it), inverseSurface, scrim, and generated tonal palettes (a ramp
@@ -35,7 +35,7 @@ export const semanticTokens = {
     },
     // Boundaries that carry meaning (input edges, unfilled controls) — these
     // do have to clear 3:1, which is why outline is darker than border.
-    outline: { value: { _light: "{colors.gray.500}", _dark: "{colors.gray.500}" } },
+    outline: { value: { _light: "{colors.gray.500}", _dark: "{colors.gray.400}" } },
     outlineVariant: { value: { _light: "{colors.gray.200}", _dark: "{colors.gray.700}" } },
 
     // Light primary is pasture.700, not .600: .600 measures 3.88:1 on white
@@ -67,13 +67,13 @@ export const semanticTokens = {
     dangerContainer: { value: { _light: "{colors.danger.100}", _dark: "{colors.danger.800}" } },
     onDangerContainer: { value: { _light: "{colors.danger.900}", _dark: "{colors.danger.100}" } },
 
-    // A fill role, not a text role: no shade of this ramp clears 4.5:1 on
-    // white while still reading as yellow. Warning-coloured *text* goes on
+    // A fill role, not a text role: only .800 and .900 clear 4.5:1 on white,
+    // and both read rust rather than yellow. Warning-coloured *text* goes on
     // warningContainer via onWarningContainer.
     warning: {
-      DEFAULT: { value: { _light: "{colors.warning.600}", _dark: "{colors.warning.400}" } },
-      hover: { value: { _light: "{colors.warning.700}", _dark: "{colors.warning.300}" } },
-      active: { value: { _light: "{colors.warning.800}", _dark: "{colors.warning.200}" } },
+      DEFAULT: { value: { _light: "{colors.warning.500}", _dark: "{colors.warning.400}" } },
+      hover: { value: { _light: "{colors.warning.600}", _dark: "{colors.warning.300}" } },
+      active: { value: { _light: "{colors.warning.700}", _dark: "{colors.warning.200}" } },
     },
     onWarning: { value: { _light: "{colors.black}", _dark: "{colors.black}" } },
     warningContainer: { value: { _light: "{colors.warning.100}", _dark: "{colors.warning.800}" } },
