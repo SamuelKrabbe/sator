@@ -13,6 +13,23 @@ const colorVar = (role: string) =>
 const conditionsOf = (token: ReturnType<typeof system.tokens.getByName>) =>
   (token?.extensions as { conditions?: Record<string, string> } | undefined)?.conditions
 
+// WCAG 2.x relative luminance and contrast ratio, computed from the resolved
+// token values so the assertion survives a ramp retune.
+const luminance = (hex: string) => {
+  const m = hex.replace('#', '').match(/.{2}/g)
+  if (!m) throw new Error(`not a hex colour: ${hex}`)
+  const [r, g, b] = m.map((h) => {
+    const c = parseInt(h, 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
 describe('theme system', () => {
   it('resolves the primary role to the AA-passing pasture step', () => {
     // pasture.600 measures 3.88:1 on white and fails AA as text; .700 is 6.41:1.
@@ -145,8 +162,31 @@ describe('theme system', () => {
     expect(system.token('sizes.touch')).toBe('44px')
   })
 
-  it('resolves role-named shadows', () => {
-    for (const role of ['card', 'popover', 'dialog', 'drawer']) {
+  it('keeps light muted legible on every tonal surface it can sit on', () => {
+    // gray.500 measured 3.81:1 on surfaceContainer.high and 3.27:1 on .highest.
+    // Inert until something rendered on the tonal levels — which the visual
+    // direction now does everywhere.
+    const muted = system.token('colors.gray.600') as string
+    expect(muted).toMatch(/^#/)
+    for (const step of ['white', 'gray.50', 'gray.100', 'gray.200', 'gray.300']) {
+      const surface = system.token(`colors.${step}`) as string
+      expect(contrast(muted, surface)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('pins light muted to the ramp step that clears the floor', () => {
+    const token = system.tokens.getByName('colors.muted')
+    expect(conditionsOf(token)).toEqual({
+      _light: '{colors.gray.600}',
+      _dark: '{colors.gray.400}',
+    })
+  })
+
+  it('retires the card shadow and keeps the floating ones', () => {
+    // Cards read as depth through tonal surface plus a hairline. A shadow role
+    // with no consumer is how the numeric ones survived P2.
+    expect(system.tokens.getByName('shadows.card')).toBeUndefined()
+    for (const role of ['popover', 'dialog', 'drawer']) {
       expect(system.css({ boxShadow: role })).toEqual({ boxShadow: `var(--chakra-shadows-${role})` })
     }
   })

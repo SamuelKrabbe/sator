@@ -27,7 +27,9 @@ export const semanticTokens = {
     },
 
     text: { value: { _light: "{colors.gray.800}", _dark: "{colors.gray.100}" } },
-    muted: { value: { _light: "{colors.gray.500}", _dark: "{colors.gray.400}" } },
+    // gray.500 clears AA on bg but not on the tonal levels (3.81:1 on
+    // surfaceContainer.high, 3.27:1 on .highest), and app/ is read outdoors.
+    muted: { value: { _light: "{colors.gray.600}", _dark: "{colors.gray.400}" } },
 
     // Decorative dividers. Not required to clear 3:1.
     border: {
@@ -96,16 +98,10 @@ export const semanticTokens = {
     dangerHover: { value: { _light: "{colors.danger.700}", _dark: "{colors.danger.300}" } },
   },
 
-  // Named by role, not by number. Reserved for genuinely floating elements —
-  // cards and rails use surfaceContainer tonal levels instead, and overlays
-  // use translucency plus backdrop blur.
+  // Named by role, not by number. Reserved for genuinely floating surfaces —
+  // cards use tonal elevation (surfaceContainer plus a hairline), never a
+  // shadow, and overlays use translucency plus backdrop blur.
   shadows: {
-    card: {
-      value: {
-        _light: "0 1px 2px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.10)",
-        _dark: "0 1px 2px rgba(0,0,0,0.40)",
-      },
-    },
     popover: {
       value: {
         _light: "0 4px 6px -2px rgba(0,0,0,0.05), 0 10px 15px -3px rgba(0,0,0,0.10)",
