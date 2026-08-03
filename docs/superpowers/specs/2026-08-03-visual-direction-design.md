@@ -84,9 +84,13 @@ Adopt **Inter Variable**, self-hosted, Latin subset, `woff2`. It replaces the
 `system-ui, -apple-system, …` stack currently set in `src/theme/index.ts` and
 duplicated in each `index.html`.
 
-Offline is already handled: `app/vite.config.ts:42` has `woff2` in the Workbox
-`globPatterns`, so a self-hosted font in the build output is precached with no
-config change. The `fonts.googleapis.com` runtime-caching rule at `:66` becomes
+Offline is already handled **in `app/`**: `app/vite.config.ts:42` has `woff2` in
+the Workbox `globPatterns`, so a self-hosted font in the build output is
+precached with no config change. `admin/` deliberately precaches no app shell
+at all — its `globPatterns` covers only the HTML, manifest and icons — so it
+falls back to `system-ui` on a cold offline load. That is correct for a
+desktop-first internal tool and is not to be "fixed" by adding `woff2` there;
+the font would still have no JS or CSS to render against. The `fonts.googleapis.com` runtime-caching rule at `:66` becomes
 dead once the font is local — remove it rather than leave a rule for a host the
 app no longer contacts.
 
