@@ -473,3 +473,68 @@ Neither blocks P0–P5.
    feature. Cosmetic; fix whenever that file is next touched.
 
 *Resolved 2026-08-02:* `app-kotlin/` was deleted.
+
+---
+
+## P1 outcome and items carried into later phases
+
+P1 completed 2026-08-02 (commits `4dd8984`..`157893a`). All thirteen defects
+in the table above have real fixes, verified by a whole-branch review. One
+sub-check was not exercised: Task 5's "last table row sits behind the bottom
+bar at 800px" browser check, which actually belongs to Task 4's fix and whose
+harness rendered no route content.
+
+Two defects in the plan's own literal code were caught in review and
+overridden — noted here because both are the kind of error a plan-following
+implementer ships silently:
+
+- Task 2's header `h` baked `env(safe-area-inset-top)` into the height *and*
+  added it as `pt` under `boxSizing: content-box`, double-counting the inset.
+- Task 5's `ProfileLink` fix used `m="4px"` to reach a 44px target; margin is
+  outside the border box and does not enlarge the hit area.
+
+**Must be written into the P4 brief:**
+
+- `app/src/components/layout/Header.tsx`'s `<ColorModeButton />` is still bare:
+  `size="sm"` (32px, under the 44px floor P1 set) with the Chakra-generated
+  hardcoded English `aria-label`. `admin` got both fixed in P1; `app` has no
+  `header.themeLabel` key at all. P4 removes `ColorModeButton` from both
+  headers, which resolves it — but until then the two apps are inconsistent.
+
+**Must be written into the P5 brief:**
+
+- Defect 8's `100vh` fix stopped at `app`'s `ProfilePage`. Still nested inside
+  the shell: `admin/src/App.tsx:14` (`h="100vh"`),
+  `app/src/features/cultivars/components/CultivarList.tsx:35`, and seven
+  `admin` call sites (`ProfilePage.tsx:338`, `CultivarsTable.tsx:112,122`,
+  `PartnersGrid.tsx:171`, `BrandsGrid.tsx:164`, `UsersTable.tsx:178,188`,
+  `StandardsPage.tsx:56`).
+- `app/src/features/auth/components/ProfilePage.tsx:111`'s `flex="1"` is inert
+  — its parent is a `Container`, not a flex container.
+- `app/src/components/common/ScrollToTopButton.tsx` is exported from the barrel
+  with zero consumers. If it is ever revived: its `zIndex={1000}` now sits
+  *below* `MobileNav`'s `zIndex="sticky"` (1100), and its
+  `bottom: calc(1.5rem + inset)` puts it inside the bar's band, so it would
+  render behind the bar.
+- `admin/src/components/layout/Sidebar.tsx:63,259`: `<>...</>` wrapping a
+  single `<Flex>`, left over from P1's rewrite.
+- `admin/src/components/layout/Header.tsx:34`: the language trigger guarantees
+  44px on height only, no `minW`. Same in `app`.
+
+**Deferred with a ruling, not lost:**
+
+- `admin/src/components/layout/Sidebar.tsx:39,49` reads and writes
+  `localStorage` unguarded inside a render-phase initializer, which throws
+  `SecurityError` when storage is disabled. Deferred because
+  `admin/src/i18n/LanguageProvider.tsx:20` is equally unguarded and mounts
+  above it — guard both together or neither. Precedent for the guard:
+  `admin/src/features/legal/hooks/useLegalAcceptance.ts:11-19`.
+- `admin/src/components/layout/Sidebar.tsx:35` uses `xl` for `isDesktop` while
+  everything else agreed on `lg`, so between 992-1280px the permanent sidebar
+  collapses on every nav click. Pre-existing, preserved verbatim by P1; P3
+  replaces this control anyway.
+- `admin/src/components/layout/Header.tsx:163-176`: the superuser crown is
+  still `Flex` + `role="button"` + `tabIndex={0}` with no key handler — the
+  same defect-4 pattern P1 removed from the sidebar.
+- `admin` lint carries 5 pre-existing errors in the Chakra CLI-generated
+  `src/components/ui/{color-mode,toaster}.tsx`. P1 did not grow the count.

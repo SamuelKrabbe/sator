@@ -95,7 +95,7 @@ Fixes defects 1, 3, 10, 11, and the `app` half of 12.
 3. `useLanguage()` has a working default in `LanguageContext.ts:47` that resolves to Portuguese, so `MobileNav` can call it and the existing test still renders without a `LanguageProvider`.
 4. Do **not** add an M3 active-indicator pill here. Defect 12 in this phase is only "three different greens for one concept" plus an illegible `transform: scale(1.15)` affordance — the fix is one semantic colour plus the label weight. The indicator pill is P3.
 
-- [ ] **Step 1: Add the `nav.ariaLabel` key to all three dictionaries**
+- [x] **Step 1: Add the `nav.ariaLabel` key to all three dictionaries**
 
 In `app/src/i18n/translations/pt.ts`, inside the existing `nav` section (line 83):
 
@@ -114,7 +114,7 @@ In `app/src/i18n/translations/es.ts`, same section: `ariaLabel: 'Navegación pri
 
 Add the key first in each file so the object order matches across dictionaries.
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 Replace the body of `app/src/components/layout/MobileNav.test.tsx` with:
 
@@ -166,12 +166,12 @@ describe('MobileNav', () => {
 
 The first test is the pre-existing one, kept verbatim so this task cannot silently change the destination list — that change belongs to P4.
 
-- [ ] **Step 3: Run the tests to verify the new ones fail**
+- [x] **Step 3: Run the tests to verify the new ones fail**
 
 Run: `cd app && npm test -- MobileNav`
 Expected: the first test PASSES; the other three FAIL — links have no accessible name (the anchors contain only an `<Icon>`), there is no `aria-current`, and there is no `navigation` landmark.
 
-- [ ] **Step 4: Create the layout constants**
+- [x] **Step 4: Create the layout constants**
 
 Create `app/src/constants/layout.ts`:
 
@@ -187,7 +187,7 @@ export const MOBILE_NAV_HEIGHT = "60px";
 export const MOBILE_NAV_TOTAL_HEIGHT = `calc(${MOBILE_NAV_HEIGHT} + env(safe-area-inset-bottom))`;
 ```
 
-- [ ] **Step 5: Rewrite `MobileNav`**
+- [x] **Step 5: Rewrite `MobileNav`**
 
 Replace the whole of `app/src/components/layout/MobileNav.tsx` with:
 
@@ -255,12 +255,12 @@ export function MobileNav() {
 
 `zIndex="sticky"` replaces the raw `10`, and `color="primary"` replaces `pasture.500` so the active colour matches `DesktopNav`.
 
-- [ ] **Step 6: Run the tests to verify they pass**
+- [x] **Step 6: Run the tests to verify they pass**
 
 Run: `cd app && npm test -- MobileNav`
 Expected: PASS, all four tests.
 
-- [ ] **Step 7: Replace the magic numbers that clear the bar**
+- [x] **Step 7: Replace the magic numbers that clear the bar**
 
 In `app/src/App.tsx`, change the `main` padding at line 21 — the `70px` there is a second, disagreeing copy of the bar height, and the `Footer` below it is what actually has to clear the bar, so `main` only needs ordinary spacing. **No import is added to `App.tsx`**:
 
@@ -281,12 +281,12 @@ import { MOBILE_NAV_TOTAL_HEIGHT } from '@/constants/layout';
             pb={{ base: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + 1rem)`, lg: 7 }}
 ```
 
-- [ ] **Step 8: Run the full app verification**
+- [x] **Step 8: Run the full app verification**
 
 Run: `cd app && npm test && npx tsc -b --noEmit && npm run lint && npm run build`
 Expected: all pass. `MOBILE_NAV_TOTAL_HEIGHT` is imported in both `App.tsx` and `Footer.tsx`; if `App.tsx` no longer uses it after the `pb={{ base: 4 }}` change, drop that import there rather than leaving an unused one for lint to flag.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add app/src
@@ -314,7 +314,7 @@ Fixes defects 2, 7, and the `app` half of 13.
 2. Removing `paddingInline` from `#root` is safe for every route: `SignIn.tsx:62` uses `px={4}`, `AcceptTerms.tsx:90` uses `px={{ base: 4, md: 6 }}`, `LegalPage.tsx:45` and `:59` use `Container px={{ base: 4, md: 6 }}`, and the `Layout` route's `Container` at `App.tsx:25` uses `px={{ base: 4, md: 6, xl: 8 }}`. Every route outside `Layout` self-pads. Keep the `env(safe-area-inset-left/right)` padding — that is the landscape-notch guard and is still needed.
 3. Do not remove the outer `Flex`'s `pb` and then also leave `Footer`'s clearance from Task 1 — Task 1 already made the `Footer` responsible for the bottom. Removing the ancestor `pb` here is what stops it double-counting.
 
-- [ ] **Step 1: Move the top inset onto the header**
+- [x] **Step 1: Move the top inset onto the header**
 
 In `app/src/components/layout/Header.tsx`, change the outer `Flex` (line 83):
 
@@ -342,7 +342,7 @@ In `app/src/components/layout/Header.tsx`, change the outer `Flex` (line 83):
 
 Note `h` replaces the previous `h={{ base: "60px", md: "72px" }}`, and `boxSizing="content-box"` is required for the same reason as in Task 1.
 
-- [ ] **Step 2: Drop the now-duplicated insets from the shell**
+- [x] **Step 2: Drop the now-duplicated insets from the shell**
 
 In `app/src/App.tsx`, the outer `Flex` (line 11) loses both inset paddings — the header owns the top and the footer plus the nav bar own the bottom:
 
@@ -352,7 +352,7 @@ In `app/src/App.tsx`, the outer `Flex` (line 11) loses both inset paddings — t
 
 `minH` also changes from `100vh` to `100dvh`, which is the correct unit on mobile where browser chrome resizes the viewport.
 
-- [ ] **Step 3: Remove the duplicated root gutter**
+- [x] **Step 3: Remove the duplicated root gutter**
 
 In `app/src/theme.ts`, replace the `#root` rule (line 13):
 
@@ -366,7 +366,7 @@ In `app/src/theme.ts`, replace the `#root` rule (line 13):
     },
 ```
 
-- [ ] **Step 4: Raise the language button to a 44px target**
+- [x] **Step 4: Raise the language button to a 44px target**
 
 In `app/src/components/layout/Header.tsx`, the `LanguageSwitcher` trigger `Button` (line 24) is `size="sm"` with `px={{ base: 1, sm: 2 }}`, which lands well under the 44px minimum. Change to:
 
@@ -383,16 +383,16 @@ In `app/src/components/layout/Header.tsx`, the `LanguageSwitcher` trigger `Butto
                 >
 ```
 
-- [ ] **Step 5: Run the full app verification**
+- [x] **Step 5: Run the full app verification**
 
 Run: `cd app && npm test && npx tsc -b --noEmit && npm run lint && npm run build`
 Expected: all pass. No test asserts on the removed root padding.
 
-- [ ] **Step 6: Verify in a real browser**
+- [x] **Step 6: Verify in a real browser**
 
 Consult the `run-sator` skill first, then in a **single** shell invocation: start the stack, open `app` at a 390×844 viewport, confirm the header spans edge to edge with no double gutter and stays clear of the top when scrolled, and that the bottom bar's labels sit above the home-indicator area — then `./run down` in the same invocation.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add app/src
@@ -415,7 +415,7 @@ Fixes defects 6 and 8, and removes the Vite template leftovers in both apps.
 
 **Context for the implementer — read before editing:** `App.css` and `index.css` are imported nowhere in either app. `app/src/main.tsx:13` holds a commented-out `// import './index.css'` and that is the only textual reference in either tree. Both files are the untouched Vite starter template (`.logo`, `.read-the-docs`, `logo-spin`). Verify with `grep -rn "App.css\|index.css" app/src admin/src` before deleting, and expect exactly that one commented line.
 
-- [ ] **Step 1: Restore pinch zoom in both apps**
+- [x] **Step 1: Restore pinch zoom in both apps**
 
 In **both** `app/index.html` and `admin/index.html`, the viewport meta currently reads:
 
@@ -437,7 +437,7 @@ Replace with:
 
 `maximum-scale=1.0` and `user-scalable=no` are dropped: together they block pinch zoom, which is a WCAG 2.2 AA 1.4.4 failure, and Android honours them. `viewport-fit=cover` and `interactive-widget=resizes-content` stay — the first is what makes the `env(safe-area-inset-*)` values non-zero, so removing it would silently undo Tasks 1 and 2.
 
-- [ ] **Step 2: Fix the nested viewport height in `ProfilePage`**
+- [x] **Step 2: Fix the nested viewport height in `ProfilePage`**
 
 In `app/src/features/auth/components/ProfilePage.tsx`, the outer `Box` at line 111 is `minH="100vh"` inside a shell that is already full height, which creates a second scroll region, and `100vh` is the wrong unit on mobile. Change:
 
@@ -447,7 +447,7 @@ In `app/src/features/auth/components/ProfilePage.tsx`, the outer `Box` at line 1
 
 The `minH` is dropped entirely rather than converted — the parent already establishes the height, and `flex="1"` is what makes this fill it.
 
-- [ ] **Step 3: Delete the dead stylesheets**
+- [x] **Step 3: Delete the dead stylesheets**
 
 ```bash
 grep -rn "App.css\|index.css" app/src admin/src
@@ -456,17 +456,17 @@ rm app/src/App.css app/src/index.css admin/src/App.css admin/src/index.css
 
 Expected from the grep: exactly one hit, the commented line in `app/src/main.tsx:13`.
 
-- [ ] **Step 4: Remove the commented import**
+- [x] **Step 4: Remove the commented import**
 
 In `app/src/main.tsx`, delete line 13 (`// import './index.css'`) entirely.
 
-- [ ] **Step 5: Verify both apps build**
+- [x] **Step 5: Verify both apps build**
 
 Run: `cd app && npm test && npx tsc -b --noEmit && npm run lint && npm run build`
 Then: `cd admin && npm test && npx tsc -b --noEmit && npm run lint && npm run build`
 Expected: all pass in both.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add app admin
@@ -497,7 +497,7 @@ Fixes defects 1, 3, 5, 10, and the `admin` half of 12.
 3. The breakpoint mismatch is the real defect 5: `MobileNav` renders up to `lg` but `App.tsx:25` reserves space only up to `md`, so at 768–1024px a 60px fixed bar covers the last row of every table. The `flexDirection={{ base: 'column', md: 'row' }}` at `App.tsx:16` is dead for the same reason — `Sidebar` is `lg:block`, so the `md` branch never corresponds to a visible sidebar. Both change to `lg`.
 4. The same border-box and fixed-position notes from Task 1 apply verbatim here.
 
-- [ ] **Step 1: Add the `nav.ariaLabel` key to all three dictionaries**
+- [x] **Step 1: Add the `nav.ariaLabel` key to all three dictionaries**
 
 In `admin/src/i18n/translations/pt.ts`, inside the existing `nav` section (line 22):
 
@@ -516,7 +516,7 @@ In `admin/src/i18n/translations/pt.ts`, inside the existing `nav` section (line 
 In `admin/src/i18n/translations/en.ts`: `ariaLabel: 'Main navigation',`
 In `admin/src/i18n/translations/es.ts`: `ariaLabel: 'Navegación principal',`
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 Create `admin/src/components/layout/MobileNav.test.tsx`:
 
@@ -569,12 +569,12 @@ describe('MobileNav', () => {
 })
 ```
 
-- [ ] **Step 3: Run the tests to verify they fail**
+- [x] **Step 3: Run the tests to verify they fail**
 
 Run: `cd admin && npm test -- MobileNav`
 Expected: the first test PASSES; the other three FAIL — no accessible names, no `aria-current`, no landmark.
 
-- [ ] **Step 4: Create the layout constants**
+- [x] **Step 4: Create the layout constants**
 
 Create `admin/src/constants/layout.ts`:
 
@@ -588,7 +588,7 @@ export const MOBILE_NAV_HEIGHT = "60px";
 export const MOBILE_NAV_TOTAL_HEIGHT = `calc(${MOBILE_NAV_HEIGHT} + env(safe-area-inset-bottom))`;
 ```
 
-- [ ] **Step 5: Rewrite `MobileNav`**
+- [x] **Step 5: Rewrite `MobileNav`**
 
 Replace the whole of `admin/src/components/layout/MobileNav.tsx` with:
 
@@ -659,12 +659,12 @@ export function MobileNav() {
 
 Five labelled destinations at 60px height is tight but within M3's 3–5 range; do not drop one here, the destination list is P4's decision.
 
-- [ ] **Step 6: Run the tests to verify they pass**
+- [x] **Step 6: Run the tests to verify they pass**
 
 Run: `cd admin && npm test -- MobileNav`
 Expected: PASS, all four tests.
 
-- [ ] **Step 7: Fix the content padding breakpoint**
+- [x] **Step 7: Fix the content padding breakpoint**
 
 In `admin/src/App.tsx`, add the import and change both the dead `md` row direction (line 16) and the content padding (line 25):
 
@@ -688,12 +688,12 @@ import { MOBILE_NAV_TOTAL_HEIGHT } from '@/constants/layout';
                 >
 ```
 
-- [ ] **Step 8: Run the full admin verification**
+- [x] **Step 8: Run the full admin verification**
 
 Run: `cd admin && npm test && npx tsc -b --noEmit && npm run lint && npm run build`
 Expected: all pass.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add admin/src
@@ -725,7 +725,7 @@ Fixes defects 4, 9, and the `admin` half of 13.
 6. **Collapsed rows have no accessible name either.** When `isOpen` is false the `<Text>` label is not rendered, so the row is icon-only — the same defect 3 the bottom bars had. The `RouterLink` therefore needs an explicit `aria-label` that does not depend on `isOpen`.
 7. **`matchMedia` is stubbed to `matches: false` in `admin/src/test/setup.ts`**, so `useBreakpointValue({ base: false, xl: true })` resolves falsy under vitest and the sidebar renders **collapsed** by default in tests. Any test that asserts on visible labels must seed `localStorage` to force the expanded state first.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `admin/src/components/layout/Sidebar.test.tsx`:
 
@@ -808,12 +808,12 @@ describe('Sidebar', () => {
 
 The second test tabs twice because the collapse toggle is the first focusable element in the component. The two collapsed-state tests seed `localStorage` directly rather than clicking the toggle, so they assert the rendered result rather than the toggle's behaviour — that is what the last test covers.
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `cd admin && npm test -- Sidebar`
 Expected: FAIL — `getByRole('link', ...)` finds nothing (the rows are `HStack role="button"`), sign out is absent when collapsed, and nothing is persisted.
 
-- [ ] **Step 3: Persist the collapse state**
+- [x] **Step 3: Persist the collapse state**
 
 In `admin/src/components/layout/Sidebar.tsx`, replace the state block at line 33:
 
@@ -840,7 +840,7 @@ In `admin/src/components/layout/Sidebar.tsx`, replace the state block at line 33
 
 Declare `SIDEBAR_COLLAPSED_KEY` at module scope, above `groupedNav`, not inside the component.
 
-- [ ] **Step 4: Make the nav rows real links**
+- [x] **Step 4: Make the nav rows real links**
 
 Replace the `items.map(...)` body (lines 106–153) with:
 
@@ -903,7 +903,7 @@ Add `Link as RouterLink` to the `react-router-dom` import at line 9. The `cursor
 
 `handleNavigation` is now used only by the account footer; leave it in place for Step 5.
 
-- [ ] **Step 5: Make the account row a link and free the logout button**
+- [x] **Step 5: Make the account row a link and free the logout button**
 
 Replace the account footer `Box` (lines 162–240) with:
 
@@ -996,12 +996,12 @@ The inner `user?.name ?? "—"` fallback is dropped because that `Text` only ren
 
 `handleNavigation` is now unused. Delete it (lines 45–48) and remove `useNavigate`'s call only if `handleLogout` no longer needs it — it does, so keep `const navigate = useNavigate();`.
 
-- [ ] **Step 6: Run the tests to verify they pass**
+- [x] **Step 6: Run the tests to verify they pass**
 
 Run: `cd admin && npm test -- Sidebar`
 Expected: PASS, all four tests.
 
-- [ ] **Step 7: Raise the header controls to 44px targets**
+- [x] **Step 7: Raise the header controls to 44px targets**
 
 In `admin/src/components/layout/Header.tsx`, the trailing control stack at line 174:
 
@@ -1015,16 +1015,16 @@ In `admin/src/components/layout/Header.tsx`, the trailing control stack at line 
 
 In the same file, the `LanguageSwitcher` trigger `Button` (line 28) gets `size="md"` and `minH="44px"`, matching Task 2's change in `app/`. The `ProfileLink` `Flex` (line 96) grows from `boxSize="28px"` to `boxSize="36px"` with `m="4px"` so its hit area reaches 44px without the avatar itself dominating a 52px header.
 
-- [ ] **Step 8: Run the full admin verification**
+- [x] **Step 8: Run the full admin verification**
 
 Run: `cd admin && npm test && npx tsc -b --noEmit && npm run lint && npm run build`
 Expected: all pass.
 
-- [ ] **Step 9: Verify in a real browser**
+- [x] **Step 9: Verify in a real browser**
 
 Consult the `run-sator` skill first, then in a **single** shell invocation: start the stack, open `admin`, tab through the sidebar to confirm every destination takes focus and activates with Enter, collapse the sidebar and confirm sign-out is still present, reload and confirm the collapsed state survived, then check at an 800px-wide viewport that the last table row is not hidden behind the bottom bar — then `./run down` in the same invocation.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add admin/src
