@@ -552,7 +552,24 @@ navigation to `/`. The cultivar dropdown stays empty until a manual page reload.
 An existing IndexedDB cache masks this for returning users, so it bites hardest
 on a first-ever login or after a cache clear — exactly the new-customer path.
 
-Not triaged into a phase yet: it is neither a layout defect (P1, closed) nor a
-token/nav concern (P2-P4), so it needs an owner. Worth checking whether the same
-pattern applies to the other bootstrap fetches (`standards`, `partners`,
-`brs_brand`) rather than fixing `/cultivars` alone.
+**Fixed 2026-08-02, commit `a050a59`.** Root cause: `CultivarsProvider` mounts
+above the router, and its bootstrap effect depended only on `[]`-dep callbacks,
+so it ran exactly once — on the sign-in page — and never again. `useStandards`
+never had the bug because its callbacks are keyed on `sessionBrandId`, so they
+change identity when the brand lands and its bootstrap re-runs. The fix keys
+`CultivarsProvider`'s bootstrap the same way. Verified against a real backend:
+`200 /cultivars` and `200 /cultivars/detailed` now fire immediately after login,
+and the dropdown populates with no reload.
+
+The other bootstrap fetches were audited at the same time and are fine:
+`standards` is keyed on `sessionBrandId`; `partners` is consumed by `Footer` and
+`PartnerBanner`, which only mount inside the authenticated layout; `brs_brand` is
+fetched on demand inside `GeneratePDFDialog`.
+
+**Still open, separate defect:** `/events` (SSE) also never recovers after login.
+`EventsProvider` sits above `AuthProvider`, connects once, 401s, and its own 3s
+retry loop was observed firing repeatedly *before* login but producing no
+successful connection in the 25 seconds after it. Not yet root-caused — the
+retry loop looks correct on reading, so the reason it stops needs its own
+investigation. Consequence if confirmed: SSE-driven re-sync and notifications are
+dead for the whole session on a fresh login, which is broader than this fix.
