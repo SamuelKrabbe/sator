@@ -134,7 +134,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
             ctx.fillStyle = bgColor
             ctx.fillRect(0, 0, width, height)
 
-            const fontFamily = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+            const fontFamily = '"Inter Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
             ctx.textBaseline = 'top'
             ctx.fillStyle = titleColor
             ctx.font = `700 ${titleFontSize}px ${fontFamily}`
