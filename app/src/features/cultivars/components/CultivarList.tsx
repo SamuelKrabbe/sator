@@ -1,6 +1,6 @@
 import { Box, Card, Flex, Stack, Text } from '@chakra-ui/react'
 import { useState, lazy, memo, useCallback, useEffect, Suspense } from 'react'
-import { MdOutlineListAlt } from "react-icons/md";
+import { LuList } from "react-icons/lu";
 import { useLanguage } from '@/i18n'
 import { toDisplayFormat } from '@/utils/formatting'
 import { type CultivarResponse, useCultivars } from '@/features/cultivars'
@@ -106,7 +106,7 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onClick }
                           {cultivar.name}
                       </Text>
                       <Stack direction="row" align="center" gap={1} color={{ _light: "pasture.600", _dark: "pasture.400" }}>
-                          <MdOutlineListAlt size={14} />
+                          <LuList size={14} />
                           <Text fontSize="xs" fontWeight="600">
                               {t('cultivars.details')}
                           </Text>

@@ -8,7 +8,7 @@ import {
     Text,
     VStack,
 } from "@chakra-ui/react";
-import { MdOutlineAdminPanelSettings } from "react-icons/md";
+import { LuShieldCheck } from "react-icons/lu";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toaster } from "@/components/ui";
@@ -98,7 +98,7 @@ export function SignIn() {
                             bg="pasture.600"
                             color="white"
                         >
-                            <MdOutlineAdminPanelSettings size={24} />
+                            <LuShieldCheck size={24} />
                         </Flex>
                         <VStack gap={0.5} align="center">
                             <Heading

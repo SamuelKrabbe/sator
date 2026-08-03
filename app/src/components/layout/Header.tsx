@@ -1,5 +1,5 @@
 import { Flex, Heading, Text, HStack, Button, Menu, Portal } from "@chakra-ui/react"
-import { FaGlobe, FaCheck } from "react-icons/fa6"
+import { LuGlobe, LuCheck } from "react-icons/lu"
 import { ToggleTip, ColorModeButton } from '@/components/ui'
 import { FeedbackDialog } from '@/features/feedback'
 import { useLanguage, type Language } from '@/i18n'
@@ -32,7 +32,7 @@ function LanguageSwitcher() {
                     fontSize={{ base: "xs", sm: "sm" }}
                     _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
                 >
-                    <FaGlobe />
+                    <LuGlobe />
                     {LANGUAGE_CODE[language]}
                 </Button>
             </Menu.Trigger>
@@ -66,7 +66,7 @@ function LanguageSwitcher() {
                                 >
                                     {item.label}
                                     <Menu.ItemIndicator>
-                                        <FaCheck size={12} color="var(--chakra-colors-pasture-600)" />
+                                        <LuCheck size={12} color="var(--chakra-colors-pasture-600)" />
                                     </Menu.ItemIndicator>
                                 </Menu.RadioItem>
                             ))}

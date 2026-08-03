@@ -9,9 +9,7 @@ import {
     Text,
 } from '@chakra-ui/react';
 import { useEffect, useRef, useState } from 'react';
-import { LuInfo } from "react-icons/lu";
-import { FaRegFilePdf } from "react-icons/fa6";
-import { FaIdCard } from "react-icons/fa";
+import { LuInfo, LuFileText, LuIdCard } from "react-icons/lu";
 import { ToggleTip, toaster } from '@/components/ui';
 import { useAuth, SessionExpiredError } from '@/features/auth';
 import { getPartnerByID } from "@/features/partners";
@@ -387,7 +385,7 @@ export function GeneratePdfDialog({
                 disabled={disabled}
                 onClick={() => setIsOpen(true)}
             >
-                <FaRegFilePdf />
+                <LuFileText />
                 {t('calculator.generateReport')}
             </Button>
 
@@ -405,7 +403,7 @@ export function GeneratePdfDialog({
                           overflowY="auto"
                         >
                             <Dialog.Header display="flex" alignItems="center" gap={2}>
-                                <FaIdCard />
+                                <LuIdCard />
                                 <Text fontWeight="semibold">
                                     {t('calculator.clientDataTitle')}
                                 </Text>

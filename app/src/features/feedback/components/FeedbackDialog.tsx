@@ -8,8 +8,7 @@ import {
     Portal,
 } from "@chakra-ui/react";
 import { useState } from 'react';
-import { FaHeadset } from "react-icons/fa6";
-import { FaCommentDots } from "react-icons/fa";
+import { LuHeadset, LuMessageCircle } from "react-icons/lu";
 import { toaster } from '@/components/ui';
 import { FormSelect } from '@/components/common';
 import { useLanguage } from '@/i18n';
@@ -106,7 +105,7 @@ export function FeedbackDialog() {
                 _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
                 onClick={() => setIsOpen(true)}
             >
-                <FaHeadset />
+                <LuHeadset />
             </IconButton>
             <Button
                 display={{ base: "none", md: "inline-flex" }}
@@ -116,7 +115,7 @@ export function FeedbackDialog() {
                 _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
                 onClick={() => setIsOpen(true)}
             >
-                <FaHeadset />
+                <LuHeadset />
                 {t('feedback.button')}
             </Button>
             <Dialog.Root open={isOpen} onOpenChange={(e) => setIsOpen(e.open)}>
@@ -125,7 +124,7 @@ export function FeedbackDialog() {
                     <Dialog.Positioner>
                         <Dialog.Content>
                             <Dialog.Header display="flex" alignItems="center" gap={2}>
-                                <FaCommentDots />
+                                <LuMessageCircle />
                                 {t('feedback.dialogTitle')}
                             </Dialog.Header>
 

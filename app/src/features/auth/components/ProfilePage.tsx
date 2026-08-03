@@ -12,14 +12,14 @@ import {
   SkeletonCircle
 } from "@chakra-ui/react";
 import {
-  FiLogOut,
-  FiShield,
-  FiFileText,
-  FiChevronRight,
-  FiCopy,
-  FiCheck,
-  FiAward
-} from "react-icons/fi";
+  LuLogOut,
+  LuShield,
+  LuFileText,
+  LuChevronRight,
+  LuCopy,
+  LuCheck,
+  LuAward
+} from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth";
 import { useImageURL } from "@/features/images";
@@ -73,7 +73,7 @@ function LegalLink({ icon, label, onClick }: LegalLinkProps) {
         {label}
       </Text>
 
-      <Icon as={FiChevronRight} fontSize="md" color="muted" flexShrink={0} />
+      <Icon as={LuChevronRight} fontSize="md" color="muted" flexShrink={0} />
     </Flex>
   );
 }
@@ -135,7 +135,7 @@ export function ProfilePage() {
               </HStack>
             ) : partner ? (
               <HStack gap={2} bg="white/10" px={3} py={1} borderRadius="full" backdropFilter="blur(4px)">
-                <Icon as={FiAward} color="pasture.200" fontSize="xs" />
+                <Icon as={LuAward} color="pasture.200" fontSize="xs" />
                 <Text fontSize="2xs" color="white" fontWeight="600" letterSpacing="0.02em">
                   {t('auth.authorizedPartner')}
                 </Text>
@@ -244,7 +244,7 @@ export function ProfilePage() {
                   {copied ? t('auth.copied') : t('auth.copy')}
                 </Text>
                 <Icon
-                  as={copied ? FiCheck : FiCopy}
+                  as={copied ? LuCheck : LuCopy}
                   color={copied ? { _light: "green.600", _dark: "green.400" } : "muted"}
                   fontSize="xs"
                 />
@@ -275,13 +275,13 @@ export function ProfilePage() {
           >
             <Stack gap={1}>
               <LegalLink
-                icon={FiShield}
+                icon={LuShield}
                 label={t('legal.privacyPolicy')}
                 onClick={() => navigate("/legal/privacy")}
               />
               <Box borderBottomWidth="1px" borderColor="border/40" mx={3} />
               <LegalLink
-                icon={FiFileText}
+                icon={LuFileText}
                 label={t('legal.termsOfUse')}
                 onClick={() => navigate("/legal/terms")}
               />
@@ -306,7 +306,7 @@ export function ProfilePage() {
           transition="all 0.2s"
           _hover={{ bg: 'dangerHover' }}
         >
-          <Icon as={FiLogOut} fontSize="sm" />
+          <Icon as={LuLogOut} fontSize="sm" />
           {t('auth.signOut')}
         </Button>
 
