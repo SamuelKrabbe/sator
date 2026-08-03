@@ -102,13 +102,34 @@ describe('theme system', () => {
     }
   })
 
-  it('expands a textStyle into all four type properties', () => {
-    expect(system.css({ textStyle: 'body.large' })).toEqual({
-      fontSize: '1rem',
+  it('expands every Sator type role into concrete properties', () => {
+    expect(system.css({ textStyle: 'cardTitle' })).toEqual({
+      fontSize: '1.0625rem',
       lineHeight: '1.5rem',
-      fontWeight: '400',
-      letterSpacing: '0.03125em',
+      fontWeight: '600',
+      letterSpacing: '-0.005em',
     })
+    for (const role of ['pageTitle', 'sectionTitle', 'cardTitle', 'body', 'bodySm', 'label', 'metric']) {
+      const css = system.css({ textStyle: role }) as Record<string, string>
+      // An unresolved textStyle silently yields {} rather than throwing, so the
+      // presence of a real fontSize is what proves the role exists.
+      expect(css.fontSize).toMatch(/rem$/)
+      expect(css.lineHeight).toMatch(/rem$/)
+    }
+  })
+
+  it('gives the metric role tabular figures', () => {
+    // The result number recalculates in place; proportional digits make it
+    // jitter horizontally as the value changes.
+    const css = system.css({ textStyle: 'metric' }) as Record<string, string>
+    expect(css.fontVariantNumeric).toBe('tabular-nums')
+  })
+
+  it('drops the unused M3 fifteen-style scale', () => {
+    // Kept as an assertion rather than a deletion note: a partial revert that
+    // reintroduces them would otherwise pass silently.
+    expect(system.css({ textStyle: 'body.large' })).toEqual({})
+    expect(system.css({ textStyle: 'display.large' })).toEqual({})
   })
 
   it('resolves safe-area insets as raw env() values', () => {

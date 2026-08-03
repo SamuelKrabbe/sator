@@ -113,62 +113,38 @@ export const tokens = {
   },
 }
 
-// M3's 15-style type scale. sp converted to rem at a 16px base; M3's absolute
-// sp tracking converted to em (tracking / fontSize) so it scales with the type.
+// Sator's seven type roles. M3's fifteen-style scale was replaced rather than
+// subset: its values are tuned for Roboto and its 400-weight display sizes read
+// thin in Inter. A screen uses at most four of these — more is a hierarchy
+// failure, not richness.
 export const textStyles = {
-  display: {
-    large: {
-      value: { fontSize: "3.5625rem", lineHeight: "4rem", fontWeight: "400", letterSpacing: "-0.00439em" },
-    },
-    medium: {
-      value: { fontSize: "2.8125rem", lineHeight: "3.25rem", fontWeight: "400", letterSpacing: "0em" },
-    },
-    small: {
-      value: { fontSize: "2.25rem", lineHeight: "2.75rem", fontWeight: "400", letterSpacing: "0em" },
-    },
+  pageTitle: {
+    value: { fontSize: "1.875rem", lineHeight: "2.25rem", fontWeight: "700", letterSpacing: "-0.02em" },
   },
-  headline: {
-    large: {
-      value: { fontSize: "2rem", lineHeight: "2.5rem", fontWeight: "400", letterSpacing: "0em" },
-    },
-    medium: {
-      value: { fontSize: "1.75rem", lineHeight: "2.25rem", fontWeight: "400", letterSpacing: "0em" },
-    },
-    small: {
-      value: { fontSize: "1.5rem", lineHeight: "2rem", fontWeight: "400", letterSpacing: "0em" },
-    },
+  sectionTitle: {
+    value: { fontSize: "1.3125rem", lineHeight: "1.75rem", fontWeight: "650", letterSpacing: "-0.01em" },
   },
-  title: {
-    large: {
-      value: { fontSize: "1.375rem", lineHeight: "1.75rem", fontWeight: "400", letterSpacing: "0em" },
-    },
-    medium: {
-      value: { fontSize: "1rem", lineHeight: "1.5rem", fontWeight: "500", letterSpacing: "0.009375em" },
-    },
-    small: {
-      value: { fontSize: "0.875rem", lineHeight: "1.25rem", fontWeight: "500", letterSpacing: "0.00714em" },
-    },
+  cardTitle: {
+    value: { fontSize: "1.0625rem", lineHeight: "1.5rem", fontWeight: "600", letterSpacing: "-0.005em" },
   },
   body: {
-    large: {
-      value: { fontSize: "1rem", lineHeight: "1.5rem", fontWeight: "400", letterSpacing: "0.03125em" },
-    },
-    medium: {
-      value: { fontSize: "0.875rem", lineHeight: "1.25rem", fontWeight: "400", letterSpacing: "0.01786em" },
-    },
-    small: {
-      value: { fontSize: "0.75rem", lineHeight: "1rem", fontWeight: "400", letterSpacing: "0.03333em" },
-    },
+    value: { fontSize: "0.9375rem", lineHeight: "1.375rem", fontWeight: "400", letterSpacing: "0em" },
+  },
+  bodySm: {
+    value: { fontSize: "0.8125rem", lineHeight: "1.125rem", fontWeight: "400", letterSpacing: "0.005em" },
   },
   label: {
-    large: {
-      value: { fontSize: "0.875rem", lineHeight: "1.25rem", fontWeight: "500", letterSpacing: "0.00714em" },
-    },
-    medium: {
-      value: { fontSize: "0.75rem", lineHeight: "1rem", fontWeight: "500", letterSpacing: "0.04167em" },
-    },
-    small: {
-      value: { fontSize: "0.6875rem", lineHeight: "1rem", fontWeight: "500", letterSpacing: "0.04545em" },
+    value: { fontSize: "0.75rem", lineHeight: "1rem", fontWeight: "550", letterSpacing: "0.02em" },
+  },
+  // The one role doing product work: the calculated number is the product, and
+  // this is the only style allowed to be large inside a result surface.
+  metric: {
+    value: {
+      fontSize: "1.375rem",
+      lineHeight: "1.75rem",
+      fontWeight: "620",
+      letterSpacing: "-0.01em",
+      fontVariantNumeric: "tabular-nums",
     },
   },
 }
