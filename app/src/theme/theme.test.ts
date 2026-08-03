@@ -8,9 +8,22 @@ import { system } from './index'
 const colorVar = (role: string) =>
   `var(--chakra-colors-${role.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/\./g, '-').toLowerCase()})`
 
+// A token's `value` carries only the last-declared condition (`_dark` here), so
+// the per-mode references are what pin a light-mode ramp step.
+const conditionsOf = (token: ReturnType<typeof system.tokens.getByName>) =>
+  (token?.extensions as { conditions?: Record<string, string> } | undefined)?.conditions
+
 describe('theme system', () => {
   it('resolves the primary role to the AA-passing pasture step', () => {
     // pasture.600 measures 3.88:1 on white and fails AA as text; .700 is 6.41:1.
+    // The ramp step has to be pinned directly: --chakra-colors-primary is the
+    // same variable either way, so the css() form cannot tell the two apart.
+    const primary = system.tokens.getByName('colors.primary')
+    expect(conditionsOf(primary)).toEqual({
+      _light: '{colors.pasture.700}',
+      _dark: '{colors.pasture.400}',
+    })
+    expect(primary?.value).toBe('var(--chakra-colors-pasture-400)')
     expect(system.css({ color: 'primary' })).toEqual({ color: 'var(--chakra-colors-primary)' })
   })
 
@@ -24,9 +37,23 @@ describe('theme system', () => {
 
   it('keeps each flat alias on the same variable as its nested token', () => {
     // They kebab-case to the same CSS variable, so they cannot be allowed to
-    // hold different values — only one declaration would survive.
-    expect(system.css({ color: 'primaryHover' })).toEqual(system.css({ color: 'primary.hover' }))
-    expect(system.css({ color: 'dangerHover' })).toEqual(system.css({ color: 'danger.hover' }))
+    // hold different values — only one declaration would survive. Comparing
+    // css() output is vacuous: it returns the variable name, which is identical
+    // by construction even when the two tokens hold different colours.
+    for (const [flat, nested] of [
+      ['colors.primaryHover', 'colors.primary.hover'],
+      ['colors.dangerHover', 'colors.danger.hover'],
+    ]) {
+      const alias = system.tokens.getByName(flat)
+      const token = system.tokens.getByName(nested)
+      // Guards the other way this can go vacuous: a typo'd name on both sides
+      // would otherwise compare undefined to undefined and pass.
+      expect(alias?.value).toBeDefined()
+      expect(token?.value).toBeDefined()
+      expect(alias?.value).toBe(token?.value)
+      expect(conditionsOf(alias)).toBeDefined()
+      expect(conditionsOf(alias)).toEqual(conditionsOf(token))
+    }
   })
 
   it('exposes the M3 on* and container roles', () => {
@@ -105,13 +132,24 @@ describe('theme system', () => {
 
   it('collapses motion under prefers-reduced-motion without cancelling it', () => {
     // The system object exposes globalCss through getGlobalCss(), not as a
-    // property — a plain `system.globalCss` read is undefined.
-    const rule = JSON.stringify(system.getGlobalCss())
-    expect(rule).toContain('prefers-reduced-motion')
+    // property — a plain `system.globalCss` read is undefined. Chakra wraps the
+    // whole thing in `@layer base` and prefixes each selector with `&`.
+    //
+    // Asserted as object shape rather than a substring of the serialised form:
+    // a substring match cannot tell a media query that correctly wraps the
+    // universal selector from one whose nesting broke and matches nothing.
+    type Css = Record<string, unknown>
+    const base = (system.getGlobalCss() as Css)['@layer base'] as Css
+    const universal = base['&*, &*::before, &*::after'] as Css
+    expect(universal).toBeDefined()
+    const reduced = universal['@media (prefers-reduced-motion: reduce)'] as Record<string, string>
+    expect(reduced).toBeDefined()
     // 0.01ms rather than 0s or animation:none — a cancelled animation never
     // fires animationend, and Chakra's dialog waits on it to unmount.
-    expect(rule).toContain('0.01ms')
-    expect(rule).not.toContain('"animation":"none"')
+    expect(reduced.animationDuration).toBe('0.01ms !important')
+    expect(reduced.transitionDuration).toBe('0.01ms !important')
+    expect(reduced.animation).toBeUndefined()
+    expect(JSON.stringify(system.getGlobalCss())).not.toContain('"animation":"none"')
   })
 
   it('guards the landscape notch on the root element', () => {

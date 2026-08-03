@@ -49,6 +49,8 @@ export const semanticTokens = {
     primaryContainer: { value: { _light: "{colors.pasture.100}", _dark: "{colors.pasture.800}" } },
     onPrimaryContainer: { value: { _light: "{colors.pasture.900}", _dark: "{colors.pasture.100}" } },
 
+    // Deliberately identical to primary: the brand colour is green, so success
+    // and brand read the same. Kept as separate roles so either can move alone.
     success: {
       DEFAULT: { value: { _light: "{colors.pasture.700}", _dark: "{colors.pasture.400}" } },
       hover: { value: { _light: "{colors.pasture.800}", _dark: "{colors.pasture.300}" } },

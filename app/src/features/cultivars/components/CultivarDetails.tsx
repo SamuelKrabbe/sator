@@ -108,7 +108,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
             const { domToCanvas } = await import('modern-screenshot');
             const scale = 3;
             const isDark = colorMode === 'dark';
-            // Mirror theme.ts semantic tokens (surface/text/muted) so the export
+            // Mirror src/theme/semantic.ts tokens (surface/text/muted) so the export
             // matches whichever mode the app is currently in.
             const bgColor = isDark ? '#27272a' : '#ffffff';
             const titleColor = isDark ? '#f4f4f5' : '#27272a';

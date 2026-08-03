@@ -51,7 +51,13 @@ What *does* move into tokens is the **safe-area inset family** (`spacing.safeTop
 Measured: `pasture.600` (`#2F934F`) against white is **3.88:1** — below the 4.5:1 floor for normal text. P1 standardised `color="primary"` for nav active state, so the failure is live in both apps today. `pasture.700` (`#236C38`) is **6.41:1** against white, and because contrast is symmetric, the same swap also makes white-on-primary button fills pass. Every other role was measured too; the table in Task 3 carries the ratios. This is the one deliberate visual change in P2 — the green gets one step darker in light mode. Dark mode is unchanged (`pasture.400`, 7.66:1 on `gray.900`).
 
 **3. `warning` is a fill role, not a text role.**
-`warning.600` on white is **2.57:1** and no shade of this ramp clears 4.5:1 on white while still reading as yellow. So `warning` ships as a surface colour with `onWarning: black` (8.17:1), and text that must be warning-coloured uses `onWarningContainer` on a `warningContainer` background (7.6:1). This is precisely what the M3 container roles exist for. The plan does not soften this into a lint rule; it is documented in a comment at the token.
+`warning.600` on white is **2.57:1** and no shade of this ramp clears 4.5:1 on white while still reading as yellow. So `warning` ships as a surface colour with `onWarning: black` (10.67:1 on the shipped `warning.500`), and text that must be warning-coloured uses `onWarningContainer` on a `warningContainer` background (7.6:1). This is precisely what the M3 container roles exist for. The plan does not soften this into a lint rule; it is documented in a comment at the token.
+
+**Two values were overridden mid-phase and this document has been corrected to match what shipped.** Both were WCAG AA failures found while Task 3 was under review, not restyles:
+- Dark `outline` shipped as `gray.400`, not `gray.500`. The original value was measured against `gray.900` only; on the elevated tonal surfaces it also sits on it fell under the 3:1 floor.
+- The light `warning` chain shipped one step lighter throughout — DEFAULT `warning.500`, hover `.600`, active `.700`, not `.600`/`.700`/`.800`. Black on the old active step (`warning.800`) is 3.80:1 and fails 4.5:1, so the whole chain moved rather than only the pressed state. The visible effect is a brighter yellow in light mode.
+
+Later phases should read the ratio table and the `semantic.ts` block below as the shipped values.
 
 ---
 
@@ -515,24 +521,25 @@ Three things here are compositions, not selections:
 | `onPrimary` dark `pasture.900` on `pasture.400` | 7.59 | AA ✓ |
 | `onDanger` light white on `danger.600` | 4.83 | AA ✓ |
 | `onDanger` dark `gray.900` on `danger.400` | 6.40 | AA ✓ (`danger.900` would be 3.62 ✗) |
-| `onWarning` black on `warning.600` | 8.17 | AA ✓ |
+| `onWarning` black on light `warning` chain `.500`/`.600`/`.700` | 10.67 / 7.74 / 5.48 | AA ✓ (`.800` would be 3.80 ✗ — why the whole chain moved a step lighter) |
 | `onInfo` light white on `blue.600` | 5.17 | AA ✓ |
 | `onInfo` dark `gray.900` on `blue.400` | 8.26 | AA ✓ |
 | `onPrimaryContainer` light `pasture.900` on `pasture.100` | 13.25 | AA ✓ |
 | `onWarningContainer` light `warning.900` on `warning.100` | 7.60 | AA ✓ |
-| `outline` `gray.500` on white / on `gray.900` | 4.83 / 3.67 | ≥3:1 non-text ✓ |
+| `outline` light `gray.500` on every light surface level (worst is `gray.300`) | 3.27 min | ≥3:1 non-text ✓ |
+| `outline` dark `gray.400` on `gray.900`/`.800`/`.700`/`.600` | 6.91 / 5.81 / 4.07 / 3.02 | ≥3:1 non-text ✓ (`gray.500` failed on the elevated levels) |
 | `outlineVariant` `gray.200` on white | 1.27 | decorative only, by design |
 | `text` on every `surfaceContainer` level | 10.08–19.11 | AA ✓ |
 
-**`outline` and `border` are different roles and both must exist.** `border` (`gray.200`/`gray.700`) is today's value and stays, so nothing visually shifts; it is for decorative dividers, which WCAG does not require to meet 3:1. `outline` (`gray.500`) is the new role for boundaries that carry meaning — input borders, unfilled button edges — where 3:1 *is* required. `outlineVariant` is an explicit alias of the decorative value so P5 has an M3-named handle for it.
+**`outline` and `border` are different roles and both must exist.** `border` (`gray.200`/`gray.700`) is today's value and stays, so nothing visually shifts; it is for decorative dividers, which WCAG does not require to meet 3:1. `outline` (light `gray.500` / dark `gray.400`) is the new role for boundaries that carry meaning — input borders, unfilled button edges — where 3:1 *is* required. `outlineVariant` is an explicit alias of the decorative value so P5 has an M3-named handle for it.
 
 - [ ] **Step 1: Write the file**
 
 Create `app/src/theme/semantic.ts`:
 
 ```ts
-// M3 colour roles, working subset. Byte-identical with admin/src/theme/semantic.ts
-// and guarded in CI — edit app's copy and cp it across.
+// M3 colour roles, working subset. Byte-identical across app/ and admin/ and
+// guarded in CI — edit one copy and cp it across, never hand-edit both.
 //
 // Skipped from the full M3 role graph: tertiary (no second brand colour to
 // seed it), inverseSurface, scrim, and generated tonal palettes (a ramp
@@ -568,7 +575,7 @@ export const semanticTokens = {
     },
     // Boundaries that carry meaning (input edges, unfilled controls) — these
     // do have to clear 3:1, which is why outline is darker than border.
-    outline: { value: { _light: "{colors.gray.500}", _dark: "{colors.gray.500}" } },
+    outline: { value: { _light: "{colors.gray.500}", _dark: "{colors.gray.400}" } },
     outlineVariant: { value: { _light: "{colors.gray.200}", _dark: "{colors.gray.700}" } },
 
     // Light primary is pasture.700, not .600: .600 measures 3.88:1 on white
@@ -582,6 +589,8 @@ export const semanticTokens = {
     primaryContainer: { value: { _light: "{colors.pasture.100}", _dark: "{colors.pasture.800}" } },
     onPrimaryContainer: { value: { _light: "{colors.pasture.900}", _dark: "{colors.pasture.100}" } },
 
+    // Deliberately identical to primary: the brand colour is green, so success
+    // and brand read the same. Kept as separate roles so either can move alone.
     success: {
       DEFAULT: { value: { _light: "{colors.pasture.700}", _dark: "{colors.pasture.400}" } },
       hover: { value: { _light: "{colors.pasture.800}", _dark: "{colors.pasture.300}" } },
@@ -600,13 +609,13 @@ export const semanticTokens = {
     dangerContainer: { value: { _light: "{colors.danger.100}", _dark: "{colors.danger.800}" } },
     onDangerContainer: { value: { _light: "{colors.danger.900}", _dark: "{colors.danger.100}" } },
 
-    // A fill role, not a text role: no shade of this ramp clears 4.5:1 on
-    // white while still reading as yellow. Warning-coloured *text* goes on
+    // A fill role, not a text role: only .800 and .900 clear 4.5:1 on white,
+    // and both read rust rather than yellow. Warning-coloured *text* goes on
     // warningContainer via onWarningContainer.
     warning: {
-      DEFAULT: { value: { _light: "{colors.warning.600}", _dark: "{colors.warning.400}" } },
-      hover: { value: { _light: "{colors.warning.700}", _dark: "{colors.warning.300}" } },
-      active: { value: { _light: "{colors.warning.800}", _dark: "{colors.warning.200}" } },
+      DEFAULT: { value: { _light: "{colors.warning.500}", _dark: "{colors.warning.400}" } },
+      hover: { value: { _light: "{colors.warning.600}", _dark: "{colors.warning.300}" } },
+      active: { value: { _light: "{colors.warning.700}", _dark: "{colors.warning.200}" } },
     },
     onWarning: { value: { _light: "{colors.black}", _dark: "{colors.black}" } },
     warningContainer: { value: { _light: "{colors.warning.100}", _dark: "{colors.warning.800}" } },
