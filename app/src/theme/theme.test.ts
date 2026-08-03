@@ -247,4 +247,19 @@ describe('theme system', () => {
     expect(system.token('fontWeights.metric')).toBe('620')
     expect(system.token('fontWeights.section')).toBe('650')
   })
+
+  it('rings focus-visible only, never plain focus', () => {
+    // A mouse click leaving a ring is the usual way this goes wrong, so the
+    // absence of a bare :focus rule is asserted, not just the presence of the
+    // :focus-visible one.
+    type Css = Record<string, unknown>
+    const base = (system.getGlobalCss() as Css)['@layer base'] as Css
+    const ring = base['&*:focus-visible'] as Record<string, string>
+    expect(ring).toBeDefined()
+    expect(ring.outlineWidth).toBe('2px')
+    expect(ring.outlineStyle).toBe('solid')
+    expect(ring.outlineColor).toBe('colors.primary')
+    expect(ring.outlineOffset).toBe('2px')
+    expect(Object.keys(base).some((k) => k.includes(':focus') && !k.includes(':focus-visible'))).toBe(false)
+  })
 })

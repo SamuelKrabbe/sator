@@ -23,6 +23,14 @@ const config = defineConfig({
       boxSizing: "border-box",
       colorScheme: { _light: "light", _dark: "dark" },
     },
+    // Green appears here despite being reserved elsewhere: a focus ring is
+    // state, not decoration. focus-visible only — a mouse click must not ring.
+    "*:focus-visible": {
+      outlineWidth: "2px",
+      outlineStyle: "solid",
+      outlineColor: "colors.primary",
+      outlineOffset: "2px",
+    },
     // Collapsed rather than cancelled: a zeroed-out animation still fires
     // animationend, which Chakra's dialog and drawer wait on to unmount.
     // animation: none would leave them open forever.
