@@ -2,6 +2,7 @@ import { Box, Container, Flex, Icon, Text } from "@chakra-ui/react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import { NAV_ITEMS } from "@/constants/navigation";
 import { useLanguage } from "@/i18n";
+import { HEADER_TOTAL_HEIGHT_MD } from "@/constants/layout";
 
 export function DesktopNav() {
     const location = useLocation();
@@ -10,7 +11,7 @@ export function DesktopNav() {
         <Box
             display={{ base: "none", lg: "block" }}
             position="sticky"
-            top="72px"
+            top={HEADER_TOTAL_HEIGHT_MD}
             zIndex="sticky"
             bg="surface"
             borderBottom="1px solid"

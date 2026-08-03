@@ -3,6 +3,7 @@ import { FaGlobe, FaCheck } from "react-icons/fa6"
 import { ToggleTip, ColorModeButton } from '@/components/ui'
 import { FeedbackDialog } from '@/features/feedback'
 import { useLanguage, type Language } from '@/i18n'
+import { HEADER_HEIGHT } from '@/constants/layout'
 
 declare const __APP_VERSION__: string
 declare const __APP_NAME__: string
@@ -95,7 +96,7 @@ export function Header() {
             // on an ancestor it only offsets the initial position and the
             // header slides under the status bar as soon as the page scrolls.
             pt="env(safe-area-inset-top)"
-            h={{ base: "60px", md: "72px" }}
+            h={HEADER_HEIGHT}
             boxSizing="content-box"
             align="center"
             justify="space-between"

@@ -62,14 +62,39 @@ describe('Sidebar', () => {
 
   it('falls back to the breakpoint default when no state is stored', () => {
     window.localStorage.removeItem(COLLAPSED_KEY)
+    // isDesktop=false would render collapsed regardless of what the storage
+    // initializer returns, so stub matches:true — only then does an
+    // incorrect `false` (instead of `null`) fallback show up as collapsed.
+    const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addListener: () => { },
+      removeListener: () => { },
+      addEventListener: () => { },
+      removeEventListener: () => { },
+      dispatchEvent: () => false,
+    }))
     renderSidebar()
-    expect(screen.getByRole('button', { name: /expandir|expand/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /recolher|collapse/i })).toBeInTheDocument()
+    matchMediaSpy.mockRestore()
   })
 
   it('ignores a malformed stored value', () => {
     window.localStorage.setItem(COLLAPSED_KEY, 'yes')
+    const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addListener: () => { },
+      removeListener: () => { },
+      addEventListener: () => { },
+      removeEventListener: () => { },
+      dispatchEvent: () => false,
+    }))
     renderSidebar()
-    expect(screen.getByRole('button', { name: /expandir|expand/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /recolher|collapse/i })).toBeInTheDocument()
+    matchMediaSpy.mockRestore()
   })
 
   it('persists the collapsed state across remounts', async () => {
