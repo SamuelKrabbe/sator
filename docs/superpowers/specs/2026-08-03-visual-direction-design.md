@@ -551,9 +551,22 @@ the easy ones.
 
 ---
 
-## 9a. Open bug — Enter does not submit the calculator form in Firefox
+## 9a. Enter-to-submit — stopped reproducing, cause never confirmed
 
-Reported 2026-08-03 against the calculator slice, **not resolved.**
+**Status: no longer reproducing as of 2026-08-03, after commit `e73fc76`.**
+Kept on the record rather than deleted, because the cause was never confirmed
+and a bug that disappeared without a diagnosis can return.
+
+Two candidate explanations, neither verified:
+
+1. **`e73fc76` changed the form's DOM.** It removed a `<Button>` (the Clear
+   form action) from a header row *above* every field and re-placed it *after*
+   the submit button. If Firefox was resolving the form's default button to
+   something unexpected, that edit would plausibly have changed the outcome.
+2. **Stale Vite HMR state** across several structural edits, cleared by a full
+   reload.
+
+If it returns, the diagnostic detail and the ordered plan below still stand.
 
 **Symptom, as observed by Samuel in Firefox at a 360px viewport:** pressing
 Enter in the last form field moves focus to the "Calcular resultados" button
