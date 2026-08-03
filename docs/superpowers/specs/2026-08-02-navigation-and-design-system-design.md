@@ -538,3 +538,21 @@ implementer ships silently:
   same defect-4 pattern P1 removed from the sidebar.
 - `admin` lint carries 5 pre-existing errors in the Chakra CLI-generated
   `src/components/ui/{color-mode,toaster}.tsx`. P1 did not grow the count.
+
+---
+
+## Defect found during P0 Step 11 verification (2026-08-02) — needs a phase
+
+`app` requests `GET /cultivars` while the user is still on the sign-in page,
+receives `401 authentication required`, and nothing refetches after the session
+cookie is established. Observed in a real browser against a real backend: three
+401s before login, then zero `/cultivars` requests after a successful login and
+navigation to `/`. The cultivar dropdown stays empty until a manual page reload.
+
+An existing IndexedDB cache masks this for returning users, so it bites hardest
+on a first-ever login or after a cache clear — exactly the new-customer path.
+
+Not triaged into a phase yet: it is neither a layout defect (P1, closed) nor a
+token/nav concern (P2-P4), so it needs an owner. Worth checking whether the same
+pattern applies to the other bootstrap fetches (`standards`, `partners`,
+`brs_brand`) rather than fixing `/cultivars` alone.
