@@ -4,16 +4,12 @@ on:
   push:
     branches: [main, v2, development]
     paths:
-      - "app/src/theme/**"
-      - "admin/src/theme/**"
       - "app/src/**"
       - "admin/src/**"
       - ".github/workflows/design-tokens-ci.yml"
   pull_request:
     branches: [main, v2, development]
     paths:
-      - "app/src/theme/**"
-      - "admin/src/theme/**"
       - "app/src/**"
       - "admin/src/**"
       - ".github/workflows/design-tokens-ci.yml"
@@ -56,7 +52,7 @@ jobs:
       # is the kind of drift nobody reports and everybody feels.
       - name: Only react-icons/lu is imported
         run: |
-          if grep -rnE 'react-icons/(md|fi|fa6|fa|hi|io|io5|bs|bi|ai|gi|ri|si|ti|vsc|wi|cg|tb|pi|lia|lib|sl)' app/src admin/src; then
+          if grep -rnE 'react-icons/[a-z0-9]+' app/src admin/src | grep -v 'react-icons/lu'; then
             echo "::error::Import icons from react-icons/lu only — see docs/superpowers/specs/2026-08-03-visual-direction-design.md section 5.1"
             exit 1
           fi
