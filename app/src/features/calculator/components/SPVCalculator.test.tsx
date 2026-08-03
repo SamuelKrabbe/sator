@@ -176,8 +176,8 @@ async function loginFillAndCalculate(user: ReturnType<typeof userEvent.setup>) {
     await user.type(weightInput, '15')
     await user.type(priceInput, '25')
 
-    await user.click(screen.getByRole('button', { name: 'Calculate Results' }))
-    await waitFor(() => expect(screen.getByText('Analysis Results')).toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Calculate results' }))
+    await waitFor(() => expect(screen.getByText('Analysis results')).toBeInTheDocument())
 }
 
 describe('SPVCalculator flow', () => {
@@ -233,14 +233,14 @@ describe('SPVCalculator flow', () => {
         await user.type(weightInput, form.weightPerHectare)
         await user.type(priceInput, form.pricePerKg)
 
-        await user.click(screen.getByRole('button', { name: 'Calculate Results' }))
+        await user.click(screen.getByRole('button', { name: 'Calculate results' }))
 
         // Derive the expected result from the real calculation utility using
         // the exact same fixture rather than hand-computing/duplicating the
         // math here, so the assertion can't silently drift from the formula.
         const expected = calculateResults(form, cultivar(), standards())
 
-        await waitFor(() => expect(screen.getByText('Analysis Results')).toBeInTheDocument())
+        await waitFor(() => expect(screen.getByText('Analysis results')).toBeInTheDocument())
         expect(screen.getByText(expected.pureAndViableSeedsPerM2)).toBeInTheDocument()
         expect(screen.getByText(expected.establishedPlantsPerM2)).toBeInTheDocument()
         expect(
@@ -331,7 +331,7 @@ describe('SPVCalculator flow', () => {
         await user.type(weightInput, '15')
         await user.type(priceInput, '25')
 
-        await user.click(screen.getByRole('button', { name: 'Calculate Results' }))
+        await user.click(screen.getByRole('button', { name: 'Calculate results' }))
 
         // Must not crash (an uncaught throw from calculateResults would
         // fail this test) and must not produce a result — the form is
@@ -339,12 +339,12 @@ describe('SPVCalculator flow', () => {
         await waitFor(() =>
             expect(screen.getByText('Fill in all fields to calculate the result.')).toBeInTheDocument(),
         )
-        expect(screen.queryByText('Analysis Results')).not.toBeInTheDocument()
+        expect(screen.queryByText('Analysis results')).not.toBeInTheDocument()
 
         // Typing a value now lets the same submission succeed.
         await user.type(customPmsInput, '9,5')
-        await user.click(screen.getByRole('button', { name: 'Calculate Results' }))
-        await waitFor(() => expect(screen.getByText('Analysis Results')).toBeInTheDocument())
+        await user.click(screen.getByRole('button', { name: 'Calculate results' }))
+        await waitFor(() => expect(screen.getByText('Analysis results')).toBeInTheDocument())
     }, 15000)
 
     it('auto-opens the next select after picking a value, not just focuses it', async () => {
@@ -470,7 +470,7 @@ describe('SPVCalculator flow', () => {
     // Button labels/asserted text below are English, not the plan's Portuguese
     // examples: jsdom's default navigator.language resolves this suite's
     // useLanguage() to "en" (same as every other test in this file, e.g.
-    // "Analysis Results"/"Calculate Results" above), so the rendered copy is
+    // "Analysis results"/"Calculate results" above), so the rendered copy is
     // en.ts's, not pt.ts's.
     it('adds the current result to the comparison and keeps the form filled', async () => {
         const user = userEvent.setup()

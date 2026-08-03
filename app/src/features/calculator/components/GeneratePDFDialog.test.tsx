@@ -349,8 +349,8 @@ async function openGeneratePdfDialogForBrsCultivar() {
     await user.type(weightInput, '15')
     await user.type(priceInput, '25')
 
-    await user.click(screen.getByRole('button', { name: 'Calculate Results' }))
-    await waitFor(() => expect(screen.getByText('Analysis Results')).toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Calculate results' }))
+    await waitFor(() => expect(screen.getByText('Analysis results')).toBeInTheDocument())
 
     const trigger = await waitFor(() => {
         const buttons = screen.getAllByRole('button', { name: 'Generate Report' })
