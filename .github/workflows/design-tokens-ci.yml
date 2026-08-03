@@ -1,0 +1,37 @@
+name: Design Tokens
+
+on:
+  push:
+    branches: [main, v2, development]
+    paths:
+      - "app/src/theme/**"
+      - "admin/src/theme/**"
+      - ".github/workflows/design-tokens-ci.yml"
+  pull_request:
+    branches: [main, v2, development]
+    paths:
+      - "app/src/theme/**"
+      - "admin/src/theme/**"
+      - ".github/workflows/design-tokens-ci.yml"
+
+jobs:
+  drift:
+    name: Token drift guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # One step per layer so a failure names the layer that drifted. Each
+      # runs even if an earlier one failed, so a single run reports all of it.
+      - name: Primitive tokens are identical
+        if: always()
+        run: diff app/src/theme/tokens.ts admin/src/theme/tokens.ts
+
+      - name: Semantic roles are identical
+        if: always()
+        run: diff app/src/theme/semantic.ts admin/src/theme/semantic.ts
+
+      - name: Motion springs are identical
+        if: always()
+        run: diff app/src/theme/springs.ts admin/src/theme/springs.ts
