@@ -157,4 +157,21 @@ describe('theme system', () => {
     expect(rule).toContain('env(safe-area-inset-left)')
     expect(rule).toContain('env(safe-area-inset-right)')
   })
+
+  it('resolves the Inter Variable font stack with a system fallback', () => {
+    const body = system.token('fonts.body')
+    expect(body).toContain('Inter Variable')
+    // The fallback matters more than usual: the font is precached but a cold
+    // first load still paints before it arrives.
+    expect(body).toContain('system-ui')
+    expect(system.token('fonts.heading')).toBe(body)
+  })
+
+  it('resolves the off-scale weights the type scale needs', () => {
+    // 550/620/650 sit between the round hundreds every framework ships. They
+    // only render correctly on a variable face.
+    expect(system.token('fontWeights.label')).toBe('550')
+    expect(system.token('fontWeights.metric')).toBe('620')
+    expect(system.token('fontWeights.section')).toBe('650')
+  })
 })

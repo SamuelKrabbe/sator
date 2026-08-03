@@ -55,6 +55,19 @@ export const tokens = {
     },
   },
 
+  fonts: {
+    body: { value: "'Inter Variable', system-ui, -apple-system, sans-serif" },
+    heading: { value: "'Inter Variable', system-ui, -apple-system, sans-serif" },
+  },
+
+  // Between the round hundreds Chakra ships. Only renderable on a variable
+  // face, which is why the fontsource package must be the Variable build.
+  fontWeights: {
+    label: { value: "550" },
+    section: { value: "650" },
+    metric: { value: "620" },
+  },
+
   spacing: {
     // A fixed or absolutely positioned element is unaffected by ancestor
     // padding, so anything pinned to a screen edge reserves its own inset.

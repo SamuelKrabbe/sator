@@ -10,8 +10,7 @@ const config = defineConfig({
       padding: 0,
       backgroundColor: "bg",
       color: "text",
-      fontFamily:
-        "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
+      fontFamily: "body",
     },
     "#root": {
       // Horizontal gutters belong to each route's own Container — applying
