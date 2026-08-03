@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { useEvents } from "@/features/events";
+import { useAuth } from "@/features/auth";
 import {
   type CultivarResponse,
   type CultivarOptions,
@@ -26,6 +27,11 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<Error | string | null>(null);
     const { lastEvent } = useEvents();
+    // This provider mounts above the router, so its first bootstrap runs on
+    // /sign-in and 401s. Keying it to the session id re-runs it when the
+    // brand lands, the same way useStandards does.
+    const { brand } = useAuth();
+    const sessionBrandId = brand?.id ?? "";
 
     const cultivarOptions: CultivarOptions[] = cultivars.map(c => ({
         label: c.name,
@@ -102,7 +108,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
 
         void bootstrap();
         return () => { isMounted = false; };
-    }, [loadCultivarsFromCache, syncDomainToIndexedDB]);
+    }, [sessionBrandId, loadCultivarsFromCache, syncDomainToIndexedDB]);
 
     useEffect(() => {
         if (!cultivarId) return;
