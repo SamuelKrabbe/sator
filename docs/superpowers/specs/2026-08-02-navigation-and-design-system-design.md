@@ -573,3 +573,117 @@ successful connection in the 25 seconds after it. Not yet root-caused — the
 retry loop looks correct on reading, so the reason it stops needs its own
 investigation. Consequence if confirmed: SSE-driven re-sync and notifications are
 dead for the whole session on a fresh login, which is broader than this fix.
+
+---
+
+## P2 design decisions (2026-08-02)
+
+Planned in a dedicated session, informed by a source at the repo root neither
+this document nor its author had read at design time:
+`design-system-refactor.md`. It is the deeper brief M3 alignment answers to;
+where it and this document's summary disagreed, the deeper brief won, and
+where both under-specified "fluid, Google/Apple-like" motion, M3's own
+Expressive motion system was pulled in. These decisions bind P3–P6 and are
+not open for relitigation without a reason recorded here.
+
+**File layout, both apps identical:** `src/theme.ts` deleted, replaced by
+`src/theme/{tokens,semantic,springs,recipes,index}.ts`. `tokens.ts`,
+`semantic.ts`, and `springs.ts` are byte-identical across `app`/`admin` and
+CI-guarded (three separate `diff` steps, so a failure names its layer).
+`recipes.ts` is intentionally *not* guarded — `admin` needs a compact
+`DataTable` variant and `app` needs a bottom-sheet recipe that has no admin
+equivalent; forcing those identical would mean shipping dead recipes or
+abandoning recipes altogether, the worse outcome.
+
+**Scale values (spacing, radii, sizes, fontSizes, durations, easings,
+z-index) are Chakra v3 defaults, verbatim** — confirmed identical between
+`app`'s Chakra 3.31.0 and `admin`'s 3.33.0 except `keyframes` (an unrelated
+collapse-animation fix), so a shared literal file is safe across the
+version skew. Declaring a different numeric scale was considered and
+rejected: M3's spacing grid is 4dp with 8dp rhythm, which is what Chakra's
+scale already is, so keeping it is the M3-correct choice, not a
+conservative one. 8px-rhythm layout tokens (`gutter`, `section`, `stack`)
+are added on top for P3–P5 to build against.
+
+**Colour roles — M3 working subset, not the full role graph.** Adds
+`on*` pairs (`onPrimary`, `onDanger`, `onWarning`, `onSuccess`, `onInfo`)
+so text-on-colour contrast is a lookup rather than a guess; `*Container`
+pairs for tonal chips/badges; `surfaceContainer` levels
+(`lowest`/`low`/`DEFAULT`/`high`/`highest`) for tonal elevation; `outline`
++ `outlineVariant` for borders. Skips `tertiary`, `inverseSurface`,
+`scrim`, and generated tonal palettes from the pasture seed — no second
+brand colour exists to seed `tertiary`, and a generated tonal ramp from
+`#2F934F` is not guaranteed to match the shipped brand green. `primary`,
+`danger`, `warning`, `success`, `info` become `{ DEFAULT, hover, active }`
+groups (nested `{ value }` shape, matching `admin`'s existing `bg`/`border`
+shape — `admin` was not the drifted file, `app` was). Flat aliases
+(`muted`, `primaryHover`, `dangerHover`) are kept pointing at the nested
+tokens so P1's `color="primary"` / `color="muted"` call sites need no
+edit; P5 migrates them to the full paths.
+
+**Elevation — hybrid, tonal first.** `surfaceContainer` tonal levels carry
+structural depth (cards, sheets, rails) and read correctly in dark mode,
+where shadows barely register. Overlays (menu, popover) get translucency +
+backdrop blur, matching the existing toast recipe's frosted-glass
+treatment. Shadows are reserved for genuinely floating elements (dialog,
+drawer) and are named by role (`card`, `popover`, `dialog`, `drawer`), not
+by number.
+
+**Typography — full M3 15-style scale**, `display/headline/title/body/label`
+× `large/medium/small`, each a Chakra `textStyle` (fontSize + fontWeight +
+lineHeight + letterSpacing) rather than a bare fontSize. Confirmed
+`textStyle="x"` resolves as a single prop expanding to all four CSS
+properties. Pure data cost in the guarded file; P5 never has to invent a
+text style ad hoc again.
+
+**Motion — M3 Expressive spring physics, not CSS durations.** Source:
+`ExpressiveMotionTokens.kt` / `StandardMotionTokens.kt`,
+androidx.compose.material3 (exact values, not the blog post's illustrative
+example scheme, which differs). Both schemes ship; Expressive is the
+default, Standard available for utilitarian contexts.
+
+| scheme | spatial default | spatial fast | spatial slow | effects (all speeds) |
+|---|---|---|---|---|
+| expressive | ζ=0.8 k=380 | ζ=0.6 k=800 | ζ=0.8 k=200 | ζ=1.0, k=1600/3800/800 |
+| standard | ζ=0.9 k=700 | ζ=0.9 k=1400 | ζ=0.9 k=300 | ζ=1.0, k=1600/3800/800 |
+
+Spatial (position/size/shape/rotation) is allowed to overshoot; effects
+(colour/opacity) never bounces — ζ=1.0 exactly, identical across both
+schemes. `springs.ts` carries both the damping *ratio* (M3's unit) and the
+derived absolute damping coefficient `c = 2ζ√(k·m)`, m=1, that the
+animation library actually consumes — the conversion is the one place a
+transposed digit ships a visibly wrong spring, so P2 includes a test that
+recomputes `c` from `ζ` and `k` and asserts it matches the shipped
+constant. CSS duration/easing tokens (`quick` 150ms / `standard` 250ms /
+`expressive` 400ms + M3 easings) ship alongside for hover/focus/colour
+transitions that should stay CSS, not JS.
+
+The spring *values* ship in P2 as typed, tested data with no new
+dependency. The animation library (`motion`, npm package `motion/react`,
+successor to framer-motion) is installed in **P3**, the first phase with
+an animated surface (rail/drawer/sheet transitions) to verify against —
+installing it in P2 would be an unverified bundle-size regression.
+`prefers-reduced-motion` is handled once, globally: a CSS rule in
+`theme/index.ts` collapsing transition/animation durations, plus
+`MotionConfig reducedMotion="user"` at the P3 app root. Today only
+`index.html`'s boot screen respects it.
+
+**Safe-area insets are spacing tokens** (`safeTop`/`safeBottom`/`safeLeft`/
+`safeRight`, each `env(safe-area-inset-*)`), consumed by P3's shell.
+
+**Breakpoints and icon sizes are declared explicitly** in `tokens.ts`
+(values equal to Chakra defaults) so they are named tokens rather than
+implicit defaults nobody can point at.
+
+**Deferred to P5, not decided here:** `design-system-refactor.md` names
+components with a `Sator*` prefix (`SatorButton`, `SatorCard`,
+`SatorDialog`); this document's *Technical impact* section names them
+unprefixed (`EmptyState`, `FormField`, `PageHeader`). Two different naming
+conventions for the same deliverable — resolve before P5 is planned, don't
+let both land.
+
+**`design-system-refactor.md`'s "8px spacing system" is deliberately not
+implemented as a scale replacement** — see spacing note above. This is the
+one place this session overrode the older document rather than deferring
+to it, and the reasoning is recorded here so it reads as a decision, not
+an oversight.
