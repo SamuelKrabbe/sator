@@ -131,7 +131,7 @@ export const textStyles = {
     value: { fontSize: "1.875rem", lineHeight: "2.25rem", fontWeight: "700", letterSpacing: "-0.02em" },
   },
   sectionTitle: {
-    value: { fontSize: "1.3125rem", lineHeight: "1.75rem", fontWeight: "650", letterSpacing: "-0.01em" },
+    value: { fontSize: "1.3125rem", lineHeight: "1.75rem", fontWeight: "section", letterSpacing: "-0.01em" },
   },
   cardTitle: {
     value: { fontSize: "1.0625rem", lineHeight: "1.5rem", fontWeight: "600", letterSpacing: "-0.005em" },
@@ -143,7 +143,7 @@ export const textStyles = {
     value: { fontSize: "0.8125rem", lineHeight: "1.125rem", fontWeight: "400", letterSpacing: "0.005em" },
   },
   label: {
-    value: { fontSize: "0.75rem", lineHeight: "1rem", fontWeight: "550", letterSpacing: "0.02em" },
+    value: { fontSize: "0.75rem", lineHeight: "1rem", fontWeight: "label", letterSpacing: "0.02em" },
   },
   // The one role doing product work: the calculated number is the product, and
   // this is the only style allowed to be large inside a result surface.
@@ -151,7 +151,7 @@ export const textStyles = {
     value: {
       fontSize: "1.375rem",
       lineHeight: "1.75rem",
-      fontWeight: "620",
+      fontWeight: "metric",
       letterSpacing: "-0.01em",
       fontVariantNumeric: "tabular-nums",
     },

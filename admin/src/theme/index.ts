@@ -31,7 +31,7 @@ const config = defineConfig({
     "*:focus-visible": {
       outlineWidth: "2px",
       outlineStyle: "solid",
-      outlineColor: "colors.primary",
+      outlineColor: "primary",
       outlineOffset: "2px",
     },
     // Collapsed rather than cancelled: a zeroed-out animation still fires

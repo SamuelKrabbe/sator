@@ -135,6 +135,18 @@ describe('theme system', () => {
     }
   })
 
+  it('resolves the off-scale weight roles through the named fontWeight tokens', () => {
+    // sectionTitle, label and metric point at fontWeights.section/label/metric
+    // by name rather than repeating the literal — this is what proves the
+    // token is actually wired to a consumer instead of sitting orphaned.
+    expect((system.css({ textStyle: 'sectionTitle' }) as Record<string, string>).fontWeight)
+      .toBe('var(--chakra-font-weights-section)')
+    expect((system.css({ textStyle: 'label' }) as Record<string, string>).fontWeight)
+      .toBe('var(--chakra-font-weights-label)')
+    expect((system.css({ textStyle: 'metric' }) as Record<string, string>).fontWeight)
+      .toBe('var(--chakra-font-weights-metric)')
+  })
+
   it('gives the metric role tabular figures', () => {
     // The result number recalculates in place; proportional digits make it
     // jitter horizontally as the value changes.
@@ -258,7 +270,7 @@ describe('theme system', () => {
     expect(ring).toBeDefined()
     expect(ring.outlineWidth).toBe('2px')
     expect(ring.outlineStyle).toBe('solid')
-    expect(ring.outlineColor).toBe('colors.primary')
+    expect(ring.outlineColor).toBe('var(--chakra-colors-primary)')
     expect(ring.outlineOffset).toBe('2px')
     expect(Object.keys(base).some((k) => k.includes(':focus') && !k.includes(':focus-visible'))).toBe(false)
   })
