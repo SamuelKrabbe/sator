@@ -551,6 +551,46 @@ the easy ones.
 
 ---
 
+## 9a. Open bug — Enter does not submit the calculator form in Firefox
+
+Reported 2026-08-03 against the calculator slice, **not resolved.**
+
+**Symptom, as observed by Samuel in Firefox at a 360px viewport:** pressing
+Enter in the last form field moves focus to the "Calcular resultados" button
+but does not activate it. The calculation does not run.
+
+**Why that symptom is diagnostic:** focus only moves because
+`focusNextField` ran (`app/src/utils/dom.ts`). That function is called from
+`NumericField`'s `handleKeyDown` **only** when `onEnter === 'advance'`. So at
+runtime the field resolves to `'advance'`, not the `'submit'` that
+`NumericFields.tsx:44` should give the last field.
+
+**Why it has not been caught:** `SPVCalculator.test.tsx` has a regression test
+(`calculates when Enter is pressed in the last field`, commit `093f99c`) that
+types into the price field, presses Enter, and passes. jsdom performs native
+implicit submission correctly. **The test therefore protects jsdom's behaviour,
+not the browser's** — it is a false green and should not be trusted as evidence
+this works.
+
+**Where to start next session, cheapest first:**
+
+1. Confirm which field is actually last in the DOM at the time of the failure.
+   `isCustom` swaps the PMS field between an input and static text, and
+   `isInline` conditionally inserts the line-spacing field — the visual last
+   field is not necessarily `pricePerKg`.
+2. Log `onEnter` inside `NumericField.handleKeyDown` and read it in a real
+   browser. If it is `'advance'` on the price field, the bug is in the prop
+   chain. If it is `'submit'`, the early return is working and the bug is that
+   Firefox is not performing implicit submission — in which case check whether
+   the `motion.div` in `PressableFull` or Chakra's `Select.HiddenSelect`
+   changes which control Firefox treats as the form's default button.
+3. Whatever the cause, the fix needs a test that would fail in a real browser.
+   A jsdom test cannot cover this class of bug.
+
+**Do not** paper over it with a manual Enter-keydown handler that calls
+`handleCalculate` directly. That duplicates native submission and leaves the
+real defect in place.
+
 ## 10. What is explicitly not decided here
 
 - Which single value is the headline `metric` on the result surface (§5.3).
