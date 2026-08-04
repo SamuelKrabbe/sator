@@ -45,111 +45,117 @@
   <title>%VITE_APP_NAME%</title>
 
   <style>
-    /* Boot screen. Runs before React and before any token can be read, so the
-       palette values below are duplicated from src/theme/tokens.ts by hand.
-       If the ramps move, these move with them. */
-    :root {
-      --boot-bg: #FFFFFF;
-      --boot-text: #4E554F;
-      --boot-track: #F2F5F3;
-      --boot-indicator: #146430;
-    }
-
-    [data-boot="dark"] {
-      --boot-bg: #151A16;
-      --boot-text: #D1D6D2;
-      --boot-track: #232924;
-      --boot-indicator: #61BA77;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-    }
-
-    html,
-    body {
-      width: 100%;
-      height: 100%;
-      overflow: auto;
-    }
-
-    body {
-      background: var(--boot-bg);
-      -webkit-overflow-scrolling: touch;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    #root {
-      width: 100%;
-      min-height: 100dvh;
-      padding: 0;
-    }
-
-    .boot {
-      width: 100%;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 32px;
-      padding: 24px;
-      background: var(--boot-bg);
-    }
-
-    .boot-icon {
-      width: 72px;
-      height: 72px;
-      display: block;
-      border-radius: 16px;
-    }
-
-    .boot-text {
-      color: var(--boot-text);
-      /* Inter is not loaded yet at boot, and bare system-ui resolves to a serif
-         on some Linux/Firefox setups, so the fallbacks are named explicitly. */
-      font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-      font-size: 0.9375rem;
-      line-height: 1.375rem;
-      font-weight: 400;
-    }
-
-    /* M3 indeterminate linear progress: a full-width track with one bar that
-       traverses it. The stock spec runs two staggered bars; one carries the
-       same meaning here and costs a single keyframe. */
-    .boot-progress {
-      width: min(240px, 60vw);
-      height: 4px;
-      background: var(--boot-track);
-      border-radius: 2px;
-      overflow: hidden;
-    }
-
-    .boot-progress-bar {
-      width: 40%;
-      height: 100%;
-      background: var(--boot-indicator);
-      border-radius: 2px;
-      animation: boot-progress 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-    }
-
-    @keyframes boot-progress {
-      0% {
-        transform: translateX(-100%);
+    /* Boot screen, in its own cascade layer. Unlayered CSS outranks every
+       cascade layer, so as plain rules these beat Chakra's @layer base and
+       froze body's background at whatever data-boot said on load — a theme
+       toggle then repainted only part of the page. Declared here, in static
+       head markup, so it sorts below the layers Chakra registers at runtime.
+       Palette values are duplicated from src/theme/tokens.ts by hand because
+       this paints before any token can be read; if the ramps move, so do these. */
+    @layer boot {
+      :root {
+        --boot-bg: #FFFFFF;
+        --boot-text: #4E554F;
+        --boot-track: #F2F5F3;
+        --boot-indicator: #146430;
       }
 
-      100% {
-        transform: translateX(250%);
+      [data-boot="dark"] {
+        --boot-bg: #151A16;
+        --boot-text: #D1D6D2;
+        --boot-track: #232924;
+        --boot-indicator: #61BA77;
       }
-    }
 
-    @media (prefers-reduced-motion: reduce) {
-      .boot-progress-bar {
-        /* Not `animation: none` — a static 40% bar reads as stalled progress.
-           Filling the track states "working" without motion. */
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+
+      html,
+      body {
         width: 100%;
-        animation: none;
+        height: 100%;
+        overflow: auto;
+      }
+
+      body {
+        background: var(--boot-bg);
+        -webkit-overflow-scrolling: touch;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      #root {
+        width: 100%;
+        min-height: 100dvh;
+        padding: 0;
+      }
+
+      .boot {
+        width: 100%;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 32px;
+        padding: 24px;
+        background: var(--boot-bg);
+      }
+
+      .boot-icon {
+        width: 72px;
+        height: 72px;
+        display: block;
+        border-radius: 16px;
+      }
+
+      .boot-text {
+        color: var(--boot-text);
+        /* Inter is not loaded yet at boot, and bare system-ui resolves to a serif
+           on some Linux/Firefox setups, so the fallbacks are named explicitly. */
+        font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+        font-size: 0.9375rem;
+        line-height: 1.375rem;
+        font-weight: 400;
+      }
+
+      /* M3 indeterminate linear progress: a full-width track with one bar that
+         traverses it. The stock spec runs two staggered bars; one carries the
+         same meaning here and costs a single keyframe. */
+      .boot-progress {
+        width: min(240px, 60vw);
+        height: 4px;
+        background: var(--boot-track);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .boot-progress-bar {
+        width: 40%;
+        height: 100%;
+        background: var(--boot-indicator);
+        border-radius: 2px;
+        animation: boot-progress 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+      }
+
+      @keyframes boot-progress {
+        0% {
+          transform: translateX(-100%);
+        }
+
+        100% {
+          transform: translateX(250%);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .boot-progress-bar {
+          /* Not `animation: none` — a static 40% bar reads as stalled progress.
+             Filling the track states "working" without motion. */
+          width: 100%;
+          animation: none;
+        }
       }
     }
   </style>

@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { system } from './index'
+// Vite's ?raw loader rather than node:fs: admin/ has no @types/node, and this
+// file is diffed byte-identical against admin/'s copy in CI.
+import bootHtml from '../../index.html?raw'
 
 // Chakra kebab-cases a token path into its CSS variable, so `onPrimary`
 // becomes --chakra-colors-on-primary. An unresolved token does NOT throw —
@@ -341,5 +344,17 @@ describe('theme system', () => {
     expect(ring.outlineColor).toBe('var(--chakra-colors-primary)')
     expect(ring.outlineOffset).toBe('2px')
     expect(Object.keys(base).some((k) => k.includes(':focus') && !k.includes(':focus-visible'))).toBe(false)
+  })
+
+  it("keeps index.html's boot styles inside a cascade layer", () => {
+    // Unlayered CSS outranks every layer, so an unwrapped `body { background }`
+    // here beat @layer base and froze the page background at whatever data-boot
+    // said on load — the theme toggle then repainted only part of the screen.
+    const style = bootHtml.slice(bootHtml.indexOf('<style>'), bootHtml.indexOf('</style>'))
+    expect(style).toContain('@layer boot {')
+    const rules = style.slice(style.indexOf('@layer boot {'))
+    expect(rules.includes('body {')).toBe(true)
+    // Every rule sits inside the layer: nothing survives after it closes.
+    expect(rules.trimEnd().endsWith('}')).toBe(true)
   })
 })
