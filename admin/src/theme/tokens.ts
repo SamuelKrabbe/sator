@@ -17,17 +17,41 @@ export const breakpoints = {
 
 export const tokens = {
   colors: {
+    // Built in OKLCH at a fixed hue of 150, with evenly spaced perceptual
+    // lightness and chroma peaking at 500 where the colour is decorative
+    // rather than at the step that has to carry text. The ramp it replaced
+    // drifted 155 -> 160 -> 144 in hue and stepped 5.3 at the light end
+    // against 13.5 at the dark end.
     pasture: {
-      50: { value: "#E8F6EC" },
-      100: { value: "#C6E8D0" },
-      200: { value: "#A3DABB" },
-      300: { value: "#80CC9F" },
-      400: { value: "#5EBD83" },
-      500: { value: "#3CAF68" },
-      600: { value: "#2F934F" },
-      700: { value: "#236C38" },
-      800: { value: "#174421" },
-      900: { value: "#0C1D0C" },
+      50: { value: "#EAF8EC" },
+      100: { value: "#CAECCF" },
+      200: { value: "#A6DCB0" },
+      300: { value: "#82C991" },
+      400: { value: "#61BA77" },
+      500: { value: "#3BA059" },
+      600: { value: "#238343" },
+      700: { value: "#146430" },
+      800: { value: "#104822" },
+      900: { value: "#0C2D15" },
+    },
+
+    // Overrides Chakra's inherited default, which is Zinc at OKLCH hue 286 —
+    // blue-violet, 136 degrees from the accent, giving every surface and the
+    // whole of dark mode a cool cast. These hold Zinc's exact lightness values
+    // and change only hue and chroma, so every contrast relationship measured
+    // in P2 is preserved to within 0.05.
+    gray: {
+      50: { value: "#F9FAF9" },
+      100: { value: "#F2F5F3" },
+      200: { value: "#E2E6E2" },
+      300: { value: "#D1D6D2" },
+      400: { value: "#9DA49E" },
+      500: { value: "#6D756E" },
+      600: { value: "#4E554F" },
+      700: { value: "#3B423C" },
+      800: { value: "#232924" },
+      900: { value: "#151A16" },
+      950: { value: "#0F120F" },
     },
     warning: {
       50: { value: "#FFFBEA" },

@@ -30,9 +30,29 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 
+// OKLCH rather than HSL: HSL lightness is not perceptual, so evenly spaced HSL
+// steps still read as an uneven ramp. This is what lets a ramp be asserted as
+// a ramp instead of as ten unrelated hex values.
+const oklch = (hex: string) => {
+  const m = hex.replace('#', '').match(/.{2}/g)
+  if (!m) throw new Error(`not a hex colour: ${hex}`)
+  const [r, g, b] = m.map((h) => {
+    const c = parseInt(h, 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m_ = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  const L = 0.2104542553 * l + 0.793617785 * m_ - 0.0040720468 * s
+  const A = 1.9779984951 * l - 2.428592205 * m_ + 0.4505937099 * s
+  const B = 0.0259040371 * l + 0.7827717662 * m_ - 0.808675766 * s
+  return { L, C: Math.hypot(A, B), h: ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360 }
+}
+
 describe('theme system', () => {
-  it('resolves the primary role to the AA-passing pasture step', () => {
-    // pasture.600 measures 3.88:1 on white and fails AA as text; .700 is 6.41:1.
+  it('resolves the primary role to the pasture step that clears the outdoor floor', () => {
+    // app/ is read in direct sunlight, so light-mode text targets 7:1, not
+    // AA's 4.5. pasture.600 measures 4.77:1; .700 is 7.25:1.
     // The ramp step has to be pinned directly: --chakra-colors-primary is the
     // same variable either way, so the css() form cannot tell the two apart.
     const primary = system.tokens.getByName('colors.primary')
@@ -186,12 +206,60 @@ describe('theme system', () => {
     }
   })
 
-  it('pins light muted to the ramp step that clears the floor', () => {
+  it('keeps dark muted legible on every tonal surface it can sit on', () => {
+    // gray.400 measured 3.01:1 on surfaceContainer.highest (gray.600). That
+    // pair was only ever checked as `outline`, where the floor is 3:1 and it
+    // passed by 0.01 — as text the floor is 4.5 and it did not.
+    const muted = system.token('colors.gray.300') as string
+    for (const step of ['gray.900', 'gray.800', 'gray.700', 'gray.600']) {
+      const surface = system.token(`colors.${step}`) as string
+      expect(contrast(muted, surface)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('pins muted to the ramp steps that clear the floor in both modes', () => {
     const token = system.tokens.getByName('colors.muted')
     expect(conditionsOf(token)).toEqual({
       _light: '{colors.gray.600}',
-      _dark: '{colors.gray.400}',
+      _dark: '{colors.gray.300}',
     })
+  })
+
+  it('declares its own neutral ramp rather than inheriting Chakra\'s Zinc', () => {
+    // Chakra's default gray is Zinc at OKLCH hue 286 — blue-violet under a
+    // green accent. Sator's is hue 150, holding Zinc's exact lightness so no
+    // contrast relationship measured in P2 shifts. Asserted by value: an
+    // override that silently failed to merge would still resolve to *a*
+    // colour, just the wrong one.
+    expect(system.token('colors.gray.600')).toBe('#4E554F')
+    expect(system.token('colors.gray.900')).toBe('#151A16')
+  })
+
+  it('clears the outdoor 7:1 floor for primary in both modes', () => {
+    const white = '#FFFFFF'
+    expect(contrast(system.token('colors.pasture.700') as string, white)).toBeGreaterThanOrEqual(7)
+    expect(
+      contrast(system.token('colors.pasture.400') as string, system.token('colors.gray.900') as string),
+    ).toBeGreaterThanOrEqual(7)
+  })
+
+  it('holds one hue across the pasture ramp', () => {
+    // The shipped ramp drifted 155 -> 160 -> 144 and its lightness steps ran
+    // 5.3 at the light end against 13.5 at the dark end, so "one step darker"
+    // was not a predictable move. Both are asserted because either alone can
+    // regress while the other holds.
+    const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]
+    const ramp = steps.map((s) => system.token(`colors.pasture.${s}`) as string)
+    const hues = ramp.map((hex) => oklch(hex).h)
+    for (const h of hues) expect(Math.abs(h - 150)).toBeLessThan(1.5)
+
+    const lightnesses = ramp.map((hex) => oklch(hex).L)
+    const deltas = lightnesses.slice(1).map((l, i) => lightnesses[i] - l)
+    for (const d of deltas) expect(d).toBeGreaterThan(0)
+    // Evenness expressed as a ratio rather than absolute bounds, so the
+    // assertion survives a deliberate retune of the whole ramp. The old ramp
+    // ran 2.55x between its smallest and largest step; this one is under 1.8x.
+    expect(Math.max(...deltas) / Math.min(...deltas)).toBeLessThan(2)
   })
 
   it('retires the card shadow and keeps the floating ones', () => {

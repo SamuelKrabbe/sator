@@ -29,7 +29,10 @@ export const semanticTokens = {
     text: { value: { _light: "{colors.gray.800}", _dark: "{colors.gray.100}" } },
     // gray.500 clears AA on bg but not on the tonal levels (3.81:1 on
     // surfaceContainer.high, 3.27:1 on .highest), and app/ is read outdoors.
-    muted: { value: { _light: "{colors.gray.600}", _dark: "{colors.gray.400}" } },
+    // Dark had the same defect one level down: gray.400 measures 3.01:1 on
+    // surfaceContainer.highest, which passed only because the pair was checked
+    // as `outline` (3:1 floor) and never as text. gray.300 measures 5.21:1.
+    muted: { value: { _light: "{colors.gray.600}", _dark: "{colors.gray.300}" } },
 
     // Decorative dividers. Not required to clear 3:1.
     border: {

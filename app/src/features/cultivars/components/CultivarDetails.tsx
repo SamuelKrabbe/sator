@@ -110,9 +110,9 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
             const isDark = colorMode === 'dark';
             // Mirror src/theme/semantic.ts tokens (surface/text/muted) so the export
             // matches whichever mode the app is currently in.
-            const bgColor = isDark ? '#27272a' : '#ffffff';
-            const titleColor = isDark ? '#f4f4f5' : '#27272a';
-            const subtitleColor = isDark ? '#a1a1aa' : '#71717a';
+            const bgColor = isDark ? '#232924' : '#ffffff';
+            const titleColor = isDark ? '#F2F5F3' : '#232924';
+            const subtitleColor = isDark ? '#D1D6D2' : '#4E554F';
 
             const specsCanvas = await domToCanvas(specsRef.current, { backgroundColor: bgColor, scale });
 
