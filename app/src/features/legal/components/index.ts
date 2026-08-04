@@ -1,3 +1,4 @@
+// Route components loaded lazily by App.tsx are deliberately absent from
+// this barrel: eager code imports the barrel, so a re-export here puts them
+// back in the entry chunk and the lazy() boundary yields no chunk at all.
 export * from "./AcceptTerms";
-export * from "./LegalPage";
-export * from "./MarkdownViewer";
