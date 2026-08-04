@@ -102,10 +102,10 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onClick }
                 <Stack gap={2}>
                     {/* Title row */}
                     <Stack direction="row" justify="space-between" alignItems="center">
-                      <Text fontSize="sm" fontWeight="semibold" color={{ _light: "pasture.800", _dark: "pasture.200" }} translate="no">
+                      <Text fontSize="sm" fontWeight="semibold" color="text" translate="no">
                           {cultivar.name}
                       </Text>
-                      <Stack direction="row" align="center" gap={1} color={{ _light: "pasture.600", _dark: "pasture.400" }}>
+                      <Stack direction="row" align="center" gap={1} color="primary">
                           <LuList size={14} />
                           <Text fontSize="xs" fontWeight="600">
                               {t('cultivars.details')}
@@ -121,14 +121,14 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onClick }
                                     key={standard.id}
                                     flex="1 1 auto"
                                     minW="80px"
-                                    bg={{ _light: "pasture.50", _dark: "pasture.900" }}
+                                    bg="surfaceContainer"
                                     p={2}
                                     borderRadius="md"
                                 >
-                                    <Text fontSize="xs" color={{ _light: "pasture.700", _dark: "pasture.300" }} mb={0.5} translate="no">
+                                    <Text textStyle="label" color="muted" mb={0.5} translate="no">
                                         {standard.name}
                                     </Text>
-                                    <Text fontSize="sm" fontWeight="bold" color={{ _light: "pasture.800", _dark: "pasture.200" }}>
+                                    <Text fontSize="sm" fontWeight="metric" color="text" fontVariantNumeric="tabular-nums">
                                         {formatStandardPms(standard.pms[cultivar.id], locale)}
                                     </Text>
                                 </Box>
