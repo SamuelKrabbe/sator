@@ -1,6 +1,6 @@
 # Palette revision — measured rebuild of the green and neutral ramps
 
-**Status:** proposed 2026-08-03, not approved, not implemented.
+**Status:** approved and implemented 2026-08-03.
 **Prompted by:** Samuel — "pasture green was my pick because agribusiness, but
 I'm not a specialist."
 
@@ -168,6 +168,26 @@ Small, and smaller than it looks.
   so it is an assumption until a test asserts a resolved `gray.600`.
 - `app/index.html` and the web manifest `theme_color` need checking for a
   hardcoded brand hex.
+
+## 5a. What landed
+
+Implemented as specified, plus two things the browser check turned up:
+
+- `pasture.900` is now legibly green rather than green-black, which made the
+  full-bleed brand gradient behind `SignIn` and `AcceptTerms` read as a green
+  wash. Both moved to a tonal `surfaceContainer` → `bg` gradient. §3.7 allows
+  green in exactly three places and a page-background wash is not one of them;
+  M3 puts auth surfaces on tonal elevation, not brand colour. `ProfilePage`
+  has the same gradient and was left alone — P4 deletes it.
+- `CultivarDetails.tsx` hardcoded Zinc hexes for its share-image canvas, which
+  cannot read tokens. Repointed at the new neutrals. Its `muted` value was
+  already stale — it used `gray.500` where `semantic.ts` says `gray.600`.
+
+Verified: 127 tests, `tsc`, eslint and `npm run build` all pass in `app/`;
+`admin/`'s 101 tests and 27 theme tests pass. Both modes checked in Firefox.
+
+**`admin/` eslint is red, and was before this change** — 5 errors in
+`src/components/ui/color-mode.tsx` and `toaster.tsx`, neither touched here.
 
 ## 6. What this does not decide
 
