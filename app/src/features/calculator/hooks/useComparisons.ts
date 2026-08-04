@@ -7,6 +7,9 @@ const COMPARISONS_STORAGE_KEY = 'spv-calculator-comparisons';
 // a parsed value over a fallback is correct for objects but wrong for an
 // array, so this reader is kept array-safe instead. Duplicated rather than
 // imported since this state no longer lives in useSpvCalculator.ts.
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
 function readArrayFromStorage<T>(key: string): T[] {
   try {
     const raw = sessionStorage.getItem(key);
@@ -15,8 +18,15 @@ function readArrayFromStorage<T>(key: string): T[] {
     // A truncated write or a stale entry from a prior app version could
     // survive a reload with a missing field — drop it rather than render
     // a card with `undefined` in it.
+    //
+    // The fields are type-checked, not just counted: `'form' in e` is satisfied
+    // by `form: null`, and ComparisonCard reads straight through it.
     return parsed.filter(
-      (e): e is T => !!e && typeof e === 'object' && 'id' in e && 'form' in e && 'result' in e,
+      (e): e is T =>
+        isObject(e) &&
+        typeof e.id === 'string' &&
+        isObject(e.form) &&
+        isObject(e.result),
     );
   } catch {
     return [];
