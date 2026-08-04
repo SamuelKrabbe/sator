@@ -60,13 +60,14 @@ export function SignIn() {
 
     return (
         <Flex minH="100vh" bg="bg" align="center" justify="center" px={4}>
-            {/* Subtle background pattern */}
+            {/* Tonal, not chromatic: green is reserved for the primary action,
+                the active nav state, and the winning comparison value. */}
             <Box
                 position="fixed"
                 inset={0}
                 zIndex={0}
                 bgGradient="to-br"
-                gradientFrom={{ _light: "pasture.50", _dark: "pasture.900" }}
+                gradientFrom="surfaceContainer"
                 gradientTo="bg"
                 opacity={0.6}
                 pointerEvents="none"

@@ -97,7 +97,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
         inset={0}
         zIndex={0}
         bgGradient="to-br"
-        gradientFrom={{ _light: "pasture.50", _dark: "pasture.900" }}
+        gradientFrom="surfaceContainer"
         gradientTo="bg"
         opacity={0.6}
         pointerEvents="none"
