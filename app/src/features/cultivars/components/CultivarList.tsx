@@ -45,7 +45,7 @@ export function CultivarList() {
                             key={cultivar.id}
                             cultivar={cultivar}
                             standards={standards}
-                            onClick={() => handleCultivarClick(cultivar.id)}
+                            onSelect={handleCultivarClick}
                         />
                     ))}
                 </Flex>
@@ -65,7 +65,10 @@ export function CultivarList() {
 interface CultivarCardProps {
     cultivar: CultivarResponse
     standards: StandardWithPms[]
-    onClick: () => void
+    // The id goes up rather than a pre-bound closure coming down: a per-card
+    // arrow prop is a new identity on every render, which defeats the memo
+    // below and re-rendered the whole grid three times per drawer open.
+    onSelect: (cultivarId: string) => void
 }
 
 // Standard names are user data, never routed through i18n/t() — see
@@ -77,8 +80,9 @@ function formatStandardPms(value: number | undefined, locale: string): string {
     return toDisplayFormat(String(value), locale, 1, 1)
 }
 
-const CultivarCard = memo(function CultivarCard({ cultivar, standards, onClick }: CultivarCardProps) {
+const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect }: CultivarCardProps) {
     const { t, locale } = useLanguage();
+    const handleClick = useCallback(() => onSelect(cultivar.id), [onSelect, cultivar.id]);
 
     return (
         <Card.Root
@@ -96,7 +100,7 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onClick }
                 transform: "scale(0.98)",
                 bg: "border",
             }}
-            onClick={onClick}
+            onClick={handleClick}
         >
             <Card.Body p={3}>
                 <Stack gap={2}>

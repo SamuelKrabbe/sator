@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthBrandResponse } from '@/features/partners'
 import type { CultivarWithDetailsResponse } from '@/features/cultivars'
 import type { StandardWithPms } from '@/features/standards'
-import { screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
+import { act, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
 
 const {
     loginMock,
@@ -11,6 +11,7 @@ const {
     getCultivarsMock,
     getCultivarsWithDetailsMock,
     getStandardsMock,
+    toDisplayFormatSpy,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
@@ -18,7 +19,17 @@ const {
     getCultivarsMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
     getStandardsMock: vi.fn(),
+    toDisplayFormatSpy: vi.fn(),
 }))
+
+// CultivarCard is the only caller of toDisplayFormat in the whole tree, so its
+// call count is a direct, timing-free measure of how many cards actually
+// re-rendered.
+vi.mock('@/utils/formatting', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/utils/formatting')>()
+    toDisplayFormatSpy.mockImplementation(actual.toDisplayFormat)
+    return { ...actual, toDisplayFormat: toDisplayFormatSpy }
+})
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     ...(await importOriginal<object>()),
@@ -244,5 +255,33 @@ describe('CultivarList flow', () => {
         // Second cultivar: PMS Alpha unrecorded (fallback), PMS Beta recorded (30.0).
         expect(within(secondCard).getByText('—')).toBeInTheDocument()
         expect(within(secondCard).getByText('30.0')).toBeInTheDocument()
+    })
+
+    it('leaves the cards alone when the details drawer opens', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+        getStandardsMock.mockResolvedValue(standards())
+
+        await loginAs('ABCD')
+        const user = userEvent.setup()
+
+        const cultivarsLink = await waitFor(() =>
+            screen.getByRole('link', { name: 'Cultivars' }),
+        )
+        await user.click(cultivarsLink)
+
+        const [first] = cultivars()
+        await waitFor(() => expect(screen.getByText(first.name)).toBeInTheDocument())
+
+        // Let useStandards' background sync land first: it replaces the
+        // standards array, which is a legitimate re-render and would otherwise
+        // be counted against the click.
+        await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+        toDisplayFormatSpy.mockClear()
+
+        await user.click(screen.getByText(first.name))
+        await waitFor(() => expect(screen.getByText('Full cultivar details')).toBeInTheDocument())
+
+        expect(toDisplayFormatSpy).not.toHaveBeenCalled()
     })
 })
