@@ -5,17 +5,19 @@ import { Header, DesktopNav, MobileNav, Footer } from "@/components/layout"
 import { ProtectedRoute, GuestRoute, SignIn } from "@/features/auth"
 import { useLegalAcceptance, AcceptTerms } from "@/features/legal"
 import { SPVCalculator } from "@/features/calculator"
+import { ComparisonPage } from "@/features/calculator/components/ComparisonPage"
+import { ProfilePage } from "@/features/auth/components/ProfilePage"
+import { CultivarList } from "@/features/cultivars/components/CultivarList"
 
-// Imported by path, never through a feature barrel: eager code imports those
-// barrels, so a route re-exported from one stays in the entry chunk and the
-// split never happens. SPVCalculator and SignIn stay eager — they are the two
-// screens a session actually starts on.
-const CultivarList = lazy(() =>
-    import("@/features/cultivars/components/CultivarList").then(m => ({ default: m.CultivarList })))
-const ComparisonPage = lazy(() =>
-    import("@/features/calculator/components/ComparisonPage").then(m => ({ default: m.ComparisonPage })))
-const ProfilePage = lazy(() =>
-    import("@/features/auth/components/ProfilePage").then(m => ({ default: m.ProfilePage })))
+// Only LegalPage is lazy, and only because it carries the markdown pipeline
+// (react-markdown + remark-gfm, 12.7 KB gzip) that every other screen would
+// otherwise pay for. The other three routes measured ~4 KB gzip between them
+// — not worth a Suspense edge that can fail to resolve when a client running
+// a stale index.html asks for a chunk hash a deploy has replaced.
+//
+// They are still imported by path rather than through their feature barrels:
+// the barrels no longer re-export them, which is what keeps this file free to
+// change its mind about any of them later.
 const LegalPage = lazy(() =>
     import("@/features/legal/components/LegalPage").then(m => ({ default: m.LegalPage })))
 
@@ -41,17 +43,15 @@ function Layout() {
                     px={{ base: 4, md: 6, xl: 8 }}
                     pt={4}
                 >
-                  <Suspense fallback={<RouteFallback />}>
-                      <Routes>
-                          <Route path="/" element={
-                              <SPVCalculator />
-                          } />
-                          <Route path="/cultivars" element={<CultivarList />} />
-                          <Route path="/comparison" element={<ComparisonPage />} />
-                          <Route path="/profile" element={<ProfilePage />} />
-                          <Route path="*" element={<Navigate to="/" replace />} />
-                      </Routes>
-                  </Suspense>
+                  <Routes>
+                      <Route path="/" element={
+                          <SPVCalculator />
+                      } />
+                      <Route path="/cultivars" element={<CultivarList />} />
+                      <Route path="/comparison" element={<ComparisonPage />} />
+                      <Route path="/profile" element={<ProfilePage />} />
+                      <Route path="*" element={<Navigate to="/" replace />} />
+                  </Routes>
                 </Container>
             </Box>
 

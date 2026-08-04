@@ -190,7 +190,7 @@ describe('SignIn flow', () => {
         // /profile) — CSS media queries pick one in a real browser, jsdom shows all.
         const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Profile', hidden: true })[0])
         await user.click(profileLink)
-        await user.click(await screen.findByRole('button', { name: 'Sign Out' }))
+        await user.click(screen.getByRole('button', { name: 'Sign Out' }))
 
         await waitFor(() => expect(logoutMock).toHaveBeenCalled())
         await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(4))
@@ -224,7 +224,7 @@ describe('SignIn flow', () => {
         const user = userEvent.setup()
         const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Profile', hidden: true })[0])
         await user.click(profileLink)
-        await user.click(await screen.findByRole('button', { name: 'Sign Out' }))
+        await user.click(screen.getByRole('button', { name: 'Sign Out' }))
 
         await waitFor(() => expect(logoutMock).toHaveBeenCalled())
         await waitFor(async () => {
@@ -260,7 +260,7 @@ describe('SignIn flow', () => {
         const user = userEvent.setup()
         const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Profile', hidden: true })[0])
         await user.click(profileLink)
-        await user.click(await screen.findByRole('button', { name: 'Sign Out' }))
+        await user.click(screen.getByRole('button', { name: 'Sign Out' }))
 
         await waitFor(() => expect(logoutMock).toHaveBeenCalled())
         await waitFor(async () => {
@@ -291,7 +291,7 @@ describe('SignIn flow', () => {
         const user = userEvent.setup()
         const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Profile', hidden: true })[0])
         await user.click(profileLink)
-        await user.click(await screen.findByRole('button', { name: 'Sign Out' }))
+        await user.click(screen.getByRole('button', { name: 'Sign Out' }))
 
         await waitFor(() => expect(logoutMock).toHaveBeenCalled())
         await waitFor(() => expect(sessionStorage.getItem('spv-calculator-comparisons')).toBeNull())
