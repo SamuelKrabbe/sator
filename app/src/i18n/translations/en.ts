@@ -140,6 +140,7 @@ export const en = {
   auth: {
     accessCodePrompt: 'Enter the access code provided by your brand',
     brandCode: 'Brand Code',
+    verifyingCode: 'Verifying code…',
     welcomeTitle: 'Welcome to {{appName}}!',
     accessGranted: 'Access granted successfully.',
     loginFailedTitle: 'Sign-in failed',

@@ -138,6 +138,7 @@ export const pt = {
   auth: {
     accessCodePrompt: 'Digite o código de acesso fornecido pela sua marca',
     brandCode: 'Código da Marca',
+    verifyingCode: 'Verificando código…',
     welcomeTitle: 'Bem-vindo ao {{appName}}!',
     accessGranted: 'Acesso liberado com sucesso.',
     loginFailedTitle: 'Falha ao entrar',

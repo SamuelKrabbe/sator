@@ -5,6 +5,7 @@ import {
     Heading,
     PinInput,
     Separator,
+    Spinner,
     Text,
     VStack,
 } from "@chakra-ui/react";
@@ -165,6 +166,27 @@ export function SignIn() {
                                         ))}
                                     </PinInput.Control>
                                 </PinInput.Root>
+                            </Flex>
+
+                            {/* The form auto-submits on the fourth character, so
+                                without this the only feedback is the inputs going
+                                disabled — which reads as the app having frozen. */}
+                            <Flex
+                                justify="center"
+                                align="center"
+                                gap={2}
+                                mt={4}
+                                h="20px"
+                                aria-live="polite"
+                            >
+                                {loading ? (
+                                    <>
+                                        <Spinner size="xs" color="primary" borderWidth="2px" />
+                                        <Text fontSize="sm" color="muted">
+                                            {t('auth.verifyingCode')}
+                                        </Text>
+                                    </>
+                                ) : null}
                             </Flex>
                         </Field.Root>
                     </VStack>
