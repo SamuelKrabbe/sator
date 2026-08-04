@@ -6,8 +6,11 @@ import { toDisplayFormat } from '@/utils/formatting'
 import { type CultivarResponse, useCultivars } from '@/features/cultivars'
 import { type StandardWithPms, useStandards } from '@/features/standards'
 
+// By path, not through the feature barrel: the barrel is in the main bundle,
+// so importing it here resolved to code already loaded and the split never
+// happened.
 const importCultivarDetails = () =>
-  import('@/features/cultivars')
+  import('./CultivarDetails')
   .then(module => ({ default: module.CultivarDetails }));
 
 const CultivarDetails = lazy(importCultivarDetails);
