@@ -11,8 +11,10 @@ import { screen, userEvent, waitFor, renderApp, loginAs, acceptLegalTerms } from
 // content, so replace it with an inert stub rather than trying to flush its
 // internal timers.
 vi.mock('@/components/ui/toaster', () => ({
-    toaster: { create: vi.fn(), remove: vi.fn(), dismiss: vi.fn() },
     Toaster: () => null,
+}))
+vi.mock('@/components/ui/toaster-instance', () => ({
+    toaster: { create: vi.fn(), remove: vi.fn(), dismiss: vi.fn() },
 }))
 
 const FORM_STORAGE_KEY = 'spv-calculator-form'
