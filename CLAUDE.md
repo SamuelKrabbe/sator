@@ -14,16 +14,15 @@
 > P3 shell + adaptive nav · P4 AccountMenu · P5 component sweep ·
 > P6 comparison rework.
 >
-> **P0 must go first, and the reason is not obvious:** Plan 3
-> (`docs/superpowers/plans/2026-08-01-brs-restricted-sell.md`, 3 tasks,
-> `app/` + 1 API endpoint, bumps `DB_VERSION` 5→6) is written against
-> current line numbers in `GeneratePDFDialog.tsx`, which P5 refactors out
-> from under it. Hard constraint inside it: Task 1's `resolveWatermark`
-> change is a composition, not a selection — read that task's "Context for
-> the implementer" in full before touching it.
->
-> Only P0 has a written plan. P1–P6 plans are authored just before each
-> phase runs, because each depends on what the previous one actually lands.
+> **Progress as of 2026-08-03:** P0, P1, P2 and an interposed P2.5 (visual
+> foundation — Inter Variable, seven type roles, radii, focus ring, Lucide
+> consolidation) are landed on `development`. **P3 is next and has both a
+> spec and a plan written but not started:**
+> `docs/superpowers/specs/2026-08-03-navigation-p3-shell-adaptive-nav-design.md`
+> and `docs/superpowers/plans/2026-08-03-navigation-p3-shell-adaptive-nav.md`,
+> 8 tasks. Read the spec's §3 first — it reverses a drafting assumption and
+> records why. P4–P6 plans are still authored just before each phase runs,
+> because each depends on what the previous one actually lands.
 >
 > **Three locked decisions, do not relitigate:** `app/`'s `/profile` route
 > is deleted and folds into an avatar-triggered account sheet; design tokens
@@ -42,8 +41,9 @@
 > `2026-08-01-login-analytics.md` (plans+specs exist, reviewed, intentionally
 > not queued).
 >
-> Nothing pushed to `origin/main`; `origin/development` has everything
-> through `a0ec18a`. Never merge to `main` unasked.
+> Nothing pushed to `origin/main`. `development` is ahead of
+> `origin/development` — check `git status` rather than trusting a commit
+> hash recorded here. Never merge to `main` unasked.
 
 Sator: platform calc SPV (Sementes Puras Viáveis) for agri clients. Monorepo, 3 independent components (no shared package, conventions parallel only):
 
