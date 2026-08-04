@@ -72,7 +72,7 @@ Também existem dois planos documentados e revisados, mas deliberadamente não p
 
 ## 7. Limitações
 
-- **Desenvolvedor único.** 514 dos 522 commits são de uma pessoa só (mais 8 commits assistidos por IA, também dela). Não há segunda pessoa com conhecimento profundo do sistema hoje.
+- **Desenvolvedor único.** Todos os 524 commits são de uma pessoa só. Parte do desenvolvimento usa assistência de IA (Claude Code), sob supervisão do desenvolvedor — commits com IA envolvida trazem `Co-Authored-By` no histórico do Git. Não há segunda pessoa com conhecimento profundo do sistema hoje.
 - **Zero código compartilhado** entre as três aplicações — decisão deliberada, reforçada por checagem automática no CI, mas ainda assim implica mais esforço de manutenção do que um sistema unificado.
 - **SSE é live-only**: quem estava desconectado quando algo mudou não recebe a notificação depois, só vê o dado atualizado na próxima abertura.
 - **Parte do plano de navegação/visual ainda não entregue**: quatro das oito etapas, incluindo a navegação adaptável para tablets, ainda não foram construídas.
