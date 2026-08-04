@@ -23,7 +23,7 @@ Três aplicações separadas, sem código compartilhado entre si:
 - Calculadora de SPV com geração de relatório em PDF — tela redesenhada recentemente.
 - Aplicativo do cliente offline-first: IndexedDB local, sync automático quando a conexão volta.
 - Gestão de parceiros e marcas, com hierarquia de permissões até superusuário.
-- Padrões de marca (valores no padrão Pantone Matching System, PMS) por marca parceira, com cópia/compartilhamento entre marcas.
+- Padrões de marca (valores de Peso de Mil Sementes, PMS) por marca parceira, com cópia/compartilhamento entre marcas.
 - Cultivares BRS (categoria com licenciamento restrito): o relatório mostra o logo do parceiro do usuário junto com o logo da marca BRS licenciada, e a lista de padrões de marca na calculadora é filtrada de acordo.
 - Armazenamento de imagens (parceiro/marca/usuário) via storage compatível com Simple Storage Service (S3), sem URL pública direta.
 - Server-Sent Events (SSE) para atualização de tela em tempo real.
