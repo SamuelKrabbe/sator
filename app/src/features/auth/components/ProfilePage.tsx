@@ -140,7 +140,12 @@ export function ProfilePage() {
                   {t('auth.authorizedPartner')}
                 </Text>
                 {partnerLogoUrl ? (
-                  <Image src={partnerLogoUrl} alt={partner.name} h="14px" objectFit="contain" />
+                  // Agro brand marks are nearly always green, so on the green
+                  // banner they disappeared. Same fixed light plate the footer
+                  // and the admin grids use.
+                  <Box bg="gray.200" px={1} py={0.5} borderRadius="sm" display="inline-flex">
+                    <Image src={partnerLogoUrl} alt={partner.name} h="14px" objectFit="contain" />
+                  </Box>
                 ) : null}
                 <Text fontSize="xs" color="white" fontWeight="700">
                   {partner.name}

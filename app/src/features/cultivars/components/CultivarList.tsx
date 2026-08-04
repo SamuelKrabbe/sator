@@ -121,9 +121,13 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onClick }
                                     key={standard.id}
                                     flex="1 1 auto"
                                     minW="80px"
-                                    bg="surfaceContainer"
+                                    // Not plain surfaceContainer: in dark mode it and `surface`
+                                    // are both gray.800, so the tile vanished into the card.
+                                    bg="surfaceContainer.high"
+                                    border="1px solid"
+                                    borderColor="border"
                                     p={2}
-                                    borderRadius="md"
+                                    borderRadius="control"
                                 >
                                     <Text textStyle="label" color="muted" mb={0.5} translate="no">
                                         {standard.name}
