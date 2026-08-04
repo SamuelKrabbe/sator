@@ -9,8 +9,11 @@ interface PartnerLogoProps {
 }
 
 function PartnerLogo({ name, alt, websiteURL }: PartnerLogoProps) {
+    // Fixed light plate in both modes: partner logo artwork is supplied as dark
+    // ink for light backgrounds and cannot be recoloured, so it disappears
+    // against the dark surface.
     const logo = (
-        <picture>
+        <Box bg="gray.200" px={2} py={1} borderRadius="control" display="inline-flex" alignItems="center"><picture>
             <source media="(min-width: 80em)" srcSet={`/logos/${name}/${name}_72.svg`} />
             <source media="(min-width: 62em)" srcSet={`/logos/${name}/${name}_60.svg`} />
             <source media="(min-width: 48em)" srcSet={`/logos/${name}/${name}_50.svg`} />
@@ -21,7 +24,7 @@ function PartnerLogo({ name, alt, websiteURL }: PartnerLogoProps) {
                 loading="lazy"
                 style={{ width: "auto", objectFit: "contain", opacity: 0.8 }}
             />
-        </picture>
+        </picture></Box>
     );
 
     // An <a> without href is inert, so render the bare logo when the partner

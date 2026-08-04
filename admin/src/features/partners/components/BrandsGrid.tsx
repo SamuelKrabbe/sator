@@ -244,7 +244,10 @@ export function BrandsGrid() {
                                                 <Flex
                                                     align="center"
                                                     justify="center"
-                                                    bg="border"
+                                                    // Fixed light plate in both modes: brand logo artwork is
+                                                    // supplied as dark ink for light backgrounds and cannot be
+                                                    // recoloured, so it disappears on a dark plate.
+                                                    bg="gray.200"
                                                     w={{ base: "90px", sm: "auto" }}
                                                     h={{ base: "auto", sm: "100px" }}
                                                     p={3}
@@ -271,7 +274,7 @@ export function BrandsGrid() {
                                                                 <Box
                                                                     w="16px" h="16px" flexShrink={0}
                                                                     borderRadius="sm" overflow="hidden"
-                                                                    bg="border" display="flex" alignItems="center" justifyContent="center"
+                                                                    bg="gray.200" display="flex" alignItems="center" justifyContent="center"
                                                                 >
                                                                     <Image
                                                                         src={partnerLogoUrls[partner.logo_image_id]}
