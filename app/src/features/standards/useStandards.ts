@@ -40,33 +40,44 @@ export function useStandards() {
     }
   }, [sessionBrandId]);
 
-  const loadStandardsFromCache = useCallback(async () => {
+  // Reports whether it was served from IndexedDB. On a miss it has already
+  // fetched fresh data, and the caller uses that to skip a background sync
+  // that would hit the same endpoint a second time.
+  const loadStandardsFromCache = useCallback(async (): Promise<boolean> => {
     try {
       const cached = await getAllStandards(sessionBrandId);
       if (cached.length > 0) {
         setStandards(cached);
-      } else {
-        const data = await getStandards();
-        const result = data ?? [];
-        setStandards(result);
-        if (result.length > 0) {
-          await deleteAllStandards();
-          await saveStandards(result, sessionBrandId);
-        }
+        return true;
       }
+      const data = await getStandards();
+      const result = data ?? [];
+      setStandards(result);
+      if (result.length > 0) {
+        await deleteAllStandards();
+        await saveStandards(result, sessionBrandId);
+      }
+      return false;
     } catch (err) {
       setError(err instanceof Error ? err : new Error(String(err)));
+      // Treat a failed load as a cache hit so the caller still syncs: that is
+      // the path most likely to recover.
+      return true;
     } finally {
       setIsLoading(false);
     }
   }, [sessionBrandId]);
 
   useEffect(() => {
+    // Mirrors CultivarsProvider: no brand means no session, so every call in
+    // bootstrap would 401. The effect re-runs when the brand lands.
+    if (!sessionBrandId) return;
+
     let isMounted = true;
 
     const bootstrap = async () => {
-      await loadStandardsFromCache();
-      await syncStandardsToIndexedDB();
+      const servedFromCache = await loadStandardsFromCache();
+      if (servedFromCache) await syncStandardsToIndexedDB();
 
       if (isMounted) {
         const updatedStandards = await getAllStandards(sessionBrandId);

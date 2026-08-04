@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, type ReactNode } from "react";
+import { useState, useEffect, useCallback, useMemo, type ReactNode } from "react";
 import { useEvents } from "@/features/events";
 import { useAuth } from "@/features/auth";
 import {
@@ -27,16 +27,15 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<Error | string | null>(null);
     const { lastEvent } = useEvents();
-    // This provider mounts above the router, so its first bootstrap runs on
-    // /sign-in and 401s. Keying it to the session id re-runs it when the
-    // brand lands, the same way useStandards does.
+    // This provider mounts above the router, so without the guard in the
+    // bootstrap effect below its first run happens on /sign-in and 401s.
     const { brand } = useAuth();
     const sessionBrandId = brand?.id ?? "";
 
-    const cultivarOptions: CultivarOptions[] = cultivars.map(c => ({
-        label: c.name,
-        value: c.name.toString()
-    }));
+    const cultivarOptions: CultivarOptions[] = useMemo(
+        () => cultivars.map(c => ({ label: c.name, value: c.name.toString() })),
+        [cultivars]
+    );
 
     const syncDomainToIndexedDB = useCallback(async () => {
         try {
@@ -93,6 +92,10 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     }, []);
 
     useEffect(() => {
+        // No brand yet means no session: every call below would 401, and the
+        // effect re-runs on its own the moment the brand lands.
+        if (!sessionBrandId) return;
+
         let isMounted = true;
 
         const bootstrap = async () => {
@@ -160,20 +163,25 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         await loadCultivarsFromCache();
     }, [syncDomainToIndexedDB, loadCultivarsFromCache]);
 
+    // Without this every consumer re-renders on each provider render, even
+    // when the slice it reads is unchanged.
+    const value = useMemo(
+        () => ({
+            cultivars,
+            cultivarOptions,
+            cultivarsCount,
+            details,
+            cultivarId,
+            setCultivarId,
+            isLoading,
+            error,
+            refetch: handleRefetch,
+        }),
+        [cultivars, cultivarOptions, cultivarsCount, details, cultivarId, setCultivarId, isLoading, error, handleRefetch]
+    );
+
     return (
-        <CultivarsContext.Provider 
-            value={{ 
-                cultivars, 
-                cultivarOptions, 
-                cultivarsCount, 
-                details,
-                cultivarId,
-                setCultivarId,
-                isLoading, 
-                error, 
-                refetch: handleRefetch 
-            }}
-        >
+        <CultivarsContext.Provider value={value}>
             {children}
         </CultivarsContext.Provider>
     );

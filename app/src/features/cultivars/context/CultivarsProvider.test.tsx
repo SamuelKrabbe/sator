@@ -95,15 +95,13 @@ describe('CultivarsProvider', () => {
     // still unauthenticated on /sign-in — and never retried once the session
     // cookie landed, so the cultivar list stayed empty until a manual reload.
     // A wrong implementation leaves the dropdown with no options at all.
-    it('loads cultivars after login even when the pre-login fetch was unauthorized', async () => {
-        // First call is the pre-login one and 401s; every later call is
-        // authenticated. Sequencing it in the mock rather than swapping mocks
-        // mid-test avoids racing the provider's own refetch.
-        const unauthorized = new Error('401 authentication required')
-        getCultivarsMock.mockRejectedValueOnce(unauthorized).mockResolvedValue([cultivar])
-        getCultivarsWithDetailsMock
-            .mockRejectedValueOnce(unauthorized)
-            .mockResolvedValue([{ ...cultivar, details: null }])
+    it('issues no cultivar request until a brand exists, then loads once', async () => {
+        // The provider mounts above the router, so it used to fire an
+        // unauthenticated bootstrap on /sign-in, take a 401, and re-run once
+        // the brand landed — two round trips per resource for every cold
+        // start. The effect is now gated on the session brand id.
+        getCultivarsMock.mockResolvedValue([cultivar])
+        getCultivarsWithDetailsMock.mockResolvedValue([{ ...cultivar, details: null }])
 
         await loginAs('ABCD')
 
@@ -112,5 +110,7 @@ describe('CultivarsProvider', () => {
         await user.click(screen.getAllByRole('combobox')[0])
 
         expect(await screen.findByRole('option', { name: cultivar.name })).toBeInTheDocument()
+        expect(getCultivarsMock).toHaveBeenCalledTimes(1)
+        expect(getCultivarsWithDetailsMock).toHaveBeenCalledTimes(1)
     })
 })
