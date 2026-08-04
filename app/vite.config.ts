@@ -115,6 +115,16 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            // Vite's __vitePreload helper and Rollup's CommonJS interop
+            // helpers are shared by every chunk that has a dynamic import.
+            // Left to land wherever they were first needed they ended up
+            // inside pdf-core, so the entry imported one symbol from it and
+            // dragged all of jsPDF into the first-load preload list — 117 KB
+            // gzip, for an app that only builds a PDF on demand.
+            if (id.includes('preload-helper') || id.includes('commonjsHelpers')) {
+              return 'vendor-interop';
+            }
+
             if (id.includes('jspdf-autotable')) return 'pdf-autotable';
             if (id.includes('pako')) return 'pdf-pako';
             if (id.includes('jspdf')) return 'pdf-core';
