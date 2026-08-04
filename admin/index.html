@@ -9,6 +9,26 @@
   >
   <meta name="description" content="Painel do administrador para o aplicativo %VITE_APP_NAME%" />
   <meta name="theme-color" content="#ffffff" />
+  <script>
+    // React mounts too late to paint the status bar on a cold start, so the bar
+    // flashed white behind a dark app. Reads next-themes' own storage key;
+    // ColorModeProvider keeps the tag in sync from here on.
+    (function () {
+      var stored = null;
+      try {
+        stored = localStorage.getItem('theme');
+      } catch (e) {
+        // Storage blocked (private mode, third-party cookie policy). The OS
+        // preference below is the correct fallback, so this is not an error.
+        stored = null;
+      }
+      var dark = stored === 'dark' ||
+        ((!stored || stored === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document
+        .querySelector('meta[name="theme-color"]')
+        .setAttribute('content', dark ? '#232924' : '#FFFFFF');
+    })();
+  </script>
 
   <!-- PWA -->
   <link rel="manifest" href="/manifest.webmanifest" />

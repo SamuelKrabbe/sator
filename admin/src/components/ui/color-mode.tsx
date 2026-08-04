@@ -9,9 +9,26 @@ import { LuMoon, LuSun } from "react-icons/lu"
 
 export interface ColorModeProviderProps extends ThemeProviderProps {}
 
-export function ColorModeProvider(props: ColorModeProviderProps) {
+// The mobile status bar is painted from <meta name="theme-color">, which is
+// static HTML and cannot know about the in-app theme toggle — so it stayed
+// white behind a dark app. These match the Header's `surface` background.
+const THEME_COLOR = { light: "#FFFFFF", dark: "#232924" } as const
+
+function ThemeColorMeta() {
+  const { resolvedTheme } = useTheme()
+  React.useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]')
+    meta?.setAttribute("content", THEME_COLOR[resolvedTheme === "dark" ? "dark" : "light"])
+  }, [resolvedTheme])
+  return null
+}
+
+export function ColorModeProvider({ children, ...props }: ColorModeProviderProps) {
   return (
-    <ThemeProvider attribute="class" disableTransitionOnChange {...props} />
+    <ThemeProvider attribute="class" disableTransitionOnChange {...props}>
+      <ThemeColorMeta />
+      {children}
+    </ThemeProvider>
   )
 }
 
