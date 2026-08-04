@@ -30,11 +30,20 @@
 > (no shared package); `app/` adopts M3 adaptive navigation (bar → rail →
 > drawer), deleting `DesktopNav.tsx`.
 >
-> **Known non-blocking items not yet absorbed into the spec:**
-> `clearComparisons` has no direct test coverage; `readArrayFromStorage`
-> validates only the container, not individual array elements; a
+> **Palette was rebuilt 2026-08-03**, after P2.5 and independently of the
+> phases: `docs/superpowers/specs/2026-08-03-palette-revision-design.md`.
+> Both ramps are now generated in OKLCH at a fixed hue of 150, and **`gray` is
+> declared in `tokens.ts` rather than inherited from Chakra** (whose default is
+> Zinc, hue 286). Two couplings a fresh session will not guess: the boot screen
+> in each `index.html` duplicates four palette hexes by hand because it paints
+> before any token can be read, and `CultivarDetails.tsx` hardcodes neutrals for
+> its share-image canvas for the same reason. Move a ramp, move those too.
+>
+> **Known non-blocking item not yet absorbed into the spec:** a
 > toast-fires-unconditionally guard that's unreachable today but not
-> co-located with its precondition.
+> co-located with its precondition. (The two `useComparisons` items that used
+> to sit here were closed 2026-08-03 — `clearComparisons` has direct tests and
+> `readArrayFromStorage` now type-checks each element, not just its keys.)
 >
 > **Deliberately parked, do not execute without asking:**
 > `docs/superpowers/plans/2026-08-01-cultivar-details-i18n.md` and

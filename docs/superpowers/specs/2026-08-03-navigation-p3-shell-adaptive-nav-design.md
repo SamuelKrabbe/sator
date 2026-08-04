@@ -210,8 +210,12 @@ Measured, both directions:
 
 | Pair | Ratio | AA text |
 |---|---|---|
-| `onSecondaryContainer` on `secondaryContainer`, light (`pasture.900` on `pasture.100`) | 13.25:1 | pass |
-| `onSecondaryContainer` on `secondaryContainer`, dark (`pasture.100` on `pasture.800`) | 8.41:1 | pass |
+| `onSecondaryContainer` on `secondaryContainer`, light (`pasture.900` on `pasture.100`) | 11.71:1 | pass |
+| `onSecondaryContainer` on `secondaryContainer`, dark (`pasture.100` on `pasture.800`) | 8.32:1 | pass |
+
+Re-measured after the palette revision landed
+(`2026-08-03-palette-revision-design.md`) rebuilt the pasture ramp. The ramp
+step *names* this section picks are unchanged; only their hex values moved.
 
 ### 3.7a Navigation container colour is `surfaceContainer`
 
