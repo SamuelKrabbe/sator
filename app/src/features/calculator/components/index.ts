@@ -1,10 +1,12 @@
-// Route components loaded lazily by App.tsx are deliberately absent from
-// this barrel: eager code imports the barrel, so a re-export here puts them
-// back in the entry chunk and the lazy() boundary yields no chunk at all.
+// Route components and on-demand dialogs are deliberately absent from this
+// barrel: eager code imports it, so a re-export here puts them back in the
+// entry chunk and their lazy() boundaries yield no chunk at all. The
+// ClientData re-export below is type-only, which the build erases, so it
+// costs nothing.
+export type { ClientData } from './GeneratePDFDialog';
+
 export * from './ComparisonCard';
-export * from './GeneratePDFDialog';
 export * from './NumericField';
 export * from './NumericFields';
-export * from './PdfPreviewDialog';
 export * from './SPVCalculator';
 export * from './SPVResult';

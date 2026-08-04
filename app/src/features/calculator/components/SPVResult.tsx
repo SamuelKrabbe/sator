@@ -13,8 +13,11 @@ import {
 } from '@/features/calculator'
 import type { StandardWithPms } from '@/features/standards'
 
+// By path, not through the feature barrel: eager code imports the barrel, so
+// resolving through it meant the dialog was already in the entry chunk and
+// this lazy() deferred nothing.
 const GeneratePdfDialog = lazy(() =>
-  import("@/features/calculator")
+  import("./GeneratePDFDialog")
   .then(module => ({ default: module.GeneratePdfDialog }))
 );
 
