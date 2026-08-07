@@ -1,7 +1,7 @@
 import { Flex, Icon, Text } from '@chakra-ui/react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { NAV_ITEMS } from '@/constants/navigation';
-import { MOBILE_NAV_HEIGHT } from '@/constants/layout';
+import { NAV_BAR_HEIGHT } from '@/constants/layout';
 import { useLanguage } from '@/i18n';
 
 export function MobileNav() {
@@ -17,7 +17,7 @@ export function MobileNav() {
             bottom="0"
             left="0"
             right="0"
-            height={MOBILE_NAV_HEIGHT}
+            height={NAV_BAR_HEIGHT}
             // Fixed elements ignore ancestor padding, so the bar carries the
             // bottom inset itself; content-box so the inset adds to the 60px
             // instead of eating into it under the global border-box rule.
