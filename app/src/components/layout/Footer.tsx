@@ -1,6 +1,5 @@
 import { Box, Container, HStack, Separator } from '@chakra-ui/react';
 import { usePartners } from '@/features/partners';
-import { NAV_BAR_TOTAL_HEIGHT } from '@/constants/layout';
 
 interface PartnerLogoProps {
     name: string;
@@ -55,10 +54,7 @@ export function Footer() {
             borderTop="1px solid"
             borderColor="border"
             mt="auto"
-            // The Footer is the last element in the flow, so it is what has to
-            // clear the fixed bar — its height plus the safe-area inset, plus a
-            // 1rem buffer.
-            pb={{ base: `calc(${NAV_BAR_TOTAL_HEIGHT} + 1rem)`, lg: 7 }}
+            pb={7}
             pt={{ base: 5, md: 7 }}
         >
             <Container

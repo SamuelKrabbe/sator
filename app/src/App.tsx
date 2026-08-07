@@ -1,8 +1,7 @@
 import { lazy, Suspense } from "react"
-import { Box, Container, Flex, Spinner } from "@chakra-ui/react"
+import { Flex, Spinner } from "@chakra-ui/react"
 import { Routes, Route, Navigate, useLocation } from "react-router-dom"
-import { Header, DesktopNav, NavigationBar, Footer } from "@/components/layout"
-import { NAV_ITEMS } from "@/constants/navigation"
+import { AppShell, PageContainer } from "@/components/layout"
 import { ProtectedRoute, GuestRoute, SignIn } from "@/features/auth"
 import { useLegalAcceptance, AcceptTerms } from "@/features/legal"
 import { SPVCalculator } from "@/features/calculator"
@@ -31,37 +30,18 @@ function RouteFallback() {
 }
 
 function Layout() {
-    const location = useLocation();
-
     return (
-        <Flex direction="column" minH="100dvh">
-            <Header />
-
-            <DesktopNav />
-
-            <Box as="main" flex="1" pb={{ base: 4, lg: 7 }}>
-                <Container
-                    maxW="8xl"
-                    marginInline="auto"
-                    px={{ base: 4, md: 6, xl: 8 }}
-                    pt={4}
-                >
-                  <Routes>
-                      <Route path="/" element={
-                          <SPVCalculator />
-                      } />
-                      <Route path="/cultivars" element={<CultivarList />} />
-                      <Route path="/comparison" element={<ComparisonPage />} />
-                      <Route path="/profile" element={<ProfilePage />} />
-                      <Route path="*" element={<Navigate to="/" replace />} />
-                  </Routes>
-                </Container>
-            </Box>
-
-            <Footer />
-
-            <NavigationBar items={NAV_ITEMS} activePath={location.pathname} />
-        </Flex>
+        <AppShell>
+            <PageContainer>
+                <Routes>
+                    <Route path="/" element={<SPVCalculator />} />
+                    <Route path="/cultivars" element={<CultivarList />} />
+                    <Route path="/comparison" element={<ComparisonPage />} />
+                    <Route path="/profile" element={<ProfilePage />} />
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+            </PageContainer>
+        </AppShell>
     );
 }
 
