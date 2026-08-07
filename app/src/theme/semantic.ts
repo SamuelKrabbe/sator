@@ -54,6 +54,13 @@ export const semanticTokens = {
     primaryContainer: { value: { _light: "{colors.pasture.100}", _dark: "{colors.pasture.800}" } },
     onPrimaryContainer: { value: { _light: "{colors.pasture.900}", _dark: "{colors.pasture.100}" } },
 
+    // M3's navigation indicator role. Identical to primaryContainer on purpose:
+    // the brand has one hue, and a distinct secondary would be an invented
+    // brand colour — the same reason this file skips tertiary. Separate roles
+    // so either can move alone.
+    secondaryContainer: { value: { _light: "{colors.pasture.100}", _dark: "{colors.pasture.800}" } },
+    onSecondaryContainer: { value: { _light: "{colors.pasture.900}", _dark: "{colors.pasture.100}" } },
+
     // Deliberately identical to primary: the brand colour is green, so success
     // and brand read the same. Kept as separate roles so either can move alone.
     success: {

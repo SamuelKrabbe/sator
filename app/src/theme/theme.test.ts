@@ -100,6 +100,7 @@ describe('theme system', () => {
     for (const role of [
       'onPrimary', 'onDanger', 'onWarning', 'onSuccess', 'onInfo',
       'primaryContainer', 'onPrimaryContainer',
+      'secondaryContainer', 'onSecondaryContainer',
       'successContainer', 'onSuccessContainer',
       'dangerContainer', 'onDangerContainer',
       'warningContainer', 'onWarningContainer',
@@ -108,6 +109,27 @@ describe('theme system', () => {
     ]) {
       expect(system.css({ color: role })).toEqual({ color: colorVar(role) })
     }
+  })
+
+  it('pins the secondary container to the pasture ramp and clears AA both ways', () => {
+    // M3 names the navigation indicator's fill secondaryContainer. Sator has
+    // one brand hue, so it resolves to the same ramp steps as primaryContainer
+    // — the same precedent success/primary already set in semantic.ts.
+    const container = system.tokens.getByName('colors.secondaryContainer')
+    expect(conditionsOf(container)).toEqual({
+      _light: '{colors.pasture.100}',
+      _dark: '{colors.pasture.800}',
+    })
+
+    const on = system.tokens.getByName('colors.onSecondaryContainer')
+    expect(conditionsOf(on)).toEqual({
+      _light: '{colors.pasture.900}',
+      _dark: '{colors.pasture.100}',
+    })
+
+    const step = (name: string) => system.token(`colors.${name}`) as string
+    expect(contrast(step('pasture.900'), step('pasture.100'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(step('pasture.100'), step('pasture.800'))).toBeGreaterThanOrEqual(4.5)
   })
 
   it('exposes hover and active steps on every interactive role', () => {
