@@ -463,3 +463,49 @@ Carried forward so this document stands alone:
   `diff` guard. No shared package, ever.
 - Portuguese-first for user-facing strings; every new key goes into all three
   of `src/i18n/translations/{pt,en,es}.ts`.
+
+---
+
+## 12. Verification
+
+Checked in Firefox (`playwright-firefox` skill) against the real
+`SPVCalculator` screen, entry point temporarily swapped to mount `AppShell`
+directly (bypassing the auth gate — layout checks don't need a live backend,
+per this document's own §8 step 2 allowance), restored byte-exact afterward.
+
+- **360px** — bottom bar, 80dp, indicator pill under the active
+  (`Calculadora`/`Calculator`) icon. Confirmed.
+- **900px** — left rail, 80dp, indicator pill, no bottom bar anywhere.
+  Confirmed.
+- **1440px** — left drawer, 360dp, full-row indicator. Confirmed.
+- **Dark mode**, 1440px — drawer `surfaceContainer` reads as a distinct
+  surface from `bg`; indicator (`pasture.800`) visible against it. Confirmed.
+- **360px calculator re-check** — scrolled to the bottom of the form (the
+  window itself isn't the scroll container here; had to target the button
+  directly). `Calculate results` and `Clear form` are both fully visible
+  above the bar, footer partner logos clear the bar too, no horizontal
+  overflow (`scrollWidth` vs `clientWidth` checked programmatically). The
+  `d34bde2` regression this step exists to catch did not recur.
+
+**One defect found and fixed, not in the original plan:** `useNavigationVariant`
+used Chakra's `useBreakpointValue` with its default `ssr: true`, which renders
+an SSR-safe guess on first paint and corrects it in a post-mount effect once
+real `matchMedia` disagrees. Under jsdom (`matchMedia` stubbed to always
+report no match), the guess and the correction disagree on every mount,
+forcing an extra render of whichever nav variant is active. That extra render
+raced a link reference captured by `SignIn.test.tsx` out from under a
+subsequent click, intermittently breaking the profile-navigation assertions
+in that suite. Sator is a client-only SPA with no SSR pass to guess for, so
+`ssr: false` was added to the hook call — it reads real `matchMedia`
+synchronously on first render, removing the correction cycle (and the flash
+noted as an accepted risk in §9) entirely rather than working around the
+symptom in the test. Fixed in the Task 7 commit; `SignIn.test.tsx` re-run
+clean four times in a row afterward to confirm it wasn't a lucky pass.
+
+Also found and fixed while capturing screenshots, unrelated to the app: an
+unrelated process on this machine (not started by this work) was squatting
+port 5173 and silently served a different local app on the first capture
+attempt, which would have produced screenshots of the wrong application
+without visible failure. Re-run against port 5199 with a content assertion
+(`document.body.innerText` includes `Dev Sator`) added to the driver script
+before trusting any screenshot.
