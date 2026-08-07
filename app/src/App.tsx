@@ -1,7 +1,8 @@
 import { lazy, Suspense } from "react"
 import { Box, Container, Flex, Spinner } from "@chakra-ui/react"
 import { Routes, Route, Navigate, useLocation } from "react-router-dom"
-import { Header, DesktopNav, MobileNav, Footer } from "@/components/layout"
+import { Header, DesktopNav, NavigationBar, Footer } from "@/components/layout"
+import { NAV_ITEMS } from "@/constants/navigation"
 import { ProtectedRoute, GuestRoute, SignIn } from "@/features/auth"
 import { useLegalAcceptance, AcceptTerms } from "@/features/legal"
 import { SPVCalculator } from "@/features/calculator"
@@ -30,6 +31,8 @@ function RouteFallback() {
 }
 
 function Layout() {
+    const location = useLocation();
+
     return (
         <Flex direction="column" minH="100dvh">
             <Header />
@@ -57,7 +60,7 @@ function Layout() {
 
             <Footer />
 
-            <MobileNav />
+            <NavigationBar items={NAV_ITEMS} activePath={location.pathname} />
         </Flex>
     );
 }
