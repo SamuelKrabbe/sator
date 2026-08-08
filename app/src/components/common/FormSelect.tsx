@@ -1,9 +1,10 @@
 import {
     Select,
+    Spinner,
     createListCollection,
     Field,
 } from '@chakra-ui/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/i18n';
 import { focusNextField } from '@/utils/dom';
 
@@ -20,11 +21,15 @@ type Props = {
     /** Advance focus to the next field once a value is picked. Only fires inside a <form>, so it's a no-op wherever the select isn't part of a longer field sequence. */
     advanceOnSelect?: boolean;
     disabled?: boolean;
+    /** Options are still loading. The trigger stays mounted and focusable — a
+        removed field silently drops out of focusNextField's DOM-order chain and
+        the advance lands on the field after it. */
+    loading?: boolean;
     /** Shown below the field in place of the required-field message, regardless of touched state — for surfacing an async load failure rather than a validation error. */
     errorText?: string;
 };
 
-export function FormSelect({ label, value, options, onChange, advanceOnSelect = true, disabled = false, errorText }: Props) {
+export function FormSelect({ label, value, options, onChange, advanceOnSelect = true, disabled = false, loading = false, errorText }: Props) {
     const { t } = useLanguage();
     const triggerRef = useRef<HTMLButtonElement>(null);
     const [touched, setTouched] = useState(false);
@@ -32,6 +37,18 @@ export function FormSelect({ label, value, options, onChange, advanceOnSelect = 
     const collection = createListCollection({
         items: options,
     });
+
+    // Fills the trigger back in with the keyboard-only flow focusNextField
+    // exists for, once its options land — but only if focus is still there,
+    // so this can never steal focus from wherever the user has moved on to.
+    const wasLoading = useRef(loading);
+    useEffect(() => {
+        const justFinished = wasLoading.current && !loading;
+        wasLoading.current = loading;
+        if (justFinished && document.activeElement === triggerRef.current) {
+            triggerRef.current?.click();
+        }
+    }, [loading]);
 
     return (
         <Field.Root invalid={isInvalid} disabled={disabled}>
@@ -50,6 +67,7 @@ export function FormSelect({ label, value, options, onChange, advanceOnSelect = 
                 }}
                 onOpenChange={(e) => !e.open && setTouched(true)}
                 disabled={disabled}
+                open={loading ? false : undefined}
             >
                 <Select.HiddenSelect />
                 <Select.Control>
@@ -65,6 +83,7 @@ export function FormSelect({ label, value, options, onChange, advanceOnSelect = 
                         px={2}
                         textStyle="body"
                         _hover={{ borderColor: isInvalid ? 'danger' : 'outline' }}
+                        aria-busy={loading || undefined}
                     >
                         <Select.ValueText
                             placeholder={t('common.selectOption')}
@@ -72,7 +91,7 @@ export function FormSelect({ label, value, options, onChange, advanceOnSelect = 
                         />
                     </Select.Trigger>
                     <Select.IndicatorGroup>
-                        <Select.Indicator color="muted" />
+                        {loading ? <Spinner size="xs" color="muted" /> : <Select.Indicator color="muted" />}
                     </Select.IndicatorGroup>
                 </Select.Control>
                 <Select.Positioner>

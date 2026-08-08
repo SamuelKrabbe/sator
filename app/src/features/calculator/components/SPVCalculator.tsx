@@ -1,4 +1,4 @@
-import { Box, Button, Skeleton, Stack, Text, Grid } from '@chakra-ui/react'
+import { Box, Button, Stack, Text, Grid } from '@chakra-ui/react'
 import { motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { FormSelect } from '@/components/common'
@@ -162,23 +162,17 @@ export function SPVCalculator() {
                         options={cultivarOptions}
                         onChange={(v) => handleChange('cultivarName', v)}
                     />
-                    {standardsLoading ? (
-                        <Stack gap={2}>
-                            <Skeleton height="0.75rem" width="30%" borderRadius="control" />
-                            <Skeleton height="32px" borderRadius="control" />
-                        </Stack>
-                    ) : (
-                        <FormSelect
-                            label={t('calculator.standardLabel')}
-                            value={form.cultivarStandard}
-                            options={[
-                                ...standards.map(s => ({ label: s.name, value: s.id })),
-                                { label: t('calculator.standardOther'), value: 'other' },
-                            ]}
-                            onChange={handleStandardChange}
-                            errorText={standardsError ? t('calculator.brsStandardsLoadError') : undefined}
-                        />
-                    )}
+                    <FormSelect
+                        label={t('calculator.standardLabel')}
+                        value={form.cultivarStandard}
+                        options={[
+                            ...standards.map(s => ({ label: s.name, value: s.id })),
+                            { label: t('calculator.standardOther'), value: 'other' },
+                        ]}
+                        onChange={handleStandardChange}
+                        loading={standardsLoading}
+                        errorText={standardsError ? t('calculator.brsStandardsLoadError') : undefined}
+                    />
 
                     {isCustom ? (
                         <NumericField

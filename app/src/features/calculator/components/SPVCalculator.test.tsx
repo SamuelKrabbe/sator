@@ -4,7 +4,7 @@ import type { CultivarResponse } from '@/features/cultivars'
 import type { StandardWithPms } from '@/features/standards'
 import { calculateResults, type FormState } from '@/features/calculator'
 import { formatCurrency } from '@/utils/formatting'
-import { screen, userEvent, waitFor, loginAs, acceptLegalTerms } from '@/test/utils'
+import { act, screen, userEvent, waitFor, loginAs, acceptLegalTerms } from '@/test/utils'
 
 // jsdom implements none of these DOM APIs, which Chakra's zag-js-backed
 // Select (floating-ui positioning + pointer-capture handling) touches when
@@ -527,5 +527,75 @@ describe('SPVCalculator flow', () => {
         await user.click(screen.getByRole('button', { name: /clear form/i }))
 
         expect(screen.queryByDisplayValue(cultivar().name)).not.toBeInTheDocument()
+    }, 15000)
+
+    // Regression for the reported bug: focusNextField resolves "next field"
+    // from the live DOM 100ms after a value is picked. The standard select
+    // used to be swapped for a Skeleton (a plain div, absent from
+    // FOCUSABLE_SELECTOR) while its BRS-resolved options loaded, so
+    // index+1 resolved past it to the method select and clicked it open.
+    // The fix keeps the standard trigger mounted and focusable throughout.
+    it('keeps the standard select in the focus chain while its BRS-resolved options load', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+
+        const brsCultivar: CultivarResponse = { ...cultivar(), id: 'cultivar-brs', name: 'BRS Zuri', is_brs: true }
+        getCultivarsMock.mockResolvedValue([brsCultivar])
+        getCultivarsWithDetailsMock.mockResolvedValue([{ ...brsCultivar, details: null }])
+        // Never resolves within the test, so standardsLoading stays true long
+        // enough to assert the trigger's state deterministically.
+        getBrsStandardsMock.mockReturnValue(new Promise<StandardWithPms[]>(() => {}))
+
+        await loginAs('ABCD')
+
+        const user = userEvent.setup()
+        const [cultivarSelect] = await waitFor(() => {
+            const combos = screen.getAllByRole('combobox')
+            expect(combos).toHaveLength(3)
+            return combos
+        })
+
+        await user.click(cultivarSelect)
+        await user.click(await screen.findByRole('option', { name: brsCultivar.name }))
+
+        // Cultivar, standard, method — the standard trigger must not vanish
+        // while loading, or focusNextField advances past it.
+        const combos = await waitFor(() => {
+            const found = screen.getAllByRole('combobox')
+            expect(found).toHaveLength(3)
+            return found
+        })
+        const standardSelect = screen.getByRole('combobox', { name: 'Standard' })
+        expect(combos).toContain(standardSelect)
+        await waitFor(() => expect(standardSelect).toHaveAttribute('aria-busy', 'true'))
+    }, 15000)
+
+    it('does not open the method select when a BRS cultivar starts a standards load', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+
+        const brsCultivar: CultivarResponse = { ...cultivar(), id: 'cultivar-brs', name: 'BRS Zuri', is_brs: true }
+        getCultivarsMock.mockResolvedValue([brsCultivar])
+        getCultivarsWithDetailsMock.mockResolvedValue([{ ...brsCultivar, details: null }])
+        getBrsStandardsMock.mockReturnValue(new Promise<StandardWithPms[]>(() => {}))
+
+        await loginAs('ABCD')
+
+        const user = userEvent.setup()
+        const [cultivarSelect] = await waitFor(() => {
+            const combos = screen.getAllByRole('combobox')
+            expect(combos).toHaveLength(3)
+            return combos
+        })
+
+        await user.click(cultivarSelect)
+        await user.click(await screen.findByRole('option', { name: brsCultivar.name }))
+
+        // focusNextField's delayed advance (100ms) has long since run by now —
+        // the method select must still be closed, not popped open by a
+        // .click() that landed on it instead of the (still-loading) standard.
+        await act(() => new Promise((r) => setTimeout(r, 150)))
+        const method = screen.getByRole('combobox', { name: 'Planting method' })
+        expect(method).toHaveAttribute('aria-expanded', 'false')
     }, 15000)
 })
