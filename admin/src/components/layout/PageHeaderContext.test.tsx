@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { PageHeaderProvider, usePageHeader, usePageHeaderTitle, PageActions } from './PageHeaderContext'
+import { PageHeaderProvider, usePageHeader, usePageHeaderTitle, PageActions, PAGE_ACTIONS_SLOT_ID } from './PageHeaderContext'
 
 function HeaderProbe() {
   const titleKey = usePageHeaderTitle()
   return (
     <div>
       <span data-testid="title">{titleKey ?? 'none'}</span>
-      <div id="page-actions-slot" data-testid="slot" />
+      <div id={PAGE_ACTIONS_SLOT_ID} data-testid="slot" />
     </div>
   )
 }

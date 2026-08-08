@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { ChakraProvider } from '@chakra-ui/react'
-import { LanguageProvider } from '@/i18n'
+import { LanguageProvider, LANGUAGE_STORAGE_KEY } from '@/i18n'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { system } from '@/theme'
 import { AccountPanel } from './AccountPanel'
@@ -87,6 +87,17 @@ describe('AccountPanel', () => {
   it('marks the active theme on the theme pane', () => {
     renderPanel({ pane: 'theme' })
     expect(screen.getByRole('radio', { name: 'System' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('selects a language and returns to the root pane', async () => {
+    // setLanguage comes from the real LanguageProvider, not a mock (unlike
+    // theme's setThemePreference above) — asserted through its one
+    // observable side effect, the persisted language, rather than a spy.
+    const onPaneChange = vi.fn()
+    renderPanel({ pane: 'language', onPaneChange })
+    await userEvent.click(screen.getByRole('radio', { name: 'English' }))
+    expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en')
+    expect(onPaneChange).toHaveBeenCalledWith('root')
   })
 
   it('goes back from a detail pane', async () => {

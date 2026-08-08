@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { system } from './index'
+import { slotRecipes } from './recipes'
 // Vite's ?raw loader rather than node:fs: admin/ has no @types/node, and this
 // file is diffed byte-identical against admin/'s copy in CI.
 import bootHtml from '../../index.html?raw'
@@ -307,6 +308,15 @@ describe('theme system', () => {
       expect(base.backdrop.backdropFilter).toBe('blur(4px)')
       expect(base.positioner.zIndex).toBe(base.content.zIndex)
     }
+    // The drawer half above cannot fail on its own: Chakra's own drawer
+    // recipe already sets both slots to the literal "modal" token, so the
+    // equality holds whether or not Sator's recipe touches zIndex at all.
+    // Re-introducing `positioner: { zIndex: "modal" }` here would be inert —
+    // it would still equal content's default and the check above would
+    // still pass — so the only way to actually catch that regression is to
+    // assert directly against Sator's own recipe source, where the comment
+    // above says positioner's zIndex is deliberately left unset.
+    expect((slotRecipes.drawer.base as Record<string, unknown>).positioner).toBeUndefined()
   })
 
   it('collapses motion under prefers-reduced-motion without cancelling it', () => {
