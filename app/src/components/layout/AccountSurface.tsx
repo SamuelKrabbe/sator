@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- useAccountSurface is
    consumed by Header's trigger as well as this file's own AccountSurface. */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Box, Drawer, Popover, Portal, useBreakpointValue } from '@chakra-ui/react'
 import { useSearchParams } from 'react-router-dom'
 import { AccountPanel, type AccountPane } from '@/features/auth'
@@ -50,9 +50,25 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
 
   // The feedback form is a task, not a setting: it leaves the panel rather
   // than nesting a dialog inside a drawer and fighting the focus trap.
+  //
+  // Opening it can't happen in the same tick as close(): the Drawer/Popover
+  // stays mounted through its exit animation, and when that animation ends
+  // and it actually unmounts, its outgoing focus reads as an outside
+  // interaction to whatever dismissable surface is currently on top — if
+  // the dialog is already open by then, that stray signal closes it right
+  // back, before it ever paints. Deferring the open to the surface's own
+  // onExitComplete (fired once it's actually gone) sidesteps the collision
+  // instead of guessing at a delay.
+  const pendingSupportOpenRef = useRef(false)
   const handleOpenSupport = () => {
+    pendingSupportOpenRef.current = true
     close()
-    setSupportOpen(true)
+  }
+  const handleSurfaceExitComplete = () => {
+    if (pendingSupportOpenRef.current) {
+      pendingSupportOpenRef.current = false
+      setSupportOpen(true)
+    }
   }
 
   const panel = (
@@ -79,7 +95,12 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
   return (
     <>
       {variant === 'popover' ? (
-        <Popover.Root open={isOpen} onOpenChange={(e) => (e.open ? open() : close())} positioning={{ placement: 'bottom-end' }}>
+        <Popover.Root
+          open={isOpen}
+          onOpenChange={(e) => (e.open ? open() : close())}
+          onExitComplete={handleSurfaceExitComplete}
+          positioning={{ placement: 'bottom-end' }}
+        >
           <Popover.Trigger asChild>{bareTrigger}</Popover.Trigger>
           <Portal>
             <Popover.Positioner>
@@ -100,7 +121,12 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
       ) : (
         <>
           {clickableTrigger}
-          <Drawer.Root open={isOpen} onOpenChange={(e) => (e.open ? open() : close())} placement="bottom">
+          <Drawer.Root
+            open={isOpen}
+            onOpenChange={(e) => (e.open ? open() : close())}
+            onExitComplete={handleSurfaceExitComplete}
+            placement="bottom"
+          >
             <Portal>
               <Drawer.Backdrop />
               <Drawer.Positioner>

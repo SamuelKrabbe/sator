@@ -1,21 +1,32 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom'
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { AccountSurface } from './AccountSurface'
 
 vi.mock('@/features/auth', () => ({
-  AccountPanel: ({ pane, onPaneChange }: { pane: string; onPaneChange: (p: string) => void }) => (
+  AccountPanel: ({
+    pane,
+    onPaneChange,
+    onOpenSupport,
+  }: {
+    pane: string
+    onPaneChange: (p: string) => void
+    onOpenSupport: () => void
+  }) => (
     <div>
       <span data-testid="pane">{pane}</span>
       <button onClick={() => onPaneChange('theme')}>to theme</button>
       <button onClick={() => onPaneChange('root')}>to root</button>
+      <button onClick={onOpenSupport}>open support</button>
     </div>
   ),
 }))
 
-vi.mock('@/features/feedback', () => ({ FeedbackDialog: () => null }))
+vi.mock('@/features/feedback', () => ({
+  FeedbackDialog: ({ open }: { open: boolean }) => <div data-testid="feedback-open">{String(open)}</div>,
+}))
 
 // jsdom reports no media-query match, so useBreakpointValue always resolves
 // to 'base' (the drawer) — this override forces the popover branch for the
@@ -128,5 +139,20 @@ describe('AccountSurface', () => {
 
     expect(navigations).toBe(1)
     expect(router.state.location.search).toContain('account=root')
+  })
+
+  it('does not open the feedback dialog until the closing surface has finished its exit', async () => {
+    // Regression guard: the original bug set supportOpen synchronously with
+    // close(), so the dialog and the closing Drawer/Popover briefly shared
+    // Ark's dismissable-layer stack — in a real browser the closing
+    // surface's unmount then dismissed the just-opened dialog before it
+    // ever painted. The fix defers the open to the surface's onExitComplete,
+    // which this asserts by checking the dialog is still closed the instant
+    // after the click, only flipping open once the exit settles.
+    renderSurface('/cultivars?account=root')
+    await userEvent.click(screen.getByRole('button', { name: 'open support' }))
+
+    expect(screen.getByTestId('feedback-open')).toHaveTextContent('false')
+    await waitFor(() => expect(screen.getByTestId('feedback-open')).toHaveTextContent('true'))
   })
 })
