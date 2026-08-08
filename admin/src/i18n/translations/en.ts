@@ -84,7 +84,6 @@ export const en = {
     confirmButton: 'Reset password',
   },
   profile: {
-    pageTitle: 'My profile',
     avatarInvalidFormat: 'Invalid format. Use PNG, SVG, WebP or JPG.',
     avatarTooLarge: 'File too large. Maximum 5MB.',
     avatarUpdatedToast: 'Photo updated',
@@ -178,7 +177,6 @@ export const en = {
     placeholder: 'Search...',
   },
   cultivars: {
-    pageTitle: 'Cultivars',
     addButton: 'Add cultivar',
     searchPlaceholder: 'Search cultivar...',
     columnName: 'Name',
@@ -256,7 +254,6 @@ export const en = {
     maxPlaceholder: 'Max',
   },
   partners: {
-    pageTitle: 'Partners',
     addButton: 'Add partner',
     searchPlaceholder: 'Search partner...',
     emptyState: 'No partners found.',
@@ -343,7 +340,6 @@ export const en = {
     addConfirmButton: 'Add',
   },
   brands: {
-    pageTitle: 'Brands',
     searchPlaceholder: 'Search brand or partner...',
     emptyState: 'No brands found.',
     loadError: 'Could not load brands.',
@@ -353,7 +349,6 @@ export const en = {
     defaultBrsBadge: 'Default BRS',
   },
   users: {
-    pageTitle: 'Users',
     inviteButton: 'Invite user',
     searchPlaceholder: 'Search user...',
     emptyState: 'No users found.',
@@ -425,7 +420,6 @@ export const en = {
     sourceStandardRequired: 'Select a source standard.',
   },
   standardsPage: {
-    pageTitle: 'Standards',
     brandFilterLabel: 'Filter by brand',
     allBrandsOption: 'All brands',
     emptyAll: 'No standards created yet.',

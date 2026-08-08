@@ -84,7 +84,6 @@ export const es = {
     confirmButton: 'Restablecer contraseña',
   },
   profile: {
-    pageTitle: 'Mi perfil',
     avatarInvalidFormat: 'Formato inválido. Usa PNG, SVG, WebP o JPG.',
     avatarTooLarge: 'Archivo demasiado grande. Máximo 5MB.',
     avatarUpdatedToast: 'Foto actualizada',
@@ -178,7 +177,6 @@ export const es = {
     placeholder: 'Buscar...',
   },
   cultivars: {
-    pageTitle: 'Cultivares',
     addButton: 'Agregar cultivar',
     searchPlaceholder: 'Buscar cultivar...',
     columnName: 'Nombre',
@@ -256,7 +254,6 @@ export const es = {
     maxPlaceholder: 'Máx',
   },
   partners: {
-    pageTitle: 'Socios',
     addButton: 'Agregar socio',
     searchPlaceholder: 'Buscar socio...',
     emptyState: 'No se encontraron socios.',
@@ -343,7 +340,6 @@ export const es = {
     addConfirmButton: 'Agregar',
   },
   brands: {
-    pageTitle: 'Marcas',
     searchPlaceholder: 'Buscar marca o socio...',
     emptyState: 'No se encontraron marcas.',
     loadError: 'No se pudieron cargar las marcas.',
@@ -353,7 +349,6 @@ export const es = {
     defaultBrsBadge: 'BRS predeterminado',
   },
   users: {
-    pageTitle: 'Usuarios',
     inviteButton: 'Invitar usuario',
     searchPlaceholder: 'Buscar usuario...',
     emptyState: 'No se encontraron usuarios.',
@@ -425,7 +420,6 @@ export const es = {
     sourceStandardRequired: 'Selecciona un estándar de origen.',
   },
   standardsPage: {
-    pageTitle: 'Estándares',
     brandFilterLabel: 'Filtrar por marca',
     allBrandsOption: 'Todas las marcas',
     emptyAll: 'Aún no hay estándares registrados.',
