@@ -99,15 +99,36 @@ nothing to a live session.
 
 **Design.** Three layers, in the order they take effect.
 
-*Layer 1 — reject on the next authenticated request.* `RequireAuth` for the
-brand cookie must resolve the brand's partner and fail closed with
-`ErrPartnerInactive` when it is inactive. This is the correctness floor: it
-holds even for a client that never connected to SSE, and it is the only layer
-that cannot be bypassed.
+*Layer 1 — reject on the next authenticated request.* A **new** middleware,
+`auth.RequireActivePartner(q sqlc.Querier)`, resolves the brand's partner from
+the claims and fails closed with `ErrPartnerInactive` (403) when it is
+inactive. This is the correctness floor: it holds for a client that never
+connected to SSE, and it is the only layer that cannot be bypassed.
 
-This costs one query per authenticated brand request. Acceptable — the brand
-endpoint set is small and already DB-bound. Do **not** add a cache in this
-batch; a stale cache reintroduces exactly the bug being fixed.
+It must be a separate middleware, not a change to `auth.RequireAuth`.
+`RequireAuth` (`internal/auth/middleware.go:21`) is cookie-generic, has no DB
+access, and is shared by both auth systems; giving it a querier to serve one
+subject type is the wrong coupling. `RequireActivePartner` composes into the
+two route wrappers a brand session can reach
+(`internal/server/routes.go:103-105`):
+
+- `brandOnly` — always applies.
+- `protected` — applies **only** when `claims.SubjectType ==
+  partnerauth.SubjectType`. `protected` also serves staff sessions, which
+  have no partner and must pass through untouched.
+
+`staffOnly` is unchanged.
+
+Supporting query: `GetPartnerBrandByID` does not currently select the
+partner's active flag (`internal/db/queries/partner_brands.sql:18`). Add a
+narrow `GetPartnerActiveByBrandID :one` returning a single bool rather than
+widening the existing row — the middleware needs one column on every request
+and should not drag the logo join with it.
+
+This costs one indexed lookup per authenticated brand request. Acceptable —
+the brand-reachable endpoint set is small and already DB-bound. Do **not**
+add a cache in this batch; a stale cache reintroduces exactly the bug being
+fixed.
 
 *Layer 2 — refuse the refresh.* `handleSessionRefresh` on the brand branch
 applies the same check before minting tokens, and revokes the refresh token
@@ -118,7 +139,8 @@ re-authenticates itself on the next refresh tick.
 `brandVisibleEntities` (`internal/sse/service.go:25`), so a brand session
 already receives the `partners` update event today. `app/`'s
 event consumer gains a branch: on a `partners` event, re-validate the session
-(a cheap `GET /auth/me`); a 403 carrying the inactive code triggers the local
+against `GET /auth/brand/me` (`routes.go:125` — the brand-scoped variant, not
+the staff `/auth/me`); a 403 carrying the inactive code triggers the local
 sign-out path.
 
 Re-validating rather than trusting the event payload is deliberate — the SSE
@@ -270,7 +292,6 @@ Leguminosas:
 | Value | Label |
 |---|---|
 | `Stylosanthes guianensis` | Estilosantes (Stylosanthes guianensis) |
-| `Stylosanthes capitata + macrocephala` | Estilosantes Campo Grande |
 | `Arachis pintoi` | Amendoim forrageiro (Arachis pintoi) |
 | `Cajanus cajan` | Guandu (Cajanus cajan) |
 | `Macroptilium atropurpureum` | Siratro (Macroptilium atropurpureum) |
@@ -283,10 +304,11 @@ propagated — no seed, so no SPV), and the annual/winter/cover block (*Avena*,
 *Lolium*, *Sorghum*, *Crotalaria*, *Dolichos*) which is outside Sator's
 pasture scope.
 
-`Stylosanthes capitata + macrocephala` is a physical seed mix, not one
-species, and its value string breaks the "split on space for genus" rule. It
-groups under "Estilosantes" by an explicit exception in the grouping helper,
-not by string surgery. One exception, documented at the site of the helper.
+Every value in the list is a clean two-word binomial, so `split(" ")[0]`
+derives the genus with no exceptions. Keep it that way: an entry that is a
+seed mix rather than one species (e.g. "Estilosantes Campo Grande", which is
+*S. capitata* + *S. macrocephala*) would break the rule and is deliberately
+excluded — Samuel confirmed 2026-08-08 that it isn't used.
 
 ### `app/` — grouped cultivar select
 
@@ -299,7 +321,8 @@ cultivars sorted alphabetically within each, and an "Outras" group last for
 `FormSelect` gains grouped-options support via Chakra's `Select.ItemGroup` +
 `Select.ItemGroupLabel`. Existing flat callers keep working — the prop is
 additive, and a flat `options` array renders exactly as it does today. This
-matters: `FormSelect` has five other call sites in `app/` alone.
+matters: `FormSelect` has four call sites in `app/` (three in
+`SPVCalculator`, one in `FeedbackDialog`), and only the cultivar one groups.
 
 `focusNextField`'s DOM query is unaffected — group labels are not focusable.
 
@@ -313,7 +336,7 @@ matters: `FormSelect` has five other call sites in `app/` alone.
   The option list is derived from the species list, deduplicated by genus.
 - The filter composes with search (AND), and resets pagination to page 1 on
   change, matching the existing search behaviour at
-  `CultivarsTable.tsx:39`.
+  `CultivarsTable.tsx:129`.
 - The row shows the species as secondary text under the cultivar name.
 
 ### API surface
