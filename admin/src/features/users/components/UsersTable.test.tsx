@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthUserResponse, UserResponse } from '@/features/users'
-import { screen, waitFor, loginAs, acceptLegalTerms, userEvent } from '@/test/utils'
+import { screen, waitFor, within, loginAs, acceptLegalTerms, userEvent } from '@/test/utils'
 
 const {
     loginMock,
@@ -128,8 +128,11 @@ async function loginAndGoToUsers(identity: AuthUserResponse) {
     getMeMock.mockResolvedValue(identity)
 
     const { container } = await loginAs(identity.email, 'password')
+    // The page's own heading moved into the top app bar (a <Text>, not a
+    // heading role) — scope to the <header> (implicit "banner" role) since
+    // "Partners"/"Users" also appear as MobileNav links' own labels.
     await waitFor(() =>
-        expect(screen.getByRole('heading', { name: 'Partners', hidden: true })).toBeInTheDocument(),
+        expect(within(screen.getByRole('banner')).getByText('Partners')).toBeInTheDocument(),
     )
 
     const testUser = userEvent.setup()
@@ -137,8 +140,13 @@ async function loginAndGoToUsers(identity: AuthUserResponse) {
     await testUser.click(usersLink as HTMLAnchorElement)
 
     await waitFor(() =>
-        expect(screen.getByRole('heading', { name: 'Users', hidden: true })).toBeInTheDocument(),
+        expect(within(screen.getByRole('banner')).getByText('Users')).toBeInTheDocument(),
     )
+    // usePageHeader fires on mount, before the bootstrap fetch resolves, so
+    // the header title no longer implies the table's own content (and the
+    // portalled search/invite controls) have replaced the LoadingSpinner —
+    // wait for real page content too.
+    await screen.findByPlaceholderText('Search user...')
 
     return { container, testUser }
 }

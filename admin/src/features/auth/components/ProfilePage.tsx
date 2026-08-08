@@ -3,7 +3,6 @@ import {
     Flex,
     Text,
     Button,
-    Heading,
     Input,
     Stack,
     Field,
@@ -24,6 +23,7 @@ import {
     LuCamera,
 } from "react-icons/lu";
 import { toaster, PasswordInput } from "@/components/ui";
+import { usePageHeader } from "@/components/layout";
 import { useUsers } from "@/features/users";
 import { useAuth, DeleteAccountDialog, RemoveAvatarDialog, StepDownDialog } from "@/features/auth";
 import { useImageURL } from "@/features/images";
@@ -95,6 +95,7 @@ function StatusBanner({ type, message }: { type: "success" | "error"; message: s
 }
 
 export function ProfilePage() {
+    usePageHeader('pageTitles.profile');
     const navigate = useNavigate();
     const { user, setUser, userIsSuperuser, refetchUser, handleLogout } = useAuth();
     const { update, remove, demote, users, isLoading: usersLoading } = useUsers();
@@ -291,21 +292,6 @@ export function ProfilePage() {
         <>
             <Box flex="1" minH="100vh" bg="bg">
                 <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
-                    <Flex
-                        direction={{ base: "column", md: "row" }}
-                        justify="space-between"
-                        align={{ base: "flex-start", md: "center" }}
-                        gap={3}
-                        mb={{ base: 5, md: 8 }}
-                        w="full"
-                        maxW="640px"
-                        mx="auto"
-                    >
-                        <Heading fontSize={{ base: "xl", md: "2xl" }} fontWeight="700" color="text">
-                            {t('profile.pageTitle')}
-                        </Heading>
-                    </Flex>
-
                     <Stack gap={6} w="full" maxW="640px" mx="auto">
                         <Box
                             bg="surface"

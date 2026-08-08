@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Box, Flex, Text, Heading, NativeSelect, Stack } from "@chakra-ui/react";
+import { Box, Flex, Text, NativeSelect, Stack } from "@chakra-ui/react";
 import { LuChevronRight, LuList } from "react-icons/lu";
 import { usePartners } from "@/features/partners";
 import { useLanguage } from "@/i18n";
 import { useEvents } from "@/features/events";
 import { ErrorState, LoadingSpinner } from "@/components/common";
+import { usePageHeader, PageActions } from "@/components/layout";
 import { StandardsSection, getAllStandards, type StandardWithBrand } from "@/features/standards";
 
 export function StandardsPage() {
+    usePageHeader('pageTitles.standards');
     const { t } = useLanguage();
     const { partners, allBrands } = usePartners();
     const { lastEvent } = useEvents();
@@ -54,20 +56,8 @@ export function StandardsPage() {
     return (
         <Box flex="1" minH="100vh" bg="bg">
             <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
-                <Flex
-                  direction={{ base: "column", md: "row" }}
-                  justify="space-between"
-                  align={{ base: "flex-start", md: "center" }}
-                  gap={3}
-                  mb={{ base: 5, md: 8 }}
-                >
-                  <Heading fontSize={{ base: "xl", md: "2xl" }} fontWeight="700" color="text">
-                    {t('standardsPage.pageTitle')}
-                  </Heading>
-                </Flex>
-
-                <Flex align="center" gap={2} mb={6} wrap="wrap">
-                    <NativeSelect.Root w="auto" minW="220px">
+                <PageActions>
+                    <NativeSelect.Root w="auto" minW="180px">
                         <NativeSelect.Field
                             value={brandFilter}
                             onChange={(e) => setBrandFilter(e.target.value)}
@@ -85,7 +75,7 @@ export function StandardsPage() {
                         </NativeSelect.Field>
                         <NativeSelect.Indicator />
                     </NativeSelect.Root>
-                </Flex>
+                </PageActions>
 
                 {brandFilter ? (
                     <Box bg="surface" border="1px solid" borderColor="border" borderRadius="2xl" p={{ base: 4, md: 6 }}>

@@ -10,11 +10,11 @@ import {
     SimpleGrid,
     HStack,
     Separator,
-    Heading,
 } from "@chakra-ui/react";
 import { LuTrash2, LuPencil, LuExternalLink, LuPower, LuPowerOff, LuTags, LuPlus, LuList } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
+import { usePageHeader, PageActions } from "@/components/layout";
 import {
   type PartnerResponse,
   type PartnerSubmitData,
@@ -44,6 +44,7 @@ function PartnerLogo({ name, url }: { name: string; url: string | undefined }) {
 }
 
 export function PartnersGrid() {
+    usePageHeader('pageTitles.partners');
     const { t } = useLanguage();
     const { partners, isLoading, error, create, update, remove, refetch } = usePartners();
     const navigate = useNavigate();
@@ -175,22 +176,8 @@ export function PartnersGrid() {
                         <ErrorState message={t('partners.loadError')} onRetry={refetch} />
                     ) : (
                         <>
-                            {/* Header */}
-                            <Flex
-                              direction={{ base: "column", md: "row" }}
-                              justify="space-between"
-                              align={{ base: "flex-start", md: "center" }}
-                              gap={3}
-                              mb={{ base: 5, md: 8 }}
-                            >
-                              <Heading fontSize={{ base: "xl", md: "2xl" }} fontWeight="700" color="text">
-                                {t('partners.pageTitle')}
-                              </Heading>
-                            </Flex>
-
-                            {/* Search + Add */}
-                            <Flex align="center" gap={2} mb={6}>
-                                <Box flex="1" minW={0}>
+                            <PageActions>
+                                <Box minW={{ base: "140px", sm: "200px" }}>
                                     <SearchBar
                                         value={search}
                                         placeholder={t('partners.searchPlaceholder')}
@@ -211,7 +198,7 @@ export function PartnersGrid() {
                                         {t('partners.addButton')}
                                     </Box>
                                 </Button>
-                            </Flex>
+                            </PageActions>
 
                             {/* Cards */}
                             {paginated.length === 0 ? (

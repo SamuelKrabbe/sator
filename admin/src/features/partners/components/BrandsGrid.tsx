@@ -10,12 +10,12 @@ import {
     SimpleGrid,
     HStack,
     Separator,
-    Heading,
     NativeSelect,
 } from "@chakra-ui/react";
 import { LuTrash2, LuPencil, LuImageOff, LuRuler, LuPlus, LuList } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
+import { usePageHeader, PageActions } from "@/components/layout";
 import {
     type PartnerBrand,
     type PartnerBrandSubmitData,
@@ -39,6 +39,7 @@ function BrandLogo({ name, url }: { name: string; url: string | undefined }) {
 }
 
 export function BrandsGrid() {
+    usePageHeader('pageTitles.brands');
     const { t } = useLanguage();
     const {
         partners,
@@ -168,20 +169,8 @@ export function BrandsGrid() {
                         <ErrorState message={t('brands.loadError')} onRetry={refetch} />
                     ) : (
                         <>
-                            <Flex
-                              direction={{ base: "column", md: "row" }}
-                              justify="space-between"
-                              align={{ base: "flex-start", md: "center" }}
-                              gap={3}
-                              mb={{ base: 5, md: 8 }}
-                            >
-                              <Heading fontSize={{ base: "xl", md: "2xl" }} fontWeight="700" color="text">
-                                {t('brands.pageTitle')}
-                              </Heading>
-                            </Flex>
-
-                            <Flex align="center" gap={2} mb={6} wrap="wrap">
-                                <Box flex="1" minW="200px">
+                            <PageActions>
+                                <Box minW={{ base: "140px", sm: "200px" }}>
                                     <SearchBar
                                         value={search}
                                         placeholder={t('brands.searchPlaceholder')}
@@ -217,7 +206,7 @@ export function BrandsGrid() {
                                         {t('partnersBrandsDialog.addButton')}
                                     </Box>
                                 </Button>
-                            </Flex>
+                            </PageActions>
 
                             {paginated.length === 0 ? (
                                 <Flex direction="column" align="center" justify="center" py={20} gap={3}>

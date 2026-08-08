@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthUserResponse } from '@/features/users'
 import type { PartnerResponse, PartnerBrand } from '@/features/partners'
-import { screen, userEvent, waitFor, fireEvent, loginAs, acceptLegalTerms } from '@/test/utils'
+import { screen, userEvent, waitFor, fireEvent, within, loginAs, acceptLegalTerms } from '@/test/utils'
 
 const {
     loginMock,
@@ -138,8 +138,11 @@ async function loginAndGoToBrands() {
     })
     fireEvent.click(brandsLink)
 
+    // The page's own heading moved into the top app bar (a <Text>, not a
+    // heading role) — scope to the <header> (implicit "banner" role) since
+    // "Brands" also appears as the MobileNav link's own label.
     await waitFor(() =>
-        expect(screen.getByRole('heading', { name: 'Brands', hidden: true })).toBeInTheDocument(),
+        expect(within(screen.getByRole('banner')).getByText('Brands')).toBeInTheDocument(),
     )
 
     return { container, testUser }

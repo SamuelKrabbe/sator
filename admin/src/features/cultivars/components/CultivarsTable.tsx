@@ -6,7 +6,6 @@ import {
     HStack,
     Table,
     IconButton,
-    Heading,
     Stack,
     Card,
     Badge,
@@ -15,6 +14,7 @@ import { useState } from "react";
 import { LuTrash2, LuPencil, LuPlus, LuList } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
+import { usePageHeader, PageActions } from "@/components/layout";
 import {
   type CultivarResponse,
   useCultivars,
@@ -26,6 +26,7 @@ import { useLanguage } from "@/i18n";
 const PAGE_SIZE = 10;
 
 export function CultivarsTable() {
+    usePageHeader('pageTitles.cultivars');
     const { cultivars, isLoading, error, refetch, create, update, remove } = useCultivars();
     const { t } = useLanguage();
     const [cultivarDetails, setCultivarDetails] = useState<CultivarResponse | null>(null);
@@ -120,22 +121,8 @@ export function CultivarsTable() {
         <>
             <Box flex="1" minH="100vh" bg="bg">
                 <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
-                    {/* Header */}
-                    <Flex
-                      direction={{ base: "column", md: "row" }}
-                      justify="space-between"
-                      align={{ base: "flex-start", md: "center" }}
-                      gap={3}
-                      mb={{ base: 5, md: 8 }}
-                    >
-                      <Heading fontSize={{ base: "xl", md: "2xl" }} fontWeight="700" color="text">
-                        {t('cultivars.pageTitle')}
-                      </Heading>
-                    </Flex>
-
-                    {/* Search + Add */}
-                    <Flex align="center" gap={2} mb={6}>
-                        <Box flex="1" minW={0}>
+                    <PageActions>
+                        <Box minW={{ base: "140px", sm: "200px" }}>
                             <SearchBar
                                 value={search}
                                 placeholder={t('cultivars.searchPlaceholder')}
@@ -156,7 +143,7 @@ export function CultivarsTable() {
                                 {t('cultivars.addButton')}
                             </Box>
                         </Button>
-                    </Flex>
+                    </PageActions>
 
                     {/* Mobile cards */}
                     <Box display={{ base: "block", md: "none" }}>

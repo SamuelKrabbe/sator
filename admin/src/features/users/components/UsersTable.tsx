@@ -4,13 +4,13 @@ import {
     Text,
     Button,
     HStack,
-    Heading,
     Image,
 } from "@chakra-ui/react";
 import { useState } from "react";
 import { LuShieldCheck, LuTrash2, LuPlus, LuCircleUser, LuUsers } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
+import { usePageHeader, PageActions } from "@/components/layout";
 import { useAuth } from "@/features/auth";
 import { useImageURLs } from "@/features/images";
 import {
@@ -55,6 +55,7 @@ function UserAvatar({ name, email, url }: { name?: string | null; email: string;
 const PAGE_SIZE = 10;
 
 export function UsersTable() {
+    usePageHeader('pageTitles.users');
     const { users, isLoading, error, create, remove, promote, refetch } = useUsers();
     const { user: me, userIsSuperuser } = useAuth();
     const { t } = useLanguage();
@@ -186,22 +187,8 @@ export function UsersTable() {
         <>
             <Box flex="1" minH="100vh" bg="bg">
                 <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
-                    {/* Header */}
-                    <Flex
-                      direction={{ base: "column", md: "row" }}
-                      justify="space-between"
-                      align={{ base: "flex-start", md: "center" }}
-                      gap={3}
-                      mb={{ base: 5, md: 8 }}
-                    >
-                      <Heading fontSize={{ base: "xl", md: "2xl" }} fontWeight="700" color="text">
-                        {t('users.pageTitle')}
-                      </Heading>
-                    </Flex>
-
-                    {/* Search + Add */}
-                    <Flex align="center" gap={2} mb={6}>
-                        <Box flex="1" minW={0}>
+                    <PageActions>
+                        <Box minW={{ base: "140px", sm: "200px" }}>
                             <SearchBar
                                 value={search}
                                 placeholder={t('users.searchPlaceholder')}
@@ -224,7 +211,7 @@ export function UsersTable() {
                                 </Box>
                             </Button>
                         )}
-                    </Flex>
+                    </PageActions>
 
                     {paginated.length === 0 ? (
                         <Flex direction="column" align="center" gap={2} py={12}>

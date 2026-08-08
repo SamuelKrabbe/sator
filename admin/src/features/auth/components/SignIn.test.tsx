@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthUserResponse } from '@/features/users'
-import { screen, userEvent, waitFor, renderApp, loginAs, acceptLegalTerms } from '@/test/utils'
+import { screen, userEvent, waitFor, within, renderApp, loginAs, acceptLegalTerms } from '@/test/utils'
 
 const {
     loginMock,
@@ -83,10 +83,11 @@ describe('SignIn flow', () => {
         await loginAs('owner@example.com', 'password')
 
         expect(loginMock).toHaveBeenCalledWith({ email: 'owner@example.com', password: 'password' })
-        // Sidebar (which has the real nav text) is responsive-hidden at
-        // jsdom's viewport-less "base" breakpoint; hidden:true bypasses that.
+        // The page's own heading moved into the top app bar (a <Text>, not a
+        // heading role) — scope to the <header> (implicit "banner" role)
+        // since "Partners" also appears as a nav link's own label.
         await waitFor(() =>
-            expect(screen.getByRole('heading', { name: 'Partners', hidden: true })).toBeInTheDocument(),
+            expect(within(screen.getByRole('banner')).getByText('Partners')).toBeInTheDocument(),
         )
     })
 

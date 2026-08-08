@@ -108,8 +108,11 @@ async function loginAndGoToCultivars() {
     })
     fireEvent.click(cultivarsLink)
 
+    // The page's own heading moved into the top app bar (a <Text>, not a
+    // heading role) — scope to the <header> (implicit "banner" role) since
+    // "Cultivars" also appears as the MobileNav link's own label.
     await waitFor(() =>
-        expect(screen.getByRole('heading', { name: 'Cultivars', hidden: true })).toBeInTheDocument(),
+        expect(within(screen.getByRole('banner')).getByText('Cultivars')).toBeInTheDocument(),
     )
 
     return { container, testUser }
@@ -134,7 +137,10 @@ describe('CultivarsTable flow', () => {
 
         await loginAndGoToCultivars()
 
-        const table = getTable()
+        // usePageHeader fires on mount, before the bootstrap fetch resolves,
+        // so the header title (awaited above) no longer implies the table
+        // itself has replaced the LoadingSpinner yet.
+        const table = await waitFor(() => getTable())
         await waitFor(() => expect(within(table).getByText('Xaraes')).toBeInTheDocument())
     })
 
@@ -143,7 +149,10 @@ describe('CultivarsTable flow', () => {
 
         await loginAndGoToCultivars()
 
-        const table = getTable()
+        // usePageHeader fires on mount, before the bootstrap fetch resolves,
+        // so the header title (awaited above) no longer implies the table
+        // itself has replaced the LoadingSpinner yet.
+        const table = await waitFor(() => getTable())
         await waitFor(() => expect(within(table).getByText('No cultivars found.')).toBeInTheDocument())
     })
 
@@ -151,7 +160,7 @@ describe('CultivarsTable flow', () => {
         acceptLegalTerms()
         const { container, testUser } = await loginAndGoToCultivars()
 
-        const table = getTable()
+        const table = await waitFor(() => getTable())
         await waitFor(() => expect(within(table).getByText('No cultivars found.')).toBeInTheDocument())
 
         // ---- CREATE ----
