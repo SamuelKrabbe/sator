@@ -287,3 +287,96 @@ apps and both colour modes.
   `ProfilePage.tsx:111`'s inert `flex="1"` — now moot in `app/`, since the file
   is deleted — `ScrollToTopButton`'s dead export and its z-index, and
   `Sidebar.tsx:63,259`'s redundant fragment).
+
+---
+
+## 11. Outcome
+
+Checked in Firefox (`playwright-firefox` skill) against the real login flows —
+`admin/` via `SUPERUSER_EMAIL`/`SUPERUSER_PASSWORD` (`api/.env`, quoted
+values stripped), `app/` via a partner+brand seeded for this run through the
+admin API (multipart create, 1×1 PNG logo, code from
+`GET /partnerbrands/code/suggest`) since no brand seed data exists in a fresh
+profile. Both apps under `./run up`, torn down after. Every check asserted a
+concrete predicate (bounding box, `classList`, `history`/`?account=`, slot
+child count) and printed PASS/FAIL with the measured value — no screenshot
+grading. **390px, 800px, 1440px, both colour modes, both apps: 149 checks,
+129 passed, 20 failed.**
+
+**Passed cleanly, all widths and both modes, both apps unless noted:**
+- Drawer below `md`, popover at `md`+, popover fixed at 360px, drawer full
+  width and bottom-anchored (item 1).
+- Theme selection applies immediately — `documentElement.classList` gains
+  `dark` and `getComputedStyle(body).backgroundColor` changes synchronously
+  — and the row reflects the new value (item 2). `next-themes` is mounted
+  with `attribute="class"` in both apps, not `data-theme`; the plan's own
+  §8 didn't specify which, so the check was written against the real
+  attribute once found.
+- Language selection applies immediately, verified by the pane's own label
+  re-rendering in the new language (item 3).
+- Back from a detail pane returns to the root pane, back again closes the
+  surface, back again leaves the page — three distinct, verified steps, each
+  in a freshly-opened tab with a deliberate prior route so the assertion
+  isn't reading history left over from earlier checks in the same session
+  (item 4).
+- Focus is trapped inside the **drawer** and returns to the trigger on close,
+  below `md` (item 5, first half — see below for the popover half, which the
+  brief's own wording doesn't require).
+- The popover does not jump when a detail pane pushes — positioner x
+  measured before/after, delta 0px every time (item 6).
+- `app/`: bottom nav has exactly three destinations, footer's MHM/Basso logos
+  render in both modes (item 8, footer half only — see defect below for the
+  Suporte half).
+- `admin/`: the six pages (`PartnersGrid`, `BrandsGrid`, `StandardsPage`,
+  `CultivarsTable`, `UsersTable`, `ProfilePage`) each show the right title in
+  the header and, for the five with actions, `#page-actions-slot` has
+  children; `/profile` correctly has none (item 10).
+
+**The `md`/`lg` breakpoint question (item 9), measured as asked:** no gap and
+no double-mount. `Header.tsx`'s `isSidebarVisible` and `Sidebar.tsx`'s own
+copy both key off `lg` (1024px, not `md`), so the two triggers are mutually
+exclusive at every width tested, including the sweep at 768/900/1000/1023/
+1024px — always exactly one `Conta` button mounted. What's worth naming:
+`AccountSurface`'s own drawer/popover split is a **separate**, independent
+breakpoint at `md` (768px). Between 768 and 1024 the mounted trigger is still
+the header avatar (`Sidebar` doesn't take over until `lg`), and by then it's
+already past `md`, so it presents as a **popover** anchored to the header,
+not a drawer. Comment in `Header.tsx` already names the double-mount hazard
+this avoids; the `md`/`lg` split itself is a deliberate, working design, not
+a bug — the plan's self-review flagged it as unverified, and it's now
+verified as correct.
+
+**Defect found, not deferred — this is core P4 behaviour, checklist item 7:**
+`app/`'s Suporte row closes the account panel but the `FeedbackDialog` never
+opens. Reproduced at all 3 widths × both modes (6/6), with a plain click and
+again with a forced click — same result both times: the drawer/popover
+closes (`panelGone` true) but no dialog-classed element and no "Enviar
+feedback" text ever appears in the DOM afterward. `AccountSurface.tsx`'s
+`handleOpenSupport` calls `close()` (which drives `useSearchParams` — a
+react-router navigation) and `setSupportOpen(true)` synchronously in the same
+handler; the symptom is consistent with the navigation's re-render discarding
+the pending local-state update, but this wasn't confirmed with source-level
+instrumentation, only with the reproducible black-box symptom above. **Not
+fixed as part of this task** — Task 13 is verification and close-out, not a
+code-fix task, and the brief says report rather than paper over. Needs a
+follow-up fix before P4 can be called done; `feedback dialog usable` fails as
+a direct consequence (6/6) since the dialog never opens.
+
+**Soft finding, not a spec violation:** at `md`+ (popover variant, both
+apps), focus does not return to the trigger button after Escape-closing the
+popover — `document.activeElement` is `null` afterward, at every width ≥
+`md` tested (`800px` and `1440px`, both modes, both apps, 8/8). The drawer
+variant (`<md`) correctly returns focus every time. This tracks: Chakra/Zag
+popovers are non-modal and don't trap focus by design, and the brief's own
+item 5 wording ("Focus is trapped inside **the drawer** and returns to the
+trigger on close") scopes the requirement to the drawer. Recorded here
+because it's a real, measured a11y rough edge worth a look in P5's component
+sweep, not because it blocks this phase.
+
+**Already-verified-earlier items, re-checked cheaply per the task brief, all
+still hold:** the admin account drawer no longer blurs its own content, the
+admin bottom nav's indicator animates, `app/`'s footer logos and header
+avatar read correctly in both colour modes.
+
+Test partner/brand records created to reach a real `app/` login were deleted
+via the admin API after the run; nothing else in the seed data was touched.
