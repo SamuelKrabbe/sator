@@ -20,7 +20,7 @@ describe('NavigationRail', () => {
   it('renders a link for every nav item', () => {
     renderRail('/')
     const links = screen.getAllByRole('link')
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/cultivars', '/comparison', '/profile'])
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/cultivars', '/comparison'])
   })
 
   it('gives every link an accessible name from the dictionary', () => {
@@ -28,13 +28,12 @@ describe('NavigationRail', () => {
     expect(screen.getByRole('link', { name: 'Calculadora' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Cultivares' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Comparação' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Perfil' })).toBeInTheDocument()
   })
 
   it('marks only the active path with aria-current', () => {
     renderRail('/comparison')
     expect(screen.getByRole('link', { name: 'Comparação' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Perfil' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'Cultivares' })).not.toHaveAttribute('aria-current')
   })
 
   it('labels the navigation landmark', () => {

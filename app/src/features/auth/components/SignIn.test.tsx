@@ -173,7 +173,7 @@ describe('SignIn flow', () => {
         expect(screen.getAllByRole('textbox')).toHaveLength(4)
     })
 
-    it('logs out from the profile page back to /sign-in', async () => {
+    it('logs out from the account panel back to /sign-in', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
         logoutMock.mockResolvedValue(undefined)
@@ -181,12 +181,12 @@ describe('SignIn flow', () => {
         await loginAs('ABCD')
         const user = userEvent.setup()
 
-        // Layout (nav included) mounts a beat after loginAs's own wait
-        // condition (pin cells gone) is satisfied, so the nav link needs its
-        // own wait rather than an immediate getByRole.
-        const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Profile', hidden: true })[0])
-        await user.click(profileLink)
-        await user.click(screen.getByRole('button', { name: 'Sign Out' }))
+        // Layout (header included) mounts a beat after loginAs's own wait
+        // condition (pin cells gone) is satisfied, so the account trigger
+        // needs its own wait rather than an immediate getByRole.
+        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Account' }))
+        await user.click(accountTrigger)
+        await user.click(await screen.findByRole('button', { name: 'Sign Out' }))
 
         await waitFor(() => expect(logoutMock).toHaveBeenCalled())
         await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(4))
@@ -218,9 +218,9 @@ describe('SignIn flow', () => {
         )
 
         const user = userEvent.setup()
-        const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Profile', hidden: true })[0])
-        await user.click(profileLink)
-        await user.click(screen.getByRole('button', { name: 'Sign Out' }))
+        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Account' }))
+        await user.click(accountTrigger)
+        await user.click(await screen.findByRole('button', { name: 'Sign Out' }))
 
         await waitFor(() => expect(logoutMock).toHaveBeenCalled())
         await waitFor(async () => {
@@ -254,9 +254,9 @@ describe('SignIn flow', () => {
         })
 
         const user = userEvent.setup()
-        const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Profile', hidden: true })[0])
-        await user.click(profileLink)
-        await user.click(screen.getByRole('button', { name: 'Sign Out' }))
+        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Account' }))
+        await user.click(accountTrigger)
+        await user.click(await screen.findByRole('button', { name: 'Sign Out' }))
 
         await waitFor(() => expect(logoutMock).toHaveBeenCalled())
         await waitFor(async () => {
@@ -285,9 +285,9 @@ describe('SignIn flow', () => {
         )
 
         const user = userEvent.setup()
-        const profileLink = await waitFor(() => screen.getAllByRole('link', { name: 'Profile', hidden: true })[0])
-        await user.click(profileLink)
-        await user.click(screen.getByRole('button', { name: 'Sign Out' }))
+        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Account' }))
+        await user.click(accountTrigger)
+        await user.click(await screen.findByRole('button', { name: 'Sign Out' }))
 
         await waitFor(() => expect(logoutMock).toHaveBeenCalled())
         await waitFor(() => expect(sessionStorage.getItem('spv-calculator-comparisons')).toBeNull())

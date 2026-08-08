@@ -20,7 +20,7 @@ describe('NavigationDrawer', () => {
   it('renders a link for every nav item', () => {
     renderDrawer('/')
     const links = screen.getAllByRole('link')
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/cultivars', '/comparison', '/profile'])
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/cultivars', '/comparison'])
   })
 
   it('gives every link an accessible name from the dictionary', () => {
@@ -28,12 +28,11 @@ describe('NavigationDrawer', () => {
     expect(screen.getByRole('link', { name: 'Calculadora' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Cultivares' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Comparação' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Perfil' })).toBeInTheDocument()
   })
 
   it('marks only the active path with aria-current', () => {
-    renderDrawer('/profile')
-    expect(screen.getByRole('link', { name: 'Perfil' })).toHaveAttribute('aria-current', 'page')
+    renderDrawer('/comparison')
+    expect(screen.getByRole('link', { name: 'Comparação' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Calculadora' })).not.toHaveAttribute('aria-current')
   })
 

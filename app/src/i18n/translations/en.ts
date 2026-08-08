@@ -99,7 +99,6 @@ export const en = {
     calculator: 'Calculator',
     cultivars: 'Cultivars',
     comparison: 'Comparison',
-    profile: 'Profile',
   },
   comparison: {
     title: 'Calculation comparison',

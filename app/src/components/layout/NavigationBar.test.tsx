@@ -17,10 +17,10 @@ function renderBar(activePath: string) {
 }
 
 describe('NavigationBar', () => {
-  it('renders a link for every nav item, including profile', () => {
+  it('renders a link for every nav item', () => {
     renderBar('/')
     const links = screen.getAllByRole('link')
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/cultivars', '/comparison', '/profile'])
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/cultivars', '/comparison'])
   })
 
   it('gives every link an accessible name from the dictionary', () => {
@@ -28,7 +28,6 @@ describe('NavigationBar', () => {
     expect(screen.getByRole('link', { name: 'Calculadora' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Cultivares' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Comparação' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Perfil' })).toBeInTheDocument()
   })
 
   it('marks only the active path with aria-current', () => {

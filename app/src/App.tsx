@@ -6,7 +6,6 @@ import { ProtectedRoute, GuestRoute, SignIn } from "@/features/auth"
 import { useLegalAcceptance, AcceptTerms } from "@/features/legal"
 import { SPVCalculator } from "@/features/calculator"
 import { ComparisonPage } from "@/features/calculator/components/ComparisonPage"
-import { ProfilePage } from "@/features/auth/components/ProfilePage"
 import { CultivarList } from "@/features/cultivars/components/CultivarList"
 
 // Only LegalPage is lazy, and only because it carries the markdown pipeline
@@ -37,7 +36,6 @@ function Layout() {
                     <Route path="/" element={<SPVCalculator />} />
                     <Route path="/cultivars" element={<CultivarList />} />
                     <Route path="/comparison" element={<ComparisonPage />} />
-                    <Route path="/profile" element={<ProfilePage />} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
             </PageContainer>

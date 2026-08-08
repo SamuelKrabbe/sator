@@ -18,7 +18,7 @@ describe('Navigation', () => {
       </ChakraProvider>,
     )
     expect(screen.getAllByRole('navigation')).toHaveLength(1)
-    expect(screen.getAllByRole('link')).toHaveLength(4)
+    expect(screen.getAllByRole('link')).toHaveLength(3)
     expect(screen.getByRole('link', { name: 'Cultivares' })).toHaveAttribute('aria-current', 'page')
   })
 })
