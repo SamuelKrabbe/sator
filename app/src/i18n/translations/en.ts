@@ -162,6 +162,7 @@ export const en = {
     codeCopiedToast: 'Code copied!',
     legal: 'Legal',
     signOut: 'Sign Out',
+    partnerInactiveBanner: 'This access has been deactivated. Please contact your partner.',
   },
   pdf: {
     title: 'TECHNICAL RECOMMENDATION',

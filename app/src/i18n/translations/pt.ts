@@ -160,6 +160,7 @@ export const pt = {
     codeCopiedToast: 'Código copiado!',
     legal: 'Legal',
     signOut: 'Sair',
+    partnerInactiveBanner: 'Este acesso foi desativado. Entre em contato com seu parceiro.',
   },
   pdf: {
     title: 'RECOMENDAÇÃO TÉCNICA',

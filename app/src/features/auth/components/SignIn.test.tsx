@@ -293,3 +293,25 @@ describe('SignIn flow', () => {
         await waitFor(() => expect(sessionStorage.getItem('spv-calculator-comparisons')).toBeNull())
     })
 })
+
+describe('SignIn partner-deactivated banner', () => {
+    it('shows the banner when redirected with reason: partner_inactive', async () => {
+        acceptLegalTerms()
+        renderApp({ pathname: '/sign-in', state: { reason: 'partner_inactive' } })
+
+        await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(4))
+        expect(
+            screen.getByText('This access has been deactivated. Please contact your partner.'),
+        ).toBeInTheDocument()
+    })
+
+    it('does not show the banner on a plain /sign-in visit', async () => {
+        acceptLegalTerms()
+        renderApp('/sign-in')
+
+        await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(4))
+        expect(
+            screen.queryByText('This access has been deactivated. Please contact your partner.'),
+        ).not.toBeInTheDocument()
+    })
+})

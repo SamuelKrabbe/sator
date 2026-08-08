@@ -11,7 +11,7 @@ import {
 } from "@chakra-ui/react";
 import { LuShieldCheck } from "react-icons/lu";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toaster } from "@/components/ui";
 import { login, useAuth } from "@/features/auth";
 import { useLanguage } from "@/i18n";
@@ -20,11 +20,14 @@ declare const __APP_NAME__: string;
 
 export function SignIn() {
     const navigate = useNavigate();
+    const location = useLocation();
     const [code, setCode] = useState("");
     const [loading, setLoading] = useState(false);
 
     const { setBrand } = useAuth();
     const { t } = useLanguage();
+
+    const wasDeactivated = (location.state as { reason?: string } | null)?.reason === "partner_inactive";
 
     async function triggerLogin(fullCode: string) {
         const cleanCode = fullCode.trim().toUpperCase();
@@ -118,6 +121,23 @@ export function SignIn() {
                     </VStack>
 
                     <Separator />
+
+                    {/* Persistent inline banner, not a toast: a toast fired during
+                        the redirect to /sign-in would be missed. */}
+                    {wasDeactivated && (
+                        <Box
+                            role="status"
+                            bg="warning.50"
+                            _dark={{ bg: "warning.900", borderColor: "warning.700" }}
+                            borderWidth="1px"
+                            borderColor="warning.200"
+                            borderRadius="control"
+                            px={4}
+                            py={3}
+                        >
+                            <Text textStyle="bodySm" color="text">{t('auth.partnerInactiveBanner')}</Text>
+                        </Box>
+                    )}
 
                     {/* Pin Input Section */}
                     <VStack gap={6} align="stretch">

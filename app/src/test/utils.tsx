@@ -39,7 +39,7 @@ export function acceptLegalTerms() {
  * instead of the real EventsProvider (which opens a real EventSource — not
  * available in jsdom).
  */
-export function renderApp(initialRoute: string = '/') {
+export function renderApp(initialRoute: string | { pathname: string; state?: unknown } = '/') {
     return renderWithProvider(
         <MemoryRouter initialEntries={[initialRoute]}>
             <LanguageProvider>

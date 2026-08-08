@@ -162,6 +162,7 @@ export const es = {
     codeCopiedToast: '¡Código copiado!',
     legal: 'Legal',
     signOut: 'Cerrar Sesión',
+    partnerInactiveBanner: 'Este acceso fue desactivado. Póngase en contacto con su socio.',
   },
   pdf: {
     title: 'RECOMENDACIÓN TÉCNICA',

@@ -1,9 +1,16 @@
 // Extends Error so every existing `catch (err) { err instanceof Error }` site
 // keeps working unchanged; the extra fields are additive.
+// Parameter-property shorthand (readonly status: number) is disallowed
+// under this project's erasableSyntaxOnly tsconfig, hence explicit fields.
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number, readonly code: string) {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(message: string, status: number, code: string) {
     super(message);
     this.name = "ApiError";
+    this.status = status;
+    this.code = code;
   }
 }
 
