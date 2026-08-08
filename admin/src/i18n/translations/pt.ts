@@ -126,9 +126,6 @@ export const pt = {
     signOut: 'Sair da conta',
     dangerZoneTitle: 'Zona de perigo',
     deleteAccount: 'Deletar conta',
-    legalSectionTitle: 'Legal',
-    privacyPolicy: 'Política de Privacidade',
-    termsOfUse: 'Termos de Uso',
   },
   deleteAccountDialog: {
     title: 'Deletar conta',

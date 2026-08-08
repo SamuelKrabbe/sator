@@ -26,8 +26,6 @@ export const en = {
     support: 'Support',
   },
   feedback: {
-    button: 'Support',
-    ariaLabel: 'Send feedback',
     dialogTitle: 'Send feedback',
     categoryLabel: 'Category',
     categoryBug: 'Bug',

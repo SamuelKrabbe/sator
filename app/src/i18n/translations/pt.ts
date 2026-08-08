@@ -24,8 +24,6 @@ export const pt = {
     support: 'Suporte',
   },
   feedback: {
-    button: 'Suporte',
-    ariaLabel: 'Enviar feedback',
     dialogTitle: 'Enviar feedback',
     categoryLabel: 'Categoria',
     categoryBug: 'Bug',

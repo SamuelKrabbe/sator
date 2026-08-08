@@ -45,10 +45,9 @@ export function PageActions({ children }: { children: React.ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
 
   // The header mounts in the same commit as the page, so the slot is not in
-  // the DOM during the page's first render — resolve it in an effect. Same
-  // shape the linter's set-state-in-effect heuristic flags in
-  // PartnersProvider/UsersProvider: a one-shot sync with something outside
-  // React, not a derived-state loop.
+  // the DOM during the page's first render — resolve it in an effect. The
+  // disable is warranted: this is a one-shot sync with a DOM node that is
+  // not committed at render time, not a derived-state loop.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSlot(document.getElementById(PAGE_ACTIONS_SLOT_ID))

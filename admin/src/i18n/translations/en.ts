@@ -128,9 +128,6 @@ export const en = {
     signOut: 'Sign out',
     dangerZoneTitle: 'Danger zone',
     deleteAccount: 'Delete account',
-    legalSectionTitle: 'Legal',
-    privacyPolicy: 'Privacy Policy',
-    termsOfUse: 'Terms of Use',
   },
   deleteAccountDialog: {
     title: 'Delete account',
