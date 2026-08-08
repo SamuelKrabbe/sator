@@ -9,20 +9,31 @@
 > P3 shell + adaptive nav · P4 AccountMenu · P5 component sweep ·
 > P6 comparison rework.
 >
-> **Status 2026-08-03:** P0, P1, P2 and an interposed P2.5 (visual foundation —
-> Inter Variable, seven type roles, radii, focus ring, Lucide) are on
-> `development`. **P3 is next: specced and planned, not started** —
-> `specs/2026-08-03-navigation-p3-shell-adaptive-nav-design.md` (read §3 first,
-> it reverses a drafting assumption) and
-> `plans/2026-08-03-navigation-p3-shell-adaptive-nav.md`, 8 tasks. The surviving
-> `DesktopNav.tsx`/`MobileNav.tsx` confirm it hasn't run. P4–P6 plans are
-> authored just before each phase, since each depends on what the last landed.
+> **Status 2026-08-08:** P0, P1, P2, P2.5 (visual foundation), and P3 (shell +
+> adaptive nav) are on `development`. **P4 (AccountMenu) is in progress** —
+> spec `specs/2026-08-07-navigation-p4-account-menu-design.md`, plan
+> `plans/2026-08-07-navigation-p4-account-surface.md`, 13 tasks, executed via
+> subagent-driven-development. Tasks 1–9 landed and reviewed clean: `app/`'s
+> full account surface (`AccountPanel`, `AccountSurface`, tri-state theme,
+> controlled `FeedbackDialog`, `/profile` deleted outright with no redirect,
+> nav cut to three) plus `admin/`'s theme hook, i18n, and `AccountPanel`.
+> Task 10 (`admin/`'s `AccountSurface` and its two triggers) landed and is in
+> a documentation-only fix round — code already verified correct, ledger at
+> `.superpowers/sdd/2026-08-07-navigation-p4-account-surface/progress.md`.
+> **Remaining: Task 11** (`usePageHeader`/`PageActions` for admin's top app
+> bar), **Task 12** (wire six admin pages to it), **Task 13** (Firefox
+> verification + close-out, records the outcome and updates this block). P5–P6
+> plans are authored just before each phase.
 >
-> **Locked, do not relitigate:** `/profile` is deleted and folds into an
-> avatar-triggered account sheet (P4); design tokens are duplicated
-> byte-identical across both apps behind a CI `diff` guard, no shared package;
-> `app/` adopts M3 adaptive navigation (bar → rail → drawer), deleting
-> `DesktopNav.tsx`.
+> **Locked, do not relitigate:** `/profile` is deleted outright in `app/`
+> (done) and stays a real page behind an `AccountPanel` row in `admin/`
+> (done); design tokens are duplicated byte-identical across both apps behind
+> a CI `diff` guard, no shared package; `app/` adopts M3 adaptive navigation
+> (bar → rail → drawer, done in P3); the account surface is one shape in both
+> apps — identity block, rows pushing to radio detail panes, separated sign
+> out, muted legal footer — content differs, structure doesn't; Sator has
+> never deployed to production, so P4 deletes/renames freely with no
+> backward-compat shims or redirects.
 >
 > **Parked, do not execute without asking:**
 > `plans/2026-08-01-cultivar-details-i18n.md` and `2026-08-01-login-analytics.md`
