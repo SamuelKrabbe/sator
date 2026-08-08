@@ -15,6 +15,9 @@ type Response struct {
 	Status int    `json:"status"`
 	Data   any    `json:"data,omitempty"`
 	Error  string `json:"error,omitempty"`
+	// Stable identifier a client can branch on. The Error string is prose and
+	// may be reworded; this may not.
+	Code string `json:"code,omitempty"`
 }
 
 func WriteJSON(w http.ResponseWriter, status int, data any) error {
@@ -28,6 +31,10 @@ func WriteJSON(w http.ResponseWriter, status int, data any) error {
 }
 
 func WriteError(w http.ResponseWriter, status int, err error) {
+	WriteErrorCode(w, status, err, "")
+}
+
+func WriteErrorCode(w http.ResponseWriter, status int, err error, code string) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 
@@ -36,19 +43,15 @@ func WriteError(w http.ResponseWriter, status int, err error) {
 		msg = err.Error()
 	}
 
-	// Never echo internal error detail (wrapped DB/driver errors, bugs) to
-	// the client — log it server-side instead so it isn't lost.
 	if status >= http.StatusInternalServerError {
 		if err != nil {
 			log.Printf("internal error handling request: %v", err)
 		}
 		msg = "internal server error"
+		code = ""
 	}
 
-	resp := Response{
-		Status: status,
-		Error:  msg,
-	}
+	resp := Response{Status: status, Error: msg, Code: code}
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
