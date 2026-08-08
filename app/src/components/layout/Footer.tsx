@@ -8,11 +8,12 @@ interface PartnerLogoProps {
 }
 
 function PartnerLogo({ name, alt, websiteURL }: PartnerLogoProps) {
-    // Fixed light plate in both modes: partner logo artwork is supplied as dark
-    // ink for light backgrounds and cannot be recoloured, so it disappears
-    // against the dark surface.
+    // Partner logo artwork is dark ink for light backgrounds and cannot be
+    // recoloured, so dark mode needs a plate under it. Light mode does not —
+    // the surface is already light, and a grey chip there just fences the logo
+    // in. Padding stays in both so the two modes keep the same footprint.
     const logo = (
-        <Box bg="gray.200" px={2} py={1} borderRadius="control" display="inline-flex" alignItems="center"><picture>
+        <Box bg={{ _light: "transparent", _dark: "gray.200" }} px={2} py={1} borderRadius="control" display="inline-flex" alignItems="center"><picture>
             <source media="(min-width: 80em)" srcSet={`/logos/${name}/${name}_72.svg`} />
             <source media="(min-width: 62em)" srcSet={`/logos/${name}/${name}_60.svg`} />
             <source media="(min-width: 48em)" srcSet={`/logos/${name}/${name}_50.svg`} />
@@ -21,7 +22,7 @@ function PartnerLogo({ name, alt, websiteURL }: PartnerLogoProps) {
                 src={`/logos/${name}/${name}_32.svg`}
                 alt={alt}
                 loading="lazy"
-                style={{ width: "auto", objectFit: "contain", opacity: 0.8 }}
+                style={{ width: "auto", objectFit: "contain" }}
             />
         </picture></Box>
     );

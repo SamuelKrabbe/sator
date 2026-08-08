@@ -33,11 +33,21 @@ function AccountTrigger() {
                 boxSize="36px"
                 borderRadius="full"
                 overflow="hidden"
-                bg="secondaryContainer"
+                // Same constraint the footer documents: brand artwork is dark
+                // ink meant for light backgrounds, so on secondaryContainer it
+                // vanishes in dark mode. A logo gets a fixed light plate (with
+                // a hairline so it doesn't float in light mode); initials and
+                // the fallback icon keep the tonal chip.
+                bg={brandLogoUrl ? 'gray.100' : 'secondaryContainer'}
                 color="onSecondaryContainer"
+                borderWidth={brandLogoUrl ? '1px' : undefined}
+                borderColor="border"
+                p={brandLogoUrl ? '3px' : undefined}
             >
                 {brandLogoUrl ? (
-                    <Image src={brandLogoUrl} alt="" w="full" h="full" objectFit="cover" />
+                    // contain, not cover: cover crops a logo's edges to fill a
+                    // circle it was never drawn for.
+                    <Image src={brandLogoUrl} alt="" maxW="full" maxH="full" objectFit="contain" />
                 ) : initials ? (
                     <Text textStyle="label">{initials}</Text>
                 ) : (
