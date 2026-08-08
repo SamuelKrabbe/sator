@@ -119,6 +119,12 @@ two route wrappers a brand session can reach
 
 `staffOnly` is unchanged.
 
+**One route must be exempt: `POST /auth/brand/logout`.** It is `brandOnly`, so
+a blanket application would 403 the deactivated brand's own sign-out and leave
+its refresh token live in the DB. Register it with the plain `brandOnly`
+wrapper and apply `RequireActivePartner` to the others. This is the only
+exemption; getting it wrong is a security regression, not a UX one.
+
 Supporting query: `GetPartnerBrandByID` does not currently select the
 partner's active flag (`internal/db/queries/partner_brands.sql:18`). Add a
 narrow `GetPartnerActiveByBrandID :one` returning a single bool rather than
@@ -137,22 +143,51 @@ re-authenticates itself on the next refresh tick.
 
 *Layer 3 — SSE for instant sign-out.* `partners` is already in
 `brandVisibleEntities` (`internal/sse/service.go:25`), so a brand session
-already receives the `partners` update event today. `app/`'s
-event consumer gains a branch: on a `partners` event, re-validate the session
-against `GET /auth/brand/me` (`routes.go:125` — the brand-scoped variant, not
-the staff `/auth/me`); a 403 carrying the inactive code triggers the local
-sign-out path.
+already receives the `partners` update event today, and `app/`'s
+`AuthProvider` **already reacts to it** — `AuthProvider.tsx:102-109` re-syncs
+the partner via `syncPartnerToDB` on every `partners` event, and swallows the
+failure in a `catch`.
 
-Re-validating rather than trusting the event payload is deliberate — the SSE
-payload deliberately carries no partner/brand data (`sse/service.go:20`), and
-widening it to carry an "is this you" hint would leak partner state to every
-connected brand.
+So no new endpoint and no extra round-trip: once Layer 1 lands, that existing
+`getPartnerByID` call is itself the re-validation. It returns 403
+`partner_inactive` for a deactivated partner, and `syncPartnerToDB`'s catch
+gains a branch that triggers forced sign-out instead of only logging. Any
+other failure keeps today's log-and-continue behaviour — a network blip must
+not sign anyone out.
+
+Deriving the verdict from a real authenticated request rather than the event
+payload is also the safe direction: the SSE payload deliberately carries no
+partner/brand data (`sse/service.go:20`), and widening it to carry an "is this
+you" hint would leak partner state to every connected brand.
 
 **Machine-readable error.** `ErrPartnerInactive`'s message string is currently
 matched by nothing on the frontend. The 403 body must carry a stable code
 (`partner_inactive`) that `app/` switches on. Matching the English prose
 string across the API boundary is the failure mode CLAUDE.md already warns
 about for SSE entity literals; don't repeat it here.
+
+Plumbing this needs two small changes, because today the code cannot reach the
+frontend at all:
+
+- `api/`: `helpers.Response` gains `Code string \`json:"code,omitempty"\``,
+  and a `WriteErrorCode(w, status, err, code)` variant sets it. `WriteError`
+  keeps its current signature and behaviour, so no existing call site changes.
+- `app/`: `parseResponse` (`app/src/lib/api/helpers.ts`) currently throws a
+  bare `Error` carrying only `body.error`, discarding the status and any code.
+  It throws an `ApiError extends Error` with `status` and `code` instead.
+  Because `ApiError` is an `Error`, every existing `catch` keeps working
+  unchanged.
+
+**Forced sign-out must not call the logout endpoint.** `handleLogout`
+(`AuthProvider.tsx:121`) starts with `await logout()`. Under Layer 1 that
+request 403s for a deactivated brand. Factor the local teardown (clear brand,
+`deleteAllStandards`, `deleteAllBrsStandards`,
+`clearCultivarStandardFromSession`, clear the comparisons key, navigate) into
+a `clearSession()` helper. `handleLogout` calls `logout()` and then
+`clearSession()` **in a `finally`**, so a failing revoke never strands the
+user signed-in-looking; the forced path calls `clearSession()` alone. The
+stale cookie left behind is harmless — every request it authenticates now
+403s.
 
 **Sign-out UX.** On forced sign-out, `app/` navigates to `/sign-in` and shows
 a **persistent inline banner**, not a toast — a toast that fires during a
@@ -161,7 +196,11 @@ Wording stays vague about account state:
 
 > "Este acesso foi desativado. Entre em contato com seu parceiro."
 
-All three locales get the key.
+All three locales get the key. The reason travels as router state
+(`navigate("/sign-in", { state: { reason: "partner_inactive" } })`), not a
+query param or storage key — it must not survive a reload or be forgeable
+from a pasted URL. `SignIn` reads it from `useLocation().state` and renders
+the banner above the code field.
 
 **Known consequence, accepted.** A forced sign-out clears `app/`'s
 brand-scoped IndexedDB stores (the `sessionBrandId` mismatch path in
