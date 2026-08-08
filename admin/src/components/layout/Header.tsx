@@ -50,10 +50,11 @@ export function Header() {
     // Sidebar's own AccountSurface is mounted (not just CSS-hidden) whenever
     // Sidebar is, at the same `lg` cutoff — selecting the trigger in JS
     // rather than by CSS display keeps both from being open and reactive to
-    // the same URL param at once. Chakra's dialog stack has no notion of two
-    // independent drawers sharing one open state; the second copy came in
-    // aria-hidden and inert, which made the real one unreachable too. Mirrors
-    // Navigation.tsx's useNavigationVariant in app/.
+    // the same URL param at once. With both open, each drawer's
+    // hideOthers() (@zag-js/aria-hidden) marks the other's portal container
+    // aria-hidden — the two ended up hiding each other, including whichever
+    // one was just clicked. Mirrors Navigation.tsx's useNavigationVariant in
+    // app/.
     const isSidebarVisible = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
 
     return (
