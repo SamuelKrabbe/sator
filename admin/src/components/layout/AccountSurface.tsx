@@ -1,23 +1,54 @@
-/* eslint-disable react-refresh/only-export-components -- useAccountSurface is
-   consumed by Header's trigger as well as this file's own AccountSurface. */
+import { useRef } from 'react'
 import { Box, Drawer, Popover, Portal, useBreakpointValue } from '@chakra-ui/react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AccountPanel, type AccountPane } from '@/features/auth'
 import { useLanguage } from '@/i18n'
 
-export const ACCOUNT_PARAM = 'account'
+const ACCOUNT_PARAM = 'account'
 
 const PANES: AccountPane[] = ['root', 'theme', 'language']
 
-export function useAccountSurface() {
+function useAccountSurface() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
   const raw = searchParams.get(ACCOUNT_PARAM)
   const isOpen = raw !== null
   const pane: AccountPane = PANES.includes(raw as AccountPane) ? (raw as AccountPane) : 'root'
 
-  // replace: true on pane changes would break the back button, which is the
-  // whole reason the pane lives in the URL.
+  // Set only when the current detail pane was reached by pushing from root
+  // within this surface (see the push branch below) — that is what tells the
+  // root-return below whether there is an entry to pop.
+  const reachedFromRootRef = useRef(false)
+
+  // replace: true on FORWARD pane changes would break the back button, which
+  // is the whole reason the pane lives in the URL — those still push. Only
+  // the return to root changes: it pops the entry it pushed on the way in
+  // (the back arrow, selecting a value, and the hardware back button all end
+  // up here), instead of pushing a third entry that the next back press
+  // would land on.
   const setPane = (next: AccountPane) => {
+    const isReturnToRoot = next === 'root' && isOpen && pane !== 'root'
+    if (isReturnToRoot) {
+      if (reachedFromRootRef.current) {
+        reachedFromRootRef.current = false
+        navigate(-1)
+      } else {
+        // Cold load straight onto a detail pane (e.g. ?account=theme in the
+        // address bar): nothing was pushed this session, so there is nothing
+        // to pop back to. Replace instead of pushing a redundant entry.
+        setSearchParams(
+          (current) => {
+            const params = new URLSearchParams(current)
+            params.set(ACCOUNT_PARAM, 'root')
+            return params
+          },
+          { replace: true },
+        )
+      }
+      return
+    }
+
+    reachedFromRootRef.current = isOpen && pane === 'root' && next !== 'root'
     setSearchParams((current) => {
       const params = new URLSearchParams(current)
       params.set(ACCOUNT_PARAM, next)
@@ -47,17 +78,17 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
 
   const panel = <AccountPanel pane={pane} onPaneChange={setPane} onClose={close} />
 
-  // Popover.Trigger's asChild merges handlers (callAll) rather than
-  // overriding them, and it already calls Popover.Root's onOpenChange (wired
-  // to open()) on click — an onClick on this child would double-fire open(),
-  // pushing two identical history entries and making the first back-button
-  // press a no-op. The Drawer branch renders its trigger standalone (no
-  // *.Trigger wrapper) so it needs the manual handler.
-  const bareTrigger = (
-    <Box display="inline-flex">
-      {trigger}
-    </Box>
-  )
+  // Popover.Trigger's asChild forwards the real trigger button straight
+  // through so Ark's setFinalFocus (called on close, e.g. Escape) can find
+  // and focus it — it resolves the element carrying the trigger id, and a
+  // wrapping <div> with no tabindex is not that element. asChild merges
+  // handlers (callAll) rather than overriding them, and it already calls
+  // Popover.Root's onOpenChange (wired to open()) on click, so this relies
+  // on the trigger components themselves having no onClick of their own —
+  // one would double-fire open(), pushing two identical history entries and
+  // making the first back-button press a no-op. The Drawer branch renders
+  // its trigger standalone (no *.Trigger wrapper), so it still needs the
+  // manual onClick handler below.
   const clickableTrigger = (
     <Box onClick={open} display="inline-flex">
       {trigger}
@@ -68,7 +99,7 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
     <>
       {variant === 'popover' ? (
         <Popover.Root open={isOpen} onOpenChange={(e) => (e.open ? open() : close())} positioning={{ placement: 'top-start' }}>
-          <Popover.Trigger asChild>{bareTrigger}</Popover.Trigger>
+          <Popover.Trigger asChild>{trigger}</Popover.Trigger>
           <Portal>
             <Popover.Positioner>
               <Popover.Content

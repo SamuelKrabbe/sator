@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom'
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
@@ -141,6 +141,49 @@ describe('AccountSurface', () => {
     expect(router.state.location.search).toContain('account=root')
   })
 
+  it('returns from a detail pane to root as a pop, not a push, over the select-a-value path', async () => {
+    // Regression guard: onPaneChange('root') is called both by the in-panel
+    // back arrow and by selecting a value (this mock's "to root" button
+    // stands in for either — both call the same prop). setPane used to push
+    // unconditionally, so the return added a THIRD history entry on top of
+    // open (push #1) and the forward pane change (push #2) — the next back
+    // press then landed forward, back on the pane the user just left. The
+    // fix pops the entry pushed on the way in, so one back press from here
+    // must close the panel outright, not land back on the theme pane.
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/cultivars',
+          element: (
+            <>
+              <AccountSurface trigger={<button>open account</button>} />
+              <LocationProbe />
+            </>
+          ),
+        },
+      ],
+      { initialEntries: ['/cultivars'] },
+    )
+
+    render(
+      <ChakraProvider value={defaultSystem}>
+        <RouterProvider router={router} />
+      </ChakraProvider>,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'open account' }))
+    expect(router.state.location.search).toContain('account=root')
+
+    await userEvent.click(screen.getByRole('button', { name: 'to theme' }))
+    expect(router.state.location.search).toContain('account=theme')
+
+    await userEvent.click(screen.getByRole('button', { name: 'to root' }))
+    expect(router.state.location.search).toContain('account=root')
+
+    await act(() => router.navigate(-1))
+    expect(router.state.location.search).toBe('')
+  })
+
   it('does not open the feedback dialog until the closing surface has finished its exit', async () => {
     // Regression guard: the original bug set supportOpen synchronously with
     // close(), so the dialog and the closing Drawer/Popover briefly shared
@@ -154,5 +197,30 @@ describe('AccountSurface', () => {
 
     expect(screen.getByTestId('feedback-open')).toHaveTextContent('false')
     await waitFor(() => expect(screen.getByTestId('feedback-open')).toHaveTextContent('true'))
+  })
+
+  // Kept last in the file: forcing the reopen to happen before jsdom's
+  // (near-instant, no real animation) exit settles requires firing both
+  // clicks with fireEvent instead of userEvent's act-wrapped, awaited clicks
+  // — awaiting between them lets onExitComplete run first and defeats the
+  // "before it settles" premise entirely. That leaves the machine's internal
+  // scheduling in a state later tests should not have to share.
+  it('clears the pending-support flag on reopen, so a later close does not fire support unbidden', async () => {
+    // Regression guard: the flag used to be cleared only in onExitComplete.
+    // Reopening the surface before the exit settles (Suporte, then the
+    // trigger again before the animation finishes) meant onExitComplete for
+    // that close might never fire, leaving the flag stranded — the NEXT
+    // unrelated close (Escape, backdrop tap) would then open the feedback
+    // dialog unbidden. The fix clears the flag on every open, not just on
+    // exit-complete.
+    renderSurface('/cultivars?account=root')
+    fireEvent.click(screen.getByRole('button', { name: 'open support' }))
+    fireEvent.click(screen.getByRole('button', { name: 'open account' }))
+
+    expect(screen.getByTestId('feedback-open')).toHaveTextContent('false')
+    // Give a queued onExitComplete from the original close every chance to
+    // fire; it must not flip the dialog open now that the reopen cleared it.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)))
+    expect(screen.getByTestId('feedback-open')).toHaveTextContent('false')
   })
 })

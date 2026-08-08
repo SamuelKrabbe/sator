@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom'
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
@@ -126,5 +126,48 @@ describe('AccountSurface', () => {
 
     expect(navigations).toBe(1)
     expect(router.state.location.search).toContain('account=root')
+  })
+
+  it('returns from a detail pane to root as a pop, not a push, over the select-a-value path', async () => {
+    // Regression guard: onPaneChange('root') is called both by the in-panel
+    // back arrow and by selecting a value (this mock's "to root" button
+    // stands in for either — both call the same prop). setPane used to push
+    // unconditionally, so the return added a THIRD history entry on top of
+    // open (push #1) and the forward pane change (push #2) — the next back
+    // press then landed forward, back on the pane the user just left. The
+    // fix pops the entry pushed on the way in, so one back press from here
+    // must close the panel outright, not land back on the theme pane.
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/cultivars',
+          element: (
+            <>
+              <AccountSurface trigger={<button>open account</button>} />
+              <LocationProbe />
+            </>
+          ),
+        },
+      ],
+      { initialEntries: ['/cultivars'] },
+    )
+
+    render(
+      <ChakraProvider value={defaultSystem}>
+        <RouterProvider router={router} />
+      </ChakraProvider>,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'open account' }))
+    expect(router.state.location.search).toContain('account=root')
+
+    await userEvent.click(screen.getByRole('button', { name: 'to theme' }))
+    expect(router.state.location.search).toContain('account=theme')
+
+    await userEvent.click(screen.getByRole('button', { name: 'to root' }))
+    expect(router.state.location.search).toContain('account=root')
+
+    await act(() => router.navigate(-1))
+    expect(router.state.location.search).toBe('')
   })
 })
