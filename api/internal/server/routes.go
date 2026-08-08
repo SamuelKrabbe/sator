@@ -262,8 +262,13 @@ func (s *Server) handleSessionRefresh(
 				return
 			}
 			if err := checkSubject(r.Context(), claims.SubjectID); err != nil {
-				// Without the revoke, the client silently re-authenticates on the next tick.
-				_ = genericAuth.RevokeRefreshToken(r.Context(), cookie.Value)
+				// cookie.Value's row is already gone by this point (RefreshAccessToken
+				// deletes-then-mints), so a single-token revoke would be a no-op against
+				// it — it's newRefreshToken, minted just above, that's still live. Revoke
+				// every token for this subject, not just that one: deactivating a partner
+				// must end its access on every device, not just whichever one happened to
+				// hit this endpoint first.
+				_ = genericAuth.RevokeAllRefreshTokensBySubject(r.Context(), claims.SubjectID, claims.SubjectType)
 				helpers.WriteErrorCode(w, http.StatusForbidden, myerrors.ErrPartnerInactive, auth.CodePartnerInactive)
 				return
 			}

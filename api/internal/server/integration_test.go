@@ -13,7 +13,6 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 
@@ -96,6 +95,7 @@ type apiResponse struct {
 	Status int             `json:"status"`
 	Data   json.RawMessage `json:"data"`
 	Error  string          `json:"error"`
+	Code   string          `json:"code"`
 }
 
 func (e *testEnv) do(t *testing.T, client *http.Client, method, path string, body io.Reader, contentType string) (*http.Response, apiResponse) {
@@ -1466,8 +1466,12 @@ func TestSecurity_DeactivatedPartnerBrandRejectedOnRequest(t *testing.T) {
 
 // TestSecurity_DeactivatedPartnerBrandRejectedOnRefresh covers layer 2: the
 // refresh endpoint must consult the partner too, not just mint a fresh
-// access token off a still-valid refresh token, and the refresh token itself
-// must be revoked so the client can't silently keep retrying.
+// access token off a still-valid refresh token. The replay below shows the
+// session is unusable after rejection, which rotation alone (the presented
+// token is deleted the moment RefreshAccessToken runs) would already
+// guarantee for this one token -- it does not by itself prove the rejection
+// path revoked every other still-live refresh token for the brand. That
+// broader revoke is exercised by TestSecurity_DeactivatedPartnerBrandRevokesAllSessions.
 func TestSecurity_DeactivatedPartnerBrandRejectedOnRefresh(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1483,17 +1487,52 @@ func TestSecurity_DeactivatedPartnerBrandRejectedOnRefresh(t *testing.T) {
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected 403 refreshing a deactivated brand's session, got %d: %s", resp.StatusCode, body.Error)
 	}
-	if !strings.Contains(body.Error, "partner") {
-		t.Fatalf("expected an error mentioning the partner, got %q", body.Error)
+	if body.Code != "partner_inactive" {
+		t.Fatalf("expected code %q, got %q (error: %s)", "partner_inactive", body.Code, body.Error)
 	}
 
-	// The refresh token must have been revoked as part of the rejection --
-	// reactivating the partner must not let the same refresh token resurrect
-	// the session; a fresh login (new refresh token) is required instead.
+	// Reactivating the partner must not let the same (rotated-away) refresh
+	// token resurrect the session; a fresh login (new refresh token) is
+	// required instead.
 	e.setPartnerActive(t, owner, p.ID, true)
 	resp, _ = e.doJSON(t, brandClient, http.MethodPost, "/auth/brand/refresh", nil)
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("expected 401 reusing a refresh token revoked by deactivation, got %d", resp.StatusCode)
+	}
+}
+
+// TestSecurity_DeactivatedPartnerBrandRevokesAllSessions proves the batch
+// revoke: a rejected refresh on ONE device must kill every other still-live
+// refresh token for the same brand, not just the one presented. Rotation
+// alone (RefreshAccessToken deletes the presented token before minting its
+// replacement) cannot explain this -- deviceB's token is never presented to
+// the endpoint that rejects deviceA, so its death can only come from
+// RevokeAllRefreshTokensBySubject.
+func TestSecurity_DeactivatedPartnerBrandRevokesAllSessions(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Deactivate All Sessions Co", "deactivate-all-sessions-co")
+	brand := e.createBrand(t, owner, p.ID, "Deactivate All Sessions Brand", "6003")
+
+	deviceA := e.loginBrand(t, brand.Code)
+	deviceB := e.loginBrand(t, brand.Code)
+
+	e.setPartnerActive(t, owner, p.ID, false)
+
+	resp, body := e.doJSON(t, deviceA, http.MethodPost, "/auth/brand/refresh", nil)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 refreshing deviceA under a deactivated partner, got %d: %s", resp.StatusCode, body.Error)
+	}
+
+	e.setPartnerActive(t, owner, p.ID, true)
+
+	// deviceB's refresh token was never presented to the endpoint that just
+	// rejected deviceA -- if it's still dead here, only the subject-wide
+	// revoke can be responsible.
+	resp, _ = e.doJSON(t, deviceB, http.MethodPost, "/auth/brand/refresh", nil)
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for deviceB's untouched refresh token after deviceA's rejection revoked the whole subject, got %d", resp.StatusCode)
 	}
 }
 
