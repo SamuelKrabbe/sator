@@ -1,24 +1,23 @@
 import {
     Button,
     Dialog,
-    IconButton,
     Textarea,
     VStack,
     Text,
     Portal,
 } from "@chakra-ui/react";
 import { useState } from 'react';
-import { LuHeadset, LuMessageCircle } from "react-icons/lu";
+import { LuMessageCircle } from "react-icons/lu";
 import { toaster } from '@/components/ui';
 import { FormSelect } from '@/components/common';
 import { useLanguage } from '@/i18n';
 import { sendFeedback, enqueueFeedback } from '@/features/feedback';
 import type { FeedbackCategory } from '@/features/feedback';
 
-export function FeedbackDialog() {
+export function FeedbackDialog(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
     const { t } = useLanguage();
+    const { open, onOpenChange } = props;
 
-    const [isOpen, setIsOpen] = useState(false);
     const [category, setCategory] = useState<string>("");
     const [message, setMessage] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -32,7 +31,7 @@ export function FeedbackDialog() {
     const reset = () => {
         setCategory("");
         setMessage("");
-        setIsOpen(false);
+        onOpenChange(false);
     };
 
     const handleSubmit = async () => {
@@ -95,30 +94,7 @@ export function FeedbackDialog() {
     };
 
     return (
-        <>
-            <IconButton
-                display={{ base: "inline-flex", md: "none" }}
-                aria-label={t('feedback.ariaLabel')}
-                size="md"
-                variant="ghost"
-                color={{ _light: "pasture.700", _dark: "pasture.400" }}
-                _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
-                onClick={() => setIsOpen(true)}
-            >
-                <LuHeadset />
-            </IconButton>
-            <Button
-                display={{ base: "none", md: "inline-flex" }}
-                size="md"
-                variant="ghost"
-                color={{ _light: "pasture.700", _dark: "pasture.400" }}
-                _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
-                onClick={() => setIsOpen(true)}
-            >
-                <LuHeadset />
-                {t('feedback.button')}
-            </Button>
-            <Dialog.Root open={isOpen} onOpenChange={(e) => setIsOpen(e.open)}>
+        <Dialog.Root open={open} onOpenChange={(e) => onOpenChange(e.open)}>
                 <Portal>
                     <Dialog.Backdrop />
                     <Dialog.Positioner>
@@ -169,6 +145,5 @@ export function FeedbackDialog() {
                     </Dialog.Positioner>
                 </Portal>
             </Dialog.Root>
-        </>
     );
 }

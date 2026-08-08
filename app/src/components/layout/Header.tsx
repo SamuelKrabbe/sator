@@ -130,7 +130,8 @@ export function Header() {
             </ToggleTip>
             <HStack gap={{ base: 1, sm: 2 }} flexShrink={0}>
                 <ColorModeButton />
-                <FeedbackDialog />
+                {/* Task 6 removes this render entirely; controlled from AccountPanel in Task 4 */}
+                <FeedbackDialog open={false} onOpenChange={() => {}} />
                 <LanguageSwitcher />
             </HStack>
         </Flex>
