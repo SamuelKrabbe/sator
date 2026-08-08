@@ -82,6 +82,9 @@ function cultivars(): CultivarWithDetailsResponse[] {
             created_at: '',
             updated_at: '',
             is_brs: false,
+            species: null,
+            species_genus: null,
+            species_label: null,
             details: {
                 id: 'details-1',
                 cultivar_id: 'cultivar-1',
@@ -109,6 +112,9 @@ function cultivars(): CultivarWithDetailsResponse[] {
             created_at: '',
             updated_at: '',
             is_brs: false,
+            species: null,
+            species_genus: null,
+            species_label: null,
             details: {
                 id: 'details-2',
                 cultivar_id: 'cultivar-2',

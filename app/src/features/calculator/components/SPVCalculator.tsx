@@ -44,7 +44,7 @@ function PressableFull({ children }: { children: React.ReactNode }) {
 export function SPVCalculator() {
     const { t, locale } = useLanguage();
     const { form, result, standards, standardsLoading, standardsError, setForm, setResult, calculate, addToComparison, clearForm, isInline } = useSPVCalculator();
-    const { cultivarOptions, cultivars } = useCultivars();
+    const { cultivarGroups, cultivars } = useCultivars();
     const resultRef = useRef<HTMLDivElement | null>(null)
     // Set by handleCalculate, consumed by the effect below — scrolling only
     // follows a user-triggered calculation, never the initial mount when a
@@ -159,7 +159,7 @@ export function SPVCalculator() {
                     <FormSelect
                         label={t('calculator.cultivarLabel')}
                         value={form.cultivarName}
-                        options={cultivarOptions}
+                        groups={cultivarGroups}
                         onChange={(v) => handleChange('cultivarName', v)}
                     />
                     <FormSelect

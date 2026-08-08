@@ -41,6 +41,7 @@ export const pt = {
   },
   calculator: {
     cultivarLabel: 'Cultivar',
+    cultivarGroupOther: 'Outras',
     standardLabel: 'Padrão',
     standardOther: 'Outro',
     pmsLabel: 'PMS (g)',

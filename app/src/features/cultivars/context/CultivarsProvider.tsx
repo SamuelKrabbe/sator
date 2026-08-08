@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback, useMemo, type ReactNode } from "react";
 import { useEvents } from "@/features/events";
 import { useAuth } from "@/features/auth";
+import { useLanguage } from "@/i18n";
 import {
   type CultivarResponse,
   type CultivarOptions,
+  type CultivarGroup,
   type CultivarDetailsResponse,
   getCultivars,
   getCultivarsWithDetails,
@@ -16,6 +18,7 @@ import {
   deleteAllCultivarDetails,
   CultivarsContext
 } from "@/features/cultivars";
+import { buildCultivarGroups } from "./cultivarGroups";
 
 export function CultivarsProvider({ children }: { children: ReactNode }) {
     const [cultivars, setCultivars] = useState<CultivarResponse[]>([]);
@@ -31,10 +34,16 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     // bootstrap effect below its first run happens on /sign-in and 401s.
     const { brand } = useAuth();
     const sessionBrandId = brand?.id ?? "";
+    const { t } = useLanguage();
 
     const cultivarOptions: CultivarOptions[] = useMemo(
         () => cultivars.map(c => ({ label: c.name, value: c.name.toString() })),
         [cultivars]
+    );
+
+    const cultivarGroups: CultivarGroup[] = useMemo(
+        () => buildCultivarGroups(cultivars, t('calculator.cultivarGroupOther')),
+        [cultivars, t]
     );
 
     const syncDomainToIndexedDB = useCallback(async () => {
@@ -169,6 +178,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         () => ({
             cultivars,
             cultivarOptions,
+            cultivarGroups,
             cultivarsCount,
             details,
             cultivarId,
@@ -177,7 +187,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
             error,
             refetch: handleRefetch,
         }),
-        [cultivars, cultivarOptions, cultivarsCount, details, cultivarId, setCultivarId, isLoading, error, handleRefetch]
+        [cultivars, cultivarOptions, cultivarGroups, cultivarsCount, details, cultivarId, setCultivarId, isLoading, error, handleRefetch]
     );
 
     return (

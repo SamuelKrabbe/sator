@@ -122,6 +122,9 @@ function cultivar(): CultivarResponse {
         created_at: '',
         updated_at: '',
         is_brs: false,
+        species: null,
+        species_genus: null,
+        species_label: null,
     }
 }
 

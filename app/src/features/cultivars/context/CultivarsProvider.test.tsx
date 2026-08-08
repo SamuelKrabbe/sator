@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthBrandResponse } from '@/features/partners'
 import { screen, waitFor, userEvent, loginAs, acceptLegalTerms } from '@/test/utils'
+import { buildCultivarGroups } from './cultivarGroups'
 
 // Chakra's Select needs these jsdom shims to open, same block as
 // SPVCalculator.test.tsx.
@@ -78,6 +79,22 @@ const brand = {
 } as AuthBrandResponse
 
 const cultivar = { id: 'c1', name: 'Cultivar One', is_brs: false }
+
+describe('buildCultivarGroups', () => {
+    it('groups cultivar options by the trade genus, alphabetically, unclassified last', () => {
+        const groups = buildCultivarGroups([
+            { id: '1', name: 'Mombaça', species_genus: 'Panicum' },
+            { id: '2', name: 'Marandu', species_genus: 'Brachiaria' },
+            { id: '3', name: 'Sem espécie', species_genus: null },
+            { id: '4', name: 'Basilisk', species_genus: 'Brachiaria' },
+        ], 'Outras')
+
+        // Brachiaria and Panicum — the names the market uses. "Urochloa" and
+        // "Megathyrsus" are stored but must never reach a customer's screen.
+        expect(groups.map((g) => g.label)).toEqual(['Brachiaria', 'Panicum', 'Outras'])
+        expect(groups[0].options.map((o) => o.label)).toEqual(['Basilisk', 'Marandu'])
+    })
+})
 
 describe('CultivarsProvider', () => {
     beforeEach(() => {

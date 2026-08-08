@@ -43,6 +43,7 @@ export const en = {
   },
   calculator: {
     cultivarLabel: 'Cultivar',
+    cultivarGroupOther: 'Other',
     standardLabel: 'Standard',
     standardOther: 'Other',
     pmsLabel: 'TSW (g)',

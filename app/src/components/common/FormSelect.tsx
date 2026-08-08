@@ -13,10 +13,18 @@ type Option = {
     value: string;
 };
 
+type Group = {
+    label: string;
+    options: Option[];
+};
+
 type Props = {
     label: string;
     value: string;
-    options: Option[];
+    /** Mutually exclusive with `groups` — when `groups` is set, `options` is
+        ignored and the flattened group items back the collection instead. */
+    options?: Option[];
+    groups?: Group[];
     onChange: (value: string) => void;
     /** Advance focus to the next field once a value is picked. Only fires inside a <form>, so it's a no-op wherever the select isn't part of a longer field sequence. */
     advanceOnSelect?: boolean;
@@ -29,13 +37,16 @@ type Props = {
     errorText?: string;
 };
 
-export function FormSelect({ label, value, options, onChange, advanceOnSelect = true, disabled = false, loading = false, errorText }: Props) {
+export function FormSelect({ label, value, options, groups, onChange, advanceOnSelect = true, disabled = false, loading = false, errorText }: Props) {
     const { t } = useLanguage();
     const triggerRef = useRef<HTMLButtonElement>(null);
     const [touched, setTouched] = useState(false);
     const isInvalid = (touched && !value) || !!errorText;
+    // createListCollection wants the flat item list either way; groups only
+    // change how Select.Content renders them below.
+    const flatOptions = groups ? groups.flatMap((g) => g.options) : (options ?? []);
     const collection = createListCollection({
-        items: options,
+        items: flatOptions,
     });
 
     // Fills the trigger back in with the keyboard-only flow focusNextField
@@ -102,21 +113,20 @@ export function FormSelect({ label, value, options, onChange, advanceOnSelect = 
                         bg="surface"
                         py={2}
                     >
-                        {options.map((item) => (
-                            <Select.Item
-                                key={item.value}
-                                item={item.value}
-                                textStyle="body"
-                                px={2}
-                                py={1}
-                                borderRadius="control"
-                                color="text"
-                                _hover={{ bg: 'surfaceContainer.high' }}
-                                _selected={{ bg: 'primaryContainer', color: 'onPrimaryContainer' }}
-                            >
-                                {item.label}
-                            </Select.Item>
-                        ))}
+                        {groups
+                            ? groups.map((group) => (
+                                <Select.ItemGroup key={group.label}>
+                                    <Select.ItemGroupLabel textStyle="bodySm" color="muted" px={2} py={1}>
+                                        {group.label}
+                                    </Select.ItemGroupLabel>
+                                    {group.options.map((item) => (
+                                        <SelectOptionItem key={item.value} item={item} />
+                                    ))}
+                                </Select.ItemGroup>
+                            ))
+                            : flatOptions.map((item) => (
+                                <SelectOptionItem key={item.value} item={item} />
+                            ))}
                     </Select.Content>
                 </Select.Positioner>
             </Select.Root>
@@ -126,5 +136,22 @@ export function FormSelect({ label, value, options, onChange, advanceOnSelect = 
                 </Field.ErrorText>
             )}
         </Field.Root>
+    );
+}
+
+function SelectOptionItem({ item }: { item: Option }) {
+    return (
+        <Select.Item
+            item={item.value}
+            textStyle="body"
+            px={2}
+            py={1}
+            borderRadius="control"
+            color="text"
+            _hover={{ bg: 'surfaceContainer.high' }}
+            _selected={{ bg: 'primaryContainer', color: 'onPrimaryContainer' }}
+        >
+            {item.label}
+        </Select.Item>
     );
 }
