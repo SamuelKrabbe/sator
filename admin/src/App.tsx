@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Box, Flex } from '@chakra-ui/react';
-import { Sidebar, MobileNav, Header } from '@/components/layout';
+import { Sidebar, MobileNav, Header, PageHeaderProvider } from '@/components/layout';
 import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage, ProfilePage, PromotionNotifier } from '@/features/auth'
 import { CultivarsTable } from '@/features/cultivars'
 import { UsersTable } from '@/features/users'
@@ -11,37 +11,39 @@ import { MOBILE_NAV_TOTAL_HEIGHT } from '@/constants/layout';
 
 function Layout() {
     return (
-        <Flex direction="column" h="100vh" overflow="hidden">
-            <PromotionNotifier />
-            <Header />
-            <Flex flex="1" minH={0} flexDirection={{ base: 'column', lg: 'row' }}>
-                <Box display={{ base: 'none', lg: 'block' }}>
-                    <Sidebar />
-                </Box>
+        <PageHeaderProvider>
+            <Flex direction="column" h="100vh" overflow="hidden">
+                <PromotionNotifier />
+                <Header />
+                <Flex flex="1" minH={0} flexDirection={{ base: 'column', lg: 'row' }}>
+                    <Box display={{ base: 'none', lg: 'block' }}>
+                        <Sidebar />
+                    </Box>
 
-                <Box
-                    flex="1"
-                    overflow="auto"
-                    p={{ base: 4, md: 8 }}
-                    // The bar renders up to lg, so the clearance has to as
-                    // well — at md it previously dropped to 8 and the bar
-                    // covered the last row of every table.
-                    pb={{ base: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + 1rem)`, lg: 8 }}
-                >
-                    <Routes>
-                        <Route path="/" element={<Navigate to="/partners" replace />} />
-                        <Route path="/partners" element={<PartnersGrid />} />
-                        <Route path="/brands" element={<BrandsGrid />} />
-                        <Route path="/standards" element={<StandardsPage />} />
-                        <Route path="/cultivars" element={<CultivarsTable />} />
-                        <Route path="/users" element={<UsersTable />} />
-                        <Route path="/profile" element={<ProfilePage />} />
-                    </Routes>
-                </Box>
+                    <Box
+                        flex="1"
+                        overflow="auto"
+                        p={{ base: 4, md: 8 }}
+                        // The bar renders up to lg, so the clearance has to as
+                        // well — at md it previously dropped to 8 and the bar
+                        // covered the last row of every table.
+                        pb={{ base: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + 1rem)`, lg: 8 }}
+                    >
+                        <Routes>
+                            <Route path="/" element={<Navigate to="/partners" replace />} />
+                            <Route path="/partners" element={<PartnersGrid />} />
+                            <Route path="/brands" element={<BrandsGrid />} />
+                            <Route path="/standards" element={<StandardsPage />} />
+                            <Route path="/cultivars" element={<CultivarsTable />} />
+                            <Route path="/users" element={<UsersTable />} />
+                            <Route path="/profile" element={<ProfilePage />} />
+                        </Routes>
+                    </Box>
 
-                <MobileNav />
+                    <MobileNav />
+                </Flex>
             </Flex>
-        </Flex>
+        </PageHeaderProvider>
     );
 }
 

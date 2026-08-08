@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { Header } from './Header'
+import { PageHeaderProvider } from './PageHeaderContext'
 
 vi.mock('./AccountSurface', () => ({
   AccountSurface: ({ trigger }: { trigger: React.ReactNode }) => <div>{trigger}</div>,
@@ -14,7 +15,9 @@ function renderHeader() {
   return render(
     <ChakraProvider value={defaultSystem}>
       <MemoryRouter>
-        <Header />
+        <PageHeaderProvider>
+          <Header />
+        </PageHeaderProvider>
       </MemoryRouter>
     </ChakraProvider>,
   )

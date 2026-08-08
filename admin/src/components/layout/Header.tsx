@@ -5,6 +5,7 @@ import { useAuth } from "@/features/auth";
 import { useImageURL } from "@/features/images";
 import { useLanguage } from "@/i18n";
 import { AccountSurface } from "./AccountSurface";
+import { PAGE_ACTIONS_SLOT_ID, usePageHeaderTitle } from "./PageHeaderContext";
 
 declare const __APP_VERSION__: string;
 declare const __APP_NAME__: string;
@@ -47,6 +48,7 @@ function ProfileLink() {
 export function Header() {
     const { t } = useLanguage();
     const { userIsSuperuser } = useAuth();
+    const titleKey = usePageHeaderTitle();
     // Sidebar's own AccountSurface is mounted (not just CSS-hidden) whenever
     // Sidebar is, at the same `lg` cutoff — selecting the trigger in JS
     // rather than by CSS display keeps both from being open and reactive to
@@ -71,7 +73,7 @@ export function Header() {
             borderColor="border"
             zIndex="docked"
         >
-            <HStack gap={{ base: 1, sm: 2 }} align="center" minW={0} flex="1 1 auto" overflow="hidden">
+            <HStack gap={{ base: 1, sm: 2 }} align="center" minW={0} flex="0 1 auto" overflow="hidden">
                 <Heading size={{ base: "sm", md: "md" }} color={{ _light: "pasture.800", _dark: "pasture.300" }} lineHeight="shorter" truncate>
                     {__APP_NAME__}
                 </Heading>
@@ -114,7 +116,12 @@ export function Header() {
                 )}
             </HStack>
 
-            <HStack gap={{ base: 1, sm: 2 }} flexShrink={0}>
+            <Text textStyle="cardTitle" color="text" truncate flexShrink={1} minW={0} px={4}>
+                {titleKey ? t(titleKey) : ''}
+            </Text>
+
+            <HStack gap={{ base: 1, sm: 2 }} flexShrink={0} justify="flex-end">
+                <HStack id={PAGE_ACTIONS_SLOT_ID} gap={2} />
                 {!isSidebarVisible && <AccountSurface trigger={<ProfileLink />} />}
             </HStack>
         </Flex>
