@@ -79,8 +79,11 @@ beforeEach(() => {
 })
 
 /**
- * Logs in as `identity` (via the real SignIn form) and navigates to /profile
- * via the real <a href="/profile"> link, same trick SignIn.test.tsx uses.
+ * Logs in as `identity` (via the real SignIn form), opens the account panel,
+ * and navigates to /profile via its "Profile" row. Only Header's compact
+ * trigger mounts an AccountSurface below `lg` (jsdom's default matchMedia
+ * stub reports no match) — Sidebar's own trigger is unmounted in that
+ * regime, not just CSS-hidden.
  */
 async function loginAndGoToProfile(identity: UserResponse) {
     loginMock.mockResolvedValue(identity)
@@ -90,11 +93,10 @@ async function loginAndGoToProfile(identity: UserResponse) {
     const { container } = await loginAs(identity.email, 'password')
     const testUser = userEvent.setup()
 
-    const profileLink = await waitFor(() => {
-        const el = container.querySelector('a[href="/profile"]')
-        expect(el).toBeInTheDocument()
-        return el as HTMLAnchorElement
-    }, { timeout: 5000 })
+    const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Account' }), { timeout: 5000 })
+    await testUser.click(accountTrigger)
+
+    const profileLink = await waitFor(() => screen.getByRole('link', { name: 'Profile' }), { timeout: 5000 })
     await testUser.click(profileLink)
 
     return { container, testUser }

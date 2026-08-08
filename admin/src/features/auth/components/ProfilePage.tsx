@@ -10,7 +10,6 @@ import {
     Separator,
     Image,
     Spinner,
-    Icon,
 } from "@chakra-ui/react";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -22,8 +21,6 @@ import {
     LuTrash2,
     LuLogOut,
     LuShield,
-    LuFileText,
-    LuChevronRight,
     LuCamera,
 } from "react-icons/lu";
 import { toaster, PasswordInput } from "@/components/ui";
@@ -35,58 +32,6 @@ import { useLanguage } from "@/i18n";
 
 const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_AVATAR_TYPES = ["image/png", "image/svg+xml", "image/webp", "image/jpeg"];
-
-interface LegalLinkProps {
-    icon: React.ElementType;
-    label: string;
-    onClick: () => void;
-}
-
-function LegalLink({ icon, label, onClick }: LegalLinkProps) {
-    return (
-        <Flex
-            as="button"
-            onClick={onClick}
-            px={3.5}
-            py={3}
-            align="center"
-            w="full"
-            textAlign="left"
-            borderRadius="xl"
-            _hover={{ bg: "border", transform: "translateX(2px)", cursor: "pointer" }}
-            _active={{ bg: { _light: "gray.100", _dark: "gray.600" }, transform: "translateX(0)" }}
-            transition="all 0.2s cubic-bezier(0.16, 1, 0.3, 1)"
-        >
-            <Flex
-                align="center"
-                justify="center"
-                w="36px"
-                h="36px"
-                minW="36px"
-                bg="border"
-                borderRadius="lg"
-                color="muted"
-                mr={3.5}
-                flexShrink={0}
-            >
-                <Icon as={icon} fontSize="md" />
-            </Flex>
-
-            <Text
-                fontSize="sm"
-                color="text"
-                fontWeight="500"
-                flex="1"
-                mr={2}
-                textAlign="left"
-            >
-                {label}
-            </Text>
-
-            <Icon as={LuChevronRight} fontSize="md" color="muted" flexShrink={0} />
-        </Flex>
-    );
-}
 
 function SectionCard({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
     return (
@@ -604,41 +549,6 @@ export function ProfilePage() {
                                 </Flex>
                             </Stack>
                         </SectionCard>
-
-                        <Box>
-                            <Text
-                                fontSize="2xs"
-                                fontWeight="700"
-                                color="muted"
-                                textTransform="uppercase"
-                                letterSpacing="0.08em"
-                                px={2}
-                                mb={2}
-                            >
-                                {t('profile.legalSectionTitle')}
-                            </Text>
-                            <Box
-                                bg="surface"
-                                border="1px solid"
-                                borderColor="border"
-                                borderRadius="2xl"
-                                p={1.5}
-                            >
-                                <Stack gap={1}>
-                                    <LegalLink
-                                        icon={LuShield}
-                                        label={t('profile.privacyPolicy')}
-                                        onClick={() => navigate("/legal/privacy")}
-                                    />
-                                    <Box borderBottomWidth="1px" borderColor="border/40" mx={3} />
-                                    <LegalLink
-                                        icon={LuFileText}
-                                        label={t('profile.termsOfUse')}
-                                        onClick={() => navigate("/legal/terms")}
-                                    />
-                                </Stack>
-                            </Box>
-                        </Box>
 
                         <Stack gap={2}>
                             {userIsSuperuser && (

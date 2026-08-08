@@ -105,27 +105,25 @@ describe('SignIn flow', () => {
         expect(container.querySelector('input[type="email"]')).toBeInTheDocument()
     })
 
-    it('logs out from the profile page back to /sign-in', async () => {
+    it('logs out from the account panel back to /sign-in', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(user())
         getMeMock.mockResolvedValueOnce(null)
         getMeMock.mockResolvedValue(user())
         logoutMock.mockResolvedValue(undefined)
 
-        const { container } = await loginAs('owner@example.com', 'password')
+        await loginAs('owner@example.com', 'password')
         const testUser = userEvent.setup()
 
-        // waitFor's callback must throw (not just return a falsy value) to
-        // actually retry — `container.querySelector(...)` alone resolves
-        // "successfully" with null on the first poll and never retries,
-        // which under load meant the click below sometimes fired on nothing
-        // and the test hung until the outer timeout. Assert instead.
-        const profileLink = await waitFor(() => {
-            const el = container.querySelector('a[href="/profile"]')
-            expect(el).toBeInTheDocument()
-            return el as HTMLAnchorElement
-        }, { timeout: 5000 })
-        await testUser.click(profileLink)
+        // Only Header's compact trigger mounts an AccountSurface below `lg`
+        // (jsdom's default matchMedia stub reports no match); Sidebar's own
+        // trigger is unmounted in that regime, not just CSS-hidden — see the
+        // comment on Header's isSidebarVisible check for why that matters.
+        const accountTrigger = await waitFor(
+            () => screen.getByRole('button', { name: 'Account' }),
+            { timeout: 5000 },
+        )
+        await testUser.click(accountTrigger)
         const signOutBtn = await waitFor(
             () => screen.getByRole('button', { name: 'Sign out' }),
             { timeout: 5000 },

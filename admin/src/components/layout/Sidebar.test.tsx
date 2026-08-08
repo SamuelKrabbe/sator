@@ -7,10 +7,12 @@ import { Sidebar } from './Sidebar'
 import { system } from '@/theme'
 
 vi.mock('@/features/auth/context', () => ({
-  useAuth: () => ({ user: { name: 'Ana Souza', email: 'ana@example.com' }, setUser: vi.fn() }),
+  useAuth: () => ({ user: { name: 'Ana Souza', email: 'ana@example.com' } }),
 }))
-vi.mock('@/features/auth/api', () => ({ logout: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/features/images', () => ({ useImageURL: () => ({ url: null }) }))
+vi.mock('./AccountSurface', () => ({
+  AccountSurface: ({ trigger }: { trigger: React.ReactNode }) => <div>{trigger}</div>,
+}))
 
 const COLLAPSED_KEY = 'sator-admin-sidebar-collapsed'
 
@@ -54,10 +56,38 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Parceiros' })).toBeInTheDocument()
   })
 
-  it('keeps sign out reachable while collapsed', () => {
-    window.localStorage.setItem(COLLAPSED_KEY, 'true')
+  // Sidebar only mounts its AccountSurface at `lg`+ (App.tsx CSS-hides it
+  // below that, but the trigger has to actually be absent in JS too, or its
+  // Popover/Drawer.Root stays subscribed to the same URL param as Header's —
+  // see the comment on Sidebar's isSidebarVisible check), so these two need
+  // the `lg` media query to report a match.
+  function stubDesktopMediaQuery() {
+    const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addListener: () => { },
+      removeListener: () => { },
+      addEventListener: () => { },
+      removeEventListener: () => { },
+      dispatchEvent: () => false,
+    }))
+    return () => matchMediaSpy.mockRestore()
+  }
+
+  it('keeps the account trigger reachable while expanded', () => {
+    const restore = stubDesktopMediaQuery()
     renderSidebar()
-    expect(screen.getByRole('button', { name: /sair|sign out/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Conta' })).toBeInTheDocument()
+    restore()
+  })
+
+  it('keeps the account trigger reachable while collapsed', () => {
+    window.localStorage.setItem(COLLAPSED_KEY, 'true')
+    const restore = stubDesktopMediaQuery()
+    renderSidebar()
+    expect(screen.getByRole('button', { name: 'Conta' })).toBeInTheDocument()
+    restore()
   })
 
   it('falls back to the breakpoint default when no state is stored', () => {

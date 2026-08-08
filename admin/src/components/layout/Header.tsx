@@ -1,121 +1,45 @@
-import { Flex, Heading, Text, HStack, Button, Menu, Portal, Image } from "@chakra-ui/react";
-import { Link as RouterLink, useLocation } from "react-router-dom";
-import { LuGlobe, LuCheck, LuCrown, LuCircleUser } from "react-icons/lu";
-import { ColorModeButton, ToggleTip } from "@/components/ui";
+import { Flex, Heading, Text, HStack, Image, useBreakpointValue } from "@chakra-ui/react";
+import { LuCrown, LuCircleUser } from "react-icons/lu";
+import { ToggleTip } from "@/components/ui";
 import { useAuth } from "@/features/auth";
 import { useImageURL } from "@/features/images";
-import { useLanguage, type Language } from "@/i18n";
+import { useLanguage } from "@/i18n";
+import { AccountSurface } from "./AccountSurface";
 
 declare const __APP_VERSION__: string;
 declare const __APP_NAME__: string;
 
-const languageOptions: { label: string; value: Language }[] = [
-    { label: 'Português', value: 'pt' },
-    { label: 'English', value: 'en' },
-    { label: 'Español', value: 'es' },
-];
-
-const LANGUAGE_CODE: Record<Language, string> = { pt: 'PT', en: 'EN', es: 'ES' };
-
-function LanguageSwitcher() {
-    const { language, setLanguage, t } = useLanguage();
-
-    return (
-        <Menu.Root closeOnSelect={true}>
-            <Menu.Trigger asChild>
-                <Button
-                    aria-label={t('header.languageLabel')}
-                    size="md"
-                    variant="ghost"
-                    color={{ _light: "pasture.700", _dark: "pasture.400" }}
-                    minH="44px"
-                    px={{ base: 1, sm: 2 }}
-                    fontSize={{ base: "xs", sm: "sm" }}
-                    _hover={{ bgColor: { _light: "pasture.50", _dark: "pasture.900" } }}
-                >
-                    <LuGlobe />
-                    {LANGUAGE_CODE[language]}
-                </Button>
-            </Menu.Trigger>
-            <Portal>
-                <Menu.Positioner>
-                    <Menu.Content
-                        zIndex="popover"
-                        borderRadius="lg"
-                        boxShadow="lg"
-                        bg="surface"
-                        py={2}
-                        minW="10rem"
-                    >
-                        <Menu.RadioItemGroup
-                            value={language}
-                            onValueChange={(e) => setLanguage(e.value as Language)}
-                        >
-                            {languageOptions.map((item) => (
-                                <Menu.RadioItem
-                                    key={item.value}
-                                    value={item.value}
-                                    position="relative"
-                                    fontSize="sm"
-                                    ps={7}
-                                    pe={2}
-                                    py={1}
-                                    borderRadius="md"
-                                    color="text"
-                                    _hover={{ bg: { _light: "pasture.100", _dark: "pasture.800" } }}
-                                    _highlighted={{ bg: { _light: "pasture.100", _dark: "pasture.800" } }}
-                                >
-                                    {item.label}
-                                    <Menu.ItemIndicator>
-                                        <LuCheck size={12} color="var(--chakra-colors-pasture-600)" />
-                                    </Menu.ItemIndicator>
-                                </Menu.RadioItem>
-                            ))}
-                        </Menu.RadioItemGroup>
-                    </Menu.Content>
-                </Menu.Positioner>
-            </Portal>
-        </Menu.Root>
-    );
-}
-
 function ProfileLink() {
     const { t } = useLanguage();
     const { user } = useAuth();
-    const { pathname } = useLocation();
     const { url: avatarUrl } = useImageURL(user?.avatar_image_id);
-    const isActive = pathname === "/profile";
 
     return (
         <Flex
-            asChild
-            display={{ base: "flex", lg: "none" }}
+            as="button"
+            aria-label={t('account.trigger')}
             align="center"
             justify="center"
             boxSize="44px"
             flexShrink={0}
         >
-            <RouterLink to="/profile" aria-label={t('sidebar.myProfile')}>
-                {/* The link owns the 44px target; the circle stays smaller so it
-                    does not dominate a 52px header. */}
-                <Flex
-                    align="center"
-                    justify="center"
-                    boxSize="36px"
-                    borderRadius="full"
-                    overflow="hidden"
-                    border="2px solid"
-                    borderColor={isActive ? { _light: "pasture.600", _dark: "pasture.400" } : "transparent"}
-                    bg={{ _light: "green.100", _dark: "green.800" }}
-                    color={{ _light: "green.700", _dark: "green.300" }}
-                >
-                    {avatarUrl ? (
-                        <Image src={avatarUrl} alt={user?.name ?? user?.email ?? "Avatar"} w="full" h="full" objectFit="cover" />
-                    ) : (
-                        <LuCircleUser size={18} />
-                    )}
-                </Flex>
-            </RouterLink>
+            {/* The button owns the 44px target; the circle stays smaller so it
+                does not dominate a 52px header. */}
+            <Flex
+                align="center"
+                justify="center"
+                boxSize="36px"
+                borderRadius="full"
+                overflow="hidden"
+                bg={{ _light: "green.100", _dark: "green.800" }}
+                color={{ _light: "green.700", _dark: "green.300" }}
+            >
+                {avatarUrl ? (
+                    <Image src={avatarUrl} alt={user?.name ?? user?.email ?? "Avatar"} w="full" h="full" objectFit="cover" />
+                ) : (
+                    <LuCircleUser size={18} />
+                )}
+            </Flex>
         </Flex>
     );
 }
@@ -123,6 +47,14 @@ function ProfileLink() {
 export function Header() {
     const { t } = useLanguage();
     const { userIsSuperuser } = useAuth();
+    // Sidebar's own AccountSurface is mounted (not just CSS-hidden) whenever
+    // Sidebar is, at the same `lg` cutoff — selecting the trigger in JS
+    // rather than by CSS display keeps both from being open and reactive to
+    // the same URL param at once. Chakra's dialog stack has no notion of two
+    // independent drawers sharing one open state; the second copy came in
+    // aria-hidden and inert, which made the real one unreachable too. Mirrors
+    // Navigation.tsx's useNavigationVariant in app/.
+    const isSidebarVisible = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
 
     return (
         <Flex
@@ -179,9 +111,7 @@ export function Header() {
             </HStack>
 
             <HStack gap={{ base: 1, sm: 2 }} flexShrink={0}>
-                <ColorModeButton size="md" variant="ghost" color="muted" minH="44px" minW="44px" aria-label={t('header.themeLabel')} />
-                <LanguageSwitcher />
-                <ProfileLink />
+                {!isSidebarVisible && <AccountSurface trigger={<ProfileLink />} />}
             </HStack>
         </Flex>
     );

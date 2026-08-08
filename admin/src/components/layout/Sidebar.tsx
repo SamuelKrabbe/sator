@@ -2,17 +2,17 @@ import {
     Box, Flex, HStack, Separator, Text, VStack, IconButton, Image,
 } from "@chakra-ui/react";
 import {
-    LuLogOut, LuCircleUser,
+    LuCircleUser,
     LuChevronLeft, LuChevronRight,
 } from "react-icons/lu";
 import { useState } from "react";
-import { Link as RouterLink, useNavigate, useLocation } from "react-router-dom";
-import { logout } from "@/features/auth/api";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/context";
 import { useBreakpointValue } from "@chakra-ui/react";
 import { NAV_ITEMS, type NavItem } from '@/constants/navigation';
 import { useImageURL } from "@/features/images";
 import { useLanguage } from "@/i18n";
+import { AccountSurface } from "./AccountSurface";
 
 const SIDEBAR_COLLAPSED_KEY = "sator-admin-sidebar-collapsed";
 
@@ -26,11 +26,15 @@ const groupedNav = NAV_ITEMS.reduce<Record<string, NavItem[]>>((acc, item) => {
 }, {});
 
 export function Sidebar() {
-    const navigate = useNavigate();
-    const { user, setUser } = useAuth();
     const { pathname } = useLocation();
-    const { url: avatarUrl } = useImageURL(user?.avatar_image_id);
     const { t } = useLanguage();
+
+    // App.tsx CSS-hides this whole component below `lg` rather than
+    // unmounting it, but AccountSurface's Popover/Drawer.Root stays
+    // subscribed to the same URL param regardless of visibility — mounting
+    // it here too would leave two dialogs reacting to one open state (see
+    // the matching check and comment on Header's isSidebarVisible).
+    const isSidebarVisible = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
 
     const isDesktop = useBreakpointValue({ base: false, xl: true });
     // A stored value is a manual override, so absence has to keep falling
@@ -47,12 +51,6 @@ export function Sidebar() {
         const next = !isOpen;
         setManualOverride(next);
         window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(!next));
-    };
-
-    const handleLogout = async () => {
-        await logout();
-        setUser(null);
-        navigate("/sign-in");
     };
 
     const collapseOnMobile = () => {
@@ -173,89 +171,76 @@ export function Sidebar() {
 
                 {/* Account footer */}
                 <Box px={isOpen ? 3 : 2} py={3}>
-                    <Flex gap={2} align="center" direction={isOpen ? "row" : "column"}>
-                        <HStack
-                            asChild
-                            flex={isOpen ? 1 : undefined}
-                            minW={0}
-                            gap={3}
-                            px={2}
-                            py={2}
-                            borderRadius="lg"
-                            color="muted"
-                            transition="all 0.12s ease"
-                            justify={isOpen ? "flex-start" : "center"}
-                            textDecoration="none"
-                            _hover={{ bg: "border", color: "text" }}
-                        >
-                            <RouterLink
-                                to="/profile"
-                                aria-label={t('sidebar.myProfile')}
-                                onClick={collapseOnMobile}
-                            >
-                                {/* Avatar circle */}
-                                <Flex
-                                    align="center"
-                                    justify="center"
-                                    w={8}
-                                    h={8}
-                                    borderRadius="full"
-                                    bg={{ _light: "green.100", _dark: "green.800" }}
-                                    color={{ _light: "green.700", _dark: "green.300" }}
-                                    flexShrink={0}
-                                    fontWeight="700"
-                                    fontSize="xs"
-                                    letterSpacing="0.05em"
-                                    overflow="hidden"
-                                >
-                                    {avatarUrl ? (
-                                        <Image
-                                            src={avatarUrl}
-                                            alt={user?.name ?? user?.email ?? "Avatar"}
-                                            w="full"
-                                            h="full"
-                                            objectFit="cover"
-                                            borderRadius="full"
-                                        />
-                                    ) : user?.name ? (
-                                        user.name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
-                                    ) : (
-                                        <LuCircleUser size={18} />
-                                    )}
-                                </Flex>
-
-                                {isOpen && (
-                                    <Box overflow="hidden" flex={1}>
-                                        {user?.name && (
-                                            <Text fontWeight="600" fontSize="sm" color="text" lineClamp={1}>
-                                                {user.name}
-                                            </Text>
-                                        )}
-                                        <Text fontSize="11px" color="muted" lineClamp={1}>
-                                            {user?.email ?? "—"}
-                                        </Text>
-                                    </Box>
-                                )}
-                            </RouterLink>
-                        </HStack>
-
-                        {/* Rendered in both states: gating this on isOpen left a
-                            collapsed sidebar with no way to sign out at all. */}
-                        <IconButton
-                            size="sm"
-                            variant="ghost"
-                            color="muted"
-                            aria-label={t('sidebar.signOut')}
-                            borderRadius="md"
-                            flexShrink={0}
-                            _hover={{ bg: { _light: "red.50", _dark: "red.900" }, color: { _light: "red.600", _dark: "red.300" } }}
-                            onClick={handleLogout}
-                        >
-                            <LuLogOut size={16} />
-                        </IconButton>
-                    </Flex>
+                    {isSidebarVisible && <AccountSurface trigger={<AccountFooterRow isOpen={isOpen} />} />}
                 </Box>
             </Flex>
         </>
+    );
+}
+
+function AccountFooterRow({ isOpen }: { isOpen: boolean }) {
+    const { user } = useAuth();
+    const { url: avatarUrl } = useImageURL(user?.avatar_image_id);
+    const { t } = useLanguage();
+
+    return (
+        <Flex
+            as="button"
+            aria-label={t('account.trigger')}
+            w="full"
+            align="center"
+            justify={isOpen ? "flex-start" : "center"}
+            gap={3}
+            px={2}
+            py={2}
+            borderRadius="lg"
+            color="muted"
+            transition="all 0.12s ease"
+            _hover={{ bg: "border", color: "text" }}
+        >
+            {/* Avatar circle */}
+            <Flex
+                align="center"
+                justify="center"
+                w={8}
+                h={8}
+                borderRadius="full"
+                bg={{ _light: "green.100", _dark: "green.800" }}
+                color={{ _light: "green.700", _dark: "green.300" }}
+                flexShrink={0}
+                fontWeight="700"
+                fontSize="xs"
+                letterSpacing="0.05em"
+                overflow="hidden"
+            >
+                {avatarUrl ? (
+                    <Image
+                        src={avatarUrl}
+                        alt={user?.name ?? user?.email ?? "Avatar"}
+                        w="full"
+                        h="full"
+                        objectFit="cover"
+                        borderRadius="full"
+                    />
+                ) : user?.name ? (
+                    user.name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
+                ) : (
+                    <LuCircleUser size={18} />
+                )}
+            </Flex>
+
+            {isOpen && (
+                <Box overflow="hidden" flex={1}>
+                    {user?.name && (
+                        <Text fontWeight="600" fontSize="sm" color="text" lineClamp={1}>
+                            {user.name}
+                        </Text>
+                    )}
+                    <Text fontSize="11px" color="muted" lineClamp={1}>
+                        {user?.email ?? "—"}
+                    </Text>
+                </Box>
+            )}
+        </Flex>
     );
 }
