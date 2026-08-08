@@ -11,9 +11,9 @@ import {
     HStack,
     Separator,
 } from "@chakra-ui/react";
-import { LuTrash2, LuPencil, LuExternalLink, LuPower, LuPowerOff, LuTags, LuPlus, LuList } from "react-icons/lu";
+import { LuTrash2, LuPencil, LuExternalLink, LuPower, LuPowerOff, LuTags, LuPlus, LuList, LuSearch } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
-import { toaster } from "@/components/ui";
+import { HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
   type PartnerResponse,
@@ -191,13 +191,15 @@ export function PartnersGrid() {
                     ) : (
                         <>
                             <PageActions>
-                                <Box minW={{ base: "140px", sm: "200px" }}>
-                                    <SearchBar
-                                        value={search}
-                                        placeholder={t('partners.searchPlaceholder')}
-                                        onChange={(val) => { setSearch(val); setPage(1); }}
-                                    />
-                                </Box>
+                                <HeaderActionOverlay icon={<LuSearch />} label={t('partners.searchPlaceholder')} closeLabel={t('common.close')}>
+                                    <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
+                                        <SearchBar
+                                            value={search}
+                                            placeholder={t('partners.searchPlaceholder')}
+                                            onChange={(val) => { setSearch(val); setPage(1); }}
+                                        />
+                                    </Box>
+                                </HeaderActionOverlay>
                                 <Button
                                     bg={{ _light: "pasture.500", _dark: "pasture.400" }}
                                     color={{ _light: "white", _dark: "gray.900" }}
@@ -208,7 +210,7 @@ export function PartnersGrid() {
                                     onClick={handleAdd}
                                 >
                                     <LuPlus />
-                                    <Box as="span" display={{ base: "none", sm: "inline" }}>
+                                    <Box as="span" display={{ base: "none", md: "inline" }}>
                                         {t('partners.addButton')}
                                     </Box>
                                 </Button>

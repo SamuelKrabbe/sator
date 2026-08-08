@@ -62,6 +62,7 @@ export function Header() {
     return (
         <Flex
             as="header"
+            position="relative"
             flexShrink={0}
             w="full"
             h="52px"

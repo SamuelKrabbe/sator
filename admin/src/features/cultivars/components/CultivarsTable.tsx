@@ -11,9 +11,9 @@ import {
     Badge,
 } from "@chakra-ui/react";
 import { useState } from "react";
-import { LuTrash2, LuPencil, LuPlus, LuList } from "react-icons/lu";
+import { LuTrash2, LuPencil, LuPlus, LuList, LuSearch } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
-import { toaster } from "@/components/ui";
+import { HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
   type CultivarResponse,
@@ -122,13 +122,15 @@ export function CultivarsTable() {
             <Box flex="1" minH="100vh" bg="bg">
                 <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
                     <PageActions>
-                        <Box minW={{ base: "140px", sm: "200px" }}>
-                            <SearchBar
-                                value={search}
-                                placeholder={t('cultivars.searchPlaceholder')}
-                                onChange={(val) => { setSearch(val); setPage(1); }}
-                            />
-                        </Box>
+                        <HeaderActionOverlay icon={<LuSearch />} label={t('cultivars.searchPlaceholder')} closeLabel={t('common.close')}>
+                            <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
+                                <SearchBar
+                                    value={search}
+                                    placeholder={t('cultivars.searchPlaceholder')}
+                                    onChange={(val) => { setSearch(val); setPage(1); }}
+                                />
+                            </Box>
+                        </HeaderActionOverlay>
                         <Button
                             bg="primary"
                             color={{ _light: "white", _dark: "gray.900" }}
@@ -139,7 +141,7 @@ export function CultivarsTable() {
                             onClick={handleAdd}
                         >
                             <LuPlus />
-                            <Box as="span" display={{ base: "none", sm: "inline" }}>
+                            <Box as="span" display={{ base: "none", md: "inline" }}>
                                 {t('cultivars.addButton')}
                             </Box>
                         </Button>

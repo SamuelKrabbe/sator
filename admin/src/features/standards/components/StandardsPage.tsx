@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Box, Flex, Text, NativeSelect, Stack } from "@chakra-ui/react";
-import { LuChevronRight, LuList } from "react-icons/lu";
+import { LuChevronRight, LuList, LuFilter } from "react-icons/lu";
 import { usePartners } from "@/features/partners";
 import { useLanguage } from "@/i18n";
 import { useEvents } from "@/features/events";
 import { ErrorState, LoadingSpinner } from "@/components/common";
+import { HeaderActionOverlay } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import { StandardsSection, getAllStandards, type StandardWithBrand } from "@/features/standards";
 
@@ -57,24 +58,26 @@ export function StandardsPage() {
         <Box flex="1" minH="100vh" bg="bg">
             <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
                 <PageActions>
-                    <NativeSelect.Root w="auto" minW="180px">
-                        <NativeSelect.Field
-                            value={brandFilter}
-                            onChange={(e) => setBrandFilter(e.target.value)}
-                            aria-label={t('standardsPage.brandFilterLabel')}
-                        >
-                            <option value="">{t('standardsPage.allBrandsOption')}</option>
-                            {allBrands.map((brand) => {
-                                const partner = partnersById.get(brand.partner_id);
-                                return (
-                                    <option key={brand.id} value={brand.id}>
-                                        {partner ? `${brand.name} — ${partner.name}` : brand.name}
-                                    </option>
-                                );
-                            })}
-                        </NativeSelect.Field>
-                        <NativeSelect.Indicator />
-                    </NativeSelect.Root>
+                    <HeaderActionOverlay icon={<LuFilter />} label={t('standardsPage.brandFilterLabel')} closeLabel={t('common.close')}>
+                        <NativeSelect.Root w={{ base: "full", md: "auto" }} minW={{ md: "180px" }}>
+                            <NativeSelect.Field
+                                value={brandFilter}
+                                onChange={(e) => setBrandFilter(e.target.value)}
+                                aria-label={t('standardsPage.brandFilterLabel')}
+                            >
+                                <option value="">{t('standardsPage.allBrandsOption')}</option>
+                                {allBrands.map((brand) => {
+                                    const partner = partnersById.get(brand.partner_id);
+                                    return (
+                                        <option key={brand.id} value={brand.id}>
+                                            {partner ? `${brand.name} — ${partner.name}` : brand.name}
+                                        </option>
+                                    );
+                                })}
+                            </NativeSelect.Field>
+                            <NativeSelect.Indicator />
+                        </NativeSelect.Root>
+                    </HeaderActionOverlay>
                 </PageActions>
 
                 {brandFilter ? (

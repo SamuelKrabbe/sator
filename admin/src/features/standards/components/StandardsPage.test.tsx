@@ -117,6 +117,21 @@ beforeEach(() => {
     getAllStandardsMock.mockResolvedValue([])
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
+
+    // This suite exercises the brand-filter flow, not the header's
+    // compact-width layout (HeaderActionOverlay.test.tsx owns that) — stub
+    // `matchMedia` wide so the filter select renders inline like it does at
+    // `md` and up.
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+        matches: true,
+        media: query,
+        onchange: null,
+        addListener: () => { },
+        removeListener: () => { },
+        addEventListener: () => { },
+        removeEventListener: () => { },
+        dispatchEvent: () => false,
+    }))
 })
 
 /**

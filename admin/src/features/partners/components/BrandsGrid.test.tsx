@@ -115,6 +115,21 @@ beforeEach(() => {
     suggestPartnerBrandCodeMock.mockResolvedValue('0000')
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
+
+    // This suite exercises search/filter/create flows, not the header's
+    // compact-width layout (HeaderActionOverlay.test.tsx owns that) — stub
+    // `matchMedia` wide so the search box, partner filter and add-button
+    // label render inline like they do at `md` and up.
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+        matches: true,
+        media: query,
+        onchange: null,
+        addListener: () => { },
+        removeListener: () => { },
+        addEventListener: () => { },
+        removeEventListener: () => { },
+        dispatchEvent: () => false,
+    }))
 })
 
 /**

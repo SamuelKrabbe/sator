@@ -1,4 +1,5 @@
 export * from "./toaster";
+export * from "./HeaderActionOverlay";
 export * from "./tooltip";
 export * from "./toggle-tip";
 export * from "./password-input";

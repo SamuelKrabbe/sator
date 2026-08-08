@@ -12,9 +12,9 @@ import {
     Separator,
     NativeSelect,
 } from "@chakra-ui/react";
-import { LuTrash2, LuPencil, LuImageOff, LuRuler, LuPlus, LuList } from "react-icons/lu";
+import { LuTrash2, LuPencil, LuImageOff, LuRuler, LuPlus, LuList, LuSearch, LuFilter } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
-import { toaster } from "@/components/ui";
+import { HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
     type PartnerBrand,
@@ -170,27 +170,31 @@ export function BrandsGrid() {
                     ) : (
                         <>
                             <PageActions>
-                                <Box minW={{ base: "140px", sm: "200px" }}>
-                                    <SearchBar
-                                        value={search}
-                                        placeholder={t('brands.searchPlaceholder')}
-                                        onChange={(val) => { setSearch(val); setPage(1); }}
-                                    />
-                                </Box>
+                                <HeaderActionOverlay icon={<LuSearch />} label={t('brands.searchPlaceholder')} closeLabel={t('common.close')}>
+                                    <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
+                                        <SearchBar
+                                            value={search}
+                                            placeholder={t('brands.searchPlaceholder')}
+                                            onChange={(val) => { setSearch(val); setPage(1); }}
+                                        />
+                                    </Box>
+                                </HeaderActionOverlay>
 
-                                <NativeSelect.Root w="auto" minW="180px">
-                                    <NativeSelect.Field
-                                        value={partnerFilter}
-                                        onChange={(e) => setPartnerFilter(e.target.value)}
-                                        aria-label={t('brands.partnerFilterLabel')}
-                                    >
-                                        <option value="">{t('brands.allPartnersOption')}</option>
-                                        {partners.map((p) => (
-                                            <option key={p.id} value={p.id}>{p.name}</option>
-                                        ))}
-                                    </NativeSelect.Field>
-                                    <NativeSelect.Indicator />
-                                </NativeSelect.Root>
+                                <HeaderActionOverlay icon={<LuFilter />} label={t('brands.partnerFilterLabel')} closeLabel={t('common.close')}>
+                                    <NativeSelect.Root w={{ base: "full", md: "auto" }} minW={{ md: "180px" }}>
+                                        <NativeSelect.Field
+                                            value={partnerFilter}
+                                            onChange={(e) => setPartnerFilter(e.target.value)}
+                                            aria-label={t('brands.partnerFilterLabel')}
+                                        >
+                                            <option value="">{t('brands.allPartnersOption')}</option>
+                                            {partners.map((p) => (
+                                                <option key={p.id} value={p.id}>{p.name}</option>
+                                            ))}
+                                        </NativeSelect.Field>
+                                        <NativeSelect.Indicator />
+                                    </NativeSelect.Root>
+                                </HeaderActionOverlay>
 
                                 <Button
                                     bg={{ _light: "pasture.500", _dark: "pasture.400" }}
@@ -202,7 +206,7 @@ export function BrandsGrid() {
                                     onClick={handleAdd}
                                 >
                                     <LuPlus />
-                                    <Box as="span" display={{ base: "none", sm: "inline" }}>
+                                    <Box as="span" display={{ base: "none", md: "inline" }}>
                                         {t('partnersBrandsDialog.addButton')}
                                     </Box>
                                 </Button>

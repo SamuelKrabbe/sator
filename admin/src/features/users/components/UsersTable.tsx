@@ -7,9 +7,9 @@ import {
     Image,
 } from "@chakra-ui/react";
 import { useState } from "react";
-import { LuShieldCheck, LuTrash2, LuPlus, LuCircleUser, LuUsers } from "react-icons/lu";
+import { LuShieldCheck, LuTrash2, LuPlus, LuCircleUser, LuUsers, LuSearch } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
-import { toaster } from "@/components/ui";
+import { HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import { useAuth } from "@/features/auth";
 import { useImageURLs } from "@/features/images";
@@ -188,13 +188,15 @@ export function UsersTable() {
             <Box flex="1" minH="100vh" bg="bg">
                 <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
                     <PageActions>
-                        <Box minW={{ base: "140px", sm: "200px" }}>
-                            <SearchBar
-                                value={search}
-                                placeholder={t('users.searchPlaceholder')}
-                                onChange={(val) => { setSearch(val); setPage(1); }}
-                            />
-                        </Box>
+                        <HeaderActionOverlay icon={<LuSearch />} label={t('users.searchPlaceholder')} closeLabel={t('common.close')}>
+                            <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
+                                <SearchBar
+                                    value={search}
+                                    placeholder={t('users.searchPlaceholder')}
+                                    onChange={(val) => { setSearch(val); setPage(1); }}
+                                />
+                            </Box>
+                        </HeaderActionOverlay>
                         {userIsSuperuser && (
                             <Button
                                 bg="primary"
@@ -206,7 +208,7 @@ export function UsersTable() {
                                 onClick={handleInvite}
                             >
                                 <LuPlus />
-                                <Box as="span" display={{ base: "none", sm: "inline" }}>
+                                <Box as="span" display={{ base: "none", md: "inline" }}>
                                     {t('users.inviteButton')}
                                 </Box>
                             </Button>

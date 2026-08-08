@@ -112,6 +112,22 @@ beforeEach(() => {
     getPartnersMock.mockResolvedValue([])
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
+
+    // This suite exercises the invite/search/promote/delete flows, not the
+    // header's compact-width layout (HeaderActionOverlay.test.tsx owns
+    // that) — stub `matchMedia` wide so the search box and invite label
+    // render inline like they do at `md` and up, same technique
+    // Header.test.tsx uses for its own breakpoint.
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+        matches: true,
+        media: query,
+        onchange: null,
+        addListener: () => { },
+        removeListener: () => { },
+        addEventListener: () => { },
+        removeEventListener: () => { },
+        dispatchEvent: () => false,
+    }))
 })
 
 /**
@@ -174,11 +190,12 @@ describe('UsersTable flow', () => {
 
             const { testUser } = await loginAndGoToUsers(ownerUser())
 
-            // The button's label span is `display: none` below the "sm"
-            // breakpoint, which jsdom (no real layout/matchMedia) resolves
-            // to — that strips it from the accessible name, so a
-            // role-based query can't find it by name. Text queries ignore
-            // CSS visibility, so target the label text directly.
+            // The button's label span is `display: none` below the "md"
+            // breakpoint. matchMedia is stubbed wide in beforeEach, but
+            // jsdom still doesn't apply real CSS layout, so the label stays
+            // out of the accessible name regardless — a role-based query
+            // can't find it by name. Text queries ignore CSS visibility, so
+            // target the label text directly.
             const inviteButton = screen.getByText('Invite user').closest('button')
             await testUser.click(inviteButton as HTMLButtonElement)
             const emailInput = await screen.findByPlaceholderText('email@example.com')
