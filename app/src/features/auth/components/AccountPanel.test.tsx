@@ -61,7 +61,7 @@ describe('AccountPanel', () => {
     renderPanel()
     expect(screen.getByText('Sementes Boa Vista')).toBeInTheDocument()
     expect(screen.getByText('ABC123')).toBeInTheDocument()
-    expect(screen.getByText(/Basso/)).toBeInTheDocument()
+    expect(screen.getByText('AUTHORIZED PARTNER: Basso')).toBeInTheDocument()
   })
 
   it('shows the current theme preference on the theme row', () => {

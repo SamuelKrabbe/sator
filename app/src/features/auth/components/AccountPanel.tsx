@@ -171,7 +171,7 @@ function BrandIdentity() {
       </Text>
       {partner ? (
         <Text textStyle="label" color="muted" textTransform="uppercase">
-          {t('auth.authorizedPartner')}: {partner.name}
+          {t('auth.authorizedPartner')} {partner.name}
         </Text>
       ) : null}
       <Flex
