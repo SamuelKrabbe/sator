@@ -263,8 +263,8 @@ export function PartnersGrid() {
                                                             borderRadius="full"
                                                             flexShrink={0}
                                                             textStyle="label"
-                                                            bg={partner.is_active ? "secondaryContainer" : { _light: "warning.100", _dark: "warning.900" }}
-                                                            color={partner.is_active ? "onSecondaryContainer" : { _light: "warning.800", _dark: "warning.200" }}
+                                                            bg={partner.is_active ? "secondaryContainer" : "warningContainer"}
+                                                            color={partner.is_active ? "onSecondaryContainer" : "onWarningContainer"}
                                                         >
                                                             {partner.is_active ? t('partners.activeStatus') : t('partners.inactiveStatus')}
                                                         </Box>
