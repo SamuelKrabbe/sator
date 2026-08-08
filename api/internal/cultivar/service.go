@@ -37,7 +37,8 @@ func (s *CultivarService) CreateCultivar(
 	if name == "" {
 		return CultivarModel{}, myerrors.ErrCultivarNameRequired
 	}
-	if err := validateSpecies(species); err != nil {
+	species, err := validateSpecies(species)
+	if err != nil {
 		return CultivarModel{}, err
 	}
 
@@ -87,7 +88,8 @@ func (s *CultivarService) UpdateCultivar(
 	species *string,
 	cultivarID, actorID uuid.UUID,
 ) (CultivarModel, error) {
-	if err := validateSpecies(species); err != nil {
+	species, err := validateSpecies(species)
+	if err != nil {
 		return CultivarModel{}, err
 	}
 
@@ -248,11 +250,22 @@ func (s *CultivarService) GetCultivarWithDetailsByID(
 
 // nil means unchanged (update) or absent (create); an explicit empty string
 // clears the field. Only a non-empty value is checked against SpeciesList.
-func validateSpecies(species *string) error {
-	if species != nil && *species != "" && !IsValidSpecies(*species) {
-		return myerrors.ErrInvalidSpecies
+// Returns the normalized pointer alongside the error so both call sites pass
+// the same thing to sqlc: "" is flattened to nil here, because pgx sends a
+// non-nil *string as the literal value, not SQL NULL -- an unnormalized ""
+// would persist as a stored empty string on create, and as a no-op survive
+// UpdateCultivar's `COALESCE($5, species)` instead of clearing the column.
+func validateSpecies(species *string) (*string, error) {
+	if species == nil {
+		return nil, nil
 	}
-	return nil
+	if *species == "" {
+		return nil, nil
+	}
+	if !IsValidSpecies(*species) {
+		return nil, myerrors.ErrInvalidSpecies
+	}
+	return species, nil
 }
 
 func validateIndicator(i *int32, field string) error {

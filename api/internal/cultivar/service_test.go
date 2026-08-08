@@ -24,7 +24,7 @@ func TestValidateSpecies(t *testing.T) {
 		wantErr error
 	}{
 		{"nil is absent, not validated", nil, nil},
-		{"empty string clears the field", strp(""), nil},
+		{"empty string is accepted as a clear request", strp(""), nil},
 		{"a known binomial succeeds", strp("Urochloa brizantha"), nil},
 		{"an unknown value is rejected", strp("Nonsense grass"), myerrors.ErrInvalidSpecies},
 		{"a synonym is rejected, only the accepted binomial validates", strp("Brachiaria brizantha"), myerrors.ErrInvalidSpecies},
@@ -32,7 +32,7 @@ func TestValidateSpecies(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := validateSpecies(tt.species)
+			_, err := validateSpecies(tt.species)
 			if tt.wantErr == nil && err != nil {
 				t.Fatalf("expected no error, got %v", err)
 			}
@@ -40,6 +40,45 @@ func TestValidateSpecies(t *testing.T) {
 				t.Fatalf("expected %v, got %v", tt.wantErr, err)
 			}
 		})
+	}
+}
+
+// pgx sends a non-nil *string as the literal value, not SQL NULL, so the
+// pointer validateSpecies hands back to its callers is what actually reaches
+// sqlc.Create/UpdateCultivarParams.Species. This is the coverage that was
+// missing: TestValidateSpecies above only checked the error, never the
+// pointer, so an empty string flattening to nil (clearing the column) versus
+// surviving as &"" (persisting a literal empty string, and on update,
+// surviving UpdateCultivar's `COALESCE($5, species)` as a no-op instead of
+// clearing) was untested and shipped wrong.
+func TestValidateSpecies_NormalizesEmptyStringToNil(t *testing.T) {
+	got, err := validateSpecies(strp(""))
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if got != nil {
+		t.Fatalf("expected empty string to normalize to nil, got %q", *got)
+	}
+}
+
+func TestValidateSpecies_NilStaysNil(t *testing.T) {
+	got, err := validateSpecies(nil)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if got != nil {
+		t.Fatalf("expected nil to stay nil, got %q", *got)
+	}
+}
+
+func TestValidateSpecies_ValidBinomialPassesThroughUnchanged(t *testing.T) {
+	species := strp("Urochloa brizantha")
+	got, err := validateSpecies(species)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if got != species {
+		t.Fatal("expected the same pointer to pass through for a valid, non-empty species")
 	}
 }
 
