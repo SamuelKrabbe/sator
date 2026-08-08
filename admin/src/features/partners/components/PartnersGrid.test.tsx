@@ -121,6 +121,21 @@ describe('PartnersGrid flow', () => {
         expect(await screen.findByText('No partners found.')).toBeInTheDocument()
     })
 
+    it('marks an inactive partner with a filled chip and a dimmed info block', async () => {
+        acceptLegalTerms()
+
+        const activePartner = partner({ id: 'partner-active', name: 'Active Seeds', is_active: true })
+        const inactivePartner = partner({ id: 'partner-inactive', name: 'Inactive Seeds', is_active: false })
+        serverPartners = [inactivePartner, activePartner]
+
+        await loginToPartners()
+
+        const inactiveChip = await screen.findByTestId(`partner-status-${inactivePartner.id}`)
+        expect(inactiveChip).toHaveTextContent('Inactive')
+        expect(screen.getByTestId(`partner-info-${inactivePartner.id}`)).toHaveStyle({ opacity: '0.6' })
+        expect(screen.getByTestId(`partner-info-${activePartner.id}`)).not.toHaveStyle({ opacity: '0.6' })
+    })
+
     it('runs a full create -> update -> delete cycle on a partner', async () => {
         acceptLegalTerms()
 

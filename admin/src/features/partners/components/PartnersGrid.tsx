@@ -243,21 +243,31 @@ export function PartnersGrid() {
                                             {/* Wrapper for Info + Actions */}
                                             <Flex direction="column" flex="1" minW={0}>
                                                 {/* Info */}
-                                                <Box p={{ base: 3, sm: 4 }} flex="1" display="flex" flexDirection="column" gap={1}>
+                                                <Box
+                                                    data-testid={`partner-info-${partner.id}`}
+                                                    p={{ base: 3, sm: 4 }}
+                                                    flex="1"
+                                                    display="flex"
+                                                    flexDirection="column"
+                                                    gap={1}
+                                                    opacity={partner.is_active ? 1 : 0.6}
+                                                >
                                                     <Flex justify="space-between" align="flex-start" gap={2}>
                                                         <Text fontSize="sm" fontWeight="600" color="text" lineClamp={3}>
                                                             {partner.name}
                                                         </Text>
-                                                        <HStack gap={1} flexShrink={0}>
-                                                            <Box
-                                                                w="6px" h="6px" borderRadius="full"
-                                                                bg={partner.is_active ? { _light: "pasture.500", _dark: "pasture.400" } : "warning.600"}
-                                                                flexShrink={0}
-                                                            />
-                                                            <Text fontSize="xs" fontWeight="600" color={partner.is_active ? { _light: "pasture.500", _dark: "pasture.400" } : "warning.600"}>
-                                                                {partner.is_active ? t('partners.activeStatus') : t('partners.inactiveStatus')}
-                                                            </Text>
-                                                        </HStack>
+                                                        <Box
+                                                            data-testid={`partner-status-${partner.id}`}
+                                                            px={2}
+                                                            py={0.5}
+                                                            borderRadius="full"
+                                                            flexShrink={0}
+                                                            textStyle="label"
+                                                            bg={partner.is_active ? "secondaryContainer" : { _light: "warning.100", _dark: "warning.900" }}
+                                                            color={partner.is_active ? "onSecondaryContainer" : { _light: "warning.800", _dark: "warning.200" }}
+                                                        >
+                                                            {partner.is_active ? t('partners.activeStatus') : t('partners.inactiveStatus')}
+                                                        </Box>
                                                     </Flex>
 
                                                     {partner.description && (
