@@ -965,7 +965,7 @@ Item 6, backend. Nullable column, hardcoded enum in the API, no CRUD, no Postgre
 
 **Interfaces:**
 - Consumes: nothing
-- Produces: `GET /api/v{major}/cultivars/species` → `{"data":[{"value":"Urochloa brizantha","label":"Brachiaria brizantha (Urochloa)"},…]}`; `CultivarResponse.species` (`*string`); `CultivarCreateRequest.Species` / `CultivarUpdateRequest.Species` (`*string`)
+- Produces: `GET /api/v{major}/cultivars/species` → `{"data":[{"value":"Urochloa brizantha","genus":"Brachiaria","label":"Brachiaria brizantha"},…]}`; `CultivarResponse.species` / `.species_genus` / `.species_label` (all `*string`, the latter two computed in the mapper, never stored); `CultivarCreateRequest.Species` / `CultivarUpdateRequest.Species` (`*string`)
 
 - [ ] **Step 1: Write the migration**
 
@@ -1003,14 +1003,36 @@ func TestSpeciesListIsWellFormed(t *testing.T) {
 		}
 		seen[s.Value] = true
 
-		// Every value must be a clean two-word binomial: app/ and admin/ both
-		// derive the genus with split(" ")[0], and an entry that breaks that
-		// silently mis-groups the cultivar select.
 		if got := len(strings.Fields(s.Value)); got != 2 {
 			t.Errorf("species %q has %d words, want 2", s.Value, got)
 		}
 		if s.Label == "" {
 			t.Errorf("species %q has no label", s.Value)
+		}
+		if s.Genus == "" {
+			t.Errorf("species %q has no genus", s.Value)
+		}
+		// The whole point of the Genus field: it is the trade name, which for
+		// the renamed genera is NOT the first word of the accepted binomial.
+		if strings.Contains(s.Genus, " ") {
+			t.Errorf("genus %q must be a single word", s.Genus)
+		}
+	}
+}
+
+func TestRenamedGeneraDisplayTheTradeName(t *testing.T) {
+	// Brazilian agro says Brachiaria and Panicum; the taxonomy says Urochloa
+	// and Megathyrsus. Storing the accepted name and displaying the trade name
+	// is the whole reconciliation — if these two flip, every group header in
+	// app/'s cultivar select shows a name no customer recognises.
+	want := map[string]string{
+		"Urochloa brizantha":  "Brachiaria",
+		"Urochloa decumbens":  "Brachiaria",
+		"Megathyrsus maximus": "Panicum",
+	}
+	for _, s := range cultivar.SpeciesList {
+		if w, ok := want[s.Value]; ok && s.Genus != w {
+			t.Errorf("%s genus = %q, want %q", s.Value, s.Genus, w)
 		}
 	}
 }
@@ -1041,44 +1063,60 @@ Expected: FAIL, `undefined: cultivar.SpeciesList`
 package cultivar
 
 type Species struct {
+	// Stored in cultivars.species. The accepted binomial, so the data does not
+	// rot as taxonomy settles. Never shown to a user.
 	Value string `json:"value"`
+	// Displayed. Brazilian agro and the seed bag still say Brachiaria and
+	// Panicum, so this is stated per entry rather than taken from Value's first
+	// word — for the two renamed genera they differ, and a group header reading
+	// "Urochloa" is a name no customer recognises.
+	Genus string `json:"genus"`
 	Label string `json:"label"`
 }
 
 // Fixed set, not a table: the list of Brazilian forage species is small and
-// stable, and a CRUD screen for it is scope nobody asked for. Every Value is a
-// two-word binomial — both frontends derive the genus with split(" ")[0].
+// stable, and a CRUD screen for it is scope nobody asked for.
 var SpeciesList = []Species{
-	{"Urochloa brizantha", "Brachiaria brizantha (Urochloa)"},
-	{"Urochloa decumbens", "Brachiaria decumbens (Urochloa)"},
-	{"Urochloa humidicola", "Brachiaria humidicola (Urochloa)"},
-	{"Urochloa ruziziensis", "Brachiaria ruziziensis (Urochloa)"},
-	{"Urochloa hybrida", "Brachiaria híbrida (Urochloa)"},
-	{"Megathyrsus maximus", "Panicum maximum (Megathyrsus)"},
-	{"Andropogon gayanus", "Andropogon gayanus"},
-	{"Cenchrus ciliaris", "Capim-buffel (Cenchrus ciliaris)"},
-	{"Cenchrus purpureus", "Capim-elefante (Cenchrus purpureus)"},
-	{"Paspalum atratum", "Paspalum atratum"},
-	{"Setaria sphacelata", "Setaria sphacelata"},
-	{"Chloris gayana", "Capim-rhodes (Chloris gayana)"},
-	{"Stylosanthes guianensis", "Estilosantes (Stylosanthes guianensis)"},
-	{"Arachis pintoi", "Amendoim forrageiro (Arachis pintoi)"},
-	{"Cajanus cajan", "Guandu (Cajanus cajan)"},
-	{"Macroptilium atropurpureum", "Siratro (Macroptilium atropurpureum)"},
-	{"Pueraria phaseoloides", "Kudzu tropical (Pueraria phaseoloides)"},
-	{"Calopogonium mucunoides", "Calopogônio (Calopogonium mucunoides)"},
-	{"Neonotonia wightii", "Soja perene (Neonotonia wightii)"},
+	{"Urochloa brizantha", "Brachiaria", "Brachiaria brizantha"},
+	{"Urochloa decumbens", "Brachiaria", "Brachiaria decumbens"},
+	{"Urochloa humidicola", "Brachiaria", "Brachiaria humidicola"},
+	{"Urochloa ruziziensis", "Brachiaria", "Brachiaria ruziziensis"},
+	{"Urochloa hybrida", "Brachiaria", "Brachiaria híbrida"},
+	{"Megathyrsus maximus", "Panicum", "Panicum maximum"},
+	{"Andropogon gayanus", "Andropogon", "Andropogon gayanus"},
+	{"Cenchrus ciliaris", "Cenchrus", "Capim-buffel"},
+	{"Cenchrus purpureus", "Cenchrus", "Capim-elefante"},
+	{"Paspalum atratum", "Paspalum", "Paspalum atratum"},
+	{"Setaria sphacelata", "Setaria", "Setaria sphacelata"},
+	{"Chloris gayana", "Chloris", "Capim-rhodes"},
+	{"Stylosanthes guianensis", "Stylosanthes", "Estilosantes"},
+	{"Arachis pintoi", "Arachis", "Amendoim forrageiro"},
+	{"Cajanus cajan", "Cajanus", "Guandu"},
+	{"Macroptilium atropurpureum", "Macroptilium", "Siratro"},
+	{"Pueraria phaseoloides", "Pueraria", "Kudzu tropical"},
+	{"Calopogonium mucunoides", "Calopogonium", "Calopogônio"},
+	{"Neonotonia wightii", "Neonotonia", "Soja perene"},
 }
 
-var speciesSet = func() map[string]bool {
-	m := make(map[string]bool, len(SpeciesList))
+var speciesByValue = func() map[string]Species {
+	m := make(map[string]Species, len(SpeciesList))
 	for _, s := range SpeciesList {
-		m[s.Value] = true
+		m[s.Value] = s
 	}
 	return m
 }()
 
-func IsValidSpecies(v string) bool { return speciesSet[v] }
+func IsValidSpecies(v string) bool {
+	_, ok := speciesByValue[v]
+	return ok
+}
+
+// Returns the zero Species when v is unknown, so a row holding a value that was
+// later removed from the list degrades to "unclassified" instead of panicking.
+func LookupSpecies(v string) (Species, bool) {
+	s, ok := speciesByValue[v]
+	return s, ok
+}
 ```
 
 Deliberately excluded: *Cynodon* (Tifton 85 and Coastcross are vegetatively propagated — no seed, so no SPV) and the annual/winter/cover block, which is outside Sator's pasture scope.
@@ -1109,8 +1147,31 @@ Then: `cd api && sqlc generate`
 - [ ] **Step 8: Thread it through the domain layers**
 
 - `model.go`: `CultivarModel` gains `Species *string`.
-- `dto.go`: `CultivarResponse` gains `Species *string \`json:"species"\``; `CultivarCreateRequest` and `CultivarUpdateRequest` each gain `Species *string \`json:"species"\``.
-- `mapper.go`: map the field in both directions, following the file's existing pointer/`pgtype` conventions — read the neighbouring nullable fields rather than inventing a conversion.
+- `dto.go`: `CultivarResponse` gains three fields; `CultivarCreateRequest` and `CultivarUpdateRequest` each gain one:
+
+```go
+// Response — species is the stored binomial; the other two are resolved from
+// SpeciesList at map time and never stored, so app/ can render the grouped
+// select from the cultivar payload it already caches offline, with no second
+// request and no DB_VERSION bump.
+Species      *string `json:"species"`
+SpeciesGenus *string `json:"species_genus"`
+SpeciesLabel *string `json:"species_label"`
+
+// Requests
+Species *string `json:"species"`
+```
+
+- `mapper.go`: map `Species` in both directions following the file's existing pointer/`pgtype` conventions — read the neighbouring nullable fields rather than inventing a conversion. On the model→response direction, resolve the two display fields:
+
+```go
+if m.Species != nil {
+	if s, ok := LookupSpecies(*m.Species); ok {
+		resp.SpeciesGenus = &s.Genus
+		resp.SpeciesLabel = &s.Label
+	}
+}
+```
 - `service.go`: in create and update, `if req.Species != nil && *req.Species != "" && !IsValidSpecies(*req.Species) { return ..., myerrors.ErrInvalidSpecies }`. An explicit empty string clears the field; `nil` on update means "unchanged", matching the existing `COALESCE` semantics.
 
 - [ ] **Step 9: Add the list endpoint**
@@ -1171,17 +1232,19 @@ Item 6, admin. Depends on Task 8's endpoint and response field.
 - [ ] **Step 1: Write the failing filter tests**
 
 ```tsx
-it('filters cultivars by genus, not by full binomial', async () => {
+it('filters cultivars by the displayed trade genus, not the stored binomial', async () => {
   renderWithProviders(<CultivarsTable />, {
     cultivars: [
-      { ...base, id: '1', name: 'Marandu', species: 'Urochloa brizantha' },
-      { ...base, id: '2', name: 'Basilisk', species: 'Urochloa decumbens' },
-      { ...base, id: '3', name: 'Mombaça', species: 'Megathyrsus maximus' },
+      { ...base, id: '1', name: 'Marandu', species: 'Urochloa brizantha', species_genus: 'Brachiaria' },
+      { ...base, id: '2', name: 'Basilisk', species: 'Urochloa decumbens', species_genus: 'Brachiaria' },
+      { ...base, id: '3', name: 'Mombaça', species: 'Megathyrsus maximus', species_genus: 'Panicum' },
     ],
   })
 
+  // "Brachiaria", never "Urochloa" — the stored name is not a user-facing string.
   await userEvent.click(screen.getByRole('combobox', { name: /gênero/i }))
-  await userEvent.click(screen.getByRole('option', { name: 'Urochloa' }))
+  expect(screen.queryByRole('option', { name: 'Urochloa' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('option', { name: 'Brachiaria' }))
 
   expect(screen.getByText('Marandu')).toBeInTheDocument()
   expect(screen.getByText('Basilisk')).toBeInTheDocument()
@@ -1191,7 +1254,7 @@ it('filters cultivars by genus, not by full binomial', async () => {
 it('composes the genus filter with the search box', async () => {
   // ...same three cultivars...
   await userEvent.click(screen.getByRole('combobox', { name: /gênero/i }))
-  await userEvent.click(screen.getByRole('option', { name: 'Urochloa' }))
+  await userEvent.click(screen.getByRole('option', { name: 'Brachiaria' }))
   await userEvent.type(screen.getByRole('searchbox'), 'Maran')
 
   expect(screen.getByText('Marandu')).toBeInTheDocument()
@@ -1222,7 +1285,7 @@ export async function getCultivarSpecies(): Promise<SpeciesOption[]> {
 `SpeciesOption` goes in the feature's `types/`:
 
 ```ts
-export type SpeciesOption = { value: string; label: string }
+export type SpeciesOption = { value: string; genus: string; label: string }
 ```
 
 Load it once in `CultivarsProvider` (`context/CultivarsProvider.tsx`) with a `useState` + one-shot `useEffect`, mirroring how the provider already loads `cultivars` at line 15, and add `species: SpeciesOption[]` to the context value at line 142 and to `CultivarsContext.ts`'s type. Never hardcode the list in the frontend — the API owns it, and a second copy is the same separately-maintained-literal hazard CLAUDE.md flags for SSE entity strings.
@@ -1236,15 +1299,17 @@ An optional select fed by the fetched list, mirroring the nullable column. An em
 ```tsx
 const [genus, setGenus] = useState("")
 
-// Derived, never stored: the API's species values are two-word binomials.
+// The API states the display genus per species; never split the binomial here.
+// Urochloa brizantha's genus is "Brachiaria", which no string operation on the
+// stored value can produce.
 const genusOptions = useMemo(() => {
-    const set = new Set(species.map((s) => s.value.split(" ")[0]))
+    const set = new Set(species.map((s) => s.genus))
     return Array.from(set).sort((a, b) => a.localeCompare(b))
 }, [species])
 
 const filtered: CultivarResponse[] = cultivars.filter((c) => {
     const matchesSearch = c.name?.toLowerCase().includes(search.toLowerCase())
-    const matchesGenus = !genus || c.species?.split(" ")[0] === genus
+    const matchesGenus = !genus || c.species_genus === genus
     return matchesSearch && matchesGenus
 })
 ```
@@ -1255,7 +1320,7 @@ The filter is by **genus**, not binomial: a dropdown of 19 near-identical Latin 
 
 - [ ] **Step 6: Show the species on the row**
 
-Render `cultivar.species` as secondary text under the cultivar name, in `muted` at `textStyle="bodySm"`, matching how the users table renders an email under a name (`UsersTable.tsx:257`).
+Render `cultivar.species_label` as secondary text under the cultivar name, in `muted` at `textStyle="bodySm"`, matching how the users table renders an email under a name (`UsersTable.tsx:257`). `admin/` is the one place the accepted binomial is also worth showing — append `cultivar.species` in parentheses, since staff benefit from knowing the real name. `app/` never shows it.
 
 - [ ] **Step 7: Add the locale keys**
 
@@ -1279,27 +1344,31 @@ Item 6, app. Depends on Task 8's `species` field.
 **Files:**
 - Modify: `app/src/components/common/FormSelect.tsx`
 - Modify: `app/src/features/cultivars/context/CultivarsProvider.tsx:35`
-- Modify: `app/src/features/cultivars/types/` — the cultivar type gains `species: string | null`
+- Modify: `app/src/features/cultivars/types/` — the cultivar type gains `species: string | null`, `species_genus: string | null`, `species_label: string | null`
 - Modify: `app/src/i18n/translations/{pt,en,es}.ts`
 - Test: `app/src/features/cultivars/context/CultivarsProvider.test.tsx`, `app/src/components/common/FormSelect.test.tsx`
 
 **Interfaces:**
-- Consumes: `CultivarResponse.species` (Task 8); `FormSelect`'s `loading` prop (Task 7)
+- Consumes: `CultivarResponse.species_genus` (Task 8); `FormSelect`'s `loading` prop (Task 7)
+
+No new fetch and no `DB_VERSION` bump: the display genus arrives on the cultivar payload `app/` already caches offline.
 - Produces: `FormSelect` prop `groups?: { label: string; options: Option[] }[]`
 
 - [ ] **Step 1: Write the failing grouping test**
 
 ```ts
-it('groups cultivar options by genus, alphabetically, with unclassified last', () => {
+it('groups cultivar options by the trade genus, alphabetically, unclassified last', () => {
   const groups = buildCultivarGroups([
-    { id: '1', name: 'Mombaça', species: 'Megathyrsus maximus' },
-    { id: '2', name: 'Marandu', species: 'Urochloa brizantha' },
-    { id: '3', name: 'Sem espécie', species: null },
-    { id: '4', name: 'Basilisk', species: 'Urochloa decumbens' },
+    { id: '1', name: 'Mombaça', species_genus: 'Panicum' },
+    { id: '2', name: 'Marandu', species_genus: 'Brachiaria' },
+    { id: '3', name: 'Sem espécie', species_genus: null },
+    { id: '4', name: 'Basilisk', species_genus: 'Brachiaria' },
   ], 'Outras')
 
-  expect(groups.map((g) => g.label)).toEqual(['Megathyrsus', 'Urochloa', 'Outras'])
-  expect(groups[1].options.map((o) => o.label)).toEqual(['Basilisk', 'Marandu'])
+  // Brachiaria and Panicum — the names the market uses. "Urochloa" and
+  // "Megathyrsus" are stored but must never reach a customer's screen.
+  expect(groups.map((g) => g.label)).toEqual(['Brachiaria', 'Panicum', 'Outras'])
+  expect(groups[0].options.map((o) => o.label)).toEqual(['Basilisk', 'Marandu'])
 })
 ```
 
@@ -1314,15 +1383,15 @@ Expected: FAIL, `buildCultivarGroups` is not exported
 
 ```ts
 export function buildCultivarGroups(
-  cultivars: { id: string; name: string; species: string | null }[],
+  cultivars: { id: string; name: string; species_genus: string | null }[],
   unclassifiedLabel: string,
 ): { label: string; options: { label: string; value: string }[] }[] {
   const byGenus = new Map<string, { label: string; value: string }[]>()
   for (const c of cultivars) {
-    // Genus is derived, never stored — every species value is a two-word
-    // binomial, guaranteed by the API's own list test.
-    const genus = c.species?.split(' ')[0] ?? ''
-    const key = genus || unclassifiedLabel
+    // Never split the binomial: the API states the trade genus because
+    // Urochloa brizantha displays as "Brachiaria", which no string operation
+    // on the stored value can produce.
+    const key = c.species_genus || unclassifiedLabel
     const bucket = byGenus.get(key) ?? []
     bucket.push({ label: c.name, value: c.name })
     byGenus.set(key, bucket)

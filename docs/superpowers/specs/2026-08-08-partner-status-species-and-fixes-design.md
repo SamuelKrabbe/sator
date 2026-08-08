@@ -278,10 +278,37 @@ browser to catch. Confirm in Firefox anyway; the 100ms timing is real.
 ### Terminology
 
 The field is `species`, storing the **binomial** (`Urochloa brizantha`), not
-the genus. Genus is `species.split(" ")[0]` — derived, never stored. Grouping
-in the UI is by genus; the stored value is the species because *U. brizantha*
-and *U. decumbens* have different PMS and seeding rates, and a seed calculator
-that cannot tell them apart is wrong.
+the genus. Grouping in the UI is by genus; the stored value is the species
+because *U. brizantha* and *U. decumbens* have different PMS and seeding rates,
+and a seed calculator that cannot tell them apart is wrong.
+
+**Stored name ≠ displayed name, deliberately.** *Brachiaria* was sunk into
+*Urochloa* and *Panicum maximum* moved to *Megathyrsus maximus*, but Brazilian
+agro — and the seed bag — still says *Brachiaria* and *Panicum*. Sator stores
+the accepted binomial so the data does not rot, and displays the trade name so
+it reads as the market speaks. Nobody outside the database ever sees
+"Urochloa".
+
+That means the **display genus is data, not a derivation**. An earlier draft
+had the frontends compute the group header as `species.split(" ")[0]`, which
+would have printed "Urochloa" and "Megathyrsus" as the `app/` dropdown's
+group headers — the exact names the field exists to hide. Instead each species
+record carries its display genus, the API owns it, and neither frontend
+derives anything:
+
+```
+{ value: "Urochloa brizantha", genus: "Brachiaria", label: "Brachiaria brizantha" }
+{ value: "Megathyrsus maximus", genus: "Panicum",    label: "Panicum maximum" }
+{ value: "Cenchrus purpureus",  genus: "Cenchrus",   label: "Capim-elefante" }
+```
+
+For species with no renaming history, `genus` is just the first word — but it
+is still stated, not computed, so there is one rule instead of a rule plus
+exceptions.
+
+`admin/` additionally shows the accepted binomial as secondary text on the
+cultivar row, since staff benefit from knowing the real name. `app/` never
+shows it — a farmer picking a cultivar does not need a taxonomy lesson.
 
 ### Storage and the enum
 
@@ -291,11 +318,17 @@ and stable, and a CRUD screen for it is scope nobody asked for.
 - Postgres column `cultivars.species TEXT`, nullable, no DB-level enum type —
   a Postgres enum requires a migration to extend, and the API is where the
   validation belongs anyway.
-- The API owns `var Species = []string{...}` and rejects an unknown value with
-  a new `myerrors.ErrInvalidSpecies` mapped to 400.
+- The API owns `var SpeciesList = []Species{...}` (value, genus, label) and
+  rejects an unknown value with a new `myerrors.ErrInvalidSpecies` mapped
+  to 400.
 - `GET /cultivars/species` returns the list, so neither frontend hardcodes it.
-  Both frontends fetch it; `app/` caches it in IndexedDB alongside cultivars
-  for the offline case.
+  `admin/` fetches it — it needs the full set to populate the create/edit
+  select and the filter, and staff are always online.
+- **`app/` does not fetch it.** `CultivarResponse` carries the resolved
+  `species_genus` and `species_label` alongside `species`, computed in the
+  mapper from `SpeciesList` and never stored. `app/` therefore needs no second
+  request, no IndexedDB store, and no `DB_VERSION` bump — the cultivar payload
+  it already caches offline carries everything the grouped select renders.
 - Nullable, and existing rows migrate to `NULL`. Cultivars without a species
   sort into an "Outras" group at the end of the select. Backfilling real
   values is data entry through the admin UI, not a migration — guessing a
@@ -304,58 +337,64 @@ and stable, and a CRUD screen for it is scope nobody asked for.
 
 ### The list
 
-Accepted binomial as the stored value; the label carries the trade synonym
-because Brazilian seed bags still print *Brachiaria* and *Panicum*
+`Value` is stored and never displayed. `Genus` is the group header in `app/`
+and the filter option in `admin/`. `Label` is what a user reads in a select.
+Both display columns use the trade name, per the reconciliation above
 ([Kew POWO on *Megathyrsus maximus*](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:60426565-2),
 [Embrapa, Identificação de Forrageiras](https://www.embrapa.br/en/agropecuaria-oeste/transferencia-de-tecnologia/identificacao-de-forrageiras)).
 
 Gramíneas:
 
-| Value | Label |
-|---|---|
-| `Urochloa brizantha` | Brachiaria brizantha (Urochloa) |
-| `Urochloa decumbens` | Brachiaria decumbens (Urochloa) |
-| `Urochloa humidicola` | Brachiaria humidicola (Urochloa) |
-| `Urochloa ruziziensis` | Brachiaria ruziziensis (Urochloa) |
-| `Urochloa hybrida` | Brachiaria híbrida (Urochloa) |
-| `Megathyrsus maximus` | Panicum maximum (Megathyrsus) |
-| `Andropogon gayanus` | Andropogon gayanus |
-| `Cenchrus ciliaris` | Capim-buffel (Cenchrus ciliaris) |
-| `Cenchrus purpureus` | Capim-elefante (Cenchrus purpureus) |
-| `Paspalum atratum` | Paspalum atratum |
-| `Setaria sphacelata` | Setaria sphacelata |
-| `Chloris gayana` | Capim-rhodes (Chloris gayana) |
+| Value (stored) | Genus (displayed) | Label (displayed) |
+|---|---|---|
+| `Urochloa brizantha` | Brachiaria | Brachiaria brizantha |
+| `Urochloa decumbens` | Brachiaria | Brachiaria decumbens |
+| `Urochloa humidicola` | Brachiaria | Brachiaria humidicola |
+| `Urochloa ruziziensis` | Brachiaria | Brachiaria ruziziensis |
+| `Urochloa hybrida` | Brachiaria | Brachiaria híbrida |
+| `Megathyrsus maximus` | Panicum | Panicum maximum |
+| `Andropogon gayanus` | Andropogon | Andropogon gayanus |
+| `Cenchrus ciliaris` | Cenchrus | Capim-buffel |
+| `Cenchrus purpureus` | Cenchrus | Capim-elefante |
+| `Paspalum atratum` | Paspalum | Paspalum atratum |
+| `Setaria sphacelata` | Setaria | Setaria sphacelata |
+| `Chloris gayana` | Chloris | Capim-rhodes |
 
 Leguminosas:
 
-| Value | Label |
-|---|---|
-| `Stylosanthes guianensis` | Estilosantes (Stylosanthes guianensis) |
-| `Arachis pintoi` | Amendoim forrageiro (Arachis pintoi) |
-| `Cajanus cajan` | Guandu (Cajanus cajan) |
-| `Macroptilium atropurpureum` | Siratro (Macroptilium atropurpureum) |
-| `Pueraria phaseoloides` | Kudzu tropical (Pueraria phaseoloides) |
-| `Calopogonium mucunoides` | Calopogônio (Calopogonium mucunoides) |
-| `Neonotonia wightii` | Soja perene (Neonotonia wightii) |
+| Value (stored) | Genus (displayed) | Label (displayed) |
+|---|---|---|
+| `Stylosanthes guianensis` | Stylosanthes | Estilosantes |
+| `Arachis pintoi` | Arachis | Amendoim forrageiro |
+| `Cajanus cajan` | Cajanus | Guandu |
+| `Macroptilium atropurpureum` | Macroptilium | Siratro |
+| `Pueraria phaseoloides` | Pueraria | Kudzu tropical |
+| `Calopogonium mucunoides` | Calopogonium | Calopogônio |
+| `Neonotonia wightii` | Neonotonia | Soja perene |
 
 Deliberate exclusions: *Cynodon* (Tifton 85, Coastcross are vegetatively
 propagated — no seed, so no SPV), and the annual/winter/cover block (*Avena*,
 *Lolium*, *Sorghum*, *Crotalaria*, *Dolichos*) which is outside Sator's
 pasture scope.
 
-Every value in the list is a clean two-word binomial, so `split(" ")[0]`
-derives the genus with no exceptions. Keep it that way: an entry that is a
-seed mix rather than one species (e.g. "Estilosantes Campo Grande", which is
-*S. capitata* + *S. macrocephala*) would break the rule and is deliberately
-excluded — Samuel confirmed 2026-08-08 that it isn't used.
+Every `Value` is a clean two-word binomial. Nothing depends on that anymore
+now that `Genus` is stated rather than derived, but keep it — an entry that is
+a seed mix rather than one species (e.g. "Estilosantes Campo Grande", which is
+*S. capitata* + *S. macrocephala*) has no single correct PMS and is
+deliberately excluded; Samuel confirmed 2026-08-08 that it isn't used.
+
+Only two rows in this table have a `Genus` that is not the first word of
+`Value` — `Urochloa*` → Brachiaria and `Megathyrsus maximus` → Panicum. Those
+two are the entire reason the column exists.
 
 ### `app/` — grouped cultivar select
 
 `CultivarsProvider`'s `cultivarOptions` memo
 (`app/src/features/cultivars/context/CultivarsProvider.tsx:35`) becomes a
-grouped structure: groups keyed by derived genus, sorted alphabetically,
-cultivars sorted alphabetically within each, and an "Outras" group last for
-`species === null`.
+grouped structure: groups keyed by the cultivar's `species_genus` as returned
+by the API, sorted alphabetically, cultivars sorted alphabetically within
+each, and an "Outras" group last for `species_genus === null`. No string
+splitting anywhere in `app/`.
 
 `FormSelect` gains grouped-options support via Chakra's `Select.ItemGroup` +
 `Select.ItemGroupLabel`. Existing flat callers keep working — the prop is
@@ -370,9 +409,10 @@ matters: `FormSelect` has four call sites in `app/` (three in
 - `CultivarDialog` gains a species select, fed by `GET /cultivars/species`.
   Optional, mirroring the nullable column.
 - `CultivarsTable` gains a species filter beside the existing search. It
-  filters by **genus**, not binomial — a filter with 20 near-identical
-  Latin entries is unusable, and genus is what an admin actually thinks in.
-  The option list is derived from the species list, deduplicated by genus.
+  filters by **genus**, not binomial — a filter with 19 near-identical Latin
+  entries is unusable, and genus is what an admin actually thinks in. The
+  option list is the species list deduplicated on its `genus` field, so the
+  options read "Brachiaria" and "Panicum".
 - The filter composes with search (AND), and resets pagination to page 1 on
   change, matching the existing search behaviour at
   `CultivarsTable.tsx:129`.
