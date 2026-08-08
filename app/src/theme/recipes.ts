@@ -13,9 +13,10 @@ export const slotRecipes = {
         bg: "blackAlpha.700",
         backdropFilter: "blur(4px)",
       },
-      positioner: {
-        zIndex: "modal",
-      },
+      // No zIndex here: Chakra's own value is calc(zIndex.popover + layer), and
+      // on open zag copies the *content*'s computed z-index onto the backdrop's
+      // --z-index. Pinning the positioner to the lower `modal` token leaves the
+      // backdrop above it, so blur(4px) hits the drawer's own content.
       content: {
         bg: "bg",
         color: "text",
@@ -54,8 +55,8 @@ export const slotRecipes = {
         bg: "blackAlpha.700",
         backdropFilter: "blur(4px)",
       },
+      // zIndex deliberately absent, same reason as the drawer above.
       positioner: {
-        zIndex: "modal",
         display: "flex",
         alignItems: { base: "flex-start", sm: "center" },
         justifyContent: "center",

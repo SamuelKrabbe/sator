@@ -296,6 +296,19 @@ describe('theme system', () => {
     }
   })
 
+  it('never leaves the blurred backdrop above its own positioner', () => {
+    // zag's syncZIndex copies the content's computed z-index onto the
+    // backdrop's --z-index on open. A positioner pinned to a lower token than
+    // the content therefore ends up *under* the backdrop, and the backdrop's
+    // blur(4px) lands on the panel it is supposed to be behind. Equal values
+    // are correct: DOM order then puts the positioner on top.
+    for (const role of ['drawer', 'dialog'] as const) {
+      const base = system.getSlotRecipe(role).base as Record<string, Record<string, unknown>>
+      expect(base.backdrop.backdropFilter).toBe('blur(4px)')
+      expect(base.positioner.zIndex).toBe(base.content.zIndex)
+    }
+  })
+
   it('collapses motion under prefers-reduced-motion without cancelling it', () => {
     // The system object exposes globalCss through getGlobalCss(), not as a
     // property — a plain `system.globalCss` read is undefined. Chakra wraps the
