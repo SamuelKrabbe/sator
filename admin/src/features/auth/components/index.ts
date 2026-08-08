@@ -1,4 +1,5 @@
 export * from "./AcceptInvitePage";
+export * from "./AccountPanel";
 export * from "./DeleteAccountDialog";
 export * from "./ForgotPasswordPage";
 export * from "./GuestRoute";
