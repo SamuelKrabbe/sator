@@ -1,7 +1,16 @@
+// Extends Error so every existing `catch (err) { err instanceof Error }` site
+// keeps working unchanged; the extra fields are additive.
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number, readonly code: string) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 export async function parseResponse<T>(res: Response, errorMsg: string): Promise<T> {
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new Error(body?.error ?? errorMsg);
+    throw new ApiError(body?.error ?? errorMsg, res.status, body?.code ?? "");
   }
   if (res.status === 204 || res.headers.get("content-length") === "0") {
     return undefined as T;

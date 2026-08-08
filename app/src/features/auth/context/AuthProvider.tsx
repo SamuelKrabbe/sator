@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext, logout } from "@/features/auth";
 import { useEvents } from "@/features/events";
+import { ApiError } from "@/lib/api";
 import {
     type AuthBrandResponse,
     type PartnerResponse,
@@ -62,6 +63,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [isLoading] = useState<boolean>(false);
     const { lastEvent } = useEvents();
 
+    const clearSession = useCallback((reason?: "partner_inactive") => {
+        setBrand(null);
+        void deleteAllStandards();
+        void deleteAllBrsStandards();
+        clearCultivarStandardFromSession();
+        sessionStorage.removeItem(CALCULATOR_COMPARISONS_STORAGE_KEY);
+        navigate("/sign-in", reason ? { state: { reason } } : undefined);
+    }, [navigate]);
+
     const syncPartnerToDB = useCallback(async (partnerId: string) => {
         try {
             const data = await getPartnerByID(partnerId);
@@ -71,9 +81,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setPartner(data); // Update live state with fresh server data
             }
         } catch (err) {
+            // A deactivated partner's brand loses access everywhere, so the
+            // re-sync this catch already ran on every `partners` SSE event
+            // doubles as the deactivation check — no new endpoint needed.
+            if (err instanceof ApiError && err.code === "partner_inactive") {
+                clearSession("partner_inactive");
+                return;
+            }
             console.error("[AuthProvider] Failed to background-sync partner:", err);
         }
-    }, []);
+    }, [clearSession]);
 
     useEffect(() => {
         if (!brand?.partner_id) {
@@ -119,13 +136,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     const handleLogout = async () => {
-        await logout();
-        setBrand(null);
-        await deleteAllStandards();
-        await deleteAllBrsStandards();
-        clearCultivarStandardFromSession();
-        sessionStorage.removeItem(CALCULATOR_COMPARISONS_STORAGE_KEY);
-        navigate("/sign-in");
+        try {
+            await logout();
+        } finally {
+            // finally, not sequential: a failed revoke must not strand the
+            // user looking signed in with no way out.
+            clearSession();
+        }
     };
 
     return (
