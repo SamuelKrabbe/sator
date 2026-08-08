@@ -1,6 +1,7 @@
 import { Box, Flex, IconButton, useBreakpointValue } from "@chakra-ui/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { LuX } from "react-icons/lu";
+import { useHeaderOverlay } from "@/components/layout/PageHeaderContext";
 
 export interface HeaderActionOverlayProps {
   icon: ReactNode;
@@ -12,8 +13,17 @@ export interface HeaderActionOverlayProps {
 // Below `md` the header has no room for a ~200px search field or a ~180px
 // filter select next to the app name and page title (Task 12) — collapse the
 // control to an icon trigger that expands a full-width panel over the bar.
+// "Expanded" is not local state: sibling overlays (BrandsGrid's search and
+// partner filter both live in the header at once) share one `openOverlayId`
+// via PageHeaderContext, so opening one always closes any other instead of
+// both stacking absolute panels on the same row.
 export function HeaderActionOverlay({ icon, label, closeLabel, children }: HeaderActionOverlayProps) {
-  const [expanded, setExpanded] = useState(false);
+  const id = useId();
+  const { openOverlayId, openOverlay, closeOverlay } = useHeaderOverlay();
+  const expanded = openOverlayId === id;
+  // Another instance's panel is open and covers this trigger — it must not
+  // stay in the tab order underneath a panel it's invisible behind.
+  const coveredByOther = openOverlayId !== null && !expanded;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -33,7 +43,7 @@ export function HeaderActionOverlay({ icon, label, closeLabel, children }: Heade
   if (isWide) return <>{children}</>;
 
   const close = () => {
-    setExpanded(false);
+    closeOverlay(id);
     triggerRef.current?.focus();
   };
 
@@ -47,7 +57,12 @@ export function HeaderActionOverlay({ icon, label, closeLabel, children }: Heade
         color="muted"
         boxSize="44px"
         minW="44px"
-        onClick={() => setExpanded(true)}
+        // inert both drops it from the tab order and hides it from the
+        // accessibility tree in browsers that implement it; aria-hidden is
+        // the explicit fallback for AT that only honors that attribute.
+        inert={coveredByOther}
+        aria-hidden={coveredByOther || undefined}
+        onClick={() => openOverlay(id)}
       >
         {icon}
       </IconButton>

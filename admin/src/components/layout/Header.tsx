@@ -5,7 +5,7 @@ import { useAuth } from "@/features/auth";
 import { useImageURL } from "@/features/images";
 import { useLanguage } from "@/i18n";
 import { AccountSurface } from "./AccountSurface";
-import { PAGE_ACTIONS_SLOT_ID, usePageHeaderTitle } from "./PageHeaderContext";
+import { PAGE_ACTIONS_SLOT_ID, useHeaderOverlay, usePageHeaderTitle } from "./PageHeaderContext";
 
 declare const __APP_VERSION__: string;
 declare const __APP_NAME__: string;
@@ -58,6 +58,14 @@ export function Header() {
     // one was just clicked. Mirrors Navigation.tsx's useNavigationVariant in
     // app/.
     const isSidebarVisible = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
+    // A HeaderActionOverlay panel is a full-row absolute overlay, not a
+    // portal Ark can hideOthers() around — it visually covers the app name
+    // and avatar without removing them from the tab order on its own. The
+    // actions slot itself is left alone: whichever HeaderActionOverlay is
+    // open already manages its own trigger/panel, and the covered siblings'
+    // triggers inert themselves (see coveredByOther there).
+    const { openOverlayId } = useHeaderOverlay();
+    const isOverlayOpen = openOverlayId !== null;
 
     return (
         <Flex
@@ -74,7 +82,15 @@ export function Header() {
             borderColor="border"
             zIndex="docked"
         >
-            <HStack gap={{ base: 1, sm: 2 }} align="center" minW={0} flex="0 1 auto" overflow="hidden">
+            <HStack
+                gap={{ base: 1, sm: 2 }}
+                align="center"
+                minW={0}
+                flex="0 1 auto"
+                overflow="hidden"
+                inert={isOverlayOpen}
+                aria-hidden={isOverlayOpen || undefined}
+            >
                 <Heading size={{ base: "sm", md: "md" }} color={{ _light: "pasture.800", _dark: "pasture.300" }} lineHeight="shorter" truncate>
                     {__APP_NAME__}
                 </Heading>
@@ -123,7 +139,11 @@ export function Header() {
 
             <HStack gap={{ base: 1, sm: 2 }} flexShrink={0} justify="flex-end">
                 <HStack id={PAGE_ACTIONS_SLOT_ID} gap={2} />
-                {!isSidebarVisible && <AccountSurface trigger={<ProfileLink />} />}
+                {!isSidebarVisible && (
+                    <HStack inert={isOverlayOpen} aria-hidden={isOverlayOpen || undefined}>
+                        <AccountSurface trigger={<ProfileLink />} />
+                    </HStack>
+                )}
             </HStack>
         </Flex>
     );

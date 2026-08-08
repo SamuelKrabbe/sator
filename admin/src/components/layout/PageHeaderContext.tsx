@@ -10,14 +10,33 @@ export const PAGE_ACTIONS_SLOT_ID = 'page-actions-slot'
 interface PageHeaderContextValue {
   titleKey: DictKey | null
   setTitleKey: (key: DictKey | null) => void
+  // Sibling HeaderActionOverlay instances (e.g. BrandsGrid's search and
+  // partner filter) previously tracked `expanded` independently, so both
+  // could open at once and both stacked absolute panels on the same
+  // insetInline={0} row with no defined winner. One flag here, owned by the
+  // same provider that owns the actions slot, makes "one open at a time"
+  // structural instead of a convention each page has to keep.
+  openOverlayId: string | null
+  openOverlay: (id: string) => void
+  closeOverlay: (id: string) => void
 }
 
 const PageHeaderContext = createContext<PageHeaderContextValue | null>(null)
 
 export function PageHeaderProvider({ children }: { children: React.ReactNode }) {
   const [titleKey, setTitleKey] = useState<DictKey | null>(null)
+  const [openOverlayId, setOpenOverlayId] = useState<string | null>(null)
+
+  const openOverlay = (id: string) => setOpenOverlayId(id)
+  // Only clears if `id` is still the open one — an overlay that lost the
+  // race (e.g. an unmount running after a different overlay already took
+  // over) must not blow away whichever overlay is open now.
+  const closeOverlay = (id: string) => setOpenOverlayId((current) => (current === id ? null : current))
+
   return (
-    <PageHeaderContext.Provider value={{ titleKey, setTitleKey }}>{children}</PageHeaderContext.Provider>
+    <PageHeaderContext.Provider value={{ titleKey, setTitleKey, openOverlayId, openOverlay, closeOverlay }}>
+      {children}
+    </PageHeaderContext.Provider>
   )
 }
 
@@ -29,6 +48,13 @@ function usePageHeaderContext() {
 
 export function usePageHeaderTitle(): DictKey | null {
   return usePageHeaderContext().titleKey
+}
+
+// Consumed by HeaderActionOverlay (mutual exclusion) and by Header (to
+// `inert` the app name / avatar while any panel covers the bar).
+export function useHeaderOverlay() {
+  const { openOverlayId, openOverlay, closeOverlay } = usePageHeaderContext()
+  return { openOverlayId, openOverlay, closeOverlay }
 }
 
 // A DictKey is a string, so it is a stable effect dependency. Actions are JSX
