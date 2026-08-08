@@ -22,7 +22,7 @@
 - Never commit to `main`, never push, never `--force`.
 - Anything behind `lazy()` must be imported by path and must not be re-exported from its feature barrel.
 - jsdom passing is not evidence that an interaction works. Items 3, 4 and the nav-adjacent UI need a real Firefox check (no Chrome on this machine — use the `playwright-firefox` skill; full stack via `./run up`, always torn down with `./run down` in the same turn).
-- Verification per component mirrors CI: `api/` → `scripts/verify-api.sh`; frontends → `scripts/verify-frontend.sh app|admin` (add `--full` before declaring a task done).
+- Verification per component mirrors CI: `api/` → `.claude/skills/run-sator/scripts/verify-api.sh`; frontends → `.claude/skills/run-sator/scripts/verify-frontend.sh app|admin` (add `--full` before declaring a task done).
 
 ---
 
@@ -45,7 +45,7 @@ Read `.claude/skills/playwright-firefox/SKILL.md` for the driving mechanics befo
 Chain start, drive, and teardown in **one** Bash call — background processes do not reliably survive between calls:
 
 ```bash
-scripts/with-stack.sh "node /tmp/claude-*/scratchpad/feedback-repro.mjs"
+.claude/skills/run-sator/scripts/with-stack.sh "node /tmp/claude-*/scratchpad/feedback-repro.mjs"
 ```
 
 The script must, for **both** viewports (390px → drawer trigger, 1280px → popover trigger):
@@ -178,7 +178,7 @@ Expected: PASS
 
 - [ ] **Step 5: Full API verification and commit**
 
-Run: `scripts/verify-api.sh`
+Run: `.claude/skills/run-sator/scripts/verify-api.sh`
 
 ```bash
 git add api/internal/helpers/
@@ -401,7 +401,7 @@ Register the staff refresh with `nil` and the brand refresh with a closure that 
 
 Add to the existing server tests: a brand refresh against an inactive partner returns 403 with code `partner_inactive`, and a staff refresh is unaffected (still 204). Follow whatever fake/stub the neighbouring server tests already use.
 
-Run: `scripts/verify-api.sh`
+Run: `.claude/skills/run-sator/scripts/verify-api.sh`
 Expected: PASS
 
 - [ ] **Step 10: Commit**
@@ -615,7 +615,7 @@ Match the surrounding file's existing token usage — read it before writing, an
 
 Add to `SignIn.test.tsx`: rendering at `/sign-in` with `state: { reason: 'partner_inactive' }` shows the message; rendering with no state does not.
 
-Run: `scripts/verify-frontend.sh app --full`
+Run: `.claude/skills/run-sator/scripts/verify-frontend.sh app --full`
 Expected: PASS
 
 - [ ] **Step 12: Commit**
@@ -684,7 +684,7 @@ Add `data-testid={`partner-info-${partner.id}`}` and `opacity={partner.is_active
 
 - [ ] **Step 5: Run the tests**
 
-Run: `scripts/verify-frontend.sh admin`
+Run: `.claude/skills/run-sator/scripts/verify-frontend.sh admin`
 Expected: PASS
 
 - [ ] **Step 6: Commit**
@@ -709,6 +709,14 @@ Item 2. `handleToggleActive` (`PartnersGrid.tsx:117`) awaits the write, then cal
 - Produces: nothing consumed by later tasks
 
 - [ ] **Step 1: Write the failing tests**
+
+**`renderWithProviders` does not exist in this codebase — do not use it.** The
+snippets below are pseudocode for *what to assert*, not for how to render.
+`admin/`'s tests render the whole authenticated app and drive it: they
+`vi.hoisted` + `vi.mock` the feature API barrels, then use `loginAs` /
+`acceptLegalTerms` from `@/test/utils` and seed the mocked fetchers' resolved
+values. Read the existing tests in the file you are editing and follow that
+convention exactly; translate each assertion below into it.
 
 ```tsx
 it('flips the status chip immediately, before the write resolves', async () => {
@@ -830,7 +838,7 @@ On the power button (~line 328): `loading={togglingId === partner.id}` and `disa
 
 - [ ] **Step 6: Run the tests**
 
-Run: `scripts/verify-frontend.sh admin --full`
+Run: `.claude/skills/run-sator/scripts/verify-frontend.sh admin --full`
 Expected: PASS
 
 - [ ] **Step 7: Commit**
@@ -937,7 +945,7 @@ Delete the `standardsLoading ? <Stack><Skeleton/>…</Stack> :` branch at `SPVCa
 
 - [ ] **Step 5: Run the tests**
 
-Run: `scripts/verify-frontend.sh app --full`
+Run: `.claude/skills/run-sator/scripts/verify-frontend.sh app --full`
 Expected: PASS
 
 - [ ] **Step 6: Commit**
@@ -1199,7 +1207,7 @@ Add to `api/internal/cultivar/service_test.go`: creating with `species: "Urochlo
 - [ ] **Step 11: Verify, bump, commit**
 
 ```bash
-cd api && sqlc generate && cd .. && scripts/verify-api.sh
+cd api && sqlc generate && cd .. && .claude/skills/run-sator/scripts/verify-api.sh
 ./bump-version.sh minor
 ```
 
@@ -1230,6 +1238,14 @@ Item 6, admin. Depends on Task 8's endpoint and response field.
 - Produces: nothing consumed by later tasks
 
 - [ ] **Step 1: Write the failing filter tests**
+
+**`renderWithProviders` does not exist in this codebase — do not use it.** The
+snippets below are pseudocode for *what to assert*, not for how to render.
+`admin/`'s tests render the whole authenticated app and drive it: they
+`vi.hoisted` + `vi.mock` the feature API barrels, then use `loginAs` /
+`acceptLegalTerms` from `@/test/utils` and seed the mocked fetchers' resolved
+values. Read the existing tests in the file you are editing and follow that
+convention exactly; translate each assertion below into it.
 
 ```tsx
 it('filters cultivars by the displayed trade genus, not the stored binomial', async () => {
@@ -1328,7 +1344,7 @@ Render `cultivar.species_label` as secondary text under the cultivar name, in `m
 
 - [ ] **Step 8: Run the tests and commit**
 
-Run: `scripts/verify-frontend.sh admin --full`
+Run: `.claude/skills/run-sator/scripts/verify-frontend.sh admin --full`
 
 ```bash
 git add admin/
@@ -1432,7 +1448,7 @@ Change the cultivar `FormSelect` at `SPVCalculator.tsx:159-164` from `options={c
 
 - [ ] **Step 7: Run the tests and commit**
 
-Run: `scripts/verify-frontend.sh app --full`
+Run: `.claude/skills/run-sator/scripts/verify-frontend.sh app --full`
 
 ```bash
 git add app/
@@ -1456,7 +1472,9 @@ jsdom has no media queries, no focus trap, and no animation lifecycle. Four of P
 - [ ] **Step 1: Run every component's full CI-mirroring check**
 
 ```bash
-scripts/verify-api.sh && scripts/verify-frontend.sh app --full && scripts/verify-frontend.sh admin --full
+.claude/skills/run-sator/scripts/verify-api.sh \
+  && .claude/skills/run-sator/scripts/verify-frontend.sh app --full \
+  && .claude/skills/run-sator/scripts/verify-frontend.sh admin --full
 ```
 
 Expected: all PASS. Fix anything that fails before proceeding — do not proceed with a red suite.
