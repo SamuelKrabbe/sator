@@ -317,7 +317,7 @@ Gramíneas:
 | `Urochloa decumbens` | Brachiaria decumbens (Urochloa) |
 | `Urochloa humidicola` | Brachiaria humidicola (Urochloa) |
 | `Urochloa ruziziensis` | Brachiaria ruziziensis (Urochloa) |
-| `Urochloa hybrid` | Brachiaria híbrida (Urochloa) |
+| `Urochloa hybrida` | Brachiaria híbrida (Urochloa) |
 | `Megathyrsus maximus` | Panicum maximum (Megathyrsus) |
 | `Andropogon gayanus` | Andropogon gayanus |
 | `Cenchrus ciliaris` | Capim-buffel (Cenchrus ciliaris) |
