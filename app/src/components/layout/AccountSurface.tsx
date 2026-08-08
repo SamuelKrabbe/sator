@@ -59,7 +59,18 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
     <AccountPanel pane={pane} onPaneChange={setPane} onClose={close} onOpenSupport={handleOpenSupport} />
   )
 
-  const triggerBox = (
+  // Popover.Trigger's asChild merges handlers (callAll) rather than
+  // overriding them, and it already calls Popover.Root's onOpenChange (wired
+  // to open()) on click — an onClick on this child would double-fire open(),
+  // pushing two identical history entries and making the first back-button
+  // press a no-op. The Drawer branch renders its trigger standalone (no
+  // *.Trigger wrapper) so it needs the manual handler.
+  const bareTrigger = (
+    <Box display="inline-flex">
+      {trigger}
+    </Box>
+  )
+  const clickableTrigger = (
     <Box onClick={open} display="inline-flex">
       {trigger}
     </Box>
@@ -69,7 +80,7 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
     <>
       {variant === 'popover' ? (
         <Popover.Root open={isOpen} onOpenChange={(e) => (e.open ? open() : close())} positioning={{ placement: 'bottom-end' }}>
-          <Popover.Trigger asChild>{triggerBox}</Popover.Trigger>
+          <Popover.Trigger asChild>{bareTrigger}</Popover.Trigger>
           <Portal>
             <Popover.Positioner>
               <Popover.Content
@@ -88,7 +99,7 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
         </Popover.Root>
       ) : (
         <>
-          {triggerBox}
+          {clickableTrigger}
           <Drawer.Root open={isOpen} onOpenChange={(e) => (e.open ? open() : close())} placement="bottom">
             <Portal>
               <Drawer.Backdrop />

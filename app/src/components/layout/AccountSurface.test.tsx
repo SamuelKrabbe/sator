@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom'
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { AccountSurface } from './AccountSurface'
 
@@ -16,6 +16,25 @@ vi.mock('@/features/auth', () => ({
 }))
 
 vi.mock('@/features/feedback', () => ({ FeedbackDialog: () => null }))
+
+// jsdom reports no media-query match, so useBreakpointValue always resolves
+// to 'base' (the drawer) — this override forces the popover branch for the
+// one test below that needs it, without disturbing the real resolution the
+// other tests rely on.
+let breakpointOverride: 'drawer' | 'popover' | undefined
+
+vi.mock('@chakra-ui/react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@chakra-ui/react')>()
+  return {
+    ...actual,
+    useBreakpointValue: (...args: Parameters<typeof actual.useBreakpointValue>) =>
+      breakpointOverride ?? actual.useBreakpointValue(...args),
+  }
+})
+
+beforeEach(() => {
+  breakpointOverride = undefined
+})
 
 function LocationProbe() {
   const location = useLocation()
@@ -70,5 +89,44 @@ describe('AccountSurface', () => {
     renderSurface('/cultivars?q=brachiaria')
     await userEvent.click(screen.getByRole('button', { name: 'open account' }))
     expect(screen.getByTestId('search').textContent).toContain('q=brachiaria')
+  })
+
+  it('opens the popover trigger with exactly one navigation, not a duplicate history push', async () => {
+    // Regression guard: Popover.Trigger's asChild merges handlers (callAll)
+    // with its own internal click-to-open, so a trigger with its own onClick
+    // fires open() twice — two pushes for one click, and a dead first
+    // back-button press. router.subscribe only exists on a data router, so
+    // this test opts into RouterProvider instead of the declarative
+    // MemoryRouter the other tests use.
+    breakpointOverride = 'popover'
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/cultivars',
+          element: (
+            <>
+              <AccountSurface trigger={<button>open account</button>} />
+              <LocationProbe />
+            </>
+          ),
+        },
+      ],
+      { initialEntries: ['/cultivars'] },
+    )
+    let navigations = 0
+    router.subscribe(() => {
+      navigations += 1
+    })
+
+    render(
+      <ChakraProvider value={defaultSystem}>
+        <RouterProvider router={router} />
+      </ChakraProvider>,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'open account' }))
+
+    expect(navigations).toBe(1)
+    expect(router.state.location.search).toContain('account=root')
   })
 })
