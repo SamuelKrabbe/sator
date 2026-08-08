@@ -895,7 +895,14 @@ it('does not open the method select when a BRS cultivar starts a standards load'
 })
 ```
 
-Resolve the real accessible names from `app/src/i18n/translations/pt.ts` (`calculator.cultivarLabel`, `calculator.methodLabel`) and use those literals. Read the existing `renderCalculator` helper in `SPVCalculator.test.tsx` and extend it rather than adding a second harness.
+**`renderCalculator` does not exist — do not use it.** The snippets above are
+pseudocode for *what to assert*. `SPVCalculator.test.tsx` has no render helper:
+it defines `brand()`, `cultivar()` and `standards()` fixture factories and
+drives the mocked API barrels directly. Read that file and follow its existing
+convention, translating each assertion above into it.
+
+Resolve the real accessible names from `app/src/i18n/translations/pt.ts`
+(`calculator.cultivarLabel`, `calculator.methodLabel`) and use those literals.
 
 - [ ] **Step 2: Run them and watch them fail**
 
