@@ -39,6 +39,16 @@ describe('MobileNav', () => {
     expect(screen.getByRole('link', { name: 'Parceiros' })).not.toHaveAttribute('aria-current')
   })
 
+  it('renders the sliding indicator inside the active destination only', () => {
+    // The pill is a motion.div with a shared layoutId — one per bar, parented
+    // by the active link. Two of them would mean the animation cross-fades
+    // instead of travelling.
+    const { container } = renderNav('/brands')
+    const pills = container.querySelectorAll('[style*="secondary-container"]')
+    expect(pills).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Marcas' })).toContainElement(pills[0] as HTMLElement)
+  })
+
   it('labels the navigation landmark', () => {
     renderNav('/partners')
     expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument()
