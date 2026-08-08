@@ -1,6 +1,5 @@
 import { Box, Flex } from '@chakra-ui/react'
 import { type ReactNode } from 'react'
-import { NAV_BAR_TOTAL_HEIGHT } from '@/constants/layout'
 import { Header } from './Header'
 import { Footer } from './Footer'
 import { Navigation, useNavigationVariant } from './Navigation'
@@ -21,9 +20,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           // Without minW a wide table or a long unbroken string pushes this
           // flex item past the viewport instead of scrolling inside it.
           minW={0}
-          // Only the bar is fixed, so only the bar needs clearing. The rail
-          // and drawer are in flow.
-          pb={variant === 'bar' ? `calc(${NAV_BAR_TOTAL_HEIGHT} + 1rem)` : 7}
+          // The bar variant's clearance lives on Footer itself, so its
+          // background reaches the fixed bar with no gap. The rail and
+          // drawer have no fixed bar, so this column keeps their spacing.
+          pb={variant === 'bar' ? undefined : 7}
         >
           <Box as="main" flex="1">
             {children}

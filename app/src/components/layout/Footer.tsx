@@ -1,5 +1,7 @@
 import { Box, Container, HStack, Separator } from '@chakra-ui/react';
 import { usePartners } from '@/features/partners';
+import { NAV_BAR_TOTAL_HEIGHT } from '@/constants/layout';
+import { useNavigationVariant } from './Navigation';
 
 interface PartnerLogoProps {
     name: string;
@@ -40,6 +42,7 @@ function PartnerLogo({ name, alt, websiteURL }: PartnerLogoProps) {
 
 export function Footer() {
     const { partners } = usePartners();
+    const variant = useNavigationVariant();
 
     const bassoURL = partners.find((p) =>
         p.name.toLowerCase().includes("basso")
@@ -55,15 +58,20 @@ export function Footer() {
             borderTop="1px solid"
             borderColor="border"
             mt="auto"
-            pb={7}
+            // Only the bar variant has a fixed nav bar underneath, so only it
+            // needs the footer's own background to run down to clear it —
+            // otherwise the page bg shows between the footer and the bar.
+            pb={variant === 'bar' ? `calc(${NAV_BAR_TOTAL_HEIGHT} + 1rem)` : 7}
             pt={{ base: 5, md: 7 }}
         >
             <Container
                 maxW="8xl"
                 mx="auto"
                 px={{ base: 4, md: 8 }}
-                py={{ base: 5, md: 7 }}
             >
+                {/* Vertical spacing lives on the outer Box (pt/pb) only —
+                    doubling it here as well grew the footer with no visual
+                    benefit. */}
                 <HStack justify="center" align="center" gap={{ base: 6, md: 10 }}>
                     <PartnerLogo name="mhm" alt="MHM Logo" websiteURL={mhmURL} />
                     <Separator

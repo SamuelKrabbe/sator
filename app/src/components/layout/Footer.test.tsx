@@ -5,10 +5,13 @@ import type { PartnerResponse } from '@/features/partners'
 import { Footer } from '@/components/layout/Footer'
 import { system } from '@/theme'
 
-const { usePartnersMock } = vi.hoisted(() => ({ usePartnersMock: vi.fn() }))
+const { usePartnersMock, useNavigationVariantMock } = vi.hoisted(() => ({
+    usePartnersMock: vi.fn(),
+    useNavigationVariantMock: vi.fn(),
+}))
 
 vi.mock('@/features/partners', () => ({ usePartners: usePartnersMock }))
-
+vi.mock('@/components/layout/Navigation', () => ({ useNavigationVariant: useNavigationVariantMock }))
 function partner(name: string, website_url?: string): PartnerResponse {
     return {
         id: name,
@@ -24,6 +27,7 @@ function partner(name: string, website_url?: string): PartnerResponse {
 
 function renderFooter(partners: PartnerResponse[]) {
     usePartnersMock.mockReturnValue({ partners })
+    useNavigationVariantMock.mockReturnValue('bar')
     render(
         <ChakraProvider value={system}>
             <Footer />
@@ -60,5 +64,34 @@ describe('Footer partner logos', () => {
 
         expect(screen.getByAltText('MHM Logo').closest('a')).toBeNull()
         expect(screen.getByAltText('Basso Pancotte Logo').closest('a')).toBeNull()
+    })
+})
+
+describe('Footer bottom padding', () => {
+    // The bar variant is the only one with a fixed nav bar underneath the
+    // footer, so it's the only one whose bottom padding has to clear it —
+    // asserted by the safe-area calc, not the pixel value the theme owns.
+    it('clears the fixed nav bar in the bar variant', () => {
+        usePartnersMock.mockReturnValue({ partners: [] })
+        useNavigationVariantMock.mockReturnValue('bar')
+        render(
+            <ChakraProvider value={system}>
+                <Footer />
+            </ChakraProvider>,
+        )
+
+        expect(getComputedStyle(screen.getByRole('contentinfo')).paddingBottom).toContain('env(safe-area-inset-bottom)')
+    })
+
+    it.each(['rail', 'drawer'] as const)('does not add nav-bar clearance in the %s variant', (variant) => {
+        usePartnersMock.mockReturnValue({ partners: [] })
+        useNavigationVariantMock.mockReturnValue(variant)
+        render(
+            <ChakraProvider value={system}>
+                <Footer />
+            </ChakraProvider>,
+        )
+
+        expect(getComputedStyle(screen.getByRole('contentinfo')).paddingBottom).not.toContain('env(safe-area-inset-bottom)')
     })
 })
