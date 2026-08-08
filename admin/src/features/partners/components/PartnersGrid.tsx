@@ -53,6 +53,10 @@ export function PartnersGrid() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingPartner, setEditingPartner] = useState<PartnerResponse | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [togglingId, setTogglingId] = useState<string | null>(null);
+    // Keyed by id, not a single boolean: the optimistic value has to survive
+    // the provider's own state patch landing mid-flight.
+    const [optimisticActive, setOptimisticActive] = useState<Record<string, boolean>>({});
 
     const filtered: PartnerResponse[] = partners.filter((p: PartnerResponse) =>
         p.name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -115,19 +119,27 @@ export function PartnersGrid() {
     const handleEdit = (partner: PartnerResponse) => { setEditingPartner(partner); setDialogOpen(true); };
 
     const handleToggleActive = async (partner: PartnerResponse) => {
+        if (togglingId) return;
+        const next = !partner.is_active;
+        setTogglingId(partner.id);
+        setOptimisticActive((prev) => ({ ...prev, [partner.id]: next }));
         try {
-            await update(partner.id, { is_active: !partner.is_active });
-            refetch();
+            await update(partner.id, { is_active: next });
             toaster.create({
-                title: partner.is_active ? t('partners.deactivatedToast') : t('partners.activatedToast'),
-                description: partner.is_active
-                    ? t('partners.deactivatedDescription', { name: partner.name })
-                    : t('partners.activatedDescription', { name: partner.name }),
+                title: next ? t('partners.activatedToast') : t('partners.deactivatedToast'),
+                description: next
+                    ? t('partners.activatedDescription', { name: partner.name })
+                    : t('partners.deactivatedDescription', { name: partner.name }),
                 type: "success",
                 duration: 3000,
                 closable: true,
             });
         } catch {
+            setOptimisticActive((prev) => {
+                const rest = { ...prev };
+                delete rest[partner.id];
+                return rest;
+            });
             toaster.create({
                 title: t('partners.statusUpdateErrorToast'),
                 description: t('partners.statusUpdateErrorDescription'),
@@ -135,6 +147,8 @@ export function PartnersGrid() {
                 duration: 4000,
                 closable: true,
             });
+        } finally {
+            setTogglingId(null);
         }
     };
 
@@ -208,7 +222,9 @@ export function PartnersGrid() {
                                 </Flex>
                             ) : (
                                 <SimpleGrid columns={{ base: 1, sm: 2, md: 3, lg: 4 }} gap={4}>
-                                    {paginated.map((partner) => (
+                                    {paginated.map((partner) => {
+                                    const isActive = optimisticActive[partner.id] ?? partner.is_active;
+                                    return (
                                         <Box
                                             key={partner.id}
                                             bg="surface"
@@ -250,7 +266,7 @@ export function PartnersGrid() {
                                                     display="flex"
                                                     flexDirection="column"
                                                     gap={1}
-                                                    opacity={partner.is_active ? 1 : 0.6}
+                                                    opacity={isActive ? 1 : 0.6}
                                                 >
                                                     <Flex justify="space-between" align="flex-start" gap={2}>
                                                         <Text fontSize="sm" fontWeight="600" color="text" lineClamp={3}>
@@ -263,10 +279,10 @@ export function PartnersGrid() {
                                                             borderRadius="full"
                                                             flexShrink={0}
                                                             textStyle="label"
-                                                            bg={partner.is_active ? "secondaryContainer" : "warningContainer"}
-                                                            color={partner.is_active ? "onSecondaryContainer" : "onWarningContainer"}
+                                                            bg={isActive ? "secondaryContainer" : "warningContainer"}
+                                                            color={isActive ? "onSecondaryContainer" : "onWarningContainer"}
                                                         >
-                                                            {partner.is_active ? t('partners.activeStatus') : t('partners.inactiveStatus')}
+                                                            {isActive ? t('partners.activeStatus') : t('partners.inactiveStatus')}
                                                         </Box>
                                                     </Flex>
 
@@ -319,6 +335,7 @@ export function PartnersGrid() {
                                                         size="xs" variant="ghost" color="muted"
                                                         borderRadius="md" aria-label={t('partners.brandsAria')}
                                                         flex="1"
+                                                        disabled={togglingId === partner.id}
                                                         _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                         onClick={() => navigate(`/brands?partner=${partner.id}`)}
                                                     >
@@ -329,6 +346,7 @@ export function PartnersGrid() {
                                                         size="xs" variant="ghost" color="muted"
                                                         borderRadius="md" aria-label={t('partners.editAria')}
                                                         flex="1"
+                                                        disabled={togglingId === partner.id}
                                                         _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                         onClick={() => handleEdit(partner)}
                                                     >
@@ -337,15 +355,17 @@ export function PartnersGrid() {
 
                                                     <IconButton
                                                         size="xs" variant="ghost" borderRadius="md"
-                                                        flex="1" aria-label={partner.is_active ? t('partners.deactivateAria') : t('partners.activateAria')}
-                                                        color={partner.is_active ? "muted" : { _light: "pasture.500", _dark: "pasture.400" }}
+                                                        flex="1" aria-label={isActive ? t('partners.deactivateAria') : t('partners.activateAria')}
+                                                        color={isActive ? "muted" : { _light: "pasture.500", _dark: "pasture.400" }}
+                                                        loading={togglingId === partner.id}
+                                                        disabled={togglingId !== null && togglingId !== partner.id}
                                                         _hover={{
-                                                            color: partner.is_active ? { _light: "warning.600", _dark: "warning.400" } : { _light: "pasture.600", _dark: "pasture.300" },
-                                                            bg: partner.is_active ? { _light: "warning.50", _dark: "warning.900" } : { _light: "pasture.50", _dark: "pasture.900" },
+                                                            color: isActive ? { _light: "warning.600", _dark: "warning.400" } : { _light: "pasture.600", _dark: "pasture.300" },
+                                                            bg: isActive ? { _light: "warning.50", _dark: "warning.900" } : { _light: "pasture.50", _dark: "pasture.900" },
                                                         }}
                                                         onClick={() => handleToggleActive(partner)}
                                                     >
-                                                        {partner.is_active ? <LuPowerOff /> : <LuPower />}
+                                                        {isActive ? <LuPowerOff /> : <LuPower />}
                                                     </IconButton>
 
                                                     <Button
@@ -356,6 +376,7 @@ export function PartnersGrid() {
                                                         fontWeight="500"
                                                         color={deletingId === partner.id ? "white" : "muted"}
                                                         bg={deletingId === partner.id ? "red.500" : "transparent"}
+                                                        disabled={togglingId === partner.id}
                                                         _hover={{
                                                             color: deletingId === partner.id ? "white" : { _light: "red.500", _dark: "red.400" },
                                                             bg: deletingId === partner.id ? "red.600" : { _light: "red.50", _dark: "red.900" },
@@ -368,7 +389,7 @@ export function PartnersGrid() {
                                                 </HStack>
                                             </Flex>
                                         </Box>
-                                    ))}
+                                    );})}
                                 </SimpleGrid>
                             )}
 

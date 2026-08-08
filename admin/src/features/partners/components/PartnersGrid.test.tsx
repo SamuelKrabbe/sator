@@ -224,4 +224,91 @@ describe('PartnersGrid flow', () => {
         expect(screen.queryByText(updated.name)).not.toBeInTheDocument()
         expect(await screen.findByText('No partners found.')).toBeInTheDocument()
     })
+
+    it('flips the status chip immediately, before the write resolves', async () => {
+        acceptLegalTerms()
+
+        const activePartner = partner({ id: 'partner-active', is_active: true })
+        serverPartners = [activePartner]
+
+        let resolveUpdate: (v: PartnerResponse) => void = () => {}
+        updatePartnerMock.mockImplementation(
+            () => new Promise<PartnerResponse>((resolve) => { resolveUpdate = resolve }),
+        )
+
+        await loginToPartners()
+        const testUser = userEvent.setup()
+
+        await testUser.click(await screen.findByLabelText('Deactivate'))
+
+        expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Inactive')
+
+        // Let the in-flight write settle so it doesn't leak into the next test.
+        resolveUpdate!({ ...activePartner, is_active: false })
+        await waitFor(() => expect(updatePartnerMock).toHaveBeenCalled())
+    })
+
+    it('reverts the chip when the write fails', async () => {
+        acceptLegalTerms()
+
+        const activePartner = partner({ id: 'partner-active', is_active: true })
+        serverPartners = [activePartner]
+        updatePartnerMock.mockRejectedValue(new Error('nope'))
+
+        await loginToPartners()
+        const testUser = userEvent.setup()
+
+        await testUser.click(await screen.findByLabelText('Deactivate'))
+
+        await waitFor(() => {
+            expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Active')
+        })
+    })
+
+    it('ignores a second click while the write is in flight', async () => {
+        acceptLegalTerms()
+
+        const activePartner = partner({ id: 'partner-active', is_active: true })
+        serverPartners = [activePartner]
+
+        let resolveUpdate: (v: PartnerResponse) => void = () => {}
+        updatePartnerMock.mockImplementation(
+            () => new Promise<PartnerResponse>((resolve) => { resolveUpdate = resolve }),
+        )
+
+        await loginToPartners()
+        const testUser = userEvent.setup()
+
+        const button = await screen.findByLabelText('Deactivate')
+        await testUser.click(button)
+        await testUser.click(button)
+
+        expect(updatePartnerMock).toHaveBeenCalledTimes(1)
+        resolveUpdate!({ ...activePartner, is_active: false })
+        await waitFor(() => expect(updatePartnerMock).toHaveBeenCalledTimes(1))
+    })
+
+    it('does not refetch the whole list after a toggle', async () => {
+        acceptLegalTerms()
+
+        const activePartner = partner({ id: 'partner-active', is_active: true })
+        serverPartners = [activePartner]
+        updatePartnerMock.mockImplementation(async (id: string, data: Partial<PartnerResponse>) => {
+            const updatedPartner = { ...activePartner, ...data }
+            serverPartners = serverPartners.map((p) => (p.id === id ? updatedPartner : p))
+            return updatedPartner
+        })
+
+        await loginToPartners()
+        const testUser = userEvent.setup()
+
+        // getPartners is only ever called during the initial bootstrap sync
+        // here: a second call would mean the deleted refetch() came back.
+        getPartnersMock.mockClear()
+
+        await testUser.click(await screen.findByLabelText('Deactivate'))
+
+        await waitFor(() => expect(screen.getAllByText(/deactivated/i).length).toBeGreaterThan(0))
+        expect(getPartnersMock).not.toHaveBeenCalled()
+    })
 })
