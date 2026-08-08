@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -1417,5 +1418,94 @@ func TestBrs_CultivarIsBrsRoundTrips(t *testing.T) {
 	}](t, body.Data)
 	if fetched.IsBrs {
 		t.Fatal("expected persisted is_brs=false on fetch after update")
+	}
+}
+
+// setPartnerActive flips a partner's is_active flag via the admin-only
+// PATCH endpoint, mirroring how deactivation actually happens in the app.
+func (e *testEnv) setPartnerActive(t *testing.T, owner *http.Client, partnerID string, active bool) {
+	t.Helper()
+	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/partners/"+partnerID,
+		map[string]string{"is_active": fmt.Sprintf("%t", active)}, "", "", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("setting partner %s is_active=%t failed: %d %s", partnerID, active, resp.StatusCode, body.Error)
+	}
+}
+
+// TestSecurity_DeactivatedPartnerBrandRejectedOnRequest covers layer 1: a
+// live brand session must stop working immediately once its partner is
+// deactivated, not just at its next login.
+func TestSecurity_DeactivatedPartnerBrandRejectedOnRequest(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Deactivate Request Co", "deactivate-request-co")
+	brand := e.createBrand(t, owner, p.ID, "Deactivate Request Brand", "6001")
+
+	brandClient := e.loginBrand(t, brand.Code)
+
+	resp, body := e.doJSON(t, brandClient, http.MethodGet, "/standards", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 for an active brand's own standards, got %d: %s", resp.StatusCode, body.Error)
+	}
+
+	e.setPartnerActive(t, owner, p.ID, false)
+
+	resp, body = e.doJSON(t, brandClient, http.MethodGet, "/standards", nil)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 for a brand session under a deactivated partner, got %d: %s", resp.StatusCode, body.Error)
+	}
+
+	// Sign-out must stay reachable, or the deactivated brand's refresh token
+	// is never revoked and the browser can't even clear its own session.
+	resp, body = e.doJSON(t, brandClient, http.MethodPost, "/auth/brand/logout", nil)
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("expected 204 for a deactivated brand's own sign-out, got %d: %s", resp.StatusCode, body.Error)
+	}
+}
+
+// TestSecurity_DeactivatedPartnerBrandRejectedOnRefresh covers layer 2: the
+// refresh endpoint must consult the partner too, not just mint a fresh
+// access token off a still-valid refresh token, and the refresh token itself
+// must be revoked so the client can't silently keep retrying.
+func TestSecurity_DeactivatedPartnerBrandRejectedOnRefresh(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Deactivate Refresh Co", "deactivate-refresh-co")
+	brand := e.createBrand(t, owner, p.ID, "Deactivate Refresh Brand", "6002")
+
+	brandClient := e.loginBrand(t, brand.Code)
+
+	e.setPartnerActive(t, owner, p.ID, false)
+
+	resp, body := e.doJSON(t, brandClient, http.MethodPost, "/auth/brand/refresh", nil)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 refreshing a deactivated brand's session, got %d: %s", resp.StatusCode, body.Error)
+	}
+	if !strings.Contains(body.Error, "partner") {
+		t.Fatalf("expected an error mentioning the partner, got %q", body.Error)
+	}
+
+	// The refresh token must have been revoked as part of the rejection --
+	// reactivating the partner must not let the same refresh token resurrect
+	// the session; a fresh login (new refresh token) is required instead.
+	e.setPartnerActive(t, owner, p.ID, true)
+	resp, _ = e.doJSON(t, brandClient, http.MethodPost, "/auth/brand/refresh", nil)
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 reusing a refresh token revoked by deactivation, got %d", resp.StatusCode)
+	}
+}
+
+// TestSecurity_StaffRefreshUnaffectedByPartnerActiveCheck guards against the
+// refresh check accidentally applying to staff sessions, which have no
+// partner to look up in the first place.
+func TestSecurity_StaffRefreshUnaffectedByPartnerActiveCheck(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	resp, body := e.doJSON(t, owner, http.MethodPost, "/auth/refresh", nil)
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("expected 204 for a staff session refresh, got %d: %s", resp.StatusCode, body.Error)
 	}
 }

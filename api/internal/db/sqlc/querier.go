@@ -48,6 +48,7 @@ type Querier interface {
 	GetDefaultBrsBrand(ctx context.Context) (GetDefaultBrsBrandRow, error)
 	GetImageByHash(ctx context.Context, hash string) (Image, error)
 	GetImageByID(ctx context.Context, id uuid.UUID) (Image, error)
+	GetPartnerActiveByBrandID(ctx context.Context, id uuid.UUID) (bool, error)
 	GetPartnerBrandByCode(ctx context.Context, code string) (GetPartnerBrandByCodeRow, error)
 	GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPartnerBrandByIDRow, error)
 	GetPartnerByID(ctx context.Context, id uuid.UUID) (GetPartnerByIDRow, error)

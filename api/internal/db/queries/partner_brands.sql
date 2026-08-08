@@ -89,3 +89,9 @@ WHERE pb.id = $1;
 -- name: ClearDefaultBrsBrand :exec
 UPDATE partner_brands SET is_default_brs_brand = false, updated_at = NOW()
 WHERE is_default_brs_brand;
+
+-- name: GetPartnerActiveByBrandID :one
+SELECT p.is_active
+FROM partner_brands pb
+JOIN partners p ON p.id = pb.partner_id
+WHERE pb.id = $1;

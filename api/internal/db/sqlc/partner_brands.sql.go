@@ -137,6 +137,20 @@ func (q *Queries) GetDefaultBrsBrand(ctx context.Context) (GetDefaultBrsBrandRow
 	return i, err
 }
 
+const getPartnerActiveByBrandID = `-- name: GetPartnerActiveByBrandID :one
+SELECT p.is_active
+FROM partner_brands pb
+JOIN partners p ON p.id = pb.partner_id
+WHERE pb.id = $1
+`
+
+func (q *Queries) GetPartnerActiveByBrandID(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, getPartnerActiveByBrandID, id)
+	var is_active bool
+	err := row.Scan(&is_active)
+	return is_active, err
+}
+
 const getPartnerBrandByCode = `-- name: GetPartnerBrandByCode :one
 SELECT
     pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id, pb.can_sell_brs, pb.is_default_brs_brand,

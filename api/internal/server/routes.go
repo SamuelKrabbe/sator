@@ -14,6 +14,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/feedback"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands"
 	partnerauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands/auth"
@@ -100,9 +101,20 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// admin app authenticate as, or silently no-op-logout, a brand session
 	// (and vice versa) — see handleSessionLogout, which only clears the
 	// cookie pair matching its own subject type.
-	protected := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireAuth(h)) }
+	requireActivePartner := auth.RequireActivePartner(s.queries)
+
+	protected := func(h http.HandlerFunc) http.Handler {
+		return csrfProtect(requireAuth(requireActivePartner(h)))
+	}
 	staffOnly := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireStaffAuth(requireStaff(h))) }
-	brandOnly := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireBrandAuth(requireBrand(h))) }
+	brandOnly := func(h http.HandlerFunc) http.Handler {
+		return csrfProtect(requireBrandAuth(requireBrand(requireActivePartner(h))))
+	}
+	// Sign-out must stay reachable for a deactivated brand, or its refresh token
+	// is never revoked and the user can't clear their own session.
+	brandOnlyNoActiveCheck := func(h http.HandlerFunc) http.Handler {
+		return csrfProtect(requireBrandAuth(requireBrand(h)))
+	}
 	handle := func(pattern string, h http.Handler) { s.router.Handle(pattern, h) }
 
 	s.router.HandleFunc("GET /health", s.handleHealthCheck)
@@ -116,11 +128,21 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// Session Refresh (one endpoint per auth system — each reads only its
 	// own refresh cookie, so it can't be confused by the other system's
 	// cookie sitting in the same browser)
-	s.router.HandleFunc("POST "+api+"/auth/refresh", s.handleSessionRefresh(userGenericAuth, userauth.RefreshCookieName, userauth.AuthCookieName))
-	s.router.HandleFunc("POST "+api+"/auth/brand/refresh", s.handleSessionRefresh(partnerGenericAuth, partnerauth.RefreshCookieName, partnerauth.AuthCookieName))
+	s.router.HandleFunc("POST "+api+"/auth/refresh", s.handleSessionRefresh(userGenericAuth, userauth.RefreshCookieName, userauth.AuthCookieName, nil))
+	s.router.HandleFunc("POST "+api+"/auth/brand/refresh", s.handleSessionRefresh(partnerGenericAuth, partnerauth.RefreshCookieName, partnerauth.AuthCookieName, func(ctx context.Context, subjectID string) error {
+		brandID, err := uuid.Parse(subjectID)
+		if err != nil {
+			return myerrors.ErrInvalidTokenClaims
+		}
+		active, err := s.queries.GetPartnerActiveByBrandID(ctx, brandID)
+		if err != nil || !active {
+			return myerrors.ErrPartnerInactive
+		}
+		return nil
+	}))
 
 	handle("POST "+api+"/auth/logout", staffOnly(s.handleSessionLogout(userGenericAuth, userauth.RefreshCookieName, userauth.AuthCookieName)))
-	handle("POST "+api+"/auth/brand/logout", brandOnly(s.handleSessionLogout(partnerGenericAuth, partnerauth.RefreshCookieName, partnerauth.AuthCookieName)))
+	handle("POST "+api+"/auth/brand/logout", brandOnlyNoActiveCheck(s.handleSessionLogout(partnerGenericAuth, partnerauth.RefreshCookieName, partnerauth.AuthCookieName)))
 	handle("GET  "+api+"/auth/me", staffOnly(s.handleSessionMe))
 	handle("GET  "+api+"/auth/brand/me", brandOnly(s.handleSessionMe))
 
@@ -215,7 +237,11 @@ func (s *Server) handleHealthCheck(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (s *Server) handleSessionRefresh(genericAuth *auth.AuthService, refreshCookieName, authCookieName string) http.HandlerFunc {
+func (s *Server) handleSessionRefresh(
+	genericAuth *auth.AuthService,
+	refreshCookieName, authCookieName string,
+	checkSubject func(ctx context.Context, subjectID string) error,
+) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie(refreshCookieName)
 		if err != nil {
@@ -227,6 +253,20 @@ func (s *Server) handleSessionRefresh(genericAuth *auth.AuthService, refreshCook
 		if err != nil {
 			helpers.WriteError(w, http.StatusUnauthorized, errors.New("invalid or expired session"))
 			return
+		}
+
+		if checkSubject != nil {
+			claims, cerr := genericAuth.ValidateAccessToken(accessToken)
+			if cerr != nil {
+				helpers.WriteError(w, http.StatusUnauthorized, myerrors.ErrInvalidToken)
+				return
+			}
+			if err := checkSubject(r.Context(), claims.SubjectID); err != nil {
+				// Without the revoke, the client silently re-authenticates on the next tick.
+				_ = genericAuth.RevokeRefreshToken(r.Context(), cookie.Value)
+				helpers.WriteErrorCode(w, http.StatusForbidden, myerrors.ErrPartnerInactive, auth.CodePartnerInactive)
+				return
+			}
 		}
 
 		accessExpires := time.Now().Add(genericAuth.AccessTokenExpiration())

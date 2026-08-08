@@ -10,7 +10,7 @@ import (
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 )
 
-const SubjectType = "partner_brand"
+const SubjectType = genericauth.PartnerBrandSubjectType
 
 // Distinct from the staff-user cookie names — see userauth.AuthCookieName.
 const (
