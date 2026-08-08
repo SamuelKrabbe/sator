@@ -1,0 +1,274 @@
+import { useState } from 'react'
+import { Box, Flex, HStack, Icon, Image, Separator, Text, VStack } from '@chakra-ui/react'
+import { Link as RouterLink } from 'react-router-dom'
+import {
+  LuArrowLeft,
+  LuCheck,
+  LuChevronRight,
+  LuCircleUser,
+  LuCopy,
+  LuLifeBuoy,
+  LuLogOut,
+} from 'react-icons/lu'
+import { useAuth } from '@/features/auth/context/AuthContext'
+import { useImageURL } from '@/features/images'
+import { toaster, useThemePreference, type ThemePreference } from '@/components/ui'
+import { useLanguage, type Language, type DictKey } from '@/i18n'
+
+export type AccountPane = 'root' | 'theme' | 'language'
+
+export interface AccountPanelProps {
+  pane: AccountPane
+  onPaneChange: (pane: AccountPane) => void
+  onClose: () => void
+  onOpenSupport: () => void
+}
+
+const THEME_OPTIONS: { value: ThemePreference; labelKey: DictKey }[] = [
+  { value: 'light', labelKey: 'account.themeLight' },
+  { value: 'dark', labelKey: 'account.themeDark' },
+  { value: 'system', labelKey: 'account.themeSystem' },
+]
+
+const LANGUAGE_OPTIONS: { value: Language; label: string }[] = [
+  { value: 'pt', label: 'Português' },
+  { value: 'en', label: 'English' },
+  { value: 'es', label: 'Español' },
+]
+
+interface RowProps {
+  label: string
+  value?: string
+  icon?: React.ElementType
+  onClick: () => void
+  tone?: 'default' | 'danger'
+}
+
+function Row({ label, value, icon, onClick, tone = 'default' }: RowProps) {
+  const color = tone === 'danger' ? 'danger' : 'text'
+  return (
+    <Flex
+      as="button"
+      onClick={onClick}
+      align="center"
+      gap={3}
+      w="full"
+      minH="48px"
+      px={4}
+      textAlign="left"
+      color={color}
+      borderRadius="control"
+      _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+    >
+      {icon ? <Icon as={icon} boxSize="20px" color={tone === 'danger' ? 'danger' : 'muted'} flexShrink={0} /> : null}
+      <Text textStyle="body" flex="1">
+        {label}
+      </Text>
+      {value ? (
+        <Text textStyle="bodySm" color="muted">
+          {value}
+        </Text>
+      ) : null}
+      {tone === 'default' ? <Icon as={LuChevronRight} boxSize="16px" color="muted" flexShrink={0} /> : null}
+    </Flex>
+  )
+}
+
+interface RadioPaneProps<T extends string> {
+  title: string
+  options: { value: T; label: string }[]
+  active: T
+  onSelect: (value: T) => void
+  onBack: () => void
+  backLabel: string
+}
+
+function RadioPane<T extends string>({ title, options, active, onSelect, onBack, backLabel }: RadioPaneProps<T>) {
+  return (
+    <Box>
+      <HStack gap={2} px={2} py={2}>
+        <Flex
+          as="button"
+          aria-label={backLabel}
+          onClick={onBack}
+          align="center"
+          justify="center"
+          boxSize="44px"
+          borderRadius="full"
+          color="muted"
+          _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+        >
+          <Icon as={LuArrowLeft} boxSize="20px" />
+        </Flex>
+        <Text textStyle="cardTitle">{title}</Text>
+      </HStack>
+      <Box role="radiogroup" aria-label={title} px={2} pb={2}>
+        {options.map((option) => {
+          const isActive = option.value === active
+          return (
+            <Flex
+              key={option.value}
+              as="button"
+              role="radio"
+              aria-checked={isActive}
+              onClick={() => onSelect(option.value)}
+              align="center"
+              gap={3}
+              w="full"
+              minH="48px"
+              px={4}
+              borderRadius="control"
+              color="text"
+              _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+            >
+              <Text textStyle="body" flex="1" textAlign="left">
+                {option.label}
+              </Text>
+              {isActive ? <Icon as={LuCheck} boxSize="18px" color="primary" /> : null}
+            </Flex>
+          )
+        })}
+      </Box>
+    </Box>
+  )
+}
+
+function BrandIdentity() {
+  const { brand, partner } = useAuth()
+  const { t } = useLanguage()
+  const { url: brandLogoUrl } = useImageURL(brand?.logo_image_id)
+  const [copied, setCopied] = useState(false)
+
+  const handleCopyCode = () => {
+    if (!brand?.code) return
+    navigator.clipboard.writeText(brand.code)
+    setCopied(true)
+    toaster.create({ title: t('auth.codeCopiedToast'), type: 'success', duration: 3000, closable: true })
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <VStack gap={1} px={4} pt={6} pb={4}>
+      <Flex
+        align="center"
+        justify="center"
+        boxSize="72px"
+        borderRadius="2xl"
+        bg="surfaceContainer"
+        border="1px solid"
+        borderColor="border"
+        overflow="hidden"
+        p={2}
+      >
+        {brandLogoUrl ? (
+          <Image src={brandLogoUrl} alt={brand?.name ?? ''} maxW="100%" maxH="100%" objectFit="contain" />
+        ) : (
+          <Icon as={LuCircleUser} boxSize="32px" color="muted" />
+        )}
+      </Flex>
+      <Text textStyle="cardTitle" textAlign="center">
+        {brand?.name ?? t('auth.myBrand')}
+      </Text>
+      {partner ? (
+        <Text textStyle="label" color="muted" textTransform="uppercase">
+          {t('auth.authorizedPartner')}: {partner.name}
+        </Text>
+      ) : null}
+      <Flex
+        as="button"
+        onClick={handleCopyCode}
+        align="center"
+        gap={2}
+        mt={2}
+        px={3}
+        minH="44px"
+        borderRadius="control"
+        bg="surfaceContainer"
+        _hover={{ bg: 'border', cursor: 'pointer' }}
+      >
+        <Text textStyle="body" fontFamily="mono">
+          {brand?.code ?? '—'}
+        </Text>
+        <Icon as={copied ? LuCheck : LuCopy} boxSize="16px" color={copied ? 'primary' : 'muted'} />
+      </Flex>
+    </VStack>
+  )
+}
+
+export function AccountPanel({ pane, onPaneChange, onClose, onOpenSupport }: AccountPanelProps) {
+  const { t, language, setLanguage } = useLanguage()
+  const { handleLogout } = useAuth()
+  const { themePreference, setThemePreference } = useThemePreference()
+
+  if (pane === 'theme') {
+    return (
+      <RadioPane
+        title={t('account.theme')}
+        backLabel={t('account.back')}
+        onBack={() => onPaneChange('root')}
+        active={themePreference}
+        options={THEME_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
+        onSelect={(value) => {
+          setThemePreference(value)
+          onPaneChange('root')
+        }}
+      />
+    )
+  }
+
+  if (pane === 'language') {
+    return (
+      <RadioPane
+        title={t('account.language')}
+        backLabel={t('account.back')}
+        onBack={() => onPaneChange('root')}
+        active={language}
+        options={LANGUAGE_OPTIONS}
+        onSelect={(value) => {
+          setLanguage(value)
+          onPaneChange('root')
+        }}
+      />
+    )
+  }
+
+  const activeThemeLabel = t(
+    THEME_OPTIONS.find((option) => option.value === themePreference)?.labelKey ?? 'account.themeSystem',
+  )
+  const activeLanguageLabel = LANGUAGE_OPTIONS.find((option) => option.value === language)?.label ?? ''
+
+  return (
+    <Box>
+      <BrandIdentity />
+      <Separator borderColor="border" />
+      <Box p={2}>
+        <Row label={t('account.theme')} value={activeThemeLabel} onClick={() => onPaneChange('theme')} />
+        <Row label={t('account.language')} value={activeLanguageLabel} onClick={() => onPaneChange('language')} />
+      </Box>
+      <Separator borderColor="border" />
+      <Box p={2}>
+        <Row label={t('account.support')} icon={LuLifeBuoy} onClick={onOpenSupport} />
+      </Box>
+      <Separator borderColor="border" />
+      <Box p={2}>
+        <Row label={t('auth.signOut')} icon={LuLogOut} tone="danger" onClick={handleLogout} />
+      </Box>
+      <Separator borderColor="border" />
+      <HStack justify="center" gap={2} px={4} py={3}>
+        <Text asChild textStyle="bodySm" color="muted">
+          <RouterLink to="/legal/privacy" onClick={onClose}>
+            {t('legal.privacyPolicy')}
+          </RouterLink>
+        </Text>
+        <Text textStyle="bodySm" color="muted" aria-hidden="true">
+          ·
+        </Text>
+        <Text asChild textStyle="bodySm" color="muted">
+          <RouterLink to="/legal/terms" onClick={onClose}>
+            {t('legal.termsOfUse')}
+          </RouterLink>
+        </Text>
+      </HStack>
+    </Box>
+  )
+}
