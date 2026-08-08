@@ -5,7 +5,8 @@ import type {
   CultivarResponse,
   CultivarWithDetailsResponse,
   CultivarDetailsResponse,
-  CultivarDetailsRequest
+  CultivarDetailsRequest,
+  SpeciesOption
 } from "@/features/cultivars";
 import { fetchWithRefresh } from "@/features/auth";
 
@@ -13,6 +14,10 @@ const ENDPOINT = `${API_BASE}/cultivars`;
 
 export async function getCultivars(): Promise<CultivarResponse[]> {
   return fetchWithRefresh<CultivarResponse[]>(`${ENDPOINT}`, "GET");
+}
+
+export async function getCultivarSpecies(): Promise<SpeciesOption[]> {
+  return fetchWithRefresh<SpeciesOption[]>(`${ENDPOINT}/species`, "GET");
 }
 
 export async function getCultivarsWithDetails(): Promise<CultivarWithDetailsResponse[]> {

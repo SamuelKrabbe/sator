@@ -18,17 +18,33 @@ export interface CultivarResponse {
   created_at: string;
   updated_at: string;
   is_brs: boolean;
+  species: string | null;
+  // Computed server-side at map time from `species`; never derive these
+  // client-side by parsing the binomial (genus diverges from the trade
+  // name for e.g. Brachiaria/Urochloa and Panicum/Megathyrsus).
+  species_genus: string | null;
+  species_label: string | null;
 }
 
 export interface CultivarCreateRequest {
   name: string;
   is_brs: boolean;
+  species?: string | null;
 }
 
 export interface CultivarUpdateRequest {
   name?: string | null;
   is_brs?: boolean | null;
+  species?: string | null;
 }
+
+// The API owns the supported list — never hardcode it here, same hazard
+// CLAUDE.md flags for SSE entity strings.
+export type SpeciesOption = {
+  value: string;
+  genus: string;
+  label: string;
+};
 
 export interface CultivarDetailsRequest {
   growth_form?: string | null;

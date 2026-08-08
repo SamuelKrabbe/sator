@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { CultivarResponse } from '@/features/cultivars';
+import type { CultivarResponse, SpeciesOption } from '@/features/cultivars';
 import { CultivarDialog, shouldAutoCheckBrs } from './CultivarDialog';
+import { CultivarsContext } from '@/features/cultivars/context';
 import { Provider } from '@/components/ui/provider';
 import { LanguageProvider } from '@/i18n';
-import { render, within, fireEvent } from '@testing-library/react';
+import { render, within, fireEvent, waitFor } from '@testing-library/react';
 
 describe('shouldAutoCheckBrs', () => {
   it('detects a BRS prefix', () => {
@@ -32,6 +33,9 @@ function cultivar(overrides: Partial<CultivarResponse> = {}): CultivarResponse {
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
     is_brs: false,
+    species: null,
+    species_genus: null,
+    species_label: null,
     ...overrides,
   };
 }
@@ -45,6 +49,38 @@ function renderDialog(editCultivar: CultivarResponse | null) {
     <Provider>
       <LanguageProvider>
         <CultivarDialog open onClose={() => {}} onSubmit={vi.fn()} cultivar={editCultivar} />
+      </LanguageProvider>
+    </Provider>,
+  );
+  return container;
+}
+
+const SPECIES_FIXTURE: SpeciesOption[] = [
+  { value: 'Urochloa brizantha', genus: 'Brachiaria', label: 'Brachiaria brizantha' },
+  { value: 'Megathyrsus maximus', genus: 'Panicum', label: 'Panicum maximum' },
+];
+
+/**
+ * CultivarDialog reads the species list from CultivarsContext (never
+ * hardcoded), so exercising the select needs a Provider supplying it —
+ * `renderDialog` above deliberately renders with no CultivarsProvider
+ * ancestor, which is fine for the BRS-only assertions but leaves
+ * `species: []` (the context's default value).
+ */
+function renderDialogWithSpecies(editCultivar: CultivarResponse | null, onSubmit: (data: { name: string; is_brs: boolean; species?: string }) => Promise<void>) {
+  const { container } = render(
+    <Provider>
+      <LanguageProvider>
+        <CultivarsContext.Provider
+          value={{
+            cultivars: [], cultivarsCount: 0, species: SPECIES_FIXTURE, details: null,
+            cultivarId: null, setCultivarId: () => {}, isLoading: false, isDetailsLoading: false,
+            error: null, refetch: async () => {}, create: async () => {}, update: async () => {},
+            remove: async () => {}, saveDetails: async () => {}, removeDetails: async () => {},
+          }}
+        >
+          <CultivarDialog open onClose={() => {}} onSubmit={onSubmit} cultivar={editCultivar} />
+        </CultivarsContext.Provider>
       </LanguageProvider>
     </Provider>,
   );
@@ -108,5 +144,49 @@ describe('CultivarDialog live auto-toggle while typing', () => {
 
     fireEvent.change(nameInput, { target: { value: 'BRS Quenia 2' } });
     expect(checkbox).not.toBeChecked();
+  });
+});
+
+describe('CultivarDialog species select', () => {
+  it('omits species from the payload when the field is never touched', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const container = renderDialogWithSpecies(null, onSubmit);
+
+    const dialog = await within(container).findByRole('dialog', { hidden: true });
+    fireEvent.change(within(dialog).getByPlaceholderText('Cultivar name'), { target: { value: 'Marandu' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ name: 'Marandu', is_brs: false }));
+  });
+
+  it('submits the selected binomial once the admin picks a species', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const container = renderDialogWithSpecies(null, onSubmit);
+
+    const dialog = await within(container).findByRole('dialog', { hidden: true });
+    fireEvent.change(within(dialog).getByPlaceholderText('Cultivar name'), { target: { value: 'Marandu' } });
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Species' }), { target: { value: 'Urochloa brizantha' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({
+      name: 'Marandu', is_brs: false, species: 'Urochloa brizantha',
+    }));
+  });
+
+  it('submits an empty string to clear a species the admin explicitly un-selects', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const editing = cultivar({ species: 'Urochloa brizantha', species_genus: 'Brachiaria', species_label: 'Brachiaria brizantha' });
+    const container = renderDialogWithSpecies(editing, onSubmit);
+
+    const dialog = await within(container).findByRole('dialog', { hidden: true });
+    const select = within(dialog).getByRole('combobox', { name: 'Species' }) as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe('Urochloa brizantha'));
+
+    fireEvent.change(select, { target: { value: '' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({
+      name: 'Xaraes', is_brs: false, species: '',
+    }));
   });
 });

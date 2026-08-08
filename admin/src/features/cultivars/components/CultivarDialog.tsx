@@ -7,17 +7,24 @@ import {
     Checkbox,
     HStack,
     Text,
+    NativeSelect,
 } from "@chakra-ui/react";
 import { useState, useEffect } from "react";
 import { LuInfo } from "react-icons/lu";
-import { type CultivarResponse } from "@/features/cultivars";
+import { type CultivarResponse, useCultivars } from "@/features/cultivars";
 import { ToggleTip } from "@/components/ui";
 import { useLanguage } from "@/i18n";
+
+export interface CultivarSubmitData {
+    name: string;
+    is_brs: boolean;
+    species?: string;
+}
 
 interface Props {
     open: boolean;
     onClose: () => void;
-    onSubmit: (data: { name: string; is_brs: boolean }) => Promise<void>;
+    onSubmit: (data: CultivarSubmitData) => Promise<void>;
     cultivar?: CultivarResponse | null; // if provided, it's edit mode
 }
 
@@ -36,21 +43,30 @@ export function shouldAutoCheckBrs(name: string, userTouchedBrs: boolean): boole
 
 export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
     const { t } = useLanguage();
+    const { species } = useCultivars();
     const isEdit = !!cultivar;
     const [name, setName] = useState("");
     const [isBrs, setIsBrs] = useState(false);
     const [userTouchedBrs, setUserTouchedBrs] = useState(false);
+    const [speciesValue, setSpeciesValue] = useState("");
+    // Only an explicit touch puts `species` on the submitted payload — an
+    // untouched field must be omitted (create: stores NULL; update: leaves
+    // unchanged), not sent as "", which the API treats as an explicit clear.
+    const [speciesTouched, setSpeciesTouched] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
     useEffect(() => {
         if (cultivar) {
             setName(cultivar.name);
             setIsBrs(cultivar.is_brs);
+            setSpeciesValue(cultivar.species ?? "");
         } else {
             setName("");
             setIsBrs(false);
+            setSpeciesValue("");
         }
         setUserTouchedBrs(false);
+        setSpeciesTouched(false);
     }, [cultivar, open]);
 
     const handleNameChange = (value: string) => {
@@ -65,10 +81,17 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
         setUserTouchedBrs(true);
     };
 
+    const handleSpeciesChange = (value: string) => {
+        setSpeciesValue(value);
+        setSpeciesTouched(true);
+    };
+
     const handleSubmit = async () => {
         setIsLoading(true);
         try {
-            await onSubmit({ name, is_brs: isBrs });
+            const data: CultivarSubmitData = { name, is_brs: isBrs };
+            if (speciesTouched) data.species = speciesValue;
+            await onSubmit(data);
             onClose();
         } finally {
             setIsLoading(false);
@@ -92,6 +115,22 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                                     onChange={(e) => handleNameChange(e.target.value)}
                                     placeholder={t('cultivarsDialog.namePlaceholder')}
                                 />
+                            </Field.Root>
+                            <Field.Root>
+                                <Field.Label>{t('cultivars.speciesLabel')}</Field.Label>
+                                <NativeSelect.Root>
+                                    <NativeSelect.Field
+                                        value={speciesValue}
+                                        onChange={(e) => handleSpeciesChange(e.target.value)}
+                                        aria-label={t('cultivars.speciesLabel')}
+                                    >
+                                        <option value="">{t('cultivarsDetails.selectPlaceholder')}</option>
+                                        {species.map((s) => (
+                                            <option key={s.value} value={s.value}>{s.label}</option>
+                                        ))}
+                                    </NativeSelect.Field>
+                                    <NativeSelect.Indicator />
+                                </NativeSelect.Root>
                             </Field.Root>
                             <Field.Root>
                                 <HStack align="center" gap={0.5}>

@@ -9,9 +9,10 @@ import {
     Stack,
     Card,
     Badge,
+    NativeSelect,
 } from "@chakra-ui/react";
-import { useState } from "react";
-import { LuTrash2, LuPencil, LuPlus, LuList, LuSearch } from "react-icons/lu";
+import { useMemo, useState } from "react";
+import { LuTrash2, LuPencil, LuPlus, LuList, LuSearch, LuFilter } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
@@ -19,6 +20,7 @@ import {
   type CultivarResponse,
   useCultivars,
   CultivarDialog,
+  type CultivarSubmitData,
   CultivarDetailsDrawer
 } from "@/features/cultivars";
 import { useLanguage } from "@/i18n";
@@ -27,23 +29,34 @@ const PAGE_SIZE = 10;
 
 export function CultivarsTable() {
     usePageHeader('pageTitles.cultivars');
-    const { cultivars, isLoading, error, refetch, create, update, remove } = useCultivars();
+    const { cultivars, species, isLoading, error, refetch, create, update, remove } = useCultivars();
     const { t } = useLanguage();
     const [cultivarDetails, setCultivarDetails] = useState<CultivarResponse | null>(null);
     const [search, setSearch] = useState("");
+    const [genus, setGenus] = useState("");
     const [page, setPage] = useState(1);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingCultivar, setEditingCultivar] = useState<CultivarResponse | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
-    const filtered: CultivarResponse[] = cultivars.filter((c) =>
-        c.name?.toLowerCase().includes(search.toLowerCase())
-    );
+    // The API states the display genus per species; never split the binomial
+    // here. Urochloa brizantha's genus is "Brachiaria", which no string
+    // operation on the stored value can produce.
+    const genusOptions = useMemo(() => {
+        const set = new Set(species.map((s) => s.genus));
+        return Array.from(set).sort((a, b) => a.localeCompare(b));
+    }, [species]);
+
+    const filtered: CultivarResponse[] = cultivars.filter((c) => {
+        const matchesSearch = c.name?.toLowerCase().includes(search.toLowerCase());
+        const matchesGenus = !genus || c.species_genus === genus;
+        return matchesSearch && matchesGenus;
+    });
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-    const handleSubmit = async (data: { name: string; is_brs: boolean }) => {
+    const handleSubmit = async (data: CultivarSubmitData) => {
         try {
             if (editingCultivar) {
                 await update(editingCultivar.id, data);
@@ -130,6 +143,21 @@ export function CultivarsTable() {
                                     onChange={(val) => { setSearch(val); setPage(1); }}
                                 />
                             </Box>
+                        </HeaderActionOverlay>
+                        <HeaderActionOverlay icon={<LuFilter />} label={t('cultivars.genusFilterLabel')} closeLabel={t('common.close')}>
+                            <NativeSelect.Root w={{ base: "full", md: "auto" }} minW={{ md: "180px" }}>
+                                <NativeSelect.Field
+                                    value={genus}
+                                    onChange={(e) => { setGenus(e.target.value); setPage(1); }}
+                                    aria-label={t('cultivars.genusFilterLabel')}
+                                >
+                                    <option value="">{t('cultivars.genusFilterAll')}</option>
+                                    {genusOptions.map((g) => (
+                                        <option key={g} value={g}>{g}</option>
+                                    ))}
+                                </NativeSelect.Field>
+                                <NativeSelect.Indicator />
+                            </NativeSelect.Root>
                         </HeaderActionOverlay>
                         <Button
                             bg="primary"
@@ -250,8 +278,15 @@ export function CultivarsTable() {
                                             _hover={{ bg: { _light: "pasture.50/40", _dark: "pasture.900/40" } }}
                                             transition="background 0.15s"
                                         >
-                                            <Table.Cell px={6} py={4} fontSize="sm" fontWeight="500" color="text">
-                                                {cultivar.name}
+                                            <Table.Cell px={6} py={4}>
+                                                <Text fontSize="sm" fontWeight="500" color="text">
+                                                    {cultivar.name}
+                                                </Text>
+                                                {cultivar.species_label && (
+                                                    <Text textStyle="bodySm" color="muted">
+                                                        {cultivar.species_label} ({cultivar.species})
+                                                    </Text>
+                                                )}
                                             </Table.Cell>
                                             <Table.Cell px={6} py={4}>
                                                 {cultivar.is_brs ? (

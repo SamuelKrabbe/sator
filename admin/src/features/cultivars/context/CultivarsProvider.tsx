@@ -2,18 +2,21 @@ import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { useEvents } from "@/features/events";
 import { useAuth } from "@/features/auth";
 import {
-  type CultivarResponse, 
-  type CultivarDetailsResponse, 
+  type CultivarResponse,
+  type CultivarDetailsResponse,
   type CultivarCreateRequest,
   type CultivarUpdateRequest,
   type CultivarDetailsRequest,
+  type SpeciesOption,
   CultivarsContext ,
-  CultivarsRepository
+  CultivarsRepository,
+  getCultivarSpecies
 } from "@/features/cultivars";
 
 export function CultivarsProvider({ children }: { children: ReactNode }) {
   const [cultivars, setCultivars] = useState<CultivarResponse[]>([]);
   const [cultivarsCount, setCultivarsCount] = useState<number>(0);
+  const [species, setSpecies] = useState<SpeciesOption[]>([]);
   const [cultivarId, setCultivarIdState] = useState<string | null>(null);
   const [details, setDetails] = useState<CultivarDetailsResponse | null>(null);
   
@@ -59,6 +62,25 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     void boot();
     return () => { isMounted = false; };
   }, [runBackgroundSync, isAuthenticated]);
+
+  useEffect(() => {
+    // Mirrors the boot guard above: reruns once login completes. The
+    // supported-species list is a fixed reference table, not brand- or
+    // cultivar-scoped, so a one-shot fetch (no offline cache, no SSE
+    // re-sync) is enough.
+    if (!isAuthenticated) return;
+
+    let isMounted = true;
+    void (async () => {
+      try {
+        const fetched = await getCultivarSpecies();
+        if (isMounted) setSpecies(fetched);
+      } catch (err) {
+        console.error("[CultivarsProvider] Failed to load species list", err);
+      }
+    })();
+    return () => { isMounted = false; };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (lastEvent && ["sync", "cultivars", "cultivar_details"].includes(lastEvent.entity)) {
@@ -139,8 +161,8 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
 
   return (
     <CultivarsContext.Provider 
-      value={{ 
-        cultivars, cultivarsCount, details, cultivarId, setCultivarId, isLoading, 
+      value={{
+        cultivars, cultivarsCount, species, details, cultivarId, setCultivarId, isLoading,
         isDetailsLoading, error, refetch: runBackgroundSync, create, update, remove, saveDetails, removeDetails
       }}
     >

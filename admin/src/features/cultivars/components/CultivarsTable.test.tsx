@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthUserResponse } from '@/features/users'
 import type { CultivarResponse } from '@/features/cultivars'
 import { screen, waitFor, within, loginAs, acceptLegalTerms, userEvent, fireEvent } from '@/test/utils'
@@ -9,6 +9,7 @@ const {
     getPartnersMock,
     getUsersMock,
     getCultivarsWithDetailsMock,
+    getCultivarSpeciesMock,
     createCultivarMock,
     updateCultivarMock,
     deleteCultivarMock,
@@ -18,6 +19,7 @@ const {
     getPartnersMock: vi.fn(),
     getUsersMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
+    getCultivarSpeciesMock: vi.fn(),
     createCultivarMock: vi.fn(),
     updateCultivarMock: vi.fn(),
     deleteCultivarMock: vi.fn(),
@@ -44,6 +46,7 @@ vi.mock('@/features/users/api', () => ({
 }))
 vi.mock('@/features/cultivars/api', () => ({
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
+    getCultivarSpecies: getCultivarSpeciesMock,
     createCultivar: createCultivarMock,
     updateCultivar: updateCultivarMock,
     deleteCultivar: deleteCultivarMock,
@@ -72,6 +75,9 @@ function cultivar(overrides: Partial<CultivarResponse> = {}): CultivarResponse {
         created_at: '2026-01-01T00:00:00Z',
         updated_at: '2026-01-01T00:00:00Z',
         is_brs: false,
+        species: null,
+        species_genus: null,
+        species_label: null,
         ...overrides,
     }
 }
@@ -83,7 +89,28 @@ beforeEach(() => {
     getPartnersMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
     getCultivarsWithDetailsMock.mockResolvedValue([])
+    getCultivarSpeciesMock.mockResolvedValue([])
 })
+
+/**
+ * HeaderActionOverlay collapses the search/filter controls behind an
+ * icon trigger below `md` (src/test/setup.ts stubs matchMedia to
+ * matches:false, i.e. always-narrow by default) — the genus filter and
+ * search box would otherwise never mount. Mirrors HeaderActionOverlay's
+ * own `mockWide` test helper.
+ */
+function mockWide() {
+    return vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+        matches: true,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+    } as unknown as MediaQueryList))
+}
 
 /**
  * Logs in through the real SignIn form, then navigates to /cultivars via
@@ -233,5 +260,96 @@ describe('CultivarsTable flow', () => {
         await waitFor(() => expect(deleteCultivarMock).toHaveBeenCalledWith('cult-new'))
         await waitFor(() => expect(within(table).getByText('No cultivars found.')).toBeInTheDocument())
         expect(within(table).queryByText('Marandu Atualizada')).not.toBeInTheDocument()
+    })
+})
+
+const SPECIES_FIXTURE = [
+    { value: 'Urochloa brizantha', genus: 'Brachiaria', label: 'Brachiaria brizantha' },
+    { value: 'Urochloa decumbens', genus: 'Brachiaria', label: 'Brachiaria decumbens' },
+    { value: 'Megathyrsus maximus', genus: 'Panicum', label: 'Panicum maximum' },
+]
+
+describe('CultivarsTable genus filter', () => {
+    // HeaderActionOverlay collapses these controls behind an icon trigger
+    // below `md`; force the wide branch so the select/searchbox mount
+    // directly, matching how BrandsGrid's equivalent partner filter renders
+    // on desktop.
+    let matchMediaSpy: ReturnType<typeof mockWide>
+
+    beforeEach(() => {
+        matchMediaSpy = mockWide()
+    })
+
+    afterEach(() => {
+        matchMediaSpy.mockRestore()
+    })
+
+    function threeCultivars(): CultivarResponse[] {
+        return [
+            cultivar({ id: '1', name: 'Marandu', species: 'Urochloa brizantha', species_genus: 'Brachiaria', species_label: 'Brachiaria brizantha' }),
+            cultivar({ id: '2', name: 'Basilisk', species: 'Urochloa decumbens', species_genus: 'Brachiaria', species_label: 'Brachiaria decumbens' }),
+            cultivar({ id: '3', name: 'Mombaça', species: 'Megathyrsus maximus', species_genus: 'Panicum', species_label: 'Panicum maximum' }),
+        ]
+    }
+
+    it('filters cultivars by the displayed trade genus, not the stored binomial', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue(threeCultivars().map((c) => ({ ...c, details: null })))
+        getCultivarSpeciesMock.mockResolvedValue(SPECIES_FIXTURE)
+
+        const { testUser } = await loginAndGoToCultivars()
+        const table = await waitFor(() => getTable())
+        await waitFor(() => expect(within(table).getByText('Marandu')).toBeInTheDocument())
+
+        // "Brachiaria", never "Urochloa" — the stored binomial is not a
+        // user-facing string; the genus dropdown is built from `species_genus`.
+        expect(screen.queryByRole('option', { name: 'Urochloa' })).not.toBeInTheDocument()
+
+        const genusSelect = screen.getByRole('combobox', { name: /genus/i })
+        await testUser.selectOptions(genusSelect, 'Brachiaria')
+
+        expect(within(table).getByText('Marandu')).toBeInTheDocument()
+        expect(within(table).getByText('Basilisk')).toBeInTheDocument()
+        expect(within(table).queryByText('Mombaça')).not.toBeInTheDocument()
+    })
+
+    it('composes the genus filter with the search box', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue(threeCultivars().map((c) => ({ ...c, details: null })))
+        getCultivarSpeciesMock.mockResolvedValue(SPECIES_FIXTURE)
+
+        const { testUser } = await loginAndGoToCultivars()
+        const table = await waitFor(() => getTable())
+        await waitFor(() => expect(within(table).getByText('Marandu')).toBeInTheDocument())
+
+        const genusSelect = screen.getByRole('combobox', { name: /genus/i })
+        await testUser.selectOptions(genusSelect, 'Brachiaria')
+
+        const searchBox = screen.getByPlaceholderText('Search cultivar...')
+        await testUser.type(searchBox, 'Maran')
+
+        expect(within(table).getByText('Marandu')).toBeInTheDocument()
+        expect(within(table).queryByText('Basilisk')).not.toBeInTheDocument()
+    })
+
+    it('resets to page 1 when the genus filter changes', async () => {
+        acceptLegalTerms()
+        const many = Array.from({ length: 11 }, (_, i) =>
+            cultivar({ id: `c-${i}`, name: `Cultivar ${i}`, species: 'Urochloa brizantha', species_genus: 'Brachiaria', species_label: 'Brachiaria brizantha' }),
+        )
+        getCultivarsWithDetailsMock.mockResolvedValue(many.map((c) => ({ ...c, details: null })))
+        getCultivarSpeciesMock.mockResolvedValue(SPECIES_FIXTURE)
+
+        const { testUser } = await loginAndGoToCultivars()
+        const table = await waitFor(() => getTable())
+        await waitFor(() => expect(within(table).getByText('Cultivar 0')).toBeInTheDocument())
+
+        await testUser.click(screen.getByRole('button', { name: 'Next' }))
+        await waitFor(() => expect(screen.getByText('2 / 2')).toBeInTheDocument())
+
+        const genusSelect = screen.getByRole('combobox', { name: /genus/i })
+        await testUser.selectOptions(genusSelect, 'Panicum')
+
+        await waitFor(() => expect(screen.getByText('1 / 1')).toBeInTheDocument())
     })
 })

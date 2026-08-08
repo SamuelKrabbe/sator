@@ -195,6 +195,9 @@ export const es = {
     removedDescription: '{{name}} se eliminó con éxito.',
     removeErrorToast: 'Error al eliminar cultivar',
     removeErrorDescription: 'No se pudo eliminar el cultivar. Inténtalo de nuevo.',
+    genusFilterLabel: 'Género',
+    genusFilterAll: 'Todos los géneros',
+    speciesLabel: 'Especie',
   },
   cultivarsDialog: {
     addTitle: 'Agregar cultivar',

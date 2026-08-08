@@ -1,15 +1,17 @@
 import { createContext, useContext } from "react";
-import type { 
-  CultivarResponse, 
+import type {
+  CultivarResponse,
   CultivarDetailsResponse,
   CultivarCreateRequest,
   CultivarUpdateRequest,
-  CultivarDetailsRequest
+  CultivarDetailsRequest,
+  SpeciesOption
 } from "@/features/cultivars";
 
 interface CultivarsContextType {
   cultivars: CultivarResponse[];
   cultivarsCount: number;
+  species: SpeciesOption[];
 
   details: CultivarDetailsResponse | null;
   cultivarId: string | null;
@@ -31,6 +33,7 @@ interface CultivarsContextType {
 export const CultivarsContext = createContext<CultivarsContextType>({
   cultivars: [],
   cultivarsCount: 0,
+  species: [],
   details: null,
   cultivarId: null,
   setCultivarId: () => {},
