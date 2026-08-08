@@ -14,6 +14,17 @@ export const en = {
     tooltip: 'Pure and Viable Forage Seeds Calculator',
     languageLabel: 'Language',
   },
+  account: {
+    trigger: 'Account',
+    title: 'Account',
+    back: 'Back',
+    theme: 'Theme',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    themeSystem: 'System',
+    language: 'Language',
+    support: 'Support',
+  },
   feedback: {
     button: 'Support',
     ariaLabel: 'Send feedback',

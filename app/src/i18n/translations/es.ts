@@ -14,6 +14,17 @@ export const es = {
     tooltip: 'Calculadora de Semillas Forrajeras Puras y Viables',
     languageLabel: 'Idioma',
   },
+  account: {
+    trigger: 'Cuenta',
+    title: 'Cuenta',
+    back: 'Volver',
+    theme: 'Tema',
+    themeLight: 'Claro',
+    themeDark: 'Oscuro',
+    themeSystem: 'Sistema',
+    language: 'Idioma',
+    support: 'Soporte',
+  },
   feedback: {
     button: 'Soporte',
     ariaLabel: 'Enviar comentarios',
