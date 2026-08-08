@@ -25,3 +25,20 @@ export function useColorMode(): UseColorModeReturn {
   }
 }
 
+export type ThemePreference = "light" | "dark" | "system"
+
+export interface UseThemePreferenceReturn {
+  themePreference: ThemePreference
+  setThemePreference: (preference: ThemePreference) => void
+}
+
+// Distinct from useColorMode, which resolves "system" down to light or dark
+// and so cannot round-trip the user's actual choice.
+export function useThemePreference(): UseThemePreferenceReturn {
+  const { theme, setTheme } = useTheme()
+  return {
+    themePreference: (theme ?? "system") as ThemePreference,
+    setThemePreference: setTheme,
+  }
+}
+
