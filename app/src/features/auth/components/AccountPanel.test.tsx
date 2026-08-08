@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { ChakraProvider } from '@chakra-ui/react'
 import { LanguageProvider, LANGUAGE_STORAGE_KEY } from '@/i18n'
 import { AuthContext } from '@/features/auth/context/AuthContext'
+import { Provider } from '@/components/ui/provider'
 import { system } from '@/theme'
 import { AccountPanel } from './AccountPanel'
 
@@ -17,7 +18,9 @@ vi.mock('@/components/ui', async (importOriginal) => ({
   toaster: { create: vi.fn() },
 }))
 
-vi.mock('@/features/images', () => ({ useImageURL: () => ({ url: null }) }))
+const { useImageURLMock } = vi.hoisted(() => ({ useImageURLMock: vi.fn() }))
+
+vi.mock('@/features/images', () => ({ useImageURL: useImageURLMock }))
 
 const brand = { id: '1', name: 'Sementes Boa Vista', code: 'ABC123', partner_id: '9', logo_image_id: null }
 const partner = { id: '9', name: 'Basso', logo_image_id: null }
@@ -51,10 +54,44 @@ function renderPanel(props: Partial<React.ComponentProps<typeof AccountPanel>> =
   )
 }
 
+// Chakra's `_dark` styles only activate under an actual dark theme context
+// (the `.dark` class next-themes puts on <html>) — a bare ChakraProvider
+// never triggers them, so this asserts against a forced-dark tree rather
+// than the plain one renderPanel uses everywhere else.
+function renderPanelDark(props: Partial<React.ComponentProps<typeof AccountPanel>> = {}) {
+  return render(
+    <Provider forcedTheme="dark">
+      <MemoryRouter>
+        <LanguageProvider>
+          <AuthContext.Provider
+            value={{
+              brand: brand as never,
+              partner: partner as never,
+              isAuthenticated: true,
+              isLoading: false,
+              setBrand: vi.fn(),
+              handleLogout,
+            }}
+          >
+            <AccountPanel
+              pane="root"
+              onPaneChange={vi.fn()}
+              onClose={vi.fn()}
+              onOpenSupport={vi.fn()}
+              {...props}
+            />
+          </AuthContext.Provider>
+        </LanguageProvider>
+      </MemoryRouter>
+    </Provider>,
+  )
+}
+
 describe('AccountPanel', () => {
   beforeEach(() => {
     handleLogout.mockClear()
     setThemePreference.mockClear()
+    useImageURLMock.mockReturnValue({ url: null })
   })
 
   it('shows the brand identity', () => {
@@ -62,6 +99,21 @@ describe('AccountPanel', () => {
     expect(screen.getByText('Sementes Boa Vista')).toBeInTheDocument()
     expect(screen.getByText('ABC123')).toBeInTheDocument()
     expect(screen.getByText('AUTHORIZED PARTNER: Basso')).toBeInTheDocument()
+  })
+
+  it('plates the logo tile in dark mode when a brand logo is present', () => {
+    useImageURLMock.mockReturnValue({ url: 'https://example.com/logo.png' })
+    renderPanelDark()
+    expect(getComputedStyle(screen.getByTestId('brand-logo-tile')).background).toContain(
+      '--chakra-colors-gray-200',
+    )
+  })
+
+  it('keeps the fallback icon tile on the ordinary surface in dark mode when there is no brand logo', () => {
+    renderPanelDark()
+    expect(getComputedStyle(screen.getByTestId('brand-logo-tile')).background).toContain(
+      '--chakra-colors-surface-container',
+    )
   })
 
   it('shows the current theme preference on the theme row', () => {

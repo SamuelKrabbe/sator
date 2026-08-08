@@ -150,11 +150,16 @@ function BrandIdentity() {
   return (
     <VStack gap={1} px={4} pt={6} pb={4}>
       <Flex
+        data-testid="brand-logo-tile"
         align="center"
         justify="center"
         boxSize="72px"
         borderRadius="2xl"
-        bg="surfaceContainer"
+        // Brand logo artwork is dark ink for light backgrounds and cannot be
+        // recoloured, so dark mode needs a light plate under it — same
+        // treatment and colour as the partner logos in Footer. The fallback
+        // icon has no such constraint, so it keeps the ordinary surface.
+        bg={brandLogoUrl ? { _light: 'surfaceContainer', _dark: 'gray.200' } : 'surfaceContainer'}
         border="1px solid"
         borderColor="border"
         overflow="hidden"
