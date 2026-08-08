@@ -1,8 +1,9 @@
+import { useState } from 'react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { HeaderActionOverlay } from './HeaderActionOverlay'
-import { PageHeaderProvider } from '@/components/layout/PageHeaderContext'
+import { PageHeaderProvider, useHeaderOverlay } from '@/components/layout/PageHeaderContext'
 
 // matchMedia is stubbed to matches:false in src/test/setup.ts, so
 // useBreakpointValue resolves to the `base` branch (below `md`) unless a
@@ -47,6 +48,38 @@ function renderTwoOverlays() {
         </HeaderActionOverlay>
       </PageHeaderProvider>
     </ChakraProvider>,
+  )
+}
+
+// Stands in for Header.tsx's `isOverlayOpen`-driven inert/aria-hidden on the
+// app name and avatar — a plain consumer of the same context field, so the
+// unmount test below can assert on it without pulling in the whole Header.
+function OpenStateProbe() {
+  const { openOverlayId } = useHeaderOverlay()
+  const isOpen = openOverlayId !== null
+  return (
+    <div data-testid="probe" aria-hidden={isOpen || undefined}>
+      {isOpen ? 'covered' : 'interactive'}
+    </div>
+  )
+}
+
+// Every real HeaderActionOverlay lives inside a routed page, so it unmounts
+// on navigation, not just on its own close() — this harness reproduces that
+// by letting a sibling button remove it from the tree instead of going
+// through the overlay's own close button.
+function UnmountHarness() {
+  const [mounted, setMounted] = useState(true)
+  return (
+    <PageHeaderProvider>
+      <OpenStateProbe />
+      {mounted && (
+        <HeaderActionOverlay icon={<span>icon</span>} label="Search users" closeLabel="Close">
+          <input aria-label="control" />
+        </HeaderActionOverlay>
+      )}
+      <button onClick={() => setMounted(false)}>Navigate away</button>
+    </PageHeaderProvider>
   )
 }
 
@@ -133,5 +166,22 @@ describe('HeaderActionOverlay', () => {
     // The open overlay's own trigger is not the thing covering it — it
     // must stay reachable/uninert.
     expect(searchTrigger).not.toHaveAttribute('inert')
+  })
+
+  it('clears the shared open state when an expanded overlay unmounts, so the rest of the header stops being inert', () => {
+    render(
+      <ChakraProvider value={defaultSystem}>
+        <UnmountHarness />
+      </ChakraProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search users' }))
+    expect(screen.getByTestId('probe')).toHaveAttribute('aria-hidden', 'true')
+
+    // Simulates navigating away while the panel is still open — the overlay
+    // unmounts without ever calling its own close().
+    fireEvent.click(screen.getByRole('button', { name: 'Navigate away' }))
+
+    expect(screen.getByTestId('probe')).not.toHaveAttribute('aria-hidden')
   })
 })

@@ -40,6 +40,16 @@ export function HeaderActionOverlay({ icon, label, closeLabel, children }: Heade
     focusable?.focus();
   }, [expanded]);
 
+  // Every instance lives inside a routed page, so it unmounts on navigation
+  // without necessarily calling close() first — an open panel navigated
+  // away from would otherwise leave openOverlayId pointing at an id nothing
+  // will ever present again, permanently inert-ing the rest of the header.
+  // closeOverlay(id) is already a no-op if this instance didn't own the
+  // open id, so this is safe to run unconditionally on every unmount.
+  useEffect(() => {
+    return () => closeOverlay(id);
+  }, [id, closeOverlay]);
+
   if (isWide) return <>{children}</>;
 
   const close = () => {

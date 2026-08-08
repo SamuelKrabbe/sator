@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- the provider, the two
    hooks and PageActions are one unit; splitting them would create three public
    surfaces for one mechanism. */
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { DictKey } from '@/i18n'
 
@@ -27,17 +27,25 @@ export function PageHeaderProvider({ children }: { children: React.ReactNode }) 
   const [titleKey, setTitleKey] = useState<DictKey | null>(null)
   const [openOverlayId, setOpenOverlayId] = useState<string | null>(null)
 
-  const openOverlay = (id: string) => setOpenOverlayId(id)
+  const openOverlay = useCallback((id: string) => setOpenOverlayId(id), [])
   // Only clears if `id` is still the open one — an overlay that lost the
   // race (e.g. an unmount running after a different overlay already took
   // over) must not blow away whichever overlay is open now.
-  const closeOverlay = (id: string) => setOpenOverlayId((current) => (current === id ? null : current))
-
-  return (
-    <PageHeaderContext.Provider value={{ titleKey, setTitleKey, openOverlayId, openOverlay, closeOverlay }}>
-      {children}
-    </PageHeaderContext.Provider>
+  const closeOverlay = useCallback(
+    (id: string) => setOpenOverlayId((current) => (current === id ? null : current)),
+    [],
   )
+
+  // Every routed page calls usePageHeader/useHeaderOverlay, so an
+  // unmemoized object literal here re-rendered every consumer on any field
+  // change — opening one overlay re-rendered the whole hosting page instead
+  // of just that overlay.
+  const value = useMemo(
+    () => ({ titleKey, setTitleKey, openOverlayId, openOverlay, closeOverlay }),
+    [titleKey, setTitleKey, openOverlayId, openOverlay, closeOverlay],
+  )
+
+  return <PageHeaderContext.Provider value={value}>{children}</PageHeaderContext.Provider>
 }
 
 function usePageHeaderContext() {
