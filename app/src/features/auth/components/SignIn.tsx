@@ -127,15 +127,12 @@ export function SignIn() {
                     {wasDeactivated && (
                         <Box
                             role="status"
-                            bg="warning.50"
-                            _dark={{ bg: "warning.900", borderColor: "warning.700" }}
-                            borderWidth="1px"
-                            borderColor="warning.200"
+                            bg="warningContainer"
                             borderRadius="control"
                             px={4}
                             py={3}
                         >
-                            <Text textStyle="bodySm" color="text">{t('auth.partnerInactiveBanner')}</Text>
+                            <Text textStyle="bodySm" color="onWarningContainer">{t('auth.partnerInactiveBanner')}</Text>
                         </Box>
                     )}
 

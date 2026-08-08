@@ -458,6 +458,70 @@ func TestCultivarCRUD(t *testing.T) {
 	}
 }
 
+func TestCultivarSpecies(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	resp, body := e.doJSON(t, owner, http.MethodGet, "/cultivars/species", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("listing species failed: %d %s", resp.StatusCode, body.Error)
+	}
+	species := mustField[[]struct {
+		Value string `json:"value"`
+		Genus string `json:"genus"`
+		Label string `json:"label"`
+	}](t, body.Data)
+	if len(species) == 0 {
+		t.Fatal("expected a non-empty species list")
+	}
+
+	resp, body = e.doJSON(t, owner, http.MethodPost, "/cultivars", map[string]string{
+		"name":    "Marandu",
+		"species": "Urochloa brizantha",
+	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("creating cultivar with species failed: %d %s", resp.StatusCode, body.Error)
+	}
+	created := mustField[struct {
+		ID           string  `json:"id"`
+		Species      *string `json:"species"`
+		SpeciesGenus *string `json:"species_genus"`
+		SpeciesLabel *string `json:"species_label"`
+	}](t, body.Data)
+	if created.Species == nil || *created.Species != "Urochloa brizantha" {
+		t.Fatalf("expected stored species, got %v", created.Species)
+	}
+	// Genus/label are resolved from SpeciesList at map time, never stored --
+	// this is the part app/ and admin/ actually render.
+	if created.SpeciesGenus == nil || *created.SpeciesGenus != "Brachiaria" {
+		t.Fatalf("expected genus Brachiaria, got %v", created.SpeciesGenus)
+	}
+	if created.SpeciesLabel == nil || *created.SpeciesLabel != "Brachiaria brizantha" {
+		t.Fatalf("expected label 'Brachiaria brizantha', got %v", created.SpeciesLabel)
+	}
+
+	resp, body = e.doJSON(t, owner, http.MethodPost, "/cultivars", map[string]string{
+		"name":    "Sem Especie",
+		"species": "Nonsense grass",
+	})
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("expected 400 for an unsupported species, got %d %s", resp.StatusCode, body.Error)
+	}
+
+	resp, body = e.doJSON(t, owner, http.MethodPost, "/cultivars", map[string]string{
+		"name": "Sem Especie Nula",
+	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("creating cultivar without species failed: %d %s", resp.StatusCode, body.Error)
+	}
+	createdNil := mustField[struct {
+		Species *string `json:"species"`
+	}](t, body.Data)
+	if createdNil.Species != nil {
+		t.Fatalf("expected nil species when omitted, got %v", *createdNil.Species)
+	}
+}
+
 func TestCultivarDetailsCRUD(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)

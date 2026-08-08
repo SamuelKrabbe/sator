@@ -37,8 +37,8 @@ func (s *CultivarService) CreateCultivar(
 	if name == "" {
 		return CultivarModel{}, myerrors.ErrCultivarNameRequired
 	}
-	if species != nil && *species != "" && !IsValidSpecies(*species) {
-		return CultivarModel{}, myerrors.ErrInvalidSpecies
+	if err := validateSpecies(species); err != nil {
+		return CultivarModel{}, err
 	}
 
 	tx, err := s.db.Begin(ctx)
@@ -87,8 +87,8 @@ func (s *CultivarService) UpdateCultivar(
 	species *string,
 	cultivarID, actorID uuid.UUID,
 ) (CultivarModel, error) {
-	if species != nil && *species != "" && !IsValidSpecies(*species) {
-		return CultivarModel{}, myerrors.ErrInvalidSpecies
+	if err := validateSpecies(species); err != nil {
+		return CultivarModel{}, err
 	}
 
 	tx, err := s.db.Begin(ctx)
@@ -244,6 +244,15 @@ func (s *CultivarService) GetCultivarWithDetailsByID(
 		return CultivarWithDetailsModel{}, fmt.Errorf("getting cultivar with details: %w", err)
 	}
 	return FromWithDetailsRow(dbRow), nil
+}
+
+// nil means unchanged (update) or absent (create); an explicit empty string
+// clears the field. Only a non-empty value is checked against SpeciesList.
+func validateSpecies(species *string) error {
+	if species != nil && *species != "" && !IsValidSpecies(*species) {
+		return myerrors.ErrInvalidSpecies
+	}
+	return nil
 }
 
 func validateIndicator(i *int32, field string) error {

@@ -1,17 +1,47 @@
 package cultivar
 
 import (
-	"context"
 	"errors"
 	"strings"
 	"testing"
 
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 )
 
 func int32p(v int32) *int32 { return &v }
+
+func strp(v string) *string { return &v }
+
+// CreateCultivar and UpdateCultivar both route through validateSpecies before
+// touching the db, so it's tested directly rather than through the full
+// transactional create/update path — this codebase has no fake pgx.Tx/DB
+// harness, and building one just for this check would be new test
+// infrastructure the rest of the package doesn't use.
+func TestValidateSpecies(t *testing.T) {
+	tests := []struct {
+		name    string
+		species *string
+		wantErr error
+	}{
+		{"nil is absent, not validated", nil, nil},
+		{"empty string clears the field", strp(""), nil},
+		{"a known binomial succeeds", strp("Urochloa brizantha"), nil},
+		{"an unknown value is rejected", strp("Nonsense grass"), myerrors.ErrInvalidSpecies},
+		{"a synonym is rejected, only the accepted binomial validates", strp("Brachiaria brizantha"), myerrors.ErrInvalidSpecies},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateSpecies(tt.species)
+			if tt.wantErr == nil && err != nil {
+				t.Fatalf("expected no error, got %v", err)
+			}
+			if tt.wantErr != nil && !errors.Is(err, tt.wantErr) {
+				t.Fatalf("expected %v, got %v", tt.wantErr, err)
+			}
+		})
+	}
+}
 
 func TestValidateIndicator_Bounds(t *testing.T) {
 	tests := []struct {
