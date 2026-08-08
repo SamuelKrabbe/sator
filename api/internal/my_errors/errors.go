@@ -33,6 +33,7 @@ var (
 
 	ErrCultivarDetailsNotFound = errors.New("cultivar details not found")
 	ErrIndicatorOutOfRange     = errors.New("indicator must be between 0 and 20")
+	ErrInvalidSpecies          = errors.New("species is not in the supported list")
 
 	ErrSlugUnavailable            = errors.New("slug already in use")
 	ErrPartnerNameRequired        = errors.New("partner name is required")
@@ -87,6 +88,7 @@ func HTTPStatus(err error) int {
 	case errors.Is(err, ErrCultivarNameRequired),
 		errors.Is(err, ErrCultivarIDRequired),
 		errors.Is(err, ErrIndicatorOutOfRange),
+		errors.Is(err, ErrInvalidSpecies),
 		errors.Is(err, ErrIDRequired),
 		errors.Is(err, ErrInvalidID),
 		errors.Is(err, ErrMissingFields),

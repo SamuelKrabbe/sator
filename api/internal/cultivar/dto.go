@@ -18,16 +18,25 @@ type CultivarResponse struct {
 	CreatedAt string `json:"created_at"`
 	UpdatedAt string `json:"updated_at"`
 	IsBrs     bool   `json:"is_brs"`
+	// Species is the stored binomial; the other two are resolved from
+	// SpeciesList at map time and never stored, so app/ can render the grouped
+	// select from the cultivar payload it already caches offline, with no
+	// second request and no DB_VERSION bump.
+	Species      *string `json:"species"`
+	SpeciesGenus *string `json:"species_genus"`
+	SpeciesLabel *string `json:"species_label"`
 }
 
 type CultivarCreateRequest struct {
-	Name  string `json:"name"`
-	IsBrs bool   `json:"is_brs"`
+	Name    string  `json:"name"`
+	IsBrs   bool    `json:"is_brs"`
+	Species *string `json:"species"`
 }
 
 type CultivarUpdateRequest struct {
-	Name  *string `json:"name"`
-	IsBrs *bool   `json:"is_brs"`
+	Name    *string `json:"name"`
+	IsBrs   *bool   `json:"is_brs"`
+	Species *string `json:"species"`
 }
 
 type CultivarDetailsRequest struct {

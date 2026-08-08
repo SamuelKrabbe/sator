@@ -33,6 +33,7 @@ func (h *CultivarHandler) CreateCultivar(w http.ResponseWriter, r *http.Request)
 		r.Context(),
 		req.Name,
 		req.IsBrs,
+		req.Species,
 		actorID,
 	)
 	if err != nil {
@@ -66,6 +67,7 @@ func (h *CultivarHandler) UpdateCultivar(w http.ResponseWriter, r *http.Request)
 		r.Context(),
 		req.Name,
 		req.IsBrs,
+		req.Species,
 		cultivarID,
 		actorID,
 	)
@@ -74,6 +76,10 @@ func (h *CultivarHandler) UpdateCultivar(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	helpers.WriteJSON(w, http.StatusOK, ToResponse(cultivar))
+}
+
+func (h *CultivarHandler) ListSpecies(w http.ResponseWriter, r *http.Request) {
+	_ = helpers.WriteJSON(w, http.StatusOK, SpeciesList)
 }
 
 func (h *CultivarHandler) ListCultivars(w http.ResponseWriter, r *http.Request) {

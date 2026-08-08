@@ -31,10 +31,14 @@ func (s *CultivarService) CreateCultivar(
 	ctx context.Context,
 	name string,
 	isBrs bool,
+	species *string,
 	actorID uuid.UUID,
 ) (CultivarModel, error) {
 	if name == "" {
 		return CultivarModel{}, myerrors.ErrCultivarNameRequired
+	}
+	if species != nil && *species != "" && !IsValidSpecies(*species) {
+		return CultivarModel{}, myerrors.ErrInvalidSpecies
 	}
 
 	tx, err := s.db.Begin(ctx)
@@ -50,6 +54,7 @@ func (s *CultivarService) CreateCultivar(
 		CreatedBy: actorID,
 		UpdatedBy: actorID,
 		IsBrs:     isBrs,
+		Species:   species,
 	})
 	if err != nil {
 		if helpers.IsUniqueViolation(err) {
@@ -79,8 +84,13 @@ func (s *CultivarService) UpdateCultivar(
 	ctx context.Context,
 	name *string,
 	isBrs *bool,
+	species *string,
 	cultivarID, actorID uuid.UUID,
 ) (CultivarModel, error) {
+	if species != nil && *species != "" && !IsValidSpecies(*species) {
+		return CultivarModel{}, myerrors.ErrInvalidSpecies
+	}
+
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return CultivarModel{}, fmt.Errorf("starting transaction: %w", err)
@@ -115,6 +125,7 @@ func (s *CultivarService) UpdateCultivar(
 		Name:      updateName,
 		UpdatedBy: actorID,
 		IsBrs:     updateIsBrs,
+		Species:   species,
 	})
 	if err != nil {
 		if helpers.IsUniqueViolation(err) {

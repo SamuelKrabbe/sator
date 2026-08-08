@@ -10,7 +10,7 @@ import (
 )
 
 func ToResponse(c CultivarModel) CultivarResponse {
-	return CultivarResponse{
+	resp := CultivarResponse{
 		ID:        c.ID.String(),
 		Name:      c.Name,
 		CreatedBy: c.CreatedBy.String(),
@@ -18,7 +18,15 @@ func ToResponse(c CultivarModel) CultivarResponse {
 		CreatedAt: c.CreatedAt.Format(time.RFC3339),
 		UpdatedAt: c.UpdatedAt.Format(time.RFC3339),
 		IsBrs:     c.IsBrs,
+		Species:   c.Species,
 	}
+	if c.Species != nil {
+		if s, ok := LookupSpecies(*c.Species); ok {
+			resp.SpeciesGenus = &s.Genus
+			resp.SpeciesLabel = &s.Label
+		}
+	}
+	return resp
 }
 
 func FromDB(dbCultivar sqlc.Cultivar) CultivarModel {
@@ -30,6 +38,7 @@ func FromDB(dbCultivar sqlc.Cultivar) CultivarModel {
 		CreatedAt: dbCultivar.CreatedAt,
 		UpdatedAt: dbCultivar.UpdatedAt,
 		IsBrs:     dbCultivar.IsBrs,
+		Species:   dbCultivar.Species,
 	}
 }
 
@@ -186,6 +195,7 @@ func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) CultivarWithDeta
 			CreatedAt: row.CreatedAt,
 			UpdatedAt: row.UpdatedAt,
 			IsBrs:     row.IsBrs,
+			Species:   row.Species,
 		},
 	}
 
@@ -247,6 +257,7 @@ func FromListWithDetailsRow(row sqlc.ListCultivarsWithDetailsRow) CultivarWithDe
 			CreatedAt: row.CreatedAt,
 			UpdatedAt: row.UpdatedAt,
 			IsBrs:     row.IsBrs,
+			Species:   row.Species,
 		},
 	}
 

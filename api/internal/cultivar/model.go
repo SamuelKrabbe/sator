@@ -19,6 +19,7 @@ type CultivarModel struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	IsBrs     bool
+	Species   *string
 }
 
 type CultivarDetailsModel struct {

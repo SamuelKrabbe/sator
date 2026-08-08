@@ -155,6 +155,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// Cultivars (read: any authenticated subject, incl. brand sessions in
 	// the customer app; writes: staff only)
 	handle("GET    "+api+"/cultivars", protected(cultivarHandler.ListCultivars))
+	handle("GET    "+api+"/cultivars/species", protected(cultivarHandler.ListSpecies))
 	handle("GET    "+api+"/cultivars/detailed", protected(cultivarHandler.ListCultivarsWithDetails))
 	handle("GET    "+api+"/cultivars/{id}", protected(cultivarHandler.GetCultivarByID))
 	handle("GET    "+api+"/cultivars/{id}/detailed", protected(cultivarHandler.GetCultivarWithDetailsByID))

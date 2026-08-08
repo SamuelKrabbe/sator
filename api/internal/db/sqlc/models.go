@@ -74,6 +74,7 @@ type Cultivar struct {
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 	IsBrs     bool      `json:"is_brs"`
+	Species   *string   `json:"species"`
 }
 
 type CultivarDetail struct {
