@@ -431,4 +431,23 @@ export const es = {
     emptyAll: 'Aún no hay estándares registrados.',
     loadAllError: 'No se pudieron cargar los estándares.',
   },
+  account: {
+    trigger: 'Cuenta',
+    title: 'Cuenta',
+    back: 'Volver',
+    theme: 'Tema',
+    themeLight: 'Claro',
+    themeDark: 'Oscuro',
+    themeSystem: 'Sistema',
+    language: 'Idioma',
+    profile: 'Perfil',
+  },
+  pageTitles: {
+    partners: 'Socios',
+    brands: 'Marcas',
+    standards: 'Estándares',
+    cultivars: 'Cultivares',
+    users: 'Usuarios',
+    profile: 'Mi perfil',
+  },
 } satisfies typeof pt

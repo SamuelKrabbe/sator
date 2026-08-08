@@ -429,4 +429,23 @@ export const pt = {
     emptyAll: 'Nenhum padrão cadastrado ainda.',
     loadAllError: 'Não foi possível carregar os padrões.',
   },
+  account: {
+    trigger: 'Conta',
+    title: 'Conta',
+    back: 'Voltar',
+    theme: 'Tema',
+    themeLight: 'Claro',
+    themeDark: 'Escuro',
+    themeSystem: 'Sistema',
+    language: 'Idioma',
+    profile: 'Perfil',
+  },
+  pageTitles: {
+    partners: 'Parceiros',
+    brands: 'Marcas',
+    standards: 'Padrões',
+    cultivars: 'Cultivares',
+    users: 'Usuários',
+    profile: 'Meu perfil',
+  },
 }

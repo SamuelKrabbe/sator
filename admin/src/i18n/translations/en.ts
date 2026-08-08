@@ -431,4 +431,23 @@ export const en = {
     emptyAll: 'No standards created yet.',
     loadAllError: 'Could not load standards.',
   },
+  account: {
+    trigger: 'Account',
+    title: 'Account',
+    back: 'Back',
+    theme: 'Theme',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    themeSystem: 'System',
+    language: 'Language',
+    profile: 'Profile',
+  },
+  pageTitles: {
+    partners: 'Partners',
+    brands: 'Brands',
+    standards: 'Standards',
+    cultivars: 'Cultivars',
+    users: 'Users',
+    profile: 'My profile',
+  },
 } satisfies typeof pt
