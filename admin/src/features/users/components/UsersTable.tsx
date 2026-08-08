@@ -8,7 +8,7 @@ import {
     Image,
 } from "@chakra-ui/react";
 import { useState } from "react";
-import { LuCrown, LuTrash2, LuPlus, LuCircleUser, LuUsers } from "react-icons/lu";
+import { LuShieldCheck, LuTrash2, LuPlus, LuCircleUser, LuUsers } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { toaster } from "@/components/ui";
 import { useAuth } from "@/features/auth";
@@ -258,12 +258,12 @@ export function UsersTable() {
                                                     </Text>
                                                     {user.is_superuser && (
                                                         <Box
-                                                            color={{ _light: "yellow.600", _dark: "yellow.400" }}
+                                                            color="onSecondaryContainer"
                                                             flexShrink={0}
                                                             title={t('users.superuserLabel')}
                                                             aria-label={t('users.superuserLabel')}
                                                         >
-                                                            <LuCrown size={13} />
+                                                            <LuShieldCheck size={13} />
                                                         </Box>
                                                     )}
                                                 </HStack>

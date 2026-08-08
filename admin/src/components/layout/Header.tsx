@@ -1,5 +1,5 @@
 import { Flex, Heading, Text, HStack, Image, useBreakpointValue } from "@chakra-ui/react";
-import { LuCrown, LuCircleUser } from "react-icons/lu";
+import { LuShieldCheck, LuCircleUser } from "react-icons/lu";
 import { ToggleTip } from "@/components/ui";
 import { useAuth } from "@/features/auth";
 import { useImageURL } from "@/features/images";
@@ -97,15 +97,18 @@ export function Header() {
                             w="22px"
                             h="22px"
                             borderRadius="full"
-                            bg={{ _light: "yellow.100", _dark: "yellow.900" }}
-                            color={{ _light: "yellow.700", _dark: "yellow.400" }}
+                            // Shield on a tonal chip, not a gold crown: this
+                            // marks a permission scope, and gold reads as a
+                            // paid tier Sator doesn't have.
+                            bg="secondaryContainer"
+                            color="onSecondaryContainer"
                             flexShrink={0}
                             cursor="pointer"
                             role="button"
                             tabIndex={0}
                             aria-label={t('header.superuserTooltip')}
                         >
-                            <LuCrown size={12} />
+                            <LuShieldCheck size={12} />
                         </Flex>
                     </ToggleTip>
                 )}
