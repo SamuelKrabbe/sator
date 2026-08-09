@@ -51,7 +51,7 @@ export function NavigationBar({ items, activePath }: NavigationVariantProps) {
           >
             <RouterLink to={item.path} aria-current={isActive ? 'page' : undefined}>
               <Box position="relative" width="64px" height="32px" display="flex" alignItems="center" justifyContent="center">
-                {isActive && <NavigationIndicator borderRadius="indicator" />}
+                {isActive && <NavigationIndicator radius="indicator" />}
                 <Icon as={isActive ? item.iconActive : item.icon} boxSize="24px" position="relative" />
               </Box>
               <Text textStyle="label" fontWeight={isActive ? 'label' : 'normal'} lineHeight="1">

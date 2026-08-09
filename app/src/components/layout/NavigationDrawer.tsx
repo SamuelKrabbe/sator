@@ -29,7 +29,7 @@ export function NavigationDrawer({ items, activePath }: NavigationVariantProps) 
         const isActive = activePath === item.path
         return (
           <Box key={item.path} position="relative" height="56px" flexShrink={0}>
-            {isActive && <NavigationIndicator borderRadius="indicatorLarge" />}
+            {isActive && <NavigationIndicator radius="indicatorLarge" />}
             <Flex
               asChild
               align="center"
