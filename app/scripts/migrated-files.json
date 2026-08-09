@@ -1,4 +1,5 @@
 [
   "src/features/legal/components/LegalPage.tsx",
-  "src/features/legal/components/MarkdownViewer.tsx"
+  "src/features/legal/components/MarkdownViewer.tsx",
+  "src/features/legal/components/AcceptTerms.tsx"
 ]

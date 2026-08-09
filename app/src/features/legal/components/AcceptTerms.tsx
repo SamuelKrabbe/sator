@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLegalAcceptance } from "@/features/legal";
 import { useLanguage } from "@/i18n";
+import { density } from "@/theme/density";
 
 declare const __APP_NAME__: string;
 
@@ -33,36 +34,34 @@ function DocLink({ icon, label, onClick }: DocLinkProps) {
     <Flex
       as="button"
       onClick={onClick}
-      px={3.5}
+      px={4}
       py={3}
       align="center"
       w="full"
       textAlign="left"
-      borderRadius="xl"
+      borderRadius="control"
       _hover={{ bg: "border", transform: "translateX(2px)" }}
-      _active={{ bg: { _light: "gray.100", _dark: "gray.600" }, transform: "translateX(0)" }}
+      _active={{ bg: "surfaceContainer.high", transform: "translateX(0)" }}
       transition="all 0.2s cubic-bezier(0.16, 1, 0.3, 1)"
     >
       <Flex
         align="center"
         justify="center"
-        w="36px"
-        h="36px"
-        minW="36px"
+        boxSize={density.touch}
         bg="border"
-        borderRadius="lg"
+        borderRadius="control"
         color="muted"
-        mr={3.5}
+        mr={4}
         flexShrink={0}
       >
-        <Icon as={icon} fontSize="md" />
+        <Icon as={icon} boxSize={density.icon} />
       </Flex>
 
-      <Text fontSize="sm" color="text" fontWeight="500" flex="1" textAlign="left">
+      <Text textStyle="body" color="text" flex="1" textAlign="left">
         {label}
       </Text>
 
-      <Icon as={MdChevronRight} fontSize="md" color="muted" flexShrink={0} />
+      <Icon as={MdChevronRight} boxSize={density.icon} color="muted" flexShrink={0} />
     </Flex>
   );
 }
@@ -109,14 +108,14 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
         w="full"
         maxW="440px"
         bg="surface"
-        borderRadius="2xl"
+        borderRadius="surface"
         border="1px solid"
         borderColor="border"
         boxShadow={{ _light: "0 8px 40px -8px rgba(0,0,0,0.12)", _dark: "0 8px 40px -8px rgba(0,0,0,0.5)" }}
         overflow="hidden"
       >
         {/* Top accent bar */}
-        <Box h="4px" bg={{ _light: "pasture.600", _dark: "pasture.400" }} />
+        <Box h="4px" bg="primary" />
 
         <VStack gap={6} p={{ base: 6, md: 8 }} align="stretch">
           <VStack gap={3} align="center">
@@ -125,23 +124,21 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
               justify="center"
               w={12}
               h={12}
-              borderRadius="xl"
-              bg={{ _light: "pasture.600", _dark: "pasture.400" }}
-              color={{ _light: "white", _dark: "gray.900" }}
+              borderRadius="control"
+              bg="primary"
+              color="onPrimary"
             >
               <MdVerifiedUser size={24} />
             </Flex>
             <VStack gap={0.5} align="center">
               <Heading
-                fontSize="xl"
-                fontWeight="700"
+                textStyle="pageTitle"
                 color="text"
-                letterSpacing="-0.02em"
                 textAlign="center"
               >
                 {t('legal.welcomeTitle', { appName: __APP_NAME__ })}
               </Heading>
-              <Text fontSize="sm" color="muted" textAlign="center">
+              <Text textStyle="bodySm" color="muted" textAlign="center">
                 {t('legal.intro')}
               </Text>
             </VStack>
@@ -153,8 +150,8 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
             bg="bg"
             border="1px solid"
             borderColor="border"
-            borderRadius="2xl"
-            p={1.5}
+            borderRadius="surface"
+            p={1}
           >
             <Stack gap={1}>
               <DocLink
@@ -178,17 +175,16 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
           >
             <Checkbox.HiddenInput />
             <Checkbox.Control
-              mt={0.5}
+              mt={1}
               borderColor="border"
               _checked={{
-                bg: { _light: "pasture.600", _dark: "pasture.400" },
-                borderColor: { _light: "pasture.600", _dark: "pasture.400" },
-                color: { _light: "white", _dark: "gray.900" },
+                bg: "primary",
+                borderColor: "primary",
+                color: "onPrimary",
               }}
             />
             <Checkbox.Label
-              fontSize="sm"
-              lineHeight="1.5"
+              textStyle="bodySm"
               whiteSpace="normal"
               color="text"
             >
@@ -199,15 +195,14 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
           <Button
             onClick={handleContinue}
             disabled={!checked}
-            bg={checked ? { _light: "pasture.600", _dark: "pasture.400" } : "border"}
-            color={checked ? { _light: "white", _dark: "gray.900" } : "muted"}
-            _hover={{ bg: checked ? { _light: "pasture.700", _dark: "pasture.300" } : "border" }}
-            _active={{ bg: checked ? { _light: "pasture.800", _dark: "pasture.500" } : "border" }}
+            bg={checked ? "primary" : "border"}
+            color={checked ? "onPrimary" : "muted"}
+            _hover={{ bg: checked ? "primary.hover" : "border" }}
+            _active={{ bg: checked ? "primary.active" : "border" }}
             size="md"
             w="full"
-            fontWeight="600"
-            fontSize="sm"
-            borderRadius="lg"
+            textStyle="label"
+            borderRadius="control"
           >
             {t('legal.continueButton')}
           </Button>
