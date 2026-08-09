@@ -107,7 +107,7 @@ const components: Components = {
     tbody: ({ children }) => <Table.Body>{children}</Table.Body>,
     tr: ({ children }) => <Table.Row>{children}</Table.Row>,
     th: ({ children }) => (
-        <Table.ColumnHeader fontWeight="semibold" bg="bg.subtle">
+        <Table.ColumnHeader bg="bg.subtle">
             {children}
         </Table.ColumnHeader>
     ),
