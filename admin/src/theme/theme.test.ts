@@ -353,6 +353,9 @@ describe('theme system', () => {
   it('resolves Sator\'s own radius scale', () => {
     expect(system.token('radii.control')).toBe('8px')
     expect(system.token('radii.surface')).toBe('14px')
+    // M3's specified indicator shapes: 16dp bar/rail, 28dp drawer.
+    expect(system.token('radii.indicator')).toBe('16px')
+    expect(system.token('radii.indicatorLarge')).toBe('28px')
   })
 
   it('leaves Chakra\'s radii resolvable so the migration can be gradual', () => {

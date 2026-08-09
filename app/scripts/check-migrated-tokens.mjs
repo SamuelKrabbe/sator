@@ -10,28 +10,71 @@ const appRoot = path.resolve(here, '..')
 const files = JSON.parse(readFileSync(path.join(here, 'migrated-files.json'), 'utf8'))
 
 const SCALE_KEY = '(?:xs|sm|md|lg|xl|2xl|3xl|4xl)'
-const RADIUS_PROP = '(?:borderRadius|rounded|borderStartStartRadius|borderTopLeftRadius)'
-const LEGACY_RADIUS = new RegExp(`\\b${RADIUS_PROP}\\s*=\\s*(?:"${SCALE_KEY}"|\\{\\s*["']${SCALE_KEY}["']\\s*\\})`)
-// Raw px radii are the same failure wearing a number: NavigationIndicator
-// carries borderRadius="16px" / "28px".
-const PX_RADIUS = new RegExp(`\\b${RADIUS_PROP}\\s*=\\s*"\\d+(?:px|rem)"`)
-const RAW_FONT_SIZE = /\bfontSize\s*=/
-// Chakra's Heading `size` prop is a type scale under another name, and every
-// unmigrated screen uses it. Matched per-line, which is enough: every current
-// call site puts `<Heading` and `size=` on one line.
-const HEADING_SIZE = /<Heading\b[^>]*\bsize\s*=/
+// Explicit suffix list rather than a bare `rounded\b` — `roundedTop` etc. are
+// real Chakra props and a plain word-boundary after `rounded` never matches
+// them (the boundary fails between `d` and `T`), so they'd pass silently.
+const RADIUS_PROP = [
+    'borderRadius',
+    'rounded',
+    'roundedTop', 'roundedBottom', 'roundedStart', 'roundedEnd', 'roundedLeft', 'roundedRight',
+    'roundedTopLeft', 'roundedTopRight', 'roundedBottomLeft', 'roundedBottomRight',
+    'roundedStartStart', 'roundedStartEnd', 'roundedEndStart', 'roundedEndEnd',
+    'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius',
+    'borderStartStartRadius', 'borderStartEndRadius', 'borderEndStartRadius', 'borderEndEndRadius',
+].join('|')
+
+// Matches the whole prop=value span — quoted string or a braced expression
+// (one level of nested braces, enough for the `={{ base: "md" }}` responsive
+// object shape) — so a value can be inspected as one unit regardless of
+// which quote style or how many lines the attribute spans.
+const RADIUS_ATTR = new RegExp(
+    `\\b(?:${RADIUS_PROP})\\b\\s*=\\s*(?:"[^"]*"|'[^']*'|\\{(?:[^{}]|\\{[^{}]*\\})*\\})`,
+    'g',
+)
+// Applied to one RADIUS_ATTR match at a time, so a responsive object mixing
+// a legacy key with a valid one (`{{ base: 'md', lg: 'surface' }}`) is still
+// caught on its 'md'.
+const LEGACY_RADIUS_TOKEN = new RegExp(`["']${SCALE_KEY}["']`)
+const PX_RADIUS_TOKEN = /["']\d+(?:px|rem)["']/
+
+// `[:=]` catches both the JSX attribute (`fontSize="sm"`) and the object-key
+// form Emotion's `css` prop takes (`css={{ fontSize: "14px" }}`).
+const RAW_FONT_SIZE = /\bfontSize\s*[:=]/g
+
+// `[^>]` matches newlines too, so this already spans a multiline opening tag
+// — the bug was scanning line-by-line above this regex, not the regex itself.
+const HEADING_TAG = /<Heading\b[^>]*>/g
+const HEADING_SIZE_INNER = /\bsize\s*=/
+
+function lineAt(content, index) {
+    return content.slice(0, index).split('\n').length
+}
 
 const failures = []
 for (const rel of files) {
     const abs = path.join(appRoot, rel)
-    const lines = readFileSync(abs, 'utf8').split('\n')
-    lines.forEach((line, i) => {
-        const at = `${rel}:${i + 1}`
-        if (LEGACY_RADIUS.test(line)) failures.push(`${at}: legacy radius — use control/surface/full: ${line.trim()}`)
-        if (PX_RADIUS.test(line)) failures.push(`${at}: raw px radius — use control/surface/full: ${line.trim()}`)
-        if (RAW_FONT_SIZE.test(line)) failures.push(`${at}: raw fontSize — use a textStyle role: ${line.trim()}`)
-        if (HEADING_SIZE.test(line)) failures.push(`${at}: Heading size — use a textStyle role: ${line.trim()}`)
-    })
+    const content = readFileSync(abs, 'utf8')
+    const lines = content.split('\n')
+
+    for (const m of content.matchAll(RADIUS_ATTR)) {
+        const line = lineAt(content, m.index)
+        const at = `${rel}:${line}`
+        const text = lines[line - 1].trim()
+        if (LEGACY_RADIUS_TOKEN.test(m[0])) failures.push(`${at}: legacy radius — use control/surface/full: ${text}`)
+        if (PX_RADIUS_TOKEN.test(m[0])) failures.push(`${at}: raw px radius — use control/surface/full: ${text}`)
+    }
+
+    for (const m of content.matchAll(RAW_FONT_SIZE)) {
+        const line = lineAt(content, m.index)
+        failures.push(`${rel}:${line}: raw fontSize — use a textStyle role: ${lines[line - 1].trim()}`)
+    }
+
+    for (const m of content.matchAll(HEADING_TAG)) {
+        const sizeMatch = HEADING_SIZE_INNER.exec(m[0])
+        if (!sizeMatch) continue
+        const line = lineAt(content, m.index + sizeMatch.index)
+        failures.push(`${rel}:${line}: Heading size — use a textStyle role: ${lines[line - 1].trim()}`)
+    }
 }
 
 if (failures.length) {
