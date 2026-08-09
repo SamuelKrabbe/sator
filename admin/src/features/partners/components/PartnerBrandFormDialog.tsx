@@ -15,7 +15,7 @@ import {
     Switch,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LuX, LuImageOff, LuRefreshCw } from "react-icons/lu";
+import { MdClose, MdHideImage, MdRefresh } from "react-icons/md";
 import { type PartnerBrand, type PartnerResponse, type DefaultBrsBrandInfo } from "@/features/partners";
 import { useImageURL } from "@/features/images";
 import { AppSelect } from "@/components/ui";
@@ -358,7 +358,7 @@ export function PartnerBrandFormDialog({
                                         color={{ _light: "pasture.600", _dark: "pasture.400" }}
                                         _hover={{ bg: { _light: "pasture.100", _dark: "pasture.800" } }}
                                     >
-                                        <LuRefreshCw />
+                                        <MdRefresh />
                                     </IconButton>
                                 </HStack>
                             </Skeleton>
@@ -420,7 +420,7 @@ export function PartnerBrandFormDialog({
                                                 />
                                             ) : (
                                                 <Icon color={{ _light: "gray.300", _dark: "gray.600" }} boxSize={5}>
-                                                    <LuImageOff />
+                                                    <MdHideImage />
                                                 </Icon>
                                             )}
                                         </Box>
@@ -448,7 +448,7 @@ export function PartnerBrandFormDialog({
                                                 _hover={{ color: { _light: "red.500", _dark: "red.400" } }}
                                                 cursor="pointer"
                                             >
-                                                <LuX />
+                                                <MdClose />
                                             </Icon>
                                         )}
                                     </Box>

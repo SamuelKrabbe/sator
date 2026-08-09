@@ -7,7 +7,7 @@ import {
     Portal,
 } from "@chakra-ui/react";
 import { useState } from 'react';
-import { LuMessageCircle } from "react-icons/lu";
+import { MdChatBubbleOutline } from "react-icons/md";
 import { toaster } from '@/components/ui';
 import { FormSelect } from '@/components/common';
 import { useLanguage } from '@/i18n';
@@ -100,7 +100,7 @@ export function FeedbackDialog(props: { open: boolean; onOpenChange: (open: bool
                     <Dialog.Positioner>
                         <Dialog.Content>
                             <Dialog.Header display="flex" alignItems="center" gap={2}>
-                                <LuMessageCircle />
+                                <MdChatBubbleOutline />
                                 {t('feedback.dialogTitle')}
                             </Dialog.Header>
 

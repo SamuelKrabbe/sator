@@ -11,7 +11,7 @@ import {
     HStack,
     Separator,
 } from "@chakra-ui/react";
-import { LuTrash2, LuPencil, LuExternalLink, LuPower, LuPowerOff, LuTags, LuPlus, LuList, LuSearch } from "react-icons/lu";
+import { MdDeleteOutline, MdEdit, MdOpenInNew, MdPowerSettingsNew, MdPowerOff, MdLocalOffer, MdAdd, MdList, MdSearch } from "react-icons/md";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
@@ -191,7 +191,7 @@ export function PartnersGrid() {
                     ) : (
                         <>
                             <PageActions>
-                                <HeaderActionOverlay icon={<LuSearch />} label={t('partners.searchPlaceholder')} closeLabel={t('common.close')}>
+                                <HeaderActionOverlay icon={<MdSearch />} label={t('partners.searchPlaceholder')} closeLabel={t('common.close')}>
                                     <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
                                         <SearchBar
                                             value={search}
@@ -209,7 +209,7 @@ export function PartnersGrid() {
                                     _hover={{ bg: "primaryHover" }}
                                     onClick={handleAdd}
                                 >
-                                    <LuPlus />
+                                    <MdAdd />
                                     <Box as="span" display={{ base: "none", md: "inline" }}>
                                         {t('partners.addButton')}
                                     </Box>
@@ -219,7 +219,7 @@ export function PartnersGrid() {
                             {/* Cards */}
                             {paginated.length === 0 ? (
                                 <Flex direction="column" align="center" justify="center" py={20} gap={3}>
-                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><LuList /></Box>
+                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><MdList /></Box>
                                     <Text color="muted" fontSize="sm">{t('partners.emptyState')}</Text>
                                 </Flex>
                             ) : (
@@ -311,7 +311,7 @@ export function PartnersGrid() {
                                                                 maxW="full"
                                                             >
                                                                 <Box as="span" display="flex" flexShrink={0}>
-                                                                    <LuExternalLink size={10} />
+                                                                    <MdOpenInNew size={10} />
                                                                 </Box>
 
                                                                 <Box as="span" overflow="hidden" textOverflow="ellipsis" whiteSpace="nowrap">
@@ -323,7 +323,7 @@ export function PartnersGrid() {
 
                                                 {/* Brands Count Meta Badge */}
                                                 <HStack gap={1} color="muted" fontSize="xs" mt={1}>
-                                                    <LuTags size={12} />
+                                                    <MdLocalOffer size={12} />
                                                     <Text fontWeight="500">
                                                         {partner.metadata?.brandsCount ?? 0} {partner.metadata?.brandsCount === 1 ? t('partners.brandSingular') : t('partners.brandPlural')}
                                                     </Text>
@@ -341,7 +341,7 @@ export function PartnersGrid() {
                                                         _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                         onClick={() => navigate(`/brands?partner=${partner.id}`)}
                                                     >
-                                                        <LuTags />
+                                                        <MdLocalOffer />
                                                     </IconButton>
 
                                                     <IconButton
@@ -352,7 +352,7 @@ export function PartnersGrid() {
                                                         _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                         onClick={() => handleEdit(partner)}
                                                     >
-                                                        <LuPencil />
+                                                        <MdEdit />
                                                     </IconButton>
 
                                                     <IconButton
@@ -367,7 +367,7 @@ export function PartnersGrid() {
                                                         }}
                                                         onClick={() => handleToggleActive(partner)}
                                                     >
-                                                        {isActive ? <LuPowerOff /> : <LuPower />}
+                                                        {isActive ? <MdPowerOff /> : <MdPowerSettingsNew />}
                                                     </IconButton>
 
                                                     <Button
@@ -386,7 +386,7 @@ export function PartnersGrid() {
                                                         onClick={() => handleDeleteClick(partner.id)}
                                                         onBlur={() => setDeletingId(null)}
                                                     >
-                                                        {deletingId === partner.id ? t('partners.confirmButton') : <LuTrash2 />}
+                                                        {deletingId === partner.id ? t('partners.confirmButton') : <MdDeleteOutline />}
                                                     </Button>
                                                 </HStack>
                                             </Flex>

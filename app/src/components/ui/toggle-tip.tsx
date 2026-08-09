@@ -5,7 +5,7 @@ import {
   Portal,
 } from "@chakra-ui/react"
 import * as React from "react"
-import { LuInfo } from "react-icons/lu"
+import { MdInfoOutline } from "react-icons/md"
 
 export interface ToggleTipProps extends ChakraPopover.RootProps {
   showArrow?: boolean
@@ -74,7 +74,7 @@ export const InfoTip = React.forwardRef<HTMLDivElement, InfoTipProps>(
           colorPalette="gray"
           {...buttonProps}
         >
-          <LuInfo />
+          <MdInfoOutline />
         </IconButton>
       </ToggleTip>
     )

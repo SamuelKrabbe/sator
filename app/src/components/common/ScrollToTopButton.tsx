@@ -1,6 +1,6 @@
 import { IconButton, Box } from "@chakra-ui/react";
 import { useState, useEffect, useRef } from "react";
-import { LuArrowUp } from "react-icons/lu";
+import { MdArrowUpward } from "react-icons/md";
 
 export function ScrollToTopButton() {
     const [isVisible, setIsVisible] = useState(false);
@@ -63,7 +63,7 @@ export function ScrollToTopButton() {
                         },
                     }}
                 >
-                    <LuArrowUp />
+                    <MdArrowUpward />
                 </IconButton>
             )}
         </>

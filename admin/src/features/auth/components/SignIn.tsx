@@ -9,7 +9,7 @@ import {
     Text,
     VStack,
 } from "@chakra-ui/react";
-import { LuShieldCheck, LuLock, LuMail } from "react-icons/lu";
+import { MdVerifiedUser, MdLock, MdMailOutline } from "react-icons/md";
 import { useState } from "react";
 import { useNavigate, Link as RouterLink } from "react-router-dom";
 import { toaster, PasswordInput } from "@/components/ui";
@@ -97,7 +97,7 @@ export function SignIn() {
                             bg={{ _light: "pasture.600", _dark: "pasture.400" }}
                             color={{ _light: "white", _dark: "gray.900" }}
                         >
-                            <LuShieldCheck size={24} />
+                            <MdVerifiedUser size={24} />
                         </Flex>
                         <VStack gap={0.5} align="center">
                             <Heading
@@ -138,7 +138,7 @@ export function SignIn() {
                                         pointerEvents="none"
                                         zIndex={1}
                                     >
-                                        <LuMail size={16} />
+                                        <MdMailOutline size={16} />
                                     </Box>
                                     <Input
                                         type="email"
@@ -172,7 +172,7 @@ export function SignIn() {
                                         pointerEvents="none"
                                         zIndex={1}
                                     >
-                                        <LuLock size={16} />
+                                        <MdLock size={16} />
                                     </Box>
                                     <PasswordInput
                                         placeholder={t('signIn.passwordPlaceholder')}

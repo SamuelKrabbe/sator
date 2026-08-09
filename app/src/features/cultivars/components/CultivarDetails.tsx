@@ -13,7 +13,7 @@ import {
     Separator,
     Spinner,
 } from '@chakra-ui/react';
-import { LuImageDown } from 'react-icons/lu';
+import { MdImage } from 'react-icons/md';
 import { useCultivars } from '@/features/cultivars';
 import { useLanguage, type DictKey } from '@/i18n';
 import { toaster, useColorMode } from '@/components/ui';
@@ -224,7 +224,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                         disabled={!details || isExporting}
                                         onClick={handleExportImage}
                                     >
-                                        <LuImageDown />
+                                        <MdImage />
                                     </IconButton>
                                 </HStack>
                             </HStack>

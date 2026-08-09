@@ -2,9 +2,9 @@ import {
     Box, Flex, HStack, Separator, Text, VStack, IconButton, Image,
 } from "@chakra-ui/react";
 import {
-    LuCircleUser, LuLogOut,
-    LuChevronLeft, LuChevronRight,
-} from "react-icons/lu";
+    MdAccountCircle, MdLogout,
+    MdChevronLeft, MdChevronRight,
+} from "react-icons/md";
 import type { FlexProps } from "@chakra-ui/react";
 import { useState } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
@@ -93,7 +93,7 @@ export function Sidebar() {
                     zIndex="sticky"
                     boxShadow="sm"
                 >
-                    {isOpen ? <LuChevronLeft size={14} /> : <LuChevronRight size={14} />}
+                    {isOpen ? <MdChevronLeft size={14} /> : <MdChevronRight size={14} />}
                 </IconButton>
 
                 {/* Navigation */}
@@ -117,7 +117,7 @@ export function Sidebar() {
                             <VStack gap={0.5} align="stretch">
                                 {items.map((item) => {
                                     const isActive = pathname === item.path;
-                                    const Icon = item.icon;
+                                    const Icon = isActive ? item.iconActive : item.icon;
 
                                     return (
                                         <HStack
@@ -197,7 +197,7 @@ export function Sidebar() {
                                 _hover={{ bg: "dangerContainer", color: "onDangerContainer" }}
                                 onClick={handleLogout}
                             >
-                                <LuLogOut size={16} />
+                                <MdLogout size={16} />
                             </IconButton>
                         </>
                     )}
@@ -259,7 +259,7 @@ function AccountFooterRow({ isOpen, ref, ...props }: { isOpen: boolean } & FlexP
                 ) : user?.name ? (
                     user.name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
                 ) : (
-                    <LuCircleUser size={18} />
+                    <MdAccountCircle size={18} />
                 )}
             </Flex>
 

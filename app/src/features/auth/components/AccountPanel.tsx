@@ -2,16 +2,16 @@ import { useState } from 'react'
 import { Box, Flex, HStack, Icon, Image, Separator, Text, VStack } from '@chakra-ui/react'
 import { Link as RouterLink } from 'react-router-dom'
 import {
-  LuArrowLeft,
-  LuCheck,
-  LuChevronRight,
-  LuCircleUser,
-  LuCopy,
-  LuLanguages,
-  LuLifeBuoy,
-  LuLogOut,
-  LuSunMoon,
-} from 'react-icons/lu'
+  MdArrowBack,
+  MdCheck,
+  MdChevronRight,
+  MdAccountCircle,
+  MdContentCopy,
+  MdTranslate,
+  MdSupportAgent,
+  MdLogout,
+  MdBrightness6,
+} from 'react-icons/md'
 import { useAuth } from '@/features/auth/context/AuthContext'
 import { useImageURL } from '@/features/images'
 import { toaster, useThemePreference, type ThemePreference } from '@/components/ui'
@@ -71,7 +71,7 @@ function Row({ label, value, icon, onClick, tone = 'default' }: RowProps) {
           {value}
         </Text>
       ) : null}
-      {tone === 'default' ? <Icon as={LuChevronRight} boxSize="16px" color="muted" flexShrink={0} /> : null}
+      {tone === 'default' ? <Icon as={MdChevronRight} boxSize="16px" color="muted" flexShrink={0} /> : null}
     </Flex>
   )
 }
@@ -100,7 +100,7 @@ function RadioPane<T extends string>({ title, options, active, onSelect, onBack,
           color="muted"
           _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
         >
-          <Icon as={LuArrowLeft} boxSize="20px" />
+          <Icon as={MdArrowBack} boxSize="20px" />
         </Flex>
         <Text textStyle="cardTitle">{title}</Text>
       </HStack>
@@ -126,7 +126,7 @@ function RadioPane<T extends string>({ title, options, active, onSelect, onBack,
               <Text textStyle="body" flex="1" textAlign="left">
                 {option.label}
               </Text>
-              {isActive ? <Icon as={LuCheck} boxSize="18px" color="primary" /> : null}
+              {isActive ? <Icon as={MdCheck} boxSize="18px" color="primary" /> : null}
             </Flex>
           )
         })}
@@ -170,7 +170,7 @@ function BrandIdentity() {
         {brandLogoUrl ? (
           <Image src={brandLogoUrl} alt={brand?.name ?? ''} maxW="100%" maxH="100%" objectFit="contain" />
         ) : (
-          <Icon as={LuCircleUser} boxSize="32px" color="muted" />
+          <Icon as={MdAccountCircle} boxSize="32px" color="muted" />
         )}
       </Flex>
       <Text textStyle="cardTitle" textAlign="center">
@@ -196,7 +196,7 @@ function BrandIdentity() {
         <Text textStyle="body" fontFamily="mono">
           {brand?.code ?? '—'}
         </Text>
-        <Icon as={copied ? LuCheck : LuCopy} boxSize="16px" color={copied ? 'primary' : 'muted'} />
+        <Icon as={copied ? MdCheck : MdContentCopy} boxSize="16px" color={copied ? 'primary' : 'muted'} />
       </Flex>
     </VStack>
   )
@@ -249,16 +249,16 @@ export function AccountPanel({ pane, onPaneChange, onClose, onOpenSupport }: Acc
       <BrandIdentity />
       <Separator borderColor="border" />
       <Box p={2}>
-        <Row label={t('account.theme')} value={activeThemeLabel} icon={LuSunMoon} onClick={() => onPaneChange('theme')} />
-        <Row label={t('account.language')} value={activeLanguageLabel} icon={LuLanguages} onClick={() => onPaneChange('language')} />
+        <Row label={t('account.theme')} value={activeThemeLabel} icon={MdBrightness6} onClick={() => onPaneChange('theme')} />
+        <Row label={t('account.language')} value={activeLanguageLabel} icon={MdTranslate} onClick={() => onPaneChange('language')} />
       </Box>
       <Separator borderColor="border" />
       <Box p={2}>
-        <Row label={t('account.support')} icon={LuLifeBuoy} onClick={onOpenSupport} />
+        <Row label={t('account.support')} icon={MdSupportAgent} onClick={onOpenSupport} />
       </Box>
       <Separator borderColor="border" />
       <Box p={2}>
-        <Row label={t('auth.signOut')} icon={LuLogOut} tone="danger" onClick={handleLogout} />
+        <Row label={t('auth.signOut')} icon={MdLogout} tone="danger" onClick={handleLogout} />
       </Box>
       <Separator borderColor="border" />
       <HStack justify="center" gap={2} px={4} py={3}>

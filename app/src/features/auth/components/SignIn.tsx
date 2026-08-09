@@ -9,7 +9,7 @@ import {
     Text,
     VStack,
 } from "@chakra-ui/react";
-import { LuShieldCheck } from "react-icons/lu";
+import { MdVerifiedUser } from "react-icons/md";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toaster } from "@/components/ui";
@@ -103,7 +103,7 @@ export function SignIn() {
                             bg="pasture.600"
                             color="white"
                         >
-                            <LuShieldCheck size={24} />
+                            <MdVerifiedUser size={24} />
                         </Flex>
                         <VStack gap={0.5} align="center">
                             <Heading

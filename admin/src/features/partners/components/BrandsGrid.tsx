@@ -11,7 +11,7 @@ import {
     HStack,
     Separator,
 } from "@chakra-ui/react";
-import { LuTrash2, LuPencil, LuImageOff, LuRuler, LuPlus, LuList, LuSearch, LuFilter } from "react-icons/lu";
+import { MdDeleteOutline, MdEdit, MdHideImage, MdStraighten, MdAdd, MdList, MdSearch, MdFilterList } from "react-icons/md";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
@@ -30,7 +30,7 @@ function BrandLogo({ name, url }: { name: string; url: string | undefined }) {
     if (!url) {
         return (
             <Box color={{ _light: "gray.300", _dark: "gray.600" }} fontSize="24px">
-                <LuImageOff />
+                <MdHideImage />
             </Box>
         );
     }
@@ -169,7 +169,7 @@ export function BrandsGrid() {
                     ) : (
                         <>
                             <PageActions>
-                                <HeaderActionOverlay icon={<LuSearch />} label={t('brands.searchPlaceholder')} closeLabel={t('common.close')}>
+                                <HeaderActionOverlay icon={<MdSearch />} label={t('brands.searchPlaceholder')} closeLabel={t('common.close')}>
                                     <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
                                         <SearchBar
                                             value={search}
@@ -179,7 +179,7 @@ export function BrandsGrid() {
                                     </Box>
                                 </HeaderActionOverlay>
 
-                                <HeaderActionOverlay icon={<LuFilter />} label={t('brands.partnerFilterLabel')} closeLabel={t('common.close')}>
+                                <HeaderActionOverlay icon={<MdFilterList />} label={t('brands.partnerFilterLabel')} closeLabel={t('common.close')}>
                                     <AppSelect
                                         w={{ base: "full", md: "auto" }}
                                         minW={{ md: "180px" }}
@@ -201,7 +201,7 @@ export function BrandsGrid() {
                                     _hover={{ bg: "primaryHover" }}
                                     onClick={handleAdd}
                                 >
-                                    <LuPlus />
+                                    <MdAdd />
                                     <Box as="span" display={{ base: "none", md: "inline" }}>
                                         {t('partnersBrandsDialog.addButton')}
                                     </Box>
@@ -210,7 +210,7 @@ export function BrandsGrid() {
 
                             {paginated.length === 0 ? (
                                 <Flex direction="column" align="center" justify="center" py={20} gap={3}>
-                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><LuList /></Box>
+                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><MdList /></Box>
                                     <Text color="muted" fontSize="sm">{t('brands.emptyState')}</Text>
                                 </Flex>
                             ) : (
@@ -310,7 +310,7 @@ export function BrandsGrid() {
                                                             _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                             onClick={() => navigate(`/standards?brand=${brand.id}`)}
                                                         >
-                                                            <LuRuler />
+                                                            <MdStraighten />
                                                         </IconButton>
 
                                                         <IconButton
@@ -320,7 +320,7 @@ export function BrandsGrid() {
                                                             _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                             onClick={() => handleEdit(brand)}
                                                         >
-                                                            <LuPencil />
+                                                            <MdEdit />
                                                         </IconButton>
 
                                                         <Button
@@ -338,7 +338,7 @@ export function BrandsGrid() {
                                                             onClick={() => handleDeleteClick(brand.id)}
                                                             onBlur={() => setDeletingId(null)}
                                                         >
-                                                            {deletingId === brand.id ? t('partners.confirmButton') : <LuTrash2 />}
+                                                            {deletingId === brand.id ? t('partners.confirmButton') : <MdDeleteOutline />}
                                                         </Button>
                                                     </HStack>
                                                 </Flex>

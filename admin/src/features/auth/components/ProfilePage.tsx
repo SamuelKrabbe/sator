@@ -13,15 +13,15 @@ import {
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-    LuCircleUser,
-    LuLock,
-    LuCircleCheck,
-    LuCircleAlert,
-    LuTrash2,
-    LuLogOut,
-    LuShield,
-    LuCamera,
-} from "react-icons/lu";
+    MdAccountCircle,
+    MdLock,
+    MdCheckCircleOutline,
+    MdErrorOutline,
+    MdDeleteOutline,
+    MdLogout,
+    MdShield,
+    MdPhotoCamera,
+} from "react-icons/md";
 import { toaster, PasswordInput } from "@/components/ui";
 import { usePageHeader } from "@/components/layout";
 import { useUsers } from "@/features/users";
@@ -85,7 +85,7 @@ function StatusBanner({ type, message }: { type: "success" | "error"; message: s
             borderColor={isSuccess ? { _light: "pasture.200", _dark: "pasture.700" } : { _light: "red.200", _dark: "red.700" }}
         >
             <Box color={isSuccess ? { _light: "pasture.600", _dark: "pasture.400" } : { _light: "red.500", _dark: "red.400" }} flexShrink={0}>
-                {isSuccess ? <LuCircleCheck size={16} /> : <LuCircleAlert size={16} />}
+                {isSuccess ? <MdCheckCircleOutline size={16} /> : <MdErrorOutline size={16} />}
             </Box>
             <Text fontSize="sm" color={isSuccess ? { _light: "pasture.700", _dark: "pasture.300" } : { _light: "red.600", _dark: "red.300" }} fontWeight="500">
                 {message}
@@ -368,7 +368,7 @@ export function ProfilePage() {
                                         borderColor="pasture.700"
                                         boxShadow="sm"
                                     >
-                                        <LuCamera size={12} />
+                                        <MdPhotoCamera size={12} />
                                     </Flex>
                                 </Box>
 
@@ -416,7 +416,7 @@ export function ProfilePage() {
                             </Stack>
                         </Box>
 
-                        <SectionCard icon={<LuCircleUser size={16} />} title={t('profile.displayNameSectionTitle')}>
+                        <SectionCard icon={<MdAccountCircle size={16} />} title={t('profile.displayNameSectionTitle')}>
                             <Stack gap={4}>
                                 <Field.Root>
                                     <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
@@ -453,7 +453,7 @@ export function ProfilePage() {
                             </Stack>
                         </SectionCard>
 
-                        <SectionCard icon={<LuLock size={16} />} title={t('profile.passwordSectionTitle')}>
+                        <SectionCard icon={<MdLock size={16} />} title={t('profile.passwordSectionTitle')}>
                             <Stack gap={4}>
                                 <Field.Root>
                                     <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
@@ -555,7 +555,7 @@ export function ProfilePage() {
                                         fontWeight="500"
                                         fontSize="sm"
                                     >
-                                        <LuShield />
+                                        <MdShield />
                                         {t('profile.stepDownButton')}
                                     </Button>
                                     {isLastSuperuser && (
@@ -579,7 +579,7 @@ export function ProfilePage() {
                                 fontWeight="500"
                                 fontSize="sm"
                             >
-                                <LuLogOut />
+                                <MdLogout />
                                 {t('profile.signOut')}
                             </Button>
                         </Stack>
@@ -608,7 +608,7 @@ export function ProfilePage() {
                                 fontWeight="500"
                                 fontSize="sm"
                             >
-                                <LuTrash2 />
+                                <MdDeleteOutline />
                                 {t('profile.deleteAccount')}
                             </Button>
                         </Box>

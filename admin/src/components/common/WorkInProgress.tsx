@@ -1,5 +1,5 @@
 import { Box, Flex, HStack, Text } from "@chakra-ui/react";
-import { LuConstruction } from "react-icons/lu";
+import { MdConstruction } from "react-icons/md";
 import { useEffect, useRef, useState } from "react";
 
 const PROGRESS = 22;
@@ -76,7 +76,7 @@ export function WorkInProgress() {
                     mx="auto"
                     mb={5}
                 >
-                    <LuConstruction size={26} />
+                    <MdConstruction size={26} />
                 </Flex>
 
                 {/* Heading */}

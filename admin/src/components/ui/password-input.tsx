@@ -1,6 +1,6 @@
 import { IconButton, Input, InputGroup, useDisclosure, type InputProps } from "@chakra-ui/react"
 import * as React from "react"
-import { LuEye, LuEyeOff } from "react-icons/lu"
+import { MdVisibility, MdVisibilityOff } from "react-icons/md"
 import { useLanguage } from "@/i18n"
 
 export type PasswordInputProps = InputProps
@@ -24,7 +24,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
             onClick={onToggle}
             _hover={{ bg: "transparent" }}
           >
-            {open ? <LuEyeOff /> : <LuEye />}
+            {open ? <MdVisibilityOff /> : <MdVisibility />}
           </IconButton>
         }
       >

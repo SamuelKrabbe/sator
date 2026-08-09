@@ -11,7 +11,7 @@ import {
     Badge,
 } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
-import { LuTrash2, LuPencil, LuPlus, LuList, LuSearch, LuFilter } from "react-icons/lu";
+import { MdDeleteOutline, MdEdit, MdAdd, MdList, MdSearch, MdFilterList } from "react-icons/md";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
@@ -134,7 +134,7 @@ export function CultivarsTable() {
             <Box flex="1" minH="100vh" bg="bg">
                 <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
                     <PageActions>
-                        <HeaderActionOverlay icon={<LuSearch />} label={t('cultivars.searchPlaceholder')} closeLabel={t('common.close')}>
+                        <HeaderActionOverlay icon={<MdSearch />} label={t('cultivars.searchPlaceholder')} closeLabel={t('common.close')}>
                             <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
                                 <SearchBar
                                     value={search}
@@ -143,7 +143,7 @@ export function CultivarsTable() {
                                 />
                             </Box>
                         </HeaderActionOverlay>
-                        <HeaderActionOverlay icon={<LuFilter />} label={t('cultivars.genusFilterLabel')} closeLabel={t('common.close')}>
+                        <HeaderActionOverlay icon={<MdFilterList />} label={t('cultivars.genusFilterLabel')} closeLabel={t('common.close')}>
                             <AppSelect
                                 w={{ base: "full", md: "auto" }}
                                 minW={{ md: "180px" }}
@@ -164,7 +164,7 @@ export function CultivarsTable() {
                             _hover={{ bg: "primaryHover" }}
                             onClick={handleAdd}
                         >
-                            <LuPlus />
+                            <MdAdd />
                             <Box as="span" display={{ base: "none", md: "inline" }}>
                                 {t('cultivars.addButton')}
                             </Box>
@@ -192,10 +192,17 @@ export function CultivarsTable() {
                                     <Card.Body p={3}>
                                         <Stack direction="row" justify="space-between" alignItems="center" gap={2}>
                                             <Stack direction="row" align="center" gap={1.5} minW={0} color={{ _light: "pasture.600", _dark: "pasture.400" }}>
-                                                <LuList size={14} />
-                                                <Text fontSize="sm" fontWeight="semibold" color={{ _light: "pasture.800", _dark: "pasture.200" }} translate="no" truncate>
-                                                    {cultivar.name}
-                                                </Text>
+                                                <MdList size={14} style={{ flexShrink: 0 }} />
+                                                <Stack gap={0} minW={0}>
+                                                    <Text fontSize="sm" fontWeight="semibold" color={{ _light: "pasture.800", _dark: "pasture.200" }} translate="no" truncate>
+                                                        {cultivar.name}
+                                                    </Text>
+                                                    {cultivar.species_label && (
+                                                        <Text textStyle="bodySm" color="muted" translate="no" truncate>
+                                                            {cultivar.species_label} ({cultivar.species})
+                                                        </Text>
+                                                    )}
+                                                </Stack>
                                             </Stack>
 
                                             <HStack gap={1} flexShrink={0}>
@@ -205,7 +212,7 @@ export function CultivarsTable() {
                                                     _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                     onClick={(e) => { e.stopPropagation(); handleEdit(cultivar); }}
                                                 >
-                                                    <LuPencil />
+                                                    <MdEdit />
                                                 </IconButton>
                                                 <Button
                                                     size="xs"
@@ -225,7 +232,7 @@ export function CultivarsTable() {
                                                     }}
                                                     onBlur={() => setDeletingId(null)}
                                                 >
-                                                    {deletingId === cultivar.id ? t('cultivars.confirmButton') : <LuTrash2 />}
+                                                    {deletingId === cultivar.id ? t('cultivars.confirmButton') : <MdDeleteOutline />}
                                                 </Button>
                                             </HStack>
                                         </Stack>
@@ -235,7 +242,7 @@ export function CultivarsTable() {
 
                             {paginated.length === 0 && (
                                 <Flex direction="column" align="center" gap={2} py={12}>
-                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><LuList /></Box>
+                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><MdList /></Box>
                                     <Text color="muted" fontSize="sm">{t('cultivars.emptyState')}</Text>
                                 </Flex>
                             )}
@@ -261,7 +268,7 @@ export function CultivarsTable() {
                                     <Table.Row>
                                         <Table.Cell colSpan={3} px={6} py={12} textAlign="center">
                                             <Flex direction="column" align="center" gap={2}>
-                                                <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><LuList /></Box>
+                                                <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><MdList /></Box>
                                                 <Text color="muted" fontSize="sm">{t('cultivars.emptyState')}</Text>
                                             </Flex>
                                         </Table.Cell>
@@ -308,7 +315,7 @@ export function CultivarsTable() {
                                                         _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                         onClick={() => setCultivarDetails(cultivar)}
                                                     >
-                                                        <LuList />
+                                                        <MdList />
                                                         <Box as="span" display={{ base: "inline", md: "inline" }}>
                                                             {t('cultivars.detailsButton')}
                                                         </Box>
@@ -319,7 +326,7 @@ export function CultivarsTable() {
                                                         _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                                         onClick={() => handleEdit(cultivar)}
                                                     >
-                                                        <LuPencil />
+                                                        <MdEdit />
                                                     </IconButton>
                                                     <Button
                                                         size="xs"
@@ -336,7 +343,7 @@ export function CultivarsTable() {
                                                         onClick={() => handleDeleteClick(cultivar.id)}
                                                         onBlur={() => setDeletingId(null)}
                                                     >
-                                                        {deletingId === cultivar.id ? t('cultivars.confirmButton') : <LuTrash2 />}
+                                                        {deletingId === cultivar.id ? t('cultivars.confirmButton') : <MdDeleteOutline />}
                                                     </Button>
                                                 </HStack>
                                             </Table.Cell>

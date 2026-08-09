@@ -324,6 +324,21 @@ describe('CultivarsTable genus filter', () => {
         expect(within(table).queryByText('Mombaça')).not.toBeInTheDocument()
     })
 
+    it('names the species on the mobile card, not only in the desktop table', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue(threeCultivars().map((c) => ({ ...c, details: null })))
+        getCultivarSpeciesMock.mockResolvedValue(SPECIES_FIXTURE)
+
+        await loginAndGoToCultivars()
+        await waitFor(() => expect(within(getTable()).getByText('Marandu')).toBeInTheDocument())
+
+        // Both layouts are mounted at once and hidden by CSS, so the card has
+        // to be found by its own role rather than by the text it shares.
+        const card = screen.getAllByRole('button').find((el) => within(el).queryByText('Marandu'))
+        expect(card).toBeDefined()
+        expect(within(card!).getByText('Brachiaria brizantha (Urochloa brizantha)')).toBeInTheDocument()
+    })
+
     it('composes the genus filter with the search box', async () => {
         acceptLegalTerms()
         getCultivarsWithDetailsMock.mockResolvedValue(threeCultivars().map((c) => ({ ...c, details: null })))

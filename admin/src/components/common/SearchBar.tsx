@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Box, Input } from "@chakra-ui/react";
-import { LuSearch, LuX } from "react-icons/lu";
+import { MdSearch, MdClose } from "react-icons/md";
 import { useLanguage } from "@/i18n";
 
 interface SearchBarProps {
@@ -20,7 +20,7 @@ export function SearchBar({ value, onChange, placeholder }: SearchBarProps) {
                 position="absolute" left={3} top="50%"
                 transform="translateY(-50%)" color="muted" zIndex={1} pointerEvents="none"
             >
-                <LuSearch size={14} />
+                <MdSearch size={14} />
             </Box>
             <Input
                 ref={inputRef}
@@ -45,7 +45,7 @@ export function SearchBar({ value, onChange, placeholder }: SearchBarProps) {
                     onClick={() => { onChange(""); inputRef.current?.focus(); }}
                     _hover={{ color: "text" }}
                 >
-                    <LuX size={14} />
+                    <MdClose size={14} />
                 </Box>
             )}
         </Box>

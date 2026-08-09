@@ -5,6 +5,7 @@ import { ChakraProvider } from '@chakra-ui/react'
 import { NavigationBar } from './NavigationBar'
 import { NAV_ITEMS } from '@/constants/navigation'
 import { system } from '@/theme'
+import { glyphOf, glyphInLink } from '@/test/glyph'
 
 function renderBar(activePath: string) {
   return render(
@@ -34,6 +35,14 @@ describe('NavigationBar', () => {
     renderBar('/cultivars')
     expect(screen.getByRole('link', { name: 'Cultivares' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Calculadora' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('fills the active destination glyph and outlines the rest', () => {
+    renderBar('/cultivars')
+    const cultivars = NAV_ITEMS.find((i) => i.path === '/cultivars')!
+    const calculator = NAV_ITEMS.find((i) => i.path === '/')!
+    expect(glyphInLink('Cultivares')).toBe(glyphOf(cultivars.iconActive))
+    expect(glyphInLink('Calculadora')).toBe(glyphOf(calculator.icon))
   })
 
   it('labels the navigation landmark', () => {

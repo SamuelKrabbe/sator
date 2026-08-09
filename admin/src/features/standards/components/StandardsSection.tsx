@@ -1,6 +1,6 @@
 import { Box, Button, Flex, HStack, IconButton, Separator, Spinner, Stack, Text, Badge } from "@chakra-ui/react";
 import { useCallback, useEffect, useState } from "react";
-import { LuPencil, LuTrash2, LuTable2, LuPlus } from "react-icons/lu";
+import { MdEdit, MdDeleteOutline, MdTableChart, MdAdd } from "react-icons/md";
 import { toaster } from "@/components/ui";
 import { ErrorState } from "@/components/common";
 import { useEvents } from "@/features/events";
@@ -158,7 +158,7 @@ export function StandardsSection({ brandId }: Props) {
                                         _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                         onClick={() => setPmsStandard(standard)}
                                     >
-                                        <LuTable2 />
+                                        <MdTableChart />
                                         {t('standards.pmsColumn')}
                                     </Button>
 
@@ -171,7 +171,7 @@ export function StandardsSection({ brandId }: Props) {
                                         _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
                                         onClick={() => setRenamingStandard(standard)}
                                     >
-                                        <LuPencil />
+                                        <MdEdit />
                                     </IconButton>
 
                                     <Button
@@ -190,7 +190,7 @@ export function StandardsSection({ brandId }: Props) {
                                         onBlur={() => setDeletingId(null)}
                                         title={deletingId === standard.id ? t('standards.deleteConfirm') : undefined}
                                     >
-                                        {deletingId === standard.id ? t('standards.confirmButton') : <LuTrash2 />}
+                                        {deletingId === standard.id ? t('standards.confirmButton') : <MdDeleteOutline />}
                                     </Button>
                                 </HStack>
                             </HStack>
@@ -207,7 +207,7 @@ export function StandardsSection({ brandId }: Props) {
                         onClick={() => setCreateOpen(true)}
                         mt={2}
                     >
-                        <LuPlus />
+                        <MdAdd />
                         {t('standards.addButton')}
                     </Button>
                 </Stack>

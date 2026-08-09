@@ -1,5 +1,5 @@
 import { Flex, Heading, Text, HStack, Image, useBreakpointValue, type FlexProps } from "@chakra-ui/react";
-import { LuShieldCheck, LuCircleUser } from "react-icons/lu";
+import { MdVerifiedUser, MdAccountCircle } from "react-icons/md";
 import { ToggleTip } from "@/components/ui";
 import { useAuth } from "@/features/auth";
 import { useImageURL } from "@/features/images";
@@ -43,7 +43,7 @@ function ProfileLink({ ref, ...props }: FlexProps & { ref?: React.Ref<HTMLDivEle
                 {avatarUrl ? (
                     <Image src={avatarUrl} alt={user?.name ?? user?.email ?? "Avatar"} w="full" h="full" objectFit="cover" />
                 ) : (
-                    <LuCircleUser size={18} />
+                    <MdAccountCircle size={18} />
                 )}
             </Flex>
         </Flex>
@@ -138,7 +138,7 @@ export function Header() {
                             tabIndex={0}
                             aria-label={t('header.superuserTooltip')}
                         >
-                            <LuShieldCheck size={12} />
+                            <MdVerifiedUser size={12} />
                         </Flex>
                     </ToggleTip>
                 )}

@@ -41,7 +41,7 @@ export function NavigationDrawer({ items, activePath }: NavigationVariantProps) 
               color={isActive ? 'onSecondaryContainer' : 'muted'}
             >
               <RouterLink to={item.path} aria-current={isActive ? 'page' : undefined}>
-                <Icon as={item.icon} boxSize="24px" />
+                <Icon as={isActive ? item.iconActive : item.icon} boxSize="24px" />
                 <Text textStyle="bodySm" fontWeight={isActive ? 'label' : 'normal'}>
                   {t(item.labelKey)}
                 </Text>

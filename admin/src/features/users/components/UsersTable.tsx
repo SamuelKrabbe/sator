@@ -7,7 +7,7 @@ import {
     Image,
 } from "@chakra-ui/react";
 import { useState } from "react";
-import { LuShieldCheck, LuTrash2, LuPlus, LuCircleUser, LuUsers, LuSearch } from "react-icons/lu";
+import { MdVerifiedUser, MdDeleteOutline, MdAdd, MdAccountCircle, MdGroup, MdSearch } from "react-icons/md";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
@@ -46,7 +46,7 @@ function UserAvatar({ name, email, url }: { name?: string | null; email: string;
             ) : initials ? (
                 initials
             ) : (
-                <LuCircleUser size={18} />
+                <MdAccountCircle size={18} />
             )}
         </Flex>
     );
@@ -188,7 +188,7 @@ export function UsersTable() {
             <Box flex="1" minH="100vh" bg="bg">
                 <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
                     <PageActions>
-                        <HeaderActionOverlay icon={<LuSearch />} label={t('users.searchPlaceholder')} closeLabel={t('common.close')}>
+                        <HeaderActionOverlay icon={<MdSearch />} label={t('users.searchPlaceholder')} closeLabel={t('common.close')}>
                             <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
                                 <SearchBar
                                     value={search}
@@ -207,7 +207,7 @@ export function UsersTable() {
                                 _hover={{ bg: "primaryHover" }}
                                 onClick={handleInvite}
                             >
-                                <LuPlus />
+                                <MdAdd />
                                 <Box as="span" display={{ base: "none", md: "inline" }}>
                                     {t('users.inviteButton')}
                                 </Box>
@@ -217,7 +217,7 @@ export function UsersTable() {
 
                     {paginated.length === 0 ? (
                         <Flex direction="column" align="center" gap={2} py={12}>
-                            <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><LuUsers /></Box>
+                            <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><MdGroup /></Box>
                             <Text color="muted" fontSize="sm">{t('users.emptyState')}</Text>
                         </Flex>
                     ) : (
@@ -252,7 +252,7 @@ export function UsersTable() {
                                                             title={t('users.superuserLabel')}
                                                             aria-label={t('users.superuserLabel')}
                                                         >
-                                                            <LuShieldCheck size={13} />
+                                                            <MdVerifiedUser size={13} />
                                                         </Box>
                                                     )}
                                                 </HStack>
@@ -308,7 +308,7 @@ export function UsersTable() {
                                                     onClick={() => handleDeleteClick(user.id)}
                                                     onBlur={() => setDeletingId(null)}
                                                 >
-                                                    {deletingId === user.id ? t('users.confirmButton') : <LuTrash2 />}
+                                                    {deletingId === user.id ? t('users.confirmButton') : <MdDeleteOutline />}
                                                 </Button>
                                             )}
                                         </HStack>

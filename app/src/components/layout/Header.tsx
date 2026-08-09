@@ -1,5 +1,5 @@
 import { Flex, Heading, Text, HStack, Image } from "@chakra-ui/react"
-import { LuCircleUser } from "react-icons/lu"
+import { MdAccountCircle } from "react-icons/md"
 import { ToggleTip } from '@/components/ui'
 import { useLanguage } from '@/i18n'
 import { useAuth } from '@/features/auth'
@@ -51,7 +51,7 @@ function AccountTrigger() {
                 ) : initials ? (
                     <Text textStyle="label">{initials}</Text>
                 ) : (
-                    <LuCircleUser size={18} />
+                    <MdAccountCircle size={18} />
                 )}
             </Flex>
         </Flex>

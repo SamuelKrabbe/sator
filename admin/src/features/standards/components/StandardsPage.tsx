@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Box, Flex, Text, Stack } from "@chakra-ui/react";
-import { LuChevronRight, LuList, LuFilter, LuSearch } from "react-icons/lu";
+import { MdChevronRight, MdList, MdFilterList, MdSearch } from "react-icons/md";
 import { usePartners } from "@/features/partners";
 import { useLanguage } from "@/i18n";
 import { useEvents } from "@/features/events";
@@ -70,7 +70,7 @@ export function StandardsPage() {
                     {/* Only the cross-brand list is searchable here — once a
                         brand is picked StandardsSection owns its own list. */}
                     {!brandFilter && (
-                        <HeaderActionOverlay icon={<LuSearch />} label={t('standardsPage.searchPlaceholder')} closeLabel={t('common.close')}>
+                        <HeaderActionOverlay icon={<MdSearch />} label={t('standardsPage.searchPlaceholder')} closeLabel={t('common.close')}>
                             <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
                                 <SearchBar
                                     value={search}
@@ -80,7 +80,7 @@ export function StandardsPage() {
                             </Box>
                         </HeaderActionOverlay>
                     )}
-                    <HeaderActionOverlay icon={<LuFilter />} label={t('standardsPage.brandFilterLabel')} closeLabel={t('common.close')}>
+                    <HeaderActionOverlay icon={<MdFilterList />} label={t('standardsPage.brandFilterLabel')} closeLabel={t('common.close')}>
                         <AppSelect
                             w={{ base: "full", md: "auto" }}
                             minW={{ md: "180px" }}
@@ -110,7 +110,7 @@ export function StandardsPage() {
                     <ErrorState message={error} onRetry={loadAll} />
                 ) : visibleStandards.length === 0 ? (
                     <Flex direction="column" align="center" justify="center" py={20} gap={3}>
-                        <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><LuList /></Box>
+                        <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><MdList /></Box>
                         <Text color="muted" fontSize="sm">{search ? t('standardsPage.emptySearch') : t('standardsPage.emptyAll')}</Text>
                     </Flex>
                 ) : (
@@ -142,7 +142,7 @@ export function StandardsPage() {
                                     </Text>
                                 </Box>
                                 <Box color="muted" flexShrink={0}>
-                                    <LuChevronRight size={18} />
+                                    <MdChevronRight size={18} />
                                 </Box>
                             </Flex>
                         ))}

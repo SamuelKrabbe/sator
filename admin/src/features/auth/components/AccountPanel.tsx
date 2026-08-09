@@ -1,15 +1,15 @@
 import { Box, Flex, HStack, Icon, Image, Separator, Text, VStack } from '@chakra-ui/react'
 import { Link as RouterLink } from 'react-router-dom'
 import {
-  LuArrowLeft,
-  LuCheck,
-  LuChevronRight,
-  LuCircleUser,
-  LuLanguages,
-  LuLogOut,
-  LuSunMoon,
-  LuUser,
-} from 'react-icons/lu'
+  MdArrowBack,
+  MdCheck,
+  MdChevronRight,
+  MdAccountCircle,
+  MdTranslate,
+  MdLogout,
+  MdBrightness6,
+  MdPerson,
+} from 'react-icons/md'
 import { useAuth } from '@/features/auth/context/AuthContext'
 import { useImageURL } from '@/features/images'
 import { useThemePreference, type ThemePreference } from '@/components/ui'
@@ -68,7 +68,7 @@ function Row({ label, value, icon, onClick, tone = 'default' }: RowProps) {
           {value}
         </Text>
       ) : null}
-      {tone === 'default' ? <Icon as={LuChevronRight} boxSize="16px" color="muted" flexShrink={0} /> : null}
+      {tone === 'default' ? <Icon as={MdChevronRight} boxSize="16px" color="muted" flexShrink={0} /> : null}
     </Flex>
   )
 }
@@ -97,7 +97,7 @@ function RadioPane<T extends string>({ title, options, active, onSelect, onBack,
           color="muted"
           _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
         >
-          <Icon as={LuArrowLeft} boxSize="20px" />
+          <Icon as={MdArrowBack} boxSize="20px" />
         </Flex>
         <Text textStyle="cardTitle">{title}</Text>
       </HStack>
@@ -123,7 +123,7 @@ function RadioPane<T extends string>({ title, options, active, onSelect, onBack,
               <Text textStyle="body" flex="1" textAlign="left">
                 {option.label}
               </Text>
-              {isActive ? <Icon as={LuCheck} boxSize="18px" color="primary" /> : null}
+              {isActive ? <Icon as={MdCheck} boxSize="18px" color="primary" /> : null}
             </Flex>
           )
         })}
@@ -155,7 +155,7 @@ function UserIdentity() {
             {user.name.split(' ').slice(0, 2).map((n) => n[0]).join('').toUpperCase()}
           </Text>
         ) : (
-          <Icon as={LuCircleUser} boxSize="32px" color="muted" />
+          <Icon as={MdAccountCircle} boxSize="32px" color="muted" />
         )}
       </Flex>
       <Text textStyle="cardTitle" textAlign="center">
@@ -215,8 +215,8 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
       <UserIdentity />
       <Separator borderColor="border" />
       <Box p={2}>
-        <Row label={t('account.theme')} value={activeThemeLabel} icon={LuSunMoon} onClick={() => onPaneChange('theme')} />
-        <Row label={t('account.language')} value={activeLanguageLabel} icon={LuLanguages} onClick={() => onPaneChange('language')} />
+        <Row label={t('account.theme')} value={activeThemeLabel} icon={MdBrightness6} onClick={() => onPaneChange('theme')} />
+        <Row label={t('account.language')} value={activeLanguageLabel} icon={MdTranslate} onClick={() => onPaneChange('language')} />
       </Box>
       <Separator borderColor="border" />
       <Box p={2}>
@@ -233,17 +233,17 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
           _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
         >
           <RouterLink to="/profile" onClick={onClose}>
-            <Icon as={LuUser} boxSize="20px" color="muted" flexShrink={0} />
+            <Icon as={MdPerson} boxSize="20px" color="muted" flexShrink={0} />
             <Text as="span" textStyle="body" flex="1">
               {t('account.profile')}
             </Text>
-            <Icon as={LuChevronRight} boxSize="16px" color="muted" flexShrink={0} />
+            <Icon as={MdChevronRight} boxSize="16px" color="muted" flexShrink={0} />
           </RouterLink>
         </Flex>
       </Box>
       <Separator borderColor="border" />
       <Box p={2}>
-        <Row label={t('sidebar.signOut')} icon={LuLogOut} tone="danger" onClick={handleLogout} />
+        <Row label={t('sidebar.signOut')} icon={MdLogout} tone="danger" onClick={handleLogout} />
       </Box>
       <Separator borderColor="border" />
       <HStack justify="center" gap={2} px={4} py={3}>

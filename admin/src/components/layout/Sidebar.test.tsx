@@ -5,6 +5,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { ChakraProvider } from '@chakra-ui/react'
 import { Sidebar } from './Sidebar'
 import { system } from '@/theme'
+import { NAV_ITEMS } from '@/constants/navigation'
+import { glyphOf, glyphInLink } from '@/test/glyph'
 
 vi.mock('@/features/auth/context', () => ({
   useAuth: () => ({ user: { name: 'Ana Souza', email: 'ana@example.com' } }),
@@ -40,6 +42,14 @@ describe('Sidebar', () => {
     expect(partners).toHaveAttribute('href', '/partners')
     expect(partners).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Usuários' })).toHaveAttribute('href', '/users')
+  })
+
+  it('fills the active destination glyph and outlines the rest', () => {
+    renderSidebar('/users')
+    const users = NAV_ITEMS.find((i) => i.path === '/users')!
+    const partners = NAV_ITEMS.find((i) => i.path === '/partners')!
+    expect(glyphInLink('Usuários')).toBe(glyphOf(users.iconActive))
+    expect(glyphInLink('Parceiros')).toBe(glyphOf(partners.icon))
   })
 
   it('reaches the first destination by keyboard alone', async () => {

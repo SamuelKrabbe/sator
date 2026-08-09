@@ -11,7 +11,7 @@ import {
     Icon,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LuX, LuImageOff } from "react-icons/lu";
+import { MdClose, MdHideImage } from "react-icons/md";
 import { type PartnerResponse } from "@/features/partners";
 import { useImageURL } from "@/features/images";
 import { useLanguage } from "@/i18n";
@@ -234,7 +234,7 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
                                             />
                                         ) : (
                                             <Icon color={{ _light: "gray.300", _dark: "gray.600" }} boxSize={5}>
-                                                <LuImageOff />
+                                                <MdHideImage />
                                             </Icon>
                                         )}
                                     </Box>
@@ -263,7 +263,7 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
                                             _hover={{ color: { _light: "red.500", _dark: "red.400" } }}
                                             cursor="pointer"
                                         >
-                                            <LuX />
+                                            <MdClose />
                                         </Icon>
                                     )}
                                 </Box>

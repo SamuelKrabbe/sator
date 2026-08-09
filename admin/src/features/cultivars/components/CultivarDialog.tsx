@@ -9,7 +9,7 @@ import {
     Text,
 } from "@chakra-ui/react";
 import { useState, useEffect, useMemo } from "react";
-import { LuInfo } from "react-icons/lu";
+import { MdInfoOutline } from "react-icons/md";
 import { type CultivarResponse, useCultivars } from "@/features/cultivars";
 import { AppSelect, ToggleTip } from "@/components/ui";
 import { useLanguage } from "@/i18n";
@@ -174,7 +174,7 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                                             _hover={{ bg: "border" }}
                                             _open={{ bg: "border" }}
                                         >
-                                            <LuInfo />
+                                            <MdInfoOutline />
                                         </Button>
                                     </ToggleTip>
                                 </HStack>

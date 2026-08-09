@@ -5,7 +5,7 @@ import { ClientOnly, IconButton, Skeleton } from "@chakra-ui/react"
 import { ThemeProvider, useTheme } from "next-themes"
 import type { ThemeProviderProps } from "next-themes"
 import * as React from "react"
-import { LuMoon, LuSun } from "react-icons/lu"
+import { MdDarkMode, MdLightMode } from "react-icons/md"
 import { useColorMode } from "./use-color-mode"
 
 export type ColorModeProviderProps = ThemeProviderProps
@@ -35,7 +35,7 @@ export function ColorModeProvider({ children, ...props }: ColorModeProviderProps
 
 export function ColorModeIcon() {
   const { colorMode } = useColorMode()
-  return colorMode === "dark" ? <LuMoon /> : <LuSun />
+  return colorMode === "dark" ? <MdDarkMode /> : <MdLightMode />
 }
 
 type ColorModeButtonProps = Omit<IconButtonProps, "aria-label">

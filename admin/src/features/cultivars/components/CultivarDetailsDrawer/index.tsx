@@ -10,7 +10,7 @@ import {
 } from "@/features/cultivars";
 import { DetailsView } from "./DetailsView";
 import { DetailsForm } from "./DetailsForm";
-import { LuX } from "react-icons/lu";
+import { MdClose } from "react-icons/md";
 import { useLanguage } from "@/i18n";
 
 interface Props {
@@ -106,7 +106,7 @@ export function CultivarDetailsDrawer({ cultivar, open, onClose }: Props) {
                 )}
                 <Drawer.CloseTrigger asChild>
                   <IconButton size="lg" variant="ghost" color="muted" w={7} h={7} minW={7} aria-label={t('cultivarsDetails.closeAria')}>
-                    <LuX />
+                    <MdClose />
                   </IconButton>
                 </Drawer.CloseTrigger>
               </HStack>

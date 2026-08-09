@@ -5,6 +5,7 @@ import { ChakraProvider } from '@chakra-ui/react'
 import { NavigationDrawer } from './NavigationDrawer'
 import { NAV_ITEMS } from '@/constants/navigation'
 import { system } from '@/theme'
+import { glyphOf, glyphInLink } from '@/test/glyph'
 
 function renderDrawer(activePath: string) {
   return render(
@@ -34,6 +35,14 @@ describe('NavigationDrawer', () => {
     renderDrawer('/comparison')
     expect(screen.getByRole('link', { name: 'Comparação' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Calculadora' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('fills the active destination glyph and outlines the rest', () => {
+    renderDrawer('/comparison')
+    const comparison = NAV_ITEMS.find((i) => i.path === '/comparison')!
+    const calculator = NAV_ITEMS.find((i) => i.path === '/')!
+    expect(glyphInLink('Comparação')).toBe(glyphOf(comparison.iconActive))
+    expect(glyphInLink('Calculadora')).toBe(glyphOf(calculator.icon))
   })
 
   it('labels the navigation landmark', () => {

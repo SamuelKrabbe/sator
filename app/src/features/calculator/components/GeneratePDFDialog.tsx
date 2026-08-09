@@ -9,7 +9,7 @@ import {
     Text,
 } from '@chakra-ui/react';
 import { useEffect, useRef, useState } from 'react';
-import { LuInfo, LuFileText, LuIdCard } from "react-icons/lu";
+import { MdInfoOutline, MdDescription, MdBadge } from "react-icons/md";
 import { ToggleTip, toaster } from '@/components/ui';
 import { useAuth, SessionExpiredError } from '@/features/auth';
 import { getPartnerByID } from "@/features/partners";
@@ -385,7 +385,7 @@ export function GeneratePdfDialog({
                 disabled={disabled}
                 onClick={() => setIsOpen(true)}
             >
-                <LuFileText />
+                <MdDescription />
                 {t('calculator.generateReport')}
             </Button>
 
@@ -403,7 +403,7 @@ export function GeneratePdfDialog({
                           overflowY="auto"
                         >
                             <Dialog.Header display="flex" alignItems="center" gap={2}>
-                                <LuIdCard />
+                                <MdBadge />
                                 <Text fontWeight="semibold">
                                     {t('calculator.clientDataTitle')}
                                 </Text>
@@ -423,7 +423,7 @@ export function GeneratePdfDialog({
                                         _hover={{ bgColor: "border" }}
                                         _open={{ bgColor: "border" }}
                                     >
-                                        <LuInfo />
+                                        <MdInfoOutline />
                                     </Button>
                                 </ToggleTip>
                             </Dialog.Header>

@@ -6,7 +6,7 @@ import {
     Stack,
     Text,
 } from "@chakra-ui/react";
-import { LuArrowLeft } from "react-icons/lu";
+import { MdArrowBack } from "react-icons/md";
 import { useNavigate, useParams } from "react-router-dom";
 import {
     type LegalDocument,
@@ -27,7 +27,7 @@ function BackButton({ label }: { label?: string }) {
             size="sm"
             onClick={() => navigate(-1)}
         >
-            <LuArrowLeft /> {label ?? t('legal.backButton')}
+            <MdArrowBack /> {label ?? t('legal.backButton')}
         </Button>
     );
 }

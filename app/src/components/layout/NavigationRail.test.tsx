@@ -5,6 +5,7 @@ import { ChakraProvider } from '@chakra-ui/react'
 import { NavigationRail } from './NavigationRail'
 import { NAV_ITEMS } from '@/constants/navigation'
 import { system } from '@/theme'
+import { glyphOf, glyphInLink } from '@/test/glyph'
 
 function renderRail(activePath: string) {
   return render(
@@ -34,6 +35,14 @@ describe('NavigationRail', () => {
     renderRail('/comparison')
     expect(screen.getByRole('link', { name: 'Comparação' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Cultivares' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('fills the active destination glyph and outlines the rest', () => {
+    renderRail('/comparison')
+    const comparison = NAV_ITEMS.find((i) => i.path === '/comparison')!
+    const cultivars = NAV_ITEMS.find((i) => i.path === '/cultivars')!
+    expect(glyphInLink('Comparação')).toBe(glyphOf(comparison.iconActive))
+    expect(glyphInLink('Cultivares')).toBe(glyphOf(cultivars.icon))
   })
 
   it('labels the navigation landmark', () => {

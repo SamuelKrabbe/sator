@@ -11,7 +11,7 @@ import {
     Separator,
     IconButton,
 } from "@chakra-ui/react";
-import { LuCheck, LuCopy } from "react-icons/lu";
+import { MdCheck, MdContentCopy } from "react-icons/md";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useLanguage } from "@/i18n";
@@ -34,7 +34,7 @@ function CopyButton({ text }: { text: string }) {
                 setTimeout(() => setCopied(false), 1500);
             }}
         >
-            {copied ? <LuCheck /> : <LuCopy />}
+            {copied ? <MdCheck /> : <MdContentCopy />}
         </IconButton>
     );
 }

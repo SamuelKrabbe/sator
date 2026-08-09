@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { ChakraProvider } from '@chakra-ui/react'
 import { MobileNav } from './MobileNav'
 import { system } from '@/theme'
+import { NAV_ITEMS } from '@/constants/navigation'
+import { glyphOf, glyphInLink } from '@/test/glyph'
 
 function renderNav(route: string) {
   return render(
@@ -47,6 +49,14 @@ describe('MobileNav', () => {
     const pills = container.querySelectorAll('[style*="secondary-container"]')
     expect(pills).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Marcas' })).toContainElement(pills[0] as HTMLElement)
+  })
+
+  it('fills the active destination glyph and outlines the rest', () => {
+    renderNav('/brands')
+    const brands = NAV_ITEMS.find((i) => i.path === '/brands')!
+    const partners = NAV_ITEMS.find((i) => i.path === '/partners')!
+    expect(glyphInLink('Marcas')).toBe(glyphOf(brands.iconActive))
+    expect(glyphInLink('Parceiros')).toBe(glyphOf(partners.icon))
   })
 
   it('labels the navigation landmark', () => {

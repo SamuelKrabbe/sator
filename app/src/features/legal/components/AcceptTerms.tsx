@@ -10,7 +10,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import { LuChevronRight, LuFileText, LuShield, LuShieldCheck } from "react-icons/lu";
+import { MdChevronRight, MdDescription, MdShield, MdVerifiedUser } from "react-icons/md";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLegalAcceptance } from "@/features/legal";
@@ -62,7 +62,7 @@ function DocLink({ icon, label, onClick }: DocLinkProps) {
         {label}
       </Text>
 
-      <Icon as={LuChevronRight} fontSize="md" color="muted" flexShrink={0} />
+      <Icon as={MdChevronRight} fontSize="md" color="muted" flexShrink={0} />
     </Flex>
   );
 }
@@ -129,7 +129,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
               bg={{ _light: "pasture.600", _dark: "pasture.400" }}
               color={{ _light: "white", _dark: "gray.900" }}
             >
-              <LuShieldCheck size={24} />
+              <MdVerifiedUser size={24} />
             </Flex>
             <VStack gap={0.5} align="center">
               <Heading
@@ -158,13 +158,13 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
           >
             <Stack gap={1}>
               <DocLink
-                icon={LuShield}
+                icon={MdShield}
                 label={t('legal.privacyPolicy')}
                 onClick={() => navigate("/legal/privacy")}
               />
               <Box borderBottomWidth="1px" borderColor="border/40" mx={3} />
               <DocLink
-                icon={LuFileText}
+                icon={MdDescription}
                 label={t('legal.termsOfUse')}
                 onClick={() => navigate("/legal/terms")}
               />

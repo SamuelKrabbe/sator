@@ -1,19 +1,26 @@
-import { LuHandshake, LuTags, LuRuler, LuSprout, LuUsers, LuCircleUser } from 'react-icons/lu';
+import {
+    MdHandshake, MdLocalOffer, MdStraighten, MdGrass, MdGroup, MdAccountCircle,
+    MdOutlineHandshake, MdOutlineLocalOffer, MdOutlineStraighten, MdOutlineGrass,
+    MdOutlineGroup, MdOutlineAccountCircle,
+} from 'react-icons/md';
 import { type IconType } from "react-icons";
 import { type DictKey } from "@/i18n";
 
 export interface NavItem {
     labelKey: DictKey;
     path: string;
+    /** M3 marks the active destination with the filled glyph and the rest with
+        the outlined one, so every variant needs both. */
     icon: IconType;
+    iconActive: IconType;
     section?: string;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-    { labelKey: "nav.partners", path: "/partners", icon: LuHandshake, section: "management" },
-    { labelKey: "nav.brands", path: "/brands", icon: LuTags, section: "management" },
-    { labelKey: "nav.standards", path: "/standards", icon: LuRuler, section: "management" },
-    { labelKey: "nav.cultivars", path: "/cultivars", icon: LuSprout, section: "management" },
-    { labelKey: "nav.users", path: "/users", icon: LuUsers, section: "management" },
-    { labelKey: "nav.profile", path: "/profile", icon: LuCircleUser, section: "mobile" },
+    { labelKey: "nav.partners", path: "/partners", icon: MdOutlineHandshake, iconActive: MdHandshake, section: "management" },
+    { labelKey: "nav.brands", path: "/brands", icon: MdOutlineLocalOffer, iconActive: MdLocalOffer, section: "management" },
+    { labelKey: "nav.standards", path: "/standards", icon: MdOutlineStraighten, iconActive: MdStraighten, section: "management" },
+    { labelKey: "nav.cultivars", path: "/cultivars", icon: MdOutlineGrass, iconActive: MdGrass, section: "management" },
+    { labelKey: "nav.users", path: "/users", icon: MdOutlineGroup, iconActive: MdGroup, section: "management" },
+    { labelKey: "nav.profile", path: "/profile", icon: MdOutlineAccountCircle, iconActive: MdAccountCircle, section: "mobile" },
 ];

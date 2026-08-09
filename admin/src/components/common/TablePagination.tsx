@@ -1,5 +1,5 @@
 import { Flex, Text, HStack, IconButton } from "@chakra-ui/react";
-import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import { MdChevronLeft, MdChevronRight } from "react-icons/md";
 import { useLanguage } from "@/i18n";
 
 interface TablePaginationProps {
@@ -33,7 +33,7 @@ export function TablePagination({ page, totalPages, totalRecords, pageSize, onPa
                     onClick={() => onPageChange(page - 1)}
                     _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" }, color: { _light: "pasture.700", _dark: "pasture.400" } }}
                 >
-                    <LuChevronLeft />
+                    <MdChevronLeft />
                 </IconButton>
                 <Text fontSize="sm" color="text" px={2}>
                     {page} / {totalPages}
@@ -44,7 +44,7 @@ export function TablePagination({ page, totalPages, totalRecords, pageSize, onPa
                     onClick={() => onPageChange(page + 1)}
                     _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" }, color: { _light: "pasture.700", _dark: "pasture.400" } }}
                 >
-                    <LuChevronRight />
+                    <MdChevronRight />
                 </IconButton>
             </HStack>
         </Flex>

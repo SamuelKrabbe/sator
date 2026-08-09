@@ -1,6 +1,6 @@
 import { Box, Flex, IconButton, useBreakpointValue } from "@chakra-ui/react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { LuX } from "react-icons/lu";
+import { MdClose } from "react-icons/md";
 import { useHeaderOverlay } from "@/components/layout/PageHeaderContext";
 
 export interface HeaderActionOverlayProps {
@@ -104,7 +104,7 @@ export function HeaderActionOverlay({ icon, label, closeLabel, children }: Heade
             flexShrink={0}
             onClick={close}
           >
-            <LuX />
+            <MdClose />
           </IconButton>
         </Flex>
       )}
