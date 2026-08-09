@@ -17,8 +17,9 @@
 >
 > **jsdom green is not evidence.** Four P4 defects and counting appeared only in
 > a real browser after every suite passed, all in dismissable-layer, focus or
-> z-index code. Anything of that shape needs a Firefox check (no Chrome on this
-> machine). `docs/STATUS.md` lists what is currently owed one.
+> z-index code. Anything of that shape needs a real-browser check — Chromium,
+> via the `playwright-chromium` skill. `docs/STATUS.md` lists what is currently
+> owed one.
 
 Sator: platform calc SPV (Sementes Puras Viáveis) for agri clients. Monorepo, 3 independent components (no shared package, conventions parallel only):
 

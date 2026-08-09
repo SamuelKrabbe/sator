@@ -95,7 +95,7 @@ From Samuel's own device screenshots, all fixed on `development`:
   — page actions are now search, filter, create in that order everywhere, with
   slots simply omitted where they have no data.
 
-Verified in Firefox at 1440x900 and 360x780 against the full stack.
+Verified in a browser at 1440x900 and 360x780 against the full stack.
 
 ### PWA updates now prompt instead of silently not landing
 
@@ -108,22 +108,31 @@ raises a toast with an "update" action; activating posts `SKIP_WAITING` and the
 `controllerchange` reload brings the page up on the new build. Never confirmed
 against a real deploy — that check is owed.
 
-## Next: P4.5, Lucide → Material Symbols
+## Landed: P4.5, Lucide → Material
 
-45 distinct icons across 41 files (14 in `app/`, 27 in `admin/`), decided
-2026-08-08. It runs *before* P5 deliberately: P5 builds the primitives that
-consume icons, so icons-after means editing the same files twice.
-
-Use tree-shaken SVG imports (`@material-design-icons/svg` or
-`material-symbols`), **not** the variable icon font — a 200KB+ font on an
-offline-first PWA means precaching it and eating FOIT/FOUT on a boot screen that
-already hand-duplicates the palette. Target weight 400, optical size 24, grade 0.
+Done 2026-08-09 per `plans/2026-08-08-p4.5-material-icon-sweep.md`. Delivery is
+`react-icons/md`, already a dependency of both apps — no new package, no build
+plugin, no icon font (a 200KB+ variable font on an offline-first PWA means
+precaching it and eating FOIT/FOUT on a boot screen that already hand-duplicates
+the palette). 49 glyphs, not the 45 the plan listed: `LuFilter`, `LuUser`,
+`LuSunMoon` and `LuLanguages` landed after it was approved and are mapped in the
+same table.
 
 What decided it: Lucide has no pasture glyph, and Sator's cultivars are forage
 grasses — `LuSprout` is a germinating seedling, `LuWheat` a cereal head.
-Material has `grass`. The fill axis (filled = active destination) is part of the
-M3 nav spec P3/P4 adopted, and Lucide has no fill variant, so the pill currently
-carries the whole active-state signal alone.
+Material has `grass`.
+
+The fill axis is now real. `NavItem` carries `icon` (outlined) and `iconActive`
+(filled); `app/`'s bar, rail and drawer and `admin/`'s mobile nav and sidebar
+pick by active state, and each has a test comparing rendered path geometry
+(`src/test/glyph.tsx`, duplicated per app) — filled and outlined share size,
+colour and role, so the drawn path is the only thing a test can assert on. The
+sliding pill stays; the fill supplements it.
+
+Sizes were deliberately left alone. Material sits on a 24dp grid and reads
+heavier than Lucide's 2px stroke at the same nominal size; retuning is P5's job.
+`MdStraighten` at the sidebar's 18px reads a little like a battery — worth one
+look during P5 rather than a drive-by third glyph now.
 
 ## Parked, do not execute without asking
 
@@ -145,7 +154,7 @@ From P4's final review, all deferred to P5:
   in `app/`'s `AccountPanel`, with a `setTimeout` that has no unmount cleanup.
 - `GeneratePDFDialog` → `PdfPreviewDialog`, the one other place in either app
   where a dismissable layer opens in the same tick another closes — the same
-  shape as the Suporte bug, unconfirmed in a browser, worth one Firefox check
+  shape as the Suporte bug, unconfirmed in a browser, worth one Chromium check
   during P5's dialog sweep.
 
 From the partner-status/species batch, all owed a real browser or a real
@@ -170,3 +179,15 @@ Postgres before this branch is trusted:
   regression.
 - The PWA update toast has only been exercised in a browser, not against two
   real deploys in sequence.
+- P4.5's browser pass covered `admin/` fully in both Firefox and Chromium
+  (1440x900 light and dark, 390x800, fill axis confirmed on both nav
+  variants, no empty or oversized `svg`) but
+  `app/` only as far as the brand-code screen — signing in needs a brand code
+  that is not in `api/.env`. `app/`'s authenticated icon surfaces are unchecked
+  in a browser.
+- The mobile cultivar card's species line is covered by a test but was never
+  seen rendered: the local database has no cultivar with a species set.
+Browser verification is Chromium now, not Firefox — most users are on Blink.
+The skill moved to `~/.claude/skills/playwright-chromium`; install browser
+builds through the driver's own CLI, never `npx playwright install`, which
+deletes other versions' builds.

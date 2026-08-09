@@ -76,8 +76,8 @@ pending migration or a missing `.env` value it couldn't auto-fill)
 
 ## Verifying UI in a real browser
 
-This machine has no Chrome — use the `playwright-firefox` skill for the
-actual driving mechanics (persistent install, Firefox-only, one-shot script
+Use the `playwright-chromium` skill for the
+actual driving mechanics (persistent install, Chromium, one-shot script
 pattern). Read it for the "how"; this section is the Sator-specific "what
 to point it at":
 
