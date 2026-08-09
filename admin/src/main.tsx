@@ -9,6 +9,7 @@ import { CultivarsProvider } from "@/features/cultivars";
 import { PartnersProvider } from "@/features/partners";
 import { UsersProvider } from "@/features/users";
 import { LanguageProvider } from "@/i18n";
+import { MotionConfig } from 'motion/react'
 import App from './App.tsx'
 
 window.addEventListener('error', (e) => {
@@ -28,9 +29,11 @@ createRoot(document.getElementById('root')!).render(
               <PartnersProvider>
                 <UsersProvider>
                   <Provider>
-                    <App />
-                    <Toaster />
-                    <UpdatePrompt />
+                    <MotionConfig reducedMotion="user">
+                      <App />
+                      <Toaster />
+                      <UpdatePrompt />
+                    </MotionConfig>
                   </Provider>
                 </UsersProvider>
               </PartnersProvider>
