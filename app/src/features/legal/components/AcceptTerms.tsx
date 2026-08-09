@@ -130,7 +130,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
             >
               <MdVerifiedUser size={24} />
             </Flex>
-            <VStack gap={0.5} align="center">
+            <VStack gap={1} align="center">
               <Heading
                 textStyle="pageTitle"
                 color="text"
