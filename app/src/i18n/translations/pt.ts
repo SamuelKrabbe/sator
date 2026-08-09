@@ -105,6 +105,7 @@ export const pt = {
   },
   comparison: {
     title: 'Comparação de cálculos',
+    emptyTitle: 'Nenhuma comparação ainda',
     empty: 'Nenhum cálculo adicionado ainda. Faça um cálculo e toque em "Adicionar à comparação".',
     addButton: 'Adicionar à comparação',
     addedToast: 'Cálculo adicionado à comparação',

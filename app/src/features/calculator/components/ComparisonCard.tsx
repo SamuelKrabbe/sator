@@ -1,6 +1,7 @@
 import { Card, CloseButton, HStack, Stack, Text } from '@chakra-ui/react'
 import { formatCurrency } from '@/utils/formatting'
 import { useLanguage } from '@/i18n'
+import { MetricRow } from '@/components/common'
 import type { ComparisonEntry } from '@/features/calculator'
 
 interface ComparisonCardProps {
@@ -17,14 +18,14 @@ export function ComparisonCard({ entry, onRemove }: ComparisonCardProps) {
         : entry.result.pureAndViableSeedsPerLinearM
 
     return (
-        <Card.Root borderRadius="xl" overflow="hidden" bg="surface">
+        <Card.Root borderRadius="surface" overflow="hidden" bg="surface">
             <Card.Body p={4}>
                 <HStack justify="space-between" align="start" mb={2}>
                     <Stack gap={0}>
-                        <Text fontSize="sm" fontWeight="semibold" color="text" translate="no">
+                        <Text textStyle="cardTitle" color="text" translate="no">
                             {entry.cultivarName}
                         </Text>
-                        <Text fontSize="xs" color="muted">
+                        <Text textStyle="bodySm" color="muted">
                             {t('comparison.standardLabel')}: {entry.standardName || t('calculator.standardOther')}
                         </Text>
                     </Stack>
@@ -66,10 +67,5 @@ export function ComparisonCard({ entry, onRemove }: ComparisonCardProps) {
 }
 
 function CardRow({ label, value }: { label: string; value: string }) {
-    return (
-        <HStack justify="space-between" gap={4}>
-            <Text fontSize="xs" color="muted">{label}</Text>
-            <Text fontSize="xs" fontWeight="medium" color="text">{value}</Text>
-        </HStack>
-    )
+    return <MetricRow label={label} value={value} />
 }

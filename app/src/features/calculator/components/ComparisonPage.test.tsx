@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
 import { LanguageProvider } from '@/i18n'
 import { render, screen, userEvent } from '@/test/utils'
 import { ComparisonPage } from './ComparisonPage'
@@ -38,9 +39,11 @@ function oneComparison() {
 
 function renderComparisonPage() {
     return render(
-        <LanguageProvider>
-            <ComparisonPage />
-        </LanguageProvider>
+        <MemoryRouter>
+            <LanguageProvider>
+                <ComparisonPage />
+            </LanguageProvider>
+        </MemoryRouter>
     )
 }
 
@@ -87,5 +90,16 @@ describe('ComparisonPage', () => {
         expect(
             screen.getByText('Nenhum cálculo adicionado ainda. Faça um cálculo e toque em "Adicionar à comparação".'),
         ).toBeInTheDocument()
+    })
+
+    it('shows an EmptyState with a route back to the calculator when nothing is compared', () => {
+        useComparisonsMock.mockReturnValue({
+            comparisons: [],
+            removeComparison,
+            clearComparisons,
+        })
+        renderComparisonPage()
+        expect(screen.getByText('Nenhuma comparação ainda')).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Calcular resultados' })).toBeInTheDocument()
     })
 })

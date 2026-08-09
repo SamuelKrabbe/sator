@@ -1,24 +1,30 @@
-import { Box, Button, Heading, HStack, SimpleGrid, Text } from '@chakra-ui/react'
+import { Box, Button, Heading, HStack, SimpleGrid } from '@chakra-ui/react'
+import { useNavigate } from 'react-router-dom'
+import { MdCompareArrows } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
+import { EmptyState } from '@/components/common'
 import { ComparisonCard, useComparisons } from '@/features/calculator'
 
 export function ComparisonPage() {
     const { t } = useLanguage()
+    const navigate = useNavigate()
     const { comparisons, removeComparison, clearComparisons } = useComparisons()
 
     if (comparisons.length === 0) {
         return (
-            <Box maxW="560px" mx="auto" py={10} textAlign="center">
-                <Heading size="md" color="text" mb={2}>{t('comparison.title')}</Heading>
-                <Text fontSize="sm" color="muted">{t('comparison.empty')}</Text>
-            </Box>
+            <EmptyState
+                icon={MdCompareArrows}
+                title={t('comparison.emptyTitle')}
+                description={t('comparison.empty')}
+                action={{ label: t('calculator.calculateButton'), onClick: () => navigate('/') }}
+            />
         )
     }
 
     return (
         <Box>
             <HStack justify="space-between" align="center" mb={4}>
-                <Heading size="md" color="text">{t('comparison.title')}</Heading>
+                <Heading textStyle="sectionTitle" color="text">{t('comparison.title')}</Heading>
                 <Button size="xs" variant="outline" onClick={clearComparisons}>
                     {t('comparison.clearAll')}
                 </Button>

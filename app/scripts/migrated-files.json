@@ -5,5 +5,7 @@
   "src/features/auth/components/SignIn.tsx",
   "src/features/cultivars/components/CultivarList.tsx",
   "src/features/cultivars/components/CultivarDetails.tsx",
-  "src/features/cultivars/components/exportCultivarSpecsImage.ts"
+  "src/features/cultivars/components/exportCultivarSpecsImage.ts",
+  "src/features/calculator/components/ComparisonPage.tsx",
+  "src/features/calculator/components/ComparisonCard.tsx"
 ]

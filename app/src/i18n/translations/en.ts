@@ -107,6 +107,7 @@ export const en = {
   },
   comparison: {
     title: 'Calculation comparison',
+    emptyTitle: 'No comparisons yet',
     empty: 'No calculations added yet. Run a calculation and tap "Add to comparison".',
     addButton: 'Add to comparison',
     addedToast: 'Calculation added to the comparison',
