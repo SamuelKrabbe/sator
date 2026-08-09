@@ -4,6 +4,7 @@ import {
     Stack,
     VStack,
     HStack,
+    Flex,
     Text,
     Grid,
     Drawer,
@@ -11,13 +12,14 @@ import {
     Button,
     IconButton,
     Separator,
-    Spinner,
 } from '@chakra-ui/react';
 import { MdImage } from 'react-icons/md';
 import { useCultivars } from '@/features/cultivars';
 import { useLanguage, type DictKey } from '@/i18n';
 import { toaster, useColorMode } from '@/components/ui';
+import { ErrorState, LoadingState } from '@/components/common';
 import { shareOrDownloadFile, sanitizeForFilename } from '@/lib/share';
+import { buildCultivarSpecsImageBlob } from './exportCultivarSpecsImage';
 
 declare const __APP_NAME__: string
 
@@ -27,11 +29,13 @@ interface CultivarDetailsProps {
     onOpenChange: (open: boolean) => void;
 }
 
+// Semantic role names, not hexes — resolved by Chakra like any other
+// color/bg prop.
 const getIndicatorLevelKey = (value: number | null | undefined): { key: DictKey; color: string } => {
-    if (value == null) return { key: 'cultivars.levelNA', color: '#9ca3af' };
-    if (value >= 15) return { key: 'cultivars.levelHigh', color: '#22c55e' };
-    if (value >= 10) return { key: 'cultivars.levelMedium', color: '#eab308' };
-    return { key: 'cultivars.levelLow', color: '#ef4444' };
+    if (value == null) return { key: 'cultivars.levelNA', color: 'muted' };
+    if (value >= 15) return { key: 'cultivars.levelHigh', color: 'success' };
+    if (value >= 10) return { key: 'cultivars.levelMedium', color: 'warning' };
+    return { key: 'cultivars.levelLow', color: 'danger' };
 };
 
 const IndicatorBar = memo(({ label, value }: { label: string; value: number | null | undefined }) => {
@@ -43,8 +47,8 @@ const IndicatorBar = memo(({ label, value }: { label: string; value: number | nu
     return (
         <Box>
             <HStack justify="space-between" alignItems="baseline" mb={2}>
-                <Text fontSize="sm" fontWeight="medium" color="text">{label}</Text>
-                <Text fontSize="xs" fontWeight="semibold" color={color} textTransform="uppercase">
+                <Text textStyle="body" color="text">{label}</Text>
+                <Text textStyle="label" color={color} textTransform="uppercase">
                     {levelLabel}
                 </Text>
             </HStack>
@@ -53,8 +57,8 @@ const IndicatorBar = memo(({ label, value }: { label: string; value: number | nu
                     <Box
                         key={i}
                         height="100%"
-                        borderRadius="2px"
-                        bg={i < safeValue ? color : { _light: 'gray.200', _dark: 'gray.700' }}
+                        borderRadius="full"
+                        bg={i < safeValue ? color : "border"}
                         transition="background-color 0.2s"
                         style={{ transitionDelay: `${i * 20}ms` }}
                     />
@@ -65,17 +69,17 @@ const IndicatorBar = memo(({ label, value }: { label: string; value: number | nu
 });
 
 const SectionHeader = memo(({ children }: { children: React.ReactNode }) => (
-    <Text fontSize="lg" fontWeight="600" color="text" letterSpacing="-0.01em" mb={5}>
+    <Text textStyle="sectionTitle" color="text" mb={6}>
         {children}
     </Text>
 ));
 
 const DetailRow = memo(({ label, value }: { label: string; value: string | null | undefined }) => (
-    <Box py={3.5}>
-        <Text fontSize="xs" color="muted" mb={1.5} textTransform="uppercase" letterSpacing="wider" fontWeight="500">
+    <Box py={4}>
+        <Text textStyle="label" color="muted" mb={2} textTransform="uppercase">
             {label}
         </Text>
-        <Text fontSize="sm" color="text" fontWeight="500" lineHeight="1.5">
+        <Text textStyle="body" color="text">
             {value ?? '—'}
         </Text>
     </Box>
@@ -84,7 +88,7 @@ const DetailRow = memo(({ label, value }: { label: string; value: string | null 
 export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: CultivarDetailsProps) {
     const { t } = useLanguage();
     const { colorMode } = useColorMode();
-    const { cultivars, details, isLoading, setCultivarId } = useCultivars();
+    const { cultivars, details, isLoading, error, setCultivarId } = useCultivars();
     const [isExporting, setIsExporting] = useState(false);
     const specsRef = useRef<HTMLDivElement>(null);
 
@@ -105,50 +109,12 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
         try {
             setIsExporting(true);
 
-            const { domToCanvas } = await import('modern-screenshot');
-            const scale = 3;
-            const isDark = colorMode === 'dark';
-            // Mirror src/theme/semantic.ts tokens (surface/text/muted) so the export
-            // matches whichever mode the app is currently in.
-            const bgColor = isDark ? '#232924' : '#ffffff';
-            const titleColor = isDark ? '#F2F5F3' : '#232924';
-            const subtitleColor = isDark ? '#D1D6D2' : '#4E554F';
-
-            const specsCanvas = await domToCanvas(specsRef.current, { backgroundColor: bgColor, scale });
-
-            // The title lives in Drawer.Header, a separate DOM subtree from the
-            // specs (Drawer.Body), so it's drawn directly instead of captured.
-            const padding = 24 * scale
-            const titleFontSize = 22 * scale
-            const subtitleFontSize = 13 * scale
-            const titleBlockHeight = titleFontSize + subtitleFontSize + 14 * scale
-            const width = Math.max(specsCanvas.width, 400 * scale) + padding * 2
-            const height = padding + titleBlockHeight + padding + specsCanvas.height + padding
-
-            const canvas = document.createElement('canvas')
-            canvas.width = width
-            canvas.height = height
-            const ctx = canvas.getContext('2d')
-            if (!ctx) throw new Error('Canvas 2D context unavailable')
-
-            ctx.fillStyle = bgColor
-            ctx.fillRect(0, 0, width, height)
-
-            const fontFamily = '"Inter Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-            ctx.textBaseline = 'top'
-            ctx.fillStyle = titleColor
-            ctx.font = `700 ${titleFontSize}px ${fontFamily}`
-            ctx.fillText(cultivarName, padding, padding)
-
-            ctx.fillStyle = subtitleColor
-            ctx.font = `500 ${subtitleFontSize}px ${fontFamily}`
-            ctx.fillText(t('cultivars.detailsSubtitle'), padding, padding + titleFontSize + 6 * scale)
-
-            ctx.drawImage(specsCanvas, padding, padding + titleBlockHeight + padding)
-
-            const blob: Blob = await new Promise((resolve, reject) => {
-                canvas.toBlob((b) => b ? resolve(b) : reject(new Error('Canvas toBlob failed')), 'image/png')
-            })
+            const blob = await buildCultivarSpecsImageBlob({
+                specsElement: specsRef.current,
+                cultivarName,
+                subtitle: t('cultivars.detailsSubtitle'),
+                isDark: colorMode === 'dark',
+            });
 
             const filename = `${sanitizeForFilename(__APP_NAME__)}_${sanitizeForFilename(cultivarName)}_specs.png`;
 
@@ -197,18 +163,18 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         pb="env(safe-area-inset-bottom)"
                         pl="env(safe-area-inset-left)"
                         pr="env(safe-area-inset-right)"
-                        borderTopRadius="4xl"
+                        borderTopRadius="surface"
                         overflow="hidden"
                     >
                         <Drawer.Header py={5} px={5} borderBottomWidth="1px" borderColor="border" bg="surface">
                             <HStack justify="space-between" w="full">
-                                <VStack align="start" gap={0.5}>
+                                <VStack align="start" gap={1}>
                                     <Drawer.Title>
-                                        <Text fontSize="xl" fontWeight="700" color="text" letterSpacing="-0.02em">
+                                        <Text textStyle="pageTitle" color="text">
                                             {selectedCultivar?.name ?? '—'}
                                         </Text>
                                     </Drawer.Title>
-                                    <Text fontSize="sm" color="muted" fontWeight="500">
+                                    <Text textStyle="body" color="muted">
                                         {t('cultivars.detailsSubtitle')}
                                     </Text>
                                 </VStack>
@@ -218,7 +184,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                         size="md"
                                         variant="ghost"
                                         borderRadius="full"
-                                        color={{ _light: "pasture.700", _dark: "pasture.400" }}
+                                        color="primary"
                                         _hover={{ bg: 'border' }}
                                         loading={isExporting}
                                         disabled={!details || isExporting}
@@ -232,13 +198,15 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
 
                         <Drawer.Body p={0} bg="surface" overflowY="auto">
                             {isLoading ? (
-                                <HStack justify="center" align="center" h="200px">
-                                    <Spinner size="md" color="muted" />
-                                </HStack>
+                                <Box p={6}>
+                                    <LoadingState rows={4} />
+                                </Box>
+                            ) : error ? (
+                                <ErrorState message={t('cultivars.loadFailedBody')} />
                             ) : !details ? (
-                                <HStack justify="center" align="center" h="200px">
-                                    <Text fontSize="sm" color="muted">{t('cultivars.noDetails')}</Text>
-                                </HStack>
+                                <Flex justify="center" align="center" h="200px">
+                                    <Text textStyle="body" color="muted">{t('cultivars.noDetails')}</Text>
+                                </Flex>
                             ) : (
                                 <Stack ref={specsRef} gap={0} maxW="1200px" mx="auto">
                                     <Box p={6}>
@@ -277,9 +245,9 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                     </Box>
                                     <Box px={4} py={3} borderTopWidth="1px" borderColor="border">
                                         <HStack justify="space-between" align="center" w="full">
-                                            <HStack gap={1.5} opacity={0.5}>
-                                                <Text fontSize="xs" color="muted">{t('cultivars.source')}</Text>
-                                                <Text fontSize="xs" color="muted" fontWeight="600">EMBRAPA</Text>
+                                            <HStack gap={2} opacity={0.5}>
+                                                <Text textStyle="label" color="muted">{t('cultivars.source')}</Text>
+                                                <Text textStyle="label" color="muted">EMBRAPA</Text>
                                             </HStack>
                                             <HStack gap={4} opacity={0.6}>
                                                 <img
@@ -315,7 +283,6 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                 size="md"
                                 color="danger"
                                 variant="ghost"
-                                fontWeight="600"
                             >
                                 {t('common.close')}
                             </Button>

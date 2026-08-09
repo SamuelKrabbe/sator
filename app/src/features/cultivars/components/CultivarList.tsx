@@ -1,10 +1,12 @@
-import { Box, Card, Flex, Stack, Text } from '@chakra-ui/react'
+import { Box, Card, Flex, Icon, Stack, Text } from '@chakra-ui/react'
 import { useState, lazy, memo, useCallback, useEffect, Suspense } from 'react'
-import { MdList } from "react-icons/md";
+import { MdGrass, MdList } from "react-icons/md";
 import { useLanguage } from '@/i18n'
 import { toDisplayFormat } from '@/utils/formatting'
 import { type CultivarResponse, useCultivars } from '@/features/cultivars'
 import { type StandardWithPms, useStandards } from '@/features/standards'
+import { EmptyState, ErrorState, LoadingState } from '@/components/common'
+import { density } from '@/theme/density'
 
 // By path, not through the feature barrel: the barrel is in the main bundle,
 // so importing it here resolved to code already loaded and the split never
@@ -17,7 +19,7 @@ const CultivarDetails = lazy(importCultivarDetails);
 
 export function CultivarList() {
     const { t } = useLanguage();
-    const { cultivars, cultivarsCount } = useCultivars();
+    const { cultivars, cultivarsCount, isLoading, error, refetch } = useCultivars();
     const { standards } = useStandards();
     const [selectedCultivarId, setSelectedCultivarId] = useState<string | null>(null)
     const [isOpen, setIsOpen] = useState(false)
@@ -36,22 +38,36 @@ export function CultivarList() {
     return (
         <>
             <Box maxW="7xl" mx="auto" minH="full">
-                <Box mb={4}>
-                    <Text fontSize="xs" color={{ _light: "pasture.600", _dark: "pasture.400" }}>
-                        {cultivarsCount}{' '}
-                        {cultivarsCount === 1 ? t('cultivars.cultivarAvailable') : t('cultivars.cultivarsAvailable')}
-                    </Text>
-                </Box>
-                <Flex wrap="wrap" justify="center" gap={3}>
-                    {cultivars.map((cultivar) => (
-                        <CultivarCard
-                            key={cultivar.id}
-                            cultivar={cultivar}
-                            standards={standards}
-                            onSelect={handleCultivarClick}
-                        />
-                    ))}
-                </Flex>
+                {/* Gated on cultivarsCount, not the raw flags: the provider reuses
+                    isLoading/error for the per-cultivar details fetch too (see
+                    CultivarsProvider.tsx:125-147), so opening the drawer would
+                    otherwise blank the whole grid mid-session. */}
+                {error && cultivarsCount === 0 ? (
+                    <ErrorState message={t('cultivars.loadFailedBody')} onRetry={refetch} />
+                ) : isLoading && cultivarsCount === 0 ? (
+                    <LoadingState rows={6} rowHeight={density.row} columns={["100%"]} />
+                ) : cultivarsCount === 0 ? (
+                    <EmptyState icon={MdGrass} title={t('cultivars.emptyTitle')} description={t('cultivars.emptyBody')} />
+                ) : (
+                    <>
+                        <Box mb={4}>
+                            <Text textStyle="label" color="primary">
+                                {cultivarsCount}{' '}
+                                {cultivarsCount === 1 ? t('cultivars.cultivarAvailable') : t('cultivars.cultivarsAvailable')}
+                            </Text>
+                        </Box>
+                        <Flex wrap="wrap" justify="center" gap={3}>
+                            {cultivars.map((cultivar) => (
+                                <CultivarCard
+                                    key={cultivar.id}
+                                    cultivar={cultivar}
+                                    standards={standards}
+                                    onSelect={handleCultivarClick}
+                                />
+                            ))}
+                        </Flex>
+                    </>
+                )}
             </Box>
 
                 <Suspense fallback={null}>
@@ -92,13 +108,13 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect 
             role="button"
             tabIndex={0}
             width={{ base: '100%', md: 'calc(50% - 6px)', xl: 'calc(33.333% - 8px)' }}
-            borderRadius="lg"
+            borderRadius="surface"
             bg="surface"
             border="1px solid"
             borderColor="border"
             cursor="pointer"
             transition="all 0.15s ease"
-            _hover={{ borderColor: "pasture.300", boxShadow: "sm" }}
+            _hover={{ borderColor: "primary", boxShadow: "popover" }}
             _active={{
                 transform: "scale(0.98)",
                 bg: "border",
@@ -109,12 +125,12 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect 
                 <Stack gap={2}>
                     {/* Title row */}
                     <Stack direction="row" justify="space-between" alignItems="center">
-                      <Text fontSize="sm" fontWeight="semibold" color="text" translate="no">
+                      <Text textStyle="cardTitle" color="text" translate="no">
                           {cultivar.name}
                       </Text>
                       <Stack direction="row" align="center" gap={1} color="primary">
-                          <MdList size={14} />
-                          <Text fontSize="xs" fontWeight="600">
+                          <Icon as={MdList} boxSize={density.icon} />
+                          <Text textStyle="label">
                               {t('cultivars.details')}
                           </Text>
                       </Stack>
@@ -136,10 +152,10 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect 
                                     p={2}
                                     borderRadius="control"
                                 >
-                                    <Text textStyle="label" color="muted" mb={0.5} translate="no">
+                                    <Text textStyle="label" color="muted" mb={1} translate="no">
                                         {standard.name}
                                     </Text>
-                                    <Text fontSize="sm" fontWeight="metric" color="text" fontVariantNumeric="tabular-nums">
+                                    <Text textStyle="metric" color="text">
                                         {formatStandardPms(standard.pms[cultivar.id], locale)}
                                     </Text>
                                 </Box>

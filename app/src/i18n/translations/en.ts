@@ -118,6 +118,9 @@ export const en = {
   cultivars: {
     cultivarAvailable: 'cultivar available',
     cultivarsAvailable: 'cultivars available',
+    emptyTitle: 'No cultivars available',
+    emptyBody: 'Once your brand registers cultivars, they show up here.',
+    loadFailedBody: 'Check your connection and try again.',
     details: 'Details',
     detailsSubtitle: 'Full cultivar details',
     noDetails: 'No details found.',

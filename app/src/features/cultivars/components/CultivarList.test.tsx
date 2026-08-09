@@ -1,8 +1,11 @@
+import type { ContextType } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthBrandResponse } from '@/features/partners'
 import type { CultivarWithDetailsResponse } from '@/features/cultivars'
+import { CultivarsContext } from '@/features/cultivars/context/CultivarsContext'
 import type { StandardWithPms } from '@/features/standards'
-import { act, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
+import { act, render, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
+import { CultivarList } from './CultivarList'
 
 const {
     loginMock,
@@ -12,6 +15,8 @@ const {
     getCultivarsWithDetailsMock,
     getStandardsMock,
     toDisplayFormatSpy,
+    useCultivarsMock,
+    useStandardsMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
@@ -20,7 +25,25 @@ const {
     getCultivarsWithDetailsMock: vi.fn(),
     getStandardsMock: vi.fn(),
     toDisplayFormatSpy: vi.fn(),
+    useCultivarsMock: vi.fn(),
+    useStandardsMock: vi.fn(),
 }))
+
+// Transparent by default (forwards to the real hook, which still reads the
+// real CultivarsProvider/useStandards context) — only overridden per-test in
+// the new isolated-render cases below, so the full-flow tests above keep
+// exercising the real provider unchanged.
+vi.mock('@/features/cultivars', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/features/cultivars')>()
+    useCultivarsMock.mockImplementation(actual.useCultivars)
+    return { ...actual, useCultivars: useCultivarsMock }
+})
+
+vi.mock('@/features/standards', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/features/standards')>()
+    useStandardsMock.mockImplementation(actual.useStandards)
+    return { ...actual, useStandards: useStandardsMock }
+})
 
 // CultivarCard is the only caller of toDisplayFormat in the whole tree, so its
 // call count is a direct, timing-free measure of how many cards actually
@@ -137,6 +160,33 @@ function cultivars(): CultivarWithDetailsResponse[] {
     ]
 }
 
+// Isolated render for the loading/empty/error branches: bypasses
+// CultivarsProvider/useStandards entirely (no login flow, no route) by
+// stubbing what the mocked hooks return, since those three states are
+// otherwise timing-dependent races inside the real provider's bootstrap.
+function renderListWith(overrides: Partial<ContextType<typeof CultivarsContext>>) {
+    useCultivarsMock.mockReturnValue({
+        cultivars: [],
+        cultivarOptions: [],
+        cultivarGroups: [],
+        cultivarsCount: 0,
+        details: null,
+        cultivarId: null,
+        setCultivarId: vi.fn(),
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+        ...overrides,
+    })
+    useStandardsMock.mockReturnValue({
+        standards: [],
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+    })
+    return render(<CultivarList />)
+}
+
 // A user-provided name that would be a giveaway if it ever got routed
 // through t() — a real i18n key would never resolve to gibberish like this.
 function standards(): StandardWithPms[] {
@@ -194,8 +244,15 @@ describe('CultivarList flow', () => {
         await user.click(screen.getByText(first.name))
 
         await waitFor(() => expect(screen.getByText('Detalhes completos do cultivar')).toBeInTheDocument())
-        expect(screen.getByText(first.details!.growth_form!)).toBeInTheDocument()
-        expect(screen.getByText(first.details!.usage!)).toBeInTheDocument()
+        // The subtitle is static drawer chrome and renders immediately, but the
+        // specs below it depend on the per-cultivar details fetch — under load
+        // that fetch can still be in flight a tick after the subtitle appears,
+        // so this assertion needs the same wait (pre-existing flake, ~1 run in
+        // 3 under full-suite load per docs/STATUS.md).
+        await waitFor(() => {
+            expect(screen.getByText(first.details!.growth_form!)).toBeInTheDocument()
+            expect(screen.getByText(first.details!.usage!)).toBeInTheDocument()
+        })
         // The other cultivar's details must not leak into the open drawer.
         expect(screen.queryByText(second.details!.growth_form!)).not.toBeInTheDocument()
     })
@@ -289,5 +346,26 @@ describe('CultivarList flow', () => {
         await waitFor(() => expect(screen.getByText('Detalhes completos do cultivar')).toBeInTheDocument())
 
         expect(toDisplayFormatSpy).not.toHaveBeenCalled()
+    })
+})
+
+describe('CultivarList states', () => {
+    it('shows a layout-matching skeleton while cultivars load', () => {
+        renderListWith({ cultivars: [], cultivarsCount: 0, isLoading: true, error: null })
+        expect(screen.getByRole('status', { name: 'Carregando…' })).toBeInTheDocument()
+        expect(screen.getAllByTestId('skeleton-row').length).toBeGreaterThan(0)
+    })
+
+    it('shows an EmptyState when the brand has no cultivars', () => {
+        renderListWith({ cultivars: [], cultivarsCount: 0, isLoading: false, error: null })
+        expect(screen.getByText('Nenhuma cultivar disponível')).toBeInTheDocument()
+    })
+
+    it('shows an ErrorState with a retry when the fetch failed', () => {
+        renderListWith({ cultivars: [], cultivarsCount: 0, isLoading: false, error: new Error('boom') })
+        expect(screen.getByText('Verifique sua conexão e tente novamente.')).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
+        // The raw server/Error text must never reach the user.
+        expect(screen.queryByText(/boom/)).not.toBeInTheDocument()
     })
 })

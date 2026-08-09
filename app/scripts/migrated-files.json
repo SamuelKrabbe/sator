@@ -2,5 +2,8 @@
   "src/features/legal/components/LegalPage.tsx",
   "src/features/legal/components/MarkdownViewer.tsx",
   "src/features/legal/components/AcceptTerms.tsx",
-  "src/features/auth/components/SignIn.tsx"
+  "src/features/auth/components/SignIn.tsx",
+  "src/features/cultivars/components/CultivarList.tsx",
+  "src/features/cultivars/components/CultivarDetails.tsx",
+  "src/features/cultivars/components/exportCultivarSpecsImage.ts"
 ]

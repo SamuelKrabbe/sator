@@ -116,6 +116,9 @@ export const pt = {
   cultivars: {
     cultivarAvailable: 'cultivar disponível',
     cultivarsAvailable: 'cultivares disponíveis',
+    emptyTitle: 'Nenhuma cultivar disponível',
+    emptyBody: 'Assim que sua marca cadastrar cultivares, elas aparecem aqui.',
+    loadFailedBody: 'Verifique sua conexão e tente novamente.',
     details: 'Detalhes',
     detailsSubtitle: 'Detalhes completos do cultivar',
     noDetails: 'Nenhum detalhe encontrado.',
