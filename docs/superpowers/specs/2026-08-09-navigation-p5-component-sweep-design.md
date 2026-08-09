@@ -21,6 +21,10 @@ across both apps on 2026-08-09:
 | Type | 46 `textStyle` | 194 raw `fontSize`, including `40px`, `28px`, `11px` |
 | Primitives | `SearchBar` and `ErrorState`, both in `admin/` only | no `EmptyState`, `FormField`, `MetricRow` in either app; `LoadingSpinner` where the brief wants skeletons |
 
+Of the seven type roles, four have consumers (`body`, `bodySm`, `label`,
+`cardTitle`). `pageTitle`, `sectionTitle` and `metric` have **zero** — and
+`metric` is the role the brief calls the one doing product work.
+
 So P5 is not a fresh visual-direction debate — that was settled 2026-08-03 —
 and it is not a token-building phase. **P5 is the phase where the codebase
 starts speaking the vocabulary P2.5 defined**, plus the five primitives that
@@ -102,8 +106,11 @@ rewritten to this anatomy rather than a second one appearing beside it.
 `LoadingState` is skeleton-based and takes the geometry it imitates: row
 height, row count, column widths. A skeleton that does not match the layout it
 replaces is a differently-shaped spinner. It never pulses faster than 1.5s and
-is suppressed under `prefers-reduced-motion`, which P3 already wired via
-`MotionConfig reducedMotion="user"`.
+is suppressed under `prefers-reduced-motion`.
+
+**`admin/` has no `MotionConfig`.** P3 wired `reducedMotion="user"` in
+`app/src/main.tsx` only. P5a adds it to `admin/src/main.tsx` before
+`LoadingState` ships, or the reduced-motion guarantee is false in one app.
 
 `Spinner` survives in exactly two places: the in-place busy state of a control
 the user just activated, and full-app boot before any layout is known.
@@ -141,11 +148,17 @@ before they reach the screen that decides the app's first impression.
 2. **`/sign-in`** — first `FormField` consumer, proves the primitive.
 3. **`/cultivars`** — `CultivarList`: skeleton on cold load, `EmptyState`
    twice with distinct copy (no cultivars vs no search results). Plus
-   `CultivarDetails`, 528 lines and the largest component in `app/`.
+   `CultivarDetails` — **328 lines, not the 528 the program spec records**;
+   it shrank since. Still the largest component in `app/`.
 4. **`/comparison`** — `EmptyState`. P6 rebuilds this screen, so P5 makes it
    correct, not clever.
 5. **`/`** — the calculator: `SPVCalculator` + `SPVResult`, the nine
-   signed-off removals in §4.1 of the brief, and the answer moment.
+   signed-off removals in §4.1 of the brief, and the answer moment. Note the
+   brief's `setTimeout(350)` **is already gone**; what remains is a bare
+   `scrollIntoView({ behavior: 'smooth' })` at `SPVCalculator.tsx:126`, so the
+   work is making the scroll start *with* the entrance spring rather than
+   deleting a timer. Verify §4.1's other line numbers by grep before trusting
+   them — several in that table have drifted.
 
 ### Definition of done, per screen
 
@@ -184,15 +197,15 @@ label/error wiring, that a skeleton renders while loading and the real content
 after — and **nothing about appearance**. Appearance is guarded by the
 per-screen Chromium pass, which is a gate, not a formality.
 
-Two mechanical guards, because a rule nobody enforces decays:
+One mechanical guard, because a rule nobody enforces decays: a check that fails
+on a Chakra radius key or a raw `fontSize` **in a migrated file**. This only
+works as a per-file allowlist that shrinks as P5b and P5c proceed; a repo-wide
+version fails on day one against 108 call sites. If the allowlist turns out
+fiddly in practice, say so and drop it rather than ship a guard that gets
+disabled.
 
-- Extend `design-tokens-ci.yml`'s `diff` to cover `theme.test.ts`, which is
-  already kept byte-identical across apps and currently unguarded.
-- A check that fails on a Chakra radius key or a raw `fontSize` **in a migrated
-  file**. This only works as a per-file allowlist that shrinks as P5b and P5c
-  proceed; a repo-wide version fails on day one against 108 call sites. If the
-  allowlist turns out fiddly in practice, say so and drop it rather than ship a
-  guard that gets disabled.
+(The program spec's other suggested guard — extending `design-tokens-ci.yml` to
+`diff` `theme.test.ts` — **is already done**, at `design-tokens-ci.yml:41`.)
 
 **Chakra version skew.** `app/` is on 3.31.0, `admin/` on 3.33.0. P2 recorded
 that the byte-identical token guard structurally cannot catch identical bytes
@@ -205,42 +218,67 @@ into a screen migration.
 
 ## 6. The cleanup task (P5a, task 1)
 
-Assigned to P5 by earlier phases and collected here so none is lost:
+Assigned to P5 by earlier phases. **Every item below was re-checked against the
+tree on 2026-08-09**, because the program spec's list had gone stale in both
+directions — some items were already fixed, and one was described as inert when
+it is not.
 
-- `ColorModeButton` defined but never rendered, in both apps.
+Real work:
+
+- `ColorModeButton` defined but never rendered, in either app. Confirmed: no
+  consumer outside its own file. Delete it.
+- `app/src/components/common/ScrollToTopButton.tsx` — confirmed zero consumers
+  beyond the barrel export. Delete it. (If it is ever revived instead: its
+  `zIndex={1000}` now sits *below* `MobileNav`'s `zIndex="sticky"` (1100), and
+  its `bottom: calc(1.5rem + inset)` puts it inside the bar's band, so it would
+  render behind the bar.)
+- `app/`'s `AccountPanel` `handleCopyCode` — **one defect, not the two the
+  program spec lists.** `navigator.clipboard.writeText(brand.code)` is
+  unawaited, the success toast fires unconditionally on the line after it, and
+  the `setTimeout(… , 2000)` resetting `copied` has no unmount cleanup. Await
+  the write, toast on resolution, clear the timer on unmount.
 - `admin/`'s circular import `components/layout` → `AccountSurface` →
   `features/auth` → `ProfilePage` → `components/layout`, which resolves today
   only because every binding in the loop is a hoisted `export function`.
-- `navigator.clipboard.writeText` unawaited under an unconditional success
-  toast in `app/`'s `AccountPanel`, with a `setTimeout` that has no unmount
-  cleanup.
-- A toast-fires-unconditionally guard, unreachable today but not co-located
-  with its precondition.
-- `app/src/components/common/ScrollToTopButton.tsx` exported from the barrel
-  with zero consumers. If revived: its `zIndex={1000}` now sits *below*
-  `MobileNav`'s `zIndex="sticky"` (1100), and its `bottom: calc(1.5rem +
-  inset)` puts it inside the bar's band, so it would render behind the bar.
-- `admin/src/components/layout/Sidebar.tsx`: `<>...</>` wrapping a single
-  `<Flex>`, left over from P1.
-- Nested `100vh` inside the shell: `admin/src/App.tsx`,
-  `app/.../CultivarList.tsx`, and seven `admin/` call sites in `ProfilePage`,
-  `CultivarsTable`, `PartnersGrid`, `BrandsGrid`, `UsersTable`,
-  `StandardsPage`. Line numbers in the program spec are stale — find them by
-  grep.
-- ~~`app/.../ProfilePage.tsx`'s inert `flex="1"`~~ — **already gone.** `app/`
-  deleted `/profile` outright in P4; the file does not exist. Listed only
-  because the program spec still carries it.
-- Light `muted` (`gray.500`) is 3.81:1 on `surfaceContainer.high` and 3.27:1 on
-  `.highest`. Inert only because nothing renders on the tonal levels yet, and
-  P5 is what starts rendering on them. Move to `gray.600` and re-measure.
-- Dark `outline` (`gray.400`) is 3.02:1 on `surfaceContainer.highest`. The
-  mitigation is a rule, not a change: **no dark surface lighter than
-  `gray.600`.**
-- Role-named shadows (`popover`/`dialog`/`drawer`) exist while recipes still
-  use numeric `boxShadow: "md"`. Retarget them. `card` is retired — cards get
-  no shadow under §3.6.
+- `admin/src/components/layout/Sidebar.tsx` — **two** stray `<>…</>` wrappers
+  (around lines 63 and 183), not one.
+- `admin/src/main.tsx` has no `MotionConfig reducedMotion="user"`; `app/` does.
+  Add it (see §3).
+- Recipes still carry legacy radii: `borderRadius: "xl"`, `"md"` ×2 and
+  `"2xl"` in `app/src/theme/recipes.ts` and the same shape in `admin/`. The
+  recipe layer must be migrated to `control`/`surface` before screens are
+  judged against a rule the recipes themselves break.
+- Nested `100vh` **inside the shell** — the real list, by grep:
+  `app/.../CultivarList.tsx:38`, `admin/.../ProfilePage.tsx:293`,
+  `admin/.../CultivarsTable.tsx:124`, plus the remaining `admin/` grids.
+  `admin/src/App.tsx`'s `h="100vh"` no longer exists. **Do not touch the
+  full-screen pages** — `SignIn`, `SignUp`, `AcceptTerms`, `AcceptInvitePage`,
+  `ForgotPasswordPage`, `ResetPasswordPage` and both `LoadingSpinner`s render
+  outside the shell, where `100vh` is correct. The program spec's flat list did
+  not make that distinction and following it literally would break them.
 - `MdStraighten` at `admin/`'s sidebar 18px reads like a battery. One look
   during the sweep; a size change is preferred to a third glyph.
+
+Already resolved, recorded so nobody re-does them:
+
+- ~~`app/.../ProfilePage.tsx`'s inert `flex="1"`~~ — the file does not exist;
+  `app/` deleted `/profile` outright in P4.
+- ~~Light `muted` fails AA on tonal surfaces~~ — the move to `gray.600` already
+  landed. Re-measured today against the shipped ramp: light `muted` on
+  `lowest / low / DEFAULT / high / highest` = **7.67 / 7.33 / 6.99 / 6.09 /
+  5.21**; dark `muted` (`gray.300`) = **14.26 / 11.97 / 10.08 / 7.02 / 5.21**.
+  Every level clears AA in both modes. **But the premise underneath it was
+  wrong:** the program spec called this inert "because nothing renders on the
+  tonal levels yet", and 14 files now use `surfaceContainer`, `.high` ×11 and
+  `.highest` ×4. It was live, not inert; it just happens to pass.
+- ~~Role-named shadows have no consumers~~ — `recipes.ts` already uses
+  `drawer`, `dialog` and `popover`. No numeric `boxShadow: "md"` remains.
+- ~~`design-tokens-ci.yml` does not guard `theme.test.ts`~~ — it does, at
+  line 41.
+
+Standing rule, not a task: dark `outline` (`gray.400`) measures **3.01:1** on
+`surfaceContainer.highest`. It is a 3:1 non-text role so it passes, by
+0.01. **No dark surface lighter than `gray.600`.**
 
 ---
 
@@ -266,8 +304,9 @@ Stated so none of it reads as forgotten:
 - No screen in `app/` renders a raw `fontSize` or a Chakra radius key.
 - Every list or grid screen in `app/` shows a layout-matching skeleton on cold
   load, verified in a browser, not only in tests.
-- The calculator's `setTimeout(350)` is gone, and pressing Calcular on a
-  phone-sized viewport produces one continuous motion, verified in a browser.
+- Pressing Calcular on a phone-sized viewport produces one continuous motion —
+  the result's entrance and the scroll are the same gesture, not a scroll
+  followed by a paint. Verified in a browser.
 - Every empty and error state in `app/` is an `EmptyState` or `ErrorState`.
 - Both apps' suites, `tsc` and lint are green, and both build.
 - P5c has a written plan and a stated Chakra-alignment decision.
