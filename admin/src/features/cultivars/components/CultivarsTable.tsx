@@ -9,12 +9,11 @@ import {
     Stack,
     Card,
     Badge,
-    NativeSelect,
 } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import { LuTrash2, LuPencil, LuPlus, LuList, LuSearch, LuFilter } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
-import { HeaderActionOverlay, toaster } from "@/components/ui";
+import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
   type CultivarResponse,
@@ -145,19 +144,16 @@ export function CultivarsTable() {
                             </Box>
                         </HeaderActionOverlay>
                         <HeaderActionOverlay icon={<LuFilter />} label={t('cultivars.genusFilterLabel')} closeLabel={t('common.close')}>
-                            <NativeSelect.Root w={{ base: "full", md: "auto" }} minW={{ md: "180px" }}>
-                                <NativeSelect.Field
-                                    value={genus}
-                                    onChange={(e) => { setGenus(e.target.value); setPage(1); }}
-                                    aria-label={t('cultivars.genusFilterLabel')}
-                                >
-                                    <option value="">{t('cultivars.genusFilterAll')}</option>
-                                    {genusOptions.map((g) => (
-                                        <option key={g} value={g}>{g}</option>
-                                    ))}
-                                </NativeSelect.Field>
-                                <NativeSelect.Indicator />
-                            </NativeSelect.Root>
+                            <AppSelect
+                                w={{ base: "full", md: "auto" }}
+                                minW={{ md: "180px" }}
+                                label={t('cultivars.genusFilterLabel')}
+                                placeholder={t('cultivars.genusFilterAll')}
+                                emptyOptionLabel={t('cultivars.genusFilterAll')}
+                                value={genus}
+                                onValueChange={(value) => { setGenus(value); setPage(1); }}
+                                options={genusOptions.map((g) => ({ label: g, value: g }))}
+                            />
                         </HeaderActionOverlay>
                         <Button
                             bg="primary"

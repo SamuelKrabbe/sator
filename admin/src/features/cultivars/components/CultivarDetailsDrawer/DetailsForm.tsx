@@ -1,4 +1,5 @@
 import { Flex, Input } from "@chakra-ui/react";
+import { AppSelect } from "@/components/ui";
 import { Section, Field, RangeInput, IndicatorInput } from "./primitives";
 import {
   type CultivarDetailsRequest,
@@ -33,20 +34,18 @@ export function DetailsForm({ form, onChange }: Props) {
                         onChange={(e) => set("usage", e.target.value || null)} />
                 </Field>
                 <Field label={t('cultivarsDetails.growthCycle')}>
-                    <select
+                    <AppSelect
+                        w="full"
+                        label={t('cultivarsDetails.growthCycle')}
+                        placeholder={t('cultivarsDetails.selectPlaceholder')}
+                        emptyOptionLabel={t('cultivarsDetails.selectPlaceholder')}
                         value={form.growth_cycle ?? ""}
-                        onChange={(e) => set("growth_cycle", (e.target.value || null) as GrowthCycleEnum | null)}
-                        style={{
-                            width: "100%", padding: "6px 10px", fontSize: "14px",
-                            borderRadius: "8px", border: "1px solid var(--chakra-colors-border)",
-                            background: "var(--chakra-colors-surface)", color: "var(--chakra-colors-text)",
-                            outline: "none",
-                        }}
-                    >
-                        <option value="">{t('cultivarsDetails.selectPlaceholder')}</option>
-                        <option value="perene">{t('cultivarsDetails.perennial')}</option>
-                        <option value="anual">{t('cultivarsDetails.annual')}</option>
-                    </select>
+                        onValueChange={(value) => set("growth_cycle", (value || null) as GrowthCycleEnum | null)}
+                        options={[
+                            { value: "perene", label: t('cultivarsDetails.perennial') },
+                            { value: "anual", label: t('cultivarsDetails.annual') },
+                        ]}
+                    />
                 </Field>
                 <Field label={t('cultivarsDetails.minRainfallMm')}>
                     <Input size="sm" borderRadius="md" type="number" value={form.rainfall_min_mm ?? ""}

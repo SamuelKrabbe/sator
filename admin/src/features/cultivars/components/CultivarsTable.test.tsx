@@ -269,6 +269,15 @@ const SPECIES_FIXTURE = [
     { value: 'Megathyrsus maximus', genus: 'Panicum', label: 'Panicum maximum' },
 ]
 
+// The genus filter is a Chakra Select (custom listbox), not a native
+// <select> — open the trigger and click the option, and let the listbox
+// close before asserting on the table underneath.
+async function pickGenus(testUser: ReturnType<typeof userEvent.setup>, genus: string) {
+    await testUser.click(screen.getByRole('combobox', { name: /genus/i }))
+    await testUser.click(await screen.findByRole('option', { name: genus }))
+    await waitFor(() => expect(screen.queryByRole('option', { name: genus })).not.toBeInTheDocument())
+}
+
 describe('CultivarsTable genus filter', () => {
     // HeaderActionOverlay collapses these controls behind an icon trigger
     // below `md`; force the wide branch so the select/searchbox mount
@@ -303,10 +312,12 @@ describe('CultivarsTable genus filter', () => {
 
         // "Brachiaria", never "Urochloa" — the stored binomial is not a
         // user-facing string; the genus dropdown is built from `species_genus`.
+        await testUser.click(screen.getByRole('combobox', { name: /genus/i }))
+        expect(await screen.findByRole('option', { name: 'Brachiaria' })).toBeInTheDocument()
         expect(screen.queryByRole('option', { name: 'Urochloa' })).not.toBeInTheDocument()
+        await testUser.keyboard('{Escape}')
 
-        const genusSelect = screen.getByRole('combobox', { name: /genus/i })
-        await testUser.selectOptions(genusSelect, 'Brachiaria')
+        await pickGenus(testUser, 'Brachiaria')
 
         expect(within(table).getByText('Marandu')).toBeInTheDocument()
         expect(within(table).getByText('Basilisk')).toBeInTheDocument()
@@ -322,8 +333,7 @@ describe('CultivarsTable genus filter', () => {
         const table = await waitFor(() => getTable())
         await waitFor(() => expect(within(table).getByText('Marandu')).toBeInTheDocument())
 
-        const genusSelect = screen.getByRole('combobox', { name: /genus/i })
-        await testUser.selectOptions(genusSelect, 'Brachiaria')
+        await pickGenus(testUser, 'Brachiaria')
 
         const searchBox = screen.getByPlaceholderText('Search cultivar...')
         await testUser.type(searchBox, 'Maran')
@@ -347,8 +357,7 @@ describe('CultivarsTable genus filter', () => {
         await testUser.click(screen.getByRole('button', { name: 'Next' }))
         await waitFor(() => expect(screen.getByText('2 / 2')).toBeInTheDocument())
 
-        const genusSelect = screen.getByRole('combobox', { name: /genus/i })
-        await testUser.selectOptions(genusSelect, 'Panicum')
+        await pickGenus(testUser, 'Panicum')
 
         await waitFor(() => expect(screen.getByText('1 / 1')).toBeInTheDocument())
     })

@@ -4,7 +4,8 @@ import { CultivarDialog, shouldAutoCheckBrs } from './CultivarDialog';
 import { CultivarsContext } from '@/features/cultivars/context';
 import { Provider } from '@/components/ui/provider';
 import { LanguageProvider } from '@/i18n';
-import { render, within, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 describe('shouldAutoCheckBrs', () => {
   it('detects a BRS prefix', () => {
@@ -163,9 +164,16 @@ describe('CultivarDialog species select', () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     const container = renderDialogWithSpecies(null, onSubmit);
 
+    const testUser = userEvent.setup();
     const dialog = await within(container).findByRole('dialog', { hidden: true });
     fireEvent.change(within(dialog).getByPlaceholderText('Cultivar name'), { target: { value: 'Marandu' } });
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Species' }), { target: { value: 'Urochloa brizantha' } });
+    // The listbox portals to the body and is labelled by the display label,
+    // while the payload carries the binomial the API stores.
+    await testUser.click(within(dialog).getByRole('combobox', { name: 'Species' }));
+    // Scope to the popup listbox: Select.HiddenSelect keeps a native <option>
+    // per item for form submission, so a bare option query matches twice.
+    const listbox = await screen.findByRole('listbox', { hidden: true });
+    await testUser.click(within(listbox).getByRole('option', { name: 'Brachiaria brizantha', hidden: true }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({
@@ -178,11 +186,14 @@ describe('CultivarDialog species select', () => {
     const editing = cultivar({ species: 'Urochloa brizantha', species_genus: 'Brachiaria', species_label: 'Brachiaria brizantha' });
     const container = renderDialogWithSpecies(editing, onSubmit);
 
+    const testUser = userEvent.setup();
     const dialog = await within(container).findByRole('dialog', { hidden: true });
-    const select = within(dialog).getByRole('combobox', { name: 'Species' }) as HTMLSelectElement;
-    await waitFor(() => expect(select.value).toBe('Urochloa brizantha'));
+    const select = within(dialog).getByRole('combobox', { name: 'Species' });
+    await waitFor(() => expect(select).toHaveTextContent('Brachiaria brizantha'));
 
-    fireEvent.change(select, { target: { value: '' } });
+    await testUser.click(select);
+    const listbox = await screen.findByRole('listbox', { hidden: true });
+    await testUser.click(within(listbox).getByRole('option', { name: '— Select —', hidden: true }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({

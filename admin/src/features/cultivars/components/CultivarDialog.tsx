@@ -7,12 +7,11 @@ import {
     Checkbox,
     HStack,
     Text,
-    NativeSelect,
 } from "@chakra-ui/react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { LuInfo } from "react-icons/lu";
 import { type CultivarResponse, useCultivars } from "@/features/cultivars";
-import { ToggleTip } from "@/components/ui";
+import { AppSelect, ToggleTip } from "@/components/ui";
 import { useLanguage } from "@/i18n";
 
 export interface CultivarSubmitData {
@@ -54,6 +53,19 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
     // unchanged), not sent as "", which the API treats as an explicit clear.
     const [speciesTouched, setSpeciesTouched] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+
+    // Grouped by the API's stated genus, matching app/'s cultivar select —
+    // 19 flat binomials is a scroll, 8 genus groups is a scan.
+    const speciesGroups = useMemo(() => {
+        const byGenus = new Map<string, { label: string; value: string }[]>();
+        for (const s of species) {
+            const bucket = byGenus.get(s.genus) ?? [];
+            bucket.push({ label: s.label, value: s.value });
+            byGenus.set(s.genus, bucket);
+        }
+        return Array.from(byGenus, ([label, options]) => ({ label, options }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+    }, [species]);
 
     useEffect(() => {
         if (cultivar) {
@@ -118,19 +130,15 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                             </Field.Root>
                             <Field.Root>
                                 <Field.Label>{t('cultivars.speciesLabel')}</Field.Label>
-                                <NativeSelect.Root>
-                                    <NativeSelect.Field
-                                        value={speciesValue}
-                                        onChange={(e) => handleSpeciesChange(e.target.value)}
-                                        aria-label={t('cultivars.speciesLabel')}
-                                    >
-                                        <option value="">{t('cultivarsDetails.selectPlaceholder')}</option>
-                                        {species.map((s) => (
-                                            <option key={s.value} value={s.value}>{s.label}</option>
-                                        ))}
-                                    </NativeSelect.Field>
-                                    <NativeSelect.Indicator />
-                                </NativeSelect.Root>
+                                <AppSelect
+                                    w="full"
+                                    label={t('cultivars.speciesLabel')}
+                                    placeholder={t('cultivarsDetails.selectPlaceholder')}
+                                    emptyOptionLabel={t('cultivarsDetails.selectPlaceholder')}
+                                    value={speciesValue}
+                                    onValueChange={handleSpeciesChange}
+                                    groups={speciesGroups}
+                                />
                             </Field.Root>
                             <Field.Root>
                                 <HStack align="center" gap={0.5}>

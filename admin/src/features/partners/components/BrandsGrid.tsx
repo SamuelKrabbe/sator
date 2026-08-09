@@ -10,11 +10,10 @@ import {
     SimpleGrid,
     HStack,
     Separator,
-    NativeSelect,
 } from "@chakra-ui/react";
 import { LuTrash2, LuPencil, LuImageOff, LuRuler, LuPlus, LuList, LuSearch, LuFilter } from "react-icons/lu";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
-import { HeaderActionOverlay, toaster } from "@/components/ui";
+import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
     type PartnerBrand,
@@ -181,28 +180,25 @@ export function BrandsGrid() {
                                 </HeaderActionOverlay>
 
                                 <HeaderActionOverlay icon={<LuFilter />} label={t('brands.partnerFilterLabel')} closeLabel={t('common.close')}>
-                                    <NativeSelect.Root w={{ base: "full", md: "auto" }} minW={{ md: "180px" }}>
-                                        <NativeSelect.Field
-                                            value={partnerFilter}
-                                            onChange={(e) => setPartnerFilter(e.target.value)}
-                                            aria-label={t('brands.partnerFilterLabel')}
-                                        >
-                                            <option value="">{t('brands.allPartnersOption')}</option>
-                                            {partners.map((p) => (
-                                                <option key={p.id} value={p.id}>{p.name}</option>
-                                            ))}
-                                        </NativeSelect.Field>
-                                        <NativeSelect.Indicator />
-                                    </NativeSelect.Root>
+                                    <AppSelect
+                                        w={{ base: "full", md: "auto" }}
+                                        minW={{ md: "180px" }}
+                                        label={t('brands.partnerFilterLabel')}
+                                        placeholder={t('brands.allPartnersOption')}
+                                        emptyOptionLabel={t('brands.allPartnersOption')}
+                                        value={partnerFilter}
+                                        onValueChange={setPartnerFilter}
+                                        options={partners.map((p) => ({ value: p.id, label: p.name }))}
+                                    />
                                 </HeaderActionOverlay>
 
                                 <Button
-                                    bg={{ _light: "pasture.500", _dark: "pasture.400" }}
+                                    bg="primary"
                                     color={{ _light: "white", _dark: "gray.900" }}
                                     size="md"
                                     fontWeight="600"
                                     flexShrink={0}
-                                    _hover={{ bg: { _light: "pasture.600", _dark: "pasture.300" } }}
+                                    _hover={{ bg: "primaryHover" }}
                                     onClick={handleAdd}
                                 >
                                     <LuPlus />

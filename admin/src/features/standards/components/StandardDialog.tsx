@@ -1,7 +1,7 @@
-import { Dialog, Button, Input, Stack, Field, RadioGroup, NativeSelect, Spinner, Flex } from "@chakra-ui/react";
+import { Dialog, Button, Input, Stack, Field, RadioGroup, Spinner, Flex } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
-import { toaster } from "@/components/ui";
+import { AppSelect, toaster } from "@/components/ui";
 import {
     type StandardResponse,
     type StandardSource,
@@ -158,20 +158,17 @@ export function StandardDialog({ open, brandId, onClose, onCreated }: Props) {
                                             <Spinner size="sm" />
                                         </Flex>
                                     ) : (
-                                        <NativeSelect.Root>
-                                            <NativeSelect.Field
-                                                value={fromStandardId}
-                                                onChange={(e) => setFromStandardId(e.target.value)}
-                                            >
-                                                <option value="" disabled>—</option>
-                                                {(allStandards ?? []).map((s) => (
-                                                    <option key={s.id} value={s.id}>
-                                                        {s.name} — {s.brand_name}
-                                                    </option>
-                                                ))}
-                                            </NativeSelect.Field>
-                                            <NativeSelect.Indicator />
-                                        </NativeSelect.Root>
+                                        <AppSelect
+                                            w="full"
+                                            label={t('standards.sourceStandardLabel')}
+                                            placeholder="—"
+                                            value={fromStandardId}
+                                            onValueChange={setFromStandardId}
+                                            options={(allStandards ?? []).map((s) => ({
+                                                value: s.id,
+                                                label: `${s.name} — ${s.brand_name}`,
+                                            }))}
+                                        />
                                     )}
                                 </Field.Root>
                             )}

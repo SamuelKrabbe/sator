@@ -13,12 +13,12 @@ import {
     Skeleton,
     Checkbox,
     Switch,
-    NativeSelect,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LuX, LuImageOff, LuRefreshCw } from "react-icons/lu";
 import { type PartnerBrand, type PartnerResponse, type DefaultBrsBrandInfo } from "@/features/partners";
 import { useImageURL } from "@/features/images";
+import { AppSelect } from "@/components/ui";
 import { useLanguage } from "@/i18n";
 
 const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
@@ -295,18 +295,15 @@ export function PartnerBrandFormDialog({
                             <Skeleton loading={isInitializing}>
                                 <Field.Root>
                                     <Field.Label>{t('partnersBrandFormDialog.partnerLabel')}</Field.Label>
-                                    <NativeSelect.Root disabled={isEdit}>
-                                        <NativeSelect.Field
-                                            value={partnerId}
-                                            onChange={(e) => setPartnerId(e.target.value)}
-                                        >
-                                            <option value="" disabled>—</option>
-                                            {partners.map((p) => (
-                                                <option key={p.id} value={p.id}>{p.name}</option>
-                                            ))}
-                                        </NativeSelect.Field>
-                                        <NativeSelect.Indicator />
-                                    </NativeSelect.Root>
+                                    <AppSelect
+                                        w="full"
+                                        disabled={isEdit}
+                                        label={t('partnersBrandFormDialog.partnerLabel')}
+                                        placeholder="—"
+                                        value={partnerId}
+                                        onValueChange={setPartnerId}
+                                        options={partners.map((p) => ({ value: p.id, label: p.name }))}
+                                    />
                                 </Field.Root>
                             </Skeleton>
 
