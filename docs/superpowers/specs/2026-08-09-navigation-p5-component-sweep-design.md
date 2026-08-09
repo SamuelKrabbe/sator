@@ -52,9 +52,11 @@ Three sub-phases, one spec (this document), plans authored separately.
 
 1. **One cleanup task**, before any primitive. Items assigned to P5 by earlier
    phases, listed in §6.
-2. **Five primitives**: `EmptyState`, `ErrorState`, `LoadingState`,
-   `FormField`, `MetricRow`. Built in both apps, duplicated rather than
-   shared, per the repo's no-shared-package rule.
+2. **Five primitives**: `EmptyState`, `ErrorState`, `LoadingState` and
+   `FormField` in **both** apps, duplicated rather than shared, per the repo's
+   no-shared-package rule. `MetricRow` is **`app/` only** — `admin/` has no
+   calculator and no metric surface, and a copy with no consumer is the
+   dead-token problem P5 exists to fix.
 3. **Per-app density recipes**, selected once at the recipe level rather than
    per call site:
 
@@ -82,7 +84,7 @@ two design systems.
 
 ## 3. Primitive anatomy
 
-All five live in `src/components/common/`, exported from the barrel. None are
+All live in `src/components/common/`, exported from the barrel. None are
 `lazy()`-loaded, so the barrel re-export rule in `CLAUDE.md` does not apply.
 
 ### The state trio
@@ -145,7 +147,11 @@ before they reach the screen that decides the app's first impression.
 
 1. **`/legal/:document`** — `LegalPage` + `MarkdownViewer`. Type-heavy, no
    data, no interaction. The type scale either works here or nowhere.
-2. **`/sign-in`** — first `FormField` consumer, proves the primitive.
+2. **`/sign-in`** — a small, self-contained screen. **Not a `FormField`
+   consumer**: `app/`'s sign-in is a `PinInput` brand-code entry inside a
+   single `Field.Root`, not a label/help/error form. This screen proves the
+   density recipe and the restraint rules on a full-screen surface, nothing
+   more.
 3. **`/cultivars`** — `CultivarList`: skeleton on cold load, `EmptyState`
    twice with distinct copy (no cultivars vs no search results). Plus
    `CultivarDetails` — **328 lines, not the 528 the program spec records**;
@@ -159,6 +165,18 @@ before they reach the screen that decides the app's first impression.
    work is making the scroll start *with* the entrance spring rather than
    deleting a timer. Verify §4.1's other line numbers by grep before trusting
    them — several in that table have drifted.
+6. **The overlays** — `FeedbackDialog`, `GeneratePDFDialog` and
+   `PdfPreviewDialog`, plus `AccountPanel`, `Header` and `Footer`. They carry
+   raw `fontSize` and Chakra radii like every other file and §8 does not
+   exempt them. `AccountPanel` was rebuilt in P4, so it needs token migration
+   only, not recomposition. `FeedbackDialog` is `app/`'s **one real
+   `FormField` consumer** — the primitive gets its actual workout in P5c,
+   where `admin/`'s ten dialogs live.
+
+   `GeneratePDFDialog` → `PdfPreviewDialog` is the one place in `app/` where a
+   dismissable layer opens in the same tick another closes — the shape that
+   produced the Suporte defect in P4, never confirmed in a browser. This is
+   where that check finally happens.
 
 ### Definition of done, per screen
 
@@ -301,7 +319,8 @@ Stated so none of it reads as forgotten:
 
 ## 8. Acceptance for P5 as a whole
 
-- No screen in `app/` renders a raw `fontSize` or a Chakra radius key.
+- No screen, dialog or shell component in `app/` renders a raw `fontSize` or a
+  Chakra radius key — including `theme/recipes.ts` itself.
 - Every list or grid screen in `app/` shows a layout-matching skeleton on cold
   load, verified in a browser, not only in tests.
 - Pressing Calcular on a phone-sized viewport produces one continuous motion —
