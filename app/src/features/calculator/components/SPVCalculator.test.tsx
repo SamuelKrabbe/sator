@@ -506,11 +506,6 @@ describe('SPVCalculator flow', () => {
         expect(await screen.findByTestId('known-pms-input')).toBeInTheDocument()
     }, 15000)
 
-    // Button labels/asserted text below are English, not the plan's Portuguese
-    // examples: jsdom's default navigator.language resolves this suite's
-    // useLanguage() to "en" (same as every other test in this file, e.g.
-    // "Analysis results"/"Calculate results" above), so the rendered copy is
-    // en.ts's, not pt.ts's.
     it('adds the current result to the comparison and keeps the form filled', async () => {
         const user = userEvent.setup()
         await loginFillAndCalculate(user)
@@ -520,7 +515,7 @@ describe('SPVCalculator flow', () => {
         // The form keeps its values so the user can tweak one and add again.
         expect(screen.getByDisplayValue(cultivar().name)).toBeInTheDocument()
         // The result panel is gone until the user calculates again.
-        expect(screen.queryByText(/analysis results/i)).not.toBeInTheDocument()
+        expect(screen.queryByText(/resultados da análise/i)).not.toBeInTheDocument()
     }, 15000)
 
     it('clears every field when Clear form is pressed', async () => {

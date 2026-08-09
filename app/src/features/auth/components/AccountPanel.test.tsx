@@ -94,6 +94,10 @@ describe('AccountPanel', () => {
     setThemePreference.mockClear()
     vi.mocked(toaster.create).mockClear()
     useImageURLMock.mockReturnValue({ url: null })
+    // The language pane test below persists 'en' via the real LanguageProvider;
+    // without clearing it, every later test in this file inherits English
+    // from localStorage instead of the pt-BR the rest of this file asserts.
+    window.localStorage.removeItem(LANGUAGE_STORAGE_KEY)
   })
 
   it('shows the brand identity', () => {
@@ -169,26 +173,26 @@ describe('AccountPanel', () => {
   it('goes back from a detail pane', async () => {
     const onPaneChange = vi.fn()
     renderPanel({ pane: 'language', onPaneChange })
-    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(onPaneChange).toHaveBeenCalledWith('root')
   })
 
   it('signs out', async () => {
     renderPanel()
-    await userEvent.click(screen.getByRole('button', { name: /Sign Out/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Sair/ }))
     expect(handleLogout).toHaveBeenCalled()
   })
 
   it('opens support through the callback, not inline', async () => {
     const onOpenSupport = vi.fn()
     renderPanel({ onOpenSupport })
-    await userEvent.click(screen.getByRole('button', { name: /Support/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Suporte/ }))
     expect(onOpenSupport).toHaveBeenCalled()
   })
 
   it('links to both legal documents', () => {
     renderPanel()
-    expect(screen.getByRole('link', { name: /Privacy|Policy/ })).toHaveAttribute('href', '/legal/privacy')
-    expect(screen.getByRole('link', { name: /Terms/ })).toHaveAttribute('href', '/legal/terms')
+    expect(screen.getByRole('link', { name: /Privacidade/ })).toHaveAttribute('href', '/legal/privacy')
+    expect(screen.getByRole('link', { name: /Termos/ })).toHaveAttribute('href', '/legal/terms')
   })
 })
