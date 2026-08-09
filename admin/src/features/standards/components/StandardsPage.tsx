@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Box, Flex, Text, NativeSelect, Stack } from "@chakra-ui/react";
-import { LuChevronRight, LuList, LuFilter } from "react-icons/lu";
+import { Box, Flex, Text, Stack } from "@chakra-ui/react";
+import { LuChevronRight, LuList, LuFilter, LuSearch } from "react-icons/lu";
 import { usePartners } from "@/features/partners";
 import { useLanguage } from "@/i18n";
 import { useEvents } from "@/features/events";
-import { ErrorState, LoadingSpinner } from "@/components/common";
-import { HeaderActionOverlay } from "@/components/ui";
+import { ErrorState, LoadingSpinner, SearchBar } from "@/components/common";
+import { AppSelect, HeaderActionOverlay } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import { StandardsSection, getAllStandards, type StandardWithBrand } from "@/features/standards";
 
@@ -25,6 +25,7 @@ export function StandardsPage() {
 
     const partnersById = useMemo(() => new Map(partners.map((p) => [p.id, p])), [partners]);
 
+    const [search, setSearch] = useState("");
     const [allStandards, setAllStandards] = useState<StandardWithBrand[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -54,29 +55,48 @@ export function StandardsPage() {
         if (lastEvent.entity === "brand_standards") void loadAll();
     }, [lastEvent, brandFilter, loadAll]);
 
+    const visibleStandards = useMemo(() => {
+        const term = search.trim().toLowerCase();
+        if (!term) return allStandards;
+        return allStandards.filter(
+            (s) => s.name.toLowerCase().includes(term) || s.brand_name.toLowerCase().includes(term),
+        );
+    }, [allStandards, search]);
+
     return (
         <Box flex="1" minH="100vh" bg="bg">
             <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
                 <PageActions>
+                    {/* Only the cross-brand list is searchable here — once a
+                        brand is picked StandardsSection owns its own list. */}
+                    {!brandFilter && (
+                        <HeaderActionOverlay icon={<LuSearch />} label={t('standardsPage.searchPlaceholder')} closeLabel={t('common.close')}>
+                            <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
+                                <SearchBar
+                                    value={search}
+                                    placeholder={t('standardsPage.searchPlaceholder')}
+                                    onChange={setSearch}
+                                />
+                            </Box>
+                        </HeaderActionOverlay>
+                    )}
                     <HeaderActionOverlay icon={<LuFilter />} label={t('standardsPage.brandFilterLabel')} closeLabel={t('common.close')}>
-                        <NativeSelect.Root w={{ base: "full", md: "auto" }} minW={{ md: "180px" }}>
-                            <NativeSelect.Field
-                                value={brandFilter}
-                                onChange={(e) => setBrandFilter(e.target.value)}
-                                aria-label={t('standardsPage.brandFilterLabel')}
-                            >
-                                <option value="">{t('standardsPage.allBrandsOption')}</option>
-                                {allBrands.map((brand) => {
-                                    const partner = partnersById.get(brand.partner_id);
-                                    return (
-                                        <option key={brand.id} value={brand.id}>
-                                            {partner ? `${brand.name} — ${partner.name}` : brand.name}
-                                        </option>
-                                    );
-                                })}
-                            </NativeSelect.Field>
-                            <NativeSelect.Indicator />
-                        </NativeSelect.Root>
+                        <AppSelect
+                            w={{ base: "full", md: "auto" }}
+                            minW={{ md: "180px" }}
+                            label={t('standardsPage.brandFilterLabel')}
+                            placeholder={t('standardsPage.allBrandsOption')}
+                            emptyOptionLabel={t('standardsPage.allBrandsOption')}
+                            value={brandFilter}
+                            onValueChange={setBrandFilter}
+                            options={allBrands.map((brand) => {
+                                const partner = partnersById.get(brand.partner_id);
+                                return {
+                                    value: brand.id,
+                                    label: partner ? `${brand.name} — ${partner.name}` : brand.name,
+                                };
+                            })}
+                        />
                     </HeaderActionOverlay>
                 </PageActions>
 
@@ -88,14 +108,14 @@ export function StandardsPage() {
                     <LoadingSpinner />
                 ) : error ? (
                     <ErrorState message={error} onRetry={loadAll} />
-                ) : allStandards.length === 0 ? (
+                ) : visibleStandards.length === 0 ? (
                     <Flex direction="column" align="center" justify="center" py={20} gap={3}>
                         <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><LuList /></Box>
-                        <Text color="muted" fontSize="sm">{t('standardsPage.emptyAll')}</Text>
+                        <Text color="muted" fontSize="sm">{search ? t('standardsPage.emptySearch') : t('standardsPage.emptyAll')}</Text>
                     </Flex>
                 ) : (
                     <Stack gap={2}>
-                        {allStandards.map((standard) => (
+                        {visibleStandards.map((standard) => (
                             <Flex
                                 key={standard.id}
                                 role="button"

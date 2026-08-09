@@ -201,12 +201,12 @@ export function PartnersGrid() {
                                     </Box>
                                 </HeaderActionOverlay>
                                 <Button
-                                    bg={{ _light: "pasture.500", _dark: "pasture.400" }}
+                                    bg="primary"
                                     color={{ _light: "white", _dark: "gray.900" }}
                                     size="md"
                                     fontWeight="600"
                                     flexShrink={0}
-                                    _hover={{ bg: { _light: "pasture.600", _dark: "pasture.300" } }}
+                                    _hover={{ bg: "primaryHover" }}
                                     onClick={handleAdd}
                                 >
                                     <LuPlus />

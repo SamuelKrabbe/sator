@@ -116,7 +116,26 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                         {groups
                             ? groups.map((group) => (
                                 <Select.ItemGroup key={group.label}>
-                                    <Select.ItemGroupLabel textStyle="bodySm" color="muted" px={2} py={1}>
+                                    {/* A plain muted line read as one more
+                                        option in the list — the genus header
+                                        needs to be a different kind of thing:
+                                        smaller, tracked out, on its own tinted
+                                        band that stays put while the group
+                                        scrolls. */}
+                                    <Select.ItemGroupLabel
+                                        textStyle="label"
+                                        color="text"
+                                        bg="surfaceContainer.high"
+                                        textTransform="uppercase"
+                                        letterSpacing="0.08em"
+                                        fontWeight="700"
+                                        px={3}
+                                        py={1.5}
+                                        mt={1}
+                                        position="sticky"
+                                        top={0}
+                                        zIndex={1}
+                                    >
                                         {group.label}
                                     </Select.ItemGroupLabel>
                                     {group.options.map((item) => (
