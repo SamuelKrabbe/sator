@@ -9,6 +9,7 @@ export const en = {
     save: 'Save',
     close: 'Close',
     retry: 'Try again',
+    errorTitle: 'Something went wrong',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
   },

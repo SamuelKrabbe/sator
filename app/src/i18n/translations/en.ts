@@ -11,6 +11,8 @@ export const en = {
     close: 'Close',
     requiredField: 'Required field.',
     tryAgain: 'Please try again',
+    retry: 'Try again',
+    errorTitle: 'Something went wrong',
     sessionExpiredToast: 'Your session has expired. Please sign in again.',
   },
   header: {

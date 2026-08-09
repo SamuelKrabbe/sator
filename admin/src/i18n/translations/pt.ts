@@ -7,6 +7,7 @@ export const pt = {
     save: 'Salvar',
     close: 'Fechar',
     retry: 'Tentar novamente',
+    errorTitle: 'Algo deu errado',
     showPassword: 'Mostrar senha',
     hidePassword: 'Ocultar senha',
   },

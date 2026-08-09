@@ -11,6 +11,8 @@ export const es = {
     close: 'Cerrar',
     requiredField: 'Campo obligatorio.',
     tryAgain: 'Por favor, inténtelo de nuevo',
+    retry: 'Intentar de nuevo',
+    errorTitle: 'Algo salió mal',
     sessionExpiredToast: 'Tu sesión ha expirado. Vuelve a iniciar sesión.',
   },
   header: {

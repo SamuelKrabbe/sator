@@ -9,6 +9,8 @@ export const pt = {
     close: 'Fechar',
     requiredField: 'Campo obrigatório.',
     tryAgain: 'Por favor, tente novamente',
+    retry: 'Tentar novamente',
+    errorTitle: 'Algo deu errado',
     sessionExpiredToast: 'Sua sessão expirou. Faça login novamente.',
   },
   header: {
