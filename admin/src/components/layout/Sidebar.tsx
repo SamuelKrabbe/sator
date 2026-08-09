@@ -60,150 +60,148 @@ export function Sidebar() {
     };
 
     return (
-        <>
-            <Flex
-                direction="column"
-                position="sticky"
-                w={isOpen ? "260px" : "68px"}
-                h="full"
-                top={0}
+        <Flex
+            direction="column"
+            position="sticky"
+            w={isOpen ? "260px" : "68px"}
+            h="full"
+            top={0}
+            bg="surface"
+            borderRight="1px solid"
+            borderColor="border"
+            flexShrink={0}
+            transition="width 0.2s cubic-bezier(0.4, 0, 0.2, 1)"
+            overflow="visible"
+            zIndex="sticky"
+            boxShadow={isOpen ? "sm" : "none"}
+        >
+            <IconButton
+                size="xs"
+                variant="solid"
                 bg="surface"
-                borderRight="1px solid"
+                color="muted"
+                border="1px solid"
                 borderColor="border"
-                flexShrink={0}
-                transition="width 0.2s cubic-bezier(0.4, 0, 0.2, 1)"
-                overflow="visible"
+                aria-label={isOpen ? t('sidebar.collapseMenu') : t('sidebar.expandMenu')}
+                _hover={{ bg: "border", color: "text" }}
+                onClick={toggle}
+                borderRadius="full"
+                position="absolute"
+                top="20px"
+                right="-12px"
                 zIndex="sticky"
-                boxShadow={isOpen ? "sm" : "none"}
+                boxShadow="sm"
             >
-                <IconButton
-                    size="xs"
-                    variant="solid"
-                    bg="surface"
-                    color="muted"
-                    border="1px solid"
-                    borderColor="border"
-                    aria-label={isOpen ? t('sidebar.collapseMenu') : t('sidebar.expandMenu')}
-                    _hover={{ bg: "border", color: "text" }}
-                    onClick={toggle}
-                    borderRadius="full"
-                    position="absolute"
-                    top="20px"
-                    right="-12px"
-                    zIndex="sticky"
-                    boxShadow="sm"
-                >
-                    {isOpen ? <MdChevronLeft size={14} /> : <MdChevronRight size={14} />}
-                </IconButton>
+                {isOpen ? <MdChevronLeft size={14} /> : <MdChevronRight size={14} />}
+            </IconButton>
 
-                {/* Navigation */}
-                <VStack as="nav" gap={0} px={isOpen ? 3 : 2} pt={5} pb={2} align="stretch" flex={1} overflowY="auto">
-                    {Object.entries(groupedNav).map(([section, items]) => (
-                        <Box key={section} mb={3}>
-                            {isOpen && (
-                                <Text
-                                    px={2}
-                                    mb={1.5}
-                                    fontSize="10px"
-                                    fontWeight="700"
-                                    color="muted"
-                                    letterSpacing="0.1em"
-                                    textTransform="uppercase"
-                                >
-                                    {section === "management" ? t('sidebar.sectionManagement') : section}
-                                </Text>
-                            )}
-
-                            <VStack gap={0.5} align="stretch">
-                                {items.map((item) => {
-                                    const isActive = pathname === item.path;
-                                    const Icon = isActive ? item.iconActive : item.icon;
-
-                                    return (
-                                        <HStack
-                                            asChild
-                                            key={item.path}
-                                            gap={3}
-                                            px={isOpen ? 3 : 0}
-                                            py={2.5}
-                                            borderRadius="lg"
-                                            color={isActive ? { _light: "pasture.700", _dark: "pasture.300" } : "muted"}
-                                            bg={isActive ? { _light: "pasture.50", _dark: "pasture.900" } : "transparent"}
-                                            fontWeight={isActive ? "600" : "400"}
-                                            fontSize="sm"
-                                            transition="all 0.12s ease"
-                                            justify={isOpen ? "flex-start" : "center"}
-                                            textDecoration="none"
-                                            _hover={{
-                                                bg: isActive ? { _light: "pasture.50", _dark: "pasture.900" } : "border",
-                                                color: isActive ? { _light: "pasture.700", _dark: "pasture.300" } : "text",
-                                            }}
-                                        >
-                                            <RouterLink
-                                                to={item.path}
-                                                // The visible label is dropped when collapsed, so the name
-                                                // has to come from here or the row is an unlabelled icon.
-                                                aria-label={t(item.labelKey)}
-                                                aria-current={isActive ? "page" : undefined}
-                                                onClick={collapseOnMobile}
-                                            >
-                                                <Box
-                                                    color={isActive ? { _light: "pasture.600", _dark: "pasture.400" } : "muted"}
-                                                    flexShrink={0}
-                                                    display="flex"
-                                                    transition="color 0.12s ease"
-                                                >
-                                                    <Icon size={18} />
-                                                </Box>
-                                                {isOpen && (
-                                                    <Text as="span" lineHeight="1">
-                                                        {t(item.labelKey)}
-                                                    </Text>
-                                                )}
-                                            </RouterLink>
-                                        </HStack>
-                                    );
-                                })}
-                            </VStack>
-                        </Box>
-                    ))}
-                </VStack>
-
-                <Separator borderColor="border" />
-
-                {/* Account footer */}
-                <Flex
-                    px={isOpen ? 3 : 2}
-                    py={3}
-                    gap={1}
-                    align="center"
-                    direction={isOpen ? "row" : "column"}
-                >
-                    {isSidebarVisible && (
-                        <>
-                            <Box flex={isOpen ? 1 : undefined} minW={0}>
-                                <AccountSurface trigger={<AccountFooterRow isOpen={isOpen} />} />
-                            </Box>
-                            {/* Sign out stays a one-click action next to the row
-                                rather than only inside the account panel; it
-                                cannot live inside the row itself, which is
-                                already a button. */}
-                            <IconButton
-                                aria-label={t('sidebar.signOut')}
-                                variant="ghost"
-                                size="sm"
+            {/* Navigation */}
+            <VStack as="nav" gap={0} px={isOpen ? 3 : 2} pt={5} pb={2} align="stretch" flex={1} overflowY="auto">
+                {Object.entries(groupedNav).map(([section, items]) => (
+                    <Box key={section} mb={3}>
+                        {isOpen && (
+                            <Text
+                                px={2}
+                                mb={1.5}
+                                fontSize="10px"
+                                fontWeight="700"
                                 color="muted"
-                                flexShrink={0}
-                                _hover={{ bg: "dangerContainer", color: "onDangerContainer" }}
-                                onClick={handleLogout}
+                                letterSpacing="0.1em"
+                                textTransform="uppercase"
                             >
-                                <MdLogout size={16} />
-                            </IconButton>
-                        </>
-                    )}
-                </Flex>
+                                {section === "management" ? t('sidebar.sectionManagement') : section}
+                            </Text>
+                        )}
+
+                        <VStack gap={0.5} align="stretch">
+                            {items.map((item) => {
+                                const isActive = pathname === item.path;
+                                const Icon = isActive ? item.iconActive : item.icon;
+
+                                return (
+                                    <HStack
+                                        asChild
+                                        key={item.path}
+                                        gap={3}
+                                        px={isOpen ? 3 : 0}
+                                        py={2.5}
+                                        borderRadius="lg"
+                                        color={isActive ? { _light: "pasture.700", _dark: "pasture.300" } : "muted"}
+                                        bg={isActive ? { _light: "pasture.50", _dark: "pasture.900" } : "transparent"}
+                                        fontWeight={isActive ? "600" : "400"}
+                                        fontSize="sm"
+                                        transition="all 0.12s ease"
+                                        justify={isOpen ? "flex-start" : "center"}
+                                        textDecoration="none"
+                                        _hover={{
+                                            bg: isActive ? { _light: "pasture.50", _dark: "pasture.900" } : "border",
+                                            color: isActive ? { _light: "pasture.700", _dark: "pasture.300" } : "text",
+                                        }}
+                                    >
+                                        <RouterLink
+                                            to={item.path}
+                                            // The visible label is dropped when collapsed, so the name
+                                            // has to come from here or the row is an unlabelled icon.
+                                            aria-label={t(item.labelKey)}
+                                            aria-current={isActive ? "page" : undefined}
+                                            onClick={collapseOnMobile}
+                                        >
+                                            <Box
+                                                color={isActive ? { _light: "pasture.600", _dark: "pasture.400" } : "muted"}
+                                                flexShrink={0}
+                                                display="flex"
+                                                transition="color 0.12s ease"
+                                            >
+                                                <Icon size={18} />
+                                            </Box>
+                                            {isOpen && (
+                                                <Text as="span" lineHeight="1">
+                                                    {t(item.labelKey)}
+                                                </Text>
+                                            )}
+                                        </RouterLink>
+                                    </HStack>
+                                );
+                            })}
+                        </VStack>
+                    </Box>
+                ))}
+            </VStack>
+
+            <Separator borderColor="border" />
+
+            {/* Account footer */}
+            <Flex
+                px={isOpen ? 3 : 2}
+                py={3}
+                gap={1}
+                align="center"
+                direction={isOpen ? "row" : "column"}
+            >
+                {isSidebarVisible && (
+                    <>
+                        <Box flex={isOpen ? 1 : undefined} minW={0}>
+                            <AccountSurface trigger={<AccountFooterRow isOpen={isOpen} />} />
+                        </Box>
+                        {/* Sign out stays a one-click action next to the row
+                            rather than only inside the account panel; it
+                            cannot live inside the row itself, which is
+                            already a button. */}
+                        <IconButton
+                            aria-label={t('sidebar.signOut')}
+                            variant="ghost"
+                            size="sm"
+                            color="muted"
+                            flexShrink={0}
+                            _hover={{ bg: "dangerContainer", color: "onDangerContainer" }}
+                            onClick={handleLogout}
+                        >
+                            <MdLogout size={16} />
+                        </IconButton>
+                    </>
+                )}
             </Flex>
-        </>
+        </Flex>
     );
 }
 
