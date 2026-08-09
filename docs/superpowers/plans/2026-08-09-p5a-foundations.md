@@ -6,7 +6,7 @@
 
 **Architecture:** Sator is a monorepo of three independent components with no shared package. `app/` (customer PWA) and `admin/` (staff console) are both Vite + React 19 + TypeScript + Chakra UI v3. Every primitive here is written **twice**, once per app, deliberately duplicated. `src/theme/tokens.ts`, `semantic.ts`, `springs.ts` and `theme.test.ts` are CI-guarded byte-identical across the two apps (`.github/workflows/design-tokens-ci.yml`); `src/theme/recipes.ts` is explicitly **not**, which is why per-app density lives beside it and never in `tokens.ts`.
 
-**Tech Stack:** React 19, TypeScript, Chakra UI v3 (`app/` 3.31.0, `admin/` 3.33.0), `motion` 12, `react-icons/md`, Vitest + Testing Library, i18n via `src/i18n/translations/{pt,en,es}.ts`.
+**Tech Stack:** React 19, TypeScript, Chakra UI v3 (`3.36.1`, pinned exactly in both apps as of 2026-08-09 — the skew the spec flagged is gone), `motion` 12, `react-icons/md`, Vitest + Testing Library, i18n via `src/i18n/translations/{pt,en,es}.ts`.
 
 **Spec:** `docs/superpowers/specs/2026-08-09-navigation-p5-component-sweep-design.md`. Its brief is `docs/superpowers/specs/2026-08-03-visual-direction-design.md`.
 
@@ -16,6 +16,7 @@
 - **Scope every `git add` to the exact paths the task changed.** Multiple agents share one working tree; a broad `git add` sweeps a sibling's staged work into your commit. If you find a foreign file in your commit, report it and stop — do not repair history yourself.
 - **`app/` and `admin/` share no code.** Never import across the app boundary. Duplicated files are duplicated on purpose.
 - **`src/theme/{tokens,semantic,springs,theme.test}.ts` must stay byte-identical across the two apps.** If a task changes one, it changes both to the same bytes. `recipes.ts` is per-app and must *not* be made identical.
+- **Every code block in this plan is written in one house style; the repo is not.** There is no Prettier config and no lint rule on quotes or indentation, so each file follows its neighbours. `src/components/common/` is **4-space indent, double quotes, semicolons** in *both* apps, while the barrels differ (`app/` single-quoted, `admin/` double-quoted). Copy the anatomy from this plan, not its formatting — a new file that reads unlike the one beside it is a review finding.
 - **Comments explain *why*, never *what*.** Short, and only where the reason is not obvious from the code.
 - **i18n is Portuguese-first.** Every new key goes into all three of `pt.ts`, `en.ts`, `es.ts`.
 - **Design tokens only.** Use `control` / `surface` / `full` for radii, the seven `textStyle` roles for type, the semantic colour roles (`text`, `muted`, `surface`, `surfaceContainer.*`, `primary`, `border`, `outline`) — never a raw hex, a Chakra radius key, or a raw `fontSize`, in any file this plan creates or rewrites.
@@ -50,7 +51,7 @@
 - `admin/src/features/auth/components/ProfilePage.tsx` + `admin/src/components/layout/AccountSurface.tsx` — break the import cycle
 - `src/components/common/index.ts` — barrel exports
 - `src/i18n/translations/{pt,en,es}.ts` — new keys
-- Shell-nested `100vh` call sites (Task 11)
+- Shell-nested `100vh` call sites (Task 12)
 
 ---
 
@@ -548,29 +549,29 @@ Anatomy is fixed by the brief's §5.4: one Material icon at 32px in `muted`, a `
   ```
   Tasks 8 and 9 mirror this prop shape. P5b and P5c consume it.
 
-- [ ] **Step 1: Write the failing test (identical in both apps)**
+- [ ] **Step 1: Write the failing test (same anatomy in both apps)**
 
 ```tsx
 import { describe, it, expect, vi } from 'vitest'
-import { MdInboxOutline } from 'react-icons/md'
+import { MdOutlineInbox } from 'react-icons/md'
 import { render, screen, userEvent } from '@/test/utils'
 import { EmptyState } from './EmptyState'
 
 describe('EmptyState', () => {
   it('renders the title and the next-step line', () => {
-    render(<EmptyState icon={MdInboxOutline} title="Nada aqui" description="Adicione o primeiro registro." />)
+    render(<EmptyState icon={MdOutlineInbox} title="Nada aqui" description="Adicione o primeiro registro." />)
     expect(screen.getByText('Nada aqui')).toBeInTheDocument()
     expect(screen.getByText('Adicione o primeiro registro.')).toBeInTheDocument()
   })
 
   it('renders no button when there is no action', () => {
-    render(<EmptyState icon={MdInboxOutline} title="Nada aqui" />)
+    render(<EmptyState icon={MdOutlineInbox} title="Nada aqui" />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('renders exactly one action and calls it', async () => {
     const onClick = vi.fn()
-    render(<EmptyState icon={MdInboxOutline} title="Nada aqui" action={{ label: 'Adicionar', onClick }} />)
+    render(<EmptyState icon={MdOutlineInbox} title="Nada aqui" action={{ label: 'Adicionar', onClick }} />)
     const buttons = screen.getAllByRole('button')
     expect(buttons).toHaveLength(1)
     await userEvent.click(buttons[0])
@@ -578,7 +579,7 @@ describe('EmptyState', () => {
   })
 
   it('hides the icon from assistive tech', () => {
-    const { container } = render(<EmptyState icon={MdInboxOutline} title="Nada aqui" />)
+    const { container } = render(<EmptyState icon={MdOutlineInbox} title="Nada aqui" />)
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
   })
 })
@@ -593,7 +594,7 @@ cd ../admin && npx vitest run src/components/common/EmptyState.test.tsx
 
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Write the component (identical in both apps)**
+- [ ] **Step 3: Write the component (same anatomy in both apps)**
 
 ```tsx
 import { Button, Flex, Icon, Text } from '@chakra-ui/react'
@@ -672,7 +673,7 @@ a cardTitle, one line saying what to do next, at most one action."
   ```
   `message` keeps its name and position so `admin/`'s seven call sites keep compiling.
 
-- [ ] **Step 1: Write the failing test (identical in both apps)**
+- [ ] **Step 1: Write the failing test (same anatomy in both apps)**
 
 ```tsx
 import { describe, it, expect, vi } from 'vitest'
@@ -721,7 +722,7 @@ retry: 'Intentar de nuevo',  // es
 
 Leave the existing `tryAgain` alone — it is a different sentence used elsewhere.
 
-- [ ] **Step 4: Write the component (identical in both apps)**
+- [ ] **Step 4: Write the component (same anatomy in both apps)**
 
 ```tsx
 import { Button, Flex, Icon, Text } from '@chakra-ui/react'
@@ -758,7 +759,10 @@ The glyph is `muted`, not red: colour is a signal reserved for meaning, and the 
 
 - [ ] **Step 5: Add `common.errorTitle` to all six dictionaries**
 
-Both apps, all three languages:
+Both apps, all three languages, inside the **`common`** block. `app/` already
+has an `errorTitle` under `feedback` ('Erro ao enviar feedback') — a different
+key path with a different sentence. Do not reuse it, do not move it, and do not
+let a grep for `errorTitle:` convince you the key already exists.
 
 ```ts
 errorTitle: 'Algo deu errado',      // pt
@@ -816,7 +820,7 @@ A skeleton that matches the layout it replaces. A skeleton that does not match i
   export function LoadingState(props: LoadingStateProps): JSX.Element
   ```
 
-- [ ] **Step 1: Write the failing test (identical in both apps)**
+- [ ] **Step 1: Write the failing test (same anatomy in both apps)**
 
 ```tsx
 import { describe, it, expect } from 'vitest'
@@ -853,7 +857,7 @@ describe('LoadingState', () => {
 
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Write the component (identical in both apps)**
+- [ ] **Step 3: Write the component (same anatomy in both apps)**
 
 ```tsx
 import { Flex, Skeleton, Stack } from '@chakra-ui/react'
@@ -947,7 +951,7 @@ Wraps label + control + help + error so dialogs stop repeating that block, and o
   ```
   `app/`'s `features/calculator/components/NumericField.tsx` is the natural first migration, but it is **not** migrated here — that is P5b's calculator screen.
 
-- [ ] **Step 1: Write the failing test (identical in both apps)**
+- [ ] **Step 1: Write the failing test (same anatomy in both apps)**
 
 ```tsx
 import { describe, it, expect } from 'vitest'
@@ -987,7 +991,7 @@ describe('FormField', () => {
 
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Write the component (identical in both apps)**
+- [ ] **Step 3: Write the component (same anatomy in both apps)**
 
 ```tsx
 import { Field } from '@chakra-ui/react'
@@ -1025,7 +1029,7 @@ export function FormField({ label, children, helpText, errorText, required, id }
 
 - [ ] **Step 4: Export from both barrels, run both suites**
 
-Expected: PASS. If Chakra's `Field` in `app/`'s 3.31.0 differs from `admin/`'s 3.33.0 in a way that breaks one of these tests, **stop and report it** — that is the version-skew risk the spec flagged as a P5c precondition surfacing early, and it is a decision, not a fix to improvise.
+Expected: PASS in both. Both apps are pinned to Chakra 3.36.1, so `Field` is the same component in each — a test that passes in one app and fails in the other means the two `FormField.tsx` files diverged, not that Chakra did. Fix the divergence.
 
 - [ ] **Step 5: Verify and commit**
 
@@ -1161,8 +1165,14 @@ A `100vh` inside the shell adds a viewport height *below* the header and nav, so
 **Files:**
 - Modify: `app/src/features/cultivars/components/CultivarList.tsx` (around line 38)
 - Modify: `admin/src/features/auth/components/ProfilePage.tsx` (around line 293)
-- Modify: `admin/src/features/cultivars/components/CultivarsTable.tsx` (around line 124)
-- Modify: the remaining `admin/` grid call sites found in Step 1
+- Modify: `admin/src/features/cultivars/components/CultivarsTable.tsx` (**two** hits, around 124 and 134)
+- Modify: `admin/src/features/users/components/UsersTable.tsx` (**two** hits, around 178 and 188)
+- Modify: `admin/src/features/partners/components/BrandsGrid.tsx` (around 163)
+- Modify: `admin/src/features/partners/components/PartnersGrid.tsx` (around 185)
+- Modify: `admin/src/features/standards/components/StandardsPage.tsx` (around 67)
+
+That is the complete nested list as measured on 2026-08-09 — nine hits across
+seven files. Step 1 re-derives it rather than trusting these line numbers.
 
 **Interfaces:**
 - Consumes: nothing.
@@ -1176,7 +1186,9 @@ grep -rn "100vh" app/src admin/src
 
 For each hit, open the file and answer one question: **does this component render inside `AppShell` / `App`'s authenticated layout, or is it a full-screen page of its own?**
 
-**Do not touch these** — they render outside the shell, where `100vh` is correct: `app/` and `admin/` `SignIn`, `admin/` `SignUp`, `AcceptTerms`, `AcceptInvitePage`, `ForgotPasswordPage`, `ResetPasswordPage`, and both `LoadingSpinner.tsx`.
+**Do not touch these** — they render outside the shell, where `100vh` is correct: `app/` and `admin/` `SignIn`, `admin/` `SignUp`, `AcceptTerms`, `AcceptInvitePage`, `ForgotPasswordPage`, `ResetPasswordPage`, both `LoadingSpinner.tsx`, and
+**`admin/src/App.tsx:15`** — that `h="100vh"` *is* the shell, the thing
+everything else is nested inside. Changing it collapses the admin layout.
 
 - [ ] **Step 2: Replace the nested ones**
 

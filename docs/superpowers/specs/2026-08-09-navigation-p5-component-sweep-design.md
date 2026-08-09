@@ -225,12 +225,20 @@ disabled.
 (The program spec's other suggested guard — extending `design-tokens-ci.yml` to
 `diff` `theme.test.ts` — **is already done**, at `design-tokens-ci.yml:41`.)
 
-**Chakra version skew.** `app/` is on 3.31.0, `admin/` on 3.33.0. P2 recorded
-that the byte-identical token guard structurally cannot catch identical bytes
-resolving differently across that skew. P5a widens the surface by adding
-recipe-level density values. **Align the versions before P5c.** If that
-alignment turns into its own project, it becomes one rather than being smuggled
-into a screen migration.
+**Chakra version skew — resolved 2026-08-09, before P5a started.** `app/`
+declared `^3.31.0` and `admin/` `^3.33.0`; the caret meant each app resolved
+whatever was current at its own last install, and CI runs `npm ci`, so the guard
+comparing byte-identical token files structurally could not see two apps
+building against different Chakra versions. Both now pin `3.36.1` exactly, no
+caret. P5a widens the surface by adding recipe-level density values, so this had
+to land first rather than before P5c as originally scheduled.
+
+Two tests needed rewriting for the bump, neither a behaviour change:
+`theme.test.ts` asserted which branch Chakra's conditional-token flattening
+happens to keep (3.33 kept `_dark`, 3.36 keeps `_light`) — an internal, not a
+fact about this theme; and `AccountSurface.test.tsx`'s Suporte guard asserted an
+intermediate state that 3.36 no longer exposes under jsdom, rewritten to assert
+the invariant that matters instead. Verified in Chromium against the full stack.
 
 ---
 
@@ -311,7 +319,7 @@ Stated so none of it reads as forgotten:
   precisely the dismissable-layer/focus/z-index shape that has produced four
   browser-only defects on this branch.
 - **The comparison screen's product redesign.** P6 owns it.
-- **Chakra version alignment**, beyond flagging it as a P5c precondition.
+- **Chakra version alignment.** Done ahead of P5a, not part of it — see §5.
 - **`Sator*` component prefixes.** Settled in the brief's §6: unprefixed,
   role-named. Do not relitigate.
 
