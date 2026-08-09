@@ -59,12 +59,15 @@ describe('theme system', () => {
     // AA's 4.5. pasture.600 measures 4.77:1; .700 is 7.25:1.
     // The ramp step has to be pinned directly: --chakra-colors-primary is the
     // same variable either way, so the css() form cannot tell the two apart.
+    //
+    // Only the conditions are asserted. `primary.value` holds whichever branch
+    // Chakra's flattening happened to keep — 3.33 kept _dark, 3.36 keeps
+    // _light — which is an internal, not a fact about this theme.
     const primary = system.tokens.getByName('colors.primary')
     expect(conditionsOf(primary)).toEqual({
       _light: '{colors.pasture.700}',
       _dark: '{colors.pasture.400}',
     })
-    expect(primary?.value).toBe('var(--chakra-colors-pasture-400)')
     expect(system.css({ color: 'primary' })).toEqual({ color: 'var(--chakra-colors-primary)' })
   })
 

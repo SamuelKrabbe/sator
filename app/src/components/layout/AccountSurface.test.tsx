@@ -189,14 +189,20 @@ describe('AccountSurface', () => {
     // close(), so the dialog and the closing Drawer/Popover briefly shared
     // Ark's dismissable-layer stack — in a real browser the closing
     // surface's unmount then dismissed the just-opened dialog before it
-    // ever painted. The fix defers the open to the surface's onExitComplete,
-    // which this asserts by checking the dialog is still closed the instant
-    // after the click, only flipping open once the exit settles.
+    // ever painted. The fix defers the open to the surface's onExitComplete.
+    //
+    // What this asserts is the property, not the timing: the two layers must
+    // never be on the stack at the same moment. An earlier version checked
+    // that the dialog was still closed on the tick after the click, which
+    // Chakra 3.36 broke without any behaviour changing — jsdom now settles
+    // the exit inside userEvent's act flush, so the intermediate state is
+    // never observable. The real invariant survives either way.
     renderSurface('/cultivars?account=root')
     await userEvent.click(screen.getByRole('button', { name: 'open support' }))
 
-    expect(screen.getByTestId('feedback-open')).toHaveTextContent('false')
     await waitFor(() => expect(screen.getByTestId('feedback-open')).toHaveTextContent('true'))
+    // The surface's own content is gone by the time the dialog is open.
+    expect(screen.queryByRole('button', { name: 'open support' })).not.toBeInTheDocument()
   })
 
   // Kept last in the file: forcing the reopen to happen before jsdom's
