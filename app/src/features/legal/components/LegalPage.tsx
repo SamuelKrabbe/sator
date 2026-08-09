@@ -4,7 +4,6 @@ import {
     Container,
     Heading,
     Stack,
-    Text,
 } from "@chakra-ui/react";
 import { MdArrowBack } from "react-icons/md";
 import { useNavigate, useParams } from "react-router-dom";
@@ -14,6 +13,8 @@ import {
 } from "@/features/legal";
 import { MarkdownViewer } from "./MarkdownViewer";
 import { useLanguage } from "@/i18n";
+import { ErrorState } from "@/components/common";
+import { density } from "@/theme/density";
 
 function BackButton({ label }: { label?: string }) {
     const navigate = useNavigate();
@@ -42,12 +43,12 @@ export function LegalPage() {
 
     if (!doc) {
         return (
-            <Container maxW="4xl" px={{ base: 4, md: 6 }} py={{ base: 6, md: 10 }} marginInline="auto">
+            <Container maxW="4xl" px={density.gutter} py={{ base: 6, md: 8 }} marginInline="auto">
                 <Stack gap={4}>
-                    <Heading size={{ base: "md", md: "lg" }}>{t('legal.notFoundTitle')}</Heading>
-                    <Text color="fg.muted" fontSize="sm">
-                        {t('legal.notFoundBody')}
-                    </Text>
+                    <ErrorState
+                        title={t('legal.notFoundTitle')}
+                        message={t('legal.notFoundBody')}
+                    />
                     <BackButton />
                 </Stack>
             </Container>
@@ -62,8 +63,7 @@ export function LegalPage() {
                         <BackButton />
                     </Box>
                     <Heading
-                        size={{ base: "xl", md: "2xl" }}
-                        letterSpacing="-0.02em"
+                        textStyle="pageTitle"
                         display={{ base: "none", md: "block" }}
                     >
                         {doc.title}
@@ -72,7 +72,7 @@ export function LegalPage() {
                         borderWidth={{ base: "0", md: "1px" }}
                         borderColor="border"
                         bg={{ base: "transparent", md: "bg.panel" }}
-                        rounded="lg"
+                        borderRadius="surface"
                         p={{ base: 0, md: 8 }}
                     >
                         <MarkdownViewer>{doc.markdown}</MarkdownViewer>

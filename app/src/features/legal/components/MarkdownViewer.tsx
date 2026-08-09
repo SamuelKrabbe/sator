@@ -37,36 +37,40 @@ function CopyButton({ text }: { text: string }) {
     );
 }
 
+// Sator's four-role budget for this screen: pageTitle, sectionTitle,
+// cardTitle, body. h3/h4 collapse onto cardTitle, and bodySm is dropped
+// entirely — table cells, code text and the code-language caption all read
+// as body instead, so the whole viewer never introduces a fifth role.
 const components: Components = {
     h1: ({ children }) => (
-        <Heading as="h1" size={{ base: "xl", md: "2xl" }} fontWeight="semibold" mt={{ base: 6, md: 8 }} mb={{ base: 3, md: 4 }} letterSpacing="-0.02em">
+        <Heading as="h1" textStyle="pageTitle" mt={{ base: 6, md: 8 }} mb={{ base: 3, md: 4 }}>
             {children}
         </Heading>
     ),
     h2: ({ children }) => (
-        <Heading as="h2" size={{ base: "lg", md: "xl" }} fontWeight="semibold" mt={{ base: 5, md: 7 }} mb={{ base: 2, md: 3 }} letterSpacing="-0.02em">
+        <Heading as="h2" textStyle="sectionTitle" mt={{ base: 4, md: 6 }} mb={{ base: 2, md: 3 }}>
             {children}
         </Heading>
     ),
     h3: ({ children }) => (
-        <Heading as="h3" size={{ base: "md", md: "lg" }} fontWeight="semibold" mt={{ base: 4, md: 6 }} mb={{ base: 2, md: 3 }}>
+        <Heading as="h3" textStyle="cardTitle" mt={{ base: 4, md: 6 }} mb={{ base: 2, md: 3 }}>
             {children}
         </Heading>
     ),
     h4: ({ children }) => (
-        <Heading as="h4" size={{ base: "sm", md: "md" }} fontWeight="semibold" mt={{ base: 3, md: 5 }} mb={2}>
+        <Heading as="h4" textStyle="cardTitle" mt={{ base: 3, md: 4 }} mb={2}>
             {children}
         </Heading>
     ),
     p: ({ children }) => (
-        <Text mb={4} lineHeight="1.7" fontSize={{ base: "sm", md: "md" }}>
+        <Text mb={4} lineHeight="1.7" textStyle="body">
             {children}
         </Text>
     ),
     a: ({ children, href }) => (
         <Link
             href={href}
-            color={{ _light: "blue.600", _dark: "blue.300" }}
+            color="primary"
             target="_blank"
             rel="noopener noreferrer"
         >
@@ -74,27 +78,27 @@ const components: Components = {
         </Link>
     ),
     ul: ({ children }) => (
-        <List.Root as="ul" mb={4} pl={5} gap={1}>
+        <List.Root as="ul" mb={4} pl={4} gap={1}>
             {children}
         </List.Root>
     ),
     ol: ({ children }) => (
-        <List.Root as="ol" mb={4} pl={5} gap={1}>
+        <List.Root as="ol" mb={4} pl={4} gap={1}>
             {children}
         </List.Root>
     ),
     li: ({ children }) => (
-        <List.Item lineHeight="1.7" fontSize={{ base: "sm", md: "md" }}>{children}</List.Item>
+        <List.Item lineHeight="1.7" textStyle="body">{children}</List.Item>
     ),
     blockquote: ({ children }) => (
-        <Blockquote.Root mb={4} borderInlineStartWidth="3px" borderColor="border.emphasized" pl={4} color="fg.muted" fontSize={{ base: "sm", md: "md" }}>
+        <Blockquote.Root mb={4} borderInlineStartWidth="3px" borderColor="border.emphasized" pl={4} color="fg.muted" textStyle="body">
             {children}
         </Blockquote.Root>
     ),
     hr: () => <Separator my={6} />,
     table: ({ children }) => (
-        <Table.ScrollArea mb={4} borderWidth="1px" rounded="md">
-            <Table.Root size="sm" variant="outline" fontSize={{ base: "xs", md: "sm" }}>
+        <Table.ScrollArea mb={4} borderWidth="1px" borderRadius="control">
+            <Table.Root size="sm" variant="outline" textStyle="body">
                 {children}
             </Table.Root>
         </Table.ScrollArea>
@@ -118,8 +122,8 @@ const components: Components = {
                 <Code
                     px="1.5"
                     py="0.5"
-                    rounded="sm"
-                    fontSize="0.875em"
+                    borderRadius="control"
+                    textStyle="body"
                     bg="bg.muted"
                     colorPalette="gray"
                     {...props}
@@ -136,7 +140,7 @@ const components: Components = {
                         position="absolute"
                         top={2}
                         left={{ base: 3, md: 4 }}
-                        fontSize="xs"
+                        textStyle="body"
                         color="fg.subtle"
                         fontFamily="mono"
                         userSelect="none"
@@ -149,8 +153,8 @@ const components: Components = {
                     as="pre"
                     bg="bg.muted"
                     p={{ base: 3, md: 4 }}
-                    pt={language ? { base: 7, md: 8 } : { base: 3, md: 4 }}
-                    rounded="md"
+                    pt={language ? { base: 6, md: 8 } : { base: 3, md: 4 }}
+                    borderRadius="control"
                     overflowX="auto"
                     borderWidth="1px"
                     borderColor="border.subtle"
@@ -158,7 +162,7 @@ const components: Components = {
                     <Code
                         bg="transparent"
                         whiteSpace="pre"
-                        fontSize={{ base: "0.8em", md: "0.875em" }}
+                        textStyle="body"
                         lineHeight="1.6"
                         {...props}
                     >
@@ -178,7 +182,7 @@ export const MarkdownViewer = memo(function MarkdownViewer({
     children,
 }: MarkdownViewerProps) {
     return (
-        <Box maxW="100%" overflowX="hidden" fontSize={{ base: "sm", md: "md" }}>
+        <Box maxW="100%" overflowX="hidden">
             <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
                 {children}
             </ReactMarkdown>
