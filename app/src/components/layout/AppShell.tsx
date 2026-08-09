@@ -25,7 +25,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           // drawer have no fixed bar, so this column keeps their spacing.
           pb={variant === 'bar' ? undefined : 7}
         >
-          <Box as="main" flex="1">
+          {/* Page content otherwise ends flush against the footer's top
+              border, which then reads as a hairline under the last card. */}
+          <Box as="main" flex="1" pb={{ base: 6, md: 8 }}>
             {children}
           </Box>
           <Footer />

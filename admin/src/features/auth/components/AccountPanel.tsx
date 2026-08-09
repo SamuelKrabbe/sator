@@ -5,7 +5,10 @@ import {
   LuCheck,
   LuChevronRight,
   LuCircleUser,
+  LuLanguages,
   LuLogOut,
+  LuSunMoon,
+  LuUser,
 } from 'react-icons/lu'
 import { useAuth } from '@/features/auth/context/AuthContext'
 import { useImageURL } from '@/features/images'
@@ -212,8 +215,8 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
       <UserIdentity />
       <Separator borderColor="border" />
       <Box p={2}>
-        <Row label={t('account.theme')} value={activeThemeLabel} onClick={() => onPaneChange('theme')} />
-        <Row label={t('account.language')} value={activeLanguageLabel} onClick={() => onPaneChange('language')} />
+        <Row label={t('account.theme')} value={activeThemeLabel} icon={LuSunMoon} onClick={() => onPaneChange('theme')} />
+        <Row label={t('account.language')} value={activeLanguageLabel} icon={LuLanguages} onClick={() => onPaneChange('language')} />
       </Box>
       <Separator borderColor="border" />
       <Box p={2}>
@@ -230,6 +233,7 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
           _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
         >
           <RouterLink to="/profile" onClick={onClose}>
+            <Icon as={LuUser} boxSize="20px" color="muted" flexShrink={0} />
             <Text as="span" textStyle="body" flex="1">
               {t('account.profile')}
             </Text>

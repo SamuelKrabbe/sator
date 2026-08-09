@@ -7,8 +7,10 @@ import {
   LuChevronRight,
   LuCircleUser,
   LuCopy,
+  LuLanguages,
   LuLifeBuoy,
   LuLogOut,
+  LuSunMoon,
 } from 'react-icons/lu'
 import { useAuth } from '@/features/auth/context/AuthContext'
 import { useImageURL } from '@/features/images'
@@ -247,8 +249,8 @@ export function AccountPanel({ pane, onPaneChange, onClose, onOpenSupport }: Acc
       <BrandIdentity />
       <Separator borderColor="border" />
       <Box p={2}>
-        <Row label={t('account.theme')} value={activeThemeLabel} onClick={() => onPaneChange('theme')} />
-        <Row label={t('account.language')} value={activeLanguageLabel} onClick={() => onPaneChange('language')} />
+        <Row label={t('account.theme')} value={activeThemeLabel} icon={LuSunMoon} onClick={() => onPaneChange('theme')} />
+        <Row label={t('account.language')} value={activeLanguageLabel} icon={LuLanguages} onClick={() => onPaneChange('language')} />
       </Box>
       <Separator borderColor="border" />
       <Box p={2}>

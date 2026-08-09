@@ -62,7 +62,7 @@ export function Footer() {
             // needs the footer's own background to run down to clear it —
             // otherwise the page bg shows between the footer and the bar.
             pb={variant === 'bar' ? `calc(${NAV_BAR_TOTAL_HEIGHT} + 1rem)` : 7}
-            pt={{ base: 5, md: 7 }}
+            pt={{ base: 7, md: 9 }}
         >
             <Container
                 maxW="8xl"
