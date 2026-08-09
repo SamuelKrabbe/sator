@@ -68,7 +68,7 @@ export const slotRecipes = {
       content: {
         bg: "surface",
         color: "text",
-        borderRadius: "xl",
+        borderRadius: "surface",
         boxShadow: "dialog",
         maxW: { base: "calc(100vw - 2rem)", sm: "md", md: "lg" },
         // The positioner above adds a 10vh/20vh top padding, so maxH must
@@ -120,7 +120,7 @@ export const slotRecipes = {
         color: "text",
         borderWidth: "1px",
         borderColor: "border",
-        borderRadius: "md",
+        borderRadius: "control",
         boxShadow: "popover",
         px: "3",
         py: "2",
@@ -144,7 +144,7 @@ export const slotRecipes = {
         color: "text",
         borderWidth: "1px",
         borderColor: { _light: "whiteAlpha.400", _dark: "whiteAlpha.100" },
-        borderRadius: "2xl",
+        borderRadius: "surface",
         boxShadow: {
           _light: "0 10px 40px -10px rgba(0,0,0,0.25), 0 2px 8px rgba(0,0,0,0.08)",
           _dark: "0 10px 40px -10px rgba(0,0,0,0.6)",

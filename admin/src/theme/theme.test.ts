@@ -362,6 +362,16 @@ describe('theme system', () => {
     expect(system.token('radii.md')).not.toBe('14px')
   })
 
+  it('paints every recipe surface on the Sator radii scale', () => {
+    const surfaces = ['dialog', 'tooltip', 'popover', 'toast'] as const
+    for (const slot of surfaces) {
+      const recipe = slotRecipes[slot as keyof typeof slotRecipes]
+      if (!recipe) continue
+      const json = JSON.stringify(recipe)
+      expect(json).not.toMatch(/"borderRadius":\s*"(xs|sm|md|lg|xl|2xl|3xl)"/)
+    }
+  })
+
   it('resolves the Inter Variable font stack with a system fallback', () => {
     const body = system.token('fonts.body')
     expect(body).toContain('Inter Variable')
