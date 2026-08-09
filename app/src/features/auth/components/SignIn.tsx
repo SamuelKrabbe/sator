@@ -37,7 +37,7 @@ export function SignIn() {
         try {
             const partnerBrand = await login({ code });
             setBrand(partnerBrand);
-            
+
             toaster.create({
                 type: "success",
                 title: t('auth.welcomeTitle', { appName: __APP_NAME__ }),
@@ -83,13 +83,13 @@ export function SignIn() {
                 w="full"
                 maxW="340px"
                 bg="surface"
-                borderRadius="2xl"
+                borderRadius="surface"
                 border="1px solid"
                 borderColor="border"
                 boxShadow={{ _light: "0 8px 40px -8px rgba(0,0,0,0.12)", _dark: "0 8px 40px -8px rgba(0,0,0,0.5)" }}
                 overflow="hidden"
             >
-                <Box h="4px" bg="pasture.600" />
+                <Box h="4px" bg="primary" />
 
                 <VStack gap={8} p={8} align="stretch">
                     {/* Header */}
@@ -99,22 +99,17 @@ export function SignIn() {
                             justify="center"
                             w={12}
                             h={12}
-                            borderRadius="xl"
-                            bg="pasture.600"
-                            color="white"
+                            borderRadius="control"
+                            bg="primary"
+                            color="onPrimary"
                         >
                             <MdVerifiedUser size={24} />
                         </Flex>
                         <VStack gap={0.5} align="center">
-                            <Heading
-                                fontSize="xl"
-                                fontWeight="700"
-                                color="text"
-                                letterSpacing="-0.02em"
-                            >
+                            <Heading textStyle="pageTitle" color="text">
                                 {__APP_NAME__}
                             </Heading>
-                            <Text fontSize="sm" color="muted" textAlign="center">
+                            <Text textStyle="bodySm" color="muted" textAlign="center">
                                 {t('auth.accessCodePrompt')}
                             </Text>
                         </VStack>
@@ -139,17 +134,16 @@ export function SignIn() {
                     {/* Pin Input Section */}
                     <VStack gap={6} align="stretch">
                         <Field.Root required>
-                            <Field.Label 
-                                fontSize="sm" 
-                                fontWeight="500" 
-                                color="text" 
+                            <Field.Label
+                                textStyle="label"
+                                color="text"
                                 mb={3}
                                 textAlign="center"
                                 w="full"
                             >
                                 {t('auth.brandCode')}
                             </Field.Label>
-                            
+
                             <Flex justify="center" w="full">
                                 <PinInput.Root
                                     autoFocus
@@ -166,17 +160,15 @@ export function SignIn() {
                                             <PinInput.Input
                                                 key={index}
                                                 index={index}
-                                                w="60px"
-                                                h="60px"
-                                                fontSize="xl"
-                                                fontWeight="bold"
+                                                boxSize="60px"
+                                                textStyle="metric"
                                                 textAlign="center"
-                                                borderRadius="xl"
+                                                borderRadius="control"
                                                 borderColor="border"
                                                 bg="bg"
-                                                _focus={{ 
-                                                    borderColor: "pasture.500", 
-                                                    boxShadow: "0 0 0 2px var(--chakra-colors-pasture-500)",
+                                                _focus={{
+                                                    borderColor: "primary",
+                                                    boxShadow: "0 0 0 2px var(--chakra-colors-primary)",
                                                     bg: "surface"
                                                 }}
                                             />
@@ -199,7 +191,7 @@ export function SignIn() {
                                 {loading ? (
                                     <>
                                         <Spinner size="xs" color="primary" borderWidth="2px" />
-                                        <Text fontSize="sm" color="muted">
+                                        <Text textStyle="bodySm" color="muted">
                                             {t('auth.verifyingCode')}
                                         </Text>
                                     </>

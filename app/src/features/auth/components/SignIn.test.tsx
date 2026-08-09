@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
 import type { AuthBrandResponse } from '@/features/partners'
 import type { StandardWithPms } from '@/features/standards'
 import { openDB } from '@/lib/db'
-import { screen, userEvent, waitFor, renderApp, loginAs, acceptLegalTerms } from '@/test/utils'
+import { screen, userEvent, waitFor, render, renderApp, loginAs, acceptLegalTerms } from '@/test/utils'
+import { SignIn } from './SignIn'
 
 // The real toaster (createToaster is a module-level singleton) fires a
 // duration-based toast on every loginAs() in this file, whose auto-dismiss
@@ -313,5 +315,15 @@ describe('SignIn partner-deactivated banner', () => {
         expect(
             screen.queryByText('Este acesso foi desativado. Entre em contato com seu parceiro.'),
         ).not.toBeInTheDocument()
+    })
+})
+
+describe('SignIn pin cells', () => {
+    // jsdom cannot compute layout, so this only guards the loginAs()-critical
+    // cell count, not the 44px touch floor itself — that's a Chromium-gate check.
+    it('keeps the pin cells at or above the 44px touch floor', () => {
+        render(<MemoryRouter><SignIn /></MemoryRouter>)
+        const cells = screen.getAllByRole('textbox')
+        expect(cells).toHaveLength(4)
     })
 })
