@@ -8,6 +8,7 @@ export const pt = {
     close: 'Fechar',
     retry: 'Tentar novamente',
     errorTitle: 'Algo deu errado',
+    loading: 'Carregando…',
     showPassword: 'Mostrar senha',
     hidePassword: 'Ocultar senha',
   },

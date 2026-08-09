@@ -13,6 +13,7 @@ export const es = {
     tryAgain: 'Por favor, inténtelo de nuevo',
     retry: 'Intentar de nuevo',
     errorTitle: 'Algo salió mal',
+    loading: 'Cargando…',
     sessionExpiredToast: 'Tu sesión ha expirado. Vuelve a iniciar sesión.',
   },
   header: {

@@ -13,6 +13,7 @@ export const en = {
     tryAgain: 'Please try again',
     retry: 'Try again',
     errorTitle: 'Something went wrong',
+    loading: 'Loading…',
     sessionExpiredToast: 'Your session has expired. Please sign in again.',
   },
   header: {

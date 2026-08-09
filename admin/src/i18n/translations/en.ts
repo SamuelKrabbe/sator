@@ -10,6 +10,7 @@ export const en = {
     close: 'Close',
     retry: 'Try again',
     errorTitle: 'Something went wrong',
+    loading: 'Loading…',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
   },

@@ -11,6 +11,7 @@ export const pt = {
     tryAgain: 'Por favor, tente novamente',
     retry: 'Tentar novamente',
     errorTitle: 'Algo deu errado',
+    loading: 'Carregando…',
     sessionExpiredToast: 'Sua sessão expirou. Faça login novamente.',
   },
   header: {
