@@ -120,8 +120,8 @@ const components: Components = {
         if (inline) {
             return (
                 <Code
-                    px="1.5"
-                    py="0.5"
+                    px="2"
+                    py="0"
                     borderRadius="control"
                     textStyle="body"
                     bg="bg.muted"

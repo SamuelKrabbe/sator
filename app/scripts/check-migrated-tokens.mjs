@@ -21,6 +21,8 @@ const RADIUS_PROP = [
     'roundedStartStart', 'roundedStartEnd', 'roundedEndStart', 'roundedEndEnd',
     'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius',
     'borderStartStartRadius', 'borderStartEndRadius', 'borderEndStartRadius', 'borderEndEndRadius',
+    'borderTopRadius', 'borderBottomRadius', 'borderLeftRadius', 'borderRightRadius',
+    'borderStartRadius', 'borderEndRadius', 'borderInlineStartRadius', 'borderInlineEndRadius',
 ].join('|')
 
 // Matches the whole prop=value span — quoted string or a braced expression
@@ -40,6 +42,27 @@ const PX_RADIUS_TOKEN = /["']\d+(?:px|rem)["']/
 // `[:=]` catches both the JSX attribute (`fontSize="sm"`) and the object-key
 // form Emotion's `css` prop takes (`css={{ fontSize: "14px" }}`).
 const RAW_FONT_SIZE = /\bfontSize\s*[:=]/g
+
+const SPACING_PROP = [
+    'gap', 'rowGap', 'columnGap', 'gapX', 'gapY', 'spaceX', 'spaceY',
+    'p', 'px', 'py', 'pt', 'pb', 'pl', 'pr', 'ps', 'pe',
+    'padding', 'paddingX', 'paddingY', 'paddingTop', 'paddingBottom',
+    'paddingLeft', 'paddingRight', 'paddingStart', 'paddingEnd',
+    'paddingInline', 'paddingBlock',
+    'm', 'mx', 'my', 'mt', 'mb', 'ml', 'mr', 'ms', 'me',
+    'margin', 'marginX', 'marginY', 'marginTop', 'marginBottom',
+    'marginLeft', 'marginRight', 'marginStart', 'marginEnd',
+    'marginInline', 'marginBlock',
+].join('|')
+// No whitespace around `=`, so this reads JSX attributes only and never a
+// local like `const gap = 5`. Numeric values only: named tokens, calc strings
+// and the odd approved px hairline are all deliberate and stay legal.
+const SPACING_ATTR = new RegExp(
+    `\\b(?:${SPACING_PROP})=(?:\\{(?:[^{}]|\\{[^{}]*\\})*\\}|"[^"]*"|'[^']*')`,
+    'g',
+)
+const SPACING_NUMBER = /(?<![\w.$])(\d+(?:\.\d+)?)(?![\w.])/g
+const SPACING_SCALE = new Set(['0', '1', '2', '3', '4', '6', '8', '12'])
 
 // `[^>]` matches newlines too, so this already spans a multiline opening tag
 // — the bug was scanning line-by-line above this regex, not the regex itself.
@@ -67,6 +90,14 @@ for (const rel of files) {
     for (const m of content.matchAll(RAW_FONT_SIZE)) {
         const line = lineAt(content, m.index)
         failures.push(`${rel}:${line}: raw fontSize — use a textStyle role: ${lines[line - 1].trim()}`)
+    }
+
+    for (const m of content.matchAll(SPACING_ATTR)) {
+        for (const n of m[0].matchAll(SPACING_NUMBER)) {
+            if (SPACING_SCALE.has(n[1])) continue
+            const line = lineAt(content, m.index)
+            failures.push(`${rel}:${line}: off-scale spacing ${n[1]} — use 1/2/3/4/6/8/12 or gutter/stack/section: ${lines[line - 1].trim()}`)
+        }
     }
 
     for (const m of content.matchAll(HEADING_TAG)) {
