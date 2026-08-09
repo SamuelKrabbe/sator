@@ -121,7 +121,7 @@ export function CultivarsTable() {
     if (isLoading) return <LoadingSpinner />;
     if (error) {
         return (
-            <Box flex="1" minH="100vh" bg="bg">
+            <Box flex="1" minH="full" bg="bg">
                 <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
                     <ErrorState message={t('cultivars.loadError')} onRetry={refetch} />
                 </Box>
@@ -131,7 +131,7 @@ export function CultivarsTable() {
 
     return (
         <>
-            <Box flex="1" minH="100vh" bg="bg">
+            <Box flex="1" minH="full" bg="bg">
                 <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
                     <PageActions>
                         <HeaderActionOverlay icon={<MdSearch />} label={t('cultivars.searchPlaceholder')} closeLabel={t('common.close')}>

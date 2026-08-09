@@ -64,7 +64,7 @@ export function StandardsPage() {
     }, [allStandards, search]);
 
     return (
-        <Box flex="1" minH="100vh" bg="bg">
+        <Box flex="1" minH="full" bg="bg">
             <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
                 <PageActions>
                     {/* Only the cross-brand list is searchable here — once a

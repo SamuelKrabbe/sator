@@ -35,7 +35,7 @@ export function CultivarList() {
 
     return (
         <>
-            <Box maxW="7xl" mx="auto" minH="100vh">
+            <Box maxW="7xl" mx="auto" minH="full">
                 <Box mb={4}>
                     <Text fontSize="xs" color={{ _light: "pasture.600", _dark: "pasture.400" }}>
                         {cultivarsCount}{' '}

@@ -10,7 +10,11 @@ import { useState } from "react";
 import { MdVerifiedUser, MdDeleteOutline, MdAdd, MdAccountCircle, MdGroup, MdSearch } from "react-icons/md";
 import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
-import { usePageHeader, PageActions } from "@/components/layout";
+// Direct path, not the barrel: the barrel re-exports AccountSurface, which
+// reaches this file again through the auth and users barrels, and the cycle
+// only resolves today because every binding in it is a hoisted function
+// declaration.
+import { usePageHeader, PageActions } from "@/components/layout/PageHeaderContext";
 import { useAuth } from "@/features/auth";
 import { useImageURLs } from "@/features/images";
 import {
@@ -175,7 +179,7 @@ export function UsersTable() {
     if (isLoading) return <LoadingSpinner />;
     if (error) {
         return (
-            <Box flex="1" minH="100vh" bg="bg">
+            <Box flex="1" minH="full" bg="bg">
                 <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
                     <ErrorState message={t('users.loadError')} onRetry={refetch} />
                 </Box>
@@ -185,7 +189,7 @@ export function UsersTable() {
 
     return (
         <>
-            <Box flex="1" minH="100vh" bg="bg">
+            <Box flex="1" minH="full" bg="bg">
                 <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
                     <PageActions>
                         <HeaderActionOverlay icon={<MdSearch />} label={t('users.searchPlaceholder')} closeLabel={t('common.close')}>
