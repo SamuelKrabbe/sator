@@ -13,7 +13,7 @@
 Every task's requirements implicitly include this section.
 
 - **Spec:** `docs/superpowers/specs/2026-08-09-navigation-p5-component-sweep-design.md`, approved 2026-08-09. Its brief is `specs/2026-08-03-visual-direction-design.md`. Where the two disagree, the P5 spec wins.
-- **Scope:** `app/` only. **Do not touch `admin/`.** Two carried-forward `admin/` items (`MdStraighten` sidebar glyph, five `LoadingSpinner` grid call sites) belong to P5c.
+- **Scope:** `app/` only. **Do not touch `admin/`,** with exactly one exception, in Task 2: two new radii added to `app/src/theme/tokens.ts` must be mirrored into `admin/src/theme/tokens.ts` because that file is inside the CI byte-identical guard. No other `admin/` file is touched. Two carried-forward `admin/` items (`MdStraighten` sidebar glyph, five `LoadingSpinner` grid call sites) belong to P5c.
 - **Radii:** every radius in a migrated file is `control` (8px), `surface` (14px) or `full`. No `sm` / `md` / `lg` / `xl` / `2xl` / `3xl`, no raw px.
 - **Type:** every type value is one of the seven roles — `pageTitle`, `sectionTitle`, `cardTitle`, `body`, `bodySm`, `label`, `metric` — applied via `textStyle`. **At most four roles per screen.** No `fontSize`, no `fontWeight` outside a role.
 - **Spacing:** values come from `1 · 2 · 3 · 4 · 6 · 8 · 12`, or the semantic layout tokens `gutter` (1rem), `stack` (1.5rem), `section` (2rem). Per-app density values are in `app/src/theme/density.ts`: `control` 48px, `row` 56px, `gutter` 4 (Chakra step), `touch` 44px, `icon` `icon.md`.
@@ -46,28 +46,39 @@ Every task's requirements implicitly include this section.
 
 Create `app/src/test/utils.test.tsx`:
 
+`LanguageContext.ts:47-52` sets a default of `{ language: "pt", locale: pt-BR, setLanguage: () => {}, t: lookup(pt) }`. So **asserting `language === 'pt'` or any pt string proves nothing** — the default supplies both. The only observable difference is `setLanguage`: a no-op in the default, real in the provider.
+
 ```tsx
-import { render, screen } from '@/test/utils'
+import { render, screen, userEvent } from '@/test/utils'
 import { useLanguage } from '@/i18n'
 
 function Probe() {
-    const { language, t } = useLanguage()
-    return <p>{`${language}|${t('common.retry')}`}</p>
+    const { t, setLanguage } = useLanguage()
+    return (
+        <>
+            <button onClick={() => setLanguage('en')}>switch</button>
+            <p>{t('common.retry')}</p>
+        </>
+    )
 }
 
-it('renders children inside a real LanguageProvider', () => {
+it('renders children inside a real LanguageProvider, not the context default', async () => {
     render(<Probe />)
-    // The context default also yields pt copy, so copy alone proves nothing.
-    // A real provider is the only thing that exposes a concrete `language`.
-    expect(screen.getByText('pt|Tentar novamente')).toBeInTheDocument()
+    expect(screen.getByText('Tentar novamente')).toBeInTheDocument()
+    // The context default's setLanguage is a no-op; only a real provider
+    // re-renders with the English dictionary.
+    await userEvent.click(screen.getByRole('button', { name: 'switch' }))
+    expect(screen.getByText('Try again')).toBeInTheDocument()
 })
 ```
+
+Read `src/i18n/translations/en.ts` for the real `common.retry` string and match it.
 
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd app && npx vitest run src/test/utils.test.tsx`
 
-Expected: FAIL. Confirm the failure reason is the missing `language` value from the context default (the received text is `|Tentar novamente` or `undefined|Tentar novamente`), **not** a module-resolution or render error. If `LanguageContext`'s default already supplies `language: 'pt'`, this assertion is vacuous — replace it with one that spies on `LanguageProvider` being mounted, and say so in the task report.
+Expected: FAIL on the second assertion — `Unable to find an element with the text: Try again`, because the no-op `setLanguage` left the pt copy on screen. The first assertion passing is expected and is not the point. If the failure is anything else (module resolution, render error), fix that before continuing.
 
 - [ ] **Step 3: Add the provider to the shared wrapper**
 
@@ -90,7 +101,7 @@ Run: `cd app && npx vitest run src/test/utils.test.tsx`
 Expected: PASS
 
 Run: `.claude/skills/run-sator/scripts/verify-frontend.sh app`
-Expected: all 38 files / 218 tests pass. If any existing test now fails, it depended on the accident — fix the test, do not revert the harness.
+Expected: green. (P5a left `app/` at 38 files / 217 tests; this task adds one file and one test.) If any existing test now fails, it depended on the accident — fix the test, do not revert the harness.
 
 - [ ] **Step 5: Commit**
 
@@ -108,7 +119,9 @@ A rule nobody enforces decays. This guard fails on a Chakra radius key or a raw 
 - Create: `app/scripts/check-migrated-tokens.mjs`
 - Create: `app/scripts/migrated-files.json`
 - Modify: `app/package.json` (add a `check:tokens` script)
-- Modify: `.github/workflows/app-ci.yml` (add a step after "Install dependencies")
+- Modify: `.github/workflows/app-ci.yml` (add a step after "Set up env")
+- Modify: `app/src/theme/tokens.ts` and `admin/src/theme/tokens.ts` (two new `radii` entries, byte-identical)
+- Modify: `app/src/theme/theme.test.ts` and `admin/src/theme/theme.test.ts` if they enumerate the radii (grep before assuming they do)
 
 **Interfaces:**
 - Consumes: nothing.
@@ -138,16 +151,28 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const appRoot = path.resolve(here, '..')
 const files = JSON.parse(readFileSync(path.join(here, 'migrated-files.json'), 'utf8'))
 
-const LEGACY_RADIUS = /\b(?:borderRadius|rounded|borderStartStartRadius|borderTopLeftRadius)\s*=\s*(?:"(?:xs|sm|md|lg|xl|2xl|3xl|4xl)"|\{\s*["'](?:xs|sm|md|lg|xl|2xl|3xl|4xl)["']\s*\})/
+const SCALE_KEY = '(?:xs|sm|md|lg|xl|2xl|3xl|4xl)'
+const RADIUS_PROP = '(?:borderRadius|rounded|borderStartStartRadius|borderTopLeftRadius)'
+const LEGACY_RADIUS = new RegExp(`\\b${RADIUS_PROP}\\s*=\\s*(?:"${SCALE_KEY}"|\\{\\s*["']${SCALE_KEY}["']\\s*\\})`)
+// Raw px radii are the same failure wearing a number: NavigationIndicator
+// carries borderRadius="16px" / "28px".
+const PX_RADIUS = new RegExp(`\\b${RADIUS_PROP}\\s*=\\s*"\\d+(?:px|rem)"`)
 const RAW_FONT_SIZE = /\bfontSize\s*=/
+// Chakra's Heading `size` prop is a type scale under another name, and every
+// unmigrated screen uses it. Matched per-line, which is enough: every current
+// call site puts `<Heading` and `size=` on one line.
+const HEADING_SIZE = /<Heading\b[^>]*\bsize\s*=/
 
 const failures = []
 for (const rel of files) {
     const abs = path.join(appRoot, rel)
     const lines = readFileSync(abs, 'utf8').split('\n')
     lines.forEach((line, i) => {
-        if (LEGACY_RADIUS.test(line)) failures.push(`${rel}:${i + 1}: legacy radius — use control/surface/full: ${line.trim()}`)
-        if (RAW_FONT_SIZE.test(line)) failures.push(`${rel}:${i + 1}: raw fontSize — use a textStyle role: ${line.trim()}`)
+        const at = `${rel}:${i + 1}`
+        if (LEGACY_RADIUS.test(line)) failures.push(`${at}: legacy radius — use control/surface/full: ${line.trim()}`)
+        if (PX_RADIUS.test(line)) failures.push(`${at}: raw px radius — use control/surface/full: ${line.trim()}`)
+        if (RAW_FONT_SIZE.test(line)) failures.push(`${at}: raw fontSize — use a textStyle role: ${line.trim()}`)
+        if (HEADING_SIZE.test(line)) failures.push(`${at}: Heading size — use a textStyle role: ${line.trim()}`)
     })
 }
 
@@ -205,8 +230,20 @@ it('fails on a raw fontSize in a migrated file', () => {
     expect(out).toContain('raw fontSize')
 })
 
+it('fails on a raw px radius', () => {
+    const { code, out } = runAgainst('<Box borderRadius="16px" />')
+    expect(code).toBe(1)
+    expect(out).toContain('raw px radius')
+})
+
+it('fails on a Heading size prop', () => {
+    const { code, out } = runAgainst('<Heading size="md">x</Heading>')
+    expect(code).toBe(1)
+    expect(out).toContain('Heading size')
+})
+
 it('passes on control/surface radii and textStyle roles', () => {
-    const { code } = runAgainst('<Box borderRadius="surface"><Text textStyle="bodySm" /></Box>')
+    const { code } = runAgainst('<Box borderRadius="surface"><Heading textStyle="pageTitle" /><Text textStyle="bodySm" /></Box>')
     expect(code).toBe(0)
 })
 ```
@@ -215,7 +252,9 @@ it('passes on control/surface radii and textStyle roles', () => {
 
 Run: `cd app && npx vitest run src/test/check-migrated-tokens.test.ts`
 
-Expected: all three pass. Before accepting that, mutate the checker's `LEGACY_RADIUS` regex to `/$^/` and re-run: test 1 must fail. Restore the regex. This proves the assertions are not vacuous.
+Expected: all five pass. Before accepting that, mutate the checker's `LEGACY_RADIUS` regex to `/$^/` and re-run: test 1 must fail. Restore the regex. This proves the assertions are not vacuous.
+
+**Known exception to decide here, not later:** `NavigationBar.tsx:54`, `NavigationRail.tsx:46` and `NavigationDrawer.tsx:32` pass `borderRadius="16px"` / `"28px"` to `NavigationIndicator`. Those are M3's specified indicator shapes (16dp bar/rail, 28dp drawer), not sloppiness — but they are raw px and the guard will reject them in Task 9. Resolve it by adding two named radii to `app/src/theme/tokens.ts` under `radii` — `indicator: 16px` and `indicatorLarge: 28px` — and using those. **`tokens.ts` is inside the CI byte-identical guard**, so the same two tokens must be added to `admin/src/theme/tokens.ts` in the same commit even though `admin/` has no consumer yet, or `design-tokens-ci.yml` goes red. That is the one place this plan touches `admin/`, and it is a token-file copy, nothing else.
 
 - [ ] **Step 5: Wire it into npm and CI**
 
@@ -238,9 +277,11 @@ Run: `cd app && npm run check:tokens`
 Expected: `check:tokens clean across 0 migrated file(s)`
 
 Run: `.claude/skills/run-sator/scripts/verify-frontend.sh app --full`
+Run: `.claude/skills/run-sator/scripts/verify-frontend.sh admin --full` — the token mirror touches `admin/`.
+Run: `diff app/src/theme/tokens.ts admin/src/theme/tokens.ts` — must be empty, or `design-tokens-ci.yml` fails.
 
 ```bash
-git commit -m "build(app): guard migrated files against legacy radii and raw fontSize" -- app/scripts/check-migrated-tokens.mjs app/src/test/check-migrated-tokens.test.ts app/scripts/migrated-files.json app/package.json .github/workflows/app-ci.yml
+git commit -m "build(app): guard migrated files against legacy radii and raw fontSize" -- app/scripts/check-migrated-tokens.mjs app/src/test/check-migrated-tokens.test.ts app/scripts/migrated-files.json app/package.json .github/workflows/app-ci.yml app/src/theme/tokens.ts admin/src/theme/tokens.ts
 ```
 
 ---
@@ -535,7 +576,15 @@ git commit -m "refactor(app): migrate the sign-in screen onto the token vocabula
 
 ### Task 6: `/cultivars` — `CultivarList` + `CultivarDetails`
 
-The first screen that fetches, so the first real `LoadingState` and `EmptyState` consumer. `EmptyState` appears **twice with distinct copy**: no cultivars at all, versus no results for the current search. `CultivarDetails` is 328 lines and the largest component in `app/`.
+The first screen that fetches, so the first real `LoadingState`, `EmptyState` and `ErrorState` consumer.
+
+**Correction to §4 of the spec, verified against the tree on 2026-08-09.** §4 says this screen gets "`EmptyState` twice with distinct copy (no cultivars vs no search results)". **`app/` has no cultivar search.** `CultivarList.tsx` is 154 lines: a count line, a `Flex` of `CultivarCard`s, and a lazy `CultivarDetails` — no search input, no filter, and no empty, loading or error branch of any kind. Adding a search would be new product scope, which P5b is not. So this screen gets **one** `EmptyState`, not two, and the second half of §4's sentence is recorded as a spec error in Task 10, not implemented.
+
+`CultivarsProvider` already exposes `isLoading` and `error` (`CultivarsProvider.tsx:30-31`, both in the context value at lines 182–190) and `CultivarList` consumes neither today. That is the actual gap: three states exist in the data layer and none of them reaches the screen.
+
+**`error` is typed `Error | string | null`**, not an API error carrying a machine-readable `code`. The standing rule is never to branch on message text, so `ErrorState` here gets one generic "what to do next" message and does **not** branch. Record the gap; do not reshape the provider in this task.
+
+`CultivarDetails` is 16KB / ~430 lines — the spec's "328 lines" is stale — and remains the largest component in `app/`.
 
 **Files:**
 - Modify: `app/src/features/cultivars/components/CultivarList.tsx`
@@ -556,76 +605,85 @@ In all three of `src/i18n/translations/{pt,en,es}.ts`, under the `cultivars` sec
 // pt
 emptyTitle: 'Nenhuma cultivar disponível',
 emptyBody: 'Assim que sua marca cadastrar cultivares, elas aparecem aqui.',
-noResultsTitle: 'Nenhum resultado',
-noResultsBody: 'Tente outro nome ou limpe a busca.',
-clearSearch: 'Limpar busca',
+loadFailedBody: 'Verifique sua conexão e tente novamente.',
 ```
 
 ```ts
 // en
 emptyTitle: 'No cultivars available',
 emptyBody: 'Once your brand registers cultivars, they show up here.',
-noResultsTitle: 'No results',
-noResultsBody: 'Try another name or clear the search.',
-clearSearch: 'Clear search',
+loadFailedBody: 'Check your connection and try again.',
 ```
 
 ```ts
 // es
 emptyTitle: 'Ningún cultivar disponible',
 emptyBody: 'Cuando su marca registre cultivares, aparecerán aquí.',
-noResultsTitle: 'Sin resultados',
-noResultsBody: 'Pruebe otro nombre o borre la búsqueda.',
-clearSearch: 'Borrar búsqueda',
+loadFailedBody: 'Verifique su conexión e inténtelo de nuevo.',
 ```
 
 - [ ] **Step 2: Write the failing tests**
 
 In `CultivarList.test.tsx`:
 
+Read `CultivarList.test.tsx` first: it already mocks `useCultivars`/`useStandards`. **Follow that existing mock, do not add a second pattern.** The three new cases only vary what the mocked `useCultivars()` returns.
+
 ```tsx
 it('shows a layout-matching skeleton while cultivars load', () => {
-    // Render with the provider reporting loading — see the file's existing
-    // mocking pattern for CultivarsProvider.
-    renderListLoading()
+    renderListWith({ cultivars: [], cultivarsCount: 0, isLoading: true, error: null })
     expect(screen.getByRole('status', { name: 'Carregando…' })).toBeInTheDocument()
     expect(screen.getAllByTestId('skeleton-row').length).toBeGreaterThan(0)
 })
 
-it('distinguishes an empty catalogue from an empty search result', async () => {
-    renderListWith([])
+it('shows an EmptyState when the brand has no cultivars', () => {
+    renderListWith({ cultivars: [], cultivarsCount: 0, isLoading: false, error: null })
     expect(screen.getByText('Nenhuma cultivar disponível')).toBeInTheDocument()
+})
 
-    renderListWith([cultivarFixture])
-    await userEvent.type(screen.getByRole('searchbox'), 'zzzzzz')
-    expect(screen.getByText('Nenhum resultado')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Limpar busca' })).toBeInTheDocument()
+it('shows an ErrorState with a retry when the fetch failed', () => {
+    renderListWith({ cultivars: [], cultivarsCount: 0, isLoading: false, error: new Error('boom') })
+    expect(screen.getByText('Verifique sua conexão e tente novamente.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
+    // The raw server/Error text must never reach the user.
+    expect(screen.queryByText(/boom/)).not.toBeInTheDocument()
 })
 ```
 
-`renderListLoading` / `renderListWith` are helpers you write against the file's existing mocking of `CultivarsProvider` — read `CultivarList.test.tsx` first and follow whatever pattern is already there rather than inventing a second one.
+`renderListWith(contextValue)` is a helper you write on top of the mock already in the file.
 
 - [ ] **Step 3: Run them and confirm the reasons**
 
 Run: `cd app && npx vitest run src/features/cultivars/components/CultivarList.test.tsx`
-Expected: FAIL — no `role="status"` skeleton exists, and the two empty branches are either absent or share one string. Confirm both failures name the missing element, not a mocking error.
+Expected: all three FAIL — `CultivarList` currently renders the card grid unconditionally, so with an empty array you get an empty `Flex` and none of the three elements exist. Confirm the failures name the missing element, not a mocking error.
 
 - [ ] **Step 4: Migrate `CultivarList.tsx`**
 
-- Loading branch → `<LoadingState rows={6} rowHeight={density.row} columns={["100%"]} />`, wrapped so it occupies the list region, never the viewport.
-- Empty catalogue → `<EmptyState icon={MdGrass} title={t('cultivars.emptyTitle')} description={t('cultivars.emptyBody')} />`.
-- Empty search result → `<EmptyState icon={MdSearchOff} title={t('cultivars.noResultsTitle')} description={t('cultivars.noResultsBody')} action={{ label: t('cultivars.clearSearch'), onClick: clearSearch }} />`.
-- Fetch failure → `<ErrorState message={...} onRetry={...} />`, with the message chosen from the error's machine-readable `code`, never its text.
+Add the three branches it does not have, in this precedence — error, loading, empty, then the grid — inside the existing `<Box maxW="7xl" mx="auto" minH="full">` so they are centred in the list region, never in the viewport:
+
+```tsx
+const { cultivars, cultivarsCount, isLoading, error, refetch } = useCultivars();
+```
+
+- error → `<ErrorState message={t('cultivars.loadFailedBody')} onRetry={refetch} />`. Check the provider's actual refetch export name at `CultivarsProvider.tsx:182-190` (`handleRefetch` is the internal name) and use whatever key the context exposes.
+- loading → `<LoadingState rows={6} rowHeight={density.row} columns={["100%"]} />`.
+- empty → `<EmptyState icon={MdGrass} title={t('cultivars.emptyTitle')} description={t('cultivars.emptyBody')} />`. No action: there is nothing the user can do from here, and restraint rule 4 forbids inventing one.
+
+Then the token migration:
+
 - `borderRadius="lg"` (line 95) → `surface`.
-- `fontSize="xs"` (line 40) → `textStyle="label"`; `fontSize="sm" fontWeight="semibold"` (112) → `textStyle="cardTitle"`; `fontSize="xs" fontWeight="600"` (117) → `textStyle="label"`; `fontSize="sm" fontWeight="metric"` with `fontVariantNumeric="tabular-nums"` (142) → replace the whole `Text` with `<MetricRow>` if it is a label/value pair, otherwise `textStyle="metric"` and delete the now-redundant `fontWeight` and `fontVariantNumeric` (the role carries both).
-- `color={{ _light: "pasture.600", _dark: "pasture.400" }}` (40) → semantic `primary`.
-- The nested `100vh` at `CultivarList.tsx:38` was already changed to `minH="full"` in P5a — confirm by grep and do not reintroduce it.
+- `fontSize="xs"` (line 40) → `textStyle="label"`; `fontSize="sm" fontWeight="semibold"` (112) → `textStyle="cardTitle"`; `fontSize="xs" fontWeight="600"` (117) → `textStyle="label"`; `fontSize="sm" fontWeight="metric" fontVariantNumeric="tabular-nums"` (142) → `textStyle="metric"`, deleting the now-redundant `fontWeight` and `fontVariantNumeric` (the role carries both). Line 139 is already `textStyle="label"` — the standard-name/PMS pair at 139–144 is `MetricRow`'s exact shape, but it is stacked inside a tile, not a row, so **do not** force `MetricRow` on it; a horizontal primitive in a vertical tile is worse than two `Text`s. Record the decision.
+- `color={{ _light: "pasture.600", _dark: "pasture.400" }}` (40) and `_hover={{ borderColor: "pasture.300" }}` (101) → semantic roles.
+- `mb={0.5}` (139) and `boxShadow: "sm"` (101) are off-scale/legacy — `mb={1}`, and a role-named shadow from `recipes.ts`.
+- `<MdList size={14} />` (116) → `density.icon`.
+- `minH="full"` at line 38 is already correct (P5a). Do not reintroduce `100vh`.
 
 - [ ] **Step 5: Decide on `CultivarDetails`, then migrate it**
 
 Read the whole file before deciding. §4 leaves the split to judgment: **a split that does not reduce anything is churn.** Split only if a genuinely separable unit falls out (the share-image canvas is the obvious candidate — it hand-duplicates palette hexes and is self-contained). If you split, the canvas file's palette hexes must stay byte-identical to `theme/tokens.ts`, per `CLAUDE.md`. Record the decision and the reason in the task report either way.
 
 Then: 10 raw `fontSize` and 1 legacy radius to migrate, the in-place `<Spinner size="md" color="muted" />` at line 236 to judge (spinner survives *only* as the in-place busy state of a control the user just activated — if it is a region load, it becomes `LoadingState`), and the two improvised error strings to move onto `ErrorState`.
+
+`CultivarDetails` has **no test file**. If you split it, or if you move its error branch onto `ErrorState`, create `CultivarDetails.test.tsx` covering those two behaviours — do not leave the largest component in `app/` with its only coverage coming through `CultivarList.test.tsx`'s drawer-open test, which is also the known flake.
 
 - [ ] **Step 6: Run tests**
 
@@ -667,25 +725,28 @@ P6 rebuilds this screen, so P5b makes it **correct, not clever**. First real `Me
 
 - [ ] **Step 1: Write the failing test**
 
+Verified keys: `comparison.title`, `comparison.empty` ("Nenhum cálculo adicionado ainda. Faça um cálculo e toque em \"Adicionar à comparação\"."), `comparison.clearAll` all exist. `calculator.calculate` does **not** — the button key is `calculator.calculateButton` ("Calcular resultados"). One new key is needed for the empty title.
+
+Add to all three dictionaries under `comparison`: `emptyTitle` — pt `'Nenhuma comparação ainda'`, en `'No comparisons yet'`, es `'Aún no hay comparaciones'`. Keep `comparison.empty` as the body.
+
 ```tsx
 it('shows an EmptyState with a route back to the calculator when nothing is compared', () => {
     renderComparisonWith([])
-    expect(screen.getByText(/nenhum cálculo adicionado/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /calcular/i })).toBeInTheDocument()
+    expect(screen.getByText('Nenhuma comparação ainda')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Calcular resultados' })).toBeInTheDocument()
 })
 ```
-
-Read `ComparisonPage.test.tsx` and `pt.ts`'s `comparison.empty` first; reuse the existing string rather than adding a key. `comparison.empty` is currently one long sentence — split it into a title and a "what to do next" line, adding `comparison.emptyTitle` to all three dictionaries if needed, and keep the existing key for the body.
 
 - [ ] **Step 2: Run it and confirm the reason**
 
 Run: `cd app && npx vitest run src/features/calculator/components/ComparisonPage.test.tsx`
-Expected: FAIL — the empty branch is a bare `<Text fontSize="sm">` with no action.
+Expected: FAIL — the empty branch (`ComparisonPage.tsx:9-16`) is a `Heading` plus a bare `<Text fontSize="sm">` with no action at all.
 
 - [ ] **Step 3: Migrate**
 
-- `ComparisonPage.tsx:9-13` empty branch → `<EmptyState icon={MdCompareArrows} title={t('comparison.emptyTitle')} description={t('comparison.empty')} action={{ label: t('calculator.calculate'), onClick: () => navigate('/') }} />`. Use the real existing key for the action label — read `pt.ts`.
-- `ComparisonCard.tsx` lines 24, 27, 71, 72: the pairs at 71–72 (`<Text fontSize="xs" color="muted">{label}</Text>` + `<Text fontSize="xs" fontWeight="medium" color="text">{value}</Text>`) are exactly `MetricRow`'s shape — replace that helper with `<MetricRow label={label} value={value} />`. Line 24 (`fontSize="sm" fontWeight="semibold"`) → `textStyle="cardTitle"`; line 27 (`fontSize="xs"`) → `textStyle="bodySm"`.
+- `ComparisonPage.tsx:9-16` empty branch → `<EmptyState icon={MdCompareArrows} title={t('comparison.emptyTitle')} description={t('comparison.empty')} action={{ label: t('calculator.calculateButton'), onClick: () => navigate('/') }} />`. `useNavigate` is not imported in this file yet — add it from `react-router-dom`. The `<Heading size="md">{t('comparison.title')}</Heading>` inside the empty branch goes away with it; `EmptyState` supplies the heading.
+- `ComparisonPage.tsx:21` — the surviving `<Heading size="md">` → `textStyle="sectionTitle"`, `size` deleted. Both `Heading size=` sites are guard failures, not just style debt.
+- `ComparisonCard.tsx` lines 71–72: `<Text fontSize="xs" color="muted">{label}</Text>` + `<Text fontSize="xs" fontWeight="medium" color="text">{value}</Text>` is exactly `MetricRow`'s shape — replace that helper's body with `<MetricRow label={label} value={value} />`. Line 24 (`fontSize="sm" fontWeight="semibold"`) → `textStyle="cardTitle"`; line 27 (`fontSize="xs"`) → `textStyle="bodySm"`.
 - Any legacy radius in either file → `control` / `surface`.
 - **Do not redesign the screen.** P6 owns that.
 
@@ -793,41 +854,68 @@ The remainder, so that §8's "no screen, dialog or shell component" is literally
 - Modify: `app/src/components/layout/Header.tsx`, `Footer.tsx`, `NavigationBar.tsx`, `NavigationRail.tsx`, `NavigationDrawer.tsx`, `AccountSurface.tsx`
 - Modify: `app/src/components/common/PartnerBanner.tsx`
 - Modify: `app/scripts/migrated-files.json`
-- Test: the existing `FeedbackDialog`, `GeneratePDFDialog`, `PdfPreviewDialog` and `AccountPanel` suites
+- Create: `app/src/features/feedback/components/FeedbackDialog.test.tsx` — **the dialog has no test file today**
+- Test: the existing `GeneratePDFDialog`, `PdfPreviewDialog`, `AccountPanel`, `Header`, `Footer`, `AccountSurface`, `NavigationBar/Rail/Drawer` suites
 
 **Interfaces:**
-- Consumes: `FormField({ label, children, helpText?, errorText?, required?, id? })`. `FormField` is the **surround only** — it does not wrap the control. `FormSelect` and Chakra's `Input` remain the control.
+- Consumes: `FormField({ label, children, helpText?, errorText?, required?, id? })`. `FormField` is the **surround only** — it does not wrap the control. `FormSelect` and Chakra's `Textarea` remain the control.
 - Produces: nothing.
 
 - [ ] **Step 1: Write the failing test**
 
-In `FeedbackDialog.test.tsx`:
+**`FeedbackDialog` has no validation and no error state** — submit is simply `disabled` while `!category || !message.trim()` (line 138), which already satisfies restraint rule 4. So there is no `errorText` to assert. What is actually broken is the association: the message label at line 116 is a plain `<Text fontSize="xs" fontWeight="medium">`, not a `<label>`, so the `Textarea` has no accessible name.
+
+Create `app/src/features/feedback/components/FeedbackDialog.test.tsx`:
 
 ```tsx
-it('associates the field error with its control through FormField', async () => {
-    await openFeedbackDialogAndSubmitEmpty()
-    const control = screen.getByRole('textbox', { name: /mensagem/i })
-    expect(control).toHaveAttribute('aria-invalid', 'true')
-    const describedBy = control.getAttribute('aria-describedby')
-    expect(describedBy).toBeTruthy()
-    expect(document.getElementById(describedBy!)).toHaveTextContent(/obrigat/i)
+import { render, screen } from '@/test/utils'
+import { FeedbackDialog } from './FeedbackDialog'
+
+it('gives the message textarea an accessible name from its label', () => {
+    render(<FeedbackDialog open onOpenChange={() => {}} />)
+    expect(screen.getByRole('textbox', { name: 'Mensagem' })).toBeInTheDocument()
 })
 ```
 
-Read the dialog and `pt.ts` for the real label and validation copy and match them.
+Read `FeedbackDialog.tsx`'s real props and `pt.ts`'s `feedback.messageLabel` and match both exactly.
 
 - [ ] **Step 2: Run it and confirm the reason**
 
 Run: `cd app && npx vitest run src/features/feedback`
-Expected: FAIL on the `aria-describedby` assertion — the wiring is currently hand-done. Confirm that, not a "cannot find textbox" error.
+Expected: FAIL with `Unable to find an accessible element with the role "textbox" and name "Mensagem"` — testing-library will list the textarea it *did* find with an empty name. Confirm that is the reason, not a render or props error.
 
 - [ ] **Step 3: Migrate `FeedbackDialog` onto `FormField`**
 
-Replace its hand-written label/help/error block with `FormField`, keeping the existing control. Delete the now-dead `aria-describedby` / `aria-invalid` plumbing rather than leaving it alongside.
+Replace lines 115–125 (`<VStack align="start" gap={1.5}>` + the `<Text>` label + `<Textarea>`) with:
+
+```tsx
+<FormField label={t('feedback.messageLabel')}>
+    <Textarea
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+        placeholder={t('feedback.messagePlaceholder')}
+        rows={5}
+    />
+</FormField>
+```
+
+That removes the file's only raw `fontSize` and the off-scale `gap={1.5}` in one move.
+
+**Do not** also convert `FormSelect` (line 109) to `FormField` — `FormSelect` takes its own `label` prop and owns its internal `Field.Root`. Folding one into the other is a `FormSelect` redesign, which is not in this task. Note the overlap in the report for P5c to decide.
 
 - [ ] **Step 4: Token-migrate the rest**
 
-By grep, the remaining debt is: `GeneratePDFDialog.tsx` (2 `fontSize`, 2 radii), `FeedbackDialog.tsx` (1 `fontSize`), `Header.tsx` (1), `PartnerBanner.tsx` (1 `fontSize`, 1 radius), `AccountPanel.tsx` (1 radius), `NavigationBar/Rail/Drawer.tsx` (1 radius each), `AccountSurface.tsx` (1 radius). Check each nav radius before changing it: a pill indicator that should be `full` must become `full`, not `control`.
+Verified by grep on 2026-08-09:
+
+| file | debt |
+|---|---|
+| `GeneratePDFDialog.tsx` | 2 `fontSize`, 2 legacy radii |
+| `Header.tsx` | `fontSize="2xs"` (96), `<Heading size={{base:"sm",md:"md"}}>` (92) — a guard failure — and `pasture.800`/`pasture.300` raw steps (92). The three `borderRadius="full"` (27, 34, 101) are **correct, leave them.** |
+| `PartnerBanner.tsx` | `borderRadius="md"` (19) → `control`; `fontSize="xs"` (32) → `textStyle="label"` |
+| `AccountPanel.tsx` | `borderRadius="2xl"` (170) → `surface`. Lines 62, 122, 203 are already `control` and 99 is `full` — leave all four. |
+| `AccountSurface.tsx` | `borderRadius="2xl"` (154) → `surface` |
+| `Footer.tsx` | **no radius or type debt** — already on `control`. One colour violation: `bg={{ _light: "transparent", _dark: "gray.200" }}` (18). Fix the colour, add the file to the allowlist, change nothing else. |
+| `NavigationBar/Rail/Drawer.tsx` | `borderRadius="16px"` / `"28px"` → the `indicator` / `indicatorLarge` radii added in Task 2. These are M3's specified shapes; do **not** flatten them to `control` or `full`. |
 
 `PdfPreviewDialog.tsx:152`'s `<Spinner size="lg" />` is a region load, not an activated control — it becomes `LoadingState` with geometry matching the preview area.
 
@@ -847,7 +935,7 @@ Add all eleven files. Run `cd app && npm run check:tokens`.
 - [ ] **Step 8: Commit**
 
 ```bash
-git commit -m "refactor(app): migrate the overlays and shell onto FormField and the token vocabulary" -- app/src/features/feedback/components/FeedbackDialog.tsx app/src/features/calculator/components/GeneratePDFDialog.tsx app/src/features/calculator/components/PdfPreviewDialog.tsx app/src/features/auth/components/AccountPanel.tsx app/src/components/layout/Header.tsx app/src/components/layout/Footer.tsx app/src/components/layout/NavigationBar.tsx app/src/components/layout/NavigationRail.tsx app/src/components/layout/NavigationDrawer.tsx app/src/components/layout/AccountSurface.tsx app/src/components/common/PartnerBanner.tsx app/scripts/migrated-files.json
+git commit -m "refactor(app): migrate the overlays and shell onto FormField and the token vocabulary" -- app/src/features/feedback/components/FeedbackDialog.tsx app/src/features/feedback/components/FeedbackDialog.test.tsx app/src/features/calculator/components/GeneratePDFDialog.tsx app/src/features/calculator/components/PdfPreviewDialog.tsx app/src/features/auth/components/AccountPanel.tsx app/src/components/layout/Header.tsx app/src/components/layout/Footer.tsx app/src/components/layout/NavigationBar.tsx app/src/components/layout/NavigationRail.tsx app/src/components/layout/NavigationDrawer.tsx app/src/components/layout/AccountSurface.tsx app/src/components/common/PartnerBanner.tsx app/scripts/migrated-files.json
 ```
 
 **GATE:** screenshots at 390/1440 × light/dark of each dialog open, the account panel, and the nav in all three adaptive forms (bar / rail / drawer). Plus the `GeneratePDFDialog` → `PdfPreviewDialog` handoff result from Step 5.
@@ -867,9 +955,14 @@ Run from `app/`:
 ```bash
 grep -rn "fontSize=" src --include=*.tsx | grep -v ".test.tsx"
 grep -rnE '(borderRadius|rounded)="(xs|sm|md|lg|xl|2xl|3xl|4xl)"' src --include=*.tsx | grep -v ".test.tsx"
+grep -rnE '(borderRadius|rounded)="[0-9]+(px|rem)"' src --include=*.tsx | grep -v ".test.tsx"
+grep -rn "<Heading" -A1 src --include=*.tsx | grep "size=" | grep -v ".test.tsx"
+grep -n "fontSize\|borderRadius" src/theme/recipes.ts
 ```
 
-Expected: no output from either. If there is output, the file was missed — it belongs to whichever unit owns it, so report it rather than fixing it in this task.
+Expected: no output from the first four. §8 names `theme/recipes.ts` explicitly; P5a already moved it to `control`/`surface`, so the last grep should show only `borderRadius: "control"` / `"surface"` — confirm rather than assume.
+
+If there is output, the file was missed — it belongs to whichever unit owns it, so report it rather than fixing it in this task.
 
 - [ ] **Step 2: Widen the guard**
 
@@ -877,7 +970,14 @@ With the allowlist now covering every migrated file, that is every screen in `ap
 
 - [ ] **Step 3: Amend the spec**
 
-Add a short note under §4 recording that `AcceptTerms` was added as its own unit and that `PartnerBanner` and the four nav/shell files were folded into the overlays unit, because §4's original six units could not satisfy §8. Do not rewrite the spec's decisions — record the amendment.
+Add a short note under §4 recording:
+
+- `AcceptTerms` added as its own unit, `PartnerBanner` and the nav/shell files folded into the overlays unit, because §4's original six units could not satisfy §8.
+- **§4's "`EmptyState` twice with distinct copy (no cultivars vs no search results)" was wrong** — `app/` has no cultivar search, so that screen has one `EmptyState`. Adding a search is product scope, not P5b.
+- `CultivarDetails` is ~430 lines, not the 328 §4 records.
+- The `indicator` / `indicatorLarge` radii were added to both apps' `tokens.ts` so M3's nav-indicator shapes survive the "no raw px" rule.
+
+Do not rewrite the spec's decisions — record the amendment.
 
 - [ ] **Step 4: Update `docs/STATUS.md`**
 
