@@ -181,7 +181,7 @@ describe('CultivarList flow', () => {
         const user = userEvent.setup()
 
         const cultivarsLink = await waitFor(() =>
-            screen.getByRole('link', { name: 'Cultivars' }),
+            screen.getByRole('link', { name: 'Cultivares' }),
         )
         await user.click(cultivarsLink)
 
@@ -193,7 +193,7 @@ describe('CultivarList flow', () => {
 
         await user.click(screen.getByText(first.name))
 
-        await waitFor(() => expect(screen.getByText('Full cultivar details')).toBeInTheDocument())
+        await waitFor(() => expect(screen.getByText('Detalhes completos do cultivar')).toBeInTheDocument())
         expect(screen.getByText(first.details!.growth_form!)).toBeInTheDocument()
         expect(screen.getByText(first.details!.usage!)).toBeInTheDocument()
         // The other cultivar's details must not leak into the open drawer.
@@ -209,7 +209,7 @@ describe('CultivarList flow', () => {
         const user = userEvent.setup()
 
         const cultivarsLink = await waitFor(() =>
-            screen.getByRole('link', { name: 'Cultivars' }),
+            screen.getByRole('link', { name: 'Cultivares' }),
         )
         await user.click(cultivarsLink)
 
@@ -233,7 +233,7 @@ describe('CultivarList flow', () => {
         const user = userEvent.setup()
 
         const cultivarsLink = await waitFor(() =>
-            screen.getByRole('link', { name: 'Cultivars' }),
+            screen.getByRole('link', { name: 'Cultivares' }),
         )
         await user.click(cultivarsLink)
 
@@ -255,12 +255,12 @@ describe('CultivarList flow', () => {
         expect(within(firstCard).getByText('PMS Beta ~plugh~')).toBeInTheDocument()
 
         // First cultivar: PMS Alpha recorded (25.5), PMS Beta unrecorded (fallback).
-        expect(within(firstCard).getByText('25.5')).toBeInTheDocument()
+        expect(within(firstCard).getByText('25,5')).toBeInTheDocument()
         expect(within(firstCard).getByText('—')).toBeInTheDocument()
 
         // Second cultivar: PMS Alpha unrecorded (fallback), PMS Beta recorded (30.0).
         expect(within(secondCard).getByText('—')).toBeInTheDocument()
-        expect(within(secondCard).getByText('30.0')).toBeInTheDocument()
+        expect(within(secondCard).getByText('30,0')).toBeInTheDocument()
     })
 
     it('leaves the cards alone when the details drawer opens', async () => {
@@ -272,7 +272,7 @@ describe('CultivarList flow', () => {
         const user = userEvent.setup()
 
         const cultivarsLink = await waitFor(() =>
-            screen.getByRole('link', { name: 'Cultivars' }),
+            screen.getByRole('link', { name: 'Cultivares' }),
         )
         await user.click(cultivarsLink)
 
@@ -286,7 +286,7 @@ describe('CultivarList flow', () => {
         toDisplayFormatSpy.mockClear()
 
         await user.click(screen.getByText(first.name))
-        await waitFor(() => expect(screen.getByText('Full cultivar details')).toBeInTheDocument())
+        await waitFor(() => expect(screen.getByText('Detalhes completos do cultivar')).toBeInTheDocument())
 
         expect(toDisplayFormatSpy).not.toHaveBeenCalled()
     })

@@ -2,6 +2,16 @@
 import 'fake-indexeddb/auto'
 import '@testing-library/jest-dom'
 
+// jsdom's navigator.language defaults to "en-US" regardless of host locale.
+// LanguageProvider's detectLanguage() falls back to that when nothing is
+// stored, so without this pin every test would render the app's English
+// dictionary instead of the pt-BR default real (Brazilian) users get.
+Object.defineProperty(window.navigator, 'language', {
+    writable: true,
+    configurable: true,
+    value: 'pt-BR',
+})
+
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: (query: string) => ({

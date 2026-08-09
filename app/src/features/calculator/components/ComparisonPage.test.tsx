@@ -73,7 +73,7 @@ describe('ComparisonPage', () => {
     it('clears every entry when Clear comparison is pressed', async () => {
         const user = userEvent.setup()
         renderComparisonPage()
-        await user.click(screen.getByRole('button', { name: /clear comparison/i }))
+        await user.click(screen.getByRole('button', { name: /limpar comparação/i }))
         expect(clearComparisons).toHaveBeenCalledTimes(1)
     })
 
@@ -85,7 +85,7 @@ describe('ComparisonPage', () => {
         })
         renderComparisonPage()
         expect(
-            screen.getByText('No calculations added yet. Run a calculation and tap "Add to comparison".'),
+            screen.getByText('Nenhum cálculo adicionado ainda. Faça um cálculo e toque em "Adicionar à comparação".'),
         ).toBeInTheDocument()
     })
 })

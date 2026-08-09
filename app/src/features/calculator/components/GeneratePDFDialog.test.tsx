@@ -278,12 +278,12 @@ function renderGeneratePdfDialog(onPdfDelivered: () => void) {
 }
 
 async function generatePdfAndOpenPreview(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(screen.getByRole('button', { name: 'Generate Report' }))
+    await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
 
     const dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('button', { name: 'Generate Report' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
 
-    return screen.findByRole('button', { name: 'Download' })
+    return screen.findByRole('button', { name: 'Baixar' })
 }
 
 describe('GeneratePdfDialog onPdfDelivered', () => {
@@ -310,7 +310,7 @@ describe('GeneratePdfDialog onPdfDelivered', () => {
         const downloadButton = await generatePdfAndOpenPreview(user)
         await user.click(downloadButton)
 
-        await waitFor(() => expect(screen.getByText('Error generating PDF')).toBeInTheDocument())
+        await waitFor(() => expect(screen.getByText('Erro ao gerar PDF')).toBeInTheDocument())
         expect(onPdfDelivered).not.toHaveBeenCalled()
     })
 })
@@ -338,7 +338,7 @@ async function openGeneratePdfDialogForBrsCultivar() {
     await user.click(cultivarSelect)
     await user.click(await screen.findByRole('option', { name: cultivar().name }))
     await user.click(await screen.findByRole('option', { name: 'Podium' }))
-    await user.click(await screen.findByRole('option', { name: 'Broadcast' }))
+    await user.click(await screen.findByRole('option', { name: 'À lanço' }))
 
     const numericInputs = screen
         .getAllByRole('textbox')
@@ -352,11 +352,11 @@ async function openGeneratePdfDialogForBrsCultivar() {
     await user.type(weightInput, '15')
     await user.type(priceInput, '25')
 
-    await user.click(screen.getByRole('button', { name: 'Calculate results' }))
-    await waitFor(() => expect(screen.getByText('Analysis results')).toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
+    await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
 
     const trigger = await waitFor(() => {
-        const buttons = screen.getAllByRole('button', { name: 'Generate Report' })
+        const buttons = screen.getAllByRole('button', { name: 'Gerar Relatório' })
         expect(buttons).toHaveLength(1)
         return buttons[0]
     })
@@ -379,12 +379,12 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
         await waitFor(() =>
             expect(
                 within(dialog).getByText(
-                    `This is a restricted BRS cultivar. The report will be issued under the ${BRS_BRAND.name} brand.`,
+                    `Esta é uma cultivar BRS, de uso restrito. O relatório será emitido com a marca ${BRS_BRAND.name}.`,
                 ),
             ).toBeInTheDocument(),
         )
 
-        const generateButton = within(dialog).getByRole('button', { name: 'Generate Report' })
+        const generateButton = within(dialog).getByRole('button', { name: 'Gerar Relatório' })
         expect(generateButton).not.toBeDisabled()
 
         expect(getBrsBrandMock).toHaveBeenCalledWith('brand-1')
@@ -398,12 +398,12 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
         await waitFor(() =>
             expect(
                 within(dialog).getByText(
-                    'Cannot issue the report for this BRS cultivar: no licensed brand is configured. Contact support.',
+                    'Não é possível emitir o relatório desta cultivar BRS: nenhuma marca licenciada está configurada. Fale com o suporte.',
                 ),
             ).toBeInTheDocument(),
         )
 
-        const generateButton = within(dialog).getByRole('button', { name: 'Generate Report' })
+        const generateButton = within(dialog).getByRole('button', { name: 'Gerar Relatório' })
         expect(generateButton).toBeDisabled()
     }, 15000)
 
@@ -420,12 +420,12 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
         await waitFor(() =>
             expect(
                 within(dialog).getByText(
-                    "Couldn't load this BRS cultivar's licensed brand. Please try again.",
+                    'Não foi possível carregar a marca licenciada desta cultivar BRS. Tente novamente.',
                 ),
             ).toBeInTheDocument(),
         )
 
-        const generateButton = within(dialog).getByRole('button', { name: 'Generate Report' })
+        const generateButton = within(dialog).getByRole('button', { name: 'Gerar Relatório' })
         expect(generateButton).toBeDisabled()
     }, 15000)
 
@@ -447,13 +447,13 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
         await waitFor(() =>
             expect(
                 within(dialog).getByText(
-                    `This is a restricted BRS cultivar. The report will be issued under the ${BRS_BRAND.name} brand.`,
+                    `Esta é uma cultivar BRS, de uso restrito. O relatório será emitido com a marca ${BRS_BRAND.name}.`,
                 ),
             ).toBeInTheDocument(),
         )
 
         expect(getImageURLMock).toHaveBeenCalledWith(BRS_BRAND.brand_logo_image_id)
         expect(getImageURLMock).not.toHaveBeenCalledWith(BRS_BRAND.partner_logo_image_id)
-        expect(within(dialog).getByRole('button', { name: 'Generate Report' })).not.toBeDisabled()
+        expect(within(dialog).getByRole('button', { name: 'Gerar Relatório' })).not.toBeDisabled()
     }, 15000)
 })

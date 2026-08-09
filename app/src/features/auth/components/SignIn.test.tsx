@@ -152,7 +152,7 @@ describe('SignIn flow', () => {
 
         expect(loginMock).toHaveBeenCalledWith({ code: 'ABCD' })
         await waitFor(() =>
-            expect(screen.getByRole('link', { name: 'Calculator' })).toBeInTheDocument(),
+            expect(screen.getByRole('link', { name: 'Calculadora' })).toBeInTheDocument(),
         )
     })
 
@@ -184,9 +184,9 @@ describe('SignIn flow', () => {
         // Layout (header included) mounts a beat after loginAs's own wait
         // condition (pin cells gone) is satisfied, so the account trigger
         // needs its own wait rather than an immediate getByRole.
-        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Account' }))
+        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Conta' }))
         await user.click(accountTrigger)
-        await user.click(await screen.findByRole('button', { name: 'Sign Out' }))
+        await user.click(await screen.findByRole('button', { name: 'Sair' }))
 
         await waitFor(() => expect(logoutMock).toHaveBeenCalled())
         await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(4))
@@ -218,9 +218,9 @@ describe('SignIn flow', () => {
         )
 
         const user = userEvent.setup()
-        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Account' }))
+        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Conta' }))
         await user.click(accountTrigger)
-        await user.click(await screen.findByRole('button', { name: 'Sign Out' }))
+        await user.click(await screen.findByRole('button', { name: 'Sair' }))
 
         await waitFor(() => expect(logoutMock).toHaveBeenCalled())
         await waitFor(async () => {
@@ -254,9 +254,9 @@ describe('SignIn flow', () => {
         })
 
         const user = userEvent.setup()
-        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Account' }))
+        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Conta' }))
         await user.click(accountTrigger)
-        await user.click(await screen.findByRole('button', { name: 'Sign Out' }))
+        await user.click(await screen.findByRole('button', { name: 'Sair' }))
 
         await waitFor(() => expect(logoutMock).toHaveBeenCalled())
         await waitFor(async () => {
@@ -285,9 +285,9 @@ describe('SignIn flow', () => {
         )
 
         const user = userEvent.setup()
-        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Account' }))
+        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Conta' }))
         await user.click(accountTrigger)
-        await user.click(await screen.findByRole('button', { name: 'Sign Out' }))
+        await user.click(await screen.findByRole('button', { name: 'Sair' }))
 
         await waitFor(() => expect(logoutMock).toHaveBeenCalled())
         await waitFor(() => expect(sessionStorage.getItem('spv-calculator-comparisons')).toBeNull())
@@ -301,7 +301,7 @@ describe('SignIn partner-deactivated banner', () => {
 
         await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(4))
         expect(
-            screen.getByText('This access has been deactivated. Please contact your partner.'),
+            screen.getByText('Este acesso foi desativado. Entre em contato com seu parceiro.'),
         ).toBeInTheDocument()
     })
 
@@ -311,7 +311,7 @@ describe('SignIn partner-deactivated banner', () => {
 
         await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(4))
         expect(
-            screen.queryByText('This access has been deactivated. Please contact your partner.'),
+            screen.queryByText('Este acesso foi desativado. Entre em contato com seu parceiro.'),
         ).not.toBeInTheDocument()
     })
 })

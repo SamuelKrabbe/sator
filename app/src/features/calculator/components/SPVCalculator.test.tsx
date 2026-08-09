@@ -166,7 +166,7 @@ async function loginFillAndCalculate(user: ReturnType<typeof userEvent.setup>) {
     await user.click(cultivarSelect)
     await user.click(await screen.findByRole('option', { name: cultivar().name }))
     await user.click(await screen.findByRole('option', { name: 'Podium' }))
-    await user.click(await screen.findByRole('option', { name: 'Broadcast' }))
+    await user.click(await screen.findByRole('option', { name: 'À lanço' }))
 
     const numericInputs = screen
         .getAllByRole('textbox')
@@ -179,8 +179,8 @@ async function loginFillAndCalculate(user: ReturnType<typeof userEvent.setup>) {
     await user.type(weightInput, '15')
     await user.type(priceInput, '25')
 
-    await user.click(screen.getByRole('button', { name: 'Calculate results' }))
-    await waitFor(() => expect(screen.getByText('Analysis results')).toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
+    await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
 }
 
 describe('SPVCalculator flow', () => {
@@ -209,7 +209,7 @@ describe('SPVCalculator flow', () => {
         // need to click its trigger — just pick straight from the listbox.
         await user.click(await screen.findByRole('option', { name: 'Podium' }))
 
-        await user.click(await screen.findByRole('option', { name: 'Broadcast' }))
+        await user.click(await screen.findByRole('option', { name: 'À lanço' }))
 
         const form: FormState = {
             cultivarName: cultivar().name,
@@ -236,25 +236,25 @@ describe('SPVCalculator flow', () => {
         await user.type(weightInput, form.weightPerHectare)
         await user.type(priceInput, form.pricePerKg)
 
-        await user.click(screen.getByRole('button', { name: 'Calculate results' }))
+        await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
 
         // Derive the expected result from the real calculation utility using
         // the exact same fixture rather than hand-computing/duplicating the
         // math here, so the assertion can't silently drift from the formula.
         const expected = calculateResults(form, cultivar(), standards())
 
-        await waitFor(() => expect(screen.getByText('Analysis results')).toBeInTheDocument())
+        await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
         expect(screen.getByText(expected.pureAndViableSeedsPerM2)).toBeInTheDocument()
         expect(screen.getByText(expected.establishedPlantsPerM2)).toBeInTheDocument()
         expect(
-            screen.getByText(formatCurrency(expected.investmentPerHectare, 'en')),
+            screen.getByText(formatCurrency(expected.investmentPerHectare, 'pt')),
         ).toBeInTheDocument()
 
         // Explicitly out of scope: clicking "Generate Report" — jsPDF/canvas
         // rendering isn't meaningfully assertable under jsdom. Just confirm the
         // (lazy-loaded) trigger showed up alongside the results.
         await waitFor(() =>
-            expect(screen.getAllByRole('button', { name: 'Generate Report' })).toHaveLength(1),
+            expect(screen.getAllByRole('button', { name: 'Gerar Relatório' })).toHaveLength(1),
         )
     }, 15000)
 
@@ -277,7 +277,7 @@ describe('SPVCalculator flow', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: cultivar().name }))
         await user.click(await screen.findByRole('option', { name: 'Podium' }))
-        await user.click(await screen.findByRole('option', { name: 'Broadcast' }))
+        await user.click(await screen.findByRole('option', { name: 'À lanço' }))
 
         const numericInputs = screen
             .getAllByRole('textbox')
@@ -291,7 +291,7 @@ describe('SPVCalculator flow', () => {
         await user.type(priceInput, '25')
         await user.keyboard('{Enter}')
 
-        await waitFor(() => expect(screen.getByText('Analysis results')).toBeInTheDocument())
+        await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
     }, 15000)
 
     // Regression for the Task 11 review finding: form.customPMS's null-ness
@@ -333,7 +333,7 @@ describe('SPVCalculator flow', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: cultivarA.name }))
         await user.click(await screen.findByRole('option', { name: 'Podium' }))
-        await user.click(await screen.findByRole('option', { name: 'Broadcast' }))
+        await user.click(await screen.findByRole('option', { name: 'À lanço' }))
 
         // Podium is recorded for cultivar A: the PMS field renders read-only.
         expect(await screen.findByTestId('known-pms-input')).toBeInTheDocument()
@@ -370,20 +370,20 @@ describe('SPVCalculator flow', () => {
         await user.type(weightInput, '15')
         await user.type(priceInput, '25')
 
-        await user.click(screen.getByRole('button', { name: 'Calculate results' }))
+        await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
 
         // Must not crash (an uncaught throw from calculateResults would
         // fail this test) and must not produce a result — the form is
         // correctly rejected until a PMS value is typed in.
         await waitFor(() =>
-            expect(screen.getByText('Fill in all fields to calculate the result.')).toBeInTheDocument(),
+            expect(screen.getByText('Preencha todos os campos para calcular o resultado.')).toBeInTheDocument(),
         )
-        expect(screen.queryByText('Analysis results')).not.toBeInTheDocument()
+        expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument()
 
         // Typing a value now lets the same submission succeed.
         await user.type(customPmsInput, '9,5')
-        await user.click(screen.getByRole('button', { name: 'Calculate results' }))
-        await waitFor(() => expect(screen.getByText('Analysis results')).toBeInTheDocument())
+        await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
+        await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
     }, 15000)
 
     it('auto-opens the next select after picking a value, not just focuses it', async () => {
@@ -515,7 +515,7 @@ describe('SPVCalculator flow', () => {
         const user = userEvent.setup()
         await loginFillAndCalculate(user)
 
-        await user.click(screen.getByRole('button', { name: /add to comparison/i }))
+        await user.click(screen.getByRole('button', { name: /adicionar à comparação/i }))
 
         // The form keeps its values so the user can tweak one and add again.
         expect(screen.getByDisplayValue(cultivar().name)).toBeInTheDocument()
@@ -527,7 +527,7 @@ describe('SPVCalculator flow', () => {
         const user = userEvent.setup()
         await loginFillAndCalculate(user)
 
-        await user.click(screen.getByRole('button', { name: /clear form/i }))
+        await user.click(screen.getByRole('button', { name: /limpar formulário/i }))
 
         expect(screen.queryByDisplayValue(cultivar().name)).not.toBeInTheDocument()
     }, 15000)
@@ -568,7 +568,7 @@ describe('SPVCalculator flow', () => {
             expect(found).toHaveLength(3)
             return found
         })
-        const standardSelect = screen.getByRole('combobox', { name: 'Standard' })
+        const standardSelect = screen.getByRole('combobox', { name: 'Padrão' })
         expect(combos).toContain(standardSelect)
         await waitFor(() => expect(standardSelect).toHaveAttribute('aria-busy', 'true'))
     }, 15000)
@@ -598,7 +598,7 @@ describe('SPVCalculator flow', () => {
         // the method select must still be closed, not popped open by a
         // .click() that landed on it instead of the (still-loading) standard.
         await act(() => new Promise((r) => setTimeout(r, 150)))
-        const method = screen.getByRole('combobox', { name: 'Planting method' })
+        const method = screen.getByRole('combobox', { name: 'Método de plantio' })
         expect(method).toHaveAttribute('aria-expanded', 'false')
     }, 15000)
 })

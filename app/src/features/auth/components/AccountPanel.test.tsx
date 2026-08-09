@@ -100,7 +100,7 @@ describe('AccountPanel', () => {
     renderPanel()
     expect(screen.getByText('Sementes Boa Vista')).toBeInTheDocument()
     expect(screen.getByText('ABC123')).toBeInTheDocument()
-    expect(screen.getByText('AUTHORIZED PARTNER: Basso')).toBeInTheDocument()
+    expect(screen.getByText('PARCEIRO AUTORIZADO: Basso')).toBeInTheDocument()
   })
 
   it('plates the logo tile in dark mode when a brand logo is present', () => {
@@ -132,27 +132,27 @@ describe('AccountPanel', () => {
 
   it('shows the current theme preference on the theme row', () => {
     renderPanel()
-    expect(screen.getByRole('button', { name: /Theme/ })).toHaveTextContent('System')
+    expect(screen.getByRole('button', { name: /Tema/ })).toHaveTextContent('Sistema')
   })
 
   it('pushes to the theme pane', async () => {
     const onPaneChange = vi.fn()
     renderPanel({ onPaneChange })
-    await userEvent.click(screen.getByRole('button', { name: /Theme/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Tema/ }))
     expect(onPaneChange).toHaveBeenCalledWith('theme')
   })
 
   it('selects a theme and returns to the root pane', async () => {
     const onPaneChange = vi.fn()
     renderPanel({ pane: 'theme', onPaneChange })
-    await userEvent.click(screen.getByRole('radio', { name: 'Dark' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Escuro' }))
     expect(setThemePreference).toHaveBeenCalledWith('dark')
     expect(onPaneChange).toHaveBeenCalledWith('root')
   })
 
   it('marks the active theme on the theme pane', () => {
     renderPanel({ pane: 'theme' })
-    expect(screen.getByRole('radio', { name: 'System' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Sistema' })).toHaveAttribute('aria-checked', 'true')
   })
 
   it('selects a language and returns to the root pane', async () => {
