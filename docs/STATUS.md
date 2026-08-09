@@ -1,0 +1,126 @@
+# Branch status and open debt
+
+Working detail for the current program. `CLAUDE.md` carries only the summary and
+the standing rules; this file carries the narrative. Check `git status` and
+`git log` rather than trusting a hash recorded here.
+
+Nothing is pushed to `origin/main`; `development` is ahead of its remote. Never
+merge to `main` unasked.
+
+## Program: navigation and design system
+
+Spec: `docs/superpowers/specs/2026-08-02-navigation-and-design-system-design.md`
+— seven phases, approved 2026-08-02, assumes no prior conversation context.
+
+Order: P0 BRS restricted-sell · P1 bug fixes · P2 token foundation ·
+P3 shell + adaptive nav · P4 AccountMenu · P4.5 Lucide → Material Symbols ·
+P5 component sweep · P6 comparison rework. P5–P6 plans are authored just before
+each phase.
+
+P0, P1, P2, P2.5 (visual foundation), P3 and P4 are all landed on `development`.
+P4 ran all 13 tasks via subagent-driven-development plus a final whole-branch
+review; its browser verification lives in the `## Outcome` section of
+`specs/2026-08-07-navigation-p4-account-menu-design.md`, which is the authority
+on what was checked and at which widths.
+
+Four P4 defects surfaced only in a browser, after every jsdom suite was green.
+Treat that as the standing expectation for this area, not a one-off:
+
+- Chakra 3.33 moved the drawer/dialog backdrop's z-index onto a var that zag
+  syncs from the *content*, so a `positioner: { zIndex: "modal" }` override left
+  the backdrop above the panel and blurred it.
+- `app/`'s Suporte row opened the feedback dialog in the same tick it closed the
+  surface, so both sat on Ark's dismissable-layer stack and the closing
+  surface's outgoing focus dismissed the dialog before it painted.
+- Returning to the account panel's root pane *pushed* a third history entry, so
+  back went forward into the pane just left.
+- `Popover.Trigger asChild` wrapping the real button in a `<div>` made zag's
+  focus-restore a silent no-op.
+
+All four are fixed.
+
+## In flight: the partner-status/species batch
+
+`plans/2026-08-08-partner-status-species-and-fixes.md` — eleven tasks plus three
+added mid-batch from Samuel's own browser findings.
+
+Landed: machine-readable error `code` on API error responses; partner
+deactivation ending every brand session, not just the presented refresh token;
+`admin/` partner status legibility and a responsive active/inactive toggle;
+`app/` keeping the standard select focusable while BRS standards load; `app/`
+forcing sign-out with a `/sign-in` banner when its partner is deactivated; the
+cultivar `species` field end to end in `api/`; `app/`'s footer/nav-bar gap and
+AccountPanel logo plate; `admin/`'s header page actions collapsing to icon
+triggers below `md`.
+
+Open: `admin/` species editing + genus filter, `app/`'s genus-grouped cultivar
+select, the whole-branch browser pass.
+
+Version 3.1.0 — the species column is additive and nullable, so no API major
+bump and no forced frontend redeploy.
+
+### History note
+
+`351e6ac` ("feat(api): add a species field") also contains
+`app/src/features/auth/components/SignIn.tsx`, swept in from the shared index by
+a subagent's broad `git add`. `71a4288` then reverted that file believing it was
+uncommitted work; it was reviewed Task 4 work, restored in `9d823c4`. Content on
+`development` is correct; only the attribution is wrong. Worth one reword/squash
+pass at branch finish if clean history is wanted.
+
+## Next: P4.5, Lucide → Material Symbols
+
+45 distinct icons across 41 files (14 in `app/`, 27 in `admin/`), decided
+2026-08-08. It runs *before* P5 deliberately: P5 builds the primitives that
+consume icons, so icons-after means editing the same files twice.
+
+Use tree-shaken SVG imports (`@material-design-icons/svg` or
+`material-symbols`), **not** the variable icon font — a 200KB+ font on an
+offline-first PWA means precaching it and eating FOIT/FOUT on a boot screen that
+already hand-duplicates the palette. Target weight 400, optical size 24, grade 0.
+
+What decided it: Lucide has no pasture glyph, and Sator's cultivars are forage
+grasses — `LuSprout` is a germinating seedling, `LuWheat` a cereal head.
+Material has `grass`. The fill axis (filled = active destination) is part of the
+M3 nav spec P3/P4 adopted, and Lucide has no fill variant, so the pill currently
+carries the whole active-state signal alone.
+
+## Parked, do not execute without asking
+
+`plans/2026-08-01-cultivar-details-i18n.md` and
+`plans/2026-08-01-login-analytics.md` — plans and specs exist, reviewed,
+intentionally not queued.
+
+## Open debt
+
+From P4's final review, all deferred to P5:
+
+- A toast-fires-unconditionally guard, unreachable today but not co-located with
+  its precondition.
+- `ColorModeButton` defined but never rendered, in both apps.
+- `admin/`'s circular import `components/layout` → `AccountSurface` →
+  `features/auth` → `ProfilePage` → `components/layout`, which resolves today
+  only because every binding in the loop is a hoisted `export function`.
+- `navigator.clipboard.writeText` unawaited under an unconditional success toast
+  in `app/`'s `AccountPanel`, with a `setTimeout` that has no unmount cleanup.
+- `GeneratePDFDialog` → `PdfPreviewDialog`, the one other place in either app
+  where a dismissable layer opens in the same tick another closes — the same
+  shape as the Suporte bug, unconfirmed in a browser, worth one Firefox check
+  during P5's dialog sweep.
+
+From the partner-status/species batch, all owed a real browser or a real
+Postgres before this branch is trusted:
+
+- `api/`'s `TestCultivarSpecies` is build-tagged `integration` and has never run
+  against a live database, so the DB round-trip coverage the plan asked for is
+  in practice zero.
+- The `/sign-in` banner's rendered contrast, and whether `clearSession`'s
+  imperative `navigate` beats `ProtectedRoute`'s reactive redirect when
+  deactivation lands while the user is on a protected route.
+- `app/`'s footer `calc()`/`env(safe-area-inset-bottom)` on a real 390px phone,
+  and whether the collapsed padding still reads right at rail/drawer widths.
+- The AccountPanel logo plate's contrast under real uploaded brand art.
+- `admin/`'s new header overlay — precisely the dismissable-layer/focus shape
+  that produced the four P4 browser-only defects above.
+- The desktop/popover Suporte click, never re-confirmed in isolation (batch
+  Task 1).
