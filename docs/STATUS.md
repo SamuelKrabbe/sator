@@ -68,6 +68,46 @@ uncommitted work; it was reviewed Task 4 work, restored in `9d823c4`. Content on
 `development` is correct; only the attribution is wrong. Worth one reword/squash
 pass at branch finish if clean history is wanted.
 
+## In flight: browser-found fixes, 2026-08-09
+
+From Samuel's own device screenshots, all fixed on `development`:
+
+- `admin/`'s 52px header dropped the brand block below `md` (M3 top app bar:
+  page title left, actions right) — name + version + shield no longer fight
+  the title and three actions on a 360px viewport.
+- The account surface's trigger was passed to `Popover.Trigger asChild`, which
+  clones it and hands the id/ref/onClick down as props — `ProfileLink` and
+  `AccountFooterRow` dropped them, so the sidebar account row (and the header
+  avatar between `md` and `lg`) opened nothing. Both now spread. Sign out is
+  back as its own icon button at the right of the sidebar footer row.
+- Every `NativeSelect` in `admin/` is now one `AppSelect`
+  (`components/ui/AppSelect.tsx`), a Chakra Select mirroring `app/`'s
+  `FormSelect`: Android was rendering the OS picker sheet in its own palette.
+  It portals its listbox (a Dialog's `overflow: auto` clipped it) and carries a
+  sentinel empty item so a filter can go back to "all".
+- Group headers in both selects are tinted, uppercase and sticky — the muted
+  line read as one more option.
+- `app/`'s page content gets bottom padding so the footer border stops reading
+  as a hairline under the last card; theme/language rows in both account panels
+  carry icons like Suporte does.
+- Standards gained a search over the cross-brand list, and Partners/Brands'
+  create buttons use the `primary` token instead of a hardcoded `pasture.500`
+  — page actions are now search, filter, create in that order everywhere, with
+  slots simply omitted where they have no data.
+
+Verified in Firefox at 1440x900 and 360x780 against the full stack.
+
+### PWA updates now prompt instead of silently not landing
+
+Both apps registered a Workbox worker with `skipWaiting`/`clientsClaim` and
+`registerType: 'autoUpdate'`, so a deploy needed two refreshes to show: the
+first was still served by the outgoing worker's precached `index.html`. Both
+now use `registerType: 'prompt'` with `injectRegister: null` and register
+through their own `src/lib/pwa.ts`, which polls hourly and on tab focus and
+raises a toast with an "update" action; activating posts `SKIP_WAITING` and the
+`controllerchange` reload brings the page up on the new build. Never confirmed
+against a real deploy — that check is owed.
+
 ## Next: P4.5, Lucide → Material Symbols
 
 45 distinct icons across 41 files (14 in `app/`, 27 in `admin/`), decided
@@ -124,3 +164,9 @@ Postgres before this branch is trusted:
   that produced the four P4 browser-only defects above.
 - The desktop/popover Suporte click, never re-confirmed in isolation (batch
   Task 1).
+- `app/`'s `CultivarList.test.tsx` "renders cultivar cards and opens details"
+  fails intermittently under full-suite load (never in isolation, ~1 run in 3).
+  It predates nothing in particular — worth one look before it masks a real
+  regression.
+- The PWA update toast has only been exercised in a browser, not against two
+  real deploys in sequence.
