@@ -2,6 +2,9 @@ import type { pt } from './pt'
 
 export const es = {
   common: {
+    updateAvailableTitle: 'Nueva versión disponible',
+    updateAvailableDescription: 'Actualiza para recibir las últimas mejoras.',
+    updateAction: 'Actualizar',
     cancel: 'Cancelar',
     save: 'Guardar',
     close: 'Cerrar',
@@ -421,6 +424,8 @@ export const es = {
   },
   standardsPage: {
     brandFilterLabel: 'Filtrar por marca',
+    searchPlaceholder: 'Buscar estándares...',
+    emptySearch: 'Ningún estándar coincide con la búsqueda.',
     allBrandsOption: 'Todas las marcas',
     emptyAll: 'Aún no hay estándares registrados.',
     loadAllError: 'No se pudieron cargar los estándares.',

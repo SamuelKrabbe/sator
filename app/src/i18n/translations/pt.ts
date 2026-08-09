@@ -1,5 +1,8 @@
 export const pt = {
   common: {
+    updateAvailableTitle: 'Nova versão disponível',
+    updateAvailableDescription: 'Atualize para receber as últimas melhorias.',
+    updateAction: 'Atualizar',
     selectOption: 'Selecione uma opção',
     cancel: 'Cancelar',
     optional: 'Opcional',

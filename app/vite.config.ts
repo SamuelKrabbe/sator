@@ -23,14 +23,22 @@ export default defineConfig(({ mode }) => {
       react(),
       tsconfigPaths(),
       VitePWA({
-        registerType: 'autoUpdate',
+        // The app registers the worker itself (src/lib/pwa.ts) and prompts
+        // before activating it — an injected auto-registration would race that.
+        registerType: 'prompt',
+        injectRegister: null,
         manifest: false,
         workbox: {
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api/],
           cleanupOutdatedCaches: true,
-          clientsClaim: true,
-          skipWaiting: true,
+          // A worker that claims and skips waiting mid-session swaps the
+          // precache under a page whose lazy chunks already resolved to the
+          // old hashes, and left a plain refresh showing the old build (the
+          // page had already been served by the outgoing worker). It now
+          // waits for the user's explicit "update".
+          clientsClaim: false,
+          skipWaiting: false,
           offlineGoogleAnalytics: false,
           // Large enough for pdf.js's ~1.25MB worker. The PDF chunks are
           // deliberately precached rather than left to runtime caching:

@@ -7,6 +7,7 @@ import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { MotionConfig } from 'motion/react'
 import { Provider, Toaster } from "@/components/ui"
+import { UpdatePrompt } from "@/components/common"
 import { EventsProvider } from "@/features/events";
 import { CultivarsProvider } from "@/features/cultivars";
 import { AuthProvider } from '@/features/auth/index.ts'
@@ -27,6 +28,7 @@ createRoot(document.getElementById('root')!).render(
                       <Analytics />
                       <SpeedInsights />
                       <Toaster />
+                      <UpdatePrompt />
                     </MotionConfig>
                   </Provider>
                 </FeedbackSyncProvider>

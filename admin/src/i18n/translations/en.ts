@@ -2,6 +2,9 @@ import type { pt } from './pt'
 
 export const en = {
   common: {
+    updateAvailableTitle: 'New version available',
+    updateAvailableDescription: 'Update to get the latest improvements.',
+    updateAction: 'Update',
     cancel: 'Cancel',
     save: 'Save',
     close: 'Close',
@@ -421,6 +424,8 @@ export const en = {
   },
   standardsPage: {
     brandFilterLabel: 'Filter by brand',
+    searchPlaceholder: 'Search standards...',
+    emptySearch: 'No standard matches this search.',
     allBrandsOption: 'All brands',
     emptyAll: 'No standards created yet.',
     loadAllError: 'Could not load standards.',

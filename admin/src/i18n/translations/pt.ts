@@ -1,5 +1,8 @@
 export const pt = {
   common: {
+    updateAvailableTitle: 'Nova versão disponível',
+    updateAvailableDescription: 'Atualize para receber as últimas melhorias.',
+    updateAction: 'Atualizar',
     cancel: 'Cancelar',
     save: 'Salvar',
     close: 'Fechar',
@@ -419,6 +422,8 @@ export const pt = {
   },
   standardsPage: {
     brandFilterLabel: 'Filtrar por marca',
+    searchPlaceholder: 'Buscar padrões...',
+    emptySearch: 'Nenhum padrão corresponde à busca.',
     allBrandsOption: 'Todas as marcas',
     emptyAll: 'Nenhum padrão cadastrado ainda.',
     loadAllError: 'Não foi possível carregar os padrões.',
