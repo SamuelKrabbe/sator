@@ -1,5 +1,5 @@
 import { Box, Button, Stack, Text, Grid } from '@chakra-ui/react'
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { FormSelect } from '@/components/common'
 import { toaster } from '@/components/ui'
@@ -50,6 +50,10 @@ export function SPVCalculator() {
     // follows a user-triggered calculation, never the initial mount when a
     // result is restored from sessionStorage.
     const shouldScrollRef = useRef(false)
+    // main.tsx's MotionConfig reducedMotion="user" already collapses the
+    // result's entrance spring; scrollIntoView is imperative DOM, outside
+    // that library's reach, so it needs the same signal read directly.
+    const prefersReducedMotion = useReducedMotion()
 
     const selectedCultivar = cultivars.find(c => c.name === form.cultivarName)
     // Editable whenever there's nothing recorded to fall back to — either the
@@ -118,14 +122,20 @@ export function SPVCalculator() {
         if (newResult) shouldScrollRef.current = true
     }
 
-    // Fires on the same commit as SPVResult's entrance animation — no
-    // artificial delay between the number appearing and the scroll starting.
+    // Fires on the same commit as SPVResult's entrance animation — the rAF
+    // starts the scroll on the same frame the entrance spring begins,
+    // instead of a fixed timeout racing (or lagging) the animation.
     useEffect(() => {
-        if (result && shouldScrollRef.current) {
-            shouldScrollRef.current = false
-            resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        }
-    }, [result])
+        if (!result || !shouldScrollRef.current) return
+        shouldScrollRef.current = false
+        const frame = requestAnimationFrame(() => {
+            resultRef.current?.scrollIntoView({
+                behavior: prefersReducedMotion ? 'auto' : 'smooth',
+                block: 'start',
+            })
+        })
+        return () => cancelAnimationFrame(frame)
+    }, [result, prefersReducedMotion])
 
     const handleAddToComparison = () => {
         addToComparison()
@@ -226,7 +236,7 @@ export function SPVCalculator() {
                             width="full"
                             bg="primary"
                             color="onPrimary"
-                            fontWeight="semibold"
+                            textStyle="label"
                             borderRadius="control"
                             _active={{ bg: "primary.active" }}
                             mt={2}

@@ -53,7 +53,7 @@ export function NumericField({
 
     return (
         <Field.Root invalid={!!errorKey}>
-            <Field.Label textStyle="label" color="muted" mb={1.5}>
+            <Field.Label textStyle="label" color="muted" mb={2}>
                 {label}
             </Field.Label>
             <InputGroup

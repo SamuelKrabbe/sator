@@ -183,7 +183,20 @@ async function loginFillAndCalculate(user: ReturnType<typeof userEvent.setup>) {
     await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
 }
 
+// Step 3 of the P5b calculator task: same sequence as loginFillAndCalculate,
+// exposed under the brief's expected name for the emphasis test below.
+async function renderCalculatedResult() {
+    const user = userEvent.setup()
+    await loginFillAndCalculate(user)
+}
+
 describe('SPVCalculator flow', () => {
+    it('emphasises exactly one metric in the result', async () => {
+        await renderCalculatedResult()
+        const emphasised = document.querySelectorAll('[data-emphasis="true"]')
+        expect(emphasised).toHaveLength(1)
+    })
+
     // Heaviest interaction in the suite (3 real Select open/select cycles +
     // char-by-char typing into 5 inputs) — default 5000ms testTimeout is too
     // tight under slower/noisier CI runners.

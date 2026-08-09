@@ -5,6 +5,7 @@ import { formatCurrency } from '@/utils/formatting'
 import { parseNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
+import { MetricRow } from '@/components/common'
 import {
   type AreaResult,
   type FormState,
@@ -26,13 +27,18 @@ const GeneratePdfDialog = lazy(() =>
 // motion.create(Box) fails to typecheck with both in scope. A plain
 // motion.div wrapper avoids the collision; the layout props that used to
 // live on the animated element move to a plain Box child instead.
-const entrySpring = springs.expressive.spatial.default
-const entryTransition = {
+//
+// Spec 5.3: mobile rises+fades on the expressive spatial spring; the sticky
+// desktop column only fades (no layout shift, no scroll) on the standard
+// effects spring — two different springs, not one reused for both.
+const toTransition = (spring: { stiffness: number; damping: number; mass: number }) => ({
   type: 'spring' as const,
-  stiffness: entrySpring.stiffness,
-  damping: entrySpring.damping,
-  mass: entrySpring.mass,
-}
+  stiffness: spring.stiffness,
+  damping: spring.damping,
+  mass: spring.mass,
+})
+const entryTransitionMobile = toTransition(springs.expressive.spatial.default)
+const entryTransitionDesktop = toTransition(springs.standard.effects.default)
 const pressSpring = springs.standard.spatial.fast
 const pressTransition = {
   type: 'spring' as const,
@@ -86,7 +92,7 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
         <motion.div
             initial={{ opacity: 0, y: isSideColumn ? 0 : 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={entryTransition}
+            transition={isSideColumn ? entryTransitionDesktop : entryTransitionMobile}
         >
             <Box
                 mt={{ base: 6, lg: 0 }}
@@ -105,20 +111,19 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                 </Text>
 
                 <Stack gap={3}>
-                    <SPVResultRow
+                    <MetricRow
                         label={t('calculator.pureSeedsPerUnit', { unit })}
                         value={headlineValue}
-                        isHeadline
+                        emphasis
                     />
-                    <SPVResultRow
+                    <MetricRow
                         label={t('calculator.establishedPlantsPerUnit', { unit })}
                         value={isThrow ? result.establishedPlantsPerM2 : result.establishedPlantsPerLinearM}
                     />
                     <Box pt={3} borderTop="1px solid" borderColor="border">
-                        <SPVResultRow
+                        <MetricRow
                             label={t('calculator.totalInvestmentPerHa')}
                             value={formatCurrency(result.investmentPerHectare, language)}
-                            isTotal
                         />
                     </Box>
 
@@ -139,16 +144,14 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
 
                         {currentAreaResult && (
                             <Stack gap={2}>
-                                <SPVResultRow
+                                <MetricRow
                                     label={t('calculator.totalSeeds')}
                                     value={currentAreaResult.totalSeeds.toLocaleString(locale, { maximumFractionDigits: 0 })}
                                     unit="Kg"
-                                    isTotal
                                 />
-                                <SPVResultRow
+                                <MetricRow
                                     label={t('calculator.totalInvestment')}
                                     value={formatCurrency(currentAreaResult.totalInvestment, language)}
-                                    isTotal
                                 />
                             </Stack>
                         )}
@@ -185,32 +188,5 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                 </Stack>
             </Box>
         </motion.div>
-    )
-}
-
-interface SPVResultRowProps {
-    label: string;
-    value: string | number;
-    unit?: string;
-    isTotal?: boolean;
-    isHeadline?: boolean;
-}
-
-function SPVResultRow({ label, value, unit = "", isTotal = false, isHeadline = false }: SPVResultRowProps) {
-    return (
-        <Stack direction="row" justify="space-between" alignItems="center" gap={2}>
-            <Text textStyle="label" color="muted" minW={0} whiteSpace="normal">
-                {label}
-            </Text>
-            <Text
-                textStyle={isHeadline ? 'metric' : 'body'}
-                color="text"
-                fontWeight={isTotal && !isHeadline ? 'semibold' : undefined}
-                whiteSpace="nowrap"
-                flexShrink={0}
-            >
-                {value} {unit}
-            </Text>
-        </Stack>
     )
 }
