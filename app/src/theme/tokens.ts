@@ -126,6 +126,10 @@ export const tokens = {
   radii: {
     control: { value: "8px" },
     surface: { value: "14px" },
+    // M3's specified indicator shapes (16dp bar/rail, 28dp drawer) — named so
+    // the token guard doesn't read them as raw px radii.
+    indicator: { value: "16px" },
+    indicatorLarge: { value: "28px" },
   },
 
   // For hover, focus and colour transitions that should stay CSS. Anything

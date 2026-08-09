@@ -32,6 +32,9 @@ jobs:
       - name: Set up env
         run: cp example.env .env
 
+      - name: Check migrated design tokens
+        run: npm run check:tokens
+
       - name: Run tests
         run: npm test
 

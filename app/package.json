@@ -8,7 +8,8 @@
     "test": "vitest run",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:tokens": "node scripts/check-migrated-tokens.mjs"
   },
   "dependencies": {
     "@chakra-ui/react": "3.36.1",
