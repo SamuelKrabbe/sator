@@ -166,7 +166,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         borderTopRadius="surface"
                         overflow="hidden"
                     >
-                        <Drawer.Header py={5} px={5} borderBottomWidth="1px" borderColor="border" bg="surface">
+                        <Drawer.Header py={6} px={6} borderBottomWidth="1px" borderColor="border" bg="surface">
                             <HStack justify="space-between" w="full">
                                 <VStack align="start" gap={1}>
                                     <Drawer.Title>
@@ -211,7 +211,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                 <Stack ref={specsRef} gap={0} maxW="1200px" mx="auto">
                                     <Box p={6}>
                                         <SectionHeader>{t('cultivars.performanceIndicators')}</SectionHeader>
-                                        <Stack gap={5}>
+                                        <Stack gap={6}>
                                             <IndicatorBar label={t('cultivars.soilFertility')} value={details.ind_soil_fertility} />
                                             <IndicatorBar label={t('cultivars.digestibility')} value={details.ind_digestibility} />
                                             <IndicatorBar label={t('cultivars.palatability')} value={details.ind_palatability} />
@@ -270,7 +270,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         </Drawer.Body>
 
                         <Drawer.Footer
-                            px={5}
+                            px={6}
                             py={3}
                             pb="calc(env(safe-area-inset-bottom) + 0.75rem)"
                             borderTopWidth="1px"
