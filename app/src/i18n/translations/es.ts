@@ -164,6 +164,7 @@ export const es = {
     copied: 'Copiado',
     copy: 'Copiar',
     codeCopiedToast: '¡Código copiado!',
+    codeCopyFailedToast: 'No se pudo copiar el código',
     legal: 'Legal',
     signOut: 'Cerrar Sesión',
     partnerInactiveBanner: 'Este acceso fue desactivado. Póngase en contacto con su socio.',

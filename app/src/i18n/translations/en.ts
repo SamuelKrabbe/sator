@@ -164,6 +164,7 @@ export const en = {
     copied: 'Copied',
     copy: 'Copy',
     codeCopiedToast: 'Code copied!',
+    codeCopyFailedToast: 'Could not copy the code',
     legal: 'Legal',
     signOut: 'Sign Out',
     partnerInactiveBanner: 'This access has been deactivated. Please contact your partner.',

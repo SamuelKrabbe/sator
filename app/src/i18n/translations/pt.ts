@@ -162,6 +162,7 @@ export const pt = {
     copied: 'Copiado',
     copy: 'Copiar',
     codeCopiedToast: 'Código copiado!',
+    codeCopyFailedToast: 'Não foi possível copiar o código',
     legal: 'Legal',
     signOut: 'Sair',
     partnerInactiveBanner: 'Este acesso foi desativado. Entre em contato com seu parceiro.',

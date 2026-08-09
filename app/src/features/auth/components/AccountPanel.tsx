@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Box, Flex, HStack, Icon, Image, Separator, Text, VStack } from '@chakra-ui/react'
 import { Link as RouterLink } from 'react-router-dom'
 import {
@@ -141,12 +141,23 @@ function BrandIdentity() {
   const { url: brandLogoUrl } = useImageURL(brand?.logo_image_id)
   const [copied, setCopied] = useState(false)
 
-  const handleCopyCode = () => {
+  const timeoutRef = useRef<number | undefined>(undefined)
+
+  // A rejected clipboard write used to still report success, and the reset
+  // timer outlived the component.
+  useEffect(() => () => window.clearTimeout(timeoutRef.current), [])
+
+  const handleCopyCode = async () => {
     if (!brand?.code) return
-    navigator.clipboard.writeText(brand.code)
+    try {
+      await navigator.clipboard.writeText(brand.code)
+    } catch {
+      toaster.create({ title: t('auth.codeCopyFailedToast'), type: 'error', duration: 4000, closable: true })
+      return
+    }
     setCopied(true)
     toaster.create({ title: t('auth.codeCopiedToast'), type: 'success', duration: 3000, closable: true })
-    setTimeout(() => setCopied(false), 2000)
+    timeoutRef.current = window.setTimeout(() => setCopied(false), 2000)
   }
 
   return (

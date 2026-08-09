@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { ChakraProvider } from '@chakra-ui/react'
 import { LanguageProvider, LANGUAGE_STORAGE_KEY } from '@/i18n'
 import { AuthContext } from '@/features/auth/context/AuthContext'
+import { toaster } from '@/components/ui'
 import { Provider } from '@/components/ui/provider'
 import { system } from '@/theme'
 import { AccountPanel } from './AccountPanel'
@@ -91,6 +92,7 @@ describe('AccountPanel', () => {
   beforeEach(() => {
     handleLogout.mockClear()
     setThemePreference.mockClear()
+    vi.mocked(toaster.create).mockClear()
     useImageURLMock.mockReturnValue({ url: null })
   })
 
@@ -114,6 +116,18 @@ describe('AccountPanel', () => {
     expect(getComputedStyle(screen.getByTestId('brand-logo-tile')).background).toContain(
       '--chakra-colors-surface-container',
     )
+  })
+
+  it('does not claim success when the clipboard write fails', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'))
+    Object.assign(navigator, { clipboard: { writeText } })
+    renderPanel()
+
+    await userEvent.click(screen.getByRole('button', { name: /ABC123/ }))
+
+    await waitFor(() => expect(writeText).toHaveBeenCalled())
+    await waitFor(() => expect(toaster.create).toHaveBeenCalled())
+    expect(vi.mocked(toaster.create).mock.calls.every(([options]) => options?.type === 'error')).toBe(true)
   })
 
   it('shows the current theme preference on the theme row', () => {
