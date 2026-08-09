@@ -1,0 +1,273 @@
+# P5 — Component sweep and screen migration — Design
+
+Approved 2026-08-09. Assumes no prior conversation context.
+
+Read first: `2026-08-03-visual-direction-design.md`. That document is P5's
+brief and this one does not restate it. Where the two disagree, this one wins,
+and every place they disagree is called out below.
+
+---
+
+## 1. What P5 is, and what it is not
+
+The tokens already exist. P2 and P2.5 shipped Inter Variable self-hosted, the
+seven Sator type roles, the `control`/`surface` radii, the semantic colour
+roles, `springs.ts` and `recipes.ts`. What did not happen is adoption. Measured
+across both apps on 2026-08-09:
+
+| | On the new thing | Still on the old thing |
+|---|---|---|
+| Radii | 19 `control` / `surface` | 108 `2xl` / `md` / `lg` / `xl` / `sm`, plus 5 raw px values |
+| Type | 46 `textStyle` | 194 raw `fontSize`, including `40px`, `28px`, `11px` |
+| Primitives | `SearchBar` and `ErrorState`, both in `admin/` only | no `EmptyState`, `FormField`, `MetricRow` in either app; `LoadingSpinner` where the brief wants skeletons |
+
+So P5 is not a fresh visual-direction debate — that was settled 2026-08-03 —
+and it is not a token-building phase. **P5 is the phase where the codebase
+starts speaking the vocabulary P2.5 defined**, plus the five primitives that
+were specified and never built.
+
+Two approaches were considered and rejected, recorded so they are not
+re-proposed:
+
+- **Mechanical token sweep first.** Replace all 108 radii and 194 `fontSize`
+  call sites with no composition change, then build primitives. Cheap and
+  reviewable, but touches every file twice and produces uniformity without
+  judgment — the exact "consistent but not considered" failure the program
+  spec warned about.
+- **Screens only, extract a primitive on the third repeat.** Least new code.
+  Rejected because the third repeat already happened: ten files improvise
+  empty/error text today, and each screen would re-solve it differently.
+
+---
+
+## 2. Shape and sequencing
+
+Three sub-phases, one spec (this document), plans authored separately.
+
+### P5a — foundations
+
+1. **One cleanup task**, before any primitive. Items assigned to P5 by earlier
+   phases, listed in §6.
+2. **Five primitives**: `EmptyState`, `ErrorState`, `LoadingState`,
+   `FormField`, `MetricRow`. Built in both apps, duplicated rather than
+   shared, per the repo's no-shared-package rule.
+3. **Per-app density recipes**, selected once at the recipe level rather than
+   per call site:
+
+| | `app/` | `admin/` |
+|---|---|---|
+| Control height | 48px | 36px |
+| List / table row | 56px | 40px |
+| Screen gutter | 16px | 24px |
+| Touch target floor | 44px (`sizes.touch`) | 32px |
+| Icon default | `icon.md` (1.5rem) | `icon.sm` (1.25rem) |
+
+### P5b — `app/` screens
+
+One screen at a time, in the order in §4. Includes the two named deliverables
+that live in `app/`: skeletons replacing spinners (§5.2 of the brief) and the
+answer moment (§5.3).
+
+### P5c — `admin/` screens
+
+Same loop. **Its plan is authored after P5b lands**, using what P5b learns.
+Specced here so the rules are written once and the two apps cannot drift into
+two design systems.
+
+---
+
+## 3. Primitive anatomy
+
+All five live in `src/components/common/`, exported from the barrel. None are
+`lazy()`-loaded, so the barrel re-export rule in `CLAUDE.md` does not apply.
+
+### The state trio
+
+`EmptyState`, `ErrorState` and `LoadingState` share one anatomy, fixed by §5.4
+of the brief:
+
+- One **Material** icon at 32px in `muted`. (The brief says "one Lucide icon";
+  it was written before P4.5 replaced Lucide with `react-icons/md`. Material.)
+- Title in `cardTitle`.
+- One line of `bodySm` in `muted` saying **what to do next**, not what went
+  wrong.
+- At most one action, and only when a real action exists.
+- No illustration, no card border, no shadow. Centred in the region it
+  replaces, never in the viewport.
+
+`ErrorState` branches on the API error's machine-readable `code`, never on
+message text — the standing repo rule. `admin/`'s existing `ErrorState` is
+rewritten to this anatomy rather than a second one appearing beside it.
+
+`LoadingState` is skeleton-based and takes the geometry it imitates: row
+height, row count, column widths. A skeleton that does not match the layout it
+replaces is a differently-shaped spinner. It never pulses faster than 1.5s and
+is suppressed under `prefers-reduced-motion`, which P3 already wired via
+`MotionConfig reducedMotion="user"`.
+
+`Spinner` survives in exactly two places: the in-place busy state of a control
+the user just activated, and full-app boot before any layout is known.
+
+### `FormField`
+
+Wraps label + control + help + error so dialogs stop repeating that block. It
+owns the `aria-describedby` and `aria-invalid` wiring, which is currently
+hand-done and inconsistent. It does **not** wrap the control itself —
+`FormSelect`, `AppSelect` and Chakra's `Input` remain the control; `FormField`
+is the surround.
+
+### `MetricRow`
+
+A `label` key against a `metric` value in tabular figures, with an optional
+emphasis flag. Built in P5 ahead of its main consumer because P6's comparison
+screen is specified against it — building it now means P6 composes instead of
+inventing.
+
+### Tests
+
+Unit tests per primitive for the states it can be in, plus an accessibility
+test on `FormField` asserting the label/error association. That is a real
+regression risk and jsdom can genuinely catch it, unlike the layout work.
+
+---
+
+## 4. P5b — screen order and definition of done
+
+Order is cheapest first, riskiest last, so the density recipes are proven
+before they reach the screen that decides the app's first impression.
+
+1. **`/legal/:document`** — `LegalPage` + `MarkdownViewer`. Type-heavy, no
+   data, no interaction. The type scale either works here or nowhere.
+2. **`/sign-in`** — first `FormField` consumer, proves the primitive.
+3. **`/cultivars`** — `CultivarList`: skeleton on cold load, `EmptyState`
+   twice with distinct copy (no cultivars vs no search results). Plus
+   `CultivarDetails`, 528 lines and the largest component in `app/`.
+4. **`/comparison`** — `EmptyState`. P6 rebuilds this screen, so P5 makes it
+   correct, not clever.
+5. **`/`** — the calculator: `SPVCalculator` + `SPVResult`, the nine
+   signed-off removals in §4.1 of the brief, and the answer moment.
+
+### Definition of done, per screen
+
+All of it, or the screen is not done:
+
+- Composes on the primitives; no local empty/error/loading improvisation left.
+- Every radius in the file is `control`, `surface` or `full`. Every type is one
+  of the seven roles, at most four roles per screen. Every spacing value comes
+  from `1 · 2 · 3 · 4 · 6 · 8 · 12`, or from the semantic layout tokens
+  (`gutter`, `stack`, `section`).
+- The six restraint rules applied — including rule 4's ruling that a secondary
+  action is **always rendered and `disabled`**, never conditionally mounted.
+- A layout-matching skeleton if the screen fetches.
+- Tests updated, suite green, `tsc -b --noEmit` and lint clean.
+- A Chromium screenshot at 390 and 1440, light and dark, approved by Samuel
+  **before the next screen starts**.
+
+Rejecting a screen revises that screen only; nothing downstream has been built
+on it yet.
+
+### Decided per screen, recorded when decided
+
+- **Which value is the calculator's single `metric` headline.** It depends on
+  plantation method; §5.3 fixes only that there must be exactly one.
+- **Whether `CultivarDetails` is split.** Judged from inside the file. A split
+  that does not reduce anything is churn.
+
+---
+
+## 5. Testing, guards and the limits of green
+
+P5 is the phase where a green suite means least. Spacing, weight, contrast and
+motion are invisible to jsdom. The suite's job here is narrow and stated as
+such: it guards **behaviour** — the primitives' states, `FormField`'s
+label/error wiring, that a skeleton renders while loading and the real content
+after — and **nothing about appearance**. Appearance is guarded by the
+per-screen Chromium pass, which is a gate, not a formality.
+
+Two mechanical guards, because a rule nobody enforces decays:
+
+- Extend `design-tokens-ci.yml`'s `diff` to cover `theme.test.ts`, which is
+  already kept byte-identical across apps and currently unguarded.
+- A check that fails on a Chakra radius key or a raw `fontSize` **in a migrated
+  file**. This only works as a per-file allowlist that shrinks as P5b and P5c
+  proceed; a repo-wide version fails on day one against 108 call sites. If the
+  allowlist turns out fiddly in practice, say so and drop it rather than ship a
+  guard that gets disabled.
+
+**Chakra version skew.** `app/` is on 3.31.0, `admin/` on 3.33.0. P2 recorded
+that the byte-identical token guard structurally cannot catch identical bytes
+resolving differently across that skew. P5a widens the surface by adding
+recipe-level density values. **Align the versions before P5c.** If that
+alignment turns into its own project, it becomes one rather than being smuggled
+into a screen migration.
+
+---
+
+## 6. The cleanup task (P5a, task 1)
+
+Assigned to P5 by earlier phases and collected here so none is lost:
+
+- `ColorModeButton` defined but never rendered, in both apps.
+- `admin/`'s circular import `components/layout` → `AccountSurface` →
+  `features/auth` → `ProfilePage` → `components/layout`, which resolves today
+  only because every binding in the loop is a hoisted `export function`.
+- `navigator.clipboard.writeText` unawaited under an unconditional success
+  toast in `app/`'s `AccountPanel`, with a `setTimeout` that has no unmount
+  cleanup.
+- A toast-fires-unconditionally guard, unreachable today but not co-located
+  with its precondition.
+- `app/src/components/common/ScrollToTopButton.tsx` exported from the barrel
+  with zero consumers. If revived: its `zIndex={1000}` now sits *below*
+  `MobileNav`'s `zIndex="sticky"` (1100), and its `bottom: calc(1.5rem +
+  inset)` puts it inside the bar's band, so it would render behind the bar.
+- `admin/src/components/layout/Sidebar.tsx`: `<>...</>` wrapping a single
+  `<Flex>`, left over from P1.
+- Nested `100vh` inside the shell: `admin/src/App.tsx`,
+  `app/.../CultivarList.tsx`, and seven `admin/` call sites in `ProfilePage`,
+  `CultivarsTable`, `PartnersGrid`, `BrandsGrid`, `UsersTable`,
+  `StandardsPage`. Line numbers in the program spec are stale — find them by
+  grep.
+- ~~`app/.../ProfilePage.tsx`'s inert `flex="1"`~~ — **already gone.** `app/`
+  deleted `/profile` outright in P4; the file does not exist. Listed only
+  because the program spec still carries it.
+- Light `muted` (`gray.500`) is 3.81:1 on `surfaceContainer.high` and 3.27:1 on
+  `.highest`. Inert only because nothing renders on the tonal levels yet, and
+  P5 is what starts rendering on them. Move to `gray.600` and re-measure.
+- Dark `outline` (`gray.400`) is 3.02:1 on `surfaceContainer.highest`. The
+  mitigation is a rule, not a change: **no dark surface lighter than
+  `gray.600`.**
+- Role-named shadows (`popover`/`dialog`/`drawer`) exist while recipes still
+  use numeric `boxShadow: "md"`. Retarget them. `card` is retired — cards get
+  no shadow under §3.6.
+- `MdStraighten` at `admin/`'s sidebar 18px reads like a battery. One look
+  during the sweep; a size change is preferred to a third glyph.
+
+---
+
+## 7. Out of scope
+
+Stated so none of it reads as forgotten:
+
+- **`DataTable`.** `admin/`'s grids keep their current markup. Revisit only if
+  P5c finds the same table logic a fourth time.
+- **`Sheet`.** Dialogs stay dialogs on mobile. This drops the highest-risk item
+  in the brief: 13 `Dialog.Root` call sites converting to bottom sheets is
+  precisely the dismissable-layer/focus/z-index shape that has produced four
+  browser-only defects on this branch.
+- **The comparison screen's product redesign.** P6 owns it.
+- **Chakra version alignment**, beyond flagging it as a P5c precondition.
+- **`Sator*` component prefixes.** Settled in the brief's §6: unprefixed,
+  role-named. Do not relitigate.
+
+---
+
+## 8. Acceptance for P5 as a whole
+
+- No screen in `app/` renders a raw `fontSize` or a Chakra radius key.
+- Every list or grid screen in `app/` shows a layout-matching skeleton on cold
+  load, verified in a browser, not only in tests.
+- The calculator's `setTimeout(350)` is gone, and pressing Calcular on a
+  phone-sized viewport produces one continuous motion, verified in a browser.
+- Every empty and error state in `app/` is an `EmptyState` or `ErrorState`.
+- Both apps' suites, `tsc` and lint are green, and both build.
+- P5c has a written plan and a stated Chakra-alignment decision.

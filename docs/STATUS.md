@@ -134,6 +134,21 @@ heavier than Lucide's 2px stroke at the same nominal size; retuning is P5's job.
 `MdStraighten` at the sidebar's 18px reads a little like a battery — worth one
 look during P5 rather than a drive-by third glyph now.
 
+## Next: P5, component sweep and screen migration
+
+Spec: `specs/2026-08-09-navigation-p5-component-sweep-design.md`, approved
+2026-08-09. Its brief is `specs/2026-08-03-visual-direction-design.md`.
+
+P5 is an *adoption* phase, not a style debate: P2/P2.5 shipped the tokens and
+almost nothing consumes them (108 legacy radius call sites against 19 new, 194
+raw `fontSize` against 46 `textStyle`). Three sub-phases — P5a foundations
+(one cleanup task, five primitives, per-app density recipes), P5b `app/`
+screens one at a time with a Chromium approval gate per screen, P5c `admin/`
+screens with its plan authored after P5b lands.
+
+`DataTable` and `Sheet` are out of scope by decision, not deferred. Chakra
+version alignment (`app/` 3.31.0, `admin/` 3.33.0) is a P5c precondition.
+
 ## Parked, do not execute without asking
 
 `plans/2026-08-01-cultivar-details-i18n.md` and
