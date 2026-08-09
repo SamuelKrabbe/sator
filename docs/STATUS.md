@@ -134,7 +134,7 @@ heavier than Lucide's 2px stroke at the same nominal size; retuning is P5's job.
 `MdStraighten` at the sidebar's 18px reads a little like a battery — worth one
 look during P5 rather than a drive-by third glyph now.
 
-## Next: P5, component sweep and screen migration
+## P5, component sweep and screen migration
 
 Spec: `specs/2026-08-09-navigation-p5-component-sweep-design.md`, approved
 2026-08-09. Its brief is `specs/2026-08-03-visual-direction-design.md`.
@@ -146,8 +146,53 @@ raw `fontSize` against 46 `textStyle`). Three sub-phases — P5a foundations
 screens one at a time with a Chromium approval gate per screen, P5c `admin/`
 screens with its plan authored after P5b lands.
 
-`DataTable` and `Sheet` are out of scope by decision, not deferred. Chakra
-version alignment (`app/` 3.31.0, `admin/` 3.33.0) is a P5c precondition.
+`DataTable` and `Sheet` are out of scope by decision, not deferred.
+
+### Landed: P5a, foundations
+
+Done 2026-08-09 per `plans/2026-08-09-p5a-foundations.md`, all 13 tasks on
+`development`. **P5a built the primitives; it migrated no screen onto them.**
+Not one of the five has a call site yet — "the primitives exist" is not "the
+screens are migrated", and the screen work is exactly what P5b and P5c are.
+
+The Chakra version skew the spec listed as a P5c precondition was cleared first,
+before any plan task: both apps are now pinned to `3.36.1` exactly. The old
+carets (`^3.31.0` / `^3.33.0`) let each app resolve a different version under
+`npm ci`, which the byte-identical token guard structurally cannot detect.
+
+Cleanup: `ColorModeButton` deleted from both apps and `ScrollToTopButton`
+outright, one stray Sidebar fragment unwrapped; `app/`'s AccountPanel now
+reports a clipboard failure instead of toasting success unconditionally and
+cleans up its timer on unmount; `admin/` mounts `MotionConfig
+reducedMotion="user"`; `admin/`'s `components/layout` → `AccountSurface` →
+`features/auth` → `ProfilePage` cycle is broken at the `ProfilePage` end, and
+the same back edge in `UsersTable.tsx`; nine shell-nested `minH="100vh"` became
+`minH="full"` across seven files.
+
+Foundations: `recipes.ts` in both apps now reads the `control`/`surface` radii
+instead of Chakra's legacy keys, and each app has its own `src/theme/density.ts`.
+`density.ts` and `recipes.ts` are per-app and deliberately **outside** the CI
+byte-identical guard; `tokens.ts`, `semantic.ts`, `springs.ts` and
+`theme.test.ts` are inside it and all four `diff` clean.
+
+Primitives, each with tests: `EmptyState`, `ErrorState`, `LoadingState` and
+`FormField` in **both** apps; `MetricRow` in **`app/` only**. `MetricRow` is
+app-only by design — `admin/` has no metric surface, and a primitive with no
+consumer is the dead-token problem P5 exists to fix. It is the first consumer of
+the `metric` textStyle.
+
+`LoadingSpinner` stays for full-app boot, before any layout is known. In `app/`
+that is now its only remaining use, in `GuestRoute` and `ProtectedRoute`. In
+`admin/` those two plus five grid call sites (`CultivarsTable`, `PartnersGrid`,
+`BrandsGrid`, `StandardsPage`, `UsersTable`) that move to `LoadingState` in P5c,
+screen by screen.
+
+Verified 2026-08-09: `app/` 38 files / 217 tests, `admin/` 28 / 178, tsc and
+build clean in both, `app/` lint at its two known `AuthProvider.tsx` warnings.
+**That is jsdom and build green only — nothing in P5a has been opened in a
+browser.** These are non-visual primitives with no live call sites, so the risk
+is low, but per `CLAUDE.md` jsdom green is not evidence, and the browser gate is
+owed to P5b/P5c.
 
 ## Parked, do not execute without asking
 
@@ -157,16 +202,11 @@ intentionally not queued.
 
 ## Open debt
 
-From P4's final review, all deferred to P5:
+From P4's final review, deferred to P5. `ColorModeButton`, the `admin/` circular
+import and the clipboard toast were all closed by P5a; what is left:
 
 - A toast-fires-unconditionally guard, unreachable today but not co-located with
   its precondition.
-- `ColorModeButton` defined but never rendered, in both apps.
-- `admin/`'s circular import `components/layout` → `AccountSurface` →
-  `features/auth` → `ProfilePage` → `components/layout`, which resolves today
-  only because every binding in the loop is a hoisted `export function`.
-- `navigator.clipboard.writeText` unawaited under an unconditional success toast
-  in `app/`'s `AccountPanel`, with a `setTimeout` that has no unmount cleanup.
 - `GeneratePDFDialog` → `PdfPreviewDialog`, the one other place in either app
   where a dismissable layer opens in the same tick another closes — the same
   shape as the Suporte bug, unconfirmed in a browser, worth one Chromium check
@@ -202,6 +242,30 @@ Postgres before this branch is trusted:
   in a browser.
 - The mobile cultivar card's species line is covered by a test but was never
   seen rendered: the local database has no cultivar with a species set.
+
+Found during P5a, deliberately not fixed there:
+
+- `admin/` has many pre-existing intra-feature barrel cycles — a feature's files
+  importing their own `index.ts` — in cultivars, partners, standards, legal and
+  `utils`. Unrelated to P5, untouched, and none of them is the layout cycle
+  Task 4 broke.
+- `app/src/test/utils.tsx`'s `render` never wraps in `LanguageProvider`. It works
+  only because `LanguageContext`'s default `t` is bound to the pt dictionary, so
+  every test asserts Portuguese copy by accident rather than by choice. Same in
+  `admin/`. Worth knowing before P5b writes an i18n-sensitive assertion.
+- The P5a plan's own `git add` lines used directory pathspecs, contradicting the
+  shared-tree rule stated in the same document. Implementers committed by exact
+  path instead. Fix the template, not the history.
+
+### History note
+
+Commit `8d52769` ("`admin/` MotionConfig") also carries the
+`ScrollToTopButton.tsx` deletion hunk, which belongs to `adcfaa8`: a sibling
+agent's staged `git rm` was swept in by an otherwise correctly-scoped `git add`.
+Tree state on `development` is correct; only the attribution is wrong. Nothing
+is pushed and no rebase was attempted — same disposition as the `351e6ac` note
+above, worth one squash pass at branch finish if clean history is wanted.
+
 Browser verification is Chromium now, not Firefox — most users are on Blink.
 The skill moved to `~/.claude/skills/playwright-chromium`; install browser
 builds through the driver's own CLI, never `npx playwright install`, which
