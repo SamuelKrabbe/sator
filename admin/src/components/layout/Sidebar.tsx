@@ -2,9 +2,10 @@ import {
     Box, Flex, HStack, Separator, Text, VStack, IconButton, Image,
 } from "@chakra-ui/react";
 import {
-    LuCircleUser,
+    LuCircleUser, LuLogOut,
     LuChevronLeft, LuChevronRight,
 } from "react-icons/lu";
+import type { FlexProps } from "@chakra-ui/react";
 import { useState } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/context";
@@ -28,6 +29,7 @@ const groupedNav = NAV_ITEMS.reduce<Record<string, NavItem[]>>((acc, item) => {
 export function Sidebar() {
     const { pathname } = useLocation();
     const { t } = useLanguage();
+    const { handleLogout } = useAuth();
 
     // App.tsx CSS-hides this whole component below `lg` rather than
     // unmounting it, but AccountSurface's Popover/Drawer.Root stays
@@ -170,15 +172,45 @@ export function Sidebar() {
                 <Separator borderColor="border" />
 
                 {/* Account footer */}
-                <Box px={isOpen ? 3 : 2} py={3}>
-                    {isSidebarVisible && <AccountSurface trigger={<AccountFooterRow isOpen={isOpen} />} />}
-                </Box>
+                <Flex
+                    px={isOpen ? 3 : 2}
+                    py={3}
+                    gap={1}
+                    align="center"
+                    direction={isOpen ? "row" : "column"}
+                >
+                    {isSidebarVisible && (
+                        <>
+                            <Box flex={isOpen ? 1 : undefined} minW={0}>
+                                <AccountSurface trigger={<AccountFooterRow isOpen={isOpen} />} />
+                            </Box>
+                            {/* Sign out stays a one-click action next to the row
+                                rather than only inside the account panel; it
+                                cannot live inside the row itself, which is
+                                already a button. */}
+                            <IconButton
+                                aria-label={t('sidebar.signOut')}
+                                variant="ghost"
+                                size="sm"
+                                color="muted"
+                                flexShrink={0}
+                                _hover={{ bg: "dangerContainer", color: "onDangerContainer" }}
+                                onClick={handleLogout}
+                            >
+                                <LuLogOut size={16} />
+                            </IconButton>
+                        </>
+                    )}
+                </Flex>
             </Flex>
         </>
     );
 }
 
-function AccountFooterRow({ isOpen }: { isOpen: boolean }) {
+// Popover.Trigger asChild clones this element and hands it the trigger id,
+// ref and onClick as props — dropping them left the sidebar's account row
+// rendering fine and opening nothing.
+function AccountFooterRow({ isOpen, ref, ...props }: { isOpen: boolean } & FlexProps & { ref?: React.Ref<HTMLDivElement> }) {
     const { user } = useAuth();
     const { url: avatarUrl } = useImageURL(user?.avatar_image_id);
     const { t } = useLanguage();
@@ -186,8 +218,10 @@ function AccountFooterRow({ isOpen }: { isOpen: boolean }) {
     return (
         <Flex
             as="button"
+            ref={ref}
             aria-label={t('account.trigger')}
             w="full"
+            {...props}
             align="center"
             justify={isOpen ? "flex-start" : "center"}
             gap={3}

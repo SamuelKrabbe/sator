@@ -1,4 +1,4 @@
-import { Flex, Heading, Text, HStack, Image, useBreakpointValue } from "@chakra-ui/react";
+import { Flex, Heading, Text, HStack, Image, useBreakpointValue, type FlexProps } from "@chakra-ui/react";
 import { LuShieldCheck, LuCircleUser } from "react-icons/lu";
 import { ToggleTip } from "@/components/ui";
 import { useAuth } from "@/features/auth";
@@ -10,7 +10,10 @@ import { PAGE_ACTIONS_SLOT_ID, useHeaderOverlay, usePageHeaderTitle } from "./Pa
 declare const __APP_VERSION__: string;
 declare const __APP_NAME__: string;
 
-function ProfileLink() {
+// Popover.Trigger asChild clones this element and passes its id, ref and
+// onClick down as props — a component that drops them renders a button the
+// popover never opens. Spread them onto the real button.
+function ProfileLink({ ref, ...props }: FlexProps & { ref?: React.Ref<HTMLDivElement> }) {
     const { t } = useLanguage();
     const { user } = useAuth();
     const { url: avatarUrl } = useImageURL(user?.avatar_image_id);
@@ -18,11 +21,13 @@ function ProfileLink() {
     return (
         <Flex
             as="button"
+            ref={ref}
             aria-label={t('account.trigger')}
             align="center"
             justify="center"
             boxSize="44px"
             flexShrink={0}
+            {...props}
         >
             {/* The button owns the 44px target; the circle stays smaller so it
                 does not dominate a 52px header. */}
@@ -66,6 +71,11 @@ export function Header() {
     // triggers inert themselves (see coveredByOther there).
     const { openOverlayId } = useHeaderOverlay();
     const isOverlayOpen = openOverlayId !== null;
+    // 52px against a 360px viewport cannot hold app name + version + shield +
+    // page title + up to three actions. Below `md` the brand block drops and
+    // the header becomes an M3 top app bar: page title left, actions right.
+    // The name and version stay reachable in the account drawer.
+    const showBrand = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
 
     return (
         <Flex
@@ -82,6 +92,7 @@ export function Header() {
             borderColor="border"
             zIndex="docked"
         >
+            {showBrand && (
             <HStack
                 gap={{ base: 1, sm: 2 }}
                 align="center"
@@ -132,8 +143,19 @@ export function Header() {
                     </ToggleTip>
                 )}
             </HStack>
+            )}
 
-            <Text textStyle="cardTitle" color="text" truncate flexShrink={1} minW={0} px={4}>
+            <Text
+                textStyle="cardTitle"
+                color="text"
+                truncate
+                flex="1 1 auto"
+                minW={0}
+                px={showBrand ? 4 : 0}
+                textAlign={showBrand ? "center" : "start"}
+                inert={isOverlayOpen}
+                aria-hidden={isOverlayOpen || undefined}
+            >
                 {titleKey ? t(titleKey) : ''}
             </Text>
 
