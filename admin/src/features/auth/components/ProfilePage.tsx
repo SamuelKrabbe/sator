@@ -23,7 +23,10 @@ import {
     MdPhotoCamera,
 } from "react-icons/md";
 import { toaster, PasswordInput } from "@/components/ui";
-import { usePageHeader } from "@/components/layout";
+// Direct path, not the barrel: the barrel re-exports AccountSurface, which
+// imports this file back, and the cycle only resolves today because every
+// binding in it is a hoisted function declaration.
+import { usePageHeader } from "@/components/layout/PageHeaderContext";
 import { useUsers } from "@/features/users";
 import { useAuth, DeleteAccountDialog, RemoveAvatarDialog, StepDownDialog } from "@/features/auth";
 import { useImageURL } from "@/features/images";
