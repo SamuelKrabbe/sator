@@ -131,13 +131,13 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                                     <Select.ItemGroupLabel
                                         textStyle="label"
                                         color="muted"
-                                        // Same fill as the menu, not a tinted
-                                        // band: M3's list subheader is carried
-                                        // by type and a divider, and the tint
-                                        // read as a third kind of row. The fill
-                                        // still has to be opaque — it is what
-                                        // options scroll behind.
-                                        bg="surface"
+                                        // The lowest tonal step, not the menu's
+                                        // own fill: enough tint to find a genus
+                                        // at a glance, not so much that the
+                                        // band outweighs the options. Has to
+                                        // stay opaque — it is what options
+                                        // scroll behind.
+                                        bg="surfaceContainer.low"
                                         borderBottomWidth="1px"
                                         borderColor="border"
                                         textTransform="uppercase"
