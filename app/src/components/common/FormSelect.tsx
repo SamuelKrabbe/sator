@@ -7,6 +7,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/i18n';
 import { focusNextField } from '@/utils/dom';
+import { density } from '@/theme/density';
 
 type Option = {
     label: string;
@@ -115,11 +116,12 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                         // scrollport top, and any padding above it is a gap
                         // scrolled options reappear in.
                         pt={0}
-                        pb={2}
+                        pb={1}
+                        px={1}
                     >
                         {groups
                             ? groups.map((group) => (
-                                <Select.ItemGroup key={group.label}>
+                                <Select.ItemGroup key={group.label} _notFirst={{ mt: 2 }}>
                                     {/* A plain muted line read as one more
                                         option in the list — the genus header
                                         needs to be a different kind of thing:
@@ -128,13 +130,25 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                                         scrolls. */}
                                     <Select.ItemGroupLabel
                                         textStyle="label"
-                                        color="text"
-                                        bg="surfaceContainer.high"
+                                        color="muted"
+                                        // Same fill as the menu, not a tinted
+                                        // band: M3's list subheader is carried
+                                        // by type and a divider, and the tint
+                                        // read as a third kind of row. The fill
+                                        // still has to be opaque — it is what
+                                        // options scroll behind.
+                                        bg="surface"
+                                        borderBottomWidth="1px"
+                                        borderColor="border"
                                         textTransform="uppercase"
-                                        letterSpacing="0.08em"
-                                        fontWeight="700"
+                                        letterSpacing="0.06em"
+                                        fontWeight="600"
+                                        // mx cancels the menu's own inset so the
+                                        // divider runs edge to edge while the
+                                        // label still aligns with option text.
+                                        mx={-1}
                                         px={3}
-                                        py={1.5}
+                                        py={2}
                                         position="sticky"
                                         top={0}
                                         // Items are explicitly stacked below so
@@ -170,7 +184,7 @@ function SelectOptionItem({ item }: { item: Option }) {
             item={item.value}
             textStyle="body"
             px={2}
-            py={1}
+            minH={density.control}
             borderRadius="control"
             color="text"
             position="relative"
