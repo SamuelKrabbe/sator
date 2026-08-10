@@ -53,8 +53,12 @@ cultivar `species` field end to end in `api/`; `app/`'s footer/nav-bar gap and
 AccountPanel logo plate; `admin/`'s header page actions collapsing to icon
 triggers below `md`.
 
-Open: `admin/` species editing + genus filter, `app/`'s genus-grouped cultivar
-select, the whole-branch browser pass.
+Also landed since: `admin/` species editing and the genus filter
+(`CultivarDialog`, `CultivarsTable`), and `app/`'s genus-grouped cultivar select
+(`SPVCalculator` passes `cultivarGroups` to `FormSelect`, whose subheader was
+then reshaped in P5b).
+
+Open: the whole-branch browser pass.
 
 Version 3.1.0 — the species column is additive and nullable, so no API major
 bump and no forced frontend redeploy.
