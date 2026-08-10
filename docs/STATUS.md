@@ -277,9 +277,29 @@ no access to this branch's history and no conversation context: domain rules
 (SPV, BRS restrictions, brand standards, species), the two auth systems, the
 event/SSE model, deployment and environment, and the operational runbook.
 
+**Scope is the whole code, not an architecture overview.** Every package,
+module, handler, component and hook, and the comments along with it: the
+comment layer is itself part of the deliverable, so it gets read and corrected
+in the same pass rather than trusted. A comment that has drifted from its code
+is worse than none for a buyer who cannot ask why.
+
 Not started, not scheduled, and deliberately last: it can only be written once
 the surfaces stop moving. `CLAUDE.md` and this file are working notes for
 agents, **not** the handoff document — do not mistake one for the other.
+
+### `spring-api/`, and why it stays
+
+`spring-api/` is a three-file Spring Boot scaffold from `e2a6560`, referenced by
+nothing and built by nothing. It is **not** dead weight to clear: Samuel is
+considering replacing the Go `api/` with Spring Boot, undecided as of
+2026-08-09. Leave it alone.
+
+That possibility has one consequence worth holding now — the further the
+handoff documentation goes into `api/`'s Go internals, the more of it a
+migration would invalidate. If the decision is still open when documentation
+starts, write `api/` as contract-first (routes, DTOs, error `code`s, event
+model, auth flows) with Go specifics kept separable, so a rewrite costs a
+chapter rather than the document.
 
 ## Parked, do not execute without asking
 
