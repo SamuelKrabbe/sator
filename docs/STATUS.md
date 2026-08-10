@@ -258,15 +258,28 @@ Still owed:
 - `src/theme/recipes.ts` still carries t-shirt `fontSize` values in the dialog,
   tooltip, popover and toast recipes. Its radii are clean (`control`/`surface`).
   §8 names the file, so this is P5's debt, not a new phase's.
-- **`admin/`'s `AppSelect` still carries the pre-P5b subheader** — `fontSize="xs"`,
-  700/0.08em on `surfaceContainer.high`, `mt={1}`, and the same top-padding gap
-  the `app/` band had, where a scrolled option reappears above the pinned label.
-  It was written to mirror `FormSelect` and no longer does. Mirror it in P5c.
+- ~~`admin/`'s `AppSelect` subheader~~ — mirrored onto the `app/` shape the same
+  day it was found. Its options are on `admin/`'s own `density.control` (36px),
+  not `app/`'s 48px, and its type stays `fontSize="sm"` until P5c migrates
+  `admin/` onto `textStyle`.
 - `Header.tsx` and `AccountPanel.tsx` each keep one raw grey plate behind
   uploaded brand art (`gray.100` / `gray.200`); `logoPlate` does not fit them
   because they need a plate in both modes. Decide a role in P5c.
 - P5c, `admin/` screens, has no plan yet — the spec says to author it after P5b
   lands.
+
+## Before handoff: document the whole system
+
+Samuel intends to **sell the system and hand it off** once the program is
+finished. The last step of all, after the phases above, is documentation of the
+whole thing end to end — `api/`, `app/` and `admin/` — written for someone with
+no access to this branch's history and no conversation context: domain rules
+(SPV, BRS restrictions, brand standards, species), the two auth systems, the
+event/SSE model, deployment and environment, and the operational runbook.
+
+Not started, not scheduled, and deliberately last: it can only be written once
+the surfaces stop moving. `CLAUDE.md` and this file are working notes for
+agents, **not** the handoff document — do not mistake one for the other.
 
 ## Parked, do not execute without asking
 

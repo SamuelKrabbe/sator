@@ -1,5 +1,6 @@
 import { Portal, Select, createListCollection, type SelectRootProps } from "@chakra-ui/react";
 import { useMemo } from "react";
+import { density } from "@/theme/density";
 
 export interface AppSelectOption {
     label: string;
@@ -81,7 +82,12 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
                         borderColor="border"
                         boxShadow="popover"
                         bg="surface"
-                        py={2}
+                        // No top padding: the sticky group band pins to the
+                        // scrollport top, and any padding above it is a gap
+                        // scrolled options reappear in.
+                        pt={0}
+                        pb={1}
+                        px={1}
                         maxH="min(320px, 50dvh)"
                         overflowY="auto"
                     >
@@ -90,23 +96,33 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
                         )}
                         {groups
                             ? groups.map((group) => (
-                                <Select.ItemGroup key={group.label}>
-                                    {/* Tinted, tracked-out and sticky, matching
-                                        app/'s FormSelect — a muted line at option
-                                        size reads as one more option. */}
+                                <Select.ItemGroup key={group.label} _notFirst={{ mt: 2 }}>
+                                    {/* M3's list subheader, matching app/'s
+                                        FormSelect — a muted line at option size
+                                        reads as one more option, and a heavy
+                                        tinted slab reads as a third kind of row.
+                                        The fill still has to be opaque: it is
+                                        what options scroll behind. */}
                                     <Select.ItemGroupLabel
                                         fontSize="xs"
-                                        fontWeight="700"
-                                        color="text"
-                                        bg="surfaceContainer.high"
+                                        fontWeight="600"
+                                        color="muted"
+                                        bg="surfaceContainer.low"
+                                        borderBottomWidth="1px"
+                                        borderColor="border"
                                         textTransform="uppercase"
-                                        letterSpacing="0.08em"
+                                        letterSpacing="0.06em"
+                                        // mx cancels the menu's own inset so the
+                                        // divider runs edge to edge while the
+                                        // label still aligns with option text.
+                                        mx={-1}
                                         px={3}
-                                        py={1.5}
-                                        mt={1}
+                                        py={2}
                                         position="sticky"
                                         top={0}
-                                        zIndex={1}
+                                        // Items are explicitly stacked below so a
+                                        // scrolled option cannot show through.
+                                        zIndex={2}
                                     >
                                         {group.label}
                                     </Select.ItemGroupLabel>
@@ -129,10 +145,11 @@ function AppSelectItem({ item }: { item: AppSelectOption }) {
             item={item.value}
             fontSize="sm"
             px={2}
-            py={1.5}
-            mx={1}
+            minH={density.control}
             borderRadius="control"
             color="text"
+            position="relative"
+            zIndex={0}
             _hover={{ bg: "surfaceContainer.high" }}
             _selected={{ bg: "primaryContainer", color: "onPrimaryContainer" }}
         >
