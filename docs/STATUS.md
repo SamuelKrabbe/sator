@@ -285,9 +285,24 @@ not a line-by-line transcription of code they can read themselves. Prose that
 restates a function is padding; the rule it enforces and the trap it avoids are
 the deliverable.
 
-The comment layer counts as part of it. Comments get read and corrected in the
-same pass rather than trusted — a comment that has drifted from its code is
-worse than none for a reader who cannot ask why.
+The comment layer counts as part of it, and Samuel wants it rewritten to the
+same standard, not merely fact-checked:
+
+- **Short and useful.** No AI-artifact comments, no narrated walkthroughs, no
+  restating the signature above the function.
+- **Why and what, not how.** The how is the code; a comment earns its line by
+  carrying the reason, the constraint or the trap.
+- **Full explanations only where the logic is genuinely intricate** — and there,
+  say what makes it intricate.
+- **Delete anything that only bloats the reader.** A removed comment is a
+  positive result, not a gap.
+
+A comment that has drifted from its code is worse than none for a reader who
+cannot ask why, so drift gets corrected in the same pass rather than trusted.
+`plans/2026-08-01-comment-cleanup.md` already encodes this standard across all
+three components as a behaviour-free comment-only sweep with per-component CI as
+the guard — start from that plan rather than reinventing the rules, and treat it
+as the documentation step's first task rather than a separate errand.
 
 Not started, not scheduled, and deliberately last: it can only be written once
 the surfaces stop moving. `CLAUDE.md` and this file are working notes for
