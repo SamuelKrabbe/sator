@@ -1,6 +1,6 @@
 import { Box, Button, Heading, HStack, SimpleGrid } from '@chakra-ui/react'
 import { useNavigate } from 'react-router-dom'
-import { MdCompareArrows } from 'react-icons/md'
+import { MdOutlineBalance } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
 import { EmptyState } from '@/components/common'
 import { ComparisonCard, useComparisons } from '@/features/calculator'
@@ -13,7 +13,7 @@ export function ComparisonPage() {
     if (comparisons.length === 0) {
         return (
             <EmptyState
-                icon={MdCompareArrows}
+                icon={MdOutlineBalance}
                 title={t('comparison.emptyTitle')}
                 description={t('comparison.empty')}
                 action={{ label: t('calculator.calculateButton'), onClick: () => navigate('/') }}
