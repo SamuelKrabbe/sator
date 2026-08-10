@@ -207,7 +207,8 @@ The guard is `app/scripts/check-migrated-tokens.mjs` plus the
 `app/scripts/migrated-files.json` allowlist, run as `npm run check:tokens`: it
 rejects raw `fontSize`, legacy and raw-px radii, off-scale spacing and
 directional radius shorthands, but only inside listed files. The allowlist is
-now all 24 migrated files, i.e. every screen in `app/`. **Keep the mechanism for
+now 25 files: every screen in `app/`, plus `FormSelect`, the one shared control
+P5b reshaped rather than merely token-migrated. **Keep the mechanism for
 P5c** — a repo-wide version would still fail against `admin/`.
 
 Decisions taken inside the phase: `CultivarDetails` was **not** split (~430
@@ -218,7 +219,8 @@ byte-identical guard — `sheet` (28px, M3's bottom-sheet corner) and the
 `logoPlate` colour role for the fixed-ink partner logos.
 
 Browser findings, all from Samuel on a real phone after jsdom was green — the
-fourth, fifth and sixth of the pattern `CLAUDE.md` warns about:
+fifth, sixth and seventh of the pattern `CLAUDE.md` warns about, after P4's
+four:
 
 - The nav indicator rendered square. `motion` rewrites `borderRadius` inline on
   every layout-projection frame and parses it as a number, so the
@@ -226,8 +228,9 @@ fourth, fifth and sixth of the pattern `CLAUDE.md` warns about:
   now resolves the token through `useToken` to its px value.
 - The select's sticky genus band let scrolled options paint through it. Band and
   items are now explicitly stacked (`zIndex` 2 against 0).
-- The header title sat two type steps below the card titles beneath it; it is
-  `sectionTitle` now.
+- The header title sat a type step below the card titles beneath it. Task 9 had
+  moved it from `<Heading size>` to `cardTitle`; it is `sectionTitle` now. Unlike
+  the other two this one was assertable in jsdom — no test asserted it.
 
 Follow-ups after P5b closed, all from Samuel on a real device, all committed:
 
@@ -255,6 +258,10 @@ Still owed:
 - `src/theme/recipes.ts` still carries t-shirt `fontSize` values in the dialog,
   tooltip, popover and toast recipes. Its radii are clean (`control`/`surface`).
   §8 names the file, so this is P5's debt, not a new phase's.
+- **`admin/`'s `AppSelect` still carries the pre-P5b subheader** — `fontSize="xs"`,
+  700/0.08em on `surfaceContainer.high`, `mt={1}`, and the same top-padding gap
+  the `app/` band had, where a scrolled option reappears above the pinned label.
+  It was written to mirror `FormSelect` and no longer does. Mirror it in P5c.
 - `Header.tsx` and `AccountPanel.tsx` each keep one raw grey plate behind
   uploaded brand art (`gray.100` / `gray.200`); `logoPlate` does not fit them
   because they need a plate in both modes. Decide a role in P5c.

@@ -16,9 +16,10 @@
 > rename freely, no backward-compat shims or redirects.
 >
 > **jsdom green is not evidence.** Seven defects and counting appeared only in
-> a real browser after every suite passed, all in dismissable-layer, focus,
-> stacking or paint-order code — P5b alone produced three, none of which any
-> suite could have caught. Anything of that shape needs a real-browser check —
+> a real browser after every suite passed, nearly all in dismissable-layer,
+> focus, stacking or paint-order code — P5b alone produced three, two of them
+> paint-order and one a type-scale slip that was assertable and simply never
+> asserted. Anything of that shape needs a real-browser check —
 > Chromium, via the `playwright-chromium` skill. `docs/STATUS.md` lists what is
 > currently owed one.
 

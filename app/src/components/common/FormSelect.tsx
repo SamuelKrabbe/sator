@@ -64,7 +64,7 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
 
     return (
         <Field.Root invalid={isInvalid} disabled={disabled}>
-            <Field.Label textStyle="label" color="muted" mb={1.5}>
+            <Field.Label textStyle="label" color="muted" mb={1}>
                 {label}
             </Field.Label>
             <Select.Root
