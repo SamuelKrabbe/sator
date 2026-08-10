@@ -15,11 +15,12 @@
 > structure doesn't; Sator has never deployed to production, so delete and
 > rename freely, no backward-compat shims or redirects.
 >
-> **jsdom green is not evidence.** Four P4 defects and counting appeared only in
-> a real browser after every suite passed, all in dismissable-layer, focus or
-> z-index code. Anything of that shape needs a real-browser check — Chromium,
-> via the `playwright-chromium` skill. `docs/STATUS.md` lists what is currently
-> owed one.
+> **jsdom green is not evidence.** Seven defects and counting appeared only in
+> a real browser after every suite passed, all in dismissable-layer, focus,
+> stacking or paint-order code — P5b alone produced three, none of which any
+> suite could have caught. Anything of that shape needs a real-browser check —
+> Chromium, via the `playwright-chromium` skill. `docs/STATUS.md` lists what is
+> currently owed one.
 
 Sator: platform calc SPV (Sementes Puras Viáveis) for agri clients. Monorepo, 3 independent components (no shared package, conventions parallel only):
 
@@ -58,6 +59,10 @@ SSE (`features/events`) drives re-sync/notifications by matching `lastEvent.enti
 `app` offline-first: IndexedDB (`src/lib/db`) cache-first render, then background sync. `DB_VERSION` bump = new object store. Any store holding brand-scoped data must stamp `sessionBrandId` and treat a mismatch as a cache-miss, per `features/brs/api.ts`. Cached records predate new fields — handle absent, not just null. Offline availability comes from the Workbox precache (its `globPatterns` cover every built asset), **not** from `index.html`'s `modulepreload` list — taking a chunk off the preload graph removes it from the first-paint path without affecting offline. Providers mounting above the router (`CultivarsProvider`, `useStandards`) must gate their bootstrap on `sessionBrandId`, or they fire an unauthenticated request on `/sign-in` and repeat it when the brand lands.
 
 Theme: both ramps generated in OKLCH at hue 150, and **`gray` is declared in `tokens.ts`, not inherited from Chakra** (whose default Zinc is hue 286) — `specs/2026-08-03-palette-revision-design.md`. Palette hexes are hand-duplicated in two places that paint before any token can be read: the boot screen in each `index.html`, and `CultivarDetails.tsx`'s share-image canvas. Move a ramp, move those. **Boot styles must stay inside `@layer boot`** — unlayered CSS outranks every cascade layer, so as plain rules they beat Chakra's `@layer base` and froze `body`'s background at load-time `data-boot`, stranding half the UI on the old theme after a toggle. `theme.test.ts` pins it. Use the semantic roles in `theme/semantic.ts` (`warningContainer`/`onWarningContainer` and friends) rather than hand-picking raw scale steps — that has been a repeat review finding.
+
+Token vocabulary (P5): screens read `textStyle` (`pageTitle`/`sectionTitle`/`cardTitle`/`body`/`bodySm`/`label`/`metric`) and the role radii `control`/`surface`/`indicator`/`indicatorLarge`/`sheet` — never `fontSize`, `<Heading size>`, a t-shirt radius or a raw px one. `app/scripts/check-migrated-tokens.mjs` (`npm run check:tokens`, wired into CI) enforces that, plus the spacing scale, but **only for files listed in `app/scripts/migrated-files.json`** — every `app/` screen is listed, `admin/` has no guard until P5c. Add a file to the allowlist in the same commit that migrates it. Spacing comes from `1 · 2 · 3 · 4 · 6 · 8 · 12` or `gutter`/`stack`/`section`; per-app sizes are in `theme/density.ts`, which is deliberately outside the byte-identical guard.
+
+**`motion` and `borderRadius`:** motion rewrites `borderRadius` inline on every layout-projection frame and parses it as a number, so a `var(--chakra-radii-*)` reads as 0 and the element renders square. Resolve the token with `useToken` before handing it to a `motion.div` — `NavigationIndicator.tsx`.
 
 Bundling: Vite's `__vitePreload` helper needs its own `manualChunks` entry (`vendor-interop`), or Rollup parks it in whichever vendor chunk needs it first and the entry drags that whole chunk eager. The `@chakra-ui`/`@zag-js`/`@emotion` grouping is measured and worth keeping. Perf history and what was measured and rejected: `git log --grep '^perf(app)'`.
 

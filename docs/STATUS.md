@@ -229,6 +229,22 @@ fourth, fifth and sixth of the pattern `CLAUDE.md` warns about:
 - The header title sat two type steps below the card titles beneath it; it is
   `sectionTitle` now.
 
+Follow-ups after P5b closed, all from Samuel on a real device, all committed:
+
+- The select's genus subheader was reshaped to M3's list subheader — options
+  were `py={1}` (~30px, under the 44px target) and are now `minH` `density.control`;
+  label and option text both sit at 12px, with the band bleeding past the menu's
+  own inset so its divider runs edge to edge; type went from 700/0.08em in
+  `text` to 600/0.06em in `muted`; fill is `surfaceContainer.low`, one tonal
+  step, after `surface` proved too hard to spot a genus in and
+  `surfaceContainer.high` too heavy.
+- The comparison destination reads as a balance (`MdBalance`/`MdOutlineBalance`)
+  rather than columns, in the nav and in `ComparisonPage`'s `EmptyState`.
+- The footer's partner logos share **one** plate instead of one each — two
+  light patches of different widths in a dark footer read as a defect. The
+  divider on it uses the new `onLogoPlate` role. **The real cure is artwork:**
+  dark-mode logo variants from MHM and Basso would remove the plate entirely.
+
 Still owed:
 
 - **The `GeneratePDFDialog` → `PdfPreviewDialog` same-tick handoff was not
