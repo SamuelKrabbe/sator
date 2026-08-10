@@ -29,6 +29,8 @@ export const semanticTokens = {
     // Partner logo artwork is fixed dark ink that cannot be recoloured, so dark
     // mode needs a light plate under it and light mode needs nothing.
     logoPlate: { value: { _light: "transparent", _dark: "{colors.gray.200}" } },
+    // Hairlines and text sitting on that plate, which is light in both modes.
+    onLogoPlate: { value: { _light: "{colors.gray.200}", _dark: "{colors.gray.400}" } },
 
     text: { value: { _light: "{colors.gray.800}", _dark: "{colors.gray.100}" } },
     // gray.500 clears AA on bg but not on the tonal levels (3.81:1 on

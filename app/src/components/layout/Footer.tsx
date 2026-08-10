@@ -1,4 +1,4 @@
-import { Box, Container, HStack, Separator } from '@chakra-ui/react';
+import { Box, Container, Flex, HStack, Separator } from '@chakra-ui/react';
 import { usePartners } from '@/features/partners';
 import { NAV_BAR_TOTAL_HEIGHT } from '@/constants/layout';
 import { useNavigationVariant } from './Navigation';
@@ -10,12 +10,9 @@ interface PartnerLogoProps {
 }
 
 function PartnerLogo({ name, alt, websiteURL }: PartnerLogoProps) {
-    // Partner logo artwork is dark ink for light backgrounds and cannot be
-    // recoloured, so dark mode needs a plate under it. Light mode does not —
-    // the surface is already light, and a grey chip there just fences the logo
-    // in. Padding stays in both so the two modes keep the same footprint.
+    // The plate that dark mode needs is on the group, not here — see Footer.
     const logo = (
-        <Box bg="logoPlate" px={2} py={1} borderRadius="control" display="inline-flex" alignItems="center"><picture>
+        <Box display="inline-flex" alignItems="center"><picture>
             <source media="(min-width: 80em)" srcSet={`/logos/${name}/${name}_72.svg`} />
             <source media="(min-width: 62em)" srcSet={`/logos/${name}/${name}_60.svg`} />
             <source media="(min-width: 48em)" srcSet={`/logos/${name}/${name}_50.svg`} />
@@ -72,15 +69,32 @@ export function Footer() {
                 {/* Vertical spacing lives on the outer Box (pt/pb) only —
                     doubling it here as well grew the footer with no visual
                     benefit. */}
-                <HStack justify="center" align="center" gap={{ base: 6, md: 8 }}>
-                    <PartnerLogo name="mhm" alt="MHM Logo" websiteURL={mhmURL} />
-                    <Separator
-                        orientation="vertical"
-                        h={{ base: "24px", sm: "32px", md: "40px", lg: "48px", xl: "58px" }}
-                        borderColor="border"
-                    />
-                    <PartnerLogo name="basso" alt="Basso Pancotte Logo" websiteURL={bassoURL} />
-                </HStack>
+                {/* Partner artwork is fixed dark ink that cannot be
+                    recoloured, so dark mode needs a light plate under it. One
+                    plate around the pair, not one per logo: two separate patches
+                    of different widths read as a defect, a single panel reads as
+                    a credit card. Light mode needs no plate — the surface is
+                    already light — but keeps the padding so both modes hold the
+                    same footprint. */}
+                <Flex justify="center">
+                    <HStack
+                        justify="center"
+                        align="center"
+                        gap={{ base: 6, md: 8 }}
+                        bg="logoPlate"
+                        borderRadius="surface"
+                        px={4}
+                        py={2}
+                    >
+                        <PartnerLogo name="mhm" alt="MHM Logo" websiteURL={mhmURL} />
+                        <Separator
+                            orientation="vertical"
+                            h={{ base: "24px", sm: "32px", md: "40px", lg: "48px", xl: "58px" }}
+                            borderColor="onLogoPlate"
+                        />
+                        <PartnerLogo name="basso" alt="Basso Pancotte Logo" websiteURL={bassoURL} />
+                    </HStack>
+                </Flex>
             </Container>
         </Box>
     );
