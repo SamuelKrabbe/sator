@@ -111,7 +111,11 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                         borderColor="border"
                         boxShadow="popover"
                         bg="surface"
-                        py={2}
+                        // No top padding: the sticky genus band pins to the
+                        // scrollport top, and any padding above it is a gap
+                        // scrolled options reappear in.
+                        pt={0}
+                        pb={2}
                     >
                         {groups
                             ? groups.map((group) => (
@@ -131,7 +135,6 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                                         fontWeight="700"
                                         px={3}
                                         py={1.5}
-                                        mt={1}
                                         position="sticky"
                                         top={0}
                                         // Items are explicitly stacked below so

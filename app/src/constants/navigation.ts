@@ -1,6 +1,6 @@
 import {
-    MdCalculate, MdViewColumn, MdGrass,
-    MdOutlineCalculate, MdOutlineViewColumn, MdOutlineGrass,
+    MdCalculate, MdBalance, MdGrass,
+    MdOutlineCalculate, MdOutlineBalance, MdOutlineGrass,
 } from 'react-icons/md';
 import { type IconType } from "react-icons";
 import { type DictKey } from "@/i18n";
@@ -17,5 +17,5 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
     { labelKey: "nav.calculator", path: "/", icon: MdOutlineCalculate, iconActive: MdCalculate },
     { labelKey: "nav.cultivars", path: "/cultivars", icon: MdOutlineGrass, iconActive: MdGrass },
-    { labelKey: "nav.comparison", path: "/comparison", icon: MdOutlineViewColumn, iconActive: MdViewColumn },
+    { labelKey: "nav.comparison", path: "/comparison", icon: MdOutlineBalance, iconActive: MdBalance },
 ];
