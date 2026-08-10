@@ -204,6 +204,22 @@ on it yet.
 - **Whether `CultivarDetails` is split.** Judged from inside the file. A split
   that does not reduce anything is churn.
 
+### Amendment, recorded 2026-08-09 when P5b landed
+
+- §4's original six units could not satisfy §8. `AcceptTerms` became its own
+  unit, and `PartnerBanner` plus the nav/shell files folded into the overlays
+  unit.
+- **§4's "`EmptyState` twice with distinct copy (no cultivars vs no search
+  results)" was wrong** — `app/` has no cultivar search, so that screen has one
+  `EmptyState`. Adding a search is product scope, not P5b.
+- `CultivarDetails` is ~430 lines, not the 328 §4 records.
+- The `indicator` / `indicatorLarge` radii were added to both apps' `tokens.ts`
+  so M3's nav-indicator shapes survive the "no raw px" rule; `sheet` (28px,
+  M3's bottom-sheet corner) and the `logoPlate` colour role followed for the
+  same reason in the overlays unit.
+- A modal overlay counts as its own four-role surface, separate from its host
+  screen (recorded against Task 6 in the P5b plan).
+
 ---
 
 ## 5. Testing, guards and the limits of green

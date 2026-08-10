@@ -194,6 +194,57 @@ browser.** These are non-visual primitives with no live call sites, so the risk
 is low, but per `CLAUDE.md` jsdom green is not evidence, and the browser gate is
 owed to P5b/P5c.
 
+### Landed: P5b, `app/` screens
+
+Done 2026-08-09 per `plans/2026-08-09-p5b-app-screen-migration.md`, all 10 tasks
+on `development`, one commit per unit. Every screen, dialog and shell component
+in `app/` now reads the token vocabulary: `/legal/:document`, `AcceptTerms`,
+`/sign-in`, `/cultivars`, `/comparison`, `/`, and the overlays-and-shell unit
+(feedback, PDF generate/preview, `AccountPanel`, `AccountSurface`, header,
+footer, the three navigation variants, `PartnerBanner`).
+
+The guard is `app/scripts/check-migrated-tokens.mjs` plus the
+`app/scripts/migrated-files.json` allowlist, run as `npm run check:tokens`: it
+rejects raw `fontSize`, legacy and raw-px radii, off-scale spacing and
+directional radius shorthands, but only inside listed files. The allowlist is
+now all 24 migrated files, i.e. every screen in `app/`. **Keep the mechanism for
+P5c** — a repo-wide version would still fail against `admin/`.
+
+Decisions taken inside the phase: `CultivarDetails` was **not** split (~430
+lines, no split reduced anything); the calculator's single `metric` headline is
+the SPV result; a modal overlay counts as its own four-role surface, separate
+from the screen hosting it. Two tokens were added to both apps behind the
+byte-identical guard — `sheet` (28px, M3's bottom-sheet corner) and the
+`logoPlate` colour role for the fixed-ink partner logos.
+
+Browser findings, all from Samuel on a real phone after jsdom was green — the
+fourth, fifth and sixth of the pattern `CLAUDE.md` warns about:
+
+- The nav indicator rendered square. `motion` rewrites `borderRadius` inline on
+  every layout-projection frame and parses it as a number, so the
+  `var(--chakra-radii-indicator)` it was given read as 0. `NavigationIndicator`
+  now resolves the token through `useToken` to its px value.
+- The select's sticky genus band let scrolled options paint through it. Band and
+  items are now explicitly stacked (`zIndex` 2 against 0).
+- The header title sat two type steps below the card titles beneath it; it is
+  `sectionTitle` now.
+
+Still owed:
+
+- **The `GeneratePDFDialog` → `PdfPreviewDialog` same-tick handoff was not
+  driven in a browser** — it needs API, auth and a completed calculation, and
+  the session ran out of budget. It stays in `## Open debt` unchanged.
+- The Task 9 screenshot gate (390/1440 × light/dark of each dialog, the account
+  panel, and the nav in bar/rail/drawer) was not produced for the same reason.
+- `src/theme/recipes.ts` still carries t-shirt `fontSize` values in the dialog,
+  tooltip, popover and toast recipes. Its radii are clean (`control`/`surface`).
+  §8 names the file, so this is P5's debt, not a new phase's.
+- `Header.tsx` and `AccountPanel.tsx` each keep one raw grey plate behind
+  uploaded brand art (`gray.100` / `gray.200`); `logoPlate` does not fit them
+  because they need a plate in both modes. Decide a role in P5c.
+- P5c, `admin/` screens, has no plan yet — the spec says to author it after P5b
+  lands.
+
 ## Parked, do not execute without asking
 
 `plans/2026-08-01-cultivar-details-i18n.md` and
@@ -218,9 +269,10 @@ Postgres before this branch is trusted:
 - `api/`'s `TestCultivarSpecies` is build-tagged `integration` and has never run
   against a live database, so the DB round-trip coverage the plan asked for is
   in practice zero.
-- The `/sign-in` banner's rendered contrast, and whether `clearSession`'s
-  imperative `navigate` beats `ProtectedRoute`'s reactive redirect when
-  deactivation lands while the user is on a protected route.
+- Whether `clearSession`'s imperative `navigate` beats `ProtectedRoute`'s
+  reactive redirect when deactivation lands while the user is on a protected
+  route. (Its `/sign-in` banner's rendered contrast is confirmed fine, 390/1440
+  × light/dark, via P5b Task 5's GATE.)
 - `app/`'s footer `calc()`/`env(safe-area-inset-bottom)` on a real 390px phone,
   and whether the collapsed padding still reads right at rail/drawer widths.
 - The AccountPanel logo plate's contrast under real uploaded brand art.
