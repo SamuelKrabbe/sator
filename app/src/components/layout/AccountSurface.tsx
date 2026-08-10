@@ -151,7 +151,7 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
               <Popover.Content
                 width="360px"
                 bg="surface"
-                borderRadius="2xl"
+                borderRadius="surface"
                 boxShadow="lg"
                 borderColor="border"
                 overflow="hidden"
@@ -182,7 +182,7 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
               <Drawer.Backdrop />
               <Drawer.Positioner>
                 <Drawer.Content
-                  borderTopRadius="4xl"
+                  borderTopRadius="sheet"
                   bg="surface"
                   pb="env(safe-area-inset-bottom)"
                   maxH="calc(100dvh - max(env(safe-area-inset-top), 16px))"

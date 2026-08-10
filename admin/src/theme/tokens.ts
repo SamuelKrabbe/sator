@@ -130,6 +130,9 @@ export const tokens = {
     // the token guard doesn't read them as raw px radii.
     indicator: { value: "16px" },
     indicatorLarge: { value: "28px" },
+    // M3's bottom-sheet corner (28dp), separate from the nav indicator so the
+    // two can move apart.
+    sheet: { value: "28px" },
   },
 
   // For hover, focus and colour transitions that should stay CSS. Anything

@@ -89,15 +89,15 @@ export function Header() {
                 }}
             >
               <HStack gap={{ base: 1, sm: 2 }} align="center" minW={0} flex="1 1 auto" overflow="hidden">
-                  <Heading size={{ base: "sm", md: "md" }} color={{ _light: "pasture.800", _dark: "pasture.300" }} lineHeight="shorter" truncate>
+                  <Heading textStyle="sectionTitle" color="primary" lineHeight="shorter" truncate>
                     {__APP_NAME__}
                   </Heading>
                   <Text
-                      fontSize="2xs"
-                      color={{ _light: "pasture.600", _dark: "pasture.300" }}
-                      bg={{ _light: "pasture.50", _dark: "pasture.900" }}
+                      textStyle="label"
+                      color="onSecondaryContainer"
+                      bg="secondaryContainer"
                       border="1px solid"
-                      borderColor={{ _light: "pasture.100", _dark: "pasture.700" }}
+                      borderColor="border"
                       borderRadius="full"
                       px={2}
                       py="1px"

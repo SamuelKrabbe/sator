@@ -3,13 +3,12 @@ import {
     Dialog,
     Textarea,
     VStack,
-    Text,
     Portal,
 } from "@chakra-ui/react";
 import { useState } from 'react';
 import { MdChatBubbleOutline } from "react-icons/md";
 import { toaster } from '@/components/ui';
-import { FormSelect } from '@/components/common';
+import { FormField, FormSelect } from '@/components/common';
 import { useLanguage } from '@/i18n';
 import { sendFeedback, enqueueFeedback } from '@/features/feedback';
 import type { FeedbackCategory } from '@/features/feedback';
@@ -112,17 +111,14 @@ export function FeedbackDialog(props: { open: boolean; onOpenChange: (open: bool
                                         options={categoryOptions}
                                         onChange={setCategory}
                                     />
-                                    <VStack align="start" gap={1.5}>
-                                        <Text fontSize="xs" fontWeight="medium" color="text">
-                                            {t('feedback.messageLabel')}
-                                        </Text>
+                                    <FormField label={t('feedback.messageLabel')}>
                                         <Textarea
                                             value={message}
                                             onChange={(e) => setMessage(e.target.value)}
                                             placeholder={t('feedback.messagePlaceholder')}
                                             rows={5}
                                         />
-                                    </VStack>
+                                    </FormField>
                                 </VStack>
                             </Dialog.Body>
 

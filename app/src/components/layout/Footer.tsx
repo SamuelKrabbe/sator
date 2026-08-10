@@ -15,7 +15,7 @@ function PartnerLogo({ name, alt, websiteURL }: PartnerLogoProps) {
     // the surface is already light, and a grey chip there just fences the logo
     // in. Padding stays in both so the two modes keep the same footprint.
     const logo = (
-        <Box bg={{ _light: "transparent", _dark: "gray.200" }} px={2} py={1} borderRadius="control" display="inline-flex" alignItems="center"><picture>
+        <Box bg="logoPlate" px={2} py={1} borderRadius="control" display="inline-flex" alignItems="center"><picture>
             <source media="(min-width: 80em)" srcSet={`/logos/${name}/${name}_72.svg`} />
             <source media="(min-width: 62em)" srcSet={`/logos/${name}/${name}_60.svg`} />
             <source media="(min-width: 48em)" srcSet={`/logos/${name}/${name}_50.svg`} />
@@ -61,8 +61,8 @@ export function Footer() {
             // Only the bar variant has a fixed nav bar underneath, so only it
             // needs the footer's own background to run down to clear it —
             // otherwise the page bg shows between the footer and the bar.
-            pb={variant === 'bar' ? `calc(${NAV_BAR_TOTAL_HEIGHT} + 1rem)` : 7}
-            pt={{ base: 7, md: 9 }}
+            pb={variant === 'bar' ? `calc(${NAV_BAR_TOTAL_HEIGHT} + 1rem)` : 6}
+            pt={{ base: 6, md: 8 }}
         >
             <Container
                 maxW="8xl"
@@ -72,7 +72,7 @@ export function Footer() {
                 {/* Vertical spacing lives on the outer Box (pt/pb) only —
                     doubling it here as well grew the footer with no visual
                     benefit. */}
-                <HStack justify="center" align="center" gap={{ base: 6, md: 10 }}>
+                <HStack justify="center" align="center" gap={{ base: 6, md: 8 }}>
                     <PartnerLogo name="mhm" alt="MHM Logo" websiteURL={mhmURL} />
                     <Separator
                         orientation="vertical"

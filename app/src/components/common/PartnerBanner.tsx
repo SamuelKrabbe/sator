@@ -16,9 +16,9 @@ export function PartnerBanner() {
             bg="surface"
             border="1px solid"
             borderColor="border"
-            borderRadius="md"
+            borderRadius="control"
             px={{ base: 3, md: 4 }}
-            py={{ base: 2, md: 2.5 }}
+            py={{ base: 2, md: 3 }}
             mb={4}
             boxShadow="2xs"
         >
@@ -29,7 +29,7 @@ export function PartnerBanner() {
                 gap={{ base: 2, sm: 4 }}
             >
                 <Text 
-                    fontSize="xs"
+                    textStyle="label"
                     color="muted"
                     fontWeight="medium"
                     textAlign={{ base: "center", sm: "left" }}

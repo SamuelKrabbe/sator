@@ -379,7 +379,7 @@ export function GeneratePdfDialog({
                 bg={{ _light: "pasture.600", _dark: "pasture.400" }}
                 color={{ _light: "white", _dark: "gray.900" }}
                 fontWeight="semibold"
-                borderRadius="lg"
+                borderRadius="control"
                 _hover={{ bg: { _light: "pasture.700", _dark: "pasture.300" } }}
                 _active={{ bg: { _light: "pasture.800", _dark: "pasture.500" } }}
                 disabled={disabled}
@@ -436,7 +436,7 @@ export function GeneratePdfDialog({
                                         <Box
                                             borderWidth="1px"
                                             borderColor={brsUnavailable ? "danger" : "border"}
-                                            borderRadius="md"
+                                            borderRadius="control"
                                             p={3}
                                         >
                                             <Stack gap={1}>
@@ -449,12 +449,12 @@ export function GeneratePdfDialog({
                                                         <Text fontWeight="semibold">
                                                             {t('calculator.brsWarningTitle')}
                                                         </Text>
-                                                        <Text fontSize="sm" color="muted">
+                                                        <Text textStyle="bodySm" color="muted">
                                                             {t('calculator.brsWarningBody', { brand: brsBrand.name })}
                                                         </Text>
                                                     </>
                                                 ) : (
-                                                    <Text fontSize="sm" color="danger">
+                                                    <Text textStyle="bodySm" color="danger">
                                                         {t(brsErrorMessageKey(brsError))}
                                                     </Text>
                                                 )}

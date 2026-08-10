@@ -134,7 +134,10 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                                         mt={1}
                                         position="sticky"
                                         top={0}
-                                        zIndex={1}
+                                        // Items are explicitly stacked below so
+                                        // a scrolled option cannot show through
+                                        // the sticky band.
+                                        zIndex={2}
                                     >
                                         {group.label}
                                     </Select.ItemGroupLabel>
@@ -167,6 +170,8 @@ function SelectOptionItem({ item }: { item: Option }) {
             py={1}
             borderRadius="control"
             color="text"
+            position="relative"
+            zIndex={0}
             _hover={{ bg: 'surfaceContainer.high' }}
             _selected={{ bg: 'primaryContainer', color: 'onPrimaryContainer' }}
         >

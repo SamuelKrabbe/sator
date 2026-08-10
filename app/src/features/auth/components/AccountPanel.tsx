@@ -167,7 +167,7 @@ function BrandIdentity() {
         align="center"
         justify="center"
         boxSize="72px"
-        borderRadius="2xl"
+        borderRadius="surface"
         // Brand logo artwork is dark ink for light backgrounds and cannot be
         // recoloured, so dark mode needs a light plate under it — same
         // treatment and colour as the partner logos in Footer. The fallback

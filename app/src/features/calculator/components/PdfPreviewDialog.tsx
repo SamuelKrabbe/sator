@@ -1,4 +1,5 @@
-import { Button, Dialog, Flex, HStack, Portal, Spinner, Text } from '@chakra-ui/react';
+import { Box, Button, Dialog, HStack, Portal, Text } from '@chakra-ui/react';
+import { LoadingState } from '@/components/common';
 import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/i18n';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
@@ -148,9 +149,9 @@ export function PdfPreviewDialog({
                         <Dialog.Body p={0}>
                             <div ref={containerRef} style={{ width: '100%' }}>
                                 {status === 'loading' && (
-                                    <Flex align="center" justify="center" minH="70dvh">
-                                        <Spinner size="lg" />
-                                    </Flex>
+                                    <Box minH="70dvh" p={4}>
+                                        <LoadingState rows={8} rowHeight="8%" />
+                                    </Box>
                                 )}
 
                                 {status === 'error' && (

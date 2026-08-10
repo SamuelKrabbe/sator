@@ -26,6 +26,10 @@ export const semanticTokens = {
       highest: { value: { _light: "{colors.gray.300}", _dark: "{colors.gray.600}" } },
     },
 
+    // Partner logo artwork is fixed dark ink that cannot be recoloured, so dark
+    // mode needs a light plate under it and light mode needs nothing.
+    logoPlate: { value: { _light: "transparent", _dark: "{colors.gray.200}" } },
+
     text: { value: { _light: "{colors.gray.800}", _dark: "{colors.gray.100}" } },
     // gray.500 clears AA on bg but not on the tonal levels (3.81:1 on
     // surfaceContainer.high, 3.27:1 on .highest), and app/ is read outdoors.
