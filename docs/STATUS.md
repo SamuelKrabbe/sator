@@ -277,11 +277,17 @@ no access to this branch's history and no conversation context: domain rules
 (SPV, BRS restrictions, brand standards, species), the two auth systems, the
 event/SSE model, deployment and environment, and the operational runbook.
 
-**Scope is the whole code, not an architecture overview.** Every package,
-module, handler, component and hook, and the comments along with it: the
-comment layer is itself part of the deliverable, so it gets read and corrected
-in the same pass rather than trusted. A comment that has drifted from its code
-is worse than none for a buyer who cannot ask why.
+**The test is a new developer, or a team of them, reading it and then being able
+to maintain and change the system on their own.** That fixes both dimensions:
+coverage spans the whole codebase, no corner left as folklore, but depth is only
+what someone has to know to work on a part safely — orientation and reasoning,
+not a line-by-line transcription of code they can read themselves. Prose that
+restates a function is padding; the rule it enforces and the trap it avoids are
+the deliverable.
+
+The comment layer counts as part of it. Comments get read and corrected in the
+same pass rather than trusted — a comment that has drifted from its code is
+worse than none for a reader who cannot ask why.
 
 Not started, not scheduled, and deliberately last: it can only be written once
 the surfaces stop moving. `CLAUDE.md` and this file are working notes for
@@ -294,12 +300,12 @@ nothing and built by nothing. It is **not** dead weight to clear: Samuel is
 considering replacing the Go `api/` with Spring Boot, undecided as of
 2026-08-09. Leave it alone.
 
-That possibility has one consequence worth holding now — the further the
-handoff documentation goes into `api/`'s Go internals, the more of it a
-migration would invalidate. If the decision is still open when documentation
-starts, write `api/` as contract-first (routes, DTOs, error `code`s, event
-model, auth flows) with Go specifics kept separable, so a rewrite costs a
-chapter rather than the document.
+**Sequencing is settled: if the migration happens, it happens before the
+documentation, not after.** So the docs describe whichever stack `api/` is on
+when they are written, and nobody documents a backend that is about to be
+replaced. What is not settled is whether the migration happens at all — that
+decision is owed before the documentation step starts, since it is the one
+thing that would invalidate a finished document wholesale.
 
 ## Parked, do not execute without asking
 
