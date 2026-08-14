@@ -81,8 +81,8 @@ export const slotRecipes = {
         flexDirection: "column",
       },
       header: {
-        fontWeight: "semibold",
-        fontSize: { base: "lg", md: "xl" },
+        // The roles are not responsive; this took the desktop step.
+        textStyle: "cardTitle",
         px: { base: 4, md: 6 },
         py: { base: 4, md: 4 },
         borderBottomWidth: "1px",
@@ -92,7 +92,7 @@ export const slotRecipes = {
         color: "text",
         px: { base: 4, md: 6 },
         py: { base: 4, md: 5 },
-        fontSize: { base: "sm", md: "md" },
+        textStyle: "body",
         overflowY: "auto",
         flex: 1,
       },
@@ -124,8 +124,7 @@ export const slotRecipes = {
         boxShadow: "popover",
         px: "3",
         py: "2",
-        fontSize: "sm",
-        fontWeight: "medium",
+        textStyle: "body",
       },
       arrow: {
         "--arrow-background": "colors.surface",
@@ -147,7 +146,7 @@ export const slotRecipes = {
         boxShadow: "popover",
         px: "3",
         py: "2",
-        fontSize: "sm",
+        textStyle: "bodySm",
       },
       arrow: {
         "--arrow-background": "colors.surface",
@@ -175,11 +174,10 @@ export const slotRecipes = {
         py: "3.5",
       },
       title: {
-        fontWeight: "semibold",
-        fontSize: "sm",
+        textStyle: "body",
       },
       description: {
-        fontSize: "sm",
+        textStyle: "bodySm",
         color: "colorPalette.contrast",
       },
     },
