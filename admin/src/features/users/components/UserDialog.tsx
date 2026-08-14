@@ -75,7 +75,7 @@ export function UserDialog({ open, onClose, onSubmit, user }: Props) {
                         </Button>
                         <Button
                             bg="primary"
-                            color={{ _light: "white", _dark: "gray.900" }}
+                            color="onPrimary"
                             _hover={{ bg: "primaryHover" }}
                             onClick={handleSubmit}
                             loading={isLoading}

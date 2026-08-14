@@ -38,8 +38,8 @@ function UserAvatar({ name, email, url }: { name?: string | null; email: string;
             w={9}
             h={9}
             borderRadius="full"
-            bg={{ _light: "green.100", _dark: "green.800" }}
-            color={{ _light: "green.700", _dark: "green.300" }}
+            bg="secondaryContainer"
+            color="onSecondaryContainer"
             flexShrink={0}
             fontWeight="700"
             textStyle="label"
@@ -213,7 +213,7 @@ export function UsersTable() {
                         {userIsSuperuser && (
                             <Button
                                 bg="primary"
-                                color={{ _light: "white", _dark: "gray.900" }}
+                                color="onPrimary"
                                 size="md"
                                 fontWeight="600"
                                 flexShrink={0}
@@ -235,9 +235,9 @@ export function UsersTable() {
                             {paginated.map((user) => (
                                 <Box
                                     key={user.id}
-                                    bg={isMe(user) ? { _light: "pasture.50/60", _dark: "pasture.900/40" } : "surface"}
+                                    bg={isMe(user) ? "primaryContainer/40" : "surface"}
                                     border="1px solid"
-                                    borderColor={isMe(user) ? { _light: "pasture.200", _dark: "pasture.700" } : "border"}
+                                    borderColor={isMe(user) ? "primaryContainer" : "border"}
                                     borderRadius="surface"
                                     px={4}
                                     py={3}
@@ -290,11 +290,11 @@ export function UsersTable() {
                                                     borderRadius="control"
                                                     px={2}
                                                     fontWeight="500"
-                                                    color={promotingId === user.id ? "white" : "muted"}
-                                                    bg={promotingId === user.id ? { _light: "pasture.600", _dark: "pasture.500" } : "transparent"}
+                                                    color={promotingId === user.id ? "onPrimary" : "muted"}
+                                                    bg={promotingId === user.id ? "primary" : "transparent"}
                                                     _hover={{
-                                                        color: promotingId === user.id ? "white" : { _light: "pasture.600", _dark: "pasture.400" },
-                                                        bg: promotingId === user.id ? { _light: "pasture.700", _dark: "pasture.600" } : { _light: "pasture.50", _dark: "pasture.900" },
+                                                        color: promotingId === user.id ? "onPrimary" : "primary",
+                                                        bg: promotingId === user.id ? "primary.hover" : "primaryContainer",
                                                     }}
                                                     onClick={() => handlePromoteClick(user.id)}
                                                     onBlur={() => setPromotingId(null)}
@@ -309,11 +309,11 @@ export function UsersTable() {
                                                     borderRadius="control"
                                                     px={2}
                                                     fontWeight="500"
-                                                    color={deletingId === user.id ? "white" : "muted"}
-                                                    bg={deletingId === user.id ? "red.500" : "transparent"}
+                                                    color={deletingId === user.id ? "onDanger" : "muted"}
+                                                    bg={deletingId === user.id ? "danger" : "transparent"}
                                                     _hover={{
-                                                        color: deletingId === user.id ? "white" : { _light: "red.500", _dark: "red.400" },
-                                                        bg: deletingId === user.id ? "red.600" : { _light: "red.50", _dark: "red.900" },
+                                                        color: deletingId === user.id ? "onDanger" : "danger",
+                                                        bg: deletingId === user.id ? "danger.hover" : "dangerContainer",
                                                     }}
                                                     onClick={() => handleDeleteClick(user.id)}
                                                     onBlur={() => setDeletingId(null)}
