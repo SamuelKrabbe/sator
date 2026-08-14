@@ -1,6 +1,5 @@
 import {
     Box,
-    Flex,
     Text,
     Button,
     HStack,
@@ -12,7 +11,7 @@ import {
 } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import { MdDeleteOutline, MdEdit, MdAdd, MdList, MdSearch, MdFilterList } from "react-icons/md";
-import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
+import { EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
@@ -23,6 +22,7 @@ import {
   CultivarDetailsDrawer
 } from "@/features/cultivars";
 import { useLanguage } from "@/i18n";
+import { density } from "@/theme/density";
 
 const PAGE_SIZE = 10;
 
@@ -118,11 +118,19 @@ export function CultivarsTable() {
         }
     };
 
-    if (isLoading) return <LoadingSpinner />;
+    if (isLoading) {
+        return (
+            <Box flex="1" minH="full" bg="bg">
+                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
+                    <LoadingState rows={5} rowHeight={density.row} columns={["40%", "1fr", "1fr"]} />
+                </Box>
+            </Box>
+        );
+    }
     if (error) {
         return (
             <Box flex="1" minH="full" bg="bg">
-                <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
+                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
                     <ErrorState message={t('cultivars.loadError')} onRetry={refetch} />
                 </Box>
             </Box>
@@ -132,7 +140,7 @@ export function CultivarsTable() {
     return (
         <>
             <Box flex="1" minH="full" bg="bg">
-                <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
+                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
                     <PageActions>
                         <HeaderActionOverlay icon={<MdSearch />} label={t('cultivars.searchPlaceholder')} closeLabel={t('common.close')}>
                             <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
@@ -157,7 +165,7 @@ export function CultivarsTable() {
                         </HeaderActionOverlay>
                         <Button
                             bg="primary"
-                            color={{ _light: "white", _dark: "gray.900" }}
+                            color="onPrimary"
                             size="md"
                             fontWeight="600"
                             flexShrink={0}
@@ -171,188 +179,176 @@ export function CultivarsTable() {
                         </Button>
                     </PageActions>
 
-                    {/* Mobile cards */}
-                    <Box display={{ base: "block", md: "none" }}>
-                        <Stack gap={2}>
-                            {paginated.map((cultivar) => (
-                                <Card.Root
-                                    key={cultivar.id}
-                                    role="button"
-                                    tabIndex={0}
-                                    borderRadius="lg"
-                                    bg="surface"
-                                    border="1px solid"
-                                    borderColor="border"
-                                    cursor="pointer"
-                                    transition="all 0.15s ease"
-                                    _hover={{ borderColor: "pasture.300", boxShadow: "sm" }}
-                                    _active={{ transform: "scale(0.98)", bg: "border" }}
-                                    onClick={() => setCultivarDetails(cultivar)}
-                                >
-                                    <Card.Body p={3}>
-                                        <Stack direction="row" justify="space-between" alignItems="center" gap={2}>
-                                            <Stack direction="row" align="center" gap={1.5} minW={0} color={{ _light: "pasture.600", _dark: "pasture.400" }}>
-                                                <MdList size={14} style={{ flexShrink: 0 }} />
-                                                <Stack gap={0} minW={0}>
-                                                    <Text fontSize="sm" fontWeight="semibold" color={{ _light: "pasture.800", _dark: "pasture.200" }} translate="no" truncate>
+                    {paginated.length === 0 ? (
+                        <EmptyState icon={MdList} title={t('cultivars.emptyState')} />
+                    ) : (
+                        <>
+                            {/* Mobile cards */}
+                            <Box display={{ base: "block", md: "none" }}>
+                                <Stack gap={2}>
+                                    {paginated.map((cultivar) => (
+                                        <Card.Root
+                                            key={cultivar.id}
+                                            role="button"
+                                            tabIndex={0}
+                                            borderRadius="control"
+                                            bg="surface"
+                                            border="1px solid"
+                                            borderColor="border"
+                                            cursor="pointer"
+                                            transition="all 0.15s ease"
+                                            _hover={{ borderColor: "primary", boxShadow: "sm" }}
+                                            _active={{ transform: "scale(0.98)", bg: "border" }}
+                                            onClick={() => setCultivarDetails(cultivar)}
+                                        >
+                                            <Card.Body p={3}>
+                                                <Stack direction="row" justify="space-between" alignItems="center" gap={2}>
+                                                    <Stack direction="row" align="center" gap={2} minW={0} color="primary">
+                                                        <MdList size={14} style={{ flexShrink: 0 }} />
+                                                        <Stack gap={0} minW={0}>
+                                                            <Text textStyle="body" color="primary" translate="no" truncate>
+                                                                {cultivar.name}
+                                                            </Text>
+                                                            {cultivar.species_label && (
+                                                                <Text textStyle="bodySm" color="muted" translate="no" truncate>
+                                                                    {cultivar.species_label} ({cultivar.species})
+                                                                </Text>
+                                                            )}
+                                                        </Stack>
+                                                    </Stack>
+
+                                                    <HStack gap={1} flexShrink={0}>
+                                                        <IconButton
+                                                            size="xs" variant="ghost" color="muted"
+                                                            borderRadius="control" aria-label={t('cultivars.editAria')}
+                                                            _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
+                                                            onClick={(e) => { e.stopPropagation(); handleEdit(cultivar); }}
+                                                        >
+                                                            <MdEdit />
+                                                        </IconButton>
+                                                        <Button
+                                                            size="xs"
+                                                            variant="ghost"
+                                                            borderRadius="control"
+                                                            px={2}
+                                                            fontWeight="500"
+                                                            color={deletingId === cultivar.id ? "onDanger" : "muted"}
+                                                            bg={deletingId === cultivar.id ? "danger" : "transparent"}
+                                                            _hover={{
+                                                                color: deletingId === cultivar.id ? "onDanger" : "danger",
+                                                                bg: deletingId === cultivar.id ? "danger.hover" : "dangerContainer",
+                                                            }}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleDeleteClick(cultivar.id);
+                                                            }}
+                                                            onBlur={() => setDeletingId(null)}
+                                                        >
+                                                            {deletingId === cultivar.id ? t('cultivars.confirmButton') : <MdDeleteOutline />}
+                                                        </Button>
+                                                    </HStack>
+                                                </Stack>
+                                            </Card.Body>
+                                        </Card.Root>
+                                    ))}
+                                </Stack>
+                            </Box>
+
+                            {/* Table */}
+                            <Box
+                                display={{ base: "none", md: "block" }}
+                                bg="surface" borderRadius="surface" border="1px solid"
+                                borderColor="border" shadow="sm" overflow="auto"
+                            >
+                                <Table.Root minW="600px">
+                                    <Table.Header>
+                                        <Table.Row bg="surfaceContainer.low">
+                                            <Table.ColumnHeader px={6} py={4} textStyle="label" color="muted" textTransform="uppercase" w="40%">{t('cultivars.columnName')}</Table.ColumnHeader>
+                                            <Table.ColumnHeader px={6} py={4} textStyle="label" color="muted" textTransform="uppercase">{t('cultivars.columnIsBrs')}</Table.ColumnHeader>
+                                            <Table.ColumnHeader px={6} py={4} textStyle="label" color="muted" textTransform="uppercase">{t('cultivars.columnActions')}</Table.ColumnHeader>
+                                        </Table.Row>
+                                    </Table.Header>
+                                    <Table.Body>
+                                        {paginated.map((cultivar) => (
+                                            <Table.Row
+                                                key={cultivar.id}
+                                                borderTop="1px solid" borderColor="border"
+                                                _hover={{ bg: "primaryContainer/20" }}
+                                                transition="background 0.15s"
+                                            >
+                                                <Table.Cell px={6} py={4}>
+                                                    <Text textStyle="body" color="text">
                                                         {cultivar.name}
                                                     </Text>
                                                     {cultivar.species_label && (
-                                                        <Text textStyle="bodySm" color="muted" translate="no" truncate>
+                                                        <Text textStyle="bodySm" color="muted">
                                                             {cultivar.species_label} ({cultivar.species})
                                                         </Text>
                                                     )}
-                                                </Stack>
-                                            </Stack>
-
-                                            <HStack gap={1} flexShrink={0}>
-                                                <IconButton
-                                                    size="xs" variant="ghost" color="muted"
-                                                    borderRadius="md" aria-label={t('cultivars.editAria')}
-                                                    _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
-                                                    onClick={(e) => { e.stopPropagation(); handleEdit(cultivar); }}
-                                                >
-                                                    <MdEdit />
-                                                </IconButton>
-                                                <Button
-                                                    size="xs"
-                                                    variant="ghost"
-                                                    borderRadius="md"
-                                                    px={2}
-                                                    fontWeight="500"
-                                                    color={deletingId === cultivar.id ? "white" : "muted"}
-                                                    bg={deletingId === cultivar.id ? "red.500" : "transparent"}
-                                                    _hover={{
-                                                        color: deletingId === cultivar.id ? "white" : { _light: "red.500", _dark: "red.400" },
-                                                        bg: deletingId === cultivar.id ? "red.600" : { _light: "red.50", _dark: "red.900" },
-                                                    }}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleDeleteClick(cultivar.id);
-                                                    }}
-                                                    onBlur={() => setDeletingId(null)}
-                                                >
-                                                    {deletingId === cultivar.id ? t('cultivars.confirmButton') : <MdDeleteOutline />}
-                                                </Button>
-                                            </HStack>
-                                        </Stack>
-                                    </Card.Body>
-                                </Card.Root>
-                            ))}
-
-                            {paginated.length === 0 && (
-                                <Flex direction="column" align="center" gap={2} py={12}>
-                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><MdList /></Box>
-                                    <Text color="muted" fontSize="sm">{t('cultivars.emptyState')}</Text>
-                                </Flex>
-                            )}
-                        </Stack>
-                    </Box>
-
-                    {/* Table */}
-                    <Box
-                        display={{ base: "none", md: "block" }} 
-                        bg="surface" borderRadius="2xl" border="1px solid"
-                        borderColor="border" shadow="sm" overflow="auto"
-                    >
-                        <Table.Root minW="600px">
-                            <Table.Header>
-                                <Table.Row bg={{ _light: "pasture.50", _dark: "pasture.900" }}>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="40%">{t('cultivars.columnName')}</Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide">{t('cultivars.columnIsBrs')}</Table.ColumnHeader>
-                                    <Table.ColumnHeader px={6} py={4} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide">{t('cultivars.columnActions')}</Table.ColumnHeader>
-                                </Table.Row>
-                            </Table.Header>
-                            <Table.Body>
-                                {paginated.length === 0 ? (
-                                    <Table.Row>
-                                        <Table.Cell colSpan={3} px={6} py={12} textAlign="center">
-                                            <Flex direction="column" align="center" gap={2}>
-                                                <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><MdList /></Box>
-                                                <Text color="muted" fontSize="sm">{t('cultivars.emptyState')}</Text>
-                                            </Flex>
-                                        </Table.Cell>
-                                    </Table.Row>
-                                ) : (
-                                    paginated.map((cultivar) => (
-                                        <Table.Row
-                                            key={cultivar.id}
-                                            borderTop="1px solid" borderColor="border"
-                                            _hover={{ bg: { _light: "pasture.50/40", _dark: "pasture.900/40" } }}
-                                            transition="background 0.15s"
-                                        >
-                                            <Table.Cell px={6} py={4}>
-                                                <Text fontSize="sm" fontWeight="500" color="text">
-                                                    {cultivar.name}
-                                                </Text>
-                                                {cultivar.species_label && (
-                                                    <Text textStyle="bodySm" color="muted">
-                                                        {cultivar.species_label} ({cultivar.species})
-                                                    </Text>
-                                                )}
-                                            </Table.Cell>
-                                            <Table.Cell px={6} py={4}>
-                                                {cultivar.is_brs ? (
-                                                    <Badge
-                                                        bg={{ _light: "pasture.50", _dark: "pasture.900" }}
-                                                        color={{ _light: "pasture.700", _dark: "pasture.300" }}
-                                                        borderRadius="full"
-                                                        px={2}
-                                                        fontWeight="600"
-                                                    >
-                                                        {t('cultivars.columnIsBrs')}
-                                                    </Badge>
-                                                ) : (
-                                                    <Text fontSize="sm" color="muted">—</Text>
-                                                )}
-                                            </Table.Cell>
-                                            <Table.Cell px={6} py={4}>
-                                                <HStack gap={1}>
-                                                    <Button
-                                                        size="xs" variant="outline"
-                                                        borderColor={{ _light: "pasture.200", _dark: "pasture.700" }} color={{ _light: "pasture.700", _dark: "pasture.300" }}
-                                                        borderRadius="full" px={2} fontWeight="600"
-                                                        _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
-                                                        onClick={() => setCultivarDetails(cultivar)}
-                                                    >
-                                                        <MdList />
-                                                        <Box as="span" display={{ base: "inline", md: "inline" }}>
-                                                            {t('cultivars.detailsButton')}
-                                                        </Box>
-                                                    </Button>
-                                                    <IconButton
-                                                        size="xs" variant="ghost" color="muted"
-                                                        borderRadius="md" aria-label={t('cultivars.editAria')}
-                                                        _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
-                                                        onClick={() => handleEdit(cultivar)}
-                                                    >
-                                                        <MdEdit />
-                                                    </IconButton>
-                                                    <Button
-                                                        size="xs"
-                                                        variant="ghost"
-                                                        borderRadius="md"
-                                                        px={2}
-                                                        fontWeight="500"
-                                                        color={deletingId === cultivar.id ? "white" : "muted"}
-                                                        bg={deletingId === cultivar.id ? "red.500" : "transparent"}
-                                                        _hover={{
-                                                            color: deletingId === cultivar.id ? "white" : { _light: "red.500", _dark: "red.400" },
-                                                            bg: deletingId === cultivar.id ? "red.600" : { _light: "red.50", _dark: "red.900" },
-                                                        }}
-                                                        onClick={() => handleDeleteClick(cultivar.id)}
-                                                        onBlur={() => setDeletingId(null)}
-                                                    >
-                                                        {deletingId === cultivar.id ? t('cultivars.confirmButton') : <MdDeleteOutline />}
-                                                    </Button>
-                                                </HStack>
-                                            </Table.Cell>
-                                        </Table.Row>
-                                    ))
-                                )}
-                            </Table.Body>
-                        </Table.Root>
-                    </Box>
+                                                </Table.Cell>
+                                                <Table.Cell px={6} py={4}>
+                                                    {cultivar.is_brs ? (
+                                                        <Badge
+                                                            bg="primaryContainer"
+                                                            color="onPrimaryContainer"
+                                                            borderRadius="full"
+                                                            px={2}
+                                                            textStyle="label"
+                                                        >
+                                                            {t('cultivars.columnIsBrs')}
+                                                        </Badge>
+                                                    ) : (
+                                                        <Text textStyle="body" color="muted">—</Text>
+                                                    )}
+                                                </Table.Cell>
+                                                <Table.Cell px={6} py={4}>
+                                                    <HStack gap={1}>
+                                                        <Button
+                                                            size="xs" variant="outline"
+                                                            borderColor="primary" color="primary"
+                                                            borderRadius="full" px={2} textStyle="label"
+                                                            _hover={{ bg: "primaryContainer" }}
+                                                            onClick={() => setCultivarDetails(cultivar)}
+                                                        >
+                                                            <MdList />
+                                                            <Box as="span" display={{ base: "inline", md: "inline" }}>
+                                                                {t('cultivars.detailsButton')}
+                                                            </Box>
+                                                        </Button>
+                                                        <IconButton
+                                                            size="xs" variant="ghost" color="muted"
+                                                            borderRadius="control" aria-label={t('cultivars.editAria')}
+                                                            _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
+                                                            onClick={() => handleEdit(cultivar)}
+                                                        >
+                                                            <MdEdit />
+                                                        </IconButton>
+                                                        <Button
+                                                            size="xs"
+                                                            variant="ghost"
+                                                            borderRadius="control"
+                                                            px={2}
+                                                            fontWeight="500"
+                                                            color={deletingId === cultivar.id ? "onDanger" : "muted"}
+                                                            bg={deletingId === cultivar.id ? "danger" : "transparent"}
+                                                            _hover={{
+                                                                color: deletingId === cultivar.id ? "onDanger" : "danger",
+                                                                bg: deletingId === cultivar.id ? "danger.hover" : "dangerContainer",
+                                                            }}
+                                                            onClick={() => handleDeleteClick(cultivar.id)}
+                                                            onBlur={() => setDeletingId(null)}
+                                                        >
+                                                            {deletingId === cultivar.id ? t('cultivars.confirmButton') : <MdDeleteOutline />}
+                                                        </Button>
+                                                    </HStack>
+                                                </Table.Cell>
+                                            </Table.Row>
+                                        ))}
+                                    </Table.Body>
+                                </Table.Root>
+                            </Box>
+                        </>
+                    )}
 
                     <TablePagination
                         page={page}

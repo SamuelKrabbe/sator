@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthUserResponse } from '@/features/users'
 import type { CultivarResponse } from '@/features/cultivars'
 import { screen, waitFor, within, loginAs, acceptLegalTerms, userEvent, fireEvent } from '@/test/utils'
+import { pt } from '@/i18n/translations/pt'
 
 const {
     loginMock,
@@ -166,7 +167,7 @@ describe('CultivarsTable flow', () => {
 
         // usePageHeader fires on mount, before the bootstrap fetch resolves,
         // so the header title (awaited above) no longer implies the table
-        // itself has replaced the LoadingSpinner yet.
+        // itself has replaced the LoadingState skeleton yet.
         const table = await waitFor(() => getTable())
         await waitFor(() => expect(within(table).getByText('Xaraes')).toBeInTheDocument())
     })
@@ -177,18 +178,29 @@ describe('CultivarsTable flow', () => {
         await loginAndGoToCultivars()
 
         // usePageHeader fires on mount, before the bootstrap fetch resolves,
-        // so the header title (awaited above) no longer implies the table
-        // itself has replaced the LoadingSpinner yet.
-        const table = await waitFor(() => getTable())
-        await waitFor(() => expect(within(table).getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
+        // so the header title (awaited above) no longer implies the
+        // LoadingState skeleton has been replaced by the empty state yet.
+        // Empty renders a single EmptyState instead of a table, so this
+        // can't be scoped through getTable() like the non-empty cases.
+        await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
+    })
+
+    it('renders exactly one empty state when no cultivars match', async () => {
+        acceptLegalTerms()
+
+        await loginAndGoToCultivars()
+
+        expect(await screen.findAllByText(pt.cultivars.emptyState)).toHaveLength(1)
     })
 
     it('runs a full create -> update -> delete cycle', async () => {
         acceptLegalTerms()
         const { container, testUser } = await loginAndGoToCultivars()
 
-        const table = await waitFor(() => getTable())
-        await waitFor(() => expect(within(table).getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
+        // No table while the list is empty — collapsing the mobile/desktop
+        // empty states onto one EmptyState means there is nothing to scope
+        // a `within(table)` query to yet.
+        await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
 
         // ---- CREATE ----
         const created = cultivar({ id: 'cult-new', name: 'Marandu' })
@@ -214,6 +226,7 @@ describe('CultivarsTable flow', () => {
             name: 'Marandu',
             is_brs: false,
         }))
+        const table = await waitFor(() => getTable())
         await waitFor(() => expect(within(table).getByText('Marandu')).toBeInTheDocument())
 
         // ---- UPDATE ----
@@ -258,8 +271,10 @@ describe('CultivarsTable flow', () => {
         await testUser.click(confirmButton)
 
         await waitFor(() => expect(deleteCultivarMock).toHaveBeenCalledWith('cult-new'))
-        await waitFor(() => expect(within(table).getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
-        expect(within(table).queryByText('Marandu Atualizada')).not.toBeInTheDocument()
+        // Back to zero cultivars: the table unmounts in favour of the single
+        // EmptyState, so this assertion is unscoped rather than `within(table)`.
+        await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
+        expect(screen.queryByText('Marandu Atualizada')).not.toBeInTheDocument()
     })
 })
 

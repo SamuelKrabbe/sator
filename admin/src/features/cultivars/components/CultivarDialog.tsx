@@ -12,6 +12,7 @@ import { useState, useEffect, useMemo } from "react";
 import { MdInfoOutline } from "react-icons/md";
 import { type CultivarResponse, useCultivars } from "@/features/cultivars";
 import { AppSelect, ToggleTip } from "@/components/ui";
+import { FormField } from "@/components/common";
 import { useLanguage } from "@/i18n";
 
 export interface CultivarSubmitData {
@@ -114,22 +115,20 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
             <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
                 <Dialog.Backdrop />
-                <Dialog.Content borderRadius="2xl" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
+                <Dialog.Content borderRadius="surface" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
                     <Dialog.Header>
                         <Dialog.Title>{isEdit ? t('cultivarsDialog.editTitle') : t('cultivarsDialog.addTitle')}</Dialog.Title>
                     </Dialog.Header>
                     <Dialog.Body>
                         <Stack gap={4}>
-                            <Field.Root>
-                                <Field.Label>{t('cultivarsDialog.nameLabel')}</Field.Label>
+                            <FormField label={t('cultivarsDialog.nameLabel')}>
                                 <Input
                                     value={name}
                                     onChange={(e) => handleNameChange(e.target.value)}
                                     placeholder={t('cultivarsDialog.namePlaceholder')}
                                 />
-                            </Field.Root>
-                            <Field.Root>
-                                <Field.Label>{t('cultivars.speciesLabel')}</Field.Label>
+                            </FormField>
+                            <FormField label={t('cultivars.speciesLabel')}>
                                 <AppSelect
                                     w="full"
                                     label={t('cultivars.speciesLabel')}
@@ -139,9 +138,9 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                                     onValueChange={handleSpeciesChange}
                                     groups={speciesGroups}
                                 />
-                            </Field.Root>
+                            </FormField>
                             <Field.Root>
-                                <HStack align="center" gap={0.5}>
+                                <HStack align="center" gap={1}>
                                     <Checkbox.Root
                                         checked={isBrs}
                                         onCheckedChange={(e) => handleBrsChange(e.checked === true)}
@@ -150,12 +149,12 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                                         <Checkbox.Control
                                             borderColor="border"
                                             _checked={{
-                                                bg: { _light: "pasture.600", _dark: "pasture.400" },
-                                                borderColor: { _light: "pasture.600", _dark: "pasture.400" },
-                                                color: { _light: "white", _dark: "gray.900" },
+                                                bg: "primary",
+                                                borderColor: "primary",
+                                                color: "onPrimary",
                                             }}
                                         />
-                                        <Checkbox.Label fontSize="sm" color="text">
+                                        <Checkbox.Label textStyle="body" color="text">
                                             {t('cultivarsDialog.isBrsLabel')}
                                         </Checkbox.Label>
                                     </Checkbox.Root>
@@ -179,7 +178,7 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                                     </ToggleTip>
                                 </HStack>
                                 {isBrs && shouldAutoCheckBrs(name, userTouchedBrs) && (
-                                    <Text fontSize="xs" color="muted" mt={1}>
+                                    <Text textStyle="bodySm" color="muted" mt={1}>
                                         {t('cultivarsDialog.isBrsAutoDetected')}
                                     </Text>
                                 )}
@@ -198,7 +197,7 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                         </Button>
                         <Button
                             bg="primary"
-                            color={{ _light: "white", _dark: "gray.900" }}
+                            color="onPrimary"
                             _hover={{ bg: "primaryHover" }}
                             onClick={handleSubmit}
                             loading={isLoading}

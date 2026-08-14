@@ -23,14 +23,14 @@ export function DetailsForm({ form, onChange }: Props) {
         onChange({ ...form, [key]: val });
 
     return (
-        <Flex direction="column" gap={7}>
+        <Flex direction="column" gap={8}>
             <Section title={t('cultivarsDetails.sectionGeneral')}>
                 <Field label={t('cultivarsDetails.growthForm')}>
-                    <Input size="sm" borderRadius="md" value={form.growth_form ?? ""}
+                    <Input size="sm" borderRadius="control" value={form.growth_form ?? ""}
                         onChange={(e) => set("growth_form", e.target.value || null)} />
                 </Field>
                 <Field label={t('cultivarsDetails.usage')}>
-                    <Input size="sm" borderRadius="md" value={form.usage ?? ""}
+                    <Input size="sm" borderRadius="control" value={form.usage ?? ""}
                         onChange={(e) => set("usage", e.target.value || null)} />
                 </Field>
                 <Field label={t('cultivarsDetails.growthCycle')}>
@@ -48,7 +48,7 @@ export function DetailsForm({ form, onChange }: Props) {
                     />
                 </Field>
                 <Field label={t('cultivarsDetails.minRainfallMm')}>
-                    <Input size="sm" borderRadius="md" type="number" value={form.rainfall_min_mm ?? ""}
+                    <Input size="sm" borderRadius="control" type="number" value={form.rainfall_min_mm ?? ""}
                         onChange={(e) => set("rainfall_min_mm", e.target.value === "" ? null : Number(e.target.value))} />
                 </Field>
             </Section>

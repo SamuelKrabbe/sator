@@ -79,26 +79,26 @@ export function CultivarDetailsDrawer({ cultivar, open, onClose }: Props) {
         <Drawer.Content bg="surface" borderLeft="1px solid" borderColor="border" shadow="2xl" display="flex" flexDir="column" maxH="100dvh">
 
           {/* Header */}
-          <Drawer.Header px={6} py={5} borderBottom="1px solid" borderColor="border">
+          <Drawer.Header px={6} py={4} borderBottom="1px solid" borderColor="border">
             <Flex justify="space-between" align="center" gap={4}>
               <Box minW={0} flex={1}>
-                <HStack gap={2} mb={0.5}>
-                  <Text fontWeight="700" fontSize="md" color="text" truncate>
+                <HStack gap={2} mb={1}>
+                  <Text textStyle="cardTitle" color="text" truncate>
                     {cultivar?.name ?? "—"}
                   </Text>
                   {editing && (
-                    <Badge fontSize="10px" borderRadius="full" px={2} bg={{ _light: "pasture.100", _dark: "pasture.800" }} color={{ _light: "pasture.700", _dark: "pasture.200" }}>
+                    <Badge textStyle="label" borderRadius="full" px={2} bg="primaryContainer" color="onPrimaryContainer">
                       {t('cultivarsDetails.editingBadge')}
                     </Badge>
                   )}
                 </HStack>
-                <Text fontSize="xs" color="muted">{t('cultivarsDetails.subtitle')}</Text>
+                <Text textStyle="bodySm" color="muted">{t('cultivarsDetails.subtitle')}</Text>
               </Box>
               <HStack gap={2} flexShrink={0}>
                 {!editing && !isDetailsLoading && !error && (
                   <Button
-                    size="xs" variant="outline" borderRadius="full" px={3} fontWeight="600"
-                    color={{ _light: "pasture.700", _dark: "pasture.300" }} borderColor={{ _light: "pasture.200", _dark: "pasture.700" }} _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                    size="xs" variant="outline" borderRadius="full" px={3} textStyle="label"
+                    color="primary" borderColor="primary" _hover={{ bg: "primaryContainer" }}
                     onClick={() => setEditing(true)}
                   >
                     {t('cultivarsDetails.editButton')}
@@ -117,7 +117,7 @@ export function CultivarDetailsDrawer({ cultivar, open, onClose }: Props) {
           <Drawer.Body flex={1} overflowY="auto" px={6} py={6}>
             {isDetailsLoading ? (
               <Flex justify="center" align="center" h="120px">
-                <Spinner size="sm" color={{ _light: "pasture.500", _dark: "pasture.400" }} />
+                <Spinner size="sm" color="primary" />
               </Flex>
             ) : editing ? (
               <DetailsForm form={form} onChange={setForm} />
@@ -134,7 +134,7 @@ export function CultivarDetailsDrawer({ cultivar, open, onClose }: Props) {
                   {t('cultivarsDetails.cancelButton')}
                 </Button>
                 <Button
-                  size="sm" bg="primary" color={{ _light: "white", _dark: "gray.900" }} px={6} fontWeight="600"
+                  size="sm" bg="primary" color="onPrimary" px={6} textStyle="label"
                   loading={saving} onClick={handleSave}
                 >
                   {t('cultivarsDetails.saveButton')}

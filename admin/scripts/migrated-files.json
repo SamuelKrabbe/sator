@@ -12,5 +12,11 @@
   "src/components/common/TablePagination.tsx",
   "src/components/ui/AppSelect.tsx",
   "src/features/users/components/UsersTable.tsx",
-  "src/features/users/components/UserDialog.tsx"
+  "src/features/users/components/UserDialog.tsx",
+  "src/features/cultivars/components/CultivarsTable.tsx",
+  "src/features/cultivars/components/CultivarDialog.tsx",
+  "src/features/cultivars/components/CultivarDetailsDrawer/index.tsx",
+  "src/features/cultivars/components/CultivarDetailsDrawer/DetailsView.tsx",
+  "src/features/cultivars/components/CultivarDetailsDrawer/DetailsForm.tsx",
+  "src/features/cultivars/components/CultivarDetailsDrawer/primitives.tsx"
 ]

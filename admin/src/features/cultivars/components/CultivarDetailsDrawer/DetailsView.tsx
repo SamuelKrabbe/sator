@@ -14,22 +14,22 @@ export function DetailsView({ details, onEdit }: Props) {
 
     if (!details) {
         return (
-            <Flex direction="column" align="center" justify="center" gap={4} py={16} px={8} textAlign="center">
+            <Flex direction="column" align="center" justify="center" gap={4} py={12} px={8} textAlign="center">
 
                 <Box
                     w="48px" h="48px" borderRadius="full"
-                    bg={{ _light: "pasture.50", _dark: "pasture.900" }} border="1px dashed" borderColor={{ _light: "pasture.200", _dark: "pasture.700" }}
+                    bg="primaryContainer" border="1px dashed" borderColor="primary"
                     display="flex" alignItems="center" justifyContent="center"
                 >
-                    <Icon as={MdList} boxSize={6} color={{ _light: "pasture.500", _dark: "pasture.400" }} />
+                    <Icon as={MdList} boxSize={6} color="primary" />
                 </Box>
                 <Box>
-                    <Text fontWeight="600" color="text" fontSize="sm" mb={1}>{t('cultivarsDetails.noDetailsTitle')}</Text>
-                    <Text color="muted" fontSize="xs">{t('cultivarsDetails.noDetailsBody')}</Text>
+                    <Text textStyle="body" color="text" mb={1}>{t('cultivarsDetails.noDetailsTitle')}</Text>
+                    <Text textStyle="bodySm" color="muted">{t('cultivarsDetails.noDetailsBody')}</Text>
                 </Box>
                 <Button
                     size="sm" bg="primary"
-                    color={{ _light: "white", _dark: "gray.900" }} px={5} fontWeight="600"
+                    color="onPrimary" px={4} textStyle="label"
                     _hover={{ bg: "primaryHover" }}
                     onClick={onEdit}
                 >
@@ -40,9 +40,9 @@ export function DetailsView({ details, onEdit }: Props) {
     }
 
     return (
-        <Flex direction="column" gap={7}>
+        <Flex direction="column" gap={8}>
             <Section title={t('cultivarsDetails.sectionGeneral')}>
-                <Grid templateColumns="1fr 1fr" gap={5}>
+                <Grid templateColumns="1fr 1fr" gap={4}>
                     <GridItem>
                         <Field label={t('cultivarsDetails.growthForm')}><FieldValue>{details.growth_form}</FieldValue></Field>
                     </GridItem>
@@ -63,7 +63,7 @@ export function DetailsView({ details, onEdit }: Props) {
             </Section>
 
             <Section title={t('cultivarsDetails.sectionMeasures')}>
-                <Grid templateColumns="1fr 1fr" gap={5}>
+                <Grid templateColumns="1fr 1fr" gap={4}>
                     <GridItem><Field label={t('cultivarsDetails.height')}><RangeDisplay range={details.height_cm} unit="cm" /></Field></GridItem>
                     <GridItem><Field label={t('cultivarsDetails.sowingDepth')}><RangeDisplay range={details.sowing_depth_cm} unit="cm" /></Field></GridItem>
                     <GridItem><Field label={t('cultivarsDetails.protein')}><RangeDisplay range={details.dry_matter_protein_percent} unit="%" /></Field></GridItem>
