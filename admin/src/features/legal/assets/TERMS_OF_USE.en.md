@@ -4,7 +4,7 @@
 
 ---
 
-# 1. Acceptance of the Terms
+## 1. Acceptance of the Terms
 
 Welcome to **Sator** and **Sator Admin** (formerly known as **Calculadora SPV** and **Calculadora SPV Admin**).
 
@@ -14,7 +14,7 @@ If you do not agree to any provision of these Terms, you should not use the appl
 
 ---
 
-# 2. About the system
+## 2. About the system
 
 Sator is a platform designed to support processes related to the planning and use of information about forage seeds, cultivars, brands, partners, and report generation.
 
@@ -24,7 +24,7 @@ Access to the applications is restricted to users authorized by the Controller.
 
 ---
 
-# 3. User registration
+## 3. User registration
 
 Access to Sator Admin requires authentication using an email address and password.
 
@@ -36,7 +36,7 @@ Sharing accounts, passwords, or access codes with unauthorized third parties is 
 
 ---
 
-# 4. User responsibilities
+## 4. User responsibilities
 
 By using the applications, the user agrees to:
 
@@ -50,7 +50,7 @@ The user is responsible for actions carried out using their account or access co
 
 ---
 
-# 5. Prohibited conduct
+## 5. Prohibited conduct
 
 It is prohibited to:
 
@@ -67,7 +67,7 @@ It is prohibited to:
 
 ---
 
-# 6. Registered content
+## 6. Registered content
 
 Users remain responsible for the information registered in the system.
 
@@ -77,7 +77,7 @@ It is prohibited to upload content that infringes third-party rights.
 
 ---
 
-# 7. System administration
+## 7. System administration
 
 Users with administrative permissions may perform operations consistent with their access level.
 
@@ -87,7 +87,7 @@ These permissions must be used exclusively for purposes related to system admini
 
 ---
 
-# 8. Suspension and termination of accounts
+## 8. Suspension and termination of accounts
 
 The Controller may, at any time, suspend or terminate accounts when there are indications of:
 
@@ -101,7 +101,7 @@ Whenever possible, the user will be notified about the suspension.
 
 ---
 
-# 9. Service availability
+## 9. Service availability
 
 Although efforts are made to keep the applications continuously available, uninterrupted availability is not guaranteed.
 
@@ -115,7 +115,7 @@ Interruptions may occur due to:
 
 ---
 
-# 10. Updates
+## 10. Updates
 
 The applications may receive updates, improvements, bug fixes, and new features at any time.
 
@@ -123,7 +123,7 @@ Some features may be modified, replaced, or discontinued without prior notice, a
 
 ---
 
-# 11. Intellectual property
+## 11. Intellectual property
 
 All rights related to the software, including its source code, interface, visual identity, documentation, structure, database, and other elements developed for the system, belong to the Controller or to the respective rights holders.
 
@@ -133,7 +133,7 @@ Reproduction, modification, distribution, commercialization, or reverse engineer
 
 ---
 
-# 12. Limitation of liability
+## 12. Limitation of liability
 
 The system is made available as a support tool for its users' activities.
 
@@ -145,7 +145,7 @@ To the maximum extent permitted by applicable law, the Controller will not be li
 
 ---
 
-# 13. Security
+## 13. Security
 
 The user agrees to immediately report any suspicion of unauthorized access to their account or compromise of their credentials.
 
@@ -153,7 +153,7 @@ The Controller may record technical information necessary to investigate securit
 
 ---
 
-# 14. Privacy
+## 14. Privacy
 
 The processing of personal data is carried out as described in the applications' Privacy Policy.
 
@@ -161,7 +161,7 @@ This document should be interpreted together with the Privacy Policy.
 
 ---
 
-# 15. Changes to these Terms
+## 15. Changes to these Terms
 
 These Terms of Use may be updated periodically.
 
@@ -171,13 +171,13 @@ Continued use of the system after the changes are published constitutes the user
 
 ---
 
-# 16. Applicable law
+## 16. Applicable law
 
 These Terms are governed by the laws of the Federative Republic of Brazil, in particular the Civil Code, the Consumer Protection Code where applicable, the General Data Protection Law (Lei Geral de Proteção de Dados, Law No. 13,709/2018), and other relevant regulations.
 
 ---
 
-# 17. Contact
+## 17. Contact
 
 If you have questions related to these Terms of Use, please contact:
 
@@ -185,7 +185,7 @@ If you have questions related to these Terms of Use, please contact:
 
 ---
 
-# 18. Final provisions
+## 18. Final provisions
 
 Should any provision of these Terms be deemed invalid or unenforceable, the remaining provisions shall remain fully valid and effective.
 

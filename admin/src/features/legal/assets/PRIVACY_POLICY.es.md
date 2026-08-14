@@ -10,7 +10,7 @@ Al utilizar cualquiera de las aplicaciones, usted declara ser consciente de esta
 
 ---
 
-# 2. Quiénes somos
+## 2. Quiénes somos
 
 Las aplicaciones Sator y Sator Admin son sistemas desarrollados para apoyar procesos internos relacionados con la gestión y utilización de información sobre semillas forrajeras, marcas, socios y cultivares.
 
@@ -20,13 +20,13 @@ Mientras no se informe el nombre definitivo de la empresa, las referencias al **
 
 ---
 
-# 3. Datos que recopilamos
+## 3. Datos que recopilamos
 
-## 3.1 Datos proporcionados por el usuario
+### 3.1 Datos proporcionados por el usuario
 
 Según la aplicación utilizada, podrán recopilarse:
 
-### Sator Admin
+#### Sator Admin
 
 * Nombre
 * Dirección de correo electrónico
@@ -42,7 +42,7 @@ Además, los usuarios con permisos adecuados podrán registrar:
 * Logotipos de marcas y socios
 * Otros usuarios autorizados a utilizar el sistema administrativo
 
-### Sator
+#### Sator
 
 La aplicación Sator utiliza un sistema propio de autenticación mediante código de acceso.
 
@@ -54,7 +54,7 @@ Durante su uso podrán utilizarse datos como:
 
 Estos datos se utilizan exclusivamente en el dispositivo del usuario para el armado del PDF y no se envían ni almacenan en los servidores del Responsable.
 
-## 3.2 Envío de comentarios (feedback)
+### 3.2 Envío de comentarios (feedback)
 
 Los usuarios autenticados pueden enviar mensajes de comentarios, sugerencias o reportes de problemas directamente desde las aplicaciones.
 
@@ -66,7 +66,7 @@ Cuando se envían sin conexión a internet, los comentarios podrán quedar almac
 
 ---
 
-# 4. Datos recopilados automáticamente
+## 4. Datos recopilados automáticamente
 
 Para garantizar el correcto funcionamiento del sistema y aumentar su seguridad, podrán recopilarse automáticamente datos como:
 
@@ -84,7 +84,7 @@ En el futuro podrán recopilarse nuevos datos técnicos para mejorar el rendimie
 
 ---
 
-# 5. Finalidad del uso de los datos
+## 5. Finalidad del uso de los datos
 
 Los datos recopilados se utilizan exclusivamente para finalidades legítimas relacionadas con el funcionamiento del sistema, incluyendo:
 
@@ -104,7 +104,7 @@ Los datos no serán utilizados para finalidades incompatibles con las descritas 
 
 ---
 
-# 6. Compartición de datos
+## 6. Compartición de datos
 
 Los datos podrán ser procesados por proveedores de servicios necesarios para el funcionamiento de la plataforma.
 
@@ -121,7 +121,7 @@ El Responsable podrá sustituir a estos proveedores por otros equivalentes cuand
 
 ---
 
-# 7. Almacenamiento
+## 7. Almacenamiento
 
 Los datos se almacenan en una base de datos PostgreSQL alojada en infraestructura contratada por el Responsable.
 
@@ -133,7 +133,7 @@ La aplicación Sator también mantiene, en el dispositivo del usuario, una copia
 
 ---
 
-# 8. Contraseñas
+## 8. Contraseñas
 
 Las contraseñas de los usuarios no se almacenan en texto plano.
 
@@ -141,7 +141,7 @@ Se utilizan mecanismos seguros de protección para impedir su lectura directa, i
 
 ---
 
-# 9. Eliminación de datos
+## 9. Eliminación de datos
 
 El usuario podrá solicitar la eliminación definitiva de su cuenta.
 
@@ -149,7 +149,7 @@ Una vez realizada la eliminación, los datos personales asociados a la cuenta se
 
 ---
 
-# 10. Derechos del titular
+## 10. Derechos del titular
 
 De conformidad con la Ley General de Protección de Datos de Brasil (Lei Geral de Proteção de Dados, Ley n.º 13.709/2018), el titular podrá solicitar, cuando corresponda:
 
@@ -164,7 +164,7 @@ Las solicitudes podrán enviarse a la dirección de correo electrónico indicada
 
 ---
 
-# 11. Niños, niñas y adolescentes
+## 11. Niños, niñas y adolescentes
 
 El sistema no cuenta con una restricción específica de edad.
 
@@ -174,7 +174,7 @@ Cuando la legislación aplicable lo exija, el uso por parte de menores deberá c
 
 ---
 
-# 12. Seguridad
+## 12. Seguridad
 
 Se adoptan medidas destinadas a proteger la información tratada por el sistema, incluyendo controles de autenticación, gestión de permisos y registros de actividades relevantes.
 
@@ -182,7 +182,7 @@ Los usuarios que utilicen el sistema de forma maliciosa podrán tener su acceso 
 
 ---
 
-# 13. Cookies y sesiones
+## 13. Cookies y sesiones
 
 Las aplicaciones podrán utilizar cookies o tecnologías equivalentes para:
 
@@ -196,7 +196,7 @@ Estas tecnologías no se utilizan para publicidad conductual.
 
 ---
 
-# 14. Cambios en esta Política
+## 14. Cambios en esta Política
 
 Esta Política podrá actualizarse periódicamente para reflejar mejoras del sistema, cambios legales o cambios operativos.
 
@@ -206,7 +206,7 @@ La fecha de la última actualización siempre se indicará al inicio de este doc
 
 ---
 
-# 15. Contacto
+## 15. Contacto
 
 Si tiene dudas sobre esta Política o sobre el tratamiento de datos personales, comuníquese a través del siguiente correo electrónico:
 
@@ -214,6 +214,6 @@ Si tiene dudas sobre esta Política o sobre el tratamiento de datos personales, 
 
 ---
 
-# 16. Aceptación
+## 16. Aceptación
 
 Al utilizar las aplicaciones Sator o Sator Admin, el usuario declara haber leído esta Política de Privacidad y estar de acuerdo con el tratamiento de sus datos en la forma aquí descrita.

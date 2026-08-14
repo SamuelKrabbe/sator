@@ -10,7 +10,7 @@ By using either application, you acknowledge that you are aware of this Privacy 
 
 ---
 
-# 2. Who we are
+## 2. Who we are
 
 Sator and Sator Admin are systems developed to support internal processes related to managing and using information about forage seeds, brands, partners, and cultivars.
 
@@ -20,13 +20,13 @@ Until the company's final name is provided, references to the **Controller** in 
 
 ---
 
-# 3. Data we collect
+## 3. Data we collect
 
-## 3.1 Data provided by the user
+### 3.1 Data provided by the user
 
 Depending on which application is used, the following may be collected:
 
-### Sator Admin
+#### Sator Admin
 
 * Name
 * Email address
@@ -42,7 +42,7 @@ In addition, users with appropriate permissions may register:
 * Brand and partner logos
 * Other users authorized to use the administrative system
 
-### Sator
+#### Sator
 
 The Sator application uses its own access-code authentication system.
 
@@ -54,7 +54,7 @@ During use, data such as the following may be used:
 
 This data is used exclusively on the user's device to assemble the PDF and is never sent to or stored on the Controller's servers.
 
-## 3.2 Sending feedback
+### 3.2 Sending feedback
 
 Authenticated users may send feedback, suggestions, or issue reports directly from either application.
 
@@ -66,7 +66,7 @@ When submitted without an internet connection, feedback may be temporarily store
 
 ---
 
-# 4. Data collected automatically
+## 4. Data collected automatically
 
 To ensure the system functions properly and to increase its security, information such as the following may be collected automatically:
 
@@ -84,7 +84,7 @@ New technical data may be collected in the future to improve the performance, se
 
 ---
 
-# 5. Purpose of data use
+## 5. Purpose of data use
 
 Collected data is used exclusively for legitimate purposes related to the operation of the system, including:
 
@@ -104,7 +104,7 @@ Data will not be used for purposes incompatible with those described in this Pol
 
 ---
 
-# 6. Data sharing
+## 6. Data sharing
 
 Data may be processed by service providers necessary for the platform's operation.
 
@@ -121,7 +121,7 @@ The Controller may replace these providers with equivalent ones whenever necessa
 
 ---
 
-# 7. Storage
+## 7. Storage
 
 Data is stored in a PostgreSQL database hosted on infrastructure contracted by the Controller.
 
@@ -133,7 +133,7 @@ The Sator application also keeps a local copy of operational data on the user's 
 
 ---
 
-# 8. Passwords
+## 8. Passwords
 
 User passwords are not stored in plain text.
 
@@ -141,7 +141,7 @@ Secure protection mechanisms are used to prevent them from being read directly, 
 
 ---
 
-# 9. Data deletion
+## 9. Data deletion
 
 The user may request the permanent deletion of their account.
 
@@ -149,7 +149,7 @@ Once deletion is carried out, the personal data associated with the account will
 
 ---
 
-# 10. Data subject rights
+## 10. Data subject rights
 
 Under Brazil's General Data Protection Law (Lei Geral de Proteção de Dados, Law No. 13,709/2018), the data subject may request, when applicable:
 
@@ -164,7 +164,7 @@ Requests may be sent to the email address provided in this Policy.
 
 ---
 
-# 11. Children and teenagers
+## 11. Children and teenagers
 
 The system has no specific age restriction.
 
@@ -174,7 +174,7 @@ When required by applicable law, use by minors must occur with the involvement o
 
 ---
 
-# 12. Security
+## 12. Security
 
 Measures are adopted to protect the information handled by the system, including authentication controls, permission management, and logs of relevant activity.
 
@@ -182,7 +182,7 @@ Users who make malicious use of the system may have their access suspended or re
 
 ---
 
-# 13. Cookies and sessions
+## 13. Cookies and sessions
 
 The applications may use cookies or equivalent technologies for:
 
@@ -196,7 +196,7 @@ These technologies are not used for behavioral advertising.
 
 ---
 
-# 14. Changes to this Policy
+## 14. Changes to this Policy
 
 This Policy may be updated periodically to reflect system improvements, legal changes, or operational changes.
 
@@ -206,7 +206,7 @@ The date of the last update will always be shown at the beginning of this docume
 
 ---
 
-# 15. Contact
+## 15. Contact
 
 If you have questions about this Policy or about the processing of personal data, please contact:
 
@@ -214,6 +214,6 @@ If you have questions about this Policy or about the processing of personal data
 
 ---
 
-# 16. Acceptance
+## 16. Acceptance
 
 By using the Sator or Sator Admin applications, the user declares to have read this Privacy Policy and to agree to the processing of their data as described herein.

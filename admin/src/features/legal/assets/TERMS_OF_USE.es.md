@@ -4,7 +4,7 @@
 
 ---
 
-# 1. Aceptación de los Términos
+## 1. Aceptación de los Términos
 
 Bienvenido a **Sator** y a **Sator Admin** (anteriormente conocidos como **Calculadora SPV** y **Calculadora SPV Admin**).
 
@@ -14,7 +14,7 @@ Si no está de acuerdo con alguna disposición de estos Términos, no deberá ut
 
 ---
 
-# 2. Sobre el sistema
+## 2. Sobre el sistema
 
 Sator es una plataforma destinada a apoyar procesos relacionados con la planificación y el uso de información sobre semillas forrajeras, cultivares, marcas, socios y generación de informes.
 
@@ -24,7 +24,7 @@ El acceso a las aplicaciones está restringido a usuarios autorizados por el Res
 
 ---
 
-# 3. Registro de usuarios
+## 3. Registro de usuarios
 
 El acceso a Sator Admin requiere autenticación mediante dirección de correo electrónico y contraseña.
 
@@ -36,7 +36,7 @@ Está prohibido compartir cuentas, contraseñas o códigos de acceso con tercero
 
 ---
 
-# 4. Responsabilidades del usuario
+## 4. Responsabilidades del usuario
 
 Al utilizar las aplicaciones, el usuario se compromete a:
 
@@ -50,7 +50,7 @@ El usuario es responsable de las acciones realizadas utilizando su cuenta o cód
 
 ---
 
-# 5. Conductas prohibidas
+## 5. Conductas prohibidas
 
 Está prohibido:
 
@@ -67,7 +67,7 @@ Está prohibido:
 
 ---
 
-# 6. Contenido registrado
+## 6. Contenido registrado
 
 Los usuarios siguen siendo responsables de la información registrada en el sistema.
 
@@ -77,7 +77,7 @@ Está prohibido enviar contenido que vulnere derechos de terceros.
 
 ---
 
-# 7. Administración del sistema
+## 7. Administración del sistema
 
 Los usuarios con permisos administrativos podrán realizar operaciones compatibles con su nivel de acceso.
 
@@ -87,7 +87,7 @@ Estos permisos deberán utilizarse exclusivamente para fines relacionados con la
 
 ---
 
-# 8. Suspensión y cierre de cuentas
+## 8. Suspensión y cierre de cuentas
 
 El Responsable podrá, en cualquier momento, suspender o cerrar cuentas cuando existan indicios de:
 
@@ -101,7 +101,7 @@ Siempre que sea posible, se informará al usuario sobre la suspensión.
 
 ---
 
-# 9. Disponibilidad del servicio
+## 9. Disponibilidad del servicio
 
 Aunque se realizan esfuerzos para mantener las aplicaciones disponibles de forma continua, no se garantiza una disponibilidad ininterrumpida.
 
@@ -115,7 +115,7 @@ Podrán producirse interrupciones debido a:
 
 ---
 
-# 10. Actualizaciones
+## 10. Actualizaciones
 
 Las aplicaciones podrán recibir actualizaciones, mejoras, correcciones de errores y nuevas funcionalidades en cualquier momento.
 
@@ -123,7 +123,7 @@ Algunas funcionalidades podrán ser modificadas, sustituidas o descontinuadas si
 
 ---
 
-# 11. Propiedad intelectual
+## 11. Propiedad intelectual
 
 Todos los derechos relacionados con el software, incluyendo su código fuente, interfaz, identidad visual, documentación, estructura, base de datos y demás elementos desarrollados para el sistema, pertenecen al Responsable o a los respectivos titulares de derechos.
 
@@ -133,7 +133,7 @@ Está prohibida la reproducción, modificación, distribución, comercializació
 
 ---
 
-# 12. Limitación de responsabilidad
+## 12. Limitación de responsabilidad
 
 El sistema se pone a disposición como herramienta de apoyo a las actividades de sus usuarios.
 
@@ -145,7 +145,7 @@ En la máxima medida permitida por la legislación aplicable, el Responsable no 
 
 ---
 
-# 13. Seguridad
+## 13. Seguridad
 
 El usuario se compromete a comunicar de inmediato cualquier sospecha de acceso no autorizado a su cuenta o de compromiso de sus credenciales.
 
@@ -153,7 +153,7 @@ El Responsable podrá registrar información técnica necesaria para la investig
 
 ---
 
-# 14. Privacidad
+## 14. Privacidad
 
 El tratamiento de datos personales se realiza conforme a lo descrito en la Política de Privacidad de las aplicaciones.
 
@@ -161,7 +161,7 @@ Este documento debe interpretarse en conjunto con la Política de Privacidad.
 
 ---
 
-# 15. Cambios en estos Términos
+## 15. Cambios en estos Términos
 
 Los presentes Términos de Uso podrán actualizarse periódicamente.
 
@@ -171,13 +171,13 @@ La continuidad en el uso del sistema después de la publicación de los cambios 
 
 ---
 
-# 16. Legislación aplicable
+## 16. Legislación aplicable
 
 Estos Términos se rigen por las leyes de la República Federativa de Brasil, en especial por el Código Civil, por el Código de Defensa del Consumidor cuando corresponda, por la Ley General de Protección de Datos (Lei Geral de Proteção de Dados, Ley n.º 13.709/2018) y demás normas pertinentes.
 
 ---
 
-# 17. Contacto
+## 17. Contacto
 
 Si tiene dudas relacionadas con estos Términos de Uso, comuníquese a través del siguiente correo electrónico:
 
@@ -185,7 +185,7 @@ Si tiene dudas relacionadas con estos Términos de Uso, comuníquese a través d
 
 ---
 
-# 18. Disposiciones finales
+## 18. Disposiciones finales
 
 Si alguna disposición de estos Términos se considera inválida o inexigible, las demás permanecerán plenamente válidas y eficaces.
 
