@@ -25,8 +25,17 @@ Every task's requirements implicitly include this section.
   - `fontSize="xl"` on an out-of-shell page title → `textStyle="pageTitle"`.
   - `fontSize="11px"` / `"10px"` / `"2xs"` / `"12px"` → `textStyle="label"`. That is the floor; nothing goes below it.
   - `fontSize="40px"` / `"28px"` / `"24px"` on a `Box` wrapping a Material glyph is **not type** — it is a glyph box size inside a hand-rolled empty state. Those sites are absorbed by `EmptyState`, which fixes its own icon at 32px in `muted`. Do not map them to a type role.
-- **Spacing:** values come from `1 · 2 · 3 · 4 · 6 · 8 · 12`, or the semantic layout tokens `gutter` (1rem), `stack` (1.5rem), `section` (2rem). Off-scale values (`1.5`, `2.5`, `3.5`, `0.5`) move to the nearest allowed step. Per-app density values are in `admin/src/theme/density.ts`: `control` 36px, `row` 40px, `gutter` 6 (Chakra step, = 24px), `touch` 32px, `icon` `icon.sm`. Import them as `import { density } from '@/theme/density'`.
-- **Colour:** use the semantic roles in `admin/src/theme/semantic.ts` (`primary`, `onPrimary`, `text`, `muted`, `border`, `outline`, `surface`, `surfaceContainer`, `warningContainer`/`onWarningContainer`, `brandPlate`/`onBrandPlate` after Task 3, …). **Never hand-pick a raw scale step** such as `pasture.600` or `gray.100` — that is a repeat review finding on this branch, and `admin/` carries roughly 230 such sites. Chakra's own defaults (`fg.muted`, `bg.subtle`, `border.emphasized`) are equally forbidden: they bypass Sator's ramp entirely. If a needed hover/active role does not exist, use the base role and **record the gap in your report** rather than inventing a token inside a screen task.
+- **Spacing:** values come from `0 · 1 · 2 · 3 · 4 · 6 · 8 · 12`, or the semantic layout tokens `gutter` (1rem), `stack` (1.5rem), `section` (2rem). Off-scale values (`1.5`, `2.5`, `3.5`, `0.5`) move to the nearest allowed step. Named tokens, `calc()` strings and responsive objects whose branches are all in-scale are legal — the guard checks numbers only. Per-app density values are in `admin/src/theme/density.ts`: `control` 36px, `row` 40px, `gutter` 6 (Chakra step, = 24px), `touch` 32px, `icon` `icon.sm`. Import them as `import { density } from '@/theme/density'`.
+- **Colour:** use the semantic roles in `admin/src/theme/semantic.ts`. **Read that file once before your first edit** — the role names are not guessable and getting them wrong is the most likely way to waste a cycle in this plan. What exists:
+  - Surfaces: `bg`, `surface`, `surfaceContainer.lowest/low/DEFAULT/high/highest`.
+  - Ink: `text`, `muted`. Lines: `border`, `outline` (meaningful, clears 3:1), `outlineVariant`.
+  - `primary`, `primary.hover`, `primary.active`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`.
+  - `secondaryContainer` / `onSecondaryContainer` (M3's nav-indicator role).
+  - `success`, `warning`, `info` and **`danger`** — each with `.hover`/`.active`, an `on*` and a `*Container`/`on*Container` pair. **The destructive role is `danger`, not `error`.** There is no `error` token; `errorContainer` does not exist.
+  - `brandPlate` / `onBrandPlate` after Task 3.
+  - Legacy flat aliases `primaryHover` and `dangerHover` exist for P1 call sites; **do not add new uses** — the nested `primary.hover` is the real token.
+  - `warning` is a fill role only. Warning-coloured *text* goes on `warningContainer` via `onWarningContainer`.
+- **Never hand-pick a raw scale step** such as `pasture.600` or `gray.100` — that is a repeat review finding on this branch, and `admin/` carries roughly 230 such sites. Chakra's own defaults (`fg.muted`, `bg.subtle`, `bg.panel`, `border.emphasized`) are equally forbidden: they bypass Sator's ramp entirely. If a role you need genuinely has no equivalent, use the nearest and **record the gap in your report** rather than inventing a token inside a screen task.
   - **No dark surface lighter than `gray.600`** (spec §6, standing rule).
 - **Restraint rule 4:** a secondary action is **always rendered and `disabled`**, never conditionally mounted.
 - **`ErrorState` copy** is chosen from the API error's machine-readable `code`, never by matching message text.
@@ -138,20 +147,23 @@ Read `app/scripts/check-migrated-tokens.mjs` end to end and `app/scripts/migrate
 
 - [ ] **Step 2: Copy it and point it at `admin/`**
 
+`admin/scripts/` does not exist yet, so create it:
+
 ```bash
+mkdir -p admin/scripts
 cp app/scripts/check-migrated-tokens.mjs admin/scripts/check-migrated-tokens.mjs
 echo '[]' > admin/scripts/migrated-files.json
 ```
 
-Adjust only what is app-specific: any comment naming `app/`, and the allowed spacing set if it references `app/`'s `density.gutter` of `4`. `admin/`'s gutter is Chakra step `6`, which is already in the shared scale `1 · 2 · 3 · 4 · 6 · 8 · 12`, so **no numeric change should be needed** — verify rather than assume. Do not otherwise diverge the two scripts; a rule that differs between apps is a rule nobody can state.
+**No code change is needed.** The script resolves its own root with `path.resolve(here, '..')` (line 9), so dropped into `admin/scripts/` it reads `admin/scripts/migrated-files.json` and resolves paths against `admin/`. Its spacing scale (`0 1 2 3 4 6 8 12`, line 65) is the shared one and contains no `app/`-specific value — `admin/`'s `density.gutter` of `6` is already in it. Change only the header comment on line 2, which says "Guards P5b's migrated files": make it P5c's. Do not otherwise diverge the two scripts; a rule that differs between apps is a rule nobody can state.
 
 - [ ] **Step 3: Verify it passes on an empty allowlist and fails on a dirty file**
 
 Run: `cd admin && node scripts/check-migrated-tokens.mjs`
-Expected: exit 0, reporting 0 files checked.
+Expected: exit 0, `check:tokens clean across 0 migrated file(s)`.
 
 Then temporarily add `"src/features/legal/components/LegalPage.tsx"` to the allowlist and re-run.
-Expected: FAIL, naming `fontSize="sm"` at line 48 and `rounded="lg"` at line 75. If it passes, the guard is not matching `rounded=` as well as `borderRadius=` — fix that, since `admin/` uses both spellings. Revert the allowlist to `[]` afterwards.
+Expected: FAIL with three findings — `raw fontSize` at line 48, `legacy radius` for `rounded="lg"` at line 75, and `Heading size` at line 66. All three prove a different rule fires; if only some appear, the copy is damaged. Revert the allowlist to `[]` afterwards.
 
 - [ ] **Step 4: Wire the script and CI**
 
@@ -161,14 +173,14 @@ In `admin/package.json`, mirroring `app/package.json:12`:
 "check:tokens": "node scripts/check-migrated-tokens.mjs"
 ```
 
-In `.github/workflows/admin-ci.yml`, add a step in the same position `app-ci.yml:36` uses:
+In `.github/workflows/admin-ci.yml`, add the step **between "Set up env" (line 32) and "Run tests" (line 35)**, matching `app-ci.yml`'s wording exactly:
 
 ```yaml
-      - name: Check migrated tokens
+      - name: Check migrated design tokens
         run: npm run check:tokens
 ```
 
-Match the surrounding steps' `working-directory` and indentation exactly.
+The job already sets `defaults.run.working-directory: admin` (line 17), so the step needs no `working-directory` of its own.
 
 - [ ] **Step 5: Verify**
 
@@ -205,14 +217,13 @@ Add to `app/src/theme/theme.test.ts` (and, because the file is byte-identical, t
 
 ```ts
 it('exposes the brand-art plate role and no longer the footer-specific name', () => {
-    const colors = system.tokens.categoryMap.get('colors')
-    expect(colors?.has('brandPlate')).toBe(true)
-    expect(colors?.has('onBrandPlate')).toBe(true)
-    expect(colors?.has('logoPlate')).toBe(false)
+    expect(system.tokens.getByName('colors.brandPlate')).toBeDefined()
+    expect(system.tokens.getByName('colors.onBrandPlate')).toBeDefined()
+    expect(system.tokens.getByName('colors.logoPlate')).toBeUndefined()
 })
 ```
 
-Read the top of `theme.test.ts` for how it already reaches the token map — reuse that accessor rather than inventing one. If the existing tests read semantic tokens a different way, follow theirs.
+`system.tokens.getByName(...)` is the accessor this file already uses throughout (see `theme.test.ts:66`, `:122`, `:250`, and `:297` for the exact `toBeUndefined()` shape used to assert a token's absence). Do not reach for `categoryMap`.
 
 - [ ] **Step 2: Run it**
 
@@ -340,7 +351,9 @@ import { render, screen } from '@/test/utils'
 import { MarkdownViewer } from './MarkdownViewer'
 
 it('keeps every heading level addressable after the type roles collapse h3 and h4', () => {
-    render(<MarkdownViewer content={'# One\n\n## Two\n\n### Three\n\n#### Four'} />)
+    // MarkdownViewer takes its markdown as children, not a prop —
+    // LegalPage.tsx:79 calls it as <MarkdownViewer>{doc.markdown}</MarkdownViewer>.
+    render(<MarkdownViewer>{'# One\n\n## Two\n\n### Three\n\n#### Four'}</MarkdownViewer>)
     expect(screen.getByRole('heading', { level: 1, name: 'One' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Two' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 3, name: 'Three' })).toBeInTheDocument()
@@ -348,7 +361,6 @@ it('keeps every heading level addressable after the type roles collapse h3 and h
 })
 ```
 
-Check `MarkdownViewer`'s actual prop name before writing this — it may not be `content`.
 
 - [ ] **Step 2: Run it**
 
@@ -358,8 +370,9 @@ Expected: PASS immediately — the `as="h3"` / `as="h4"` props already carry the
 - [ ] **Step 3: Migrate `LegalPage`**
 
 - `:48` `<Text color="fg.muted" fontSize="sm">` → `<Text color="muted" textStyle="body">`.
-- `:66` `letterSpacing="-0.02em"` on the title, plus whatever `size`/`fontSize` sits with it → `textStyle="pageTitle"`, both props deleted. Read the surrounding lines: this is the document title and it is outside the 52px header row, so `pageTitle` is correct here.
-- `:75` `rounded="lg"` → `borderRadius="control"`.
+- `:65-69` `<Heading size={{ base: "xl", md: "2xl" }} letterSpacing="-0.02em" display={{ base: "none", md: "block" }}>` → `textStyle="pageTitle"`, `size` and `letterSpacing` deleted, `display` kept. This is the document title, rendered above the shell's content area and hidden below `md`, so `pageTitle` is right. The guard flags `<Heading size>` explicitly, so this site fails CI until it moves.
+- `:75` `bg={{ base: "transparent", md: "bg.panel" }}` → `{ base: "transparent", md: "surface" }`. `bg.panel` is a Chakra default and bypasses Sator's ramp.
+- `:76` `rounded="lg"` → `borderRadius="control"`.
 
 - [ ] **Step 4: Migrate `MarkdownViewer`**
 
@@ -476,7 +489,7 @@ Expected: FAIL — `Failed to resolve import "./AuthCard"`.
 
 - [ ] **Step 3: Write `AuthCard`**
 
-Model the markup on `SignIn.tsx:60-112`, which is the most complete of the six. Every colour becomes a role: the accent bar and icon plate `bg="primary"`, the plate's glyph `color="onPrimary"`, the card `bg="surface"`. The gradient at `SignIn.tsx:67` (`gradientFrom={{ _light: "pasture.50", _dark: "pasture.900" }}`) is the one honest hold-out — check `semantic.ts` for a container role that matches (`primaryContainer` or `surfaceContainer.low`). If none reads right, use `primaryContainer` and report the substitution rather than keeping the raw steps.
+Model the markup on `SignIn.tsx:60-112`, which is the most complete of the six. Every colour becomes a role: the accent bar and icon plate `bg="primary"`, the plate's glyph `color="onPrimary"`, the card `bg="surface"`. The gradient at `SignIn.tsx:67` (`gradientFrom={{ _light: "pasture.50", _dark: "pasture.900" }}`) is the one honest hold-out: `pasture.50` is a full step lighter than `primaryContainer` (`pasture.100`), so the substitution is not free. Use `primaryContainer` anyway and **report that the gradient's light end got one step darker** — a new `primaryContainer.low` role is a token decision, not a screen decision, and it does not get made inside this task.
 
 Title is `<Heading as="h1" textStyle="pageTitle">`, subtitle `<Text textStyle="body" color="muted">`. Card `borderRadius="surface"`, icon plate `borderRadius="control"` and `boxSize={density.touch}`. `minH="100vh"` is correct here — this renders outside the shell.
 
@@ -492,8 +505,8 @@ For each page: delete its copy of the shell markup, wrap its form in `<AuthCard 
 Common to all six, applied per site:
 - `Field.Label fontSize="sm" fontWeight="500"` → `textStyle="label"`, both props deleted.
 - `Input fontSize="sm"` → `textStyle="body"`; the `_focus` `borderColor={{ _light: "pasture.500", _dark: "pasture.400" }}` → `borderColor="primary"`.
-- The primary button's whole `bg`/`color`/`_hover`/`_active`/`fontWeight`/`fontSize`/`borderRadius` block → delete it and use the recipe's `colorPalette` variant, checking `admin/src/theme/recipes.ts` first. A manual restyle that duplicates the recipe is exactly the adoption failure P5 exists to fix. If the recipe does not produce the same result, use `bg="primary" color="onPrimary" textStyle="label" borderRadius="control"` and report the gap.
-- `Field.ErrorText fontSize="xs"` → `textStyle="bodySm"`; the error box's `{ _light: "red.600", _dark: "red.300" }` → the `error`/`onErrorContainer` roles in `semantic.ts`.
+- The primary button's whole `bg`/`color`/`_hover`/`_active`/`fontWeight`/`fontSize`/`borderRadius` block → delete it and use the recipe's `colorPalette` variant, checking `admin/src/theme/recipes.ts` first. A manual restyle that duplicates the recipe is exactly the adoption failure P5 exists to fix. If the recipe does not produce the same result, use `bg="primary" color="onPrimary" textStyle="label" borderRadius="control"` with `_hover={{ bg: "primary.hover" }}` and `_active={{ bg: "primary.active" }}` — those nested tokens exist, so there is no gap to report here.
+- `Field.ErrorText fontSize="xs"` → `textStyle="bodySm"`; the error box's `{ _light: "red.600", _dark: "red.300" }` → `dangerContainer` with `onDangerContainer` ink. **The role is `danger`, not `error`** — `semantic.ts` has no `error` token at all.
 - The info box (`AcceptInvitePage:74-77`, `ForgotPasswordPage:56-59`, `ResetPasswordPage:74-77`) → `bg="primaryContainer"`, `color="onPrimaryContainer"`, `borderColor="outline"`, `borderRadius="control"`.
 
 `AcceptTerms` additionally has: the `DocLink` row (`:41` `borderRadius="xl"` → `control`, `:43` `_active` `gray.100`/`gray.600` → `surfaceContainer.high`, `:53` `borderRadius="lg"` → `control`, `:58`/`:65` `Icon fontSize="md"` → `boxSize={density.icon}`, `:61` `fontSize="sm" fontWeight="500"` → `textStyle="body"`), the doc-link group `:156` `borderRadius="2xl"` → `surface`, and the checkbox `_checked` block `:184-186` → `bg="primary" borderColor="primary" color="onPrimary"`. Its `:190` `fontSize="sm"` → `textStyle="body"`.
@@ -546,15 +559,26 @@ The one real risk is `AppSelect`'s sentinel empty item and its group subheaders 
 
 Add to `admin/src/components/ui/AppSelect.test.tsx` (create if absent):
 
+`AppSelect`'s real signature is `{ value, onValueChange, options?, groups?, placeholder, label, emptyOptionLabel? }` — `placeholder` and `label` are **required**, options are `options`, not `items`, and the sentinel comes from `emptyOptionLabel`:
+
 ```tsx
 it('keeps the sentinel empty item selectable so a filter can return to all', async () => {
-    render(<AppSelect value="" onValueChange={() => {}} items={[{ label: 'Todos', value: '' }, { label: 'Brachiaria', value: 'b' }]} />)
+    render(
+        <AppSelect
+            value=""
+            onValueChange={() => {}}
+            label="Gênero"
+            placeholder="Selecione"
+            emptyOptionLabel="Todos"
+            options={[{ label: 'Brachiaria', value: 'b' }]}
+        />,
+    )
     await userEvent.click(screen.getByRole('combobox'))
     expect(await screen.findByRole('option', { name: 'Todos' })).toBeInTheDocument()
 })
 ```
 
-Read `AppSelect`'s real props before writing this — the item shape and the sentinel's construction are in the file, and guessing them wastes a cycle.
+Confirm the `emptyOptionLabel` semantics in the file before running — if the sentinel is only emitted under a condition, satisfy it rather than changing it.
 
 - [ ] **Step 2: Run it**
 
@@ -605,17 +629,19 @@ The smallest grid, so it proves the 40px row against `body` before three larger 
 
 - [ ] **Step 1: Write the failing test**
 
+**Do not assert the spinner's absence by role.** `LoadingState` itself renders `role="status"` with `aria-label={t('common.loading')}` = `'Carregando…'`, so `queryByRole('status', { name: /carregando/i })` matches the *new* component and the obvious negative assertion is inverted. `LoadingSpinner` exposes no role at all. Assert on the skeleton's own hook instead:
+
 ```tsx
 it('shows a skeleton shaped like the table while loading, not a spinner', () => {
     // Render with the users request still pending; follow the existing
     // mocking style in this file rather than inventing a new one.
     render(<UsersTable />)
-    expect(screen.queryByRole('status', { name: /carregando/i })).not.toBeInTheDocument()
     expect(screen.getAllByTestId('skeleton-row')).toHaveLength(5)
+    expect(document.querySelector('.chakra-spinner')).toBeNull()
 })
 ```
 
-Read `LoadingState.tsx` first: use whatever test id or role it actually exposes, and take the row count from its props rather than asserting a number it does not produce. Read `UsersTable.test.tsx:163`, which already comments on the `LoadingSpinner` behaviour — that test must be updated in the same commit.
+`data-testid="skeleton-row"` is real — `LoadingState.tsx` puts it on each row `Flex`. Its props are `{ rows = 5, rowHeight = density.row, columns = ['100%'], label? }`, so a `rows={5}` call genuinely produces five. Read `UsersTable.test.tsx:163`, which already comments on the `LoadingSpinner` behaviour — that test must be updated in the same commit.
 
 - [ ] **Step 2: Run it**
 
@@ -625,7 +651,9 @@ Expected: FAIL — the spinner is still rendered and no skeleton rows exist.
 - [ ] **Step 3: Replace the loading and empty states**
 
 - `:179` `if (isLoading) return <LoadingSpinner />;` → `return <LoadingState rows={5} … />` with the geometry matching the table below it: `density.row` height, the three column widths the table uses. A skeleton that does not match the layout it replaces is a differently-shaped spinner.
-- `:224-225` the glyph `Box` at `fontSize="28px"` plus the `Text` → one `<EmptyState icon={MdGroup} title={…} description={t('users.emptyState')} />`. Check `EmptyState`'s real prop names. Do not add an action — there is no action here beyond the header's invite button, which is already on screen.
+- `:224-225` the glyph `Box` at `fontSize="28px"` plus the `Text` → one `<EmptyState icon={MdGroup} title={t('users.emptyState')} />`. Its signature is `{ icon: IconType, title: string, description?: string, action? }`; `title` is required and `description` is optional.
+  - **The existing copy goes in `title`, not `description`, and no new i18n key is added.** `users.emptyState` is already a full sentence (`'Nenhum usuário encontrado.'`), and the same holds for the `emptyState` keys in cultivars, partners, brands and standards. Spec §3 wants a `bodySm` line saying what to do next, but writing new Portuguese product copy is not a refactor's job — leave `description` unset and record in your report that the "what to do next" line is owed. The same ruling applies in Tasks 9, 10 and 11; do not re-decide it per unit.
+  - Do not add an `action` — the only action here is the header's invite button, already on screen.
 - `:11` drop `LoadingSpinner` from the import, add `EmptyState` and `LoadingState`.
 
 - [ ] **Step 4: Migrate type, radii and colour**
@@ -779,12 +807,12 @@ Write the mapping out before editing, applying spec §9.2 and the global constra
 ```tsx
 it('shows a skeleton rather than a spinner while the standards load', () => {
     render(<StandardsPage />)
-    expect(screen.queryByRole('status', { name: /carregando/i })).not.toBeInTheDocument()
     expect(screen.getAllByTestId('skeleton-row').length).toBeGreaterThan(0)
+    expect(document.querySelector('.chakra-spinner')).toBeNull()
 })
 ```
 
-Match `LoadingState`'s real test id, and follow `StandardsPage.test.tsx`'s existing mocking style.
+Same caveat as Task 8: `LoadingState` renders `role="status"` labelled `'Carregando…'`, so a negative `getByRole('status')` assertion matches the replacement, not the spinner. Follow `StandardsPage.test.tsx`'s existing mocking style.
 
 - [ ] **Step 3: Run it**
 
@@ -937,9 +965,9 @@ Expected: FAIL on the missing hook, or PASS if an equivalent already exists — 
 
 - `:293` `minH="100vh"` → `minH="full"`.
 - The three dialogs' `:19` `Dialog.Title fontSize="lg" fontWeight="semibold"` → `textStyle="cardTitle"`, both props deleted.
-- `DeleteAccountDialog`'s 10 palette steps are the destructive-action colours — use the `error`/`errorContainer`/`onErrorContainer` roles from `semantic.ts`, never a raw `red.*`.
+- `DeleteAccountDialog`'s 10 palette steps are the destructive-action colours — use `danger`, `danger.hover`, `danger.active`, `onDanger`, `dangerContainer` and `onDangerContainer`, never a raw `red.*` or `danger.600`. There is no `error` role.
 - `:337` `fontSize="xl"` is inside the shell, so it is **not** a `pageTitle` candidate — read the context and map it to `sectionTitle` or `cardTitle` by what it labels.
-- `:508` `bg={i < strength ? colors[strength - 1] : { _light: "gray.200", _dark: "gray.700" }}` is the password-strength meter. Its `colors` array is hand-picked by definition. Move the empty-segment pair to `border` and the filled ramp to whatever `semantic.ts` offers for error/warning/success; if it offers no success role, use `primary` for the top step and **report the gap** — do not add a token here.
+- `:508` `bg={i < strength ? colors[strength - 1] : { _light: "gray.200", _dark: "gray.700" }}` is the password-strength meter. Its `colors` array is hand-picked by definition. The empty-segment pair is exactly `border`'s value in both modes, so use `border`. The filled ramp maps onto the roles that already exist: `danger` → `warning` → `success`. **`success` is a real role** (deliberately identical to `primary`, since the brand colour is green) — there is no gap here to report and no token to add.
 - Everything else per spec §9.2 and the global constraints. Four roles for the page; each dialog is its own surface.
 
 - [ ] **Step 5: Run tests**
@@ -966,12 +994,15 @@ git commit -m "refactor(admin): migrate the profile page and its dialogs" -- adm
 
 Last, as P5b did it, so every screen it frames is already migrated. `Header` and `Sidebar` were both reworked during the partner-status batch (the 52px top app bar, the collapsing page actions, the account row's `asChild` fix), so this is token migration on recent work, not recomposition.
 
-`PageHeaderContext.tsx`, `NavigationIndicator.tsx` and `components/ui/HeaderActionOverlay.tsx` carry **no** `fontSize` and no radius. Verify that by grep and add them to the allowlist without editing them — a file that is already clean belongs under the guard.
+`PageHeaderContext.tsx` and `components/ui/HeaderActionOverlay.tsx` carry no `fontSize` and no radius. Verify by grep and add them to the allowlist without editing them — a file that is already clean belongs under the guard.
+
+**`NavigationIndicator.tsx` is not clean, and neither is its caller.** `admin/`'s version takes `borderRadius: string` and drops it straight into a `motion.div` style; `MobileNav.tsx:55` calls it as `<NavigationIndicator borderRadius="16px" />`. That raw px is the P5b `motion` defect's *workaround*, not its fix — `motion` rewrites `borderRadius` inline on every layout-projection frame and parses it as a number, so a `var(--chakra-radii-*)` reads as 0 and the pill renders square, and hardcoding `16px` sidesteps the token instead of resolving it. `app/src/components/layout/NavigationIndicator.tsx` already has the real fix: it takes a token name and resolves it with `useToken('radii', radius)` before handing it to `motion`. Mirror that here. The guard will fail on `borderRadius="16px"` the moment `MobileNav.tsx` joins the allowlist, so this is not optional.
 
 **Files:**
 - Modify: `admin/src/components/layout/Header.tsx:109` and its 8 palette steps, 3 radii
 - Modify: `admin/src/components/layout/Sidebar.tsx:106,271` and its 5 type sites, 5 radii, 10 palette steps
-- Modify: `admin/src/components/layout/MobileNav.tsx` (1 radius)
+- Modify: `admin/src/components/layout/MobileNav.tsx:55` (1 radius, the raw `16px` below)
+- Modify: `admin/src/components/layout/NavigationIndicator.tsx`
 - Modify: `admin/src/components/layout/AccountSurface.tsx` (1 radius)
 - Modify: `admin/src/components/layout/Header.test.tsx`, `Sidebar.test.tsx`, `MobileNav.test.tsx`, `AccountSurface.test.tsx`
 - Modify: `admin/scripts/migrated-files.json`
@@ -1004,7 +1035,8 @@ Expected: FAIL, naming the current value.
 - `Header:109` `fontSize="2xs"` → `textStyle="label"` (the floor). The page title → `textStyle="sectionTitle"`. The header stays `position="relative"` — `HeaderActionOverlay` depends on it.
 - `Sidebar:106` `fontSize="10px"` and `:271` `fontSize="11px"` → `textStyle="label"`. Its remaining three type sites per §9.2.
 - All 18 palette steps across `Header` and `Sidebar` → semantic roles.
-- Radii: `control` for controls, `surface` for surfaces, `full` where it is already full, `indicator`/`indicatorLarge` if a nav indicator needs one. **If a nav indicator radius is handed to a `motion.div`, resolve it through `useToken` first** — `motion` parses `borderRadius` as a number on every layout-projection frame and a `var()` reads as 0, which is exactly the P5b defect fixed in `app/`'s `NavigationIndicator.tsx`. Read that file before touching `admin/`'s.
+- Radii: `control` for controls, `surface` for surfaces, `full` where it is already full.
+- `NavigationIndicator.tsx` changes shape: read `app/src/components/layout/NavigationIndicator.tsx:1,13` and copy its approach — take a radii **token name** as the prop, resolve it with `const [value] = useToken('radii', radius)`, and pass `value` into the `motion.div` style. Then change `MobileNav.tsx:55` from `borderRadius="16px"` to the token whose value is 16px: check `tokens.ts` for `indicator` and `indicatorLarge` and pick the one that measures 16px rather than assuming which. If neither is 16px, use the nearer and report the pixel delta — do not add a third indicator radius.
 - `MdStraighten` at the sidebar's 18px reads like a battery (spec §6). Take one look. A size change is preferred to a third glyph; if neither helps, leave it and report.
 
 - [ ] **Step 4: Run the full suite**
@@ -1014,7 +1046,7 @@ Expected: PASS.
 
 - [ ] **Step 5: Append to the allowlist and verify**
 
-Add `Header.tsx`, `Sidebar.tsx`, `MobileNav.tsx`, `AccountSurface.tsx`, plus the three already-clean files (`PageHeaderContext.tsx`, `NavigationIndicator.tsx`, `components/ui/HeaderActionOverlay.tsx`).
+Add `Header.tsx`, `Sidebar.tsx`, `MobileNav.tsx`, `AccountSurface.tsx`, `NavigationIndicator.tsx`, plus the two already-clean files (`PageHeaderContext.tsx`, `components/ui/HeaderActionOverlay.tsx`).
 
 Run: `cd admin && npm run check:tokens`.
 Run: `.claude/skills/run-sator/scripts/verify-frontend.sh admin --full`
@@ -1022,7 +1054,7 @@ Run: `.claude/skills/run-sator/scripts/verify-frontend.sh admin --full`
 - [ ] **Step 6: Commit**
 
 ```bash
-git commit -m "refactor(admin): migrate the shell onto the token vocabulary" -- admin/src/components/layout/Header.tsx admin/src/components/layout/Sidebar.tsx admin/src/components/layout/MobileNav.tsx admin/src/components/layout/AccountSurface.tsx admin/src/components/layout/Header.test.tsx admin/src/components/layout/Sidebar.test.tsx admin/src/components/layout/MobileNav.test.tsx admin/src/components/layout/AccountSurface.test.tsx admin/scripts/migrated-files.json
+git commit -m "refactor(admin): migrate the shell onto the token vocabulary" -- admin/src/components/layout/Header.tsx admin/src/components/layout/Sidebar.tsx admin/src/components/layout/MobileNav.tsx admin/src/components/layout/NavigationIndicator.tsx admin/src/components/layout/AccountSurface.tsx admin/src/components/layout/Header.test.tsx admin/src/components/layout/Sidebar.test.tsx admin/src/components/layout/MobileNav.test.tsx admin/src/components/layout/AccountSurface.test.tsx admin/scripts/migrated-files.json
 ```
 
 **GATE:** 390, 768, 1024 and 1440, light and dark — the shell is the one thing that changes shape at every breakpoint. Check the header's collapsing action overlay (open it and dismiss it, at 390), the sidebar's account row and its sign-out button, the nav indicator's corner radius on both nav variants, and `MdStraighten`. The overlay is a dismissable-layer surface and is already listed in `docs/STATUS.md` as owing a browser check.
@@ -1089,3 +1121,20 @@ Checked against spec §9 on 2026-08-14:
 - The `MdStraighten` look (spec §6) is in Task 13; the nested `100vh` at `ProfilePage:293` (spec §6) is in Task 12.
 - Task 1 was added beyond the spec: the harness defect was found in P5a, deferred, and blocks i18n-sensitive assertions in nine units.
 - Two things the spec does not mandate and this plan adds, both with stated reasons: `AuthCard` (Task 6, six-fold existing repetition) and Task 4's ruling that the recipes' two responsive `fontSize` values collapse to a single role.
+
+### Corrections from two verification passes against the tree
+
+Recorded so nobody re-derives them. Every one of these was wrong in the first draft:
+
+1. **`semantic.ts` has no `error` role.** The destructive role is `danger`, with `danger.hover/.active`, `onDanger`, `dangerContainer`, `onDangerContainer`. Tasks 6 and 12 named `error`/`errorContainer`, which do not exist.
+2. **`success` exists**, deliberately identical to `primary`. Task 12's password meter had a "report the gap if there is no success role" instruction for a gap that is not there.
+3. **`primary.hover` and `primary.active` exist.** Task 6's "use the base role if hover/active is missing" fallback was unnecessary.
+4. **`LoadingState` renders `role="status"` with `aria-label` `'Carregando…'`.** The obvious "no spinner" assertion in Tasks 8 and 10 matched the *replacement*, so both tests would have passed before the change and failed after. They now assert `data-testid="skeleton-row"` and `.chakra-spinner` instead.
+5. **`EmptyState.title` is required and every `emptyState` i18n key is already a full sentence.** The plan now rules once, in Task 8, that the existing key becomes `title` with no `description` and no new copy invented.
+6. **`MarkdownViewer` takes children, not a `content` prop.** Task 5's test would not have compiled.
+7. **`AppSelect`'s props are `options`/`groups` with required `placeholder` and `label`, and the sentinel is `emptyOptionLabel`.** Task 7's test used a non-existent `items` prop.
+8. **`theme.test.ts` uses `system.tokens.getByName('colors.x')`**, not `categoryMap`. Task 3's test used the wrong API.
+9. **`admin/scripts/` does not exist**, so Task 2's `cp` needed a `mkdir -p`. The guard itself needs no code change — it resolves its own root — and its spacing scale includes `0`.
+10. **`app-ci.yml`'s step is named "Check migrated design tokens"** and sits between "Set up env" and "Run tests"; the job already sets `working-directory: admin`.
+11. **`MobileNav.tsx:55` passes `borderRadius="16px"` into `NavigationIndicator`**, which hands it straight to a `motion.div`. The first draft called `NavigationIndicator.tsx` already-clean and told Task 13 to add it to the allowlist unedited — the guard would have failed on the raw px, and the token was being sidestepped rather than resolved. `app/`'s `useToken` fix has to be mirrored.
+12. `LegalPage`'s title is `<Heading size={{ base: "xl", md: "2xl" }}>` at `:65-69` and its panel uses Chakra's `bg.panel` at `:75`; the `rounded="lg"` is at `:76`, not `:75`.
