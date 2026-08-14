@@ -12,7 +12,7 @@ import {
     Separator,
 } from "@chakra-ui/react";
 import { MdDeleteOutline, MdEdit, MdOpenInNew, MdPowerSettingsNew, MdPowerOff, MdLocalOffer, MdAdd, MdList, MdSearch } from "react-icons/md";
-import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
+import { EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
@@ -25,6 +25,9 @@ import { useImageURLs } from "@/features/images";
 import { useLanguage } from "@/i18n";
 
 const PAGE_SIZE = 12;
+// Mirrors the mobile (row) card layout: a fixed logo-plate column plus the
+// flexible info/actions column, rather than a table's rowHeight/columns.
+const CARD_LOADING_COLUMNS = ["90px", "1fr"];
 
 function PartnerLogo({ name, url }: { name: string; url: string | undefined }) {
     const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&size=72&background=random`;
@@ -183,9 +186,9 @@ export function PartnersGrid() {
     return (
         <>
             <Box flex="1" minH="full" bg="bg">
-                <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
+                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
                     {isLoading ? (
-                        <LoadingSpinner />
+                        <LoadingState rows={4} rowHeight="112px" columns={CARD_LOADING_COLUMNS} />
                     ) : error ? (
                         <ErrorState message={t('partners.loadError')} onRetry={refetch} />
                     ) : (
@@ -202,9 +205,9 @@ export function PartnersGrid() {
                                 </HeaderActionOverlay>
                                 <Button
                                     bg="primary"
-                                    color={{ _light: "white", _dark: "gray.900" }}
+                                    color="onPrimary"
                                     size="md"
-                                    fontWeight="600"
+                                    textStyle="label"
                                     flexShrink={0}
                                     _hover={{ bg: "primaryHover" }}
                                     onClick={handleAdd}
@@ -218,10 +221,7 @@ export function PartnersGrid() {
 
                             {/* Cards */}
                             {paginated.length === 0 ? (
-                                <Flex direction="column" align="center" justify="center" py={20} gap={3}>
-                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><MdList /></Box>
-                                    <Text color="muted" fontSize="sm">{t('partners.emptyState')}</Text>
-                                </Flex>
+                                <EmptyState icon={MdList} title={t('partners.emptyState')} />
                             ) : (
                                 <SimpleGrid columns={{ base: 1, sm: 2, md: 3, lg: 4 }} gap={4}>
                                     {paginated.map((partner) => {
@@ -232,12 +232,12 @@ export function PartnersGrid() {
                                             bg="surface"
                                             border="1px solid"
                                             borderColor="border"
-                                            borderRadius="2xl"
+                                            borderRadius="surface"
                                             overflow="hidden"
                                             display="flex"
                                             flexDirection={{ base: "row", sm: "column" }}
                                             transition="box-shadow 0.15s, border-color 0.15s"
-                                            _hover={{ shadow: "md", borderColor: { _light: "pasture.200", _dark: "pasture.700" } }}
+                                            _hover={{ shadow: "md", borderColor: "primary" }}
                                         >
                                             {/* Logo area */}
                                             <Flex
@@ -246,7 +246,7 @@ export function PartnersGrid() {
                                                 // Fixed light plate in both modes: partner logo artwork is
                                                 // supplied as dark ink for light backgrounds and cannot be
                                                 // recoloured, so it disappears on a dark plate.
-                                                bg="gray.200"
+                                                bg="logoPlate"
                                                 w={{ base: "90px", sm: "auto" }}
                                                 h={{ base: "auto", sm: "100px" }}
                                                 p={3}
@@ -271,13 +271,13 @@ export function PartnersGrid() {
                                                     opacity={isActive ? 1 : 0.6}
                                                 >
                                                     <Flex justify="space-between" align="flex-start" gap={2}>
-                                                        <Text fontSize="sm" fontWeight="600" color="text" lineClamp={3}>
+                                                        <Text textStyle="cardTitle" color="text" lineClamp={3}>
                                                             {partner.name}
                                                         </Text>
                                                         <Box
                                                             data-testid={`partner-status-${partner.id}`}
                                                             px={2}
-                                                            py={0.5}
+                                                            py={1}
                                                             borderRadius="full"
                                                             flexShrink={0}
                                                             textStyle="label"
@@ -289,7 +289,7 @@ export function PartnersGrid() {
                                                     </Flex>
 
                                                     {partner.description && (
-                                                        <Text fontSize="xs" color="muted" lineClamp={{ base: 1, sm: 2 }}>
+                                                        <Text textStyle="bodySm" color="muted" lineClamp={{ base: 1, sm: 2 }}>
                                                             {partner.description}
                                                         </Text>
                                                     )}
@@ -302,12 +302,12 @@ export function PartnersGrid() {
                                                             style={{ marginTop: "auto", paddingTop: "4px", display: "flex", minWidth: 0 }}
                                                         >
                                                             <Text
-                                                                fontSize="xs"
-                                                                color={{ _light: "pasture.600", _dark: "pasture.400" }}
+                                                                textStyle="bodySm"
+                                                                color="primary"
                                                                 display="inline-flex"
                                                                 alignItems="center"
                                                                 gap={1}
-                                                                _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, textDecoration: "underline" }}
+                                                                _hover={{ color: "primary.hover", textDecoration: "underline" }}
                                                                 maxW="full"
                                                             >
                                                                 <Box as="span" display="flex" flexShrink={0}>
@@ -322,9 +322,9 @@ export function PartnersGrid() {
                                                     )}
 
                                                 {/* Brands Count Meta Badge */}
-                                                <HStack gap={1} color="muted" fontSize="xs" mt={1}>
+                                                <HStack gap={1} color="muted" textStyle="label" mt={1}>
                                                     <MdLocalOffer size={12} />
-                                                    <Text fontWeight="500">
+                                                    <Text>
                                                         {partner.metadata?.brandsCount ?? 0} {partner.metadata?.brandsCount === 1 ? t('partners.brandSingular') : t('partners.brandPlural')}
                                                     </Text>
                                                 </HStack>
@@ -332,13 +332,13 @@ export function PartnersGrid() {
 
                                                 {/* Actions */}
                                                 <Separator borderColor="border" />
-                                                <HStack px={{ base: 2, sm: 3 }} py={{ base: 1.5, sm: 2 }} gap={1}>
+                                                <HStack px={{ base: 2, sm: 3 }} py={{ base: 1, sm: 2 }} gap={1}>
                                                     <IconButton
                                                         size="xs" variant="ghost" color="muted"
-                                                        borderRadius="md" aria-label={t('partners.brandsAria')}
+                                                        borderRadius="control" aria-label={t('partners.brandsAria')}
                                                         flex="1"
                                                         disabled={togglingId === partner.id}
-                                                        _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                                                        _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
                                                         onClick={() => navigate(`/brands?partner=${partner.id}`)}
                                                     >
                                                         <MdLocalOffer />
@@ -346,24 +346,24 @@ export function PartnersGrid() {
 
                                                     <IconButton
                                                         size="xs" variant="ghost" color="muted"
-                                                        borderRadius="md" aria-label={t('partners.editAria')}
+                                                        borderRadius="control" aria-label={t('partners.editAria')}
                                                         flex="1"
                                                         disabled={togglingId === partner.id}
-                                                        _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                                                        _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
                                                         onClick={() => handleEdit(partner)}
                                                     >
                                                         <MdEdit />
                                                     </IconButton>
 
                                                     <IconButton
-                                                        size="xs" variant="ghost" borderRadius="md"
+                                                        size="xs" variant="ghost" borderRadius="control"
                                                         flex="1" aria-label={isActive ? t('partners.deactivateAria') : t('partners.activateAria')}
-                                                        color={isActive ? "muted" : { _light: "pasture.500", _dark: "pasture.400" }}
+                                                        color={isActive ? "muted" : "success"}
                                                         loading={togglingId === partner.id}
                                                         disabled={togglingId !== null && togglingId !== partner.id}
                                                         _hover={{
-                                                            color: isActive ? { _light: "warning.600", _dark: "warning.400" } : { _light: "pasture.600", _dark: "pasture.300" },
-                                                            bg: isActive ? { _light: "warning.50", _dark: "warning.900" } : { _light: "pasture.50", _dark: "pasture.900" },
+                                                            color: isActive ? "warning.hover" : "primary",
+                                                            bg: isActive ? "warningContainer" : "primaryContainer",
                                                         }}
                                                         onClick={() => handleToggleActive(partner)}
                                                     >
@@ -373,15 +373,15 @@ export function PartnersGrid() {
                                                     <Button
                                                         size="xs"
                                                         variant="ghost"
-                                                        borderRadius="md"
+                                                        borderRadius="control"
                                                         flex="1"
-                                                        fontWeight="500"
-                                                        color={deletingId === partner.id ? "white" : "muted"}
-                                                        bg={deletingId === partner.id ? "red.500" : "transparent"}
+                                                        textStyle="label"
+                                                        color={deletingId === partner.id ? "onDanger" : "muted"}
+                                                        bg={deletingId === partner.id ? "danger" : "transparent"}
                                                         disabled={togglingId === partner.id}
                                                         _hover={{
-                                                            color: deletingId === partner.id ? "white" : { _light: "red.500", _dark: "red.400" },
-                                                            bg: deletingId === partner.id ? "red.600" : { _light: "red.50", _dark: "red.900" },
+                                                            color: deletingId === partner.id ? "onDanger" : "danger",
+                                                            bg: deletingId === partner.id ? "danger.hover" : "dangerContainer",
                                                         }}
                                                         onClick={() => handleDeleteClick(partner.id)}
                                                         onBlur={() => setDeletingId(null)}

@@ -148,7 +148,7 @@ describe('PartnersGrid flow', () => {
         const { container } = await loginToPartners()
         const testUser = userEvent.setup()
 
-        // PartnersGrid renders a LoadingSpinner in place of the whole
+        // PartnersGrid renders a LoadingState skeleton in place of the whole
         // header/grid until the bootstrap sync (mocked getPartners) resolves.
         await screen.findByText('Nenhum parceiro encontrado.')
 

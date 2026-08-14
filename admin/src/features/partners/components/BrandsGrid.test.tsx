@@ -14,6 +14,7 @@ const {
     suggestPartnerBrandCodeMock,
     getCultivarsWithDetailsMock,
     getUsersMock,
+    getImageURLsMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getMeMock: vi.fn(),
@@ -25,6 +26,7 @@ const {
     suggestPartnerBrandCodeMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
     getUsersMock: vi.fn(),
+    getImageURLsMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -52,6 +54,10 @@ vi.mock('@/features/cultivars/api', () => ({
 }))
 vi.mock('@/features/users/api', () => ({
     getUsers: getUsersMock,
+}))
+vi.mock('@/features/images/api', () => ({
+    getImageURL: vi.fn(),
+    getImageURLs: getImageURLsMock,
 }))
 
 function authUser(): AuthUserResponse {
@@ -107,6 +113,7 @@ beforeEach(() => {
     getMeMock.mockResolvedValue(null)
     getPartnersMock.mockImplementation(async () => serverPartners)
     getAllPartnerBrandsMock.mockImplementation(async () => serverBrands)
+    getImageURLsMock.mockResolvedValue({})
     // PartnerBrandFormDialog unconditionally calls onSuggestCode().then(...)
     // the instant it opens in create mode — a bare, unconfigured vi.fn()
     // returns undefined instead of a Promise there, which crashes with
@@ -308,5 +315,23 @@ describe('BrandsGrid flow', () => {
 
         await waitFor(() => expect(deletePartnerBrandMock).toHaveBeenCalledWith(created.id))
         expect(await screen.findByText('Nenhuma marca encontrada.')).toBeInTheDocument()
+    })
+
+    it('puts uploaded brand art on the shared plate role rather than a hardcoded grey', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ logo_image_id: 'logo-1' })]
+        getImageURLsMock.mockResolvedValue({
+            'logo-1': { url: 'https://example.com/logo-1.png', expires_at: '2099-01-01T00:00:00Z' },
+        })
+
+        await loginAndGoToBrands()
+
+        const plate = await screen.findByTestId('brand-logo-plate')
+        // Chakra resolves the `logoPlate` role to this kebab-cased CSS var —
+        // read off the rendered DOM, not guessed, per theme.test.ts's colorVar
+        // helper. Asserting the var (not a computed colour) is what catches a
+        // regression back to a hardcoded `gray.200`.
+        expect(plate).toHaveStyle({ background: 'var(--chakra-colors-logo-plate)' })
     })
 })

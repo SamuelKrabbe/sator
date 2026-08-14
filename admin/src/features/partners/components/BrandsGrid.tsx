@@ -6,13 +6,14 @@ import {
     Text,
     Button,
     IconButton,
+    Icon,
     Image,
     SimpleGrid,
     HStack,
     Separator,
 } from "@chakra-ui/react";
 import { MdDeleteOutline, MdEdit, MdHideImage, MdStraighten, MdAdd, MdList, MdSearch, MdFilterList } from "react-icons/md";
-import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
+import { EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
@@ -25,13 +26,18 @@ import { useImageURLs } from "@/features/images";
 import { useLanguage } from "@/i18n";
 
 const PAGE_SIZE = 12;
+// Mirrors the mobile (row) card layout: a fixed logo-plate column plus the
+// flexible info/actions column, rather than a table's rowHeight/columns.
+const CARD_LOADING_COLUMNS = ["90px", "1fr"];
 
 function BrandLogo({ name, url }: { name: string; url: string | undefined }) {
     if (!url) {
+        // No semantic role matches this exact faint step; outlineVariant is
+        // the nearest (one step lighter/darker than the old gray.300/600).
         return (
-            <Box color={{ _light: "gray.300", _dark: "gray.600" }} fontSize="24px">
+            <Icon color="outlineVariant" boxSize="24px">
                 <MdHideImage />
-            </Box>
+            </Icon>
         );
     }
     return <Image src={url} alt={name} maxH="48px" maxW="80px" objectFit="contain" />;
@@ -161,9 +167,9 @@ export function BrandsGrid() {
     return (
         <>
             <Box flex="1" minH="full" bg="bg">
-                <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
+                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
                     {isLoading ? (
-                        <LoadingSpinner />
+                        <LoadingState rows={4} rowHeight="112px" columns={CARD_LOADING_COLUMNS} />
                     ) : error ? (
                         <ErrorState message={t('brands.loadError')} onRetry={refetch} />
                     ) : (
@@ -194,9 +200,9 @@ export function BrandsGrid() {
 
                                 <Button
                                     bg="primary"
-                                    color={{ _light: "white", _dark: "gray.900" }}
+                                    color="onPrimary"
                                     size="md"
-                                    fontWeight="600"
+                                    textStyle="label"
                                     flexShrink={0}
                                     _hover={{ bg: "primaryHover" }}
                                     onClick={handleAdd}
@@ -209,10 +215,7 @@ export function BrandsGrid() {
                             </PageActions>
 
                             {paginated.length === 0 ? (
-                                <Flex direction="column" align="center" justify="center" py={20} gap={3}>
-                                    <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><MdList /></Box>
-                                    <Text color="muted" fontSize="sm">{t('brands.emptyState')}</Text>
-                                </Flex>
+                                <EmptyState icon={MdList} title={t('brands.emptyState')} />
                             ) : (
                                 <SimpleGrid columns={{ base: 1, sm: 2, md: 3, lg: 4 }} gap={4}>
                                     {paginated.map((brand) => {
@@ -223,20 +226,21 @@ export function BrandsGrid() {
                                                 bg="surface"
                                                 border="1px solid"
                                                 borderColor="border"
-                                                borderRadius="2xl"
+                                                borderRadius="surface"
                                                 overflow="hidden"
                                                 display="flex"
                                                 flexDirection={{ base: "row", sm: "column" }}
                                                 transition="box-shadow 0.15s, border-color 0.15s"
-                                                _hover={{ shadow: "md", borderColor: { _light: "pasture.200", _dark: "pasture.700" } }}
+                                                _hover={{ shadow: "md", borderColor: "primary" }}
                                             >
                                                 <Flex
+                                                    data-testid="brand-logo-plate"
                                                     align="center"
                                                     justify="center"
                                                     // Fixed light plate in both modes: brand logo artwork is
                                                     // supplied as dark ink for light backgrounds and cannot be
                                                     // recoloured, so it disappears on a dark plate.
-                                                    bg="gray.200"
+                                                    bg="logoPlate"
                                                     w={{ base: "90px", sm: "auto" }}
                                                     h={{ base: "auto", sm: "100px" }}
                                                     p={3}
@@ -250,20 +254,20 @@ export function BrandsGrid() {
 
                                                 <Flex direction="column" flex="1" minW={0}>
                                                     <Box p={{ base: 3, sm: 4 }} flex="1" display="flex" flexDirection="column" gap={1}>
-                                                        <Text fontSize="sm" fontWeight="600" color="text" lineClamp={1}>
+                                                        <Text textStyle="cardTitle" color="text" lineClamp={1}>
                                                             {brand.name}
                                                         </Text>
 
-                                                        <Text fontSize="xs" color="muted" fontFamily="mono" letterSpacing="0.1em">
+                                                        <Text textStyle="bodySm" color="muted" fontFamily="mono">
                                                             {brand.code}
                                                         </Text>
 
                                                         {partner && (
-                                                            <HStack gap={1.5} mt={1}>
+                                                            <HStack gap={1} mt={1}>
                                                                 <Box
                                                                     w="16px" h="16px" flexShrink={0}
-                                                                    borderRadius="sm" overflow="hidden"
-                                                                    bg="gray.200" display="flex" alignItems="center" justifyContent="center"
+                                                                    borderRadius="control" overflow="hidden"
+                                                                    bg="logoPlate" display="flex" alignItems="center" justifyContent="center"
                                                                 >
                                                                     <Image
                                                                         src={partnerLogoUrls[partner.logo_image_id]}
@@ -271,7 +275,7 @@ export function BrandsGrid() {
                                                                         w="full" h="full" objectFit="contain"
                                                                     />
                                                                 </Box>
-                                                                <Text fontSize="xs" color="muted" lineClamp={1}>
+                                                                <Text textStyle="bodySm" color="muted" lineClamp={1}>
                                                                     {partner.name}
                                                                 </Text>
                                                             </HStack>
@@ -280,20 +284,20 @@ export function BrandsGrid() {
                                                         <HStack gap={1} mt={1} wrap="wrap">
                                                             {brand.can_sell_brs && (
                                                                 <Box
-                                                                    px={2} py={0.5} borderRadius="full"
-                                                                    bg={{ _light: "pasture.50", _dark: "pasture.900" }}
-                                                                    color={{ _light: "pasture.700", _dark: "pasture.300" }}
-                                                                    fontSize="xs" fontWeight="600"
+                                                                    px={2} py={1} borderRadius="full"
+                                                                    bg="primaryContainer"
+                                                                    color="onPrimaryContainer"
+                                                                    textStyle="label"
                                                                 >
                                                                     {t('brands.brsBadge')}
                                                                 </Box>
                                                             )}
                                                             {brand.is_default_brs_brand && (
                                                                 <Box
-                                                                    px={2} py={0.5} borderRadius="full"
-                                                                    bg={{ _light: "warning.50", _dark: "warning.900" }}
-                                                                    color={{ _light: "warning.700", _dark: "warning.300" }}
-                                                                    fontSize="xs" fontWeight="600"
+                                                                    px={2} py={1} borderRadius="full"
+                                                                    bg="warningContainer"
+                                                                    color="onWarningContainer"
+                                                                    textStyle="label"
                                                                 >
                                                                     {t('brands.defaultBrsBadge')}
                                                                 </Box>
@@ -302,12 +306,12 @@ export function BrandsGrid() {
                                                     </Box>
 
                                                     <Separator borderColor="border" />
-                                                    <HStack px={{ base: 2, sm: 3 }} py={{ base: 1.5, sm: 2 }} gap={1}>
+                                                    <HStack px={{ base: 2, sm: 3 }} py={{ base: 1, sm: 2 }} gap={1}>
                                                         <IconButton
                                                             size="xs" variant="ghost" color="muted"
-                                                            borderRadius="md" aria-label={t('partnersBrandsDialog.standardsAria')}
+                                                            borderRadius="control" aria-label={t('partnersBrandsDialog.standardsAria')}
                                                             flex="1"
-                                                            _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                                                            _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
                                                             onClick={() => navigate(`/standards?brand=${brand.id}`)}
                                                         >
                                                             <MdStraighten />
@@ -315,9 +319,9 @@ export function BrandsGrid() {
 
                                                         <IconButton
                                                             size="xs" variant="ghost" color="muted"
-                                                            borderRadius="md" aria-label={t('partnersBrandsDialog.editAria')}
+                                                            borderRadius="control" aria-label={t('partnersBrandsDialog.editAria')}
                                                             flex="1"
-                                                            _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                                                            _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
                                                             onClick={() => handleEdit(brand)}
                                                         >
                                                             <MdEdit />
@@ -326,14 +330,14 @@ export function BrandsGrid() {
                                                         <Button
                                                             size="xs"
                                                             variant="ghost"
-                                                            borderRadius="md"
+                                                            borderRadius="control"
                                                             flex="1"
-                                                            fontWeight="500"
-                                                            color={deletingId === brand.id ? "white" : "muted"}
-                                                            bg={deletingId === brand.id ? "red.500" : "transparent"}
+                                                            textStyle="label"
+                                                            color={deletingId === brand.id ? "onDanger" : "muted"}
+                                                            bg={deletingId === brand.id ? "danger" : "transparent"}
                                                             _hover={{
-                                                                color: deletingId === brand.id ? "white" : { _light: "red.500", _dark: "red.400" },
-                                                                bg: deletingId === brand.id ? "red.600" : { _light: "red.50", _dark: "red.900" },
+                                                                color: deletingId === brand.id ? "onDanger" : "danger",
+                                                                bg: deletingId === brand.id ? "danger.hover" : "dangerContainer",
                                                             }}
                                                             onClick={() => handleDeleteClick(brand.id)}
                                                             onBlur={() => setDeletingId(null)}

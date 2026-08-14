@@ -23,5 +23,9 @@
   "src/features/standards/components/StandardsSection.tsx",
   "src/features/standards/components/PmsGrid.tsx",
   "src/features/standards/components/StandardDialog.tsx",
-  "src/features/standards/components/RenameStandardDialog.tsx"
+  "src/features/standards/components/RenameStandardDialog.tsx",
+  "src/features/partners/components/PartnersGrid.tsx",
+  "src/features/partners/components/BrandsGrid.tsx",
+  "src/features/partners/components/PartnerDialog.tsx",
+  "src/features/partners/components/PartnerBrandFormDialog.tsx"
 ]

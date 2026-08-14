@@ -3,7 +3,6 @@ import {
     Button,
     Input,
     Stack,
-    Field,
     Textarea,
     Box,
     Image,
@@ -14,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MdClose, MdHideImage } from "react-icons/md";
 import { type PartnerResponse } from "@/features/partners";
 import { useImageURL } from "@/features/images";
+import { FormField } from "@/components/common";
 import { useLanguage } from "@/i18n";
 
 const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
@@ -176,28 +176,22 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
             <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
                 <Dialog.Backdrop />
-                <Dialog.Content borderRadius="2xl" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
+                <Dialog.Content borderRadius="surface" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
                     <Dialog.Header>
                         <Dialog.Title>{isEdit ? t('partnersDialog.editTitle') : t('partnersDialog.addTitle')}</Dialog.Title>
                     </Dialog.Header>
                     <Dialog.Body>
                         <Stack gap={4}>
-                            <Field.Root invalid={!!slugError}>
-                                <Field.Label>{t('partnersDialog.nameLabel')}</Field.Label>
+                            <FormField label={t('partnersDialog.nameLabel')} errorText={slugError ?? undefined}>
                                 <Input
                                     value={form.name}
                                     onChange={handleNameChange}
                                     placeholder={t('partnersDialog.namePlaceholder')}
                                 />
-                                {slugError && (
-                                    <Field.ErrorText fontSize="xs">{slugError}</Field.ErrorText>
-                                )}
-                            </Field.Root>
+                            </FormField>
 
                             {/* Logo upload */}
-                            <Field.Root invalid={!!uploadError}>
-                                <Field.Label>{t('partnersDialog.logoLabel')}</Field.Label>
-
+                            <FormField label={t('partnersDialog.logoLabel')} errorText={uploadError ?? undefined}>
                                 <input
                                     ref={fileInputRef}
                                     type="file"
@@ -208,12 +202,12 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
 
                                 <Box
                                     border="2px dashed"
-                                    borderColor={uploadError ? { _light: "red.300", _dark: "red.600" } : displayUrl ? { _light: "pasture.300", _dark: "pasture.600" } : "border"}
-                                    borderRadius="xl"
+                                    borderColor={uploadError ? "danger" : displayUrl ? "primary" : "border"}
+                                    borderRadius="surface"
                                     p={4}
                                     cursor="pointer"
                                     onClick={() => fileInputRef.current?.click()}
-                                    _hover={{ borderColor: { _light: "pasture.400", _dark: "pasture.500" }, bg: { _light: "pasture.50/30", _dark: "pasture.900/30" } }}
+                                    _hover={{ borderColor: "primary", bg: "primaryContainer/30" }}
                                     transition="all 0.15s"
                                     display="flex"
                                     alignItems="center"
@@ -222,7 +216,7 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
                                     {/* Preview */}
                                     <Box
                                         w="56px" h="56px" flexShrink={0}
-                                        borderRadius="lg" border="1px solid" borderColor="border"
+                                        borderRadius="control" border="1px solid" borderColor="border"
                                         bg="border" display="flex" alignItems="center" justifyContent="center"
                                         overflow="hidden"
                                     >
@@ -233,7 +227,9 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
                                                 w="full" h="full" objectFit="contain"
                                             />
                                         ) : (
-                                            <Icon color={{ _light: "gray.300", _dark: "gray.600" }} boxSize={5}>
+                                            // No semantic role matches this exact faint step;
+                                            // outlineVariant is the nearest.
+                                            <Icon color="outlineVariant" boxSize={5}>
                                                 <MdHideImage />
                                             </Icon>
                                         )}
@@ -241,14 +237,14 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
 
                                     {/* Label */}
                                     <Box flex="1">
-                                        <Text fontSize="sm" fontWeight="500" color="text">
+                                        <Text textStyle="body" color="text">
                                             {logoFile
                                                 ? t('partnersDialog.logoNewSelected')
                                                 : displayUrl
                                                     ? t('partnersDialog.logoChange')
                                                     : t('partnersDialog.logoUpload')}
                                         </Text>
-                                        <Text fontSize="xs" color="muted">
+                                        <Text textStyle="bodySm" color="muted">
                                             {t('partnersDialog.logoHint')}
                                         </Text>
                                     </Box>
@@ -260,37 +256,31 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
                                             color="muted"
                                             flexShrink={0}
                                             onClick={handleRemoveLogo}
-                                            _hover={{ color: { _light: "red.500", _dark: "red.400" } }}
+                                            _hover={{ color: "danger" }}
                                             cursor="pointer"
                                         >
                                             <MdClose />
                                         </Icon>
                                     )}
                                 </Box>
+                            </FormField>
 
-                                {uploadError && (
-                                    <Field.ErrorText fontSize="xs">{uploadError}</Field.ErrorText>
-                                )}
-                            </Field.Root>
-
-                            <Field.Root>
-                                <Field.Label>{t('partnersDialog.websiteLabel')}</Field.Label>
+                            <FormField label={t('partnersDialog.websiteLabel')}>
                                 <Input
                                     value={form.website_url}
                                     onChange={set("website_url")}
                                     placeholder={t('partnersDialog.websitePlaceholder')}
                                 />
-                            </Field.Root>
+                            </FormField>
 
-                            <Field.Root>
-                                <Field.Label>{t('partnersDialog.descriptionLabel')}</Field.Label>
+                            <FormField label={t('partnersDialog.descriptionLabel')}>
                                 <Textarea
                                     value={form.description}
                                     onChange={set("description")}
                                     placeholder={t('partnersDialog.descriptionPlaceholder')}
                                     rows={3}
                                 />
-                            </Field.Root>
+                            </FormField>
                         </Stack>
                     </Dialog.Body>
 
@@ -306,7 +296,7 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
                         </Button>
                         <Button
                             bg="primary"
-                            color={{ _light: "white", _dark: "gray.900" }}
+                            color="onPrimary"
                             _hover={{ bg: "primaryHover" }}
                             onClick={handleSubmit}
                             loading={isLoading}

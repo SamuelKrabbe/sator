@@ -19,6 +19,7 @@ import { MdClose, MdHideImage, MdRefresh } from "react-icons/md";
 import { type PartnerBrand, type PartnerResponse, type DefaultBrsBrandInfo } from "@/features/partners";
 import { useImageURL } from "@/features/images";
 import { AppSelect } from "@/components/ui";
+import { FormField } from "@/components/common";
 import { useLanguage } from "@/i18n";
 
 const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
@@ -278,7 +279,7 @@ export function PartnerBrandFormDialog({
                 <Dialog.Backdrop />
 
                 <Dialog.Content
-                    borderRadius="2xl"
+                    borderRadius="surface"
                     p={2}
                     my="auto"
                     maxH="calc(100dvh - 2rem)"
@@ -293,8 +294,7 @@ export function PartnerBrandFormDialog({
                     <Dialog.Body>
                         <Stack gap={4}>
                             <Skeleton loading={isInitializing}>
-                                <Field.Root>
-                                    <Field.Label>{t('partnersBrandFormDialog.partnerLabel')}</Field.Label>
+                                <FormField label={t('partnersBrandFormDialog.partnerLabel')}>
                                     <AppSelect
                                         w="full"
                                         disabled={isEdit}
@@ -304,13 +304,11 @@ export function PartnerBrandFormDialog({
                                         onValueChange={setPartnerId}
                                         options={partners.map((p) => ({ value: p.id, label: p.name }))}
                                     />
-                                </Field.Root>
+                                </FormField>
                             </Skeleton>
 
                             <Skeleton loading={isInitializing}>
-                                <Field.Root>
-                                    <Field.Label>{t('partnersBrandFormDialog.nameLabel')}</Field.Label>
-
+                                <FormField label={t('partnersBrandFormDialog.nameLabel')}>
                                     <Input
                                         value={form.name}
                                         onChange={(e) =>
@@ -321,42 +319,38 @@ export function PartnerBrandFormDialog({
                                         }
                                         placeholder={t('partnersBrandFormDialog.namePlaceholder')}
                                     />
-                                </Field.Root>
+                                </FormField>
                             </Skeleton>
 
                             <Skeleton loading={isInitializing}>
                                 <HStack align="end">
-                                    <Field.Root invalid={!!codeError} flex="1">
-                                        <Field.Label>
-                                            {t('partnersBrandFormDialog.codeLabel')}
-                                        </Field.Label>
-
-                                        <Input
-                                            value={form.code}
-                                            onChange={handleCodeChange}
-                                            placeholder="0000"
-                                            inputMode="numeric"
-                                            maxLength={4}
-                                            letterSpacing="0.3em"
-                                            fontFamily="mono"
-                                        />
-
-                                        {codeError && (
-                                            <Field.ErrorText fontSize="xs">
-                                                {codeError}
-                                            </Field.ErrorText>
-                                        )}
-                                    </Field.Root>
+                                    {/* FormField has no style passthrough, so the flex="1" that
+                                        keeps this field beside the generate button lives on a
+                                        wrapping Box instead. */}
+                                    <Box flex="1">
+                                        <FormField
+                                            label={t('partnersBrandFormDialog.codeLabel')}
+                                            errorText={codeError ?? undefined}
+                                        >
+                                            <Input
+                                                value={form.code}
+                                                onChange={handleCodeChange}
+                                                placeholder="0000"
+                                                inputMode="numeric"
+                                                maxLength={4}
+                                                fontFamily="mono"
+                                            />
+                                        </FormField>
+                                    </Box>
 
                                     <IconButton
                                         aria-label={t('partnersBrandFormDialog.codeGenerateAria')}
                                         variant="ghost"
-                                        colorPalette="pasture"
                                         size="sm"
                                         onClick={handleSuggestCode}
                                         loading={isSuggestingCode}
-                                        color={{ _light: "pasture.600", _dark: "pasture.400" }}
-                                        _hover={{ bg: { _light: "pasture.100", _dark: "pasture.800" } }}
+                                        color="primary"
+                                        _hover={{ bg: "primaryContainer" }}
                                     >
                                         <MdRefresh />
                                     </IconButton>
@@ -364,9 +358,7 @@ export function PartnerBrandFormDialog({
                             </Skeleton>
 
                             <Skeleton loading={isInitializing}>
-                                <Field.Root invalid={!!uploadError}>
-                                    <Field.Label>{t('partnersBrandFormDialog.logoLabel')}</Field.Label>
-
+                                <FormField label={t('partnersBrandFormDialog.logoLabel')} errorText={uploadError ?? undefined}>
                                     <input
                                         ref={fileInputRef}
                                         type="file"
@@ -377,21 +369,12 @@ export function PartnerBrandFormDialog({
 
                                     <Box
                                         border="2px dashed"
-                                        borderColor={
-                                            uploadError
-                                                ? { _light: "red.300", _dark: "red.600" }
-                                                : displayUrl
-                                                  ? { _light: "pasture.300", _dark: "pasture.600" }
-                                                  : "border"
-                                        }
-                                        borderRadius="xl"
+                                        borderColor={uploadError ? "danger" : displayUrl ? "primary" : "border"}
+                                        borderRadius="surface"
                                         p={4}
                                         cursor="pointer"
                                         onClick={() => fileInputRef.current?.click()}
-                                        _hover={{
-                                            borderColor: { _light: "pasture.400", _dark: "pasture.500" },
-                                            bg: { _light: "pasture.50/30", _dark: "pasture.900/30" },
-                                        }}
+                                        _hover={{ borderColor: "primary", bg: "primaryContainer/30" }}
                                         transition="all 0.15s"
                                         display="flex"
                                         alignItems="center"
@@ -401,7 +384,7 @@ export function PartnerBrandFormDialog({
                                             w="56px"
                                             h="56px"
                                             flexShrink={0}
-                                            borderRadius="lg"
+                                            borderRadius="control"
                                             border="1px solid"
                                             borderColor="border"
                                             bg="border"
@@ -419,14 +402,16 @@ export function PartnerBrandFormDialog({
                                                     objectFit="contain"
                                                 />
                                             ) : (
-                                                <Icon color={{ _light: "gray.300", _dark: "gray.600" }} boxSize={5}>
+                                                // No semantic role matches this exact faint step;
+                                                // outlineVariant is the nearest.
+                                                <Icon color="outlineVariant" boxSize={5}>
                                                     <MdHideImage />
                                                 </Icon>
                                             )}
                                         </Box>
 
                                         <Box flex="1">
-                                            <Text fontSize="sm" fontWeight="500" color="text">
+                                            <Text textStyle="body" color="text">
                                                 {logoFile
                                                     ? t('partnersDialog.logoNewSelected')
                                                     : displayUrl
@@ -434,7 +419,7 @@ export function PartnerBrandFormDialog({
                                                       : t('partnersDialog.logoUpload')}
                                             </Text>
 
-                                            <Text fontSize="xs" color="muted">
+                                            <Text textStyle="bodySm" color="muted">
                                                 {t('partnersDialog.logoHint')}
                                             </Text>
                                         </Box>
@@ -445,20 +430,14 @@ export function PartnerBrandFormDialog({
                                                 color="muted"
                                                 flexShrink={0}
                                                 onClick={handleRemoveLogo}
-                                                _hover={{ color: { _light: "red.500", _dark: "red.400" } }}
+                                                _hover={{ color: "danger" }}
                                                 cursor="pointer"
                                             >
                                                 <MdClose />
                                             </Icon>
                                         )}
                                     </Box>
-
-                                    {uploadError && (
-                                        <Field.ErrorText fontSize="xs">
-                                            {uploadError}
-                                        </Field.ErrorText>
-                                    )}
-                                </Field.Root>
+                                </FormField>
                             </Skeleton>
 
                             <Skeleton loading={isInitializing}>
@@ -470,15 +449,15 @@ export function PartnerBrandFormDialog({
                                     >
                                         <Checkbox.HiddenInput />
                                         <Checkbox.Control
-                                            mt={0.5}
+                                            mt={1}
                                             borderColor="border"
                                             _checked={{
-                                                bg: { _light: "pasture.600", _dark: "pasture.400" },
-                                                borderColor: { _light: "pasture.600", _dark: "pasture.400" },
-                                                color: { _light: "white", _dark: "gray.900" },
+                                                bg: "primary",
+                                                borderColor: "primary",
+                                                color: "onPrimary",
                                             }}
                                         />
-                                        <Checkbox.Label fontSize="sm" color="text">
+                                        <Checkbox.Label textStyle="body" color="text">
                                             {t('partnersBrandFormDialog.canSellBrsLabel')}
                                         </Checkbox.Label>
                                     </Checkbox.Root>
@@ -494,19 +473,17 @@ export function PartnerBrandFormDialog({
                                     >
                                         <Switch.HiddenInput />
                                         <Switch.Control
-                                            _checked={{
-                                                bg: { _light: "pasture.600", _dark: "pasture.400" },
-                                            }}
+                                            _checked={{ bg: "primary" }}
                                         >
                                             <Switch.Thumb />
                                         </Switch.Control>
-                                        <Switch.Label fontSize="sm" color="text">
+                                        <Switch.Label textStyle="body" color="text">
                                             {t('partnersBrandFormDialog.isDefaultBrsBrandLabel')}
                                         </Switch.Label>
                                     </Switch.Root>
 
                                     {defaultBrsBrandInfo && defaultBrsBrandInfo.id !== brand?.id && (
-                                        <Text fontSize="xs" color="muted" mt={1}>
+                                        <Text textStyle="bodySm" color="muted" mt={1}>
                                             {t('partnersBrandFormDialog.isDefaultBrsBrandHint', {
                                                 brand: defaultBrsBrandInfo.name,
                                             })}
@@ -530,7 +507,7 @@ export function PartnerBrandFormDialog({
 
                         <Button
                             bg="primary"
-                            color={{ _light: "white", _dark: "gray.900" }}
+                            color="onPrimary"
                             _hover={{ bg: "primaryHover" }}
                             onClick={handleSubmit}
                             loading={isLoading}
