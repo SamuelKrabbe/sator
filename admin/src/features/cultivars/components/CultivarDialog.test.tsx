@@ -2,10 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import type { CultivarResponse, SpeciesOption } from '@/features/cultivars';
 import { CultivarDialog, shouldAutoCheckBrs } from './CultivarDialog';
 import { CultivarsContext } from '@/features/cultivars/context';
+import { render, screen, within, fireEvent, waitFor, userEvent } from '@/test/utils';
 import { Provider } from '@/components/ui/provider';
 import { LanguageProvider } from '@/i18n';
-import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 
 describe('shouldAutoCheckBrs', () => {
   it('detects a BRS prefix', () => {
@@ -47,11 +46,7 @@ function renderDialog(editCultivar: CultivarResponse | null) {
   // content carries role="dialog" just like the actual Dialog.Content —
   // querying the whole document would match both and throw on ambiguity.
   const { container } = render(
-    <Provider>
-      <LanguageProvider>
-        <CultivarDialog open onClose={() => {}} onSubmit={vi.fn()} cultivar={editCultivar} />
-      </LanguageProvider>
-    </Provider>,
+    <CultivarDialog open onClose={() => {}} onSubmit={vi.fn()} cultivar={editCultivar} />
   );
   return container;
 }
@@ -70,25 +65,21 @@ const SPECIES_FIXTURE: SpeciesOption[] = [
  */
 function renderDialogWithSpecies(editCultivar: CultivarResponse | null, onSubmit: (data: { name: string; is_brs: boolean; species?: string }) => Promise<void>) {
   const { container } = render(
-    <Provider>
-      <LanguageProvider>
-        <CultivarsContext.Provider
-          value={{
-            cultivars: [], cultivarsCount: 0, species: SPECIES_FIXTURE, details: null,
-            cultivarId: null, setCultivarId: () => {}, isLoading: false, isDetailsLoading: false,
-            error: null, refetch: async () => {}, create: async () => {}, update: async () => {},
-            remove: async () => {}, saveDetails: async () => {}, removeDetails: async () => {},
-          }}
-        >
-          <CultivarDialog open onClose={() => {}} onSubmit={onSubmit} cultivar={editCultivar} />
-        </CultivarsContext.Provider>
-      </LanguageProvider>
-    </Provider>,
+    <CultivarsContext.Provider
+      value={{
+        cultivars: [], cultivarsCount: 0, species: SPECIES_FIXTURE, details: null,
+        cultivarId: null, setCultivarId: () => {}, isLoading: false, isDetailsLoading: false,
+        error: null, refetch: async () => {}, create: async () => {}, update: async () => {},
+        remove: async () => {}, saveDetails: async () => {}, removeDetails: async () => {},
+      }}
+    >
+      <CultivarDialog open onClose={() => {}} onSubmit={onSubmit} cultivar={editCultivar} />
+    </CultivarsContext.Provider>,
   );
   return container;
 }
 
-const AUTO_DETECTED_HINT = 'Checked automatically because the name starts with "BRS". You can uncheck it.';
+const AUTO_DETECTED_HINT = 'Marcado automaticamente porque o nome começa com "BRS". Você pode desmarcar.';
 
 describe('CultivarDialog auto-detect hint', () => {
   it('hides the hint for a manually-flagged cultivar whose name does not start with BRS', async () => {
@@ -115,7 +106,7 @@ describe('CultivarDialog live auto-toggle while typing', () => {
     const container = renderDialog(null);
 
     const dialog = await within(container).findByRole('dialog', { hidden: true });
-    const nameInput = within(dialog).getByPlaceholderText('Cultivar name');
+    const nameInput = within(dialog).getByPlaceholderText('Nome da cultivar');
     const checkbox = within(dialog).getByRole('checkbox', { hidden: true });
 
     expect(checkbox).not.toBeChecked();
@@ -134,7 +125,7 @@ describe('CultivarDialog live auto-toggle while typing', () => {
     const container = renderDialog(null);
 
     const dialog = await within(container).findByRole('dialog', { hidden: true });
-    const nameInput = within(dialog).getByPlaceholderText('Cultivar name');
+    const nameInput = within(dialog).getByPlaceholderText('Nome da cultivar');
     const checkbox = within(dialog).getByRole('checkbox', { hidden: true });
 
     fireEvent.change(nameInput, { target: { value: 'BRS Quenia' } });
@@ -154,8 +145,8 @@ describe('CultivarDialog species select', () => {
     const container = renderDialogWithSpecies(null, onSubmit);
 
     const dialog = await within(container).findByRole('dialog', { hidden: true });
-    fireEvent.change(within(dialog).getByPlaceholderText('Cultivar name'), { target: { value: 'Marandu' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    fireEvent.change(within(dialog).getByPlaceholderText('Nome da cultivar'), { target: { value: 'Marandu' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar' }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ name: 'Marandu', is_brs: false }));
   });
@@ -166,15 +157,15 @@ describe('CultivarDialog species select', () => {
 
     const testUser = userEvent.setup();
     const dialog = await within(container).findByRole('dialog', { hidden: true });
-    fireEvent.change(within(dialog).getByPlaceholderText('Cultivar name'), { target: { value: 'Marandu' } });
+    fireEvent.change(within(dialog).getByPlaceholderText('Nome da cultivar'), { target: { value: 'Marandu' } });
     // The listbox portals to the body and is labelled by the display label,
     // while the payload carries the binomial the API stores.
-    await testUser.click(within(dialog).getByRole('combobox', { name: 'Species' }));
+    await testUser.click(within(dialog).getByRole('combobox', { name: 'Espécie' }));
     // Scope to the popup listbox: Select.HiddenSelect keeps a native <option>
     // per item for form submission, so a bare option query matches twice.
     const listbox = await screen.findByRole('listbox', { hidden: true });
     await testUser.click(within(listbox).getByRole('option', { name: 'Brachiaria brizantha', hidden: true }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar' }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({
       name: 'Marandu', is_brs: false, species: 'Urochloa brizantha',
@@ -188,13 +179,13 @@ describe('CultivarDialog species select', () => {
 
     const testUser = userEvent.setup();
     const dialog = await within(container).findByRole('dialog', { hidden: true });
-    const select = within(dialog).getByRole('combobox', { name: 'Species' });
+    const select = within(dialog).getByRole('combobox', { name: 'Espécie' });
     await waitFor(() => expect(select).toHaveTextContent('Brachiaria brizantha'));
 
     await testUser.click(select);
     const listbox = await screen.findByRole('listbox', { hidden: true });
-    await testUser.click(within(listbox).getByRole('option', { name: '— Select —', hidden: true }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await testUser.click(within(listbox).getByRole('option', { name: '— Selecionar —', hidden: true }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({
       name: 'Xaraes', is_brs: false, species: '',

@@ -87,7 +87,7 @@ describe('SignIn flow', () => {
         // heading role) — scope to the <header> (implicit "banner" role)
         // since "Partners" also appears as a nav link's own label.
         await waitFor(() =>
-            expect(within(screen.getByRole('banner')).getByText('Partners')).toBeInTheDocument(),
+            expect(within(screen.getByRole('banner')).getByText('Parceiros')).toBeInTheDocument(),
         )
     })
 

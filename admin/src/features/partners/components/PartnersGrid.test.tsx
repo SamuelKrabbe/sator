@@ -118,7 +118,7 @@ describe('PartnersGrid flow', () => {
 
         await loginToPartners()
 
-        expect(await screen.findByText('No partners found.')).toBeInTheDocument()
+        expect(await screen.findByText('Nenhum parceiro encontrado.')).toBeInTheDocument()
     })
 
     it('marks an inactive partner with a filled chip and a dimmed info block', async () => {
@@ -150,7 +150,7 @@ describe('PartnersGrid flow', () => {
 
         // PartnersGrid renders a LoadingSpinner in place of the whole
         // header/grid until the bootstrap sync (mocked getPartners) resolves.
-        await screen.findByText('No partners found.')
+        await screen.findByText('Nenhum parceiro encontrado.')
 
         // --- Create ---
         // The "Add partner" label lives in a Box that's responsive-hidden at
@@ -160,7 +160,7 @@ describe('PartnersGrid flow', () => {
         // still in the DOM — getByText still finds it since text queries
         // aren't accessibility-filtered, then we click its button ancestor
         // (which is not itself hidden).
-        await testUser.click(screen.getByText('Add partner').closest('button') as HTMLButtonElement)
+        await testUser.click(screen.getByText('Adicionar parceiro').closest('button') as HTMLButtonElement)
 
         const nameInput = await screen.findByPlaceholderText('Partner name')
         await testUser.type(nameInput, created.name)
@@ -169,7 +169,7 @@ describe('PartnersGrid flow', () => {
         const logoFile = new File(['logo-bytes'], 'logo.png', { type: 'image/png' })
         fireEvent.change(fileInput, { target: { files: [logoFile] } })
 
-        await testUser.click(screen.getByRole('button', { name: 'Add' }))
+        await testUser.click(screen.getByRole('button', { name: 'Adicionar' }))
 
         expect(await screen.findByText(created.name)).toBeInTheDocument()
         await waitFor(() =>
@@ -185,12 +185,12 @@ describe('PartnersGrid flow', () => {
             return updated
         })
 
-        await testUser.click(screen.getByRole('button', { name: 'Edit' }))
+        await testUser.click(screen.getByRole('button', { name: 'Editar' }))
 
         const editNameInput = await screen.findByDisplayValue(created.name)
         await testUser.clear(editNameInput)
         await testUser.type(editNameInput, updated.name)
-        await testUser.click(screen.getByRole('button', { name: 'Save' }))
+        await testUser.click(screen.getByRole('button', { name: 'Salvar' }))
 
         expect(await screen.findByText(updated.name)).toBeInTheDocument()
         expect(screen.queryByText(created.name)).not.toBeInTheDocument()
@@ -218,11 +218,11 @@ describe('PartnersGrid flow', () => {
         await testUser.click(trashButton)
         expect(await screen.findByRole('button', { name: 'Confirm' })).toBeInTheDocument()
 
-        await testUser.click(screen.getByRole('button', { name: 'Confirm' }))
+        await testUser.click(screen.getByRole('button', { name: 'Confirmar' }))
 
         await waitFor(() => expect(deletePartnerMock).toHaveBeenCalledWith(created.id))
         expect(screen.queryByText(updated.name)).not.toBeInTheDocument()
-        expect(await screen.findByText('No partners found.')).toBeInTheDocument()
+        expect(await screen.findByText('Nenhum parceiro encontrado.')).toBeInTheDocument()
     })
 
     it('flips the status chip immediately, before the write resolves', async () => {

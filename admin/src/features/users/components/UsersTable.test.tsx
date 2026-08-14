@@ -148,7 +148,7 @@ async function loginAndGoToUsers(identity: AuthUserResponse) {
     // heading role) — scope to the <header> (implicit "banner" role) since
     // "Partners"/"Users" also appear as MobileNav links' own labels.
     await waitFor(() =>
-        expect(within(screen.getByRole('banner')).getByText('Partners')).toBeInTheDocument(),
+        expect(within(screen.getByRole('banner')).getByText('Parceiros')).toBeInTheDocument(),
     )
 
     const testUser = userEvent.setup()
@@ -156,13 +156,13 @@ async function loginAndGoToUsers(identity: AuthUserResponse) {
     await testUser.click(usersLink as HTMLAnchorElement)
 
     await waitFor(() =>
-        expect(within(screen.getByRole('banner')).getByText('Users')).toBeInTheDocument(),
+        expect(within(screen.getByRole('banner')).getByText('Usuários')).toBeInTheDocument(),
     )
     // usePageHeader fires on mount, before the bootstrap fetch resolves, so
     // the header title no longer implies the table's own content (and the
     // portalled search/invite controls) have replaced the LoadingSpinner —
     // wait for real page content too.
-    await screen.findByPlaceholderText('Search user...')
+    await screen.findByPlaceholderText('Buscar usuário...')
 
     return { container, testUser }
 }
@@ -196,16 +196,16 @@ describe('UsersTable flow', () => {
             // out of the accessible name regardless — a role-based query
             // can't find it by name. Text queries ignore CSS visibility, so
             // target the label text directly.
-            const inviteButton = screen.getByText('Invite user').closest('button')
+            const inviteButton = screen.getByText('Convidar usuário').closest('button')
             await testUser.click(inviteButton as HTMLButtonElement)
             const emailInput = await screen.findByPlaceholderText('email@example.com')
             await testUser.type(emailInput, 'invitee@example.com')
-            await testUser.click(screen.getByRole('button', { name: 'Send invite' }))
+            await testUser.click(screen.getByRole('button', { name: 'Enviar convite' }))
 
             await waitFor(() => expect(createUserMock).toHaveBeenCalledWith({ email: 'invitee@example.com' }))
             await waitFor(() => expect(screen.getByText('invitee@example.com')).toBeInTheDocument())
-            expect(screen.getByText('Pending')).toBeInTheDocument()
-            await waitFor(() => expect(screen.getByText('Invite sent')).toBeInTheDocument())
+            expect(screen.getByText('Pendente')).toBeInTheDocument()
+            await waitFor(() => expect(screen.getByText('Convite enviado')).toBeInTheDocument())
         })
 
         it('removes a user after confirming', async () => {

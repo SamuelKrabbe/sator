@@ -139,7 +139,7 @@ async function loginAndGoToCultivars() {
     // heading role) — scope to the <header> (implicit "banner" role) since
     // "Cultivars" also appears as the MobileNav link's own label.
     await waitFor(() =>
-        expect(within(screen.getByRole('banner')).getByText('Cultivars')).toBeInTheDocument(),
+        expect(within(screen.getByRole('banner')).getByText('Cultivares')).toBeInTheDocument(),
     )
 
     return { container, testUser }
@@ -180,7 +180,7 @@ describe('CultivarsTable flow', () => {
         // so the header title (awaited above) no longer implies the table
         // itself has replaced the LoadingSpinner yet.
         const table = await waitFor(() => getTable())
-        await waitFor(() => expect(within(table).getByText('No cultivars found.')).toBeInTheDocument())
+        await waitFor(() => expect(within(table).getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
     })
 
     it('runs a full create -> update -> delete cycle', async () => {
@@ -188,7 +188,7 @@ describe('CultivarsTable flow', () => {
         const { container, testUser } = await loginAndGoToCultivars()
 
         const table = await waitFor(() => getTable())
-        await waitFor(() => expect(within(table).getByText('No cultivars found.')).toBeInTheDocument())
+        await waitFor(() => expect(within(table).getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
 
         // ---- CREATE ----
         const created = cultivar({ id: 'cult-new', name: 'Marandu' })
@@ -200,15 +200,15 @@ describe('CultivarsTable flow', () => {
         // sticks and the button's accessible name resolves to "" (icon-only
         // for accname purposes). Locate it by its (still present) text
         // content instead of accessible role name.
-        const addButton = screen.getByText('Add cultivar').closest('button') as HTMLButtonElement
+        const addButton = screen.getByText('Adicionar cultivar').closest('button') as HTMLButtonElement
         await testUser.click(addButton)
 
         // Scoped to `container`, not the whole document: the BRS info
         // ToggleTip's popover portals to document.body and also carries
         // role="dialog", so an unscoped query matches more than one element.
         const dialog = await waitFor(() => within(container).getByRole('dialog', { hidden: true }))
-        await testUser.type(within(dialog).getByPlaceholderText('Cultivar name'), 'Marandu')
-        await testUser.click(within(dialog).getByRole('button', { name: 'Add' }))
+        await testUser.type(within(dialog).getByPlaceholderText('Nome da cultivar'), 'Marandu')
+        await testUser.click(within(dialog).getByRole('button', { name: 'Adicionar' }))
 
         await waitFor(() => expect(createCultivarMock).toHaveBeenCalledWith({
             name: 'Marandu',
@@ -225,14 +225,14 @@ describe('CultivarsTable flow', () => {
         // `hidden: true` on role queries too, not just the top-level table
         // lookup — role-query visibility exclusion is inherited from
         // ancestors, not just checked on the queried element itself.
-        await testUser.click(within(row).getByRole('button', { name: 'Edit', hidden: true }))
+        await testUser.click(within(row).getByRole('button', { name: 'Editar', hidden: true }))
 
         const editDialog = await waitFor(() => within(container).getByRole('dialog', { hidden: true }))
-        const nameInput = within(editDialog).getByPlaceholderText('Cultivar name') as HTMLInputElement
+        const nameInput = within(editDialog).getByPlaceholderText('Nome da cultivar') as HTMLInputElement
         await waitFor(() => expect(nameInput.value).toBe('Marandu'))
         await testUser.clear(nameInput)
         await testUser.type(nameInput, 'Marandu Atualizada')
-        await testUser.click(within(editDialog).getByRole('button', { name: 'Save' }))
+        await testUser.click(within(editDialog).getByRole('button', { name: 'Salvar' }))
 
         await waitFor(() => expect(updateCultivarMock).toHaveBeenCalledWith('cult-new', {
             name: 'Marandu Atualizada',
@@ -253,12 +253,12 @@ describe('CultivarsTable flow', () => {
         const trashButton = within(updatedRow).getByRole('button', { name: '', hidden: true })
         await testUser.click(trashButton)
         const confirmButton = await waitFor(() =>
-            within(updatedRow).getByRole('button', { name: 'Confirm', hidden: true }),
+            within(updatedRow).getByRole('button', { name: 'Confirmar', hidden: true }),
         )
         await testUser.click(confirmButton)
 
         await waitFor(() => expect(deleteCultivarMock).toHaveBeenCalledWith('cult-new'))
-        await waitFor(() => expect(within(table).getByText('No cultivars found.')).toBeInTheDocument())
+        await waitFor(() => expect(within(table).getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
         expect(within(table).queryByText('Marandu Atualizada')).not.toBeInTheDocument()
     })
 })
@@ -273,7 +273,7 @@ const SPECIES_FIXTURE = [
 // <select> — open the trigger and click the option, and let the listbox
 // close before asserting on the table underneath.
 async function pickGenus(testUser: ReturnType<typeof userEvent.setup>, genus: string) {
-    await testUser.click(screen.getByRole('combobox', { name: /genus/i }))
+    await testUser.click(screen.getByRole('combobox', { name: /gênero/i }))
     await testUser.click(await screen.findByRole('option', { name: genus }))
     await waitFor(() => expect(screen.queryByRole('option', { name: genus })).not.toBeInTheDocument())
 }
@@ -312,7 +312,7 @@ describe('CultivarsTable genus filter', () => {
 
         // "Brachiaria", never "Urochloa" — the stored binomial is not a
         // user-facing string; the genus dropdown is built from `species_genus`.
-        await testUser.click(screen.getByRole('combobox', { name: /genus/i }))
+        await testUser.click(screen.getByRole('combobox', { name: /gênero/i }))
         expect(await screen.findByRole('option', { name: 'Brachiaria' })).toBeInTheDocument()
         expect(screen.queryByRole('option', { name: 'Urochloa' })).not.toBeInTheDocument()
         await testUser.keyboard('{Escape}')
@@ -350,7 +350,7 @@ describe('CultivarsTable genus filter', () => {
 
         await pickGenus(testUser, 'Brachiaria')
 
-        const searchBox = screen.getByPlaceholderText('Search cultivar...')
+        const searchBox = screen.getByPlaceholderText('Buscar cultivar...')
         await testUser.type(searchBox, 'Maran')
 
         expect(within(table).getByText('Marandu')).toBeInTheDocument()
@@ -369,7 +369,7 @@ describe('CultivarsTable genus filter', () => {
         const table = await waitFor(() => getTable())
         await waitFor(() => expect(within(table).getByText('Cultivar 0')).toBeInTheDocument())
 
-        await testUser.click(screen.getByRole('button', { name: 'Next' }))
+        await testUser.click(screen.getByRole('button', { name: 'Próxima' }))
         await waitFor(() => expect(screen.getByText('2 / 2')).toBeInTheDocument())
 
         await pickGenus(testUser, 'Panicum')

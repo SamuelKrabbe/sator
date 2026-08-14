@@ -157,7 +157,7 @@ async function loginAndGoToBrands() {
     // heading role) — scope to the <header> (implicit "banner" role) since
     // "Brands" also appears as the MobileNav link's own label.
     await waitFor(() =>
-        expect(within(screen.getByRole('banner')).getByText('Brands')).toBeInTheDocument(),
+        expect(within(screen.getByRole('banner')).getByText('Marcas')).toBeInTheDocument(),
     )
 
     return { container, testUser }
@@ -168,7 +168,7 @@ describe('BrandsGrid flow', () => {
         acceptLegalTerms()
         await loginAndGoToBrands()
 
-        expect(await screen.findByText('No brands found.')).toBeInTheDocument()
+        expect(await screen.findByText('Nenhuma marca encontrada.')).toBeInTheDocument()
     })
 
     it('filters the grid by partner name via search', async () => {
@@ -184,7 +184,7 @@ describe('BrandsGrid flow', () => {
         await screen.findByText('Nova Safra')
         expect(screen.getByText('Ponto Alto')).toBeInTheDocument()
 
-        await testUser.type(screen.getByPlaceholderText('Search brand or partner...'), 'Green Fields')
+        await testUser.type(screen.getByPlaceholderText('Buscar marca ou parceiro...'), 'Green Fields')
 
         await waitFor(() => expect(screen.queryByText('Nova Safra')).not.toBeInTheDocument())
         expect(screen.getByText('Ponto Alto')).toBeInTheDocument()
@@ -226,10 +226,10 @@ describe('BrandsGrid flow', () => {
 
         const { container, testUser } = await loginAndGoToBrands()
 
-        await screen.findByText('No brands found.')
+        await screen.findByText('Nenhuma marca encontrada.')
 
         // --- Create ---
-        await testUser.click(screen.getByText('Add brand').closest('button') as HTMLButtonElement)
+        await testUser.click(screen.getByText('Adicionar marca').closest('button') as HTMLButtonElement)
 
         // Every field in the dialog (including the partner picker) is
         // wrapped in a `Skeleton` that only renders its children once
@@ -237,7 +237,7 @@ describe('BrandsGrid flow', () => {
         // that settles would only find the grid's own filter dropdown.
         // Waiting on the name input (also skeleton-gated) first guarantees
         // the dialog's picker is mounted too.
-        const nameInput = await screen.findByPlaceholderText('Brand name')
+        const nameInput = await screen.findByPlaceholderText('Nome da marca')
 
         // The dialog's own partner picker is a second `<select>` layered on
         // top of the grid's still-mounted filter dropdown — both would
@@ -260,7 +260,7 @@ describe('BrandsGrid flow', () => {
         const codeInput = screen.getByPlaceholderText('0000')
         fireEvent.change(codeInput, { target: { value: created.code } })
 
-        await testUser.click(screen.getByRole('button', { name: 'Add' }))
+        await testUser.click(screen.getByRole('button', { name: 'Adicionar' }))
 
         expect(await screen.findByText(created.name)).toBeInTheDocument()
         await waitFor(() =>
@@ -277,12 +277,12 @@ describe('BrandsGrid flow', () => {
             return updated
         })
 
-        await testUser.click(screen.getByRole('button', { name: 'Edit brand' }))
+        await testUser.click(screen.getByRole('button', { name: 'Editar marca' }))
 
         const editNameInput = await screen.findByDisplayValue(created.name)
         await testUser.clear(editNameInput)
         await testUser.type(editNameInput, updated.name)
-        await testUser.click(screen.getByRole('button', { name: 'Save' }))
+        await testUser.click(screen.getByRole('button', { name: 'Salvar' }))
 
         expect(await screen.findByText(updated.name)).toBeInTheDocument()
         await waitFor(() =>
@@ -304,9 +304,9 @@ describe('BrandsGrid flow', () => {
 
         await testUser.click(trashButton)
         expect(await screen.findByRole('button', { name: 'Confirm' })).toBeInTheDocument()
-        await testUser.click(screen.getByRole('button', { name: 'Confirm' }))
+        await testUser.click(screen.getByRole('button', { name: 'Confirmar' }))
 
         await waitFor(() => expect(deletePartnerBrandMock).toHaveBeenCalledWith(created.id))
-        expect(await screen.findByText('No brands found.')).toBeInTheDocument()
+        expect(await screen.findByText('Nenhuma marca encontrada.')).toBeInTheDocument()
     })
 })

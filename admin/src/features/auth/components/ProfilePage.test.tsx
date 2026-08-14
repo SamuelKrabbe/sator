@@ -110,11 +110,11 @@ describe('ProfilePage step down', () => {
         await loginAndGoToProfile(owner())
 
         const stepDownButton = await waitFor(() =>
-            screen.getByRole('button', { name: 'Step down as superuser' }),
+            screen.getByRole('button', { name: 'Deixar de ser superusuário' }),
         )
         await waitFor(() => expect(stepDownButton).toBeDisabled())
         expect(
-            screen.getByText("You're the only superuser, so you can't step down. Promote someone else first."),
+            screen.getByText("Você é o único superusuário, então não pode deixar o cargo. Promova outra pessoa primeiro."),
         ).toBeInTheDocument()
     })
 
@@ -126,7 +126,7 @@ describe('ProfilePage step down', () => {
         const { testUser } = await loginAndGoToProfile(owner())
 
         const stepDownButton = await waitFor(() =>
-            screen.getByRole('button', { name: 'Step down as superuser' }),
+            screen.getByRole('button', { name: 'Deixar de ser superusuário' }),
         )
         expect(stepDownButton).not.toBeDisabled()
         await testUser.click(stepDownButton)
