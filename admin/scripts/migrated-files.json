@@ -10,5 +10,7 @@
   "src/features/legal/components/AcceptTerms.tsx",
   "src/components/common/SearchBar.tsx",
   "src/components/common/TablePagination.tsx",
-  "src/components/ui/AppSelect.tsx"
+  "src/components/ui/AppSelect.tsx",
+  "src/features/users/components/UsersTable.tsx",
+  "src/features/users/components/UserDialog.tsx"
 ]

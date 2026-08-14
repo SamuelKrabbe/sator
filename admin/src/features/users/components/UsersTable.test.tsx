@@ -160,7 +160,7 @@ async function loginAndGoToUsers(identity: AuthUserResponse) {
     )
     // usePageHeader fires on mount, before the bootstrap fetch resolves, so
     // the header title no longer implies the table's own content (and the
-    // portalled search/invite controls) have replaced the LoadingSpinner —
+    // portalled search/invite controls) have replaced the loading skeleton —
     // wait for real page content too.
     await screen.findByPlaceholderText('Buscar usuário...')
 
@@ -169,6 +169,32 @@ async function loginAndGoToUsers(identity: AuthUserResponse) {
 
 describe('UsersTable flow', () => {
     describe('as owner', () => {
+        it('shows a skeleton shaped like the table while loading, not a spinner', async () => {
+            acceptLegalTerms()
+            loginMock.mockResolvedValue(ownerUser())
+            getMeMock.mockResolvedValueOnce(null)
+            getMeMock.mockResolvedValue(ownerUser())
+
+            // Keep the users fetch pending so the loading branch stays
+            // mounted long enough to assert against, same technique
+            // PartnersGrid.test.tsx uses for its own in-flight request.
+            let resolveUsers: (users: UserResponse[]) => void = () => {}
+            getUsersMock.mockReturnValue(new Promise<UserResponse[]>((resolve) => { resolveUsers = resolve }))
+
+            const { container } = await loginAs(ownerUser().email, 'password')
+            await waitFor(() =>
+                expect(within(screen.getByRole('banner')).getByText('Parceiros')).toBeInTheDocument(),
+            )
+            const testUser = userEvent.setup()
+            const usersLink = container.querySelector('a[href="/users"]')
+            await testUser.click(usersLink as HTMLAnchorElement)
+
+            expect(await screen.findAllByTestId('skeleton-row')).toHaveLength(5)
+            expect(document.querySelector('.chakra-spinner')).toBeNull()
+
+            resolveUsers([ownerUser()])
+        })
+
         it('invites a user through the dialog', async () => {
             acceptLegalTerms()
             getUsersMock.mockResolvedValueOnce([ownerUser()])

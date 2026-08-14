@@ -8,7 +8,7 @@ import {
 } from "@chakra-ui/react";
 import { useState } from "react";
 import { MdVerifiedUser, MdDeleteOutline, MdAdd, MdAccountCircle, MdGroup, MdSearch } from "react-icons/md";
-import { ErrorState, LoadingSpinner, SearchBar, TablePagination } from "@/components/common";
+import { EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 // Direct path, not the barrel: the barrel re-exports AccountSurface, which
 // reaches this file again through the auth and users barrels, and the cycle
@@ -24,6 +24,7 @@ import {
   UserDialog
 } from "@/features/users";
 import { useLanguage } from "@/i18n";
+import { density } from "@/theme/density";
 
 function UserAvatar({ name, email, url }: { name?: string | null; email: string; url: string | undefined }) {
     const initials = name
@@ -41,7 +42,7 @@ function UserAvatar({ name, email, url }: { name?: string | null; email: string;
             color={{ _light: "green.700", _dark: "green.300" }}
             flexShrink={0}
             fontWeight="700"
-            fontSize="xs"
+            textStyle="label"
             letterSpacing="0.05em"
             overflow="hidden"
         >
@@ -176,11 +177,19 @@ export function UsersTable() {
         }
     };
 
-    if (isLoading) return <LoadingSpinner />;
+    if (isLoading) {
+        return (
+            <Box flex="1" minH="full" bg="bg">
+                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
+                    <LoadingState rows={5} rowHeight={density.row} columns={["36px", "1fr", "100px"]} />
+                </Box>
+            </Box>
+        );
+    }
     if (error) {
         return (
             <Box flex="1" minH="full" bg="bg">
-                <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
+                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
                     <ErrorState message={t('users.loadError')} onRetry={refetch} />
                 </Box>
             </Box>
@@ -190,7 +199,7 @@ export function UsersTable() {
     return (
         <>
             <Box flex="1" minH="full" bg="bg">
-                <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
+                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
                     <PageActions>
                         <HeaderActionOverlay icon={<MdSearch />} label={t('users.searchPlaceholder')} closeLabel={t('common.close')}>
                             <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
@@ -220,10 +229,7 @@ export function UsersTable() {
                     </PageActions>
 
                     {paginated.length === 0 ? (
-                        <Flex direction="column" align="center" gap={2} py={12}>
-                            <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="28px"><MdGroup /></Box>
-                            <Text color="muted" fontSize="sm">{t('users.emptyState')}</Text>
-                        </Flex>
+                        <EmptyState icon={MdGroup} title={t('users.emptyState')} />
                     ) : (
                         <Flex direction="column" gap={3}>
                             {paginated.map((user) => (
@@ -232,7 +238,7 @@ export function UsersTable() {
                                     bg={isMe(user) ? { _light: "pasture.50/60", _dark: "pasture.900/40" } : "surface"}
                                     border="1px solid"
                                     borderColor={isMe(user) ? { _light: "pasture.200", _dark: "pasture.700" } : "border"}
-                                    borderRadius="2xl"
+                                    borderRadius="surface"
                                     px={4}
                                     py={3}
                                 >
@@ -240,13 +246,13 @@ export function UsersTable() {
                                         direction={{ base: "column", sm: "row" }}
                                         justify="space-between"
                                         align={{ base: "stretch", sm: "center" }}
-                                        gap={{ base: 2.5, sm: 3 }}
+                                        gap={3}
                                     >
                                         <HStack gap={3} minW={0}>
                                             <UserAvatar name={user.name} email={user.email} url={avatarUrls[user.avatar_image_id ?? ""]} />
                                             <Box minW={0}>
-                                                <HStack gap={1.5}>
-                                                    <Text fontSize="sm" fontWeight="600" color="text" truncate>
+                                                <HStack gap={2}>
+                                                    <Text textStyle="body" color="text" truncate>
                                                         {user.name ?? "—"}
                                                     </Text>
                                                     {user.is_superuser && (
@@ -260,7 +266,7 @@ export function UsersTable() {
                                                         </Box>
                                                     )}
                                                 </HStack>
-                                                <Text fontSize="xs" color="muted" truncate>
+                                                <Text textStyle="bodySm" color="muted" truncate>
                                                     {user.email}
                                                 </Text>
                                             </Box>
@@ -270,9 +276,9 @@ export function UsersTable() {
                                               <HStack gap={1}>
                                                   <Box
                                                       w="6px" h="6px" borderRadius="full"
-                                                      bg={user.pending ? "warning.600" : { _light: "pasture.500", _dark: "pasture.400" }}
+                                                      bg={user.pending ? "onWarningContainer" : "primary"}
                                                   />
-                                                  <Text fontSize="xs" fontWeight="500" color={user.pending ? "warning.600" : { _light: "pasture.500", _dark: "pasture.400" }}>
+                                                  <Text textStyle="label" color={user.pending ? "onWarningContainer" : "primary"}>
                                                       {user.pending ? t('users.pendingStatus') : t('users.activeStatus')}
                                                   </Text>
                                               </HStack>
@@ -281,7 +287,7 @@ export function UsersTable() {
                                                 <Button
                                                     size="xs"
                                                     variant="ghost"
-                                                    borderRadius="md"
+                                                    borderRadius="control"
                                                     px={2}
                                                     fontWeight="500"
                                                     color={promotingId === user.id ? "white" : "muted"}
@@ -300,7 +306,7 @@ export function UsersTable() {
                                                 <Button
                                                     size="xs"
                                                     variant="ghost"
-                                                    borderRadius="md"
+                                                    borderRadius="control"
                                                     px={2}
                                                     fontWeight="500"
                                                     color={deletingId === user.id ? "white" : "muted"}

@@ -3,10 +3,10 @@ import {
     Button,
     Input,
     Stack,
-    Field,
     Text,
 } from "@chakra-ui/react";
 import { useState } from "react";
+import { FormField } from "@/components/common";
 import type { UserResponse } from "@/features/users";
 import { useLanguage } from "@/i18n";
 
@@ -41,26 +41,25 @@ export function UserDialog({ open, onClose, onSubmit, user }: Props) {
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
             <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
                 <Dialog.Backdrop />
-                <Dialog.Content borderRadius="2xl" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
+                <Dialog.Content borderRadius="surface" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
                     <Dialog.Header>
                         <Dialog.Title>{isEdit ? t('usersDialog.editTitle') : t('usersDialog.inviteTitle')}</Dialog.Title>
                     </Dialog.Header>
                     <Dialog.Body>
                         <Stack gap={4}>
                             {isEdit ? (
-                                <Text fontSize="sm" color="muted">
+                                <Text textStyle="body" color="muted">
                                     {t('usersDialog.editingDescription', { name: user?.name ?? user?.email ?? "" })}
                                 </Text>
                             ) : (
-                                <Field.Root>
-                                    <Field.Label>{t('usersDialog.emailLabel')}</Field.Label>
+                                <FormField label={t('usersDialog.emailLabel')}>
                                     <Input
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         placeholder={t('usersDialog.emailPlaceholder')}
                                         type="email"
                                     />
-                                </Field.Root>
+                                </FormField>
                             )}
                         </Stack>
                     </Dialog.Body>
