@@ -42,6 +42,12 @@ const PX_RADIUS_TOKEN = /["']\d+(?:px|rem)["']/
 // `[:=]` catches both the JSX attribute (`fontSize="sm"`) and the object-key
 // form Emotion's `css` prop takes (`css={{ fontSize: "14px" }}`).
 const RAW_FONT_SIZE = /\bfontSize\s*[:=]/g
+// The roles carry weight as well as size, so a hand-tuned numeric weight
+// silently re-tunes one — three survived a migrated file because nothing
+// here looked for them. Named weights are the theme's own vocabulary
+// (`fontWeight={isActive ? 'label' : 'normal'}` is M3's active nav label),
+// so only the numbers are caught.
+const RAW_FONT_WEIGHT = /\bfontWeight\s*[:=]\s*\{?\s*["']?\d{3}["']?/g
 
 const SPACING_PROP = [
     'gap', 'rowGap', 'columnGap', 'gapX', 'gapY', 'spaceX', 'spaceY',
@@ -90,6 +96,11 @@ for (const rel of files) {
     for (const m of content.matchAll(RAW_FONT_SIZE)) {
         const line = lineAt(content, m.index)
         failures.push(`${rel}:${line}: raw fontSize — use a textStyle role: ${lines[line - 1].trim()}`)
+    }
+
+    for (const m of content.matchAll(RAW_FONT_WEIGHT)) {
+        const line = lineAt(content, m.index)
+        failures.push(`${rel}:${line}: hand-tuned fontWeight — use a textStyle role: ${lines[line - 1].trim()}`)
     }
 
     for (const m of content.matchAll(SPACING_ATTR)) {
