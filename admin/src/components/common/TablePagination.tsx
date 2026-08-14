@@ -23,7 +23,7 @@ export function TablePagination({ page, totalPages, totalRecords, pageSize, onPa
             gap={2}
             mt={4}
         >
-            <Text fontSize="sm" color="muted">
+            <Text textStyle="body" color="muted">
                 {t('pagination.showing', { from, to, total: totalRecords })}
             </Text>
             <HStack gap={1} flexShrink={0} alignSelf={{ base: "flex-end", sm: "auto" }}>
@@ -31,18 +31,18 @@ export function TablePagination({ page, totalPages, totalRecords, pageSize, onPa
                     size="sm" variant="ghost" color="muted" borderRadius="full"
                     aria-label={t('pagination.previous')} disabled={page === 1}
                     onClick={() => onPageChange(page - 1)}
-                    _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" }, color: { _light: "pasture.700", _dark: "pasture.400" } }}
+                    _hover={{ bg: "surfaceContainer.high", color: "primary" }}
                 >
                     <MdChevronLeft />
                 </IconButton>
-                <Text fontSize="sm" color="text" px={2}>
+                <Text textStyle="body" color="text" px={2}>
                     {page} / {totalPages}
                 </Text>
                 <IconButton
                     size="sm" variant="ghost" color="muted" borderRadius="full"
                     aria-label={t('pagination.next')} disabled={page === totalPages}
                     onClick={() => onPageChange(page + 1)}
-                    _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" }, color: { _light: "pasture.700", _dark: "pasture.400" } }}
+                    _hover={{ bg: "surfaceContainer.high", color: "primary" }}
                 >
                     <MdChevronRight />
                 </IconButton>

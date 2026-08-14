@@ -64,7 +64,7 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
                     borderColor="border"
                     borderRadius="control"
                     bg="surface"
-                    fontSize="sm"
+                    textStyle="body"
                     _hover={{ borderColor: "outline" }}
                 >
                     <Select.ValueText placeholder={placeholder} color={value ? "text" : "muted"} />
@@ -104,14 +104,12 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
                                         The fill still has to be opaque: it is
                                         what options scroll behind. */}
                                     <Select.ItemGroupLabel
-                                        fontSize="xs"
-                                        fontWeight="600"
+                                        textStyle="label"
                                         color="muted"
                                         bg="surfaceContainer.low"
                                         borderBottomWidth="1px"
                                         borderColor="border"
                                         textTransform="uppercase"
-                                        letterSpacing="0.06em"
                                         // mx cancels the menu's own inset so the
                                         // divider runs edge to edge while the
                                         // label still aligns with option text.
@@ -143,7 +141,7 @@ function AppSelectItem({ item }: { item: AppSelectOption }) {
     return (
         <Select.Item
             item={item.value}
-            fontSize="sm"
+            textStyle="body"
             px={2}
             minH={density.control}
             borderRadius="control"

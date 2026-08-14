@@ -24,17 +24,17 @@ export function SearchBar({ value, onChange, placeholder }: SearchBarProps) {
             </Box>
             <Input
                 ref={inputRef}
-                pl={9}
-                pr={value ? 9 : 4}
+                pl={8}
+                pr={value ? 8 : 4}
                 placeholder={resolvedPlaceholder}
                 value={value}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
                 bg="surface" border="1px solid" borderColor="border"
-                borderRadius="lg" fontSize="sm" color="text"
+                borderRadius="control" textStyle="body" color="text"
                 _placeholder={{ color: "muted" }}
                 _focus={{
-                    borderColor: { _light: "pasture.500", _dark: "pasture.400" },
-                    boxShadow: { _light: "0 0 0 1px {colors.pasture.600}", _dark: "0 0 0 1px {colors.pasture.400}" },
+                    borderColor: "primary",
+                    boxShadow: "0 0 0 1px {colors.primary}",
                 }}
             />
             {value && (

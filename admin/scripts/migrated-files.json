@@ -7,5 +7,8 @@
   "src/features/auth/components/AcceptInvitePage.tsx",
   "src/features/auth/components/ForgotPasswordPage.tsx",
   "src/features/auth/components/ResetPasswordPage.tsx",
-  "src/features/legal/components/AcceptTerms.tsx"
+  "src/features/legal/components/AcceptTerms.tsx",
+  "src/components/common/SearchBar.tsx",
+  "src/components/common/TablePagination.tsx",
+  "src/components/ui/AppSelect.tsx"
 ]
