@@ -42,10 +42,10 @@ export function LegalPage() {
 
     if (!doc) {
         return (
-            <Container maxW="4xl" px={{ base: 4, md: 6 }} py={{ base: 6, md: 10 }} marginInline="auto">
+            <Container maxW="4xl" px={{ base: 4, md: 6 }} py={{ base: 6, md: 8 }} marginInline="auto">
                 <Stack gap={4}>
-                    <Heading size={{ base: "md", md: "lg" }}>{t('legal.notFoundTitle')}</Heading>
-                    <Text color="fg.muted" fontSize="sm">
+                    <Heading textStyle="sectionTitle">{t('legal.notFoundTitle')}</Heading>
+                    <Text color="muted" textStyle="body">
                         {t('legal.notFoundBody')}
                     </Text>
                     <BackButton />
@@ -62,8 +62,7 @@ export function LegalPage() {
                         <BackButton />
                     </Box>
                     <Heading
-                        size={{ base: "xl", md: "2xl" }}
-                        letterSpacing="-0.02em"
+                        textStyle="pageTitle"
                         display={{ base: "none", md: "block" }}
                     >
                         {doc.title}
@@ -71,8 +70,8 @@ export function LegalPage() {
                     <Box
                         borderWidth={{ base: "0", md: "1px" }}
                         borderColor="border"
-                        bg={{ base: "transparent", md: "bg.panel" }}
-                        rounded="lg"
+                        bg={{ base: "transparent", md: "surface" }}
+                        borderRadius="control"
                         p={{ base: 0, md: 8 }}
                     >
                         <MarkdownViewer>{doc.markdown}</MarkdownViewer>
