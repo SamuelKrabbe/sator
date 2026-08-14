@@ -4,7 +4,7 @@ export interface MetricRowProps {
     label: string;
     value: string;
     unit?: string;
-    /** Marks the row as the answer. Weight and a rule, never colour alone. */
+    /** Marks the row as the answer. Carried by the type step, never colour. */
     emphasis?: boolean;
 }
 
@@ -19,8 +19,6 @@ export function MetricRow({ label, value, unit, emphasis }: MetricRowProps) {
                 textStyle={emphasis ? "metric" : "body"}
                 color="text"
                 fontVariantNumeric="tabular-nums"
-                borderBottom={emphasis ? "2px solid" : undefined}
-                borderColor={emphasis ? "primary" : undefined}
             >
                 {value}
                 {unit ? ` ${unit}` : ""}
