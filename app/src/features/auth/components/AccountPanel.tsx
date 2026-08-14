@@ -172,7 +172,7 @@ function BrandIdentity() {
         // recoloured, so dark mode needs a light plate under it — same
         // treatment and colour as the partner logos in Footer. The fallback
         // icon has no such constraint, so it keeps the ordinary surface.
-        bg={brandLogoUrl ? 'brandPlate' : 'surfaceContainer'}
+        bg={brandLogoUrl ? 'logoPlate' : 'surfaceContainer'}
         border="1px solid"
         borderColor="border"
         overflow="hidden"

@@ -111,7 +111,7 @@ describe('AccountPanel', () => {
     useImageURLMock.mockReturnValue({ url: 'https://example.com/logo.png' })
     renderPanelDark()
     expect(getComputedStyle(screen.getByTestId('brand-logo-tile')).background).toContain(
-      '--chakra-colors-brand-plate',
+      '--chakra-colors-logo-plate',
     )
   })
 

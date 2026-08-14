@@ -291,10 +291,13 @@ describe('theme system', () => {
     expect(Math.max(...deltas) / Math.min(...deltas)).toBeLessThan(2)
   })
 
-  it('names the uploaded-art plate for the art, not for the footer that first needed it', () => {
-    expect(system.tokens.getByName('colors.brandPlate')).toBeDefined()
-    expect(system.tokens.getByName('colors.onBrandPlate')).toBeDefined()
-    expect(system.tokens.getByName('colors.logoPlate')).toBeUndefined()
+  // `brand` is a domain entity here — partners own brands — so a brandPlate
+  // role would name only half of what this plate carries: the footer plates
+  // partner artwork, the grids plate both.
+  it('names the plate for the artwork it carries, partner or brand', () => {
+    expect(system.tokens.getByName('colors.logoPlate')).toBeDefined()
+    expect(system.tokens.getByName('colors.onLogoPlate')).toBeDefined()
+    expect(system.tokens.getByName('colors.brandPlate')).toBeUndefined()
   })
 
   it('retires the card shadow and keeps the floating ones', () => {
