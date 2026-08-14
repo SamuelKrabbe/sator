@@ -353,3 +353,111 @@ Stated so none of it reads as forgotten:
 - Every empty and error state in `app/` is an `EmptyState` or `ErrorState`.
 - Both apps' suites, `tsc` and lint are green, and both build.
 - P5c has a written plan and a stated Chakra-alignment decision.
+
+---
+
+## 9. P5c — units, mapping and decisions
+
+Written 2026-08-14, after P5b landed, as §2 requires. Every count below is from
+the tree on that date: 168 raw `fontSize` across 34 non-test files, 119 legacy
+radii, 23 `textStyle`, no token guard. A larger surface than `app/` was.
+
+### 9.1 Units, cheapest first
+
+Nine, plus a foundations unit that touches no screen. One commit and one
+Chromium gate each, exactly P5b's loop.
+
+**Unit 0 — foundations.** `logoPlate` → `brandPlate` and `onLogoPlate` →
+`onBrandPlate` in both apps' `semantic.ts`, moving together because the file is
+byte-identical guarded. No test pins either name and `app/`'s `Footer` is the
+only consumer, so the rename is free. The role's shape — `transparent` light,
+`gray.200` dark — already is what uploaded brand art needs: a plate only where
+the surface would otherwise swallow it. `admin/`'s copy has had zero consumers
+since it was added; this unit gives it four.
+
+Also here: the t-shirt `fontSize` values still in `recipes.ts` in **both** apps
+(§8 names that file, so it is P5's debt, not P5c's), and the token guard ported
+to `admin/` as `admin/scripts/check-migrated-tokens.mjs` with an initially empty
+`migrated-files.json`, a `check:tokens` script and a step in `admin-ci.yml`,
+mirroring `app-ci.yml:36`.
+
+`components/common/WorkInProgress.tsx` is **deleted**, not migrated: 6.2KB of UI
+whose only reference is the barrel export. Same disposition as
+`ScrollToTopButton` in P5a.
+
+Unit 0 has no screen of its own but changes `app/`'s dialogs through
+`recipes.ts`, so its browser check rides with Unit 1's gate and covers both apps.
+
+| # | Unit | Files |
+|---|---|---|
+| 1 | legal | `LegalPage`, `MarkdownViewer` |
+| 2 | out-of-shell pages | `SignIn`, `SignUp`, `AcceptInvitePage`, `ForgotPasswordPage`, `ResetPasswordPage`, `AcceptTerms` |
+| 3 | shared controls | `SearchBar`, `TablePagination`, `AppSelect` |
+| 4 | users | `UsersTable`, `UserDialog` |
+| 5 | cultivars | `CultivarsTable`, `CultivarDialog`, the four `CultivarDetailsDrawer` files |
+| 6 | standards | `StandardsPage`, `StandardsSection`, `PmsGrid`, `StandardDialog`, `RenameStandardDialog` |
+| 7 | partners | `PartnersGrid`, `BrandsGrid`, `PartnerDialog`, `PartnerBrandFormDialog` |
+| 8 | account | `ProfilePage`, `DeleteAccountDialog`, `StepDownDialog`, `RemoveAvatarDialog` |
+| 9 | shell | `Header`, `Sidebar`, `MobileNav`, `AccountSurface`, `HeaderActionOverlay`, `NavigationIndicator`, `PageHeaderContext` |
+
+`AcceptTerms` is in unit 2, not with legal: `App.tsx:56` mounts it as a gate
+outside the shell, alongside the auth pages, not as a route under it. Unit 7
+covers two routes, `/partners` and `/brands`. Unit 3 precedes every grid because
+all four consume its controls. `components/ui/`'s other snippets
+(`password-input`, `toaster`, `toggle-tip`, `tooltip`, `color-mode`) carry no
+`fontSize` or radius and need no migration; `UpdatePrompt` likewise.
+
+### 9.2 Type mapping
+
+The seven roles live in the byte-identical `tokens.ts`, so `admin/` cannot have
+its own sizes without breaking the guard the policy exists to enforce. Density
+stays a `density.ts` concern — 36px controls, 40px rows, 24px gutter,
+`icon.sm` — and the reading size is one size across both apps.
+
+`fontSize="sm"` (14px, 82 sites) → `body` (15px). `"xs"` (12px, 46 sites) →
+`label` for column headers, badges and meta, `bodySm` for secondary lines,
+judged per site — 128 sites is too much intent to flatten with a substitution.
+`"lg"` on the three `Dialog.Title`s → `cardTitle`. `"xl"` (20px) is the page
+title on every out-of-shell page → `pageTitle`, which is where that role finally
+gets consumers; the 52px header row cannot hold 30px and does not get one.
+`"11px"`, `"10px"` and `"2xs"` → `label`, which is the floor. No role below it.
+
+**`fontSize="40px" / "28px" / "24px"` are not type.** All eight sites set the box
+size of a Material glyph inside a hand-rolled empty state (`PartnersGrid:222`,
+`BrandsGrid:213`, `StandardsPage:113`, `UsersTable:224`, `CultivarsTable:245`
+and `:271`, `BrandsGrid:32`). They are absorbed by `EmptyState`, which fixes its
+own icon at 32px in `muted`; they do not map to a type role.
+
+`CultivarDetailsDrawer/primitives.tsx` is the one genuine conflict: six labels at
+12px/700/0.12em uppercase against `label`'s 12px/550/0.02em. Decide it inside
+unit 5 and record the ruling there — either the role absorbs them and the drawer
+loses its own tracking, or the drawer's section label is the same M3 list
+subheader `FormSelect` and `AppSelect` already landed on.
+
+### 9.3 Everything else
+
+Radii: `control`, `surface`, `full`, or the indicator pair. Spacing:
+`1 · 2 · 3 · 4 · 6 · 8 · 12`, `gutter`, `stack` or `section` — `density.gutter`
+is already the scale step `6`, so the same rule carries unchanged.
+
+`LoadingSpinner` → `LoadingState` at its five grid sites (`CultivarsTable:121`,
+`BrandsGrid:166`, `PartnersGrid:188`, `StandardsPage:108`, `UsersTable:179`),
+each skeleton matching its own geometry. `LoadingSpinner` then survives only in
+`GuestRoute` and `ProtectedRoute`, per §3. Every improvised empty or error block
+becomes `EmptyState` or `ErrorState`, branching on the API `code`. The ten
+dialogs are `FormField`'s real workout — where the primitive either holds or
+gets fixed.
+
+Per unit: suite green, `tsc -b --noEmit` and lint clean, `check:tokens` green
+**with that unit's files added to `migrated-files.json` in the same commit**, one
+commit scoped by exact path, and a Chromium pass at 1440×900 and 390×800 in both
+modes approved before the next unit starts. `MdStraighten`'s battery look at the
+sidebar's 18px gets its one look in unit 9.
+
+Judged from inside the file and recorded when decided: whether `ProfilePage`
+(642 lines) and `PartnerBrandFormDialog` (548) are split. A split that reduces
+nothing is churn — the `CultivarDetails` ruling.
+
+Out of scope, restating §7 against `admin/` specifically: `DataTable`, `Sheet`,
+and any product change — no new search, filter or column. `admin/`'s
+pre-existing intra-feature barrel cycles stay; they are unrelated to P5.
