@@ -169,6 +169,7 @@ export const pt = {
     copied: 'Copiado',
     copy: 'Copiar',
     codeCopiedToast: 'Código copiado!',
+    brandCodeLabel: 'Código da marca',
     codeCopyFailedToast: 'Não foi possível copiar o código',
     legal: 'Legal',
     signOut: 'Sair',

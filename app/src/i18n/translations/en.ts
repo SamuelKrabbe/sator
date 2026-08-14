@@ -171,6 +171,7 @@ export const en = {
     copied: 'Copied',
     copy: 'Copy',
     codeCopiedToast: 'Code copied!',
+    brandCodeLabel: 'Brand code',
     codeCopyFailedToast: 'Could not copy the code',
     legal: 'Legal',
     signOut: 'Sign Out',

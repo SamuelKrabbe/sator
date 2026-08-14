@@ -103,6 +103,9 @@ describe('AccountPanel', () => {
   it('shows the brand identity', () => {
     renderPanel()
     expect(screen.getByText('Sementes Boa Vista')).toBeInTheDocument()
+    // The code is four opaque characters; the label is what makes it readable.
+    expect(screen.getByText('Código da marca')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Código da marca: ABC123' })).toBeInTheDocument()
     expect(screen.getByText('ABC123')).toBeInTheDocument()
     expect(screen.getByText('PARCEIRO AUTORIZADO: Basso')).toBeInTheDocument()
   })

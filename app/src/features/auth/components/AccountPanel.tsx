@@ -192,12 +192,17 @@ function BrandIdentity() {
           {t('auth.authorizedPartner')} {partner.name}
         </Text>
       ) : null}
+      {/* The chip is four opaque characters on its own — it needs saying
+          what they are before it means anything to a first-time reader. */}
+      <Text textStyle="bodySm" color="muted" mt={2}>
+        {t('auth.brandCodeLabel')}
+      </Text>
       <Flex
         as="button"
         onClick={handleCopyCode}
+        aria-label={`${t('auth.brandCodeLabel')}: ${brand?.code ?? ''}`}
         align="center"
         gap={2}
-        mt={2}
         px={3}
         minH="44px"
         borderRadius="control"
