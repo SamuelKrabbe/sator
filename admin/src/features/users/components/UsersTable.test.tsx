@@ -228,9 +228,9 @@ describe('UsersTable flow', () => {
             expect(deleteButton).toBeTruthy()
 
             // First click arms the confirmation (button label flips to
-            // "Confirm"); second click on the same button actually deletes.
+            // "Confirmar"); second click on the same button actually deletes.
             await testUser.click(deleteButton)
-            await waitFor(() => expect(deleteButton).toHaveTextContent('Confirm'))
+            await waitFor(() => expect(deleteButton).toHaveTextContent('Confirmar'))
             await testUser.click(deleteButton)
 
             await waitFor(() => expect(deleteUserMock).toHaveBeenCalledWith('user-3'))
@@ -244,7 +244,7 @@ describe('UsersTable flow', () => {
             await loginAndGoToUsers(ownerUser())
 
             await waitFor(() => expect(screen.getByText('pending@example.com')).toBeInTheDocument())
-            expect(screen.queryByText('Make superuser')).not.toBeInTheDocument()
+            expect(screen.queryByText('Tornar superusuário')).not.toBeInTheDocument()
         })
 
         it('promotes a user after confirming', async () => {
@@ -260,9 +260,9 @@ describe('UsersTable flow', () => {
             expect(promoteButton).toBeTruthy()
 
             // Same two-click arm-then-confirm pattern as the delete button:
-            // first click arms (label flips to "Confirm"), second confirms.
+            // first click arms (label flips to "Confirmar"), second confirms.
             await testUser.click(promoteButton)
-            await waitFor(() => expect(promoteButton).toHaveTextContent('Confirm'))
+            await waitFor(() => expect(promoteButton).toHaveTextContent('Confirmar'))
             await testUser.click(promoteButton)
 
             await waitFor(() => expect(promoteUserMock).toHaveBeenCalledWith('user-3'))
@@ -276,7 +276,7 @@ describe('UsersTable flow', () => {
             await loginAndGoToUsers(ownerUser())
 
             await waitFor(() => expect(screen.getByText('target@example.com')).toBeInTheDocument())
-            expect(screen.queryByText('Make superuser')).not.toBeInTheDocument()
+            expect(screen.queryByText('Tornar superusuário')).not.toBeInTheDocument()
 
             const row = screen.getByText('target@example.com').closest('div')?.parentElement?.parentElement
             expect(row).toBeTruthy()
@@ -291,7 +291,7 @@ describe('UsersTable flow', () => {
 
             await loginAndGoToUsers(nonOwnerUser())
 
-            expect(screen.queryByText('Invite user')).not.toBeInTheDocument()
+            expect(screen.queryByText('Convidar usuário')).not.toBeInTheDocument()
         })
     })
 })
