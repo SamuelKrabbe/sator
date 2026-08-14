@@ -8,6 +8,7 @@
     "test": "vitest run",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "check:tokens": "node scripts/check-migrated-tokens.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
