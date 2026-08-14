@@ -1,16 +1,17 @@
 import {
     Box,
-    Flex,
     Text,
     Button,
     Stack,
     Field,
 } from "@chakra-ui/react";
+import { MdLockReset } from "react-icons/md";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { acceptInvite } from "@/features/auth";
 import { useLanguage } from "@/i18n";
 import { PasswordInput } from "@/components/ui";
+import { AuthCard } from "./AuthCard";
 
 export function AcceptInvitePage() {
     const [searchParams] = useSearchParams();
@@ -52,79 +53,66 @@ export function AcceptInvitePage() {
     };
 
     return (
-        <Flex minH="100vh" align="center" justify="center" bg="bg">
-            <Box
-                w="full" maxW="400px" mx={4}
-                bg="surface" borderRadius="2xl"
-                border="1px solid" borderColor="border"
-                shadow="sm" p={8}
-            >
-                <Stack gap={6}>
-                    <Stack gap={1}>
-                        <Text fontSize="xl" fontWeight="700" color="text">
-                            {t('acceptInvite.title')}
+        <AuthCard icon={MdLockReset} title={t('acceptInvite.title')} subtitle={t('acceptInvite.subtitle')}>
+            <Stack gap={6}>
+                {success ? (
+                    <Box
+                        bg="primaryContainer" border="1px solid" borderColor="outline"
+                        borderRadius="control" px={4} py={3}
+                    >
+                        <Text textStyle="body" color="onPrimaryContainer" fontWeight="500">
+                            {t('acceptInvite.successMessage')}
                         </Text>
-                        <Text fontSize="sm" color="muted">
-                            {t('acceptInvite.subtitle')}
-                        </Text>
-                    </Stack>
+                    </Box>
+                ) : (
+                    <>
+                        <Stack gap={4}>
+                            <Field.Root>
+                                <Field.Label textStyle="label">{t('acceptInvite.newPasswordLabel')}</Field.Label>
+                                <PasswordInput
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    placeholder={t('acceptInvite.newPasswordPlaceholder')}
+                                    disabled={!token || isLoading}
+                                />
+                            </Field.Root>
+                            <Field.Root>
+                                <Field.Label textStyle="label">{t('acceptInvite.confirmPasswordLabel')}</Field.Label>
+                                <PasswordInput
+                                    value={confirm}
+                                    onChange={(e) => setConfirm(e.target.value)}
+                                    placeholder={t('acceptInvite.confirmPasswordPlaceholder')}
+                                    disabled={!token || isLoading}
+                                    onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+                                />
+                            </Field.Root>
+                        </Stack>
 
-                    {success ? (
-                        <Box
-                            bg={{ _light: "pasture.50", _dark: "pasture.900" }} border="1px solid" borderColor={{ _light: "pasture.200", _dark: "pasture.700" }}
-                            borderRadius="lg" px={4} py={3}
-                        >
-                            <Text fontSize="sm" color={{ _light: "pasture.700", _dark: "pasture.300" }} fontWeight="500">
-                                {t('acceptInvite.successMessage')}
-                            </Text>
-                        </Box>
-                    ) : (
-                        <>
-                            <Stack gap={4}>
-                                <Field.Root>
-                                    <Field.Label>{t('acceptInvite.newPasswordLabel')}</Field.Label>
-                                    <PasswordInput
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        placeholder={t('acceptInvite.newPasswordPlaceholder')}
-                                        disabled={!token || isLoading}
-                                    />
-                                </Field.Root>
-                                <Field.Root>
-                                    <Field.Label>{t('acceptInvite.confirmPasswordLabel')}</Field.Label>
-                                    <PasswordInput
-                                        value={confirm}
-                                        onChange={(e) => setConfirm(e.target.value)}
-                                        placeholder={t('acceptInvite.confirmPasswordPlaceholder')}
-                                        disabled={!token || isLoading}
-                                        onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-                                    />
-                                </Field.Root>
-                            </Stack>
-
-                            {error && (
-                                <Box
-                                    bg={{ _light: "red.50", _dark: "red.900" }} border="1px solid" borderColor={{ _light: "red.200", _dark: "red.700" }}
-                                    borderRadius="lg" px={4} py={3}
-                                >
-                                    <Text fontSize="sm" color={{ _light: "red.600", _dark: "red.300" }}>{error}</Text>
-                                </Box>
-                            )}
-
-                            <Button
-                                bg={{ _light: "pasture.500", _dark: "pasture.400" }} color={{ _light: "white", _dark: "gray.900" }}
-                                _hover={{ bg: { _light: "pasture.600", _dark: "pasture.300" } }}
-                                onClick={handleSubmit}
-                                loading={isLoading}
-                                disabled={!token}
-                                w="full"
+                        {error && (
+                            <Box
+                                bg="dangerContainer" border="1px solid" borderColor="danger"
+                                borderRadius="control" px={4} py={3}
                             >
-                                {t('acceptInvite.confirmButton')}
-                            </Button>
-                        </>
-                    )}
-                </Stack>
-            </Box>
-        </Flex>
+                                <Text textStyle="body" color="onDangerContainer">{error}</Text>
+                            </Box>
+                        )}
+
+                        <Button
+                            bg="primary" color="onPrimary"
+                            _hover={{ bg: "primary.hover" }}
+                            _active={{ bg: "primary.active" }}
+                            textStyle="label"
+                            borderRadius="control"
+                            onClick={handleSubmit}
+                            loading={isLoading}
+                            disabled={!token}
+                            w="full"
+                        >
+                            {t('acceptInvite.confirmButton')}
+                        </Button>
+                    </>
+                )}
+            </Stack>
+        </AuthCard>
     );
 }

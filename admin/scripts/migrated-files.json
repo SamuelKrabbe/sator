@@ -1,4 +1,11 @@
 [
   "src/features/legal/components/LegalPage.tsx",
-  "src/features/legal/components/MarkdownViewer.tsx"
+  "src/features/legal/components/MarkdownViewer.tsx",
+  "src/features/auth/components/AuthCard.tsx",
+  "src/features/auth/components/SignIn.tsx",
+  "src/features/auth/components/SignUp.tsx",
+  "src/features/auth/components/AcceptInvitePage.tsx",
+  "src/features/auth/components/ForgotPasswordPage.tsx",
+  "src/features/auth/components/ResetPasswordPage.tsx",
+  "src/features/legal/components/AcceptTerms.tsx"
 ]

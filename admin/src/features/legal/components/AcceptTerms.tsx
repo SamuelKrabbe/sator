@@ -3,18 +3,17 @@ import {
   Button,
   Checkbox,
   Flex,
-  Heading,
   Icon,
-  Separator,
   Stack,
   Text,
-  VStack,
 } from "@chakra-ui/react";
 import { MdChevronRight, MdDescription, MdShield, MdVerifiedUser } from "react-icons/md";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLegalAcceptance } from "@/features/legal";
 import { useLanguage } from "@/i18n";
+import { AuthCard } from "@/features/auth";
+import { density } from "@/theme/density";
 
 declare const __APP_NAME__: string;
 
@@ -33,14 +32,14 @@ function DocLink({ icon, label, onClick }: DocLinkProps) {
     <Flex
       as="button"
       onClick={onClick}
-      px={3.5}
+      px={4}
       py={3}
       align="center"
       w="full"
       textAlign="left"
-      borderRadius="xl"
+      borderRadius="control"
       _hover={{ bg: "border", transform: "translateX(2px)" }}
-      _active={{ bg: { _light: "gray.100", _dark: "gray.600" }, transform: "translateX(0)" }}
+      _active={{ bg: "surfaceContainer.high", transform: "translateX(0)" }}
       transition="all 0.2s cubic-bezier(0.16, 1, 0.3, 1)"
     >
       <Flex
@@ -50,19 +49,19 @@ function DocLink({ icon, label, onClick }: DocLinkProps) {
         h="36px"
         minW="36px"
         bg="border"
-        borderRadius="lg"
+        borderRadius="control"
         color="muted"
-        mr={3.5}
+        mr={4}
         flexShrink={0}
       >
-        <Icon as={icon} fontSize="md" />
+        <Icon as={icon} boxSize={density.icon} />
       </Flex>
 
-      <Text fontSize="sm" color="text" fontWeight="500" flex="1" textAlign="left">
+      <Text textStyle="body" color="text" fontWeight="500" flex="1" textAlign="left">
         {label}
       </Text>
 
-      <Icon as={MdChevronRight} fontSize="md" color="muted" flexShrink={0} />
+      <Icon as={MdChevronRight} boxSize={density.icon} color="muted" flexShrink={0} />
     </Flex>
   );
 }
@@ -81,138 +80,73 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
   }
 
   return (
-    <Flex
-      minH="100vh"
-      align="center"
-      justify="center"
-      bg="bg"
-      py={{ base: 8, md: 12 }}
-      px={{ base: 4, md: 6 }}
-      pt="max(env(safe-area-inset-top), 2rem)"
-      pb="max(env(safe-area-inset-bottom), 2rem)"
+    <AuthCard
+      icon={MdVerifiedUser}
+      title={t('legal.welcomeTitle', { appName: __APP_NAME__ })}
+      subtitle={t('legal.intro')}
     >
-      {/* Subtle background pattern — matches SignIn */}
-      <Box
-        position="fixed"
-        inset={0}
-        zIndex={0}
-        bgGradient="to-br"
-        gradientFrom={{ _light: "pasture.50", _dark: "pasture.900" }}
-        gradientTo="bg"
-        opacity={0.6}
-        pointerEvents="none"
-      />
-
-      <Box
-        position="relative"
-        zIndex={1}
-        w="full"
-        maxW="440px"
-        bg="surface"
-        borderRadius="2xl"
-        border="1px solid"
-        borderColor="border"
-        boxShadow={{ _light: "0 8px 40px -8px rgba(0,0,0,0.12)", _dark: "0 8px 40px -8px rgba(0,0,0,0.5)" }}
-        overflow="hidden"
-      >
-        {/* Top accent bar */}
-        <Box h="4px" bg={{ _light: "pasture.600", _dark: "pasture.400" }} />
-
-        <VStack gap={6} p={{ base: 6, md: 8 }} align="stretch">
-          <VStack gap={3} align="center">
-            <Flex
-              align="center"
-              justify="center"
-              w={12}
-              h={12}
-              borderRadius="xl"
-              bg={{ _light: "pasture.600", _dark: "pasture.400" }}
-              color={{ _light: "white", _dark: "gray.900" }}
-            >
-              <MdVerifiedUser size={24} />
-            </Flex>
-            <VStack gap={0.5} align="center">
-              <Heading
-                fontSize="xl"
-                fontWeight="700"
-                color="text"
-                letterSpacing="-0.02em"
-                textAlign="center"
-              >
-                {t('legal.welcomeTitle', { appName: __APP_NAME__ })}
-              </Heading>
-              <Text fontSize="sm" color="muted" textAlign="center">
-                {t('legal.intro')}
-              </Text>
-            </VStack>
-          </VStack>
-
-          <Separator />
-
-          <Box
-            bg="bg"
-            border="1px solid"
-            borderColor="border"
-            borderRadius="2xl"
-            p={1.5}
-          >
-            <Stack gap={1}>
-              <DocLink
-                icon={MdShield}
-                label={t('legal.privacyPolicy')}
-                onClick={() => navigate("/legal/privacy")}
-              />
-              <Box borderBottomWidth="1px" borderColor="border/40" mx={3} />
-              <DocLink
-                icon={MdDescription}
-                label={t('legal.termsOfUse')}
-                onClick={() => navigate("/legal/terms")}
-              />
-            </Stack>
-          </Box>
-
-          <Checkbox.Root
-            checked={checked}
-            onCheckedChange={(e) => setChecked(e.checked === true)}
-            alignItems="flex-start"
-          >
-            <Checkbox.HiddenInput />
-            <Checkbox.Control
-              mt={0.5}
-              borderColor="border"
-              _checked={{
-                bg: { _light: "pasture.600", _dark: "pasture.400" },
-                borderColor: { _light: "pasture.600", _dark: "pasture.400" },
-                color: { _light: "white", _dark: "gray.900" },
-              }}
+      <Stack gap={6}>
+        <Box
+          bg="bg"
+          border="1px solid"
+          borderColor="border"
+          borderRadius="surface"
+          p={1}
+        >
+          <Stack gap={1}>
+            <DocLink
+              icon={MdShield}
+              label={t('legal.privacyPolicy')}
+              onClick={() => navigate("/legal/privacy")}
             />
-            <Checkbox.Label
-              fontSize="sm"
-              lineHeight="1.5"
-              whiteSpace="normal"
-              color="text"
-            >
-              {t('legal.checkboxLabel')}
-            </Checkbox.Label>
-          </Checkbox.Root>
+            <Box borderBottomWidth="1px" borderColor="border/40" mx={3} />
+            <DocLink
+              icon={MdDescription}
+              label={t('legal.termsOfUse')}
+              onClick={() => navigate("/legal/terms")}
+            />
+          </Stack>
+        </Box>
 
-          <Button
-            onClick={handleContinue}
-            disabled={!checked}
-            bg={checked ? { _light: "pasture.600", _dark: "pasture.400" } : "border"}
-            color={checked ? { _light: "white", _dark: "gray.900" } : "muted"}
-            _hover={{ bg: checked ? { _light: "pasture.700", _dark: "pasture.300" } : "border" }}
-            _active={{ bg: checked ? { _light: "pasture.800", _dark: "pasture.500" } : "border" }}
-            size="md"
-            w="full"
-            fontWeight="600"
-            fontSize="sm"
-            borderRadius="lg"
+        <Checkbox.Root
+          checked={checked}
+          onCheckedChange={(e) => setChecked(e.checked === true)}
+          alignItems="flex-start"
+        >
+          <Checkbox.HiddenInput />
+          <Checkbox.Control
+            mt={1}
+            borderColor="border"
+            _checked={{
+              bg: "primary",
+              borderColor: "primary",
+              color: "onPrimary",
+            }}
+          />
+          <Checkbox.Label
+            textStyle="body"
+            whiteSpace="normal"
+            color="text"
           >
-            {t('legal.continueButton')}
-          </Button>
-        </VStack>
-      </Box>
-    </Flex>
+            {t('legal.checkboxLabel')}
+          </Checkbox.Label>
+        </Checkbox.Root>
+
+        <Button
+          onClick={handleContinue}
+          disabled={!checked}
+          bg={checked ? "primary" : "border"}
+          color={checked ? "onPrimary" : "muted"}
+          _hover={{ bg: checked ? "primary.hover" : "border" }}
+          _active={{ bg: checked ? "primary.active" : "border" }}
+          size="md"
+          w="full"
+          textStyle="label"
+          borderRadius="control"
+        >
+          {t('legal.continueButton')}
+        </Button>
+      </Stack>
+    </AuthCard>
   );
 }
