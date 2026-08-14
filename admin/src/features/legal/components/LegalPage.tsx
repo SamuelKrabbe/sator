@@ -25,6 +25,10 @@ function BackButton({ label }: { label?: string }) {
             color="text"
             _hover={{ bg: "surfaceContainer", color: "text" }}
             size="sm"
+            // Flush start: the arrow is the leftmost mark on the screen, so it
+            // has to sit on the same edge as the title under it, not inset by
+            // the button's own padding.
+            ps={0}
             onClick={() => navigate(-1)}
         >
             <MdArrowBack /> {label ?? t('legal.backButton')}
@@ -63,7 +67,7 @@ export function LegalPage() {
                         way out, and the title is the only thing naming the
                         screen once the document's own h1 is dropped. */}
                     <BackButton />
-                    <Heading textStyle="pageTitle">{doc.title}</Heading>
+                    <Heading as="h1" textStyle="pageTitle">{doc.title}</Heading>
                     <Box
                         borderWidth={{ base: "0", md: "1px" }}
                         borderColor="border"
