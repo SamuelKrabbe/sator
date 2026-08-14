@@ -141,8 +141,6 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                                         borderBottomWidth="1px"
                                         borderColor="border"
                                         textTransform="uppercase"
-                                        letterSpacing="0.06em"
-                                        fontWeight="600"
                                         // mx cancels the menu's own inset so the
                                         // divider runs edge to edge while the
                                         // label still aligns with option text.

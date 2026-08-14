@@ -59,7 +59,7 @@ export function ForgotPasswordPage() {
                         bg="primaryContainer" border="1px solid" borderColor="outline"
                         borderRadius="control" px={4} py={3}
                     >
-                        <Text textStyle="body" color="onPrimaryContainer" fontWeight="500">
+                        <Text textStyle="body" color="onPrimaryContainer" fontWeight="label">
                             {t('forgotPassword.successMessage')}
                         </Text>
                     </Box>

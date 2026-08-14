@@ -41,7 +41,7 @@ function UserAvatar({ name, email, url }: { name?: string | null; email: string;
             bg="secondaryContainer"
             color="onSecondaryContainer"
             flexShrink={0}
-            fontWeight="700"
+            fontWeight="section"
             textStyle="label"
             letterSpacing="0.05em"
             overflow="hidden"
@@ -215,7 +215,7 @@ export function UsersTable() {
                                 bg="primary"
                                 color="onPrimary"
                                 size="md"
-                                fontWeight="600"
+                                textStyle="label"
                                 flexShrink={0}
                                 _hover={{ bg: "primaryHover" }}
                                 onClick={handleInvite}
@@ -289,7 +289,7 @@ export function UsersTable() {
                                                     variant="ghost"
                                                     borderRadius="control"
                                                     px={2}
-                                                    fontWeight="500"
+                                                    textStyle="label"
                                                     color={promotingId === user.id ? "onPrimary" : "muted"}
                                                     bg={promotingId === user.id ? "primary" : "transparent"}
                                                     _hover={{
@@ -308,7 +308,7 @@ export function UsersTable() {
                                                     variant="ghost"
                                                     borderRadius="control"
                                                     px={2}
-                                                    fontWeight="500"
+                                                    textStyle="label"
                                                     color={deletingId === user.id ? "onDanger" : "muted"}
                                                     bg={deletingId === user.id ? "danger" : "transparent"}
                                                     _hover={{

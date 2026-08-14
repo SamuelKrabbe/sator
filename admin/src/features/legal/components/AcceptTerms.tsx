@@ -57,7 +57,7 @@ function DocLink({ icon, label, onClick }: DocLinkProps) {
         <Icon as={icon} boxSize={density.icon} />
       </Flex>
 
-      <Text textStyle="body" color="text" fontWeight="500" flex="1" textAlign="left">
+      <Text textStyle="body" color="text" fontWeight="label" flex="1" textAlign="left">
         {label}
       </Text>
 

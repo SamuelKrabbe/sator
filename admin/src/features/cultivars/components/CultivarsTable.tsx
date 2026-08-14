@@ -167,7 +167,7 @@ export function CultivarsTable() {
                             bg="primary"
                             color="onPrimary"
                             size="md"
-                            fontWeight="600"
+                            textStyle="label"
                             flexShrink={0}
                             _hover={{ bg: "primaryHover" }}
                             onClick={handleAdd}
@@ -231,7 +231,7 @@ export function CultivarsTable() {
                                                             variant="ghost"
                                                             borderRadius="control"
                                                             px={2}
-                                                            fontWeight="500"
+                                                            textStyle="label"
                                                             color={deletingId === cultivar.id ? "onDanger" : "muted"}
                                                             bg={deletingId === cultivar.id ? "danger" : "transparent"}
                                                             _hover={{
@@ -328,7 +328,7 @@ export function CultivarsTable() {
                                                             variant="ghost"
                                                             borderRadius="control"
                                                             px={2}
-                                                            fontWeight="500"
+                                                            textStyle="label"
                                                             color={deletingId === cultivar.id ? "onDanger" : "muted"}
                                                             bg={deletingId === cultivar.id ? "danger" : "transparent"}
                                                             _hover={{
