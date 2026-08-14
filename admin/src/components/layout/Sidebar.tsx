@@ -262,7 +262,9 @@ function AccountFooterRow({ isOpen, ref, ...props }: { isOpen: boolean } & FlexP
             </Flex>
 
             {isOpen && (
-                <Box overflow="hidden" flex={1}>
+                // The row is a <button>, whose UA style centres its text —
+                // the name is short enough to show it.
+                <Box overflow="hidden" flex={1} textAlign="left">
                     {user?.name && (
                         <Text fontWeight="600" fontSize="sm" color="text" lineClamp={1}>
                             {user.name}
