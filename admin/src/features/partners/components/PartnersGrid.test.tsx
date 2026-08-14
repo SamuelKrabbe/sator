@@ -131,7 +131,7 @@ describe('PartnersGrid flow', () => {
         await loginToPartners()
 
         const inactiveChip = await screen.findByTestId(`partner-status-${inactivePartner.id}`)
-        expect(inactiveChip).toHaveTextContent('Inactive')
+        expect(inactiveChip).toHaveTextContent('Inativo')
         expect(screen.getByTestId(`partner-info-${inactivePartner.id}`)).toHaveStyle({ opacity: '0.6' })
         expect(screen.getByTestId(`partner-info-${activePartner.id}`)).not.toHaveStyle({ opacity: '0.6' })
     })
@@ -162,7 +162,7 @@ describe('PartnersGrid flow', () => {
         // (which is not itself hidden).
         await testUser.click(screen.getByText('Adicionar parceiro').closest('button') as HTMLButtonElement)
 
-        const nameInput = await screen.findByPlaceholderText('Partner name')
+        const nameInput = await screen.findByPlaceholderText('Nome do parceiro')
         await testUser.type(nameInput, created.name)
 
         const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
@@ -216,7 +216,7 @@ describe('PartnersGrid flow', () => {
         expect(trashButton).toBeTruthy()
 
         await testUser.click(trashButton)
-        expect(await screen.findByRole('button', { name: 'Confirm' })).toBeInTheDocument()
+        expect(await screen.findByRole('button', { name: 'Confirmar' })).toBeInTheDocument()
 
         await testUser.click(screen.getByRole('button', { name: 'Confirmar' }))
 
@@ -239,9 +239,9 @@ describe('PartnersGrid flow', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        await testUser.click(await screen.findByLabelText('Deactivate'))
+        await testUser.click(await screen.findByLabelText('Desativar'))
 
-        expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Inactive')
+        expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Inativo')
 
         // Let the in-flight write settle so it doesn't leak into the next test.
         resolveUpdate!({ ...activePartner, is_active: false })
@@ -258,10 +258,10 @@ describe('PartnersGrid flow', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        await testUser.click(await screen.findByLabelText('Deactivate'))
+        await testUser.click(await screen.findByLabelText('Desativar'))
 
         await waitFor(() => {
-            expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Active')
+            expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Ativo')
         })
     })
 
@@ -279,7 +279,7 @@ describe('PartnersGrid flow', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        const button = await screen.findByLabelText('Deactivate')
+        const button = await screen.findByLabelText('Desativar')
         await testUser.click(button)
         await testUser.click(button)
 
@@ -306,9 +306,9 @@ describe('PartnersGrid flow', () => {
         // here: a second call would mean the deleted refetch() came back.
         getPartnersMock.mockClear()
 
-        await testUser.click(await screen.findByLabelText('Deactivate'))
+        await testUser.click(await screen.findByLabelText('Desativar'))
 
-        await waitFor(() => expect(screen.getAllByText(/deactivated/i).length).toBeGreaterThan(0))
+        await waitFor(() => expect(screen.getAllByText(/inativo/i).length).toBeGreaterThan(0))
         expect(getPartnersMock).not.toHaveBeenCalled()
     })
 })

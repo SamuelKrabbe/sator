@@ -157,9 +157,9 @@ async function loginAndGoToStandards() {
 
     // The page's own heading moved into the top app bar (a <Text>, not a
     // heading role) — scope to the <header> (implicit "banner" role) since
-    // "Standards" also appears as the MobileNav link's own label.
+    // "Padrões" also appears as the MobileNav link's own label.
     await waitFor(() =>
-        expect(within(screen.getByRole('banner')).getByText('Standards')).toBeInTheDocument(),
+        expect(within(screen.getByRole('banner')).getByText('Padrões')).toBeInTheDocument(),
     )
 
     return { container, testUser }
@@ -174,8 +174,8 @@ describe('StandardsPage flow', () => {
 
         await loginAndGoToStandards()
 
-        expect(await screen.findByText('No standards created yet.')).toBeInTheDocument()
-        expect(screen.queryByText('Add standard')).not.toBeInTheDocument()
+        expect(await screen.findByText('Nenhum padrão cadastrado ainda.')).toBeInTheDocument()
+        expect(screen.queryByText('Adicionar padrão')).not.toBeInTheDocument()
         expect(getStandardsMock).not.toHaveBeenCalled()
     })
 
@@ -198,7 +198,7 @@ describe('StandardsPage flow', () => {
 
         fireEvent.click(screen.getByText('Revestida'))
 
-        expect(await screen.findByText('Add standard')).toBeInTheDocument()
+        expect(await screen.findByText('Adicionar padrão')).toBeInTheDocument()
         await waitFor(() => expect(getStandardsMock).toHaveBeenCalledWith('brand-1'))
     })
 
@@ -212,13 +212,13 @@ describe('StandardsPage flow', () => {
 
         const { container } = await loginAndGoToStandards()
 
-        await screen.findByText('No standards created yet.')
+        await screen.findByText('Nenhum padrão cadastrado ainda.')
 
         const brandSelect = container.querySelector('select') as HTMLSelectElement
         fireEvent.change(brandSelect, { target: { value: 'brand-1' } })
 
-        expect(await screen.findByText('Add standard')).toBeInTheDocument()
-        expect(screen.queryByText('No standards created yet.')).not.toBeInTheDocument()
+        expect(await screen.findByText('Adicionar padrão')).toBeInTheDocument()
+        expect(screen.queryByText('Nenhum padrão cadastrado ainda.')).not.toBeInTheDocument()
         await waitFor(() => expect(getStandardsMock).toHaveBeenCalledWith('brand-1'))
     })
 
@@ -232,7 +232,7 @@ describe('StandardsPage flow', () => {
 
         const { container } = await loginAndGoToStandards()
 
-        await screen.findByText('No standards created yet.')
+        await screen.findByText('Nenhum padrão cadastrado ainda.')
 
         const brandSelect = container.querySelector('select') as HTMLSelectElement
         const optionLabels = Array.from(brandSelect.options).map((option) => option.textContent)

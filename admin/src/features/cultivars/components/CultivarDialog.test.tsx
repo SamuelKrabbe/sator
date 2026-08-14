@@ -3,8 +3,6 @@ import type { CultivarResponse, SpeciesOption } from '@/features/cultivars';
 import { CultivarDialog, shouldAutoCheckBrs } from './CultivarDialog';
 import { CultivarsContext } from '@/features/cultivars/context';
 import { render, screen, within, fireEvent, waitFor, userEvent } from '@/test/utils';
-import { Provider } from '@/components/ui/provider';
-import { LanguageProvider } from '@/i18n';
 
 describe('shouldAutoCheckBrs', () => {
   it('detects a BRS prefix', () => {

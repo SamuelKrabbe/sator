@@ -121,12 +121,12 @@ describe('SignIn flow', () => {
         // trigger is unmounted in that regime, not just CSS-hidden — see the
         // comment on Header's isSidebarVisible check for why that matters.
         const accountTrigger = await waitFor(
-            () => screen.getByRole('button', { name: 'Account' }),
+            () => screen.getByRole('button', { name: 'Conta' }),
             { timeout: 5000 },
         )
         await testUser.click(accountTrigger)
         const signOutBtn = await waitFor(
-            () => screen.getByRole('button', { name: 'Sign out' }),
+            () => screen.getByRole('button', { name: 'Sair da conta' }),
             { timeout: 5000 },
         )
         await testUser.click(signOutBtn)

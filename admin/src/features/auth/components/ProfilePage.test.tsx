@@ -93,10 +93,10 @@ async function loginAndGoToProfile(identity: UserResponse) {
     const { container } = await loginAs(identity.email, 'password')
     const testUser = userEvent.setup()
 
-    const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Account' }), { timeout: 5000 })
+    const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Conta' }), { timeout: 5000 })
     await testUser.click(accountTrigger)
 
-    const profileLink = await waitFor(() => screen.getByRole('link', { name: 'Profile' }), { timeout: 5000 })
+    const profileLink = await waitFor(() => screen.getByRole('link', { name: 'Perfil' }), { timeout: 5000 })
     await testUser.click(profileLink)
 
     return { container, testUser }
@@ -131,7 +131,7 @@ describe('ProfilePage step down', () => {
         expect(stepDownButton).not.toBeDisabled()
         await testUser.click(stepDownButton)
 
-        const confirmButton = await waitFor(() => screen.getByRole('button', { name: 'Yes, step down' }))
+        const confirmButton = await waitFor(() => screen.getByRole('button', { name: 'Sim, deixar o cargo' }))
         await testUser.click(confirmButton)
 
         await waitFor(() => expect(demoteUserMock).toHaveBeenCalledWith('user-1'))

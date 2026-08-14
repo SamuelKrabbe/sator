@@ -303,7 +303,7 @@ describe('BrandsGrid flow', () => {
         expect(trashButton).toBeTruthy()
 
         await testUser.click(trashButton)
-        expect(await screen.findByRole('button', { name: 'Confirm' })).toBeInTheDocument()
+        expect(await screen.findByRole('button', { name: 'Confirmar' })).toBeInTheDocument()
         await testUser.click(screen.getByRole('button', { name: 'Confirmar' }))
 
         await waitFor(() => expect(deletePartnerBrandMock).toHaveBeenCalledWith(created.id))

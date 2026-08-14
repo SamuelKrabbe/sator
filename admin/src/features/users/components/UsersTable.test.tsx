@@ -198,7 +198,7 @@ describe('UsersTable flow', () => {
             // target the label text directly.
             const inviteButton = screen.getByText('Convidar usuário').closest('button')
             await testUser.click(inviteButton as HTMLButtonElement)
-            const emailInput = await screen.findByPlaceholderText('email@example.com')
+            const emailInput = await screen.findByPlaceholderText('email@exemplo.com')
             await testUser.type(emailInput, 'invitee@example.com')
             await testUser.click(screen.getByRole('button', { name: 'Enviar convite' }))
 
@@ -256,7 +256,7 @@ describe('UsersTable flow', () => {
 
             await waitFor(() => expect(screen.getByText('target@example.com')).toBeInTheDocument())
 
-            const promoteButton = screen.getByText('Make superuser').closest('button') as HTMLButtonElement
+            const promoteButton = screen.getByText('Tornar superusuário').closest('button') as HTMLButtonElement
             expect(promoteButton).toBeTruthy()
 
             // Same two-click arm-then-confirm pattern as the delete button:
