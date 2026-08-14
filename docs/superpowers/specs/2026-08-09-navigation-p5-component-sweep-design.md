@@ -367,13 +367,12 @@ radii, 23 `textStyle`, no token guard. A larger surface than `app/` was.
 Nine, plus a foundations unit that touches no screen. One commit and one
 Chromium gate each, exactly P5b's loop.
 
-**Unit 0 — foundations.** `logoPlate` → `brandPlate` and `onLogoPlate` →
-`onBrandPlate` in both apps' `semantic.ts`, moving together because the file is
-byte-identical guarded. No test pins either name and `app/`'s `Footer` is the
-only consumer, so the rename is free. The role's shape — `transparent` light,
-`gray.200` dark — already is what uploaded brand art needs: a plate only where
-the surface would otherwise swallow it. `admin/`'s copy has had zero consumers
-since it was added; this unit gives it four.
+**Unit 0 — foundations.** `logoPlate`/`onLogoPlate` keep their names and
+are adopted at the five sites that hand-pick a grey for the same job. A
+rename to `brandPlate` was made and reverted: `brand` is a domain entity in
+Sator — partners own brands — and the role plates partner artwork (the
+footer's MHM and Basso) as much as brand artwork, so `brandPlate` named
+half of it. `logo` is the general word and was already right.
 
 Also here: the t-shirt `fontSize` values still in `recipes.ts` in **both** apps
 (§8 names that file, so it is P5's debt, not P5c's), and the token guard ported

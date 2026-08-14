@@ -32,7 +32,7 @@ Every task's requirements implicitly include this section.
   - `primary`, `primary.hover`, `primary.active`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`.
   - `secondaryContainer` / `onSecondaryContainer` (M3's nav-indicator role).
   - `success`, `warning`, `info` and **`danger`** — each with `.hover`/`.active`, an `on*` and a `*Container`/`on*Container` pair. **The destructive role is `danger`, not `error`.** There is no `error` token; `errorContainer` does not exist.
-  - `brandPlate` / `onBrandPlate` after Task 3.
+  - `logoPlate` / `onLogoPlate` (Task 3 adopts them; the names do not change).
   - Legacy flat aliases `primaryHover` and `dangerHover` exist for P1 call sites; **do not add new uses** — the nested `primary.hover` is the real token.
   - `warning` is a fill role only. Warning-coloured *text* goes on `warningContainer` via `onWarningContainer`.
 - **Never hand-pick a raw scale step** such as `pasture.600` or `gray.100` — that is a repeat review finding on this branch, and `admin/` carries roughly 230 such sites. Chakra's own defaults (`fg.muted`, `bg.subtle`, `bg.panel`, `border.emphasized`) are equally forbidden: they bypass Sator's ramp entirely. If a role you need genuinely has no equivalent, use the nearest and **record the gap in your report** rather than inventing a token inside a screen task.
@@ -195,78 +195,71 @@ git commit -m "build(admin): add the migrated-token guard with an empty allowlis
 
 ---
 
-### Task 3: `logoPlate` → `brandPlate`, and adopt it in `app/`
+### Task 3: adopt `logoPlate` at the sites that hand-pick a grey
 
-`semantic.ts:31-33` defines `logoPlate` (`transparent` light, `gray.200` dark) and `onLogoPlate`. The name is the footer's; the shape is what any uploaded brand art needs — a plate only where the surface would otherwise swallow it. Five other sites hand-pick a grey for exactly this. Rename, then adopt the two `app/` sites here; the three `admin/` sites belong to Task 11, which owns those files.
+`semantic.ts:29-33` defines `logoPlate` (`transparent` light, `gray.200` dark) and `onLogoPlate`. Today only `Footer.tsx` uses them; three more `app/` and `admin/` sites hand-pick a grey for exactly the same job — a plate only where the surface would otherwise swallow dark-ink artwork. Adopt the role at the two `app/` sites here; the three `admin/` sites belong to Task 11, which owns those files.
 
-`semantic.ts` is inside the CI byte-identical guard, so both apps move in the same commit. No test pins either name and `app/src/components/layout/Footer.tsx` is the only current consumer, so the rename is free — Sator has never deployed, no alias is kept.
+The names stay. A rename to `brandPlate` was made and reverted: `brand` is a domain entity in Sator — partners own brands — and the footer plates *partner* logos while the `admin/` grids plate both, so `brandPlate` named half the role. `logo` is the general word.
+
+`semantic.ts` is inside the CI byte-identical guard, so both apps move in the same commit.
 
 **Files:**
-- Modify: `app/src/theme/semantic.ts:31-33`, `admin/src/theme/semantic.ts:31-33`
-- Modify: `app/src/components/layout/Footer.tsx:84,93`
+- Modify: `app/src/theme/semantic.ts:29-33`, `admin/src/theme/semantic.ts:29-33` (comment only — the role names do not change)
 - Modify: `app/src/components/layout/Header.tsx:41`
 - Modify: `app/src/features/auth/components/AccountPanel.tsx:175`
+- Test: `app/src/theme/theme.test.ts`, `admin/src/theme/theme.test.ts`
 
 **Interfaces:**
 - Consumes: nothing.
-- Produces: the colour roles `brandPlate` and `onBrandPlate`, usable as `bg="brandPlate"` / `borderColor="onBrandPlate"` in both apps. `logoPlate` and `onLogoPlate` no longer exist.
+- Produces: the colour roles `logoPlate` and `onLogoPlate`, usable as `bg="logoPlate"` / `borderColor="onLogoPlate"` in both apps.
 
 - [ ] **Step 1: Write the failing test**
 
 Add to `app/src/theme/theme.test.ts` (and, because the file is byte-identical, the same block lands in `admin/src/theme/theme.test.ts`):
 
 ```ts
-it('exposes the brand-art plate role and no longer the footer-specific name', () => {
-    expect(system.tokens.getByName('colors.brandPlate')).toBeDefined()
-    expect(system.tokens.getByName('colors.onBrandPlate')).toBeDefined()
-    expect(system.tokens.getByName('colors.logoPlate')).toBeUndefined()
+// `brand` is a domain entity here — partners own brands — so a brandPlate
+// role would name only half of what this plate carries: the footer plates
+// partner artwork, the grids plate both.
+it('names the plate for the artwork it carries, partner or brand', () => {
+    expect(system.tokens.getByName('colors.logoPlate')).toBeDefined()
+    expect(system.tokens.getByName('colors.onLogoPlate')).toBeDefined()
+    expect(system.tokens.getByName('colors.brandPlate')).toBeUndefined()
 })
 ```
 
-`system.tokens.getByName(...)` is the accessor this file already uses throughout (see `theme.test.ts:66`, `:122`, `:250`, and `:297` for the exact `toBeUndefined()` shape used to assert a token's absence). Do not reach for `categoryMap`.
+`system.tokens.getByName(...)` is the accessor this file already uses throughout (see `theme.test.ts:66`, `:122`, `:250`). Do not reach for `categoryMap`.
 
-- [ ] **Step 2: Run it**
-
-Run: `cd app && npx vitest run src/theme/theme.test.ts`
-Expected: FAIL — `expected false to be true` on `brandPlate`.
-
-- [ ] **Step 3: Rename in both `semantic.ts` files**
+- [ ] **Step 2: Widen the comment in both `semantic.ts` files**
 
 ```ts
-    // A plate behind uploaded brand art: light mode's surface already reads as
-    // one, dark mode would swallow the artwork. The real cure is dark-mode
-    // logo variants from the partners; until then this is the floor.
-    brandPlate: { value: { _light: "transparent", _dark: "{colors.gray.200}" } },
+    // Uploaded logo artwork — partner or brand — is fixed dark ink that cannot
+    // be recoloured, so dark mode needs a light plate and light mode needs none.
+    logoPlate: { value: { _light: "transparent", _dark: "{colors.gray.200}" } },
     // Hairlines and text sitting on that plate, which is light in both modes.
-    onBrandPlate: { value: { _light: "{colors.gray.200}", _dark: "{colors.gray.400}" } },
+    onLogoPlate: { value: { _light: "{colors.gray.200}", _dark: "{colors.gray.400}" } },
 ```
 
-Apply the identical edit to `admin/src/theme/semantic.ts`. Then confirm the guard's premise still holds:
+Apply the identical edit to `admin/src/theme/semantic.ts`, then confirm the guard's premise still holds:
 
 Run: `diff app/src/theme/semantic.ts admin/src/theme/semantic.ts`
 Expected: no output.
 
-- [ ] **Step 4: Update `app/`'s call sites**
+- [ ] **Step 3: Update `app/`'s call sites**
 
-- `Footer.tsx:84` `bg="logoPlate"` → `bg="brandPlate"`; `:93` `borderColor="onLogoPlate"` → `borderColor="onBrandPlate"`.
-- `Header.tsx:41` `bg={brandLogoUrl ? 'gray.100' : 'secondaryContainer'}` → `bg={brandLogoUrl ? 'brandPlate' : 'secondaryContainer'}`. This deliberately removes the always-on light plate: in light mode the header surface is already light, and the patch was visible.
-- `AccountPanel.tsx:175` `bg={brandLogoUrl ? { _light: 'surfaceContainer', _dark: 'gray.200' } : 'surfaceContainer'}` → `bg={brandLogoUrl ? 'brandPlate' : 'surfaceContainer'}`.
+- `Header.tsx:41` `bg={brandLogoUrl ? 'gray.100' : 'secondaryContainer'}` -> `bg={brandLogoUrl ? 'logoPlate' : 'secondaryContainer'}`. This deliberately removes the always-on light plate: in light mode the header surface is already light, and the patch was visible.
+- `AccountPanel.tsx:175` `bg={brandLogoUrl ? { _light: 'surfaceContainer', _dark: 'gray.200' } : 'surfaceContainer'}` -> `bg={brandLogoUrl ? 'logoPlate' : 'surfaceContainer'}`.
 
-Grep both apps for any remaining `logoPlate` before moving on:
-
-Run: `grep -rn "logoPlate" app/src admin/src`
-Expected: no output.
-
-- [ ] **Step 5: Verify both apps**
+- [ ] **Step 4: Verify both apps**
 
 Run: `.claude/skills/run-sator/scripts/verify-frontend.sh app --full`
 Run: `.claude/skills/run-sator/scripts/verify-frontend.sh admin --full`
-Expected: green in both, including the byte-identical token CI check if the script runs it.
+Expected: green in both.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 5: Commit**
 
 ```bash
-git commit -m "refactor: rename logoPlate to brandPlate and use it for uploaded art" -- app/src/theme/semantic.ts admin/src/theme/semantic.ts app/src/theme/theme.test.ts admin/src/theme/theme.test.ts app/src/components/layout/Footer.tsx app/src/components/layout/Header.tsx app/src/features/auth/components/AccountPanel.tsx
+git commit -m "refactor: use logoPlate for every uploaded-art plate" -- app/src/theme/semantic.ts admin/src/theme/semantic.ts app/src/theme/theme.test.ts admin/src/theme/theme.test.ts app/src/components/layout/Header.tsx app/src/features/auth/components/AccountPanel.tsx
 ```
 
 **GATE:** `app/` only, 390 and 1440, light and dark: the footer's shared logo plate, the header's brand logo, and the account panel's logo. `Header.tsx`'s light-mode plate disappearing is the intended change — confirm the logo still reads against the header surface. If a partner's artwork is dark-on-transparent this is where it shows.
@@ -848,7 +841,7 @@ git commit -m "refactor(admin): migrate the standards screen and its dialogs" --
 
 ### Task 11 (Unit 7): `/partners` and `/brands`
 
-Two routes, four files, 102 hand-picked palette steps between them, and the three `admin/` sites that adopt `brandPlate` from Task 3. `PartnerBrandFormDialog` at 548 lines is the second-largest file in `admin/`.
+Two routes, four files, 102 hand-picked palette steps between them, and the three `admin/` sites that adopt `logoPlate` from Task 3. `PartnerBrandFormDialog` at 548 lines is the second-largest file in `admin/`.
 
 **Files:**
 - Modify: `admin/src/features/partners/components/PartnersGrid.tsx` (incl. `:188` spinner, `:222` glyph, `:249` plate)
@@ -859,7 +852,7 @@ Two routes, four files, 102 hand-picked palette steps between them, and the thre
 - Modify: `admin/scripts/migrated-files.json`
 
 **Interfaces:**
-- Consumes: `brandPlate`/`onBrandPlate` from Task 3; the grid pattern from Task 8.
+- Consumes: `logoPlate`/`onLogoPlate` from Task 3; the grid pattern from Task 8.
 - Produces: the ruling on whether `PartnerBrandFormDialog` is split.
 
 - [ ] **Step 1: Decide the split, and record it**
@@ -889,7 +882,7 @@ Expected: FAIL — the plate is `gray.200` today.
 
 - `PartnersGrid:188` and `BrandsGrid:166` `LoadingSpinner` → `LoadingState` with each grid's card geometry. Update `PartnersGrid.test.tsx:151`, whose comment names the spinner.
 - `PartnersGrid:222` and `BrandsGrid:213` the `fontSize="40px"` glyph `Box` blocks → `EmptyState`. `BrandsGrid:32` is a `fontSize="24px"` glyph in what looks like a per-card placeholder rather than a page-level empty state — read it before deciding; if it is a card-level placeholder it keeps its markup and moves to `boxSize`, not `EmptyState`.
-- `PartnersGrid:249`, `BrandsGrid:239` and `BrandsGrid:266` `bg="gray.200"` → `bg="brandPlate"`. These are unconditional today, unlike `app/`'s, which are gated on a logo existing — check whether the plate should be gated here too, and report what you find rather than changing behaviour silently.
+- `PartnersGrid:249`, `BrandsGrid:239` and `BrandsGrid:266` `bg="gray.200"` → `bg="logoPlate"`. These are unconditional today, unlike `app/`'s, which are gated on a logo existing — check whether the plate should be gated here too, and report what you find rather than changing behaviour silently.
 - Every remaining `pasture.*` / `gray.*` step → a semantic role. 65 sites across the two grids.
 - Type and radii per spec §9.2. Four roles per file.
 
@@ -1099,7 +1092,7 @@ Run: `.claude/skills/run-sator/scripts/verify-frontend.sh admin --full`
 
 - [ ] **Step 3: Update `docs/STATUS.md`**
 
-Replace the "P5c, `admin/` screens, has no plan yet" bullet under "Still owed" with a `### Landed: P5c` section recording: what shipped, the rulings taken inside the phase (`primitives.tsx`'s labels, the two split decisions, the `AppSelect` subheader's tracking, any semantic-role gap reported by a task), and what remains owed. Close the `logoPlate`/`brandPlate` and `recipes.ts` items in the P5b "Still owed" list — Tasks 3 and 4 did those.
+Replace the "P5c, `admin/` screens, has no plan yet" bullet under "Still owed" with a `### Landed: P5c` section recording: what shipped, the rulings taken inside the phase (`primitives.tsx`'s labels, the two split decisions, the `AppSelect` subheader's tracking, any semantic-role gap reported by a task), and what remains owed. Close the `logoPlate` adoption and `recipes.ts` items in the P5b "Still owed" list — Tasks 3 and 4 did those.
 
 Also record honestly what was **not** done: `app/`'s `GeneratePDFDialog` → `PdfPreviewDialog` handoff and the P5b Task 9 screenshot gate are still open and P5c does not touch them.
 
