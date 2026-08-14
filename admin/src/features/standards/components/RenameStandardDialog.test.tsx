@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { StandardResponse } from '@/features/standards';
+import { ApiError } from '@/lib/api';
 import { Provider } from '@/components/ui/provider';
 import { LanguageProvider } from '@/i18n';
 import { RenameStandardDialog } from './RenameStandardDialog';
@@ -44,6 +45,24 @@ function renderDialog(standard: StandardResponse, onRenamed = vi.fn()) {
 
 beforeEach(() => {
     vi.clearAllMocks();
+});
+
+describe('RenameStandardDialog name field', () => {
+    it('describes the name input with its duplicate-name error via aria-describedby', async () => {
+        const standard = sharedStandard();
+        updateStandardMock.mockRejectedValue(new ApiError('conflict', 409));
+        renderDialog(standard);
+
+        const nameInput = await screen.findByLabelText('Name');
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+        await waitFor(() => expect(nameInput).toHaveAttribute('aria-invalid', 'true'));
+        const describedBy = nameInput.getAttribute('aria-describedby');
+        expect(describedBy).toBeTruthy();
+        expect(document.getElementById(describedBy!)).toHaveTextContent(
+            'A standard with this name already exists for this brand.',
+        );
+    });
 });
 
 describe('RenameStandardDialog sharing choice', () => {

@@ -18,5 +18,10 @@
   "src/features/cultivars/components/CultivarDetailsDrawer/index.tsx",
   "src/features/cultivars/components/CultivarDetailsDrawer/DetailsView.tsx",
   "src/features/cultivars/components/CultivarDetailsDrawer/DetailsForm.tsx",
-  "src/features/cultivars/components/CultivarDetailsDrawer/primitives.tsx"
+  "src/features/cultivars/components/CultivarDetailsDrawer/primitives.tsx",
+  "src/features/standards/components/StandardsPage.tsx",
+  "src/features/standards/components/StandardsSection.tsx",
+  "src/features/standards/components/PmsGrid.tsx",
+  "src/features/standards/components/StandardDialog.tsx",
+  "src/features/standards/components/RenameStandardDialog.tsx"
 ]

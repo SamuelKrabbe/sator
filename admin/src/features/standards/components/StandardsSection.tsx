@@ -1,8 +1,8 @@
-import { Box, Button, Flex, HStack, IconButton, Separator, Spinner, Stack, Text, Badge } from "@chakra-ui/react";
+import { Box, Button, Flex, HStack, IconButton, Separator, Stack, Text, Badge } from "@chakra-ui/react";
 import { useCallback, useEffect, useState } from "react";
 import { MdEdit, MdDeleteOutline, MdTableChart, MdAdd } from "react-icons/md";
 import { toaster } from "@/components/ui";
-import { ErrorState } from "@/components/common";
+import { ErrorState, LoadingState } from "@/components/common";
 import { useEvents } from "@/features/events";
 import {
     type StandardResponse,
@@ -13,6 +13,7 @@ import {
     PmsGrid,
 } from "@/features/standards";
 import { useLanguage } from "@/i18n";
+import { density } from "@/theme/density";
 
 interface Props {
     brandId: string;
@@ -105,21 +106,19 @@ export function StandardsSection({ brandId }: Props) {
     return (
         <Box>
             <Flex align="center" justify="space-between" mb={3}>
-                <Text fontSize="sm" fontWeight="600" color="text">
+                <Text textStyle="body" fontWeight="section" color="text">
                     {t('standards.sectionTitle')}
                 </Text>
             </Flex>
 
             {isLoading ? (
-                <Flex align="center" justify="center" w="full" minH="80px">
-                    <Spinner size="md" />
-                </Flex>
+                <LoadingState rows={3} rowHeight={density.row} columns={["1fr", "80px"]} />
             ) : error ? (
                 <ErrorState message={error} onRetry={load} />
             ) : (
                 <Stack gap={2}>
                     {standards.length === 0 && (
-                        <Text fontSize="sm" color="muted" py={4} textAlign="center">
+                        <Text textStyle="body" color="muted" py={4} textAlign="center">
                             {t('standards.empty')}
                         </Text>
                     )}
@@ -128,18 +127,17 @@ export function StandardsSection({ brandId }: Props) {
                         <Box key={standard.id}>
                             <HStack py={2} gap={3}>
                                 <Box flex="1" minW={0}>
-                                    <Text fontSize="sm" fontWeight="500" color="text" lineClamp={1}>
+                                    <Text textStyle="body" fontWeight="label" color="text" lineClamp={1}>
                                         {standard.name}
                                     </Text>
                                     {standard.shared_with.length > 0 && (
                                         <Badge
                                             mt={1}
-                                            bg={{ _light: "pasture.50", _dark: "pasture.900" }}
-                                            color={{ _light: "pasture.700", _dark: "pasture.300" }}
+                                            bg="primaryContainer"
+                                            color="onPrimaryContainer"
                                             borderRadius="full"
                                             px={2}
-                                            fontWeight="600"
-                                            fontSize="xs"
+                                            textStyle="label"
                                         >
                                             {t('standards.sharedBadge', { brands: sharedNames(standard) })}
                                         </Badge>
@@ -150,12 +148,12 @@ export function StandardsSection({ brandId }: Props) {
                                     <Button
                                         size="xs"
                                         variant="outline"
-                                        borderColor={{ _light: "pasture.200", _dark: "pasture.700" }}
-                                        color={{ _light: "pasture.700", _dark: "pasture.300" }}
+                                        borderColor="primary"
+                                        color="primary"
                                         borderRadius="full"
                                         px={2}
-                                        fontWeight="600"
-                                        _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                                        textStyle="label"
+                                        _hover={{ bg: "primaryContainer" }}
                                         onClick={() => setPmsStandard(standard)}
                                     >
                                         <MdTableChart />
@@ -166,9 +164,9 @@ export function StandardsSection({ brandId }: Props) {
                                         size="xs"
                                         variant="ghost"
                                         color="muted"
-                                        borderRadius="md"
+                                        borderRadius="control"
                                         aria-label={t('standards.editAria')}
-                                        _hover={{ color: { _light: "pasture.700", _dark: "pasture.300" }, bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                                        _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
                                         onClick={() => setRenamingStandard(standard)}
                                     >
                                         <MdEdit />
@@ -177,14 +175,14 @@ export function StandardsSection({ brandId }: Props) {
                                     <Button
                                         size="xs"
                                         variant="ghost"
-                                        borderRadius="md"
+                                        borderRadius="control"
                                         px={2}
-                                        fontWeight="500"
-                                        color={deletingId === standard.id ? "white" : "muted"}
-                                        bg={deletingId === standard.id ? "red.500" : "transparent"}
+                                        textStyle="label"
+                                        color={deletingId === standard.id ? "onDanger" : "muted"}
+                                        bg={deletingId === standard.id ? "danger" : "transparent"}
                                         _hover={{
-                                            color: deletingId === standard.id ? "white" : { _light: "red.500", _dark: "red.400" },
-                                            bg: deletingId === standard.id ? "red.600" : { _light: "red.50", _dark: "red.900" },
+                                            color: deletingId === standard.id ? "onDanger" : "danger",
+                                            bg: deletingId === standard.id ? "danger.hover" : "dangerContainer",
                                         }}
                                         onClick={() => handleDeleteClick(standard.id)}
                                         onBlur={() => setDeletingId(null)}
@@ -202,8 +200,8 @@ export function StandardsSection({ brandId }: Props) {
                     <Button
                         variant="ghost"
                         size="sm"
-                        color={{ _light: "pasture.600", _dark: "pasture.400" }}
-                        _hover={{ bg: { _light: "pasture.50", _dark: "pasture.900" } }}
+                        color="primary"
+                        _hover={{ bg: "primaryContainer" }}
                         onClick={() => setCreateOpen(true)}
                         mt={2}
                     >

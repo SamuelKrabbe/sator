@@ -5,10 +5,11 @@ import { MdChevronRight, MdList, MdFilterList, MdSearch } from "react-icons/md";
 import { usePartners } from "@/features/partners";
 import { useLanguage } from "@/i18n";
 import { useEvents } from "@/features/events";
-import { ErrorState, LoadingSpinner, SearchBar } from "@/components/common";
+import { EmptyState, ErrorState, LoadingState, SearchBar } from "@/components/common";
 import { AppSelect, HeaderActionOverlay } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import { StandardsSection, getAllStandards, type StandardWithBrand } from "@/features/standards";
+import { density } from "@/theme/density";
 
 export function StandardsPage() {
     usePageHeader('pageTitles.standards');
@@ -65,7 +66,7 @@ export function StandardsPage() {
 
     return (
         <Box flex="1" minH="full" bg="bg">
-            <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
+            <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
                 <PageActions>
                     {/* Only the cross-brand list is searchable here — once a
                         brand is picked StandardsSection owns its own list. */}
@@ -101,18 +102,18 @@ export function StandardsPage() {
                 </PageActions>
 
                 {brandFilter ? (
-                    <Box bg="surface" border="1px solid" borderColor="border" borderRadius="2xl" p={{ base: 4, md: 6 }}>
+                    <Box bg="surface" border="1px solid" borderColor="border" borderRadius="surface" p={{ base: 4, md: 6 }}>
                         <StandardsSection brandId={brandFilter} />
                     </Box>
                 ) : isLoading ? (
-                    <LoadingSpinner />
+                    <LoadingState rows={5} rowHeight={density.row} columns={["1fr", "18px"]} />
                 ) : error ? (
                     <ErrorState message={error} onRetry={loadAll} />
                 ) : visibleStandards.length === 0 ? (
-                    <Flex direction="column" align="center" justify="center" py={20} gap={3}>
-                        <Box color={{ _light: "pasture.300", _dark: "pasture.700" }} fontSize="40px"><MdList /></Box>
-                        <Text color="muted" fontSize="sm">{search ? t('standardsPage.emptySearch') : t('standardsPage.emptyAll')}</Text>
-                    </Flex>
+                    <EmptyState
+                        icon={MdList}
+                        title={search ? t('standardsPage.emptySearch') : t('standardsPage.emptyAll')}
+                    />
                 ) : (
                     <Stack gap={2}>
                         {visibleStandards.map((standard) => (
@@ -125,19 +126,19 @@ export function StandardsPage() {
                                 bg="surface"
                                 border="1px solid"
                                 borderColor="border"
-                                borderRadius="xl"
+                                borderRadius="surface"
                                 px={4}
                                 py={3}
                                 cursor="pointer"
                                 transition="border-color 0.15s, box-shadow 0.15s"
-                                _hover={{ borderColor: { _light: "pasture.300", _dark: "pasture.700" }, shadow: "sm" }}
+                                _hover={{ borderColor: "primary", shadow: "sm" }}
                                 onClick={() => setBrandFilter(standard.partner_brand_id)}
                             >
                                 <Box flex="1" minW={0}>
-                                    <Text fontSize="sm" fontWeight="600" color="text" truncate>
+                                    <Text textStyle="body" fontWeight="section" color="text" truncate>
                                         {standard.name}
                                     </Text>
-                                    <Text fontSize="xs" color="muted" truncate>
+                                    <Text textStyle="bodySm" color="muted" truncate>
                                         {standard.brand_name}
                                     </Text>
                                 </Box>

@@ -1,7 +1,8 @@
-import { Dialog, Button, Input, Stack, Field, RadioGroup, Spinner, Flex } from "@chakra-ui/react";
+import { Dialog, Button, Input, Stack, RadioGroup, Spinner, Flex } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { AppSelect, toaster } from "@/components/ui";
+import { FormField } from "@/components/common";
 import {
     type StandardResponse,
     type StandardSource,
@@ -109,23 +110,20 @@ export function StandardDialog({ open, brandId, onClose, onCreated }: Props) {
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
             <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
                 <Dialog.Backdrop />
-                <Dialog.Content borderRadius="2xl" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
+                <Dialog.Content borderRadius="surface" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
                     <Dialog.Header>
                         <Dialog.Title>{t('standards.addButton')}</Dialog.Title>
                     </Dialog.Header>
                     <Dialog.Body>
                         <Stack gap={4}>
-                            <Field.Root invalid={!!nameError}>
-                                <Field.Label>{t('standards.nameLabel')}</Field.Label>
+                            <FormField label={t('standards.nameLabel')} errorText={nameError ?? undefined}>
                                 <Input
                                     value={name}
                                     onChange={(e) => { setName(e.target.value); setNameError(null); }}
                                 />
-                                {nameError && <Field.ErrorText fontSize="xs">{nameError}</Field.ErrorText>}
-                            </Field.Root>
+                            </FormField>
 
-                            <Field.Root>
-                                <Field.Label>{t('standards.sourceLabel')}</Field.Label>
+                            <FormField label={t('standards.sourceLabel')}>
                                 <RadioGroup.Root
                                     value={source}
                                     onValueChange={(e) => handleSourceChange(e.value as StandardSource)}
@@ -148,11 +146,10 @@ export function StandardDialog({ open, brandId, onClose, onCreated }: Props) {
                                         </RadioGroup.Item>
                                     </Stack>
                                 </RadioGroup.Root>
-                            </Field.Root>
+                            </FormField>
 
                             {needsSourceStandard && (
-                                <Field.Root>
-                                    <Field.Label>{t('standards.sourceStandardLabel')}</Field.Label>
+                                <FormField label={t('standards.sourceStandardLabel')}>
                                     {isLoadingAll ? (
                                         <Flex align="center" justify="center" w="full" minH="40px">
                                             <Spinner size="sm" />
@@ -170,7 +167,7 @@ export function StandardDialog({ open, brandId, onClose, onCreated }: Props) {
                                             }))}
                                         />
                                     )}
-                                </Field.Root>
+                                </FormField>
                             )}
                         </Stack>
                     </Dialog.Body>
@@ -187,7 +184,7 @@ export function StandardDialog({ open, brandId, onClose, onCreated }: Props) {
                         </Button>
                         <Button
                             bg="primary"
-                            color={{ _light: "white", _dark: "gray.900" }}
+                            color="onPrimary"
                             _hover={{ bg: "primaryHover" }}
                             onClick={handleSubmit}
                             loading={isSubmitting}

@@ -1,7 +1,7 @@
 import { Box, Button, Dialog, Flex, HStack, Input, Spinner, Table, Text } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toaster } from "@/components/ui";
-import { ErrorState, SearchBar, TablePagination } from "@/components/common";
+import { ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { useEvents } from "@/features/events";
 import {
     type StandardResponse,
@@ -12,6 +12,7 @@ import {
     updateStandard,
 } from "@/features/standards";
 import { useLanguage } from "@/i18n";
+import { density } from "@/theme/density";
 import { parseNumber } from "@/utils";
 
 const PAGE_SIZE = 10;
@@ -148,7 +149,7 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
             <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
                 <Dialog.Backdrop />
-                <Dialog.Content borderRadius="2xl" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto" maxW="640px">
+                <Dialog.Content borderRadius="surface" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto" maxW="640px">
                     <Dialog.Header>
                         <Dialog.Title>{standard?.name}</Dialog.Title>
                     </Dialog.Header>
@@ -161,10 +162,10 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
                                 gap={2}
                                 mb={4}
                                 p={3}
-                                borderRadius="lg"
-                                bg={{ _light: "pasture.50", _dark: "pasture.900" }}
+                                borderRadius="control"
+                                bg="primaryContainer"
                             >
-                                <Text fontSize="sm" color={{ _light: "pasture.800", _dark: "pasture.200" }}>
+                                <Text textStyle="body" color="onPrimaryContainer">
                                     {t('standards.sharedBanner', {
                                         brands: standard.shared_with.map((b) => b.brand_name).join(", "),
                                     })}
@@ -173,9 +174,9 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
                                     size="xs"
                                     variant="outline"
                                     flexShrink={0}
-                                    borderColor={{ _light: "pasture.300", _dark: "pasture.600" }}
-                                    color={{ _light: "pasture.700", _dark: "pasture.300" }}
-                                    _hover={{ bg: { _light: "pasture.100", _dark: "pasture.800" } }}
+                                    borderColor="primary"
+                                    color="primary"
+                                    _hover={{ bg: "onPrimaryContainer/10" }}
                                     onClick={handleMakeIndependent}
                                     loading={isDetaching}
                                 >
@@ -193,21 +194,19 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
                         </Box>
 
                         {isLoading ? (
-                            <Flex align="center" justify="center" w="full" minH="120px">
-                                <Spinner size="lg" />
-                            </Flex>
+                            <LoadingState rows={4} rowHeight={density.row} columns={["1fr", "100px"]} />
                         ) : error ? (
                             <ErrorState message={error} onRetry={() => standardId && load(standardId)} />
                         ) : (
                             <>
-                                <Box borderRadius="xl" border="1px solid" borderColor="border" overflow="auto">
+                                <Box borderRadius="surface" border="1px solid" borderColor="border" overflow="auto">
                                     <Table.Root minW="360px">
                                         <Table.Header>
-                                            <Table.Row bg={{ _light: "pasture.50", _dark: "pasture.900" }}>
-                                                <Table.ColumnHeader px={4} py={3} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide">
+                                            <Table.Row bg="surfaceContainer.low">
+                                                <Table.ColumnHeader px={4} py={3} textStyle="label" color="muted" textTransform="uppercase">
                                                     {t('standards.columnCultivar')}
                                                 </Table.ColumnHeader>
-                                                <Table.ColumnHeader px={4} py={3} fontSize="xs" fontWeight="700" color="muted" textTransform="uppercase" letterSpacing="wide" w="140px">
+                                                <Table.ColumnHeader px={4} py={3} textStyle="label" color="muted" textTransform="uppercase" w="140px">
                                                     {t('standards.pmsColumn')}
                                                 </Table.ColumnHeader>
                                             </Table.Row>
@@ -289,7 +288,7 @@ function PmsRow({
 
     return (
         <Table.Row borderTop="1px solid" borderColor="border">
-            <Table.Cell px={4} py={2} fontSize="sm" color="text">
+            <Table.Cell px={4} py={2} textStyle="body" color="text">
                 {value.cultivar_name}
             </Table.Cell>
             <Table.Cell px={4} py={2}>

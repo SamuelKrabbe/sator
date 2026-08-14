@@ -222,6 +222,20 @@ describe('StandardsPage flow', () => {
         await waitFor(() => expect(getStandardsMock).toHaveBeenCalledWith('brand-1'))
     })
 
+    it('shows a skeleton rather than a spinner while the standards load', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand()]
+        // Left unresolved so the component stays in its loading state for
+        // the assertion, same technique the flake-prone spinner check needs.
+        getAllStandardsMock.mockImplementation(() => new Promise(() => {}))
+
+        await loginAndGoToStandards()
+
+        expect(await screen.findAllByTestId('skeleton-row')).not.toHaveLength(0)
+        expect(document.querySelector('.chakra-spinner')).toBeNull()
+    })
+
     it('labels each brand option "brand name — partner name"', async () => {
         acceptLegalTerms()
         serverPartners = [partner(), partner({ id: 'partner-2', name: 'Green Fields', slug: 'green-fields' })]

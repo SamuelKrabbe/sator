@@ -1,7 +1,8 @@
-import { Dialog, Button, Input, Stack, Field, Text } from "@chakra-ui/react";
+import { Dialog, Button, Input, Stack, Text } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { toaster } from "@/components/ui";
+import { FormField } from "@/components/common";
 import { type StandardResponse, updateStandard } from "@/features/standards";
 import { useLanguage } from "@/i18n";
 
@@ -70,24 +71,22 @@ export function RenameStandardDialog({ standard, onClose, onRenamed }: Props) {
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
             <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
                 <Dialog.Backdrop />
-                <Dialog.Content borderRadius="2xl" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
+                <Dialog.Content borderRadius="surface" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
                     <Dialog.Header>
                         <Dialog.Title>{t('standards.renameTitle')}</Dialog.Title>
                     </Dialog.Header>
                     <Dialog.Body>
                         <Stack gap={4}>
-                            <Field.Root invalid={!!nameError}>
-                                <Field.Label>{t('standards.nameLabel')}</Field.Label>
+                            <FormField label={t('standards.nameLabel')} errorText={nameError ?? undefined}>
                                 <Input
                                     value={name}
                                     onChange={(e) => { setName(e.target.value); setNameError(null); }}
                                 />
-                                {nameError && <Field.ErrorText fontSize="xs">{nameError}</Field.ErrorText>}
-                            </Field.Root>
+                            </FormField>
 
                             {isShared && standard && (
                                 <Stack gap={2}>
-                                    <Text fontSize="sm" color="text">
+                                    <Text textStyle="body" color="text">
                                         {t('standards.renameSharedQuestion', {
                                             brands: standard.shared_with.map((b) => b.brand_name).join(", "),
                                         })}
@@ -97,7 +96,7 @@ export function RenameStandardDialog({ standard, onClose, onRenamed }: Props) {
                                             flex="1"
                                             size="sm"
                                             bg={!detach ? "primary" : "transparent"}
-                                            color={!detach ? { _light: "white", _dark: "gray.900" } : "text"}
+                                            color={!detach ? "onPrimary" : "text"}
                                             variant={!detach ? "solid" : "outline"}
                                             borderColor="border"
                                             _hover={{ bg: !detach ? "primaryHover" : "border" }}
@@ -109,10 +108,10 @@ export function RenameStandardDialog({ standard, onClose, onRenamed }: Props) {
                                             flex="1"
                                             size="sm"
                                             variant={detach ? "solid" : "outline"}
-                                            bg={detach ? { _light: "gray.700", _dark: "gray.600" } : "transparent"}
-                                            color={detach ? "white" : "text"}
+                                            bg={detach ? "surfaceContainer.high" : "transparent"}
+                                            color="text"
                                             borderColor="border"
-                                            _hover={{ bg: detach ? { _light: "gray.800", _dark: "gray.500" } : "border" }}
+                                            _hover={{ bg: detach ? "surfaceContainer.highest" : "border" }}
                                             onClick={() => setDetach(true)}
                                         >
                                             {t('standards.renameDetach')}
@@ -135,7 +134,7 @@ export function RenameStandardDialog({ standard, onClose, onRenamed }: Props) {
                         </Button>
                         <Button
                             bg="primary"
-                            color={{ _light: "white", _dark: "gray.900" }}
+                            color="onPrimary"
                             _hover={{ bg: "primaryHover" }}
                             onClick={handleSubmit}
                             loading={isSubmitting}
