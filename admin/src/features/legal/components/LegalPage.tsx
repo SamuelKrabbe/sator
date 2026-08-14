@@ -60,7 +60,15 @@ export function LegalPage() {
 
     return (
         <Box>
-            <Container maxW="4xl" px={{ base: 4, md: 6 }} marginInline="auto">
+            {/* Renders outside the shell, so nothing above it reserves the
+                status bar — without the inset the back button sits under it. */}
+            <Container
+                maxW="4xl"
+                px={{ base: 4, md: 6 }}
+                pt="calc({spacing.safeTop} + {spacing.6})"
+                pb={{ base: 6, md: 8 }}
+                marginInline="auto"
+            >
                 <Stack gap={{ base: 4, md: 6 }}>
                     {/* Both stay at every size. This route renders outside
                         the shell, so on compact the back button is the only
