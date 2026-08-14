@@ -121,7 +121,7 @@ const components: Components = {
                     px="2"
                     py="1"
                     borderRadius="control"
-                    bg="bg.muted"
+                    bg="surfaceContainer"
                     colorPalette="gray"
                     {...props}
                 >
@@ -137,7 +137,7 @@ const components: Components = {
                         position="absolute"
                         top={2}
                         left={{ base: 3, md: 4 }}
-                        color="fg.subtle"
+                        color="muted"
                         fontFamily="mono"
                         userSelect="none"
                     >
@@ -147,13 +147,13 @@ const components: Components = {
                 <CopyButton text={codeText} />
                 <Box
                     as="pre"
-                    bg="bg.muted"
+                    bg="surfaceContainer"
                     p={{ base: 3, md: 4 }}
                     pt={language ? 8 : { base: 3, md: 4 }}
                     borderRadius="surface"
                     overflowX="auto"
                     borderWidth="1px"
-                    borderColor="border.subtle"
+                    borderColor="border"
                 >
                     <Code
                         bg="transparent"

@@ -22,8 +22,8 @@ function BackButton({ label }: { label?: string }) {
         <Button
             w="fit-content"
             variant="ghost"
-            color="fg"
-            _hover={{ bg: "bg.muted", color: "fg" }}
+            color="text"
+            _hover={{ bg: "surfaceContainer", color: "text" }}
             size="sm"
             onClick={() => navigate(-1)}
         >
