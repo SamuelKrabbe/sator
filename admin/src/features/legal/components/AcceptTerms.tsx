@@ -81,6 +81,8 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
 
   return (
     <AuthCard
+      // Denser than the forms: two document rows, a checkbox and a button.
+      maxW="440px"
       icon={MdVerifiedUser}
       title={t('legal.welcomeTitle', { appName: __APP_NAME__ })}
       subtitle={t('legal.intro')}

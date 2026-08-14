@@ -9,11 +9,24 @@ export interface AuthCardProps {
     children: ReactNode;
     /** Rendered under the card, outside its surface — the "already have an account?" line. */
     footer?: ReactNode;
+    /** Widen the column for a screen whose content is denser than a form. */
+    maxW?: string;
 }
 
-export function AuthCard({ icon: IconComponent, title, subtitle, children, footer }: AuthCardProps): ReactElement {
+export function AuthCard({ icon: IconComponent, title, subtitle, children, footer, maxW = "400px" }: AuthCardProps): ReactElement {
     return (
-        <Flex minH="100vh" bg="bg" align="center" justify="center" px={4}>
+        // Every consumer renders full-screen outside the shell, so nothing
+        // above it reserves the notch or the home-indicator bar.
+        <Flex
+            data-testid="auth-card-shell"
+            minH="100vh"
+            bg="bg"
+            align="center"
+            justify="center"
+            px={{ base: 4, md: 6 }}
+            pt="calc({spacing.safeTop} + {spacing.8})"
+            pb="calc({spacing.safeBottom} + {spacing.8})"
+        >
             <Box
                 position="fixed"
                 inset={0}
@@ -28,7 +41,7 @@ export function AuthCard({ icon: IconComponent, title, subtitle, children, foote
                 pointerEvents="none"
             />
 
-            <VStack position="relative" zIndex={1} w="full" maxW="400px" gap={4} align="stretch">
+            <VStack data-testid="auth-card-column" position="relative" zIndex={1} w="full" maxW={maxW} gap={4} align="stretch">
                 <Box
                     bg="surface"
                     borderRadius="surface"
