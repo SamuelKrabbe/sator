@@ -38,3 +38,6 @@ Thumbs.db
 
 # Scratch (superpowers brainstorming mockups)
 .superpowers/
+
+# Chromium gate screenshots, reviewed then discarded
+.gates/

@@ -58,15 +58,12 @@ export function LegalPage() {
         <Box>
             <Container maxW="4xl" px={{ base: 4, md: 6 }} marginInline="auto">
                 <Stack gap={{ base: 4, md: 6 }}>
-                    <Box display={{ base: "none", md: "block" }}>
-                        <BackButton />
-                    </Box>
-                    <Heading
-                        textStyle="pageTitle"
-                        display={{ base: "none", md: "block" }}
-                    >
-                        {doc.title}
-                    </Heading>
+                    {/* Both stay at every size. This route renders outside
+                        the shell, so on compact the back button is the only
+                        way out, and the title is the only thing naming the
+                        screen once the document's own h1 is dropped. */}
+                    <BackButton />
+                    <Heading textStyle="pageTitle">{doc.title}</Heading>
                     <Box
                         borderWidth={{ base: "0", md: "1px" }}
                         borderColor="border"
