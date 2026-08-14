@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { Provider } from '@/components/ui/provider'
 import { Toaster } from '@/components/ui/toaster'
-import { LanguageProvider } from '@/i18n'
+import { LanguageProvider, LANGUAGE_STORAGE_KEY } from '@/i18n'
 import { EventsContext } from '@/features/events'
 import { AuthProvider } from '@/features/auth'
 import { CultivarsProvider } from '@/features/cultivars'
@@ -13,12 +13,15 @@ import { UsersProvider } from '@/features/users'
 import { LEGAL_VERSION } from '@/features/legal'
 import App from '@/App'
 
-const TestProvider = ({ children }: { children: React.ReactNode }) => (
-    <Provider>
-        <Toaster />
-        <LanguageProvider>{children}</LanguageProvider>
-    </Provider>
-)
+const TestProvider = ({ children }: { children: React.ReactNode }) => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'pt')
+    return (
+        <Provider>
+            <Toaster />
+            <LanguageProvider>{children}</LanguageProvider>
+        </Provider>
+    )
+}
 
 const renderWithProvider = (ui: React.ReactElement, options?: RenderOptions) =>
     render(ui, { wrapper: TestProvider, ...options })
