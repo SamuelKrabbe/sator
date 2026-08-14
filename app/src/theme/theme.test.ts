@@ -291,6 +291,12 @@ describe('theme system', () => {
     expect(Math.max(...deltas) / Math.min(...deltas)).toBeLessThan(2)
   })
 
+  it('names the uploaded-art plate for the art, not for the footer that first needed it', () => {
+    expect(system.tokens.getByName('colors.brandPlate')).toBeDefined()
+    expect(system.tokens.getByName('colors.onBrandPlate')).toBeDefined()
+    expect(system.tokens.getByName('colors.logoPlate')).toBeUndefined()
+  })
+
   it('retires the card shadow and keeps the floating ones', () => {
     // Cards read as depth through tonal surface plus a hairline. A shadow role
     // with no consumer is how the numeric ones survived P2.

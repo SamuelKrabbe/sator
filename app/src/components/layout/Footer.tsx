@@ -81,7 +81,7 @@ export function Footer() {
                         justify="center"
                         align="center"
                         gap={{ base: 6, md: 8 }}
-                        bg="logoPlate"
+                        bg="brandPlate"
                         borderRadius="surface"
                         px={4}
                         py={2}
@@ -90,7 +90,7 @@ export function Footer() {
                         <Separator
                             orientation="vertical"
                             h={{ base: "24px", sm: "32px", md: "40px", lg: "48px", xl: "58px" }}
-                            borderColor="onLogoPlate"
+                            borderColor="onBrandPlate"
                         />
                         <PartnerLogo name="basso" alt="Basso Pancotte Logo" websiteURL={bassoURL} />
                     </HStack>

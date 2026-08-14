@@ -38,7 +38,7 @@ function AccountTrigger() {
                 // vanishes in dark mode. A logo gets a fixed light plate (with
                 // a hairline so it doesn't float in light mode); initials and
                 // the fallback icon keep the tonal chip.
-                bg={brandLogoUrl ? 'gray.100' : 'secondaryContainer'}
+                bg={brandLogoUrl ? 'brandPlate' : 'secondaryContainer'}
                 color="onSecondaryContainer"
                 borderWidth={brandLogoUrl ? '1px' : undefined}
                 borderColor="border"
