@@ -14,8 +14,10 @@ export interface NavItem {
     iconActive: IconType;
 }
 
+// The calculator sits in the middle: it is the destination people return to
+// between the other two, and on a phone the centre is the easiest reach.
 export const NAV_ITEMS: NavItem[] = [
+    { labelKey: "nav.comparison", path: "/comparison", icon: MdOutlineBalance, iconActive: MdBalance },
     { labelKey: "nav.calculator", path: "/", icon: MdOutlineCalculate, iconActive: MdCalculate },
     { labelKey: "nav.cultivars", path: "/cultivars", icon: MdOutlineGrass, iconActive: MdGrass },
-    { labelKey: "nav.comparison", path: "/comparison", icon: MdOutlineBalance, iconActive: MdBalance },
 ];

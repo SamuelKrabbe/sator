@@ -21,7 +21,7 @@ describe('NavigationRail', () => {
   it('renders a link for every nav item', () => {
     renderRail('/')
     const links = screen.getAllByRole('link')
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/cultivars', '/comparison'])
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/comparison', '/', '/cultivars'])
   })
 
   it('gives every link an accessible name from the dictionary', () => {
