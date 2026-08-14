@@ -65,7 +65,10 @@ export function AuthCard({ icon: IconComponent, title, subtitle, children, foote
                                 <IconComponent size={24} />
                             </Flex>
                             <VStack gap={1} align="center">
-                                <Heading as="h1" textStyle="pageTitle" color="text">
+                                {/* The stack centres the block, not the text
+                                    inside it — without this a title that wraps
+                                    sits left-aligned under a centred subtitle. */}
+                                <Heading as="h1" textStyle="pageTitle" color="text" textAlign="center">
                                     {title}
                                 </Heading>
                                 {subtitle && (
