@@ -16,7 +16,7 @@ import App from '@/App'
 const TestProvider = ({ children }: { children: React.ReactNode }) => (
     <Provider>
         <Toaster />
-        {children}
+        <LanguageProvider>{children}</LanguageProvider>
     </Provider>
 )
 
@@ -43,19 +43,17 @@ export function acceptLegalTerms() {
 export function renderApp(initialRoute: string = '/') {
     return renderWithProvider(
         <MemoryRouter initialEntries={[initialRoute]}>
-            <LanguageProvider>
-                <AuthProvider>
-                    <EventsContext.Provider value={{ lastEvent: null, error: null }}>
-                        <CultivarsProvider>
-                            <PartnersProvider>
-                                <UsersProvider>
-                                    <App />
-                                </UsersProvider>
-                            </PartnersProvider>
-                        </CultivarsProvider>
-                    </EventsContext.Provider>
-                </AuthProvider>
-            </LanguageProvider>
+            <AuthProvider>
+                <EventsContext.Provider value={{ lastEvent: null, error: null }}>
+                    <CultivarsProvider>
+                        <PartnersProvider>
+                            <UsersProvider>
+                                <App />
+                            </UsersProvider>
+                        </PartnersProvider>
+                    </CultivarsProvider>
+                </EventsContext.Provider>
+            </AuthProvider>
         </MemoryRouter>,
     )
 }
