@@ -62,3 +62,34 @@ RETURNING *;
 
 -- name: DeleteCultivarDetails :exec
 DELETE FROM cultivar_details WHERE cultivar_id = $1;
+
+-- name: ListCultivarDetailsNeedingTranslationBackfill :many
+-- Rows created before migration 00021 only ever had *_pt text (the
+-- pre-i18n columns, renamed in place). A row needs backfill on a field when
+-- that field's pt source is non-empty and either translated target is still
+-- null. A failed backfill leaves the targets null, so re-running this query
+-- retries exactly the rows that failed (or were never attempted) last time
+-- — this filter is what makes the backfill command idempotent.
+SELECT * FROM cultivar_details
+WHERE
+    (growth_form_pt IS NOT NULL AND growth_form_pt != '' AND (growth_form_en IS NULL OR growth_form_es IS NULL))
+    OR
+    (usage_pt IS NOT NULL AND usage_pt != '' AND (usage_en IS NULL OR usage_es IS NULL));
+
+-- name: BackfillCultivarDetailsTranslations :exec
+-- Translations-only write used by the backfill subcommand, one call per row.
+-- COALESCE on every column (named parameters throughout, matching
+-- UpdateCultivarDetails) means a row that only needs growth_form backfilled
+-- can pass NULL for every usage_* argument and leave those columns alone,
+-- and vice versa.
+UPDATE cultivar_details
+SET
+    growth_form_pt = COALESCE(sqlc.narg('growth_form_pt'), growth_form_pt),
+    growth_form_en = COALESCE(sqlc.narg('growth_form_en'), growth_form_en),
+    growth_form_es = COALESCE(sqlc.narg('growth_form_es'), growth_form_es),
+    growth_form_source_lang = COALESCE(sqlc.narg('growth_form_source_lang'), growth_form_source_lang),
+    usage_pt = COALESCE(sqlc.narg('usage_pt'), usage_pt),
+    usage_en = COALESCE(sqlc.narg('usage_en'), usage_en),
+    usage_es = COALESCE(sqlc.narg('usage_es'), usage_es),
+    usage_source_lang = COALESCE(sqlc.narg('usage_source_lang'), usage_source_lang)
+WHERE id = sqlc.arg('id');

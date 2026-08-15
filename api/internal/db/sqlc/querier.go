@@ -12,6 +12,12 @@ import (
 
 type Querier interface {
 	AcceptUserInvite(ctx context.Context, arg AcceptUserInviteParams) (uuid.UUID, error)
+	// Translations-only write used by the backfill subcommand, one call per row.
+	// COALESCE on every column (named parameters throughout, matching
+	// UpdateCultivarDetails) means a row that only needs growth_form backfilled
+	// can pass NULL for every usage_* argument and leave those columns alone,
+	// and vice versa.
+	BackfillCultivarDetailsTranslations(ctx context.Context, arg BackfillCultivarDetailsTranslationsParams) error
 	CheckImageIsReferenced(ctx context.Context, imageID uuid.UUID) (bool, error)
 	CheckPartnerBrandCodeExists(ctx context.Context, code string) (bool, error)
 	ClearDefaultBrsBrand(ctx context.Context) error
@@ -62,6 +68,13 @@ type Querier interface {
 	ListAllBrandStandards(ctx context.Context) ([]ListAllBrandStandardsRow, error)
 	ListBrandStandardsByBrand(ctx context.Context, partnerBrandID uuid.UUID) ([]BrandStandard, error)
 	ListCultivarDetails(ctx context.Context) ([]CultivarDetail, error)
+	// Rows created before migration 00021 only ever had *_pt text (the
+	// pre-i18n columns, renamed in place). A row needs backfill on a field when
+	// that field's pt source is non-empty and either translated target is still
+	// null. A failed backfill leaves the targets null, so re-running this query
+	// retries exactly the rows that failed (or were never attempted) last time
+	// — this filter is what makes the backfill command idempotent.
+	ListCultivarDetailsNeedingTranslationBackfill(ctx context.Context) ([]CultivarDetail, error)
 	ListCultivars(ctx context.Context) ([]Cultivar, error)
 	ListCultivarsWithDetails(ctx context.Context) ([]ListCultivarsWithDetailsRow, error)
 	ListEventsByEntitySinceID(ctx context.Context, arg ListEventsByEntitySinceIDParams) ([]Event, error)

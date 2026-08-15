@@ -12,6 +12,52 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const backfillCultivarDetailsTranslations = `-- name: BackfillCultivarDetailsTranslations :exec
+UPDATE cultivar_details
+SET
+    growth_form_pt = COALESCE($1, growth_form_pt),
+    growth_form_en = COALESCE($2, growth_form_en),
+    growth_form_es = COALESCE($3, growth_form_es),
+    growth_form_source_lang = COALESCE($4, growth_form_source_lang),
+    usage_pt = COALESCE($5, usage_pt),
+    usage_en = COALESCE($6, usage_en),
+    usage_es = COALESCE($7, usage_es),
+    usage_source_lang = COALESCE($8, usage_source_lang)
+WHERE id = $9
+`
+
+type BackfillCultivarDetailsTranslationsParams struct {
+	GrowthFormPt         *string   `json:"growth_form_pt"`
+	GrowthFormEn         *string   `json:"growth_form_en"`
+	GrowthFormEs         *string   `json:"growth_form_es"`
+	GrowthFormSourceLang *string   `json:"growth_form_source_lang"`
+	UsagePt              *string   `json:"usage_pt"`
+	UsageEn              *string   `json:"usage_en"`
+	UsageEs              *string   `json:"usage_es"`
+	UsageSourceLang      *string   `json:"usage_source_lang"`
+	ID                   uuid.UUID `json:"id"`
+}
+
+// Translations-only write used by the backfill subcommand, one call per row.
+// COALESCE on every column (named parameters throughout, matching
+// UpdateCultivarDetails) means a row that only needs growth_form backfilled
+// can pass NULL for every usage_* argument and leave those columns alone,
+// and vice versa.
+func (q *Queries) BackfillCultivarDetailsTranslations(ctx context.Context, arg BackfillCultivarDetailsTranslationsParams) error {
+	_, err := q.db.Exec(ctx, backfillCultivarDetailsTranslations,
+		arg.GrowthFormPt,
+		arg.GrowthFormEn,
+		arg.GrowthFormEs,
+		arg.GrowthFormSourceLang,
+		arg.UsagePt,
+		arg.UsageEn,
+		arg.UsageEs,
+		arg.UsageSourceLang,
+		arg.ID,
+	)
+	return err
+}
+
 const createCultivarDetails = `-- name: CreateCultivarDetails :one
 INSERT INTO cultivar_details (
     cultivar_id, growth_form_pt, growth_form_en, growth_form_es, growth_form_source_lang,
@@ -166,6 +212,67 @@ SELECT id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dr
 
 func (q *Queries) ListCultivarDetails(ctx context.Context) ([]CultivarDetail, error) {
 	rows, err := q.db.Query(ctx, listCultivarDetails)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CultivarDetail
+	for rows.Next() {
+		var i CultivarDetail
+		if err := rows.Scan(
+			&i.ID,
+			&i.CultivarID,
+			&i.GrowthFormPt,
+			&i.HeightCm,
+			&i.UsagePt,
+			&i.RainfallMinMm,
+			&i.DryMatterProteinPercent,
+			&i.SowingDepthCm,
+			&i.GrowthCycle,
+			&i.ForageProductionTonMsHaYear,
+			&i.IndSoilFertility,
+			&i.IndDigestibility,
+			&i.IndPalatability,
+			&i.IndDroughtTolerance,
+			&i.IndColdTolerance,
+			&i.IndSpittlebugTolerance,
+			&i.CreatedBy,
+			&i.UpdatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.GrowthFormEn,
+			&i.GrowthFormEs,
+			&i.GrowthFormSourceLang,
+			&i.UsageEn,
+			&i.UsageEs,
+			&i.UsageSourceLang,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCultivarDetailsNeedingTranslationBackfill = `-- name: ListCultivarDetailsNeedingTranslationBackfill :many
+SELECT id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang FROM cultivar_details
+WHERE
+    (growth_form_pt IS NOT NULL AND growth_form_pt != '' AND (growth_form_en IS NULL OR growth_form_es IS NULL))
+    OR
+    (usage_pt IS NOT NULL AND usage_pt != '' AND (usage_en IS NULL OR usage_es IS NULL))
+`
+
+// Rows created before migration 00021 only ever had *_pt text (the
+// pre-i18n columns, renamed in place). A row needs backfill on a field when
+// that field's pt source is non-empty and either translated target is still
+// null. A failed backfill leaves the targets null, so re-running this query
+// retries exactly the rows that failed (or were never attempted) last time
+// — this filter is what makes the backfill command idempotent.
+func (q *Queries) ListCultivarDetailsNeedingTranslationBackfill(ctx context.Context) ([]CultivarDetail, error) {
+	rows, err := q.db.Query(ctx, listCultivarDetailsNeedingTranslationBackfill)
 	if err != nil {
 		return nil, err
 	}
