@@ -259,18 +259,80 @@ Still owed:
   the session ran out of budget. It stays in `## Open debt` unchanged.
 - The Task 9 screenshot gate (390/1440 × light/dark of each dialog, the account
   panel, and the nav in bar/rail/drawer) was not produced for the same reason.
-- `src/theme/recipes.ts` still carries t-shirt `fontSize` values in the dialog,
-  tooltip, popover and toast recipes. Its radii are clean (`control`/`surface`).
-  §8 names the file, so this is P5's debt, not a new phase's.
+- ~~`src/theme/recipes.ts`'s t-shirt `fontSize` values~~ — done in P5c Task 4,
+  in both apps.
 - ~~`admin/`'s `AppSelect` subheader~~ — mirrored onto the `app/` shape the same
   day it was found. Its options are on `admin/`'s own `density.control` (36px),
-  not `app/`'s 48px, and its type stays `fontSize="sm"` until P5c migrates
-  `admin/` onto `textStyle`.
-- `Header.tsx` and `AccountPanel.tsx` each keep one raw grey plate behind
-  uploaded brand art (`gray.100` / `gray.200`); `logoPlate` does not fit them
-  because they need a plate in both modes. Decide a role in P5c.
-- P5c, `admin/` screens, has no plan yet — the spec says to author it after P5b
-  lands.
+  not `app/`'s 48px; its type moved onto `textStyle="label"` in P5c.
+- ~~`Header.tsx` and `AccountPanel.tsx`'s raw grey plates~~ — the role kept its
+  `logoPlate` name (P5c Task 3) and is adopted in `PartnersGrid`/`BrandsGrid`;
+  the two account avatars are not uploaded brand art and read
+  `primaryContainer` and `surfaceContainer` instead.
+- ~~P5c has no plan yet~~ — written and executed, see below.
+
+## Landed: P5c, `admin/` screens
+
+Plan: `plans/2026-08-14-p5c-admin-screen-migration.md`, all 14 tasks on
+`development`, one commit per unit. Every screen, dialog and shell component in
+`admin/` now reads the token vocabulary, and `admin/scripts/check-migrated-tokens.mjs`
+guards it through `npm run check:tokens` against a 41-file allowlist — the same
+mechanism `app/` uses, deliberately not a repo-wide check.
+
+What shipped, beyond the mechanical migration:
+
+- `admin/`'s test harness is wrapped in `LanguageProvider` (Task 1), which
+  unblocked every i18n-sensitive assertion in the nine screen units.
+- `AuthCard` was extracted from six-fold repetition across the out-of-shell
+  pages; the legal screen got one `h1` and a real heading hierarchy.
+- The users screen's fourteen surviving raw ramp steps went onto roles — hand-picked
+  scale steps are a repeat review finding in this app.
+- `LoadingState` replaced the five remaining grid `LoadingSpinner` call sites.
+  `LoadingSpinner` survives only in `GuestRoute` and `ProtectedRoute`, before any
+  layout is known, exactly as in `app/`.
+- `ProfilePage` was **not** split (642 lines): its three blocks all thread the
+  same `user`, `update` and `refetchUser`, so extracting them adds prop drilling
+  without reducing what a reader holds. Its identity band was a hand-picked
+  `pasture.600/700` gradient with `whiteAlpha` text and now reads
+  `primaryContainer`/`onPrimaryContainer`; the danger zone is outlined rather
+  than filled, because `dangerContainer` in dark resolves to a saturated
+  `danger.800` slab for a section that is always on screen. Sign out sits
+  outside the account rows group (`data-account-rows`), matching `app/`.
+- `NavigationIndicator` in `admin/` now mirrors `app/`'s: it takes a radii token
+  name and resolves it with `useToken` before handing it to `motion`.
+  `MobileNav`'s `borderRadius="16px"` was the P5b defect's *workaround*, not its
+  fix. The `indicator` token measures exactly 16px, so nothing moved visually.
+- The header's page title is an `h1` at `sectionTitle`; it was `cardTitle`, the
+  same step-too-small slip `app/` shipped in P5b. `Header.test.tsx` pins the
+  resolved size against the real system, not `defaultSystem`, and was checked
+  red against `cardTitle` before being kept.
+
+Browser gates ran in Chromium against a temporary fixture harness
+(`admin/gate.html` + `src/gate.tsx`, untracked, deleted once the gates close):
+390/1440 light and dark for the profile page and its three dialogs, with the
+password meter driven through all four steps, and 390/768/1024/1440 light and
+dark for the shell, including the header's collapsing action overlay and the
+sidebar's account surface.
+
+Two defects Samuel found on a real device during the phase, both fixed: the
+standards row's "shared with" badge painted its full brand list at `nowrap` and
+ran under the PMS chip (and under the wider Confirm button once delete was
+armed); the PMS grid's table carried a hard 360px min width against a ~264px
+dialog body and clipped the value input off the right edge. The delete button
+also had no accessible name outside its armed state.
+
+Still owed from P5c:
+
+- **`admin/src/components/common/WorkInProgress.tsx` is still there.** It is
+  referenced only by its own barrel line, and Task 14 Step 2 says to delete
+  both; the deletion was blocked by a permission prompt and needs Samuel's
+  go-ahead. Nothing else depends on it.
+- `MdStraighten` was looked at per spec §6: at the sidebar's 18px it still reads
+  a little like a battery, but at the mobile bar's 24px it reads as a ruler.
+  Left alone rather than swapped for a third glyph or resized in one place only.
+
+P5c does **not** touch the two P5b items above — `app/`'s
+`GeneratePDFDialog` → `PdfPreviewDialog` handoff and the P5b Task 9 screenshot
+gate are both still open.
 
 ## Before handoff: document the whole system
 

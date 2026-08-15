@@ -142,7 +142,7 @@ function UserIdentity() {
         align="center"
         justify="center"
         boxSize="72px"
-        borderRadius="2xl"
+        borderRadius="surface"
         bg="surfaceContainer"
         border="1px solid"
         borderColor="border"
