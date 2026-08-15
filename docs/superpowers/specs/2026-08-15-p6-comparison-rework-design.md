@@ -59,6 +59,10 @@ P5 so every surface it touches already reads the token vocabulary.
 | Formula home | `app/`, client-side |
 | Precision | Full precision end to end; rounding happens at render, never in stored state |
 | Plantation methods | Both, on the m² basis; linear-metre rows appear when both entries are inline |
+| Area projection | In scope: an optional hectare field turns the deltas into absolute money and plants |
+| Break-even price | In scope: the price per kg at which the losing side would tie on cost per 1 000 plants |
+| Hero order | Cost per 1 000 plants, then plants/ha, then PVS/m² |
+| Loser styling | Unstyled. Winner tinted, arrowed, labelled "melhor"; never red on the other side |
 
 ## Architecture
 
@@ -167,6 +171,48 @@ makes the two linear numbers differ.
 rather than an arbitrary winner. `overallWinner` is the product that wins the
 majority of the agronomic indicators, and is `null` on a tie.
 
+### Selling surfaces: area scale and break-even price
+
+Percentages do not close a sale; absolute money on the buyer's own farm does.
+Two derived figures carry that, both in `comparisonMetrics.ts` beside the rest:
+
+```ts
+export interface AreaProjection {
+  areaHa: number
+  investmentDifference: number   // absolute, in the winner's favour
+  plantsDifference: number
+  cheaperSide: Winner            // which one costs less across the area
+  morePlantsSide: Winner
+}
+
+export function projectOverArea(metrics: ComparisonMetrics, areaHa: number): AreaProjection | null
+
+export function breakEvenPricePerKg(a: ComparisonEntry, b: ComparisonEntry): { side: Winner; price: number } | null
+```
+
+**Area projection.** One `NumericField` (`unit="ha"`, `onEnter="blur"`, exactly
+as `SPVResult.tsx:135` uses it for its own area input) sits under the verdict.
+Empty by default — the verdict must read correctly with no input. On a valid
+positive number it adds one line: "Em 100 ha: R$ 27.000 a menos e 8.000.000
+plantas a mais." Both figures are the per-hectare deltas already in
+`indicators`, multiplied; no new formula, no third code path.
+
+**Break-even price.** Answers the only objection a cheaper competitor has:
+
+```
+breakEven_b = costPerThousandPlants_a × (plantsPerHectare_b ÷ 1000) ÷ weightPerHectare_b
+```
+
+— the price per kg at which B's cost per 1 000 established plants would equal
+A's. Rendered as one sentence under the cost indicator: "O concorrente teria de
+custar R$ 4,10/kg para empatar." Computed for the losing side only, and
+suppressed when `weightPerHectare` or `plantsPerHectare` is zero, when the
+losing side is already cheaper per 1 000 plants (nothing to break even on), or
+when the resulting price is negative.
+
+Both figures are money, and `formatCurrency` prints `US$` for `en`/`es` on the
+same unconverted number (`utils/formatting.ts`) — see Risks.
+
 ### `utils/comparisonReport.ts`
 
 ```ts
@@ -202,17 +248,21 @@ therefore reads top to bottom as answer, then support, then raw data:
 └─ B · Mombaça — Nua              ✕ ─┘     chips, one line each, ~44px tall
 
 ┌────────────────────────────────────┐
-│ Marandu entrega mais por hectare   │   ← ComparisonVerdict: the headline,
-│ ▲ 60% SPV/m²   ▲ 66,7% plantas/m²  │     then the three deltas that carry
-│ ▼ 23% custo / 1.000 plantas        │     the argument
+│ Marandu entrega mais por hectare   │   ← ComparisonVerdict: headline, then
+│ ▼ 23% custo / 1.000 plantas        │     benefit-first deltas — money per
+│ ▲ 66,7% plantas/ha  ▲ 60% SPV/m²   │     outcome, stand, then mechanism
+│ Área: [ 100 ] ha                   │
+│ Em 100 ha: R$ 27.000 a menos       │   ← area projection, empty by default
+│ e 8.000.000 plantas a mais         │
 └────────────────────────────────────┘
 
 Indicadores                              ← ComparisonDashboard: all eight
   Custo / ha                               indicators, stacked pairs below md,
   ┌──────────────┬──────────────┐          one Table from md up
   │ R$ 1.250,00  │ R$ 980,00    │
-  │              │ ▼ 23%        │
+  │              │ ▼ 23% melhor │
   └──────────────┴──────────────┘
+  "O concorrente teria de custar R$ 4,10/kg para empatar."
   … seven more
 
 Relatório                                ← ComparisonReport
@@ -239,12 +289,21 @@ Components, all presentation-only and all fed from the metrics object:
   the standard name and the existing remove control. This is the only place
   the `A`/`B` letters are stated; every other surface refers to products by
   cultivar name, because "A" means nothing to a farmer.
-- `ComparisonVerdict.tsx` — the headline sentence and the three lead deltas.
-  Renders a neutral "os dois se equivalem" form when `overallWinner` is `null`.
+- `ComparisonVerdict.tsx` — the headline sentence, the three lead deltas and
+  the area field. **Hero order is cost per 1 000 established plants, then
+  plants/ha, then PVS/m²** — a buyer thinks in stand and money, not in seeds
+  per gram; PVS is the mechanism, not the benefit. Renders a neutral "os dois
+  se equivalem" form when `overallWinner` is `null`.
 - `ComparisonDashboard.tsx` — stacked indicator rows below `md` (label, then A
-  and B side by side, the winner tinted `successContainer`/`onSuccessContainer`
-  and carrying an up or down arrow plus the improvement percentage), one
-  `Table` from `md` up with the brief's Indicator | A | B | Best columns.
+  and B side by side), one `Table` from `md` up with the brief's Indicator | A
+  | B | Best columns.
+
+  **The winner is marked; the loser is not.** Winner cell takes
+  `successContainer`/`onSuccessContainer`, an arrow, the percentage and a
+  visible "melhor" label; the other cell stays plain `surface` text. No red,
+  ever — both entries can be Sator cultivars, and painting one as a failure
+  attacks the catalogue. The redundant text label also keeps the signal alive
+  under colour blindness and on a grayscale print.
 - `ComparisonReport.tsx` — the paragraphs in a `surface` card.
 - `ComparisonDetails.tsx` — the `Collapsible` wrapping today's two
   `ComparisonCard`s.
@@ -334,6 +393,11 @@ is the brief's "automatically update whenever one of the two products changes".
   inline pair with different spacings (asserting `basis: 'm2+linear'`, that the
   linear rows appear and that the m² rows are unaffected by spacing), and a
   snapshot missing a field.
+- `comparisonMetrics.test.ts`, continued — `projectOverArea` scales both deltas
+  linearly and returns `null` for zero, negative and `NaN` areas;
+  `breakEvenPricePerKg` reproduces a hand-computed price, returns `null` when
+  the losing side is already cheaper per 1 000 plants, and never returns a
+  negative price.
 - `comparisonReport.test.ts` — sentence selection per metric shape (clear
   winner, expensive winner, tie) and non-empty output in all three languages.
 - `ComparisonPage.test.tsx` — the two-item cap, the rejection message, winner
@@ -357,6 +421,12 @@ is the brief's "automatically update whenever one of the two products changes".
   `ComparisonCard.tsx`, `lib/pdf/pdf.ts`, plus their tests, whose expected
   strings move too); the browser gate covers the calculator screen, not only
   `/comparison`.
+- **Money in `en`/`es` is not converted.** `formatCurrency` prints the same
+  number with a `US$` prefix outside Portuguese, so an area projection reading
+  "US$ 27.000 a menos" asserts an exchange rate nobody applied. Known and
+  accepted for this phase — it is pre-existing behaviour across the app, not
+  something P6 introduces, and Portuguese is the selling language. Whoever
+  takes on real currency support fixes it in `utils/formatting.ts`, one place.
 - **The report is a sales argument.** It states advantages the numbers support
   and never invents a recommendation the metrics do not carry; the neutral form
   exists for exactly that reason.
