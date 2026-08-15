@@ -8,6 +8,9 @@ import { buildComparisonReport, computeComparisonMetrics, useComparisons } from 
 import { formatIndicator } from '../utils/comparisonFormat'
 import { ComparisonDashboard } from './ComparisonDashboard'
 import { ComparisonDetails } from './ComparisonDetails'
+// By path, never through the feature barrel: this dialog pulls in the PDF
+// stack, and the barrel is imported eagerly.
+import { ComparisonPdfDialog } from './ComparisonPdfDialog'
 import { ComparisonReport } from './ComparisonReport'
 import { ComparisonSubjects } from './ComparisonSubjects'
 import { ComparisonVerdict } from './ComparisonVerdict'
@@ -49,9 +52,12 @@ export function ComparisonPage() {
         <Box maxW="900px" mx="auto">
             <HStack justify="space-between" align="center" mb={4}>
                 <Heading textStyle="sectionTitle" color="text">{t('comparison.title')}</Heading>
-                <Button size="xs" variant="outline" onClick={clearComparisons}>
-                    {t('comparison.clearAll')}
-                </Button>
+                <HStack gap={2}>
+                    <ComparisonPdfDialog entries={comparisons} />
+                    <Button size="xs" variant="outline" onClick={clearComparisons}>
+                        {t('comparison.clearAll')}
+                    </Button>
+                </HStack>
             </HStack>
 
             <Stack gap={6}>

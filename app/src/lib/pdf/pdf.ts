@@ -12,7 +12,6 @@ import type { WatermarkData, WatermarkFallbacks } from './types';
 import { PDF_COLORS, drawHeader, drawWatermarksAndFooter } from './chrome';
 
 declare const __APP_NAME__: string
-declare const __APP_VERSION__: string
 
 export interface BuiltPdf {
   doc: import('jspdf').jsPDF
