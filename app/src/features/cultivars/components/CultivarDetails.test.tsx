@@ -2,6 +2,7 @@ import type { ContextType } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CultivarResponse } from '@/features/cultivars'
 import { CultivarsContext } from '@/features/cultivars/context/CultivarsContext'
+import { LANGUAGE_STORAGE_KEY, type Language } from '@/i18n'
 import { render, screen } from '@/test/utils'
 import { CultivarDetails } from './CultivarDetails'
 
@@ -48,6 +49,9 @@ function renderDetailsWith(overrides: Partial<ContextType<typeof CultivarsContex
 
 beforeEach(() => {
     vi.clearAllMocks()
+    // Tests below pin the locale via the real LanguageProvider (render()
+    // wraps in it); clear so earlier assertions don't leak into later ones.
+    window.localStorage.removeItem(LANGUAGE_STORAGE_KEY)
 })
 
 describe('CultivarDetails', () => {
@@ -98,5 +102,67 @@ describe('CultivarDetails', () => {
         expect(screen.getByText('Cespitosa')).toBeInTheDocument()
         expect(screen.getByText('Pastejo')).toBeInTheDocument()
         expect(screen.getAllByText('BRS Piatã').length).toBeGreaterThan(0)
+    })
+
+    it.each([
+        ['pt', 'Touceira'],
+        ['en', 'Bunch grass'],
+        ['es', 'Pasto en macolla'],
+    ])('renders growth_form in the %s locale', async (language, expected) => {
+        window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language as Language)
+
+        renderDetailsWith({
+            details: {
+                id: 'details-1',
+                cultivar_id: 'cultivar-1',
+                growth_form: { pt: 'Touceira', en: 'Bunch grass', es: 'Pasto en macolla', source_lang: 'pt' },
+                usage: { pt: 'Pastejo', en: 'Grazing', es: 'Pastoreo', source_lang: 'pt' },
+                growth_cycle: 'perene',
+            },
+            isLoading: false,
+            error: null,
+        })
+
+        expect(await screen.findByText(expected)).toBeInTheDocument()
+    })
+
+    // A row mid-backfill can have its viewer-locale variant still empty;
+    // showing the source-language text beats showing nothing.
+    it("falls back to source_lang when the viewer's locale variant is empty", async () => {
+        window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en')
+
+        renderDetailsWith({
+            details: {
+                id: 'details-1',
+                cultivar_id: 'cultivar-1',
+                growth_form: { pt: 'Touceira', en: '', es: 'Pasto en macolla', source_lang: 'pt' },
+                usage: 'Pastejo',
+                growth_cycle: 'perene',
+            },
+            isLoading: false,
+            error: null,
+        })
+
+        expect(await screen.findByText('Touceira')).toBeInTheDocument()
+    })
+
+    // Records cached in IndexedDB before this feature shipped still have
+    // growth_form/usage as bare strings, always Portuguese by convention.
+    it('renders a legacy bare-string growth_form as-is', async () => {
+        window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en')
+
+        renderDetailsWith({
+            details: {
+                id: 'details-1',
+                cultivar_id: 'cultivar-1',
+                growth_form: 'Cespitosa',
+                usage: 'Pastejo',
+                growth_cycle: 'perene',
+            },
+            isLoading: false,
+            error: null,
+        })
+
+        expect(await screen.findByText('Cespitosa')).toBeInTheDocument()
     })
 })

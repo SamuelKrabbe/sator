@@ -1,3 +1,5 @@
+import type { Language } from "@/i18n";
+
 export interface NumericRange {
   lower: string | null;
   upper: string | null;
@@ -5,12 +7,19 @@ export interface NumericRange {
 
 export type GrowthCycleEnum = "perene" | "anual";
 
+export interface LocalizedText {
+  pt: string;
+  en: string;
+  es: string;
+  source_lang: Language;
+}
+
 export interface CultivarDetailsResponse {
   id: string;
   cultivar_id: string;
-  growth_form?: string | null;
+  growth_form?: LocalizedText | string | null;
   height_cm?: NumericRange | null;
-  usage?: string | null;
+  usage?: LocalizedText | string | null;
   rainfall_min_mm?: number | null;
   dry_matter_protein_percent?: NumericRange | null;
   sowing_depth_cm?: NumericRange | null;
@@ -37,3 +46,16 @@ export const GROWTH_CYCLE_LABELS: Record<string, string> = {
   perene: "Perene",
   anual: "Anual",
 };
+
+// A row can be mid-backfill, with the viewer's locale not yet filled in;
+// showing the original language beats showing an empty field. A bare string
+// is a record cached in IndexedDB before this feature existed — always
+// Portuguese, per the convention those rows were written under.
+export function localizedText(
+  value: LocalizedText | string | null | undefined,
+  language: Language,
+): string {
+  if (!value) return "";
+  if (typeof value === "string") return value;
+  return value[language] || value[value.source_lang] || "";
+}

@@ -250,11 +250,11 @@ describe('CultivarList flow', () => {
         // so this assertion needs the same wait (pre-existing flake, ~1 run in
         // 3 under full-suite load per docs/STATUS.md).
         await waitFor(() => {
-            expect(screen.getByText(first.details!.growth_form!)).toBeInTheDocument()
-            expect(screen.getByText(first.details!.usage!)).toBeInTheDocument()
+            expect(screen.getByText(first.details!.growth_form! as string)).toBeInTheDocument()
+            expect(screen.getByText(first.details!.usage! as string)).toBeInTheDocument()
         })
         // The other cultivar's details must not leak into the open drawer.
-        expect(screen.queryByText(second.details!.growth_form!)).not.toBeInTheDocument()
+        expect(screen.queryByText(second.details!.growth_form! as string)).not.toBeInTheDocument()
     })
 
     it('renders zero standards cleanly, with no stat boxes on the cards', async () => {

@@ -14,7 +14,7 @@ import {
     Separator,
 } from '@chakra-ui/react';
 import { MdImage } from 'react-icons/md';
-import { useCultivars } from '@/features/cultivars';
+import { localizedText, useCultivars } from '@/features/cultivars';
 import { useLanguage, type DictKey } from '@/i18n';
 import { toaster, useColorMode } from '@/components/ui';
 import { ErrorState, LoadingState } from '@/components/common';
@@ -86,7 +86,7 @@ const DetailRow = memo(({ label, value }: { label: string; value: string | null 
 ));
 
 export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: CultivarDetailsProps) {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const { colorMode } = useColorMode();
     const { cultivars, details, isLoading, error, setCultivarId } = useCultivars();
     const [isExporting, setIsExporting] = useState(false);
@@ -232,8 +232,8 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                             divideColor={{ md: 'border' }}
                                         >
                                             <Stack gap={0} divideY="1px" divideColor="border">
-                                                <DetailRow label={t('cultivars.growthForm')} value={details.growth_form} />
-                                                <DetailRow label={t('cultivars.usage')} value={details.usage} />
+                                                <DetailRow label={t('cultivars.growthForm')} value={localizedText(details.growth_form, language)} />
+                                                <DetailRow label={t('cultivars.usage')} value={localizedText(details.usage, language)} />
                                                 <DetailRow label={t('cultivars.growthCycle')} value={details.growth_cycle} />
                                                 <DetailRow label={t('cultivars.height')} value={t('cultivars.rangeCm', { lower: details.height_cm?.lower ?? '', upper: details.height_cm?.upper ?? '' })} />
                                                 <DetailRow label={t('cultivars.rainfall')} value={t('cultivars.rainfallAbove', { value: details.rainfall_min_mm ?? '' })} />
