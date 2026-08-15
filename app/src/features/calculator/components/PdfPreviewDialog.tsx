@@ -1,4 +1,5 @@
-import { Box, Button, CloseButton, Dialog, HStack, Portal, Text } from '@chakra-ui/react';
+import { Box, CloseButton, Dialog, HStack, IconButton, Portal, Text, VisuallyHidden } from '@chakra-ui/react';
+import { MdIosShare, MdOutlineFileDownload } from 'react-icons/md';
 import { LoadingState } from '@/components/common';
 import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/i18n';
@@ -185,29 +186,74 @@ export function PdfPreviewDialog({
                         m={0}
                         borderRadius="0"
                     >
+                        {/* No fill, no border, no title: the chrome sits on the
+                            same surface as the pages so it reads as part of the
+                            document rather than a window frame around it. The
+                            title stays for screen readers, which have no other
+                            way to know what this dialog is. */}
                         <Dialog.Header
-                            bg="surface"
-                            borderBottomWidth="1px"
-                            borderColor="border"
+                            bg="transparent"
+                            borderBottomWidth="0"
+                            display="flex"
+                            alignItems="center"
+                            justifyContent="space-between"
+                            px={4}
                             py={3}
+                            pt={`calc(var(--chakra-spacing-3) + env(safe-area-inset-top))`}
                         >
-                            <Dialog.Title textStyle="cardTitle">
-                                {t('calculator.pdfPreviewTitle')}
-                            </Dialog.Title>
-                        </Dialog.Header>
+                            <VisuallyHidden>
+                                <Dialog.Title>{t('calculator.pdfPreviewTitle')}</Dialog.Title>
+                            </VisuallyHidden>
 
-                        {/* Bare, the trigger renders an empty square: Chakra 3's
-                            CloseTrigger carries no icon of its own. */}
-                        <Dialog.CloseTrigger asChild>
+                            {/* A plain button, not Dialog.CloseTrigger: the
+                                recipe positions that slot absolutely at the top
+                                right, which is the one place this X must not be.
+                                onOpenChange already routes Escape and the
+                                backdrop to the same handler. */}
                             <CloseButton
-                                size="sm"
+                                size="md"
                                 variant="ghost"
                                 disabled={isBusy}
+                                onClick={onCancel}
                                 aria-label={t('common.close')}
                             />
-                        </Dialog.CloseTrigger>
 
-                        <Dialog.Body p={0} flex="1">
+                            {/* Close on the left, actions on the right — the
+                                close button already cancels, so there is no
+                                second cancel at the bottom. */}
+                            <HStack gap={1}>
+                                <IconButton
+                                    variant="ghost"
+                                    color="muted"
+                                    onClick={onDownload}
+                                    loading={isDownloading}
+                                    disabled={isSharing}
+                                    aria-label={t('calculator.pdfPreviewDownload')}
+                                >
+                                    <MdOutlineFileDownload />
+                                </IconButton>
+
+                                {/* Sharing is what this screen exists for — it is
+                                    the only tinted control on it. */}
+                                <IconButton
+                                    variant="ghost"
+                                    color="primary"
+                                    onClick={onShare}
+                                    loading={isSharing}
+                                    disabled={isDownloading}
+                                    aria-label={t('calculator.pdfPreviewShare')}
+                                >
+                                    <MdIosShare />
+                                </IconButton>
+                            </HStack>
+                        </Dialog.Header>
+
+                        <Dialog.Body
+                            p={0}
+                            flex="1"
+                            // The home indicator sits over the last page.
+                            pb={`calc(var(--chakra-spacing-4) + env(safe-area-inset-bottom))`}
+                        >
                             {/* The canvases fill this box, so the cap is what
                                 stops an A4 page from stretching across a desktop. */}
                             <Box ref={setContainer} w="full" maxW="820px" mx="auto" px={{ base: 0, md: 4 }} py={{ base: 0, md: 4 }}>
@@ -237,55 +283,6 @@ export function PdfPreviewDialog({
                                 </div>
                             </Box>
                         </Dialog.Body>
-
-                        <Dialog.Footer
-                            bg="surface"
-                            borderTopWidth="1px"
-                            borderColor="border"
-                            gap={3}
-                            justifyContent="stretch"
-                            flexDirection={{ base: 'column-reverse', sm: 'row' }}
-                            // The home indicator sits over a full-bleed footer.
-                            pb={`calc(var(--chakra-spacing-4) + env(safe-area-inset-bottom))`}
-                        >
-                            <Button
-                                variant="ghost"
-                                color="danger"
-                                onClick={onCancel}
-                                disabled={isBusy}
-                                w={{ base: 'full', sm: 'auto' }}
-                            >
-                                {t('common.cancel')}
-                            </Button>
-
-                            <HStack gap={3} flex="1" justify="flex-end" w={{ base: 'full', sm: 'auto' }}>
-                                <Button
-                                    variant="outline"
-                                    onClick={onDownload}
-                                    loading={isDownloading}
-                                    disabled={isSharing}
-                                    flex={{ base: '1', sm: 'initial' }}
-                                >
-                                    {t('calculator.pdfPreviewDownload')}
-                                </Button>
-
-                                {/* Sharing is what this screen exists for — it is
-                                    the only solid button on it. */}
-                                <Button
-                                    bg={{ _light: 'pasture.600', _dark: 'pasture.400' }}
-                                    color={{ _light: 'white', _dark: 'gray.900' }}
-                                    fontWeight="semibold"
-                                    _hover={{ bg: { _light: 'pasture.700', _dark: 'pasture.300' } }}
-                                    _active={{ bg: { _light: 'pasture.800', _dark: 'pasture.500' } }}
-                                    onClick={onShare}
-                                    loading={isSharing}
-                                    disabled={isDownloading}
-                                    flex={{ base: '1', sm: 'initial' }}
-                                >
-                                    {t('calculator.pdfPreviewShare')}
-                                </Button>
-                            </HStack>
-                        </Dialog.Footer>
                     </Dialog.Content>
                 </Dialog.Positioner>
             </Portal>

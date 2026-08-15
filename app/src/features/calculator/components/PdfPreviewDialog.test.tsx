@@ -205,7 +205,7 @@ describe('PdfPreviewDialog', () => {
         expect(doc.getPage).toHaveBeenCalledTimes(1)
     })
 
-    it('calls onCancel when the cancel button is clicked and nothing is busy', async () => {
+    it('calls onCancel when the close button is clicked and nothing is busy', async () => {
         const load = deferred<unknown>()
         getDocumentMock.mockReturnValue({ promise: load.promise })
         const onCancel = vi.fn()
@@ -220,7 +220,7 @@ describe('PdfPreviewDialog', () => {
             />
         )
 
-        await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
         expect(onCancel).toHaveBeenCalledOnce()
 
         // Same reason as the first test above: onCancel here is just a spy
