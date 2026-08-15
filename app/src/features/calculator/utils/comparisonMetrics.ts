@@ -124,3 +124,54 @@ export function computeComparisonMetrics(a: ComparisonEntry, b: ComparisonEntry)
     basis: bothInline ? 'm2+linear' : 'm2',
   }
 }
+
+export interface AreaProjection {
+  areaHa: number
+  investmentDifference: number
+  plantsDifference: number
+  cheaperSide: Winner
+  morePlantsSide: Winner
+}
+
+// Percentages do not close a sale; money on the buyer's own farm does. Both
+// figures are the per-hectare deltas already in `indicators`, multiplied — no
+// second code path, so the projection can never disagree with the table.
+export function projectOverArea(metrics: ComparisonMetrics, areaHa: number): AreaProjection | null {
+  if (!usable(areaHa)) return null
+
+  const cost = metrics.indicators.find((i) => i.key === 'costPerHectare')
+  const plants = metrics.indicators.find((i) => i.key === 'plantsPerHectare')
+  if (!cost || !plants) return null
+  if (!usable(cost.a) || !usable(cost.b) || !usable(plants.a) || !usable(plants.b)) return null
+
+  return {
+    areaHa,
+    investmentDifference: Math.abs(cost.a - cost.b) * areaHa,
+    plantsDifference: Math.abs(plants.a - plants.b) * areaHa,
+    cheaperSide: cost.winner,
+    morePlantsSide: plants.winner,
+  }
+}
+
+// The price per kg at which the side that lost on cost per 1 000 established
+// plants would tie — the arithmetic answer to "but the other one is cheaper".
+export function breakEvenPricePerKg(
+  a: ComparisonEntry,
+  b: ComparisonEntry,
+): { side: Winner; price: number } | null {
+  const metrics = computeComparisonMetrics(a, b)
+  const cost = metrics.indicators.find((i) => i.key === 'costPerThousandPlants')
+  const plants = metrics.indicators.find((i) => i.key === 'plantsPerHectare')
+  if (!cost || !plants || cost.winner === null) return null
+
+  const loser = cost.winner === 'a' ? 'b' : 'a'
+  const winningCostPerThousand = cost.winner === 'a' ? cost.a : cost.b
+  const loserPlantsHa = loser === 'a' ? plants.a : plants.b
+  const loserWeight = parseNumber((loser === 'a' ? a : b).form?.weightPerHectare ?? '')
+  if (!usable(winningCostPerThousand) || !usable(loserPlantsHa) || !usable(loserWeight)) return null
+
+  const price = (winningCostPerThousand * (loserPlantsHa / 1000)) / loserWeight
+  if (!usable(price)) return null
+
+  return { side: loser, price }
+}

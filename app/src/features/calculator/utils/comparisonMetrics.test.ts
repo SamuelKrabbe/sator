@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeComparisonMetrics } from './comparisonMetrics'
+import { breakEvenPricePerKg, computeComparisonMetrics, projectOverArea } from './comparisonMetrics'
 import type { ComparisonEntry } from '@/features/calculator'
 
 // PMS 10 g, purity 100%, viability 100% ⇒ PVS/m² is weightPerHectare × 10.
@@ -141,5 +141,64 @@ describe('computeComparisonMetrics', () => {
     )
     expect(m.overallWinner).toBeNull()
     expect(m.indicators.every((i) => i.winner === null)).toBe(true)
+  })
+})
+
+describe('projectOverArea', () => {
+  it('scales both per-hectare deltas by the area', () => {
+    // cost/ha R$ 120 vs R$ 60; plants/ha 400 000 vs 200 000.
+    const m = computeComparisonMetrics(
+      entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
+      entry({ id: 'b', weightPerHectare: '2', pricePerKg: '30' }),
+    )
+    const p = projectOverArea(m, 100)!
+    expect(p.investmentDifference).toBeCloseTo(6000, 6)
+    expect(p.cheaperSide).toBe('b')
+    expect(p.plantsDifference).toBeCloseTo(20000000, 6)
+    expect(p.morePlantsSide).toBe('a')
+  })
+
+  it('returns null for zero, negative and unparseable areas', () => {
+    const m = computeComparisonMetrics(
+      entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
+      entry({ id: 'b', weightPerHectare: '2', pricePerKg: '30' }),
+    )
+    expect(projectOverArea(m, 0)).toBeNull()
+    expect(projectOverArea(m, -5)).toBeNull()
+    expect(projectOverArea(m, NaN)).toBeNull()
+  })
+})
+
+describe('breakEvenPricePerKg', () => {
+  it('prices the losing side down to a tie on cost per thousand plants', () => {
+    // a: R$ 120/ha over 400 000 plants → R$ 0,30 per 1 000.
+    // b: R$ 120/ha over 200 000 plants → R$ 0,60, so b has ground to make up:
+    // it must reach R$ 0,30 × 200 = R$ 60/ha, i.e. R$ 15/kg over 4 kg.
+    const a = entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' })
+    const b = entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30', germination: '50' })
+    const be = breakEvenPricePerKg(a, b)!
+    expect(be.side).toBe('b')
+    expect(be.price).toBeCloseTo(15, 6)
+  })
+
+  it('always prices the side that lost on cost, whichever side that is', () => {
+    const a = entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' })
+    const b = entry({ id: 'b', weightPerHectare: '4', pricePerKg: '10' })
+    const be = breakEvenPricePerKg(a, b)!
+    expect(be.side).toBe('a')
+    expect(be.price).toBeCloseTo(10, 6)
+  })
+
+  it('returns null when neither side wins on cost', () => {
+    // Both land on R$ 0,30 per 1 000 plants — nothing to break even on.
+    const a = entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' })
+    const b = entry({ id: 'b', weightPerHectare: '2', pricePerKg: '30' })
+    expect(breakEvenPricePerKg(a, b)).toBeNull()
+  })
+
+  it('returns null when a snapshot cannot support the arithmetic', () => {
+    const a = entry({ id: 'a', weightPerHectare: '0', pricePerKg: '30' })
+    const b = entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30' })
+    expect(breakEvenPricePerKg(a, b)).toBeNull()
   })
 })
