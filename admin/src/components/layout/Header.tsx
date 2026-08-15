@@ -37,8 +37,8 @@ function ProfileLink({ ref, ...props }: FlexProps & { ref?: React.Ref<HTMLDivEle
                 boxSize="36px"
                 borderRadius="full"
                 overflow="hidden"
-                bg={{ _light: "green.100", _dark: "green.800" }}
-                color={{ _light: "green.700", _dark: "green.300" }}
+                bg="primaryContainer"
+                color="onPrimaryContainer"
             >
                 {avatarUrl ? (
                     <Image src={avatarUrl} alt={user?.name ?? user?.email ?? "Avatar"} w="full" h="full" objectFit="cover" />
@@ -102,15 +102,13 @@ export function Header() {
                 inert={isOverlayOpen}
                 aria-hidden={isOverlayOpen || undefined}
             >
-                <Heading size={{ base: "sm", md: "md" }} color={{ _light: "pasture.800", _dark: "pasture.300" }} lineHeight="shorter" truncate>
+                <Heading textStyle="cardTitle" color="primary" truncate>
                     {__APP_NAME__}
                 </Heading>
                 <Text
-                    fontSize="2xs"
-                    color={{ _light: "pasture.600", _dark: "pasture.300" }}
-                    bg={{ _light: "pasture.50", _dark: "pasture.900" }}
-                    border="1px solid"
-                    borderColor={{ _light: "pasture.100", _dark: "pasture.700" }}
+                    textStyle="label"
+                    color="onPrimaryContainer"
+                    bg="primaryContainer"
                     borderRadius="full"
                     px={2}
                     py="1px"
@@ -146,7 +144,8 @@ export function Header() {
             )}
 
             <Text
-                textStyle="cardTitle"
+                as="h1"
+                textStyle="sectionTitle"
                 color="text"
                 truncate
                 flex="1 1 auto"

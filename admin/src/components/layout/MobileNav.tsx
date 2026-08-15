@@ -52,7 +52,7 @@ export function MobileNav() {
                     >
                         <RouterLink to={item.path} aria-current={isActive ? 'page' : undefined}>
                             <Box position="relative" width="64px" maxW="100%" height="32px" display="flex" alignItems="center" justifyContent="center">
-                                {isActive && <NavigationIndicator borderRadius="16px" />}
+                                {isActive && <NavigationIndicator radius="indicator" />}
                                 <Icon as={isActive ? item.iconActive : item.icon} boxSize="24px" position="relative" />
                             </Box>
                             <Text textStyle="label" fontWeight={isActive ? 'label' : 'normal'} lineHeight="1" maxW="100%" truncate>

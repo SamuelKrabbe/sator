@@ -83,7 +83,7 @@ export function Sidebar() {
                 border="1px solid"
                 borderColor="border"
                 aria-label={isOpen ? t('sidebar.collapseMenu') : t('sidebar.expandMenu')}
-                _hover={{ bg: "border", color: "text" }}
+                _hover={{ bg: "surfaceContainer", color: "text" }}
                 onClick={toggle}
                 borderRadius="full"
                 position="absolute"
@@ -96,24 +96,22 @@ export function Sidebar() {
             </IconButton>
 
             {/* Navigation */}
-            <VStack as="nav" gap={0} px={isOpen ? 3 : 2} pt={5} pb={2} align="stretch" flex={1} overflowY="auto">
+            <VStack as="nav" gap={0} px={isOpen ? 3 : 2} pt={4} pb={2} align="stretch" flex={1} overflowY="auto">
                 {Object.entries(groupedNav).map(([section, items]) => (
                     <Box key={section} mb={3}>
                         {isOpen && (
                             <Text
                                 px={2}
-                                mb={1.5}
-                                fontSize="10px"
-                                fontWeight="700"
+                                mb={1}
+                                textStyle="label"
                                 color="muted"
-                                letterSpacing="0.1em"
                                 textTransform="uppercase"
                             >
                                 {section === "management" ? t('sidebar.sectionManagement') : section}
                             </Text>
                         )}
 
-                        <VStack gap={0.5} align="stretch">
+                        <VStack gap={1} align="stretch">
                             {items.map((item) => {
                                 const isActive = pathname === item.path;
                                 const Icon = isActive ? item.iconActive : item.icon;
@@ -124,18 +122,18 @@ export function Sidebar() {
                                         key={item.path}
                                         gap={3}
                                         px={isOpen ? 3 : 0}
-                                        py={2.5}
-                                        borderRadius="lg"
-                                        color={isActive ? { _light: "pasture.700", _dark: "pasture.300" } : "muted"}
-                                        bg={isActive ? { _light: "pasture.50", _dark: "pasture.900" } : "transparent"}
-                                        fontWeight={isActive ? "600" : "400"}
-                                        fontSize="sm"
+                                        py={2}
+                                        borderRadius="control"
+                                        color={isActive ? "onSecondaryContainer" : "muted"}
+                                        bg={isActive ? "secondaryContainer" : "transparent"}
+                                        textStyle="body"
+                                        fontWeight={isActive ? "label" : "normal"}
                                         transition="all 0.12s ease"
                                         justify={isOpen ? "flex-start" : "center"}
                                         textDecoration="none"
                                         _hover={{
-                                            bg: isActive ? { _light: "pasture.50", _dark: "pasture.900" } : "border",
-                                            color: isActive ? { _light: "pasture.700", _dark: "pasture.300" } : "text",
+                                            bg: isActive ? "secondaryContainer" : "surfaceContainer",
+                                            color: isActive ? "onSecondaryContainer" : "text",
                                         }}
                                     >
                                         <RouterLink
@@ -147,7 +145,7 @@ export function Sidebar() {
                                             onClick={collapseOnMobile}
                                         >
                                             <Box
-                                                color={isActive ? { _light: "pasture.600", _dark: "pasture.400" } : "muted"}
+                                                color={isActive ? "onSecondaryContainer" : "muted"}
                                                 flexShrink={0}
                                                 display="flex"
                                                 transition="color 0.12s ease"
@@ -225,10 +223,10 @@ function AccountFooterRow({ isOpen, ref, ...props }: { isOpen: boolean } & FlexP
             gap={3}
             px={2}
             py={2}
-            borderRadius="lg"
+            borderRadius="control"
             color="muted"
             transition="all 0.12s ease"
-            _hover={{ bg: "border", color: "text" }}
+            _hover={{ bg: "surfaceContainer", color: "text" }}
         >
             {/* Avatar circle */}
             <Flex
@@ -237,12 +235,10 @@ function AccountFooterRow({ isOpen, ref, ...props }: { isOpen: boolean } & FlexP
                 w={8}
                 h={8}
                 borderRadius="full"
-                bg={{ _light: "green.100", _dark: "green.800" }}
-                color={{ _light: "green.700", _dark: "green.300" }}
+                bg="primaryContainer"
+                color="onPrimaryContainer"
                 flexShrink={0}
-                fontWeight="700"
-                fontSize="xs"
-                letterSpacing="0.05em"
+                textStyle="label"
                 overflow="hidden"
             >
                 {avatarUrl ? (
@@ -266,11 +262,11 @@ function AccountFooterRow({ isOpen, ref, ...props }: { isOpen: boolean } & FlexP
                 // the name is short enough to show it.
                 <Box overflow="hidden" flex={1} textAlign="left">
                     {user?.name && (
-                        <Text fontWeight="600" fontSize="sm" color="text" lineClamp={1}>
+                        <Text textStyle="body" fontWeight="section" color="text" lineClamp={1}>
                             {user.name}
                         </Text>
                     )}
-                    <Text fontSize="11px" color="muted" lineClamp={1}>
+                    <Text textStyle="label" color="muted" lineClamp={1}>
                         {user?.email ?? "—"}
                     </Text>
                 </Box>

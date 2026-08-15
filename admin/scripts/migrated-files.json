@@ -31,5 +31,12 @@
   "src/features/auth/components/ProfilePage.tsx",
   "src/features/auth/components/DeleteAccountDialog.tsx",
   "src/features/auth/components/StepDownDialog.tsx",
-  "src/features/auth/components/RemoveAvatarDialog.tsx"
+  "src/features/auth/components/RemoveAvatarDialog.tsx",
+  "src/components/layout/Header.tsx",
+  "src/components/layout/Sidebar.tsx",
+  "src/components/layout/MobileNav.tsx",
+  "src/components/layout/NavigationIndicator.tsx",
+  "src/components/layout/AccountSurface.tsx",
+  "src/components/layout/PageHeaderContext.tsx",
+  "src/components/ui/HeaderActionOverlay.tsx"
 ]
