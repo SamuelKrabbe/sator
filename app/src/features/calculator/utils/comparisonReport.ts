@@ -1,6 +1,7 @@
 import type { DictKey } from '@/i18n'
 import type { ComparisonEntry } from '@/features/calculator'
 import type { ComparisonMetrics, Indicator, IndicatorKey } from './comparisonMetrics'
+import { entryLabel } from './entryLabel'
 
 type Translate = (key: DictKey, params?: Record<string, string | number>) => string
 type FormatIndicator = (key: IndicatorKey, value: number) => string
@@ -27,14 +28,14 @@ export function buildComparisonReport(
   const sideOf = (indicator: Indicator, wantWinner: boolean) =>
     winnerIsA === wantWinner ? indicator.a : indicator.b
 
-  const paragraphs = [t('comparison.reportLead', { winner: winner.cultivarName })]
+  const paragraphs = [t('comparison.reportLead', { winner: entryLabel(winner, t) })]
 
   const plants = pick('plantsPerHectare')
   if (plants && plants.deltaPercent !== null) {
     paragraphs.push(
       t('comparison.reportStand', {
         plants: format('plantsPerHectare', Math.abs(plants.a - plants.b)),
-        loser: loser.cultivarName,
+        loser: entryLabel(loser, t),
         percent: format('plantsAdvantage', plants.deltaPercent),
       }),
     )

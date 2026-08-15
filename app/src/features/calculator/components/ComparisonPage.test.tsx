@@ -87,7 +87,7 @@ describe('ComparisonPage', () => {
     it('leads with the verdict and keeps the calculation data collapsed', () => {
         renderComparisonPage()
 
-        expect(screen.getByText(/Marandu entrega mais/)).toBeInTheDocument()
+        expect(screen.getByText(/Marandu \(Podium\) entrega mais/)).toBeInTheDocument()
         // The disclosure's content is not rendered until it is opened.
         expect(screen.queryByText('Padrão: Podium')).toBeNull()
         expect(screen.getByRole('button', { name: /Dados dos cálculos/i })).toBeInTheDocument()

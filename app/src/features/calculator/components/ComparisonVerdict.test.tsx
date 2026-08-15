@@ -36,9 +36,17 @@ function renderVerdict(a: ComparisonEntry, b: ComparisonEntry) {
 }
 
 describe('ComparisonVerdict', () => {
-    it('names the winner in the headline', () => {
+    it('names the winner, with its standard, in the headline', () => {
         renderVerdict(entry('Marandu', '4', '30'), entry('Mombaça', '4', '30', '50'))
-        expect(screen.getByText(/Marandu entrega mais/)).toBeInTheDocument()
+        expect(screen.getByText(/Marandu \(Revestida\) entrega mais/)).toBeInTheDocument()
+    })
+
+    it('attributes each hero figure to the entry that earned it', () => {
+        renderVerdict(entry('Marandu', '4', '30'), entry('Mombaça', '3', '30', '50'))
+
+        for (const hero of screen.getAllByTestId(/^hero-/)) {
+            expect(hero.textContent).toContain('Marandu (Revestida)')
+        }
     })
 
     it('leads with cost per thousand plants, then plants per hectare, then PVS', () => {

@@ -44,8 +44,8 @@ describe('buildComparisonReport', () => {
     const b = entry('Mombaça', '4', '30', '50')
     const paragraphs = buildComparisonReport(computeComparisonMetrics(a, b), a, b, tFor('pt'), format)
 
-    expect(paragraphs[0]).toContain('Marandu')
-    expect(paragraphs.join(' ')).toContain('Mombaça')
+    expect(paragraphs[0]).toContain('Marandu (Revestida)')
+    expect(paragraphs.join(' ')).toContain('Mombaça (Revestida)')
     // 400 000 − 200 000 established plants per hectare.
     expect(paragraphs.join(' ')).toContain('200000.00')
     expect(paragraphs.at(-1)).toBe(dictionaries.pt.comparison.reportConclusion)

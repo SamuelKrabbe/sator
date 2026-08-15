@@ -3,6 +3,7 @@ import { MdArrowDownward, MdArrowUpward } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
 import { formatCurrency } from '@/utils/formatting'
 import { breakEvenPricePerKg, type ComparisonMetrics, type Indicator } from '../utils/comparisonMetrics'
+import { entryLabel } from '../utils/entryLabel'
 import { INDICATOR_LABEL_KEY, formatIndicator } from './comparisonFormat'
 import type { ComparisonEntry } from '@/features/calculator'
 
@@ -39,11 +40,13 @@ export function ComparisonDashboard({ metrics, a, b }: ComparisonDashboardProps)
                         indicator={indicator}
                         label={t(INDICATOR_LABEL_KEY[indicator.key])}
                         better={t('comparison.betterLabel')}
+                        nameA={entryLabel(a, t)}
+                        nameB={entryLabel(b, t)}
                         format={(value: number) => formatIndicator(indicator.key, value, language, locale)}
                         footnote={
                             indicator.key === 'costPerThousandPlants' && breakEven
                                 ? t('comparison.breakEvenNote', {
-                                      cultivar: (breakEven.side === 'a' ? a : b).cultivarName,
+                                      cultivar: entryLabel(breakEven.side === 'a' ? a : b, t),
                                       price: formatCurrency(breakEven.price, language),
                                   })
                                 : null
@@ -59,12 +62,16 @@ function IndicatorRow({
     indicator,
     label,
     better,
+    nameA,
+    nameB,
     format,
     footnote,
 }: {
     indicator: Indicator
     label: string
     better: string
+    nameA: string
+    nameB: string
     format: (value: number) => string
     footnote: string | null
 }) {
@@ -75,6 +82,7 @@ function IndicatorRow({
             </Text>
             <Flex gap={2}>
                 <IndicatorValue
+                    name={nameA}
                     value={format(indicator.a)}
                     isWinner={indicator.winner === 'a'}
                     delta={indicator.deltaPercent}
@@ -82,6 +90,7 @@ function IndicatorRow({
                     better={better}
                 />
                 <IndicatorValue
+                    name={nameB}
                     value={format(indicator.b)}
                     isWinner={indicator.winner === 'b'}
                     delta={indicator.deltaPercent}
@@ -102,12 +111,14 @@ function IndicatorRow({
 // "loser" cell would attack the catalogue; and the arrow plus the word carry
 // the signal where the tint cannot (colour blindness, grayscale print).
 function IndicatorValue({
+    name,
     value,
     isWinner,
     delta,
     higherIsBetter,
     better,
 }: {
+    name: string
     value: string
     isWinner: boolean
     delta: number | null
@@ -127,6 +138,15 @@ function IndicatorValue({
             color={isWinner ? 'onSuccessContainer' : 'text'}
             data-winner={isWinner ? 'true' : undefined}
         >
+            <Text
+                textStyle="label"
+                color={isWinner ? 'onSuccessContainer' : 'muted'}
+                mb={1}
+                lineClamp={2}
+                translate="no"
+            >
+                {name}
+            </Text>
             <Text textStyle="body" fontVariantNumeric="tabular-nums">
                 {value}
             </Text>

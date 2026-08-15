@@ -52,6 +52,19 @@ describe('ComparisonDashboard', () => {
         expect(winners[0].textContent).toContain('melhor')
     })
 
+    it('names the cultivar and standard owning each value', () => {
+        renderDashboard(
+            entry({ id: 'Marandu', weightPerHectare: '4', pricePerKg: '30' }),
+            entry({ id: 'Mombaça', weightPerHectare: '4', pricePerKg: '30', germination: '50' }),
+        )
+
+        // The chip block scrolls away long before these rows do, so the
+        // attribution has to live in the cell itself.
+        const row = screen.getByTestId('indicator-plantsPerHectare')
+        expect(row.textContent).toContain('Marandu (Revestida)')
+        expect(row.textContent).toContain('Mombaça (Revestida)')
+    })
+
     it('renders every indicator the metrics carry', () => {
         renderDashboard(
             entry({ id: 'Marandu', weightPerHectare: '4', pricePerKg: '30' }),

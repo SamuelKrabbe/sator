@@ -5,6 +5,7 @@ import { useLanguage } from '@/i18n'
 import { formatCurrency, toLocaleFormat } from '@/utils/formatting'
 import { parseNumber } from '@/utils/numbers'
 import { projectOverArea, type ComparisonMetrics, type IndicatorKey } from '../utils/comparisonMetrics'
+import { entryLabel } from '../utils/entryLabel'
 import { INDICATOR_LABEL_KEY, formatIndicator } from './comparisonFormat'
 import { NumericField } from './NumericField'
 import type { ComparisonEntry } from '@/features/calculator'
@@ -30,7 +31,7 @@ export function ComparisonVerdict({ metrics, a, b }: ComparisonVerdictProps) {
         <Stack gap={4} p={4} borderRadius="surface" bg="surfaceContainer.low">
             <Text textStyle="pageTitle" color="text">
                 {winner
-                    ? t('comparison.verdictWinner', { cultivar: winner.cultivarName })
+                    ? t('comparison.verdictWinner', { cultivar: entryLabel(winner, t) })
                     : t('comparison.verdictTie')}
             </Text>
 
@@ -40,6 +41,7 @@ export function ComparisonVerdict({ metrics, a, b }: ComparisonVerdictProps) {
                     if (!indicator || indicator.deltaPercent === null) return null
 
                     const Arrow = indicator.higherIsBetter ? MdArrowUpward : MdArrowDownward
+                    const winningEntry = indicator.winner === 'a' ? a : b
                     const winningValue = indicator.winner === 'a' ? indicator.a : indicator.b
 
                     return (
@@ -55,6 +57,11 @@ export function ComparisonVerdict({ metrics, a, b }: ComparisonVerdictProps) {
                             </Text>
                             <Text textStyle="bodySm" color="muted" fontVariantNumeric="tabular-nums">
                                 {formatIndicator(key, winningValue, language, locale)}
+                            </Text>
+                            {/* A hero can be won by the entry that loses overall, so the
+                                headline's name is not enough to attribute it. */}
+                            <Text textStyle="label" color="muted" translate="no">
+                                {entryLabel(winningEntry, t)}
                             </Text>
                         </Stack>
                     )
@@ -78,9 +85,9 @@ export function ComparisonVerdict({ metrics, a, b }: ComparisonVerdictProps) {
                     {t('comparison.areaProjection', {
                         area: toLocaleFormat(projection.areaHa, locale, 0, 1),
                         money: formatCurrency(projection.investmentDifference, language),
-                        cheaper: (projection.cheaperSide === 'a' ? a : b).cultivarName,
+                        cheaper: entryLabel(projection.cheaperSide === 'a' ? a : b, t),
                         plants: toLocaleFormat(projection.plantsDifference, locale, 0, 0),
-                        stronger: (projection.morePlantsSide === 'a' ? a : b).cultivarName,
+                        stronger: entryLabel(projection.morePlantsSide === 'a' ? a : b, t),
                     })}
                 </Text>
             )}
