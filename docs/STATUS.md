@@ -397,6 +397,56 @@ state showing the hint with the disclosure open. The temporary
 `App.tsx`, not a lazy route, so there is no chunk to verify in `dist/assets/` —
 the plan's step assuming one was wrong.
 
+## Landed: P6.1, attribution, full-screen preview, comparison export
+
+Five commits, `cf451ac`..`4eb1caa`, from a screenshot review of the shipped
+P6 screen. Not planned in advance; each item was a defect or a stated request.
+
+**Every figure now names its owner.** The indicator cells held two bare
+numbers and the only surface naming A and B scrolls away above them. Cells and
+hero deltas carry the label, and `utils/entryLabel.ts` is the single place that
+builds it — cultivar *and* standard, because two entries of the same cultivar
+under different padrões read identically without it.
+
+**Mixed plantation methods were already correct.** `computeRawResults` derives
+the per-m² figures without touching `plantationLineSpacing`, the linear rows
+are pushed only when both sides are inline, and `methodsDiffer` drives the
+basis note. Verified, not changed.
+
+**The PDF preview is full screen.** `size="full"` does not work in this app:
+`theme/recipes.ts`'s dialog `base` sets a 10vh top inset, 4-unit side padding
+and a 76vh height cap, and base beat the size variant — measured 358×844 at
+x=16, y=84. The geometry is set explicitly on the positioner and content
+instead. Page canvases cap at 820px, pages are separated, and sharing is the
+only solid button on the screen.
+
+**`Dialog.CloseTrigger` renders an empty square** when given no child. It was
+bare in both PDF dialogs; both now wrap a real `CloseButton`. Worth checking
+before adding a third.
+
+**The comparison exports as a PDF.** `lib/pdf/comparisonPdf.ts` renders the
+same argument in the same order as the screen, through the chrome every report
+already wears — which moved to `lib/pdf/chrome.ts` so the two builders cannot
+drift. `usePdfWatermark` holds the licensed-brand rules for both surfaces: one
+BRS cultivar on either side puts the whole document under them.
+`comparisonFormat.ts` moved to `utils/` because `lib/` must not import a
+components directory.
+
+**Browser gate.** The PDF was dumped from Chromium and rendered with poppler
+rather than trusted to the in-app viewer — two pages, watermark, footer,
+correct method labels, spacing row only for the inline entry, winner cell
+tinted. Two lessons: a Playwright *element* screenshot clips at the scroll
+container, so a half-painted canvas in a screenshot is an artifact, not a
+defect; and the viewer's `ResizeObserver` was never constructed at all,
+because Ark portals dialog content a commit after `open` flips and an effect
+keyed on `open` found the ref still null. Measured: container 390 → 788 with
+the canvas stuck at 390. A callback ref fixes it. **jsdom passed that whole
+time** — the stub only proved the wiring it stubbed.
+
+**Still owed:** the export dialog has only been exercised in jsdom; its real
+path (`useCultivars`, `useAuth`, a live brand logo) has never run in a browser,
+so a BRS comparison's watermark is unproven end to end.
+
 ## Before handoff: document the whole system
 
 Samuel intends to **sell the system and hand it off** once the program is
