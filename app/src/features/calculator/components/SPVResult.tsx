@@ -1,7 +1,7 @@
 import { Box, Button, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { motion } from 'motion/react'
 import { lazy, Suspense, useState } from 'react'
-import { formatCurrency } from '@/utils/formatting'
+import { formatCurrency, toDisplayFormat } from '@/utils/formatting'
 import { parseNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
@@ -113,12 +113,17 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                 <Stack gap={3}>
                     <MetricRow
                         label={t('calculator.pureSeedsPerUnit', { unit })}
-                        value={headlineValue}
+                        value={toDisplayFormat(headlineValue, locale, 0, 1)}
                         emphasis
                     />
                     <MetricRow
                         label={t('calculator.establishedPlantsPerUnit', { unit })}
-                        value={isThrow ? result.establishedPlantsPerM2 : result.establishedPlantsPerLinearM}
+                        value={toDisplayFormat(
+                            isThrow ? result.establishedPlantsPerM2 : result.establishedPlantsPerLinearM,
+                            locale,
+                            0,
+                            1,
+                        )}
                     />
                     <Box pt={3} borderTop="1px solid" borderColor="border">
                         <MetricRow

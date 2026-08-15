@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getPMS, isCustomStandard, isFormValid } from './spvCalculations';
+import { calculateResults, computeRawResults, getPMS, isCustomStandard, isFormValid } from './spvCalculations';
 import type { StandardWithPms } from '@/features/standards';
 import type { FormState } from '@/features/calculator';
 
@@ -91,5 +91,38 @@ describe('isFormValid', () => {
   it('is true for a cultivar with a recorded PMS even if customPMS is a stale non-null value', () => {
     const form = { ...baseForm(), customPMS: '' };
     expect(isFormValid(form, cultivar, standards)).toBe(true);
+  });
+});
+
+// PMS 10 g, viability 100%, germination 100%, 10 kg/ha ⇒ PVS/m² is purity
+// as a percentage: 40,4% purity means 40.4 PVS/m². The old Math.round
+// reported 40 and threw the .4 away.
+const fractionalForm = {
+  cultivarStandard: 'other',
+  customPMS: '10',
+  plantationMethod: 'throw',
+  plantationLineSpacing: '',
+  purityPoint: '40,4',
+  viability: '100',
+  germination: '100',
+  weightPerHectare: '10',
+  pricePerKg: '30',
+} as never;
+
+describe('computeRawResults', () => {
+  it('keeps the fractional part the old rounding discarded', () => {
+    const raw = computeRawResults(fractionalForm, 10);
+    expect(raw.pureAndViableSeedsPerM2).toBeCloseTo(40.4, 6);
+    expect(raw.establishedPlantsPerM2).toBeCloseTo(40.4, 6);
+  });
+
+  it('agrees with calculateResults, which now stringifies without rounding', () => {
+    const raw = computeRawResults(fractionalForm, 10);
+    const result = calculateResults(fractionalForm, cultivar, standards);
+    expect(Number(result.pureAndViableSeedsPerM2)).toBeCloseTo(raw.pureAndViableSeedsPerM2, 6);
+    // Binary floating point renders this '40.400000000000006', not '40.4' —
+    // the point is that the .4 survives at all. The views format it to "40,4".
+    expect(result.pureAndViableSeedsPerM2).not.toBe('40');
+    expect(Number(result.pureAndViableSeedsPerM2)).toBeCloseTo(40.4, 6);
   });
 });

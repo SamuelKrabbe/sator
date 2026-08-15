@@ -3,7 +3,7 @@ import type { AuthBrandResponse } from '@/features/partners'
 import type { CultivarResponse } from '@/features/cultivars'
 import type { StandardWithPms } from '@/features/standards'
 import { calculateResults, type FormState } from '@/features/calculator'
-import { formatCurrency } from '@/utils/formatting'
+import { formatCurrency, toDisplayFormat } from '@/utils/formatting'
 import { act, screen, userEvent, waitFor, loginAs, acceptLegalTerms } from '@/test/utils'
 
 // jsdom implements none of these DOM APIs, which Chakra's zag-js-backed
@@ -257,8 +257,14 @@ describe('SPVCalculator flow', () => {
         const expected = calculateResults(form, cultivar(), standards())
 
         await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
-        expect(screen.getByText(expected.pureAndViableSeedsPerM2)).toBeInTheDocument()
-        expect(screen.getByText(expected.establishedPlantsPerM2)).toBeInTheDocument()
+        // The result screen formats counts at render (they are no longer
+        // rounded in the calculation), so the expectation formats too.
+        expect(
+            screen.getByText(toDisplayFormat(expected.pureAndViableSeedsPerM2, 'pt-BR', 0, 1)),
+        ).toBeInTheDocument()
+        expect(
+            screen.getByText(toDisplayFormat(expected.establishedPlantsPerM2, 'pt-BR', 0, 1)),
+        ).toBeInTheDocument()
         expect(
             screen.getByText(formatCurrency(expected.investmentPerHectare, 'pt')),
         ).toBeInTheDocument()

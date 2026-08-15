@@ -39,14 +39,20 @@ export function isCustomStandard(
   return recorded === undefined
 }
 
-export function calculateResults(
-  form: FormState,
-  cultivar: CultivarResponse,
-  standards: StandardWithPms[]
-): Result {
-  const pms = getPMS(cultivar, form, standards)
-  if (!pms) throw new Error('PMS inválido')
+export interface RawResult {
+  pureAndViableSeedsPerM2: number
+  pureAndViableSeedsPerLinearM: number
+  establishedPlantsPerM2: number
+  establishedPlantsPerLinearM: number
+  investmentPerHectare: number
+  pms: number
+}
 
+// Split out of calculateResults so the comparison derives its metrics from the
+// same arithmetic instead of re-implementing it, and so nothing is rounded
+// before a view formats it. Callers supply the PMS: getPMS needs the standards
+// list, which a stored comparison snapshot does not carry.
+export function computeRawResults(form: FormState, pms: number): RawResult {
   const viability = parsePercentage(form.viability)
   const germination = parsePercentage(form.germination)
   const purityPoint = parsePercentage(form.purityPoint)
@@ -70,12 +76,34 @@ export function calculateResults(
   const investmentPerHectare = pricePerKg * weightPerHectare
 
   return {
-    pureAndViableSeedsPerM2: Math.round(pureAndViableSeedsPerM2).toString(),
-    pureAndViableSeedsPerLinearM: Math.round(pureAndViableSeedsPerLinearM).toString(),
-    establishedPlantsPerM2: Math.round(establishedPlantsPerM2).toString(),
-    establishedPlantsPerLinearM: Math.round(establishedPlantsPerLinearM).toString(),
-    investmentPerHectare: Number(investmentPerHectare.toFixed(2)).toString(),
-    pms: pms.toString(),
+    pureAndViableSeedsPerM2,
+    pureAndViableSeedsPerLinearM,
+    establishedPlantsPerM2,
+    establishedPlantsPerLinearM,
+    investmentPerHectare,
+    pms,
+  }
+}
+
+export function calculateResults(
+  form: FormState,
+  cultivar: CultivarResponse,
+  standards: StandardWithPms[]
+): Result {
+  const pms = getPMS(cultivar, form, standards)
+  if (!pms) throw new Error('PMS inválido')
+
+  const raw = computeRawResults(form, pms)
+
+  return {
+    pureAndViableSeedsPerM2: raw.pureAndViableSeedsPerM2.toString(),
+    pureAndViableSeedsPerLinearM: raw.pureAndViableSeedsPerLinearM.toString(),
+    establishedPlantsPerM2: raw.establishedPlantsPerM2.toString(),
+    establishedPlantsPerLinearM: raw.establishedPlantsPerLinearM.toString(),
+    // Money keeps its 2-decimal fix: the price input is already 2-decimal, and
+    // a float artefact in a currency string is a bug report.
+    investmentPerHectare: Number(raw.investmentPerHectare.toFixed(2)).toString(),
+    pms: raw.pms.toString(),
   }
 }
 

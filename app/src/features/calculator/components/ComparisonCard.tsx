@@ -1,5 +1,5 @@
 import { Card, CloseButton, HStack, Stack, Text } from '@chakra-ui/react'
-import { formatCurrency } from '@/utils/formatting'
+import { formatCurrency, toDisplayFormat } from '@/utils/formatting'
 import { useLanguage } from '@/i18n'
 import { MetricRow } from '@/components/common'
 import type { ComparisonEntry } from '@/features/calculator'
@@ -10,7 +10,7 @@ interface ComparisonCardProps {
 }
 
 export function ComparisonCard({ entry, onRemove }: ComparisonCardProps) {
-    const { t, language } = useLanguage()
+    const { t, language, locale } = useLanguage()
     const isThrow = entry.form.plantationMethod === 'throw'
     const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
     const seedsPerUnit = isThrow
@@ -40,7 +40,7 @@ export function ComparisonCard({ entry, onRemove }: ComparisonCardProps) {
                     <CardRow label={t('calculator.pmsLabel')} value={entry.result.pms} />
                     <CardRow
                         label={t('calculator.pureSeedsPerUnit', { unit })}
-                        value={seedsPerUnit}
+                        value={toDisplayFormat(seedsPerUnit, locale, 0, 1)}
                     />
                     <CardRow
                         label={t('calculator.weightPerHectareLabel')}

@@ -2,7 +2,7 @@ import { Cloudinary } from '@cloudinary/url-gen'
 import { scale } from '@cloudinary/url-gen/actions/resize'
 import { format } from '@cloudinary/url-gen/actions/delivery'
 import { png } from '@cloudinary/url-gen/qualifiers/format'
-import { formatValue, formatPercentage, formatCurrency } from '@/utils/formatting';
+import { formatValue, formatPercentage, formatCurrency, toDisplayFormat } from '@/utils/formatting';
 import { dictionaries, lookup, interpolate, LOCALE_BY_LANGUAGE, type Language, type DictKey } from '@/i18n';
 import { shareOrDownloadFile, sanitizeForFilename } from '@/lib/share';
 import type {
@@ -356,16 +356,16 @@ export async function buildPdfDocument(
     body: [
       ...(form.plantationMethod === 'throw'
         ? [
-          [t('pdf.pureViableSeedsPerM2'), formatValue(result.pureAndViableSeedsPerM2, locale)],
-          [t('pdf.establishedPlantsPerM2'), formatValue(result.establishedPlantsPerM2, locale)],
+          [t('pdf.pureViableSeedsPerM2'), toDisplayFormat(result.pureAndViableSeedsPerM2, locale, 0, 1)],
+          [t('pdf.establishedPlantsPerM2'), toDisplayFormat(result.establishedPlantsPerM2, locale, 0, 1)],
         ]
         : [[
             t('pdf.pureViableSeedsPerLinearM'),
-            formatValue(result.pureAndViableSeedsPerLinearM, locale)
+            toDisplayFormat(result.pureAndViableSeedsPerLinearM, locale, 0, 1)
           ],
           [
             t('pdf.establishedPlantsPerLinearM'),
-            formatValue(result.establishedPlantsPerLinearM, locale)
+            toDisplayFormat(result.establishedPlantsPerLinearM, locale, 0, 1)
           ]]),
       [t('pdf.investmentPerHectare'), formatCurrency(result.investmentPerHectare, language)],
     ],
