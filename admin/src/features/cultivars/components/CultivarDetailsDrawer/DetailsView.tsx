@@ -1,7 +1,7 @@
 import { Box, Flex, Text, Button, Grid, GridItem, Icon } from "@chakra-ui/react";
 import { MdList } from "react-icons/md";
 import { Section, Field, FieldValue, RangeDisplay, IndicatorDisplay } from "./primitives";
-import { type CultivarDetailsResponse, GROWTH_CYCLE_LABELS } from "@/features/cultivars";
+import { type CultivarDetailsResponse, GROWTH_CYCLE_LABELS, viewerLanguageText } from "@/features/cultivars";
 import { useLanguage } from "@/i18n";
 
 interface Props {
@@ -44,10 +44,10 @@ export function DetailsView({ details, onEdit }: Props) {
             <Section title={t('cultivarsDetails.sectionGeneral')}>
                 <Grid templateColumns="1fr 1fr" gap={4}>
                     <GridItem>
-                        <Field label={t('cultivarsDetails.growthForm')}><FieldValue>{details.growth_form}</FieldValue></Field>
+                        <Field label={t('cultivarsDetails.growthForm')}><FieldValue>{viewerLanguageText(details.growth_form)}</FieldValue></Field>
                     </GridItem>
                     <GridItem>
-                        <Field label={t('cultivarsDetails.usage')}><FieldValue>{details.usage}</FieldValue></Field>
+                        <Field label={t('cultivarsDetails.usage')}><FieldValue>{viewerLanguageText(details.usage)}</FieldValue></Field>
                     </GridItem>
                     <GridItem>
                         <Field label={t('cultivarsDetails.growthCycle')}>

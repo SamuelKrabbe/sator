@@ -1,6 +1,19 @@
+import type { Language } from "@/i18n";
+
 export interface NumericRange {
   lower: string | null;
   upper: string | null;
+}
+
+// Staff enter growth_form/usage in one language; the API detects it and
+// translates into the other two on save. The request stays a plain string —
+// the admin must never send per-locale fields, since that would let the UI
+// bypass detection.
+export interface LocalizedText {
+  pt: string;
+  en: string;
+  es: string;
+  source_lang: Language;
 }
 
 export type GrowthCycleEnum = "perene" | "anual";
@@ -66,9 +79,9 @@ export interface CultivarDetailsRequest {
 export interface CultivarDetailsResponse {
   id: string;
   cultivar_id: string;
-  growth_form?: string | null;
+  growth_form?: LocalizedText | string | null;
   height_cm?: NumericRange | null;
-  usage?: string | null;
+  usage?: LocalizedText | string | null;
   rainfall_min_mm?: number | null;
   dry_matter_protein_percent?: NumericRange | null;
   sowing_depth_cm?: NumericRange | null;
@@ -112,12 +125,30 @@ export const emptyDetailsForm = (): CultivarDetailsRequest => ({
   ind_spittlebug_tolerance: null,
 });
 
+// A legacy row (cached or created before this feature) can carry a bare
+// string. Otherwise select the staff member's own words — value[source_lang]
+// — never a fixed locale, so the edit form reopens in the language they
+// actually typed even though the admin UI itself is Portuguese.
+export function sourceLanguageText(value: LocalizedText | string | null | undefined): string | null {
+  if (!value) return null;
+  if (typeof value === "string") return value;
+  return value[value.source_lang] ?? null;
+}
+
+// Read-only, Portuguese-first surface: show the pt variant, falling back to
+// the source language for a row still mid-backfill (pt not yet filled in).
+export function viewerLanguageText(value: LocalizedText | string | null | undefined): string | null {
+  if (!value) return null;
+  if (typeof value === "string") return value;
+  return value.pt || value[value.source_lang] || null;
+}
+
 export function detailsToForm(d: CultivarDetailsResponse | null | undefined): CultivarDetailsRequest {
   if (!d) return emptyDetailsForm();
   return {
-    growth_form: d.growth_form ?? null,
+    growth_form: sourceLanguageText(d.growth_form),
     height_cm: d.height_cm ?? emptyRange(),
-    usage: d.usage ?? null,
+    usage: sourceLanguageText(d.usage),
     rainfall_min_mm: d.rainfall_min_mm ?? null,
     dry_matter_protein_percent: d.dry_matter_protein_percent ?? emptyRange(),
     sowing_depth_cm: d.sowing_depth_cm ?? emptyRange(),

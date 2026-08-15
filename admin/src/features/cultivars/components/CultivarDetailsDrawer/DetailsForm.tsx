@@ -27,11 +27,13 @@ export function DetailsForm({ form, onChange }: Props) {
             <Section title={t('cultivarsDetails.sectionGeneral')}>
                 <Field label={t('cultivarsDetails.growthForm')}>
                     <Input size="sm" borderRadius="control" value={form.growth_form ?? ""}
-                        onChange={(e) => set("growth_form", e.target.value || null)} />
+                        aria-label={t('cultivarsDetails.growthForm')}
+                        onChange={(e) => set("growth_form", e.target.value)} />
                 </Field>
                 <Field label={t('cultivarsDetails.usage')}>
                     <Input size="sm" borderRadius="control" value={form.usage ?? ""}
-                        onChange={(e) => set("usage", e.target.value || null)} />
+                        aria-label={t('cultivarsDetails.usage')}
+                        onChange={(e) => set("usage", e.target.value)} />
                 </Field>
                 <Field label={t('cultivarsDetails.growthCycle')}>
                     <AppSelect
