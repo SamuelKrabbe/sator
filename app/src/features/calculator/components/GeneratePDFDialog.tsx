@@ -1,6 +1,7 @@
 import {
     Box,
     Button,
+    CloseButton,
     Dialog,
     Input,
     Stack,
@@ -428,7 +429,14 @@ export function GeneratePdfDialog({
                                 </ToggleTip>
                             </Dialog.Header>
 
-                            <Dialog.CloseTrigger disabled={isLoading} />
+                            <Dialog.CloseTrigger asChild>
+                                <CloseButton
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled={isLoading}
+                                    aria-label={t('common.close')}
+                                />
+                            </Dialog.CloseTrigger>
 
                             <Dialog.Body>
                                 <Stack gap={4}>

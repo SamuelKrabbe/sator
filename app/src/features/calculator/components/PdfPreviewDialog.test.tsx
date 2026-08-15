@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, userEvent, waitFor } from '@/test/utils'
 import { PdfPreviewDialog } from './PdfPreviewDialog'
 
@@ -33,6 +33,30 @@ function makeFakeDoc(numPages: number) {
 }
 
 const noop = () => {}
+
+// jsdom ships no ResizeObserver, and the dialog now re-rasterizes its pages
+// when the container width changes — a phone rotated inside the full-screen
+// viewer is the case that matters.
+class ResizeObserverStub {
+    static instances: ResizeObserverStub[] = []
+    callback: ResizeObserverCallback
+    constructor(callback: ResizeObserverCallback) {
+        this.callback = callback
+        ResizeObserverStub.instances.push(this)
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    emit(width: number) {
+        this.callback([{ contentRect: { width } }] as unknown as ResizeObserverEntry[], this as unknown as ResizeObserver)
+    }
+}
+
+vi.stubGlobal('ResizeObserver', ResizeObserverStub)
+
+beforeEach(() => {
+    ResizeObserverStub.instances = []
+})
 
 describe('PdfPreviewDialog', () => {
     it('shows no canvas or error text while the document is loading', async () => {
@@ -132,6 +156,53 @@ describe('PdfPreviewDialog', () => {
         )
 
         expect(await screen.findByText(/não consegue exibir o pdf aqui/i)).toBeInTheDocument()
+    })
+
+    it('re-rasterizes the pages when the viewer is resized', async () => {
+        const doc = makeFakeDoc(1)
+        getDocumentMock.mockReturnValue({ promise: Promise.resolve(doc) })
+
+        render(
+            <PdfPreviewDialog
+                open
+                blobUrl="blob:fake"
+                onCancel={noop}
+                onShare={noop}
+                onDownload={noop}
+            />
+        )
+
+        await waitFor(() => expect(doc.getPage).toHaveBeenCalledTimes(1))
+
+        const [observer] = ResizeObserverStub.instances
+        expect(observer).toBeDefined()
+        observer.emit(820)
+
+        await waitFor(() => expect(doc.getPage).toHaveBeenCalledTimes(2))
+    })
+
+    it('ignores a resize too small to change how a page rasterizes', async () => {
+        const doc = makeFakeDoc(1)
+        getDocumentMock.mockReturnValue({ promise: Promise.resolve(doc) })
+
+        render(
+            <PdfPreviewDialog
+                open
+                blobUrl="blob:fake"
+                onCancel={noop}
+                onShare={noop}
+                onDownload={noop}
+            />
+        )
+
+        await waitFor(() => expect(doc.getPage).toHaveBeenCalledTimes(1))
+
+        // jsdom reports clientWidth 0, so the pages were rasterized for 0 —
+        // 20px of scrollbar or chrome is not worth redoing that.
+        ResizeObserverStub.instances[0].emit(20)
+
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        expect(doc.getPage).toHaveBeenCalledTimes(1)
     })
 
     it('calls onCancel when the cancel button is clicked and nothing is busy', async () => {

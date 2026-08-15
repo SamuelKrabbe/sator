@@ -1,4 +1,4 @@
-import { Box, Button, Dialog, HStack, Portal, Text } from '@chakra-ui/react';
+import { Box, Button, CloseButton, Dialog, HStack, Portal, Text } from '@chakra-ui/react';
 import { LoadingState } from '@/components/common';
 import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/i18n';
@@ -30,6 +30,7 @@ export function PdfPreviewDialog({
 
     const [status, setStatus] = useState<PreviewStatus>('idle');
     const [pageCount, setPageCount] = useState(0);
+    const [renderWidth, setRenderWidth] = useState(0);
     const docRef = useRef<PDFDocumentProxy | null>(null);
     const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -80,6 +81,23 @@ export function PdfPreviewDialog({
         };
     }, [open, blobUrl]);
 
+    // The viewer fills the screen, so a rotated phone changes the width the
+    // pages were rasterized for. A canvas cannot be re-scaled without being
+    // redrawn, hence the re-render; sub-32px changes (scrollbar, chrome) are
+    // not worth the work.
+    useEffect(() => {
+        const node = containerRef.current;
+        if (!open || !node || typeof ResizeObserver === 'undefined') return;
+
+        const observer = new ResizeObserver(([entry]) => {
+            const width = Math.round(entry.contentRect.width);
+            setRenderWidth((previous) => (Math.abs(previous - width) > 32 ? width : previous));
+        });
+        observer.observe(node);
+
+        return () => observer.disconnect();
+    }, [open]);
+
     // containerRef is always mounted while the dialog is open (see JSX below),
     // so its width is measurable here even before any page has rendered.
     // Canvases are always rendered to the DOM (even if hidden) so they can be
@@ -92,7 +110,7 @@ export function PdfPreviewDialog({
 
         (async () => {
             try {
-                const containerWidth = containerRef.current?.clientWidth || 0;
+                const containerWidth = renderWidth || containerRef.current?.clientWidth || 0;
                 const dpr = window.devicePixelRatio || 1;
 
                 for (let pageNumber = 1; pageNumber <= doc.numPages; pageNumber++) {
@@ -126,28 +144,60 @@ export function PdfPreviewDialog({
         return () => {
             cancelled = true;
         };
-    }, [pageCount]);
+    }, [pageCount, renderWidth]);
 
+    // Full screen, not a window: the document is the whole point of this
+    // surface, and a salesperson hands the phone over at this moment.
     return (
         <Dialog.Root
-            placement="center"
+            motionPreset="slide-in-bottom"
             scrollBehavior="inside"
             open={open}
             onOpenChange={(e) => !isBusy && !e.open && onCancel()}
         >
             <Portal>
                 <Dialog.Backdrop />
-                <Dialog.Positioner>
-                    {/* Wider than the theme default; the page canvases need it. */}
-                    <Dialog.Content maxW="90vw">
-                        <Dialog.Header>
-                            <Dialog.Title>{t('calculator.pdfPreviewTitle')}</Dialog.Title>
+                {/* The app's dialog recipe insets every dialog (10vh top, 4 side)
+                    and caps its height; size="full" loses to that base, so the
+                    full-bleed geometry is set here instead. */}
+                <Dialog.Positioner p={0} alignItems="stretch">
+                    <Dialog.Content
+                        bg="surfaceContainer.low"
+                        display="flex"
+                        flexDirection="column"
+                        w="100vw"
+                        maxW="100vw"
+                        h="100dvh"
+                        maxH="100dvh"
+                        m={0}
+                        borderRadius="0"
+                    >
+                        <Dialog.Header
+                            bg="surface"
+                            borderBottomWidth="1px"
+                            borderColor="border"
+                            py={3}
+                        >
+                            <Dialog.Title textStyle="cardTitle">
+                                {t('calculator.pdfPreviewTitle')}
+                            </Dialog.Title>
                         </Dialog.Header>
 
-                        <Dialog.CloseTrigger disabled={isBusy} />
+                        {/* Bare, the trigger renders an empty square: Chakra 3's
+                            CloseTrigger carries no icon of its own. */}
+                        <Dialog.CloseTrigger asChild>
+                            <CloseButton
+                                size="sm"
+                                variant="ghost"
+                                disabled={isBusy}
+                                aria-label={t('common.close')}
+                            />
+                        </Dialog.CloseTrigger>
 
-                        <Dialog.Body p={0}>
-                            <div ref={containerRef} style={{ width: '100%' }}>
+                        <Dialog.Body p={0} flex="1">
+                            {/* The canvases fill this box, so the cap is what
+                                stops an A4 page from stretching across a desktop. */}
+                            <Box ref={containerRef} w="full" maxW="820px" mx="auto" px={{ base: 0, md: 4 }} py={{ base: 0, md: 4 }}>
                                 {status === 'loading' && (
                                     <Box minH="70dvh" p={4}>
                                         <LoadingState rows={8} rowHeight="8%" />
@@ -161,44 +211,63 @@ export function PdfPreviewDialog({
                                 )}
 
                                 <div style={{ display: status === 'ready' ? 'block' : 'none' }}>
+                                    {/* Pages abut invisibly without this — two white
+                                        sheets in a row read as one long document. */}
                                     {Array.from({ length: pageCount }).map((_, index) => (
-                                        <canvas
-                                            key={index}
-                                            ref={(el) => { canvasRefs.current[index] = el; }}
-                                            style={{ display: 'block', margin: '0 auto' }}
-                                        />
+                                        <Box key={index} mb={{ base: 2, md: 4 }} boxShadow="sm">
+                                            <canvas
+                                                ref={(el) => { canvasRefs.current[index] = el; }}
+                                                style={{ display: 'block', margin: '0 auto' }}
+                                            />
+                                        </Box>
                                     ))}
                                 </div>
-                            </div>
+                            </Box>
                         </Dialog.Body>
 
-                        <Dialog.Footer gap={2} justifyContent="space-between">
+                        <Dialog.Footer
+                            bg="surface"
+                            borderTopWidth="1px"
+                            borderColor="border"
+                            gap={3}
+                            justifyContent="stretch"
+                            flexDirection={{ base: 'column-reverse', sm: 'row' }}
+                            // The home indicator sits over a full-bleed footer.
+                            pb={`calc(var(--chakra-spacing-4) + env(safe-area-inset-bottom))`}
+                        >
                             <Button
                                 variant="ghost"
                                 color="danger"
                                 onClick={onCancel}
                                 disabled={isBusy}
+                                w={{ base: 'full', sm: 'auto' }}
                             >
                                 {t('common.cancel')}
                             </Button>
 
-                            <HStack gap={2}>
+                            <HStack gap={3} flex="1" justify="flex-end" w={{ base: 'full', sm: 'auto' }}>
                                 <Button
-                                    variant="ghost"
-                                    color="primary"
+                                    variant="outline"
                                     onClick={onDownload}
                                     loading={isDownloading}
                                     disabled={isSharing}
+                                    flex={{ base: '1', sm: 'initial' }}
                                 >
                                     {t('calculator.pdfPreviewDownload')}
                                 </Button>
 
+                                {/* Sharing is what this screen exists for — it is
+                                    the only solid button on it. */}
                                 <Button
-                                    variant="ghost"
-                                    color="primary"
+                                    bg={{ _light: 'pasture.600', _dark: 'pasture.400' }}
+                                    color={{ _light: 'white', _dark: 'gray.900' }}
+                                    fontWeight="semibold"
+                                    _hover={{ bg: { _light: 'pasture.700', _dark: 'pasture.300' } }}
+                                    _active={{ bg: { _light: 'pasture.800', _dark: 'pasture.500' } }}
                                     onClick={onShare}
                                     loading={isSharing}
                                     disabled={isDownloading}
+                                    flex={{ base: '1', sm: 'initial' }}
                                 >
                                     {t('calculator.pdfPreviewShare')}
                                 </Button>
