@@ -59,6 +59,15 @@ type Config struct {
 	EmailFrom    string
 	SupportEmail string
 
+	// DeepL translates staff-entered cultivar text into the app's other
+	// locales at save time. The host is configurable because the key decides
+	// it: free-tier keys end in ":fx" and are only valid against
+	// api-free.deepl.com, paid keys only against api.deepl.com. Sending
+	// either to the wrong host returns 403.
+	DeepLAPIKey        string
+	DeepLBaseURL       string
+	TranslationTimeout time.Duration
+
 	// AllowedInviteOrigins is the set of frontend origins (scheme+host, e.g.
 	// "https://admin.example.com.br") a caller may supply as their own
 	// appURL when creating a user invite. Required on every request, exact-
@@ -182,6 +191,10 @@ func LoadConfig() *Config {
 		EmailTimeout: parseDuration("EMAIL_TIMEOUT", 10*time.Second),
 		EmailFrom:    os.Getenv("EMAIL_FROM"),
 		SupportEmail: os.Getenv("SUPPORT_EMAIL"),
+
+		DeepLAPIKey:        os.Getenv("DEEPL_API_KEY"),
+		DeepLBaseURL:       parseString("DEEPL_BASE_URL", "https://api-free.deepl.com"),
+		TranslationTimeout: parseDuration("TRANSLATION_TIMEOUT", 10*time.Second),
 
 		AllowedInviteOrigins: parseStringSlice("INVITE_ALLOWED_ORIGINS"),
 
