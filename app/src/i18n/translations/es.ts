@@ -138,6 +138,10 @@ export const es = {
     betterLabel: 'mejor',
     basisNote: 'Métodos de siembra diferentes; la comparación usa la base por m².',
     breakEvenNote: '{{cultivar}} tendría que costar {{price}}/kg para empatar.',
+    verdictWinner: '{{cultivar}} entrega más por hectárea',
+    verdictTie: 'Los dos cálculos son equivalentes',
+    areaProjection: 'En {{area}} ha: {{money}} menos con {{cheaper}} y {{plants}} plantas más con {{stronger}}.',
+    subjectLabel: 'Cálculo {{letter}}',
   },
   cultivars: {
     cultivarAvailable: 'cultivar disponible',

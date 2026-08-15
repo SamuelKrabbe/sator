@@ -138,6 +138,10 @@ export const en = {
     betterLabel: 'better',
     basisNote: 'Different plantation methods; the comparison uses the per-m² basis.',
     breakEvenNote: '{{cultivar}} would have to cost {{price}}/kg to break even.',
+    verdictWinner: '{{cultivar}} delivers more per hectare',
+    verdictTie: 'The two calculations are equivalent',
+    areaProjection: 'Over {{area}} ha: {{money}} less with {{cheaper}} and {{plants}} more plants with {{stronger}}.',
+    subjectLabel: 'Calculation {{letter}}',
   },
   cultivars: {
     cultivarAvailable: 'cultivar available',

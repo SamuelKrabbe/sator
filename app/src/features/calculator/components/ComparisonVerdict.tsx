@@ -1,0 +1,86 @@
+import { useState } from 'react'
+import { Box, Flex, Stack, Text } from '@chakra-ui/react'
+import { MdArrowDownward, MdArrowUpward } from 'react-icons/md'
+import { useLanguage } from '@/i18n'
+import { formatCurrency, toLocaleFormat } from '@/utils/formatting'
+import { parseNumber } from '@/utils/numbers'
+import { projectOverArea, type ComparisonMetrics, type IndicatorKey } from '../utils/comparisonMetrics'
+import { formatIndicator } from './comparisonFormat'
+import { NumericField } from './NumericField'
+import type { ComparisonEntry } from '@/features/calculator'
+
+interface ComparisonVerdictProps {
+    metrics: ComparisonMetrics
+    a: ComparisonEntry
+    b: ComparisonEntry
+}
+
+// Benefit first: money per outcome, then the stand it buys, then the seed
+// figure that explains both. PVS is the mechanism, not the argument.
+const HERO_KEYS: IndicatorKey[] = ['costPerThousandPlants', 'plantsPerHectare', 'pvsPerM2']
+
+export function ComparisonVerdict({ metrics, a, b }: ComparisonVerdictProps) {
+    const { t, language, locale } = useLanguage()
+    const [areaInput, setAreaInput] = useState('')
+
+    const winner = metrics.overallWinner === 'a' ? a : metrics.overallWinner === 'b' ? b : null
+    const projection = projectOverArea(metrics, parseNumber(areaInput))
+
+    return (
+        <Stack gap={4} p={4} borderRadius="surface" bg="surfaceContainer.low">
+            <Text textStyle="pageTitle" color="text">
+                {winner
+                    ? t('comparison.verdictWinner', { cultivar: winner.cultivarName })
+                    : t('comparison.verdictTie')}
+            </Text>
+
+            <Flex gap={4} wrap="wrap">
+                {HERO_KEYS.map((key) => {
+                    const indicator = metrics.indicators.find((i) => i.key === key)
+                    if (!indicator || indicator.deltaPercent === null) return null
+
+                    const Arrow = indicator.higherIsBetter ? MdArrowUpward : MdArrowDownward
+                    const winningValue = indicator.winner === 'a' ? indicator.a : indicator.b
+
+                    return (
+                        <Flex key={key} data-testid={`hero-${key}`} align="baseline" gap={1}>
+                            <Box alignSelf="center">
+                                <Arrow size={16} />
+                            </Box>
+                            <Text textStyle="metric" color="text" fontVariantNumeric="tabular-nums">
+                                {toLocaleFormat(indicator.deltaPercent, locale, 0, 1)}%
+                            </Text>
+                            <Text textStyle="label" color="muted">
+                                {formatIndicator(key, winningValue, language, locale)}
+                            </Text>
+                        </Flex>
+                    )
+                })}
+            </Flex>
+
+            <Box maxW="240px">
+                <NumericField
+                    testId="comparison-area"
+                    label={t('calculator.areaLabel')}
+                    placeholder={t('calculator.valuePlaceholder')}
+                    value={areaInput}
+                    onChange={setAreaInput}
+                    unit="ha"
+                    onEnter="blur"
+                />
+            </Box>
+
+            {projection && projection.cheaperSide && projection.morePlantsSide && (
+                <Text data-testid="area-projection" textStyle="body" color="text">
+                    {t('comparison.areaProjection', {
+                        area: toLocaleFormat(projection.areaHa, locale, 0, 1),
+                        money: formatCurrency(projection.investmentDifference, language),
+                        cheaper: (projection.cheaperSide === 'a' ? a : b).cultivarName,
+                        plants: toLocaleFormat(projection.plantsDifference, locale, 0, 0),
+                        stronger: (projection.morePlantsSide === 'a' ? a : b).cultivarName,
+                    })}
+                </Text>
+            )}
+        </Stack>
+    )
+}

@@ -24,5 +24,7 @@
   "src/components/layout/AccountSurface.tsx",
   "src/components/common/PartnerBanner.tsx",
   "src/components/common/FormSelect.tsx",
-  "src/features/calculator/components/ComparisonDashboard.tsx"
+  "src/features/calculator/components/ComparisonDashboard.tsx",
+  "src/features/calculator/components/ComparisonVerdict.tsx",
+  "src/features/calculator/components/ComparisonSubjects.tsx"
 ]
