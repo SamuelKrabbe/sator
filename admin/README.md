@@ -1,73 +1,66 @@
-# React + TypeScript + Vite
+# Sator Admin
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + TypeScript + Vite + Chakra UI 3. The administrative application:
+cultivars, partners and their brands, brand standards, staff users and superuser
+roles, plus partner/brand/user logo management.
 
-Currently, two official plugins are available:
+Repository conventions, standing rules and known traps live in the root
+`CLAUDE.md`; branch state and open debt in `docs/STATUS.md`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Commands
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm install
+npm run dev           # Vite dev server
+npm run build         # tsc -b, then vite build
+npm run lint          # eslint
+npm test              # vitest run
+npm run check:tokens  # design-token guard over scripts/migrated-files.json
+npm run preview       # serve the production build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+CI (`.github/workflows/admin-ci.yml`) runs lint, `check:tokens`, test and build.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+To typecheck without building, use `./node_modules/.bin/tsc --noEmit -p
+tsconfig.app.json`. Plain `npx tsc --noEmit` resolves the solution-style
+`tsconfig.json` (`"files": []`) and reports success without checking anything.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Configuration
+
+Copy `example.env` to `.env`:
+
+| Variable | Meaning |
+| --- | --- |
+| `VITE_APP_NAME` | PWA name and IndexedDB namespace |
+| `VITE_APP_SHORT_NAME` | PWA short name |
+| `VITE_API_BASE` | Backend origin; empty string routes through the dev proxy |
+
+The API's major version is appended to build the real base URL
+(`/api/v{major}`), read from this app's `VERSION` file, which
+`../bump-version.sh` keeps in sync with the root one. Never hand-edit it.
+
+## Structure
+
+```text
+src/
+├── App.tsx, main.tsx
+├── components/    # common/, layout/, ui/ (AppSelect, HeaderActionOverlay, …)
+├── constants/
+├── features/      # auth, cultivars, events, images, legal,
+│                  # partners, standards, users
+├── i18n/          # translations/{pt,en,es}.ts — all three need every key
+├── lib/           # api client, pwa
+├── styles/
+├── test/          # vitest setup and render helpers
+├── theme/         # tokens, semantic roles, recipes, density, springs
+└── utils/
 ```
+
+Page actions are not rendered by the page: each page calls
+`usePageHeader(titleKey)` and portals its controls through `PageActions` into the
+header slot (`components/layout/PageHeaderContext.tsx`). Below `md` they collapse
+into icon triggers that expand over the header row.
+
+## Deployment
+
+Vercel (`vercel.json`), against the Go API in `../api`.

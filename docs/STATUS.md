@@ -210,10 +210,11 @@ footer, the three navigation variants, `PartnerBanner`).
 The guard is `app/scripts/check-migrated-tokens.mjs` plus the
 `app/scripts/migrated-files.json` allowlist, run as `npm run check:tokens`: it
 rejects raw `fontSize`, legacy and raw-px radii, off-scale spacing and
-directional radius shorthands, but only inside listed files. The allowlist is
-now 25 files: every screen in `app/`, plus `FormSelect`, the one shared control
-P5b reshaped rather than merely token-migrated. **Keep the mechanism for
-P5c** — a repo-wide version would still fail against `admin/`.
+directional radius shorthands, but only inside listed files. The allowlist was 25
+files at the end of P5b — every screen in `app/`, plus `FormSelect`, the one
+shared control P5b reshaped rather than merely token-migrated — and is 31 now,
+after P6 and P6.1 added the comparison and PDF surfaces. **Keep the mechanism**;
+a repo-wide version would still fail against unmigrated files.
 
 Decisions taken inside the phase: `CultivarDetails` was **not** split (~430
 lines, no split reduced anything); the calculator's single `metric` headline is
@@ -323,10 +324,8 @@ also had no accessible name outside its armed state.
 
 Still owed from P5c:
 
-- **`admin/src/components/common/WorkInProgress.tsx` is still there.** It is
-  referenced only by its own barrel line, and Task 14 Step 2 says to delete
-  both; the deletion was blocked by a permission prompt and needs Samuel's
-  go-ahead. Nothing else depends on it.
+- ~~`admin/src/components/common/WorkInProgress.tsx`~~ — deleted with its barrel
+  line in `271b318`.
 - `MdStraighten` was looked at per spec §6: at the sidebar's 18px it still reads
   a little like a battery, but at the mobile bar's 24px it reads as a ruler.
   Left alone rather than swapped for a third glyph or resized in one place only.
@@ -404,9 +403,9 @@ P6 screen. Not planned in advance; each item was a defect or a stated request.
 
 **Every figure now names its owner.** The indicator cells held two bare
 numbers and the only surface naming A and B scrolls away above them. Cells and
-hero deltas carry the label, and `utils/entryLabel.ts` is the single place that
-builds it — cultivar *and* standard, because two entries of the same cultivar
-under different padrões read identically without it.
+hero deltas carry the label, and `features/calculator/utils/entryLabel.ts` is the
+single place that builds it — cultivar *and* standard, because two entries of the
+same cultivar under different padrões read identically without it.
 
 **Mixed plantation methods were already correct.** `computeRawResults` derives
 the per-m² figures without touching `plantationLineSpacing`, the linear rows
@@ -427,10 +426,11 @@ before adding a third.
 **The comparison exports as a PDF.** `lib/pdf/comparisonPdf.ts` renders the
 same argument in the same order as the screen, through the chrome every report
 already wears — which moved to `lib/pdf/chrome.ts` so the two builders cannot
-drift. `usePdfWatermark` holds the licensed-brand rules for both surfaces: one
-BRS cultivar on either side puts the whole document under them.
-`comparisonFormat.ts` moved to `utils/` because `lib/` must not import a
-components directory.
+drift. `features/calculator/hooks/usePdfWatermark.ts` holds the licensed-brand rules for
+both surfaces: one BRS cultivar on either side puts the whole document under
+them. `comparisonFormat.ts` moved from `features/calculator/components/` to
+`features/calculator/utils/` because `lib/` must not import a components
+directory.
 
 **Browser gate.** The PDF was dumped from Chromium and rendered with poppler
 rather than trusted to the in-app viewer — two pages, watermark, footer,
@@ -550,6 +550,16 @@ Postgres before this branch is trusted:
   in a browser.
 - The mobile cultivar card's species line is covered by a test but was never
   seen rendered: the local database has no cultivar with a species set.
+
+Found while refreshing these docs on 2026-08-15, not fixed:
+
+- **Nine `admin/` dialogs render a bare `<Dialog.CloseTrigger />`** with no
+  child — `RemoveAvatarDialog`, `StepDownDialog`, `DeleteAccountDialog`,
+  `CultivarDialog`, `PartnerDialog`, `PartnerBrandFormDialog`, `StandardDialog`,
+  `RenameStandardDialog` and `PmsGrid`. That is the same empty-square defect
+  P6.1 fixed in `app/`'s PDF dialogs, and `admin/`'s dialog recipe positions the
+  slot, so each of them is painting a positioned empty button. Needs one sweep
+  wrapping a real `CloseButton` with `asChild`, then a browser look.
 
 Found during P5a, deliberately not fixed there:
 
