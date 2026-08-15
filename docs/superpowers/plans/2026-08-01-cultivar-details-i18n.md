@@ -38,7 +38,7 @@
 - Modify: `api/internal/db/queries/cultivar_details.sql`
 - Modify: `api/internal/cultivar/{model.go,dto.go,mapper.go,service.go}`
 - Modify: `api/internal/server/routes.go` (inject the translator into `NewCultivarService`)
-- Create: `api/cmd/backfill-translations/main.go`
+- Modify: `api/cmd/api/main.go` — a `backfill-translations` subcommand (not a new `cmd/` binary; see Task 4)
 - Modify: `app/src/features/cultivars/types/cultivarDetails.ts`, `app/src/features/cultivars/components/CultivarDetails.tsx`, and its two test files (`CultivarDetails.test.tsx`, `CultivarList.test.tsx` — both build `growth_form`/`usage` fixtures)
 - Modify: `admin/src/features/cultivars/types/cultivars.ts` (the response→request mapper is the round-trip point), `admin/src/features/cultivars/components/CultivarDetailsDrawer/DetailsView.tsx`
 
@@ -552,15 +552,22 @@ git commit -m "feat(api): auto-translate cultivar detail text on save"
 ### Task 4: Backfill existing rows
 
 **Files:**
-- Create: `api/cmd/backfill-translations/main.go`
+- Modify: `api/cmd/api/main.go` — add a `backfill-translations` case to the `os.Args[1]` switch (~line 111) and to the usage string, plus a `runBackfillTranslations` function beside `runMigrations`/`runSyncCORS`
 
 **Interfaces:**
-- Consumes: `translation.NewDeepLClient`, `translation.Localize`, the sqlc querier, `config.Load` (match the name `cmd/api/main.go` actually uses).
-- Produces: a standalone binary. Nothing depends on it.
+- Consumes: `translation.NewDeepLClient`, `translation.Localize`, the sqlc querier, `config.LoadConfig`.
+- Produces: the subcommand `./main backfill-translations`. Nothing depends on it.
 
-- [ ] **Step 1: Write the backfill command**
+**This must NOT be a separate `cmd/` package.** `api/Dockerfile` builds exactly
+one binary — `go build -o main ./cmd/api/main.go` — and copies only `/app/main`
+and `internal/db/migrations` into the runtime image. A `cmd/backfill-translations`
+binary would never exist in the deployed container, so Railway's Pre-deploy
+Command could not call it. The existing `migrate` / `migrate-status` / `sync-cors`
+subcommands are the pattern to follow.
 
-Create `api/cmd/backfill-translations/main.go`. It loads config with `config.LoadConfig()` and connects the same way `cmd/api/main.go` does, then for every `cultivar_details` row where a source column is non-empty and either target column is null:
+- [ ] **Step 1: Write the backfill subcommand**
+
+Add `runBackfillTranslations(cfg, logger)` to `api/cmd/api/main.go`, connecting the same way `runMigrations` does, then for every `cultivar_details` row where a source column is non-empty and either target column is null:
 
 - calls `translation.Localize` on the source text,
 - writes the three columns and `_source_lang` for that row,
@@ -569,26 +576,35 @@ Create `api/cmd/backfill-translations/main.go`. It loads config with `config.Loa
 
 A failed row leaves its target columns null, so re-running the command retries exactly those rows — the "and either target column is null" filter is what makes it idempotent. Say so in a comment.
 
-Add a `-dry-run` flag that logs what would be written without writing, so the run can be inspected against production data before it mutates anything.
+Add a `-dry-run` flag that logs what would be written without writing, so the run can be inspected against production data before it mutates anything. `os.Args[1]` is the subcommand, so parse with `fs := flag.NewFlagSet("backfill-translations", flag.ExitOnError)` over `os.Args[2:]`, not the global `flag` package.
+
+**Exit 0 unless the database itself is unreachable.** This runs as a Railway
+Pre-deploy Command, where a non-zero exit aborts the whole deployment — a DeepL
+outage or a quota exhaustion must not block a deploy. Per-row failures are logged
+and counted; the run still exits 0 and the next deploy retries those rows. A
+missing `DEEPL_API_KEY` logs a warning and exits 0 having done nothing, for the
+same reason. Say so in a comment.
 
 - [ ] **Step 2: Verify it builds**
 
-Run: `cd api && go build ./...`
+Run: `cd api && go build ./... && go vet ./...`
 Expected: success.
 
 - [ ] **Step 3: Dry-run it against local data**
 
-Consult the `run-sator` skill, then in a single shell invocation: `./run up -d`, `./run migrate`, `cd api && go run ./cmd/backfill-translations -dry-run`, inspect the output, then `./run down`.
-Expected: it lists the local rows it would translate and writes nothing. Requires a real `DEEPL_API_KEY` in `api/.env`; if none is configured, it must fail with a clear message rather than silently writing empty translations.
+Consult the `run-sator` skill, then in a single shell invocation: `./run up -d`, `./run migrate`, `cd api && go run ./cmd/api backfill-translations -dry-run`, inspect the output, then `./run down`.
+Expected: it lists the local rows it would translate and writes nothing. With a real `DEEPL_API_KEY` in `api/.env` it reports per-row plans; without one it warns and exits 0.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add api/cmd/backfill-translations/main.go
-git commit -m "feat(api): add a one-off cultivar translation backfill command"
+git add api/cmd/api/main.go
+git commit -m "feat(api): add a cultivar translation backfill subcommand"
 ```
 
-**Do not run this against production data as part of this plan.** Running it there is Samuel's call, after the migration is deployed.
+**Do not run this against production data as part of this plan.** Wiring it into
+Railway's Pre-deploy Command (`./main migrate && ./main backfill-translations`)
+is Samuel's call, in the dashboard, after the migration is deployed.
 
 ---
 

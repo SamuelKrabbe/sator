@@ -206,3 +206,10 @@ round-trip lives in the response→request mapper, not in `DetailsForm.tsx`;
 `DetailsView.tsx` was missed entirely; `app/`'s IndexedDB cache holds the old
 shape; the `COALESCE` update idiom cannot clear a field; and the testing section
 assumed fakes this codebase does not have.
+
+Amended after checking the deploy path: the backfill cannot be a standalone
+`cmd/` binary. `api/Dockerfile` builds and copies exactly one binary, so a second
+one would not exist in the Railway image, where the backfill is meant to run as a
+Pre-deploy Command beside `./main migrate`. It becomes a `backfill-translations`
+subcommand of the existing binary, and must exit 0 on per-row failures — a
+non-zero exit from a Pre-deploy Command aborts the deployment.
