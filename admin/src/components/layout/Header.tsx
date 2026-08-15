@@ -71,11 +71,13 @@ export function Header() {
     // triggers inert themselves (see coveredByOther there).
     const { openOverlayId } = useHeaderOverlay();
     const isOverlayOpen = openOverlayId !== null;
-    // 52px against a 360px viewport cannot hold app name + version + shield +
-    // page title + up to three actions. Below `md` the brand block drops and
-    // the header becomes an M3 top app bar: page title left, actions right.
-    // The name and version stay reachable in the account drawer.
-    const showBrand = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
+    // 52px cannot hold app name + version + shield + page title + up to three
+    // actions until `lg`: at 768 the expanded search field and brand filter
+    // left the name at "D…" and the title at "Sta…". Below `lg` the brand
+    // block drops and the header is an M3 top app bar — page title left,
+    // actions right. The name and version stay reachable in the account
+    // drawer, and from `lg` the sidebar is on screen beside it anyway.
+    const showBrand = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
 
     return (
         <Flex
