@@ -27,5 +27,9 @@
   "src/features/partners/components/PartnersGrid.tsx",
   "src/features/partners/components/BrandsGrid.tsx",
   "src/features/partners/components/PartnerDialog.tsx",
-  "src/features/partners/components/PartnerBrandFormDialog.tsx"
+  "src/features/partners/components/PartnerBrandFormDialog.tsx",
+  "src/features/auth/components/ProfilePage.tsx",
+  "src/features/auth/components/DeleteAccountDialog.tsx",
+  "src/features/auth/components/StepDownDialog.tsx",
+  "src/features/auth/components/RemoveAvatarDialog.tsx"
 ]

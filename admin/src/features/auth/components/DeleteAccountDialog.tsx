@@ -14,30 +14,31 @@ export function DeleteAccountDialog({ open, onClose, onConfirm, isLoading }: Pro
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
             <Dialog.Positioner>
                 <Dialog.Backdrop />
-                <Dialog.Content borderRadius="2xl" p={2} maxW="sm" w="full">
+                <Dialog.Content borderRadius="surface" p={2} maxW="sm" w="full">
                     <Dialog.Header>
-                        <Dialog.Title fontSize="lg" fontWeight="semibold">
+                        <Dialog.Title>
                             {t('deleteAccountDialog.title')}
                         </Dialog.Title>
                     </Dialog.Header>
                     <Dialog.Body pt={4}>
                         <Stack gap={4}>
                             <Box
-                                bg={{ _light: "red.50", _dark: "red.900" }}
+                                bg="dangerContainer"
                                 border="1px solid"
-                                borderColor={{ _light: "red.200", _dark: "red.700" }}
-                                borderRadius="lg"
+                                borderColor="danger"
+                                borderRadius="control"
                                 px={4}
                                 py={3}
+                                color="onDangerContainer"
                             >
-                                <Text fontSize="sm" color={{ _light: "red.800", _dark: "red.200" }} fontWeight="medium">
+                                <Text textStyle="body" fontWeight="label">
                                     {t('deleteAccountDialog.warningTitle')}
                                 </Text>
-                                <Text fontSize="sm" color={{ _light: "red.700", _dark: "red.300" }} mt={0.5}>
+                                <Text textStyle="body" mt={1}>
                                     {t('deleteAccountDialog.warningBody')}
                                 </Text>
                             </Box>
-                            <Text fontSize="sm" color="muted">
+                            <Text textStyle="body" color="muted">
                                 {t('deleteAccountDialog.confirmQuestion')}
                             </Text>
                         </Stack>
@@ -46,7 +47,7 @@ export function DeleteAccountDialog({ open, onClose, onConfirm, isLoading }: Pro
                         <Button
                             variant="ghost"
                             color="muted"
-                            _hover={{ bg: "border" }}
+                            _hover={{ bg: "border", color: "text" }}
                             onClick={() => onClose()}
                             disabled={isLoading}
                             flex={1}
@@ -54,9 +55,9 @@ export function DeleteAccountDialog({ open, onClose, onConfirm, isLoading }: Pro
                             {t('common.cancel')}
                         </Button>
                         <Button
-                            bg="red.500"
-                            color="white"
-                            _hover={{ bg: "red.600" }}
+                            bg="danger"
+                            color="onDanger"
+                            _hover={{ bg: "danger.hover" }}
                             onClick={() => { onConfirm(); onClose(); }}
                             loading={isLoading}
                             flex={1}

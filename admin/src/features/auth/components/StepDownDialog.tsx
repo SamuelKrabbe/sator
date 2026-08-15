@@ -14,15 +14,15 @@ export function StepDownDialog({ open, onClose, onConfirm, isLoading }: Props) {
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
             <Dialog.Positioner>
                 <Dialog.Backdrop />
-                <Dialog.Content borderRadius="2xl" p={2} maxW="sm" w="full">
+                <Dialog.Content borderRadius="surface" p={2} maxW="sm" w="full">
                     <Dialog.Header>
-                        <Dialog.Title fontSize="lg" fontWeight="semibold">
+                        <Dialog.Title>
                             {t('stepDownDialog.title')}
                         </Dialog.Title>
                     </Dialog.Header>
                     <Dialog.Body pt={4}>
                         <Stack gap={4}>
-                            <Text fontSize="sm" color="muted">
+                            <Text textStyle="body" color="muted">
                                 {t('stepDownDialog.body')}
                             </Text>
                         </Stack>
@@ -31,7 +31,7 @@ export function StepDownDialog({ open, onClose, onConfirm, isLoading }: Props) {
                         <Button
                             variant="ghost"
                             color="muted"
-                            _hover={{ bg: "border" }}
+                            _hover={{ bg: "border", color: "text" }}
                             onClick={() => onClose()}
                             disabled={isLoading}
                             flex={1}
@@ -39,9 +39,9 @@ export function StepDownDialog({ open, onClose, onConfirm, isLoading }: Props) {
                             {t('common.cancel')}
                         </Button>
                         <Button
-                            bg="red.500"
-                            color="white"
-                            _hover={{ bg: "red.600" }}
+                            bg="danger"
+                            color="onDanger"
+                            _hover={{ bg: "danger.hover" }}
                             onClick={() => { onConfirm(); onClose(); }}
                             loading={isLoading}
                             flex={1}

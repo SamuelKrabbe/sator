@@ -137,3 +137,20 @@ describe('ProfilePage step down', () => {
         await waitFor(() => expect(demoteUserMock).toHaveBeenCalledWith('user-1'))
     })
 })
+
+describe('ProfilePage structure', () => {
+    it('keeps sign out separated from the account rows', async () => {
+        acceptLegalTerms()
+        getUsersMock.mockResolvedValue([owner(), otherSuperuser()])
+
+        await loginAndGoToProfile(owner())
+
+        const stepDown = await waitFor(() =>
+            screen.getByRole('button', { name: 'Deixar de ser superusuário' }),
+        )
+        expect(stepDown.closest('[data-account-rows]')).not.toBeNull()
+
+        const signOut = screen.getByRole('button', { name: 'Sair da conta' })
+        expect(signOut.closest('[data-account-rows]')).toBeNull()
+    })
+})

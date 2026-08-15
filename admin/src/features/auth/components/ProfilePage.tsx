@@ -5,7 +5,6 @@ import {
     Button,
     Input,
     Stack,
-    Field,
     Separator,
     Image,
     Spinner,
@@ -23,6 +22,7 @@ import {
     MdPhotoCamera,
 } from "react-icons/md";
 import { toaster, PasswordInput } from "@/components/ui";
+import { FormField } from "@/components/common";
 // Direct path, not the barrel: the barrel re-exports AccountSurface, which
 // imports this file back, and the cycle only resolves today because every
 // binding in it is a hoisted function declaration.
@@ -40,7 +40,7 @@ function SectionCard({ icon, title, children }: { icon: React.ReactNode; title: 
     return (
         <Box
             bg="surface"
-            borderRadius="2xl"
+            borderRadius="surface"
             border="1px solid"
             borderColor="border"
             overflow="hidden"
@@ -52,20 +52,20 @@ function SectionCard({ icon, title, children }: { icon: React.ReactNode; title: 
                 py={4}
                 borderBottom="1px solid"
                 borderColor="border"
-                bg="border"
+                bg="surfaceContainer.low"
             >
                 <Flex
                     align="center"
                     justify="center"
                     w={8}
                     h={8}
-                    borderRadius="lg"
-                    bg={{ _light: "pasture.50", _dark: "pasture.900" }}
-                    color={{ _light: "pasture.600", _dark: "pasture.400" }}
+                    borderRadius="control"
+                    bg="primaryContainer"
+                    color="onPrimaryContainer"
                 >
                     {icon}
                 </Flex>
-                <Text fontWeight="600" fontSize="sm" color="text" letterSpacing="-0.01em">
+                <Text textStyle="cardTitle" color="text">
                     {title}
                 </Text>
             </Flex>
@@ -79,20 +79,19 @@ function StatusBanner({ type, message }: { type: "success" | "error"; message: s
     return (
         <Flex
             align="center"
-            gap={2.5}
+            gap={2}
             px={4}
             py={3}
-            borderRadius="lg"
-            bg={isSuccess ? { _light: "pasture.50", _dark: "pasture.900" } : { _light: "red.50", _dark: "red.900" }}
+            borderRadius="control"
+            bg={isSuccess ? "successContainer" : "dangerContainer"}
             border="1px solid"
-            borderColor={isSuccess ? { _light: "pasture.200", _dark: "pasture.700" } : { _light: "red.200", _dark: "red.700" }}
+            borderColor={isSuccess ? "success" : "danger"}
+            color={isSuccess ? "onSuccessContainer" : "onDangerContainer"}
         >
-            <Box color={isSuccess ? { _light: "pasture.600", _dark: "pasture.400" } : { _light: "red.500", _dark: "red.400" }} flexShrink={0}>
+            <Box flexShrink={0}>
                 {isSuccess ? <MdCheckCircleOutline size={16} /> : <MdErrorOutline size={16} />}
             </Box>
-            <Text fontSize="sm" color={isSuccess ? { _light: "pasture.700", _dark: "pasture.300" } : { _light: "red.600", _dark: "red.300" }} fontWeight="500">
-                {message}
-            </Text>
+            <Text textStyle="body">{message}</Text>
         </Flex>
     );
 }
@@ -294,11 +293,11 @@ export function ProfilePage() {
     return (
         <>
             <Box flex="1" minH="full" bg="bg">
-                <Box px={{ base: 4, md: 8 }} py={{ base: 5, md: 8 }}>
+                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
                     <Stack gap={6} w="full" maxW="640px" mx="auto">
                         <Box
                             bg="surface"
-                            borderRadius="2xl"
+                            borderRadius="surface"
                             border="1px solid"
                             borderColor="border"
                             overflow="hidden"
@@ -309,9 +308,8 @@ export function ProfilePage() {
                                 gap={3}
                                 px={{ base: 4, md: 6 }}
                                 py={8}
-                                bgGradient="to-b"
-                                gradientFrom="pasture.600"
-                                gradientTo="pasture.700"
+                                bg="primaryContainer"
+                                color="onPrimaryContainer"
                             >
                                 <Box
                                     position="relative"
@@ -331,18 +329,15 @@ export function ProfilePage() {
                                         w={16}
                                         h={16}
                                         borderRadius="full"
-                                        bg="whiteAlpha.200"
-                                        color="white"
-                                        fontWeight="700"
-                                        fontSize="xl"
-                                        boxShadow="lg"
-                                        letterSpacing="-0.02em"
+                                        bg="onPrimaryContainer/10"
+                                        textStyle="metric"
+                                        boxShadow="popover"
                                         border="2px solid"
-                                        borderColor="whiteAlpha.400"
+                                        borderColor="onPrimaryContainer/20"
                                         overflow="hidden"
                                     >
                                         {avatarLoading ? (
-                                            <Spinner size="sm" color="white" />
+                                            <Spinner size="sm" color="onPrimaryContainer" />
                                         ) : avatarUrl ? (
                                             <Image
                                                 src={avatarUrl}
@@ -365,11 +360,11 @@ export function ProfilePage() {
                                         w={6}
                                         h={6}
                                         borderRadius="full"
-                                        bg="white"
-                                        color="pasture.600"
+                                        bg="primary"
+                                        color="onPrimary"
                                         border="2px solid"
-                                        borderColor="pasture.700"
-                                        boxShadow="sm"
+                                        borderColor="primaryContainer"
+                                        boxShadow="popover"
                                     >
                                         <MdPhotoCamera size={12} />
                                     </Flex>
@@ -377,11 +372,10 @@ export function ProfilePage() {
 
                                 {avatarUrl && (
                                     <Text
-                                        fontSize="xs"
-                                        color="whiteAlpha.700"
-                                        fontWeight="500"
+                                        textStyle="label"
+                                        color="onPrimaryContainer/70"
                                         cursor={avatarLoading ? "not-allowed" : "pointer"}
-                                        _hover={avatarLoading ? undefined : { color: "white", textDecoration: "underline" }}
+                                        _hover={avatarLoading ? undefined : { color: "onPrimaryContainer", textDecoration: "underline" }}
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             if (!avatarLoading) setRemoveAvatarDialogOpen(true);
@@ -392,10 +386,10 @@ export function ProfilePage() {
                                     </Text>
                                 )}
                                 <Box textAlign="center">
-                                    <Text fontWeight="700" fontSize="md" color="white" letterSpacing="-0.01em">
+                                    <Text textStyle="cardTitle" color="onPrimaryContainer">
                                         {user?.name || "—"}
                                     </Text>
-                                    <Text fontSize="sm" color="whiteAlpha.700" mt={0.5} wordBreak="auto-phrase">
+                                    <Text textStyle="bodySm" color="onPrimaryContainer/70" mt={1} wordBreak="auto-phrase">
                                         {user?.email}
                                     </Text>
                                 </Box>
@@ -408,11 +402,11 @@ export function ProfilePage() {
                             )}
 
                             <Stack gap={0} divideY="1px" divideColor="border">
-                                <Flex px={5} py={3.5} justify="space-between" align="center">
-                                    <Text fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
+                                <Flex px={4} py={3} justify="space-between" align="center">
+                                    <Text textStyle="label" color="muted" textTransform="uppercase">
                                         {t('profile.nameField')}
                                     </Text>
-                                    <Text fontSize="sm" color="text" fontWeight="500">
+                                    <Text textStyle="body" color="text">
                                         {user?.name || "—"}
                                     </Text>
                                 </Flex>
@@ -421,17 +415,14 @@ export function ProfilePage() {
 
                         <SectionCard icon={<MdAccountCircle size={16} />} title={t('profile.displayNameSectionTitle')}>
                             <Stack gap={4}>
-                                <Field.Root>
-                                    <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
-                                        {t('profile.nameField')}
-                                    </Field.Label>
+                                <FormField label={t('profile.nameField')}>
                                     <Input
                                         value={name}
                                         onChange={(e) => setName(e.target.value)}
                                         placeholder={t('profile.namePlaceholder')}
                                         onKeyDown={(e) => e.key === "Enter" && handleNameSave()}
                                     />
-                                </Field.Root>
+                                </FormField>
 
                                 {nameError && <StatusBanner type="error" message={nameError} />}
                                 {nameSuccess && <StatusBanner type="success" message={t('profile.nameUpdatedSuccess')} />}
@@ -439,13 +430,12 @@ export function ProfilePage() {
                                 <Flex justify={{ base: "stretch", md: "flex-end" }}>
                                     <Button
                                         bg="primary"
-                                        color={{ _light: "white", _dark: "gray.900" }}
+                                        color="onPrimary"
                                         _hover={{ bg: "primaryHover" }}
                                         size="sm"
-                                        px={5}
-                                        fontWeight="600"
-                                        fontSize="sm"
-                                        borderRadius="lg"
+                                        px={4}
+                                        textStyle="body"
+                                        borderRadius="control"
                                         onClick={handleNameSave}
                                         loading={nameLoading}
                                         w={{ base: "full", md: "auto" }}
@@ -458,59 +448,53 @@ export function ProfilePage() {
 
                         <SectionCard icon={<MdLock size={16} />} title={t('profile.passwordSectionTitle')}>
                             <Stack gap={4}>
-                                <Field.Root>
-                                    <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
-                                        {t('profile.currentPasswordLabel')}
-                                    </Field.Label>
+                                <FormField label={t('profile.currentPasswordLabel')}>
                                     <PasswordInput
                                         value={currentPassword}
                                         onChange={(e) => setCurrentPassword(e.target.value)}
                                         placeholder="••••••••"
                                     />
-                                </Field.Root>
+                                </FormField>
 
                                 <Separator />
 
-                                <Field.Root>
-                                    <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
-                                        {t('profile.newPasswordLabel')}
-                                    </Field.Label>
+                                <FormField label={t('profile.newPasswordLabel')}>
                                     <PasswordInput
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
                                         placeholder={t('profile.newPasswordPlaceholder')}
                                     />
-                                </Field.Root>
+                                </FormField>
 
-                                <Field.Root>
-                                    <Field.Label fontSize="xs" fontWeight="600" color="muted" textTransform="uppercase" letterSpacing="0.06em">
-                                        {t('profile.confirmNewPasswordLabel')}
-                                    </Field.Label>
+                                <FormField label={t('profile.confirmNewPasswordLabel')}>
                                     <PasswordInput
                                         value={confirmPassword}
                                         onChange={(e) => setConfirmPassword(e.target.value)}
                                         placeholder={t('profile.confirmNewPasswordPlaceholder')}
                                         onKeyDown={(e) => e.key === "Enter" && handlePasswordSave()}
                                     />
-                                </Field.Root>
+                                </FormField>
 
                                 {newPassword.length > 0 && (
-                                    <Flex gap={1.5} align="center">
+                                    <Flex gap={1} align="center">
                                         {[...Array(4)].map((_, i) => {
                                             const strength = Math.min(Math.floor(newPassword.length / 3), 4);
-                                            const colors = ["red.400", "orange.400", "yellow.400", { _light: "pasture.500", _dark: "pasture.400" }];
+                                            // Three roles across four segments: the top two
+                                            // steps are both "strong enough", and there is no
+                                            // fourth semantic tone to invent one from.
+                                            const tones = ["danger", "warning", "success", "success"];
                                             return (
                                                 <Box
                                                     key={i}
                                                     h="3px"
                                                     flex={1}
                                                     borderRadius="full"
-                                                    bg={i < strength ? colors[strength - 1] : { _light: "gray.200", _dark: "gray.700" }}
+                                                    bg={i < strength ? tones[strength - 1] : "border"}
                                                     transition="background 0.2s"
                                                 />
                                             );
                                         })}
-                                        <Text fontSize="xs" color="muted" ml={1} whiteSpace="nowrap">
+                                        <Text textStyle="label" color="muted" ml={1} whiteSpace="nowrap">
                                             {newPassword.length < 4 ? t('profile.strengthWeak') : newPassword.length < 8 ? t('profile.strengthFair') : newPassword.length < 12 ? t('profile.strengthGood') : t('profile.strengthStrong')}
                                         </Text>
                                     </Flex>
@@ -522,13 +506,12 @@ export function ProfilePage() {
                                 <Flex justify={{ base: "stretch", md: "flex-end" }}>
                                     <Button
                                         bg="primary"
-                                        color={{ _light: "white", _dark: "gray.900" }}
+                                        color="onPrimary"
                                         _hover={{ bg: "primaryHover" }}
                                         size="sm"
-                                        px={5}
-                                        fontWeight="600"
-                                        fontSize="sm"
-                                        borderRadius="lg"
+                                        px={4}
+                                        textStyle="body"
+                                        borderRadius="control"
                                         onClick={handlePasswordSave}
                                         loading={pwLoading}
                                         w={{ base: "full", md: "auto" }}
@@ -539,48 +522,51 @@ export function ProfilePage() {
                             </Stack>
                         </SectionCard>
 
-                        <Stack gap={2}>
+                        {/* Sign out sits outside the rows group on purpose: it is
+                            the surface's one leaving action, separated here exactly
+                            as app/'s AccountPanel separates it. */}
+                        <Stack gap={4}>
                             {userIsSuperuser && (
-                                <>
+                                <Stack gap={2} data-account-rows>
                                     <Button
                                         variant="ghost"
                                         color="text"
                                         border="1px solid"
                                         borderColor="border"
+                                        borderRadius="control"
                                         bg="surface"
-                                        _hover={{ bg: "border" }}
+                                        _hover={{ bg: "surfaceContainer" }}
                                         onClick={() => setStepDownDialogOpen(true)}
                                         loading={demoteLoading}
                                         disabled={isLastSuperuser}
                                         w="full"
                                         justifyContent="flex-start"
                                         gap={2}
-                                        fontWeight="500"
-                                        fontSize="sm"
+                                        textStyle="body"
                                     >
                                         <MdShield />
                                         {t('profile.stepDownButton')}
                                     </Button>
                                     {isLastSuperuser && (
-                                        <Text fontSize="xs" color="muted" px={1}>
+                                        <Text textStyle="bodySm" color="muted" px={1}>
                                             {t('profile.stepDownLastSuperuserHelp')}
                                         </Text>
                                     )}
-                                </>
+                                </Stack>
                             )}
                             <Button
                                 variant="ghost"
                                 color="muted"
                                 border="1px solid"
                                 borderColor="border"
+                                borderRadius="control"
                                 bg="surface"
-                                _hover={{ bg: "border" }}
+                                _hover={{ bg: "surfaceContainer" }}
                                 onClick={handleLogout}
                                 w="full"
                                 justifyContent="flex-start"
                                 gap={2}
-                                fontWeight="500"
-                                fontSize="sm"
+                                textStyle="body"
                             >
                                 <MdLogout />
                                 {t('profile.signOut')}
@@ -589,27 +575,27 @@ export function ProfilePage() {
 
                         <Box
                             border="1px solid"
-                            borderColor={{ _light: "red.200", _dark: "red.700" }}
-                            borderRadius="xl"
+                            borderColor="danger"
+                            borderRadius="surface"
                             p={4}
-                            bg={{ _light: "red.50", _dark: "red.900" }}
+                            bg="surface"
                         >
-                            <Text fontSize="xs" fontWeight="700" color={{ _light: "red.600", _dark: "red.300" }} textTransform="uppercase" letterSpacing="0.06em" mb={3}>
+                            <Text textStyle="label" color="danger" textTransform="uppercase" mb={3}>
                                 {t('profile.dangerZoneTitle')}
                             </Text>
                             <Button
                                 variant="ghost"
-                                color={{ _light: "red.600", _dark: "red.300" }}
+                                color="danger"
                                 border="1px solid"
-                                borderColor={{ _light: "red.200", _dark: "red.700" }}
+                                borderColor="danger"
+                                borderRadius="control"
                                 bg="surface"
-                                _hover={{ bg: { _light: "red.100", _dark: "red.800" }, borderColor: { _light: "red.300", _dark: "red.600" } }}
+                                _hover={{ bg: "danger", color: "onDanger" }}
                                 onClick={() => setDeleteAccountDialogOpen(true)}
                                 w="full"
                                 justifyContent="flex-start"
                                 gap={2}
-                                fontWeight="500"
-                                fontSize="sm"
+                                textStyle="body"
                             >
                                 <MdDeleteOutline />
                                 {t('profile.deleteAccount')}
