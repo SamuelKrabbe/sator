@@ -31,6 +31,8 @@ export interface ComparisonMetrics {
   plantsPerHectareDifference: number | null
   overallWinner: Winner
   basis: 'm2' | 'm2+linear'
+  /** True only when the two entries used different plantation methods. */
+  methodsDiffer: boolean
 }
 
 // The indicators a verdict is decided on: how much stand the hectare gets and
@@ -122,6 +124,7 @@ export function computeComparisonMetrics(a: ComparisonEntry, b: ComparisonEntry)
       usable(plantsHaA) && usable(plantsHaB) ? Math.abs(plantsHaA - plantsHaB) : null,
     overallWinner: forA === forB ? null : forA > forB ? 'a' : 'b',
     basis: bothInline ? 'm2+linear' : 'm2',
+    methodsDiffer: a.form?.plantationMethod !== b.form?.plantationMethod,
   }
 }
 

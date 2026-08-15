@@ -6,6 +6,12 @@
 export type { ClientData } from './GeneratePDFDialog';
 
 export * from './ComparisonCard';
+export * from './ComparisonDashboard';
+export * from './ComparisonDetails';
+export * from './ComparisonReport';
+export * from './ComparisonSubjects';
+export * from './ComparisonVerdict';
+export * from './comparisonFormat';
 export * from './NumericField';
 export * from './NumericFields';
 export * from './SPVCalculator';

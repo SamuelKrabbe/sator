@@ -5,7 +5,7 @@ import { useLanguage } from '@/i18n'
 import { formatCurrency, toLocaleFormat } from '@/utils/formatting'
 import { parseNumber } from '@/utils/numbers'
 import { projectOverArea, type ComparisonMetrics, type IndicatorKey } from '../utils/comparisonMetrics'
-import { formatIndicator } from './comparisonFormat'
+import { INDICATOR_LABEL_KEY, formatIndicator } from './comparisonFormat'
 import { NumericField } from './NumericField'
 import type { ComparisonEntry } from '@/features/calculator'
 
@@ -43,17 +43,20 @@ export function ComparisonVerdict({ metrics, a, b }: ComparisonVerdictProps) {
                     const winningValue = indicator.winner === 'a' ? indicator.a : indicator.b
 
                     return (
-                        <Flex key={key} data-testid={`hero-${key}`} align="baseline" gap={1}>
-                            <Box alignSelf="center">
+                        <Stack key={key} data-testid={`hero-${key}`} gap={0} minW="140px">
+                            <Flex align="center" gap={1}>
                                 <Arrow size={16} />
-                            </Box>
-                            <Text textStyle="metric" color="text" fontVariantNumeric="tabular-nums">
-                                {toLocaleFormat(indicator.deltaPercent, locale, 0, 1)}%
-                            </Text>
+                                <Text textStyle="metric" color="text" fontVariantNumeric="tabular-nums">
+                                    {toLocaleFormat(indicator.deltaPercent, locale, 0, 1)}%
+                                </Text>
+                            </Flex>
                             <Text textStyle="label" color="muted">
+                                {t(INDICATOR_LABEL_KEY[key])}
+                            </Text>
+                            <Text textStyle="bodySm" color="muted" fontVariantNumeric="tabular-nums">
                                 {formatIndicator(key, winningValue, language, locale)}
                             </Text>
-                        </Flex>
+                        </Stack>
                     )
                 })}
             </Flex>

@@ -22,14 +22,18 @@ export function ComparisonDashboard({ metrics, a, b }: ComparisonDashboardProps)
                 {t('comparison.indicatorsTitle')}
             </Text>
 
-            {metrics.basis === 'm2' && (
+            {metrics.methodsDiffer && (
                 <Text textStyle="bodySm" color="muted">
                     {t('comparison.basisNote')}
                 </Text>
             )}
 
             <Stack gap={3}>
-                {metrics.indicators.map((indicator) => (
+                {/* The advantage rows restate PVS/m² and plants/m² verbatim; the
+                    winner tint already carries the advantage on those rows. */}
+                {metrics.indicators
+                    .filter((i) => i.key !== 'pvsAdvantage' && i.key !== 'plantsAdvantage')
+                    .map((indicator) => (
                     <IndicatorRow
                         key={indicator.key}
                         indicator={indicator}
@@ -45,7 +49,7 @@ export function ComparisonDashboard({ metrics, a, b }: ComparisonDashboardProps)
                                 : null
                         }
                     />
-                ))}
+                    ))}
             </Stack>
         </Stack>
     )

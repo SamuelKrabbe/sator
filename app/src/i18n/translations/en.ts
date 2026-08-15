@@ -142,6 +142,8 @@ export const en = {
     verdictTie: 'The two calculations are equivalent',
     areaProjection: 'Over {{area}} ha: {{money}} less with {{cheaper}} and {{plants}} more plants with {{stronger}}.',
     subjectLabel: 'Calculation {{letter}}',
+    detailsTitle: 'Calculation data',
+    addSecondHint: 'Add a second calculation to see the comparison.',
   },
   cultivars: {
     cultivarAvailable: 'cultivar available',

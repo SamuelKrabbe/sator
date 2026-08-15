@@ -11,14 +11,17 @@ export function toLocaleFormat(value: number, locale: string, minDecimals = 0, m
   }).format(value)
 }
 
-export function toDisplayFormat(value: string, locale: string, minDecimals = 0, maxDecimals = 3): string {
+export function toDisplayFormat(value: string | null | undefined, locale: string, minDecimals = 0, maxDecimals = 3): string {
   if (!value) return ""
   const number = parseNumber(value)
   if (Number.isNaN(number)) return "-"
   return toLocaleFormat(number, locale, minDecimals, maxDecimals)
 }
 
-export function formatValue(value: string | number, locale: string, suffix = ''): string {
+// Snapshots persisted by an older build can be missing a field entirely, and a
+// missing number must render as a dash, not crash the screen that reads it.
+export function formatValue(value: string | number | null | undefined, locale: string, suffix = ''): string {
+  if (value === null || value === undefined) return '-';
   const num = typeof value === 'string' ? parseNumber(value) : value;
   if (Number.isNaN(num)) return '-';
   return toLocaleFormat(num, locale) + suffix;
@@ -26,8 +29,8 @@ export function formatValue(value: string | number, locale: string, suffix = '')
 
 // pt → R$ (Brazilian Real), en/es → US$ (USD, same underlying number —
 // no exchange-rate conversion, out of scope)
-export function formatCurrency(value: string | number, language: Language): string {
-  const num = typeof value === 'string' ? parseNumber(value) : value;
+export function formatCurrency(value: string | number | null | undefined, language: Language): string {
+  const num = value === null || value === undefined ? NaN : typeof value === 'string' ? parseNumber(value) : value;
   const locale = LOCALE_BY_LANGUAGE[language];
 
   if (language === 'pt') {

@@ -335,6 +335,68 @@ P5c does **not** touch the two P5b items above — `app/`'s
 `GeneratePDFDialog` → `PdfPreviewDialog` handoff and the P5b Task 9 screenshot
 gate are both still open.
 
+## Landed: P6, comparison rework
+
+Spec `docs/superpowers/specs/2026-08-15-p6-comparison-rework-design.md`, plan
+`docs/superpowers/plans/2026-08-15-p6-comparison-rework.md`, brief
+`docs/superpowers/comparison-system-refactor.md` (recovered from `ffafa46`).
+Nine commits, `3d7d61f`..`HEAD`.
+
+`/comparison` was a list of calculation cards; it is now a two-product sales
+argument: subject chips, a verdict headline with three hero deltas and an
+optional hectare projection, eight indicator rows, a generated report, and the
+two original cards behind a collapsed disclosure.
+
+**Rounding left the calculation.** `calculateResults` used to `Math.round` four
+counts before storing them, so any percentage derived from displayed numbers
+was not the true one. `computeRawResults` was extracted from its body, the
+rounding moved to the views (`SPVResult.tsx`, `ComparisonCard.tsx`,
+`lib/pdf/pdf.ts`, all via `toDisplayFormat(..., 0, 1)`), and `Result` now holds
+full precision — including strings like `40.400000000000006` in
+`sessionStorage`. `formatValue`/`formatCurrency`/`toDisplayFormat` also gained
+null/undefined guards: a snapshot missing a field used to crash the card.
+
+**Rules worth keeping in mind:**
+- Every metric recomputes from the snapshot's `form` plus its stored
+  `result.pms`. `getPMS` is unreachable there — the snapshot carries no
+  standards list, which is why `result.pms` exists.
+- Comparison is on the m² basis, which is spacing-free in `calculateResults`,
+  so broadcast vs inline is valid. The two per-linear-metre rows appear only
+  when **both** entries are inline; the "different methods" note keys on
+  `metrics.methodsDiffer`, not on the absence of those rows (the browser gate
+  caught that: two broadcast entries were being told their methods differed).
+- Only the winner is marked — tint, arrow, percentage and the word "melhor".
+  The other side stays plain: both entries can be Sator cultivars, and the
+  redundant text keeps the signal under colour blindness or grayscale print.
+- The `pvsAdvantage`/`plantsAdvantage` indicators exist in the metrics but are
+  filtered out of the dashboard: they restated the PVS/m² and plants/m² rows
+  verbatim, two rows above.
+- `ComparisonDetails` needs **both** `lazyMount` and `unmountOnExit` on
+  `Collapsible.Root`. With neither, the collapsed cards are in the DOM, merely
+  hidden; with only `unmountOnExit` they still render on first paint.
+
+**Deliberately not built:** the brief's `md`-and-up `Table` variant. The
+stacked pair reads at every width, and pulling in Chakra's `Table` (unused
+elsewhere in `app/`) buys layout, not comprehension. The page is capped at
+`maxW="900px"` instead — past that the two value cells stop reading as a pair.
+
+**Accepted risk:** `formatCurrency` prints `US$` on the same unconverted number
+outside Portuguese, so the area projection and the report assert an exchange
+rate nobody applied in `en`/`es`. Pre-existing app-wide behaviour, one-place
+fix in `utils/formatting.ts` when real currency support matters.
+
+**Browser gate:** Chromium at 390 and 1440, light and dark. Measured: no
+horizontal overflow at any of the four, exactly one marked cell per row, hero
+order cost/1 000 → plants/ha → PVS/m², area projection appearing only on a
+positive number, disclosure holding 0 cards closed and 2 open, linear rows
+present for an inline pair and absent for a mixed one, and the single-entry
+state showing the hint with the disclosure open. The temporary
+`app/gate.html` + `app/src/gate.tsx` harness was deleted afterwards.
+
+**Still owed:** nothing from P6 itself. `ComparisonPage` is a static import in
+`App.tsx`, not a lazy route, so there is no chunk to verify in `dist/assets/` —
+the plan's step assuming one was wrong.
+
 ## Before handoff: document the whole system
 
 Samuel intends to **sell the system and hand it off** once the program is

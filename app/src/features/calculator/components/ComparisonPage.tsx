@@ -1,14 +1,36 @@
-import { Box, Button, Heading, HStack, SimpleGrid } from '@chakra-ui/react'
+import { useMemo } from 'react'
+import { Box, Button, Heading, HStack, Stack, Text } from '@chakra-ui/react'
 import { useNavigate } from 'react-router-dom'
 import { MdOutlineBalance } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
 import { EmptyState } from '@/components/common'
-import { ComparisonCard, useComparisons } from '@/features/calculator'
+import { buildComparisonReport, computeComparisonMetrics, useComparisons } from '@/features/calculator'
+import { formatIndicator } from './comparisonFormat'
+import { ComparisonDashboard } from './ComparisonDashboard'
+import { ComparisonDetails } from './ComparisonDetails'
+import { ComparisonReport } from './ComparisonReport'
+import { ComparisonSubjects } from './ComparisonSubjects'
+import { ComparisonVerdict } from './ComparisonVerdict'
 
 export function ComparisonPage() {
-    const { t } = useLanguage()
+    const { t, language, locale } = useLanguage()
     const navigate = useNavigate()
     const { comparisons, removeComparison, clearComparisons } = useComparisons()
+
+    const [a, b] = comparisons
+    // A snapshot is frozen once added, so the entry objects only change
+    // identity when one is added or removed — exactly when the metrics and the
+    // report should recompute.
+    const metrics = useMemo(() => (a && b ? computeComparisonMetrics(a, b) : null), [a, b])
+    const report = useMemo(
+        () =>
+            metrics && a && b
+                ? buildComparisonReport(metrics, a, b, t, (key, value) =>
+                      formatIndicator(key, value, language, locale),
+                  )
+                : [],
+        [metrics, a, b, t, language, locale],
+    )
 
     if (comparisons.length === 0) {
         return (
@@ -22,7 +44,9 @@ export function ComparisonPage() {
     }
 
     return (
-        <Box>
+        // The argument is a column of prose and paired numbers; past ~900px the
+        // two value cells stretch so far apart they stop reading as a pair.
+        <Box maxW="900px" mx="auto">
             <HStack justify="space-between" align="center" mb={4}>
                 <Heading textStyle="sectionTitle" color="text">{t('comparison.title')}</Heading>
                 <Button size="xs" variant="outline" onClick={clearComparisons}>
@@ -30,11 +54,27 @@ export function ComparisonPage() {
                 </Button>
             </HStack>
 
-            <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} gap={4}>
-                {comparisons.map((entry) => (
-                    <ComparisonCard key={entry.id} entry={entry} onRemove={removeComparison} />
-                ))}
-            </SimpleGrid>
+            <Stack gap={6}>
+                <ComparisonSubjects entries={comparisons} onRemove={removeComparison} />
+
+                {metrics && a && b ? (
+                    <>
+                        <ComparisonVerdict metrics={metrics} a={a} b={b} />
+                        <ComparisonDashboard metrics={metrics} a={a} b={b} />
+                        <ComparisonReport paragraphs={report} />
+                    </>
+                ) : (
+                    <Text textStyle="body" color="muted">
+                        {t('comparison.addSecondHint')}
+                    </Text>
+                )}
+
+                <ComparisonDetails
+                    entries={comparisons}
+                    onRemove={removeComparison}
+                    defaultOpen={comparisons.length < 2}
+                />
+            </Stack>
         </Box>
     )
 }
