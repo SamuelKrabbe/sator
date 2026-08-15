@@ -17,13 +17,17 @@
 - No retention/cleanup job for `login_analytics_events` in this plan.
 - Analytics capture (geo lookup + DB insert) must never fail or block a login — errors are logged, not surfaced to the client.
 - Full spec: `docs/superpowers/specs/2026-08-01-login-analytics-design.md`.
+- Frontend verification is `./node_modules/.bin/tsc --noEmit -p tsconfig.app.json` plus `npm run check:tokens`. **Never `npx tsc --noEmit` or `npx tsc -b --noEmit`** — the first resolves the solution-style `tsconfig.json` (`"files": []`) and reports success having checked nothing.
+- New/changed `admin/` UI is bound by the P5 token vocabulary: `textStyle` and role radii, semantic colour roles, `react-icons/md` (never `react-icons/lu`), and a `Dialog.CloseTrigger` wrapping a real `CloseButton`. `BrandsGrid.tsx` is already on `admin/scripts/migrated-files.json`; add the new dialog to that allowlist in the commit that creates it.
+- Browser verification is Chromium via `~/.claude/skills/playwright-chromium/SKILL.md`, not Firefox.
+- `git add` takes exact file paths, never a directory pathspec — several commands below were written with directory pathspecs and have been corrected; keep them that way.
 
 ---
 
 ### Task 1: Migration — `login_analytics_events` table
 
 **Files:**
-- Create: `api/internal/db/migrations/00040_add_login_analytics_events.sql` (check `ls api/internal/db/migrations/ | tail -1` first and bump the number if `00040` is already taken)
+- Create: `api/internal/db/migrations/00021_add_login_analytics_events.sql` — **`00040` in the original draft was a guess and is far off.** The highest existing migration is `00020_add_cultivar_species.sql`. If the cultivar-i18n plan lands first it takes `00021`, so use `00022` in that case; check before writing the filename.
 
 **Interfaces:**
 - Produces: table `login_analytics_events(id, subject_id, subject_type, ip, geo_city, geo_state, geo_country, browser, os, device_type, client_timezone, created_at)`, indexed on `(subject_id, subject_type)`.
@@ -31,7 +35,7 @@
 - [ ] **Step 1: Check the next free migration number**
 
 Run: `ls api/internal/db/migrations/ | tail -3`
-Expected: see the highest existing number (e.g. `00039_...sql`); use the next integer for this migration's filename.
+Expected: the highest existing is `00020_add_cultivar_species.sql` unless the cultivar-i18n plan has already landed its own; use the next free integer for this migration's filename and for every reference to it below.
 
 - [ ] **Step 2: Write the migration**
 
@@ -71,7 +75,7 @@ Expected: migration applies with no errors; `\d login_analytics_events` in psql 
 
 ```bash
 cd api
-git add internal/db/migrations/00040_add_login_analytics_events.sql
+git add internal/db/migrations/000NN_add_login_analytics_events.sql   # the number Step 1 resolved
 git commit -m "feat(api): add login_analytics_events table"
 ```
 
@@ -131,6 +135,7 @@ Expected: no errors.
 
 ```bash
 git add internal/db/queries/login_analytics_events.sql internal/db/queries/refresh_tokens.sql internal/db/sqlc/
+# internal/db/sqlc/ is the one directory pathspec kept on purpose: sqlc regenerates the whole tree.
 git commit -m "feat(api): add sqlc queries for login analytics"
 ```
 
@@ -154,6 +159,17 @@ git commit -m "feat(api): add sqlc queries for login analytics"
 
 Run (from `api/`): `go get github.com/oschwald/geoip2-golang/v2`
 Expected: `go.mod`/`go.sum` updated.
+
+**The `geoip2.Reader` API below is unverified** — the module is not yet a
+dependency, so nothing in this repo pins its shape, and v2 changed the lookup
+signature away from `net.IP`. Before writing Step 6, run
+`go doc github.com/oschwald/geoip2-golang/v2 Reader` and
+`go doc github.com/oschwald/geoip2-golang/v2 City`, and adapt: the address type
+(`netip.Addr` vs `net.IP`), whether `City` returns `(record, error)` or an extra
+`ok`, and the record's field path for city/subdivision/country names. The code in
+Step 6 is the intended *structure*, not verified API calls. If v2 turns out to be
+awkward, v1 (`github.com/oschwald/geoip2-golang`) is a valid fallback — say which
+you used in the commit message.
 
 - [ ] **Step 2: Add config fields**
 
@@ -357,8 +373,13 @@ func (u *Updater) download(ctx context.Context) error {
 // unparseable — dev environments and internal traffic hit this constantly
 // and it shouldn't spam error logs.
 func (u *Updater) Lookup(ip string) (city, state, country string, err error) {
+	// IsPrivate covers RFC1918 only. Link-local (169.254/16, fe80::/10) and
+	// carrier-grade NAT (100.64/10, which real mobile traffic sits behind)
+	// are neither private nor routable-to-a-user, and looking them up
+	// returns a carrier hub at best.
 	parsed := net.ParseIP(ip)
-	if parsed == nil || parsed.IsPrivate() || parsed.IsLoopback() {
+	if parsed == nil || parsed.IsPrivate() || parsed.IsLoopback() ||
+		parsed.IsLinkLocalUnicast() || isCGNAT(parsed) {
 		return "", "", "", nil
 	}
 
@@ -457,10 +478,15 @@ func extractMmdbToPath(r io.Reader, destPath string) error {
 Run: `cd api && go test ./internal/geoip/... -v`
 Expected: PASS. If `TestLookup_KnownTestFixtureIP` fails because the test fixture doesn't cover that exact IP, adjust the test to use whatever IP-to-country mapping the fixture you found actually documents (check for a companion `.json`/`README` next to the `.mmdb` in the module cache) — the point of the test is "a known IP resolves to a non-empty country," not that specific IP literal.
 
+Add `isCGNAT` alongside `Lookup` (`100.64.0.0/10` membership, a four-line helper),
+and a third test case asserting a `100.64.x.x` address returns empty rather than a
+lookup result.
+
 - [ ] **Step 8: Commit**
 
 ```bash
-git add internal/geoip/ config/config.go example.env go.mod go.sum
+git add internal/geoip/geoip.go internal/geoip/extract.go internal/geoip/geoip_test.go \
+        internal/geoip/testdata/ config/config.go example.env go.mod go.sum
 git commit -m "feat(api): add internal/geoip MaxMind GeoLite2 lookup"
 ```
 
@@ -937,7 +963,9 @@ Expected: no errors.
 - [ ] **Step 9: Commit**
 
 ```bash
-git add internal/partner_brands/ internal/server/routes.go
+git add internal/partner_brands/auth/dto.go internal/partner_brands/auth/service.go \
+        internal/partner_brands/auth/handler.go internal/partner_brands/auth/service_test.go \
+        internal/server/routes.go
 git commit -m "feat(api): capture login analytics on brand login"
 ```
 
@@ -1039,7 +1067,9 @@ Expected: no errors.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add internal/db/queries/partner_brands.sql internal/db/sqlc/ internal/partner_brands/
+git add internal/db/queries/partner_brands.sql internal/db/sqlc/ \
+        internal/partner_brands/model.go internal/partner_brands/mapper.go \
+        internal/partner_brands/dto.go
 git commit -m "feat(api): add active_sessions count to brand-list response"
 ```
 
@@ -1225,7 +1255,10 @@ Expected: no errors.
 - [ ] **Step 8: Commit**
 
 ```bash
-git add internal/partner_brands/ internal/server/routes.go
+git add internal/partner_brands/dto.go internal/partner_brands/model.go \
+        internal/partner_brands/mapper.go internal/partner_brands/service.go \
+        internal/partner_brands/handler.go internal/partner_brands/service_test.go \
+        internal/server/routes.go
 git commit -m "feat(api): add per-brand login analytics breakdown endpoint"
 ```
 
@@ -1234,26 +1267,23 @@ git commit -m "feat(api): add per-brand login analytics breakdown endpoint"
 ### Task 8: Admin frontend — types, API client, active-session badge
 
 **Files:**
-- Modify: `admin/src/features/partners/types/partnerBrands.ts` (or wherever `PartnerBrand` is defined — check the actual filename first)
+- Modify: `admin/src/features/partners/types/partnerBrands.ts:3` (`interface PartnerBrand` — confirmed, no need to search)
 - Modify: `admin/src/features/partners/api/partnerBrands.ts`
 - Modify: `admin/src/features/partners/components/BrandsGrid.tsx`
+- Modify: `admin/src/features/partners/components/BrandsGrid.test.tsx`
 
 **Interfaces:**
 - Consumes: `GET /partnerbrands` / `GET /partners/{id}/brands` responses now include `active_sessions` (Task 6); `GET /partnerbrands/{id}/login-analytics` (Task 7).
 - Produces: `PartnerBrand.active_sessions: number`; `getBrandLoginAnalytics(brandId: string): Promise<LoginAnalyticsBreakdown[]>`.
 
-- [ ] **Step 1: Locate the exact `PartnerBrand` type file**
+- [ ] **Step 1: Add the field to the type**
 
-Run: `grep -rn "interface PartnerBrand\b" admin/src/features/partners/`
-Expected: one match — the file to modify in the next step.
+Add `active_sessions: number;` to the `PartnerBrand` interface at
+`admin/src/features/partners/types/partnerBrands.ts:3`.
 
-- [ ] **Step 2: Add the field to the type**
+- [ ] **Step 2: Add the new type + API function**
 
-Add `active_sessions: number;` to the `PartnerBrand` interface found in Step 1.
-
-- [ ] **Step 3: Add the new type + API function**
-
-Add to `admin/src/features/partners/types/` (same file as `PartnerBrand`, or a new one if the codebase splits brand-related types into multiple files — check the existing convention first):
+Add to `admin/src/features/partners/types/partnerBrands.ts`:
 
 ```typescript
 export interface LoginAnalyticsBreakdown {
@@ -1267,35 +1297,37 @@ export interface LoginAnalyticsBreakdown {
 }
 ```
 
-Add to `admin/src/features/partners/api/partnerBrands.ts` (check this file's existing functions, e.g. `getAllPartnerBrands`, for the exact `fetch`/error-handling wrapper convention used and match it):
+Add to `admin/src/features/partners/api/partnerBrands.ts`. **The shared helper is `fetchWithRefresh` from `@/features/auth`, not `apiFetch`** (there is no `apiFetch` in this codebase); it takes an absolute URL built from `API_BASE` and returns parsed JSON, so follow `getAllPartnerBrands` in the same file:
 
 ```typescript
 export async function getBrandLoginAnalytics(brandId: string): Promise<LoginAnalyticsBreakdown[]> {
-    const res = await apiFetch(`/partnerbrands/${brandId}/login-analytics`);
-    return res.json();
+    return fetchWithRefresh<LoginAnalyticsBreakdown[]>(
+        `${API_BASE}/partnerbrands/${brandId}/login-analytics`,
+        "GET",
+    );
 }
 ```
 
-(`apiFetch` or whatever this file's actual shared fetch helper is called — check the existing functions in this file rather than assuming the name.)
+- [ ] **Step 3: Add the badge to `BrandsGrid.tsx`**
 
-- [ ] **Step 4: Add the badge to `BrandsGrid.tsx`**
-
-Modify `admin/src/features/partners/components/BrandsGrid.tsx` — add near the brand code text (inside the card's info `Box`, right after the existing code `<Text>`):
+Modify `admin/src/features/partners/components/BrandsGrid.tsx` — add near the brand code text (inside the card's info `Box`, right after the existing code `<Text>`). **`BrandsGrid.tsx` is on `admin/scripts/migrated-files.json`, so `check:tokens` rejects raw `fontSize`, raw-px and t-shirt radii and off-scale spacing here.** Use the token vocabulary and semantic roles — the original draft's `fontSize="2xs"`, `borderRadius="full"`, `mt={0.5}`, `green.500` and `gray.400` would all fail:
 
 ```tsx
-<HStack gap={1} mt={0.5}>
+<HStack gap={1} mt={1}>
     <Box
-        boxSize="6px"
-        borderRadius="full"
-        bg={brand.active_sessions > 0 ? "green.500" : "gray.400"}
+        boxSize="2"
+        borderRadius="indicator"
+        bg={brand.active_sessions > 0 ? "primary" : "border"}
     />
-    <Text fontSize="2xs" color="muted">
+    <Text textStyle="label" color="muted">
         {brand.active_sessions}
     </Text>
 </HStack>
 ```
 
-- [ ] **Step 5: Write/extend the test**
+(`borderRadius="full"` on an 8px dot is visually a circle either way; if the guard accepts `full` for a true pill, check `admin/scripts/check-migrated-tokens.mjs` rather than assuming. Run `npm run check:tokens` and let it decide.)
+
+- [ ] **Step 4: Write/extend the test**
 
 Modify `admin/src/features/partners/components/BrandsGrid.test.tsx` (check this file exists first — if the existing test fixture builder function for a brand, e.g. `partnerBrand(overrides)`, doesn't include `active_sessions`, add it with a default of `0`). Add a test:
 
@@ -1309,20 +1341,23 @@ it('shows the active-session count for each brand', async () => {
 
 Check the actual test file's existing setup helpers (`loginAs`, mock server data shape, etc.) before writing this — it should follow the same pattern as `BrandsGrid.test.tsx`'s other tests rather than introducing a new one.
 
-- [ ] **Step 6: Run tests**
+- [ ] **Step 5: Run tests**
 
-Run: `cd admin && npm test -- --run`
+Run: `cd admin && npm test`
 Expected: all pass, including the new test.
 
-- [ ] **Step 7: Typecheck**
+- [ ] **Step 6: Typecheck and guard**
 
-Run: `cd admin && npx tsc -b --noEmit`
+Run: `cd admin && ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json && npm run check:tokens`
 Expected: no errors.
 
-- [ ] **Step 8: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
-git add src/features/partners/
+git add admin/src/features/partners/types/partnerBrands.ts \
+        admin/src/features/partners/api/partnerBrands.ts \
+        admin/src/features/partners/components/BrandsGrid.tsx \
+        admin/src/features/partners/components/BrandsGrid.test.tsx
 git commit -m "feat(admin): show active-session count on brand cards"
 ```
 
@@ -1424,12 +1459,25 @@ Expected: FAIL — module doesn't exist.
 
 - [ ] **Step 3: Implement `BrandAnalyticsDialog.tsx`**
 
-Structurally mirror `admin/src/features/standards/components/PmsGrid.tsx` (standalone `Dialog.Root`, `open = !!brand`, load-on-open effect, loading/error states):
+Structurally mirror `admin/src/features/standards/components/PmsGrid.tsx` (standalone `Dialog.Root`, `open = !!brand`, load-on-open effect, loading/error states).
+
+The original sketch predated P5c and broke the current rules in six places. It has been corrected below; the list is here so the reasons survive, and so a reviewer can check the corrections held:
+
+1. `borderRadius="2xl"`/`"xl"` → the role radii `surface`/`control`.
+2. `fontSize="xs"` → `textStyle="bodySm"`.
+3. `bg={{ _light: "pasture.50", _dark: "pasture.900" }}` → `surfaceContainer.low`; hand-picked ramp steps are a repeat review finding in this app.
+4. Hand-written positioner/content geometry (`maxH="calc(100dvh - 2rem)"`, `py={4}`, `p={2}`) → `theme/recipes.ts`'s dialog `base` already sets it, and base beats a size variant here.
+5. `<Spinner size="lg">` in a flex box → `LoadingState` from `@/components/common`, which P5c adopted everywhere else.
+6. A childless `<Dialog.CloseTrigger />` renders an empty square → wrap a real `CloseButton` with `asChild`. Nine `admin/` dialogs still get this wrong; don't add a tenth.
+
+Also: the icon in Step 5 must come from `react-icons/md`, not `react-icons/lu` — Lucide was swept out in P4.5.
+
+Verify the result with `npm run check:tokens`, not by eye.
 
 ```tsx
 import { useCallback, useEffect, useState } from "react";
-import { Box, Dialog, Flex, Portal, Spinner, Table, Text, Button } from "@chakra-ui/react";
-import { ErrorState } from "@/components/common";
+import { Box, Button, CloseButton, Dialog, Table, Text } from "@chakra-ui/react";
+import { ErrorState, LoadingState } from "@/components/common";
 import { type PartnerBrand, getBrandLoginAnalytics, type LoginAnalyticsBreakdown } from "@/features/partners";
 import { useLanguage } from "@/i18n";
 
@@ -1467,28 +1515,26 @@ export function BrandAnalyticsDialog({ brand, onClose }: Props) {
 
     return (
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
-            <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
-                <Dialog.Backdrop />
-                <Dialog.Content borderRadius="2xl" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto" maxW="640px">
+            <Dialog.Backdrop />
+            <Dialog.Positioner>
+                <Dialog.Content maxW="640px">
                     <Dialog.Header>
                         <Dialog.Title>{brand?.name}</Dialog.Title>
                     </Dialog.Header>
                     <Dialog.Body>
-                        <Text fontSize="xs" color="muted" mb={3}>
+                        <Text textStyle="bodySm" color="muted" mb={3}>
                             {t('brandAnalytics.cityApproximate')}
                         </Text>
 
                         {isLoading ? (
-                            <Flex align="center" justify="center" w="full" minH="120px">
-                                <Spinner size="lg" />
-                            </Flex>
+                            <LoadingState />
                         ) : error ? (
                             <ErrorState message={error} onRetry={() => brandId && load(brandId)} />
                         ) : (
-                            <Box borderRadius="xl" border="1px solid" borderColor="border" overflow="auto">
+                            <Box borderRadius="surface" borderWidth="1px" borderColor="border" overflow="auto">
                                 <Table.Root minW="480px">
                                     <Table.Header>
-                                        <Table.Row bg={{ _light: "pasture.50", _dark: "pasture.900" }}>
+                                        <Table.Row bg="surfaceContainer.low">
                                             <Table.ColumnHeader>{t('brandAnalytics.browser')}</Table.ColumnHeader>
                                             <Table.ColumnHeader>{t('brandAnalytics.os')}</Table.ColumnHeader>
                                             <Table.ColumnHeader>{t('brandAnalytics.device')}</Table.ColumnHeader>
@@ -1518,7 +1564,9 @@ export function BrandAnalyticsDialog({ brand, onClose }: Props) {
                             {t('common.close')}
                         </Button>
                     </Dialog.Footer>
-                    <Dialog.CloseTrigger />
+                    <Dialog.CloseTrigger asChild>
+                        <CloseButton size="sm" />
+                    </Dialog.CloseTrigger>
                 </Dialog.Content>
             </Dialog.Positioner>
         </Dialog.Root>
@@ -1526,7 +1574,7 @@ export function BrandAnalyticsDialog({ brand, onClose }: Props) {
 }
 ```
 
-Add the new i18n keys (`brandAnalytics.*`) to every language file this app supports (check `src/i18n/translations/` for the full list — likely `pt.ts`, `en.ts`, matching the project's Portuguese-first convention noted in `CLAUDE.md`).
+Add the new i18n keys (`brandAnalytics.*`) to all three of `admin/src/i18n/translations/{pt,en,es}.ts` — every key needs all three, Portuguese first.
 
 - [ ] **Step 4: Run to verify it passes**
 
@@ -1535,28 +1583,35 @@ Expected: PASS.
 
 - [ ] **Step 5: Wire it into `BrandsGrid.tsx`**
 
-Add state (`const [analyticsBrand, setAnalyticsBrand] = useState<PartnerBrand | null>(null);`), an icon button in each card's action `HStack` (alongside Standards/Edit/Delete — pick an icon distinct from the existing ones, e.g. `LuBarChart2` from `react-icons/lu`) calling `setAnalyticsBrand(brand)`, and render `<BrandAnalyticsDialog brand={analyticsBrand} onClose={() => setAnalyticsBrand(null)} />` alongside the existing `<PartnerBrandFormDialog>` at the bottom of the component.
+Add state (`const [analyticsBrand, setAnalyticsBrand] = useState<PartnerBrand | null>(null);`), an icon button in each card's action `HStack` (alongside Standards/Edit/Delete — pick a Material glyph distinct from the existing ones, e.g. `MdInsights`/`MdOutlineInsights` from `react-icons/md`, and carry both the outlined and filled forms if the surrounding buttons do) calling `setAnalyticsBrand(brand)`, and render `<BrandAnalyticsDialog brand={analyticsBrand} onClose={() => setAnalyticsBrand(null)} />` alongside the existing `<PartnerBrandFormDialog>` at the bottom of the component.
 
-Export `BrandAnalyticsDialog` from the barrel file located in Step-1-of-this-task's search (or `admin/src/features/partners/components/index.ts` if that's where `BrandsGrid` etc. are exported from).
+Export `BrandAnalyticsDialog` from `admin/src/features/partners/components/index.ts`, and add its path to `admin/scripts/migrated-files.json` in this same commit.
 
 - [ ] **Step 6: Run the full admin test suite**
 
-Run: `cd admin && npm test -- --run`
+Run: `cd admin && npm test`
 Expected: all pass.
 
-- [ ] **Step 7: Typecheck + lint**
+- [ ] **Step 7: Typecheck + lint + token guard**
 
-Run: `cd admin && npx tsc -b --noEmit && npm run lint`
+Run: `cd admin && ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json && npm run lint && npm run check:tokens`
 Expected: no new errors (pre-existing lint errors in `color-mode.tsx`/`toaster.tsx` are unrelated — don't fix those here).
 
-- [ ] **Step 8: Browser-verify**
+- [ ] **Step 8: Browser-verify in Chromium**
 
-Follow the `run-sator` skill's fixture-mount pattern (temporarily swap `admin/src/main.tsx` to mount `<BrandsGrid>` or `<BrandAnalyticsDialog>` directly with fixture data, screenshot via the `playwright-firefox` skill, then restore `main.tsx` exactly) to confirm the badge and dialog render correctly, since this is new UI. Restore `main.tsx` and diff it against git before finishing.
+**Do not swap `main.tsx`.** P5c and P6 both used a throwaway fixture harness instead — a `admin/gate.html` plus `admin/src/gate.tsx` mounting the component with fixture data, deleted once the gate is approved and never committed. That leaves the real entry point untouched, so there is nothing to restore or diff.
+
+Drive it with `~/.claude/skills/playwright-chromium/SKILL.md` (Chromium, not Firefox — the skill moved on 2026-08-09) at 390 and 1440, light and dark. Confirm: the badge reads correctly on a card, the dialog opens and its table does not overflow horizontally at 390, the close button is a real button and not an empty square, and Escape dismisses it and restores focus. A dismissable layer with a table in it is exactly the shape that has produced ten browser-only defects on this branch — jsdom green is not evidence here.
 
 - [ ] **Step 9: Commit**
 
 ```bash
-git add src/features/partners/
+git add admin/src/features/partners/components/BrandAnalyticsDialog.tsx \
+        admin/src/features/partners/components/BrandAnalyticsDialog.test.tsx \
+        admin/src/features/partners/components/BrandsGrid.tsx \
+        admin/src/features/partners/components/index.ts \
+        admin/src/i18n/translations/pt.ts admin/src/i18n/translations/en.ts \
+        admin/src/i18n/translations/es.ts admin/scripts/migrated-files.json
 git commit -m "feat(admin): add brand login-analytics breakdown dialog"
 ```
 
@@ -1565,18 +1620,13 @@ git commit -m "feat(admin): add brand login-analytics breakdown dialog"
 ### Task 10: App frontend — send client timezone on login
 
 **Files:**
-- Modify: `app/src/features/auth/api/auth.ts` (or wherever the `login(code)` API call is defined — check the actual filename first)
+- Modify: `app/src/features/auth/api/auth.ts:36` (`export async function login(payload: LoginPayload)`, which posts to `${ENDPOINT}/brand/login` through the file's own `jsonFetch` helper) and the `LoginPayload` type
 - Modify: `app/src/features/auth/api/auth.test.ts`
 
 **Interfaces:**
 - Produces: the login request body includes `client_timezone` derived from `Intl.DateTimeFormat().resolvedOptions().timeZone`.
 
-- [ ] **Step 1: Locate the login API function**
-
-Run: `grep -rn "export async function login" app/src/features/auth/`
-Expected: one match — the file to modify.
-
-- [ ] **Step 2: Write the failing test**
+- [ ] **Step 1: Write the failing test**
 
 In the corresponding test file, add:
 
@@ -1610,13 +1660,13 @@ Expected: PASS.
 
 - [ ] **Step 6: Full app test suite + typecheck**
 
-Run: `cd app && npm test -- --run && npx tsc -b --noEmit`
+Run: `cd app && npm test && ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json`
 Expected: all pass, no type errors.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add src/features/auth/
+git add app/src/features/auth/api/auth.ts app/src/features/auth/api/auth.test.ts
 git commit -m "feat(app): send browser timezone on brand login"
 ```
 
@@ -1679,21 +1729,62 @@ to the ship date of this change (e.g. `"2026-08-01"` or whatever the actual merg
 
 - [ ] **Step 6: Verify rendering**
 
-Run (from `admin/` and separately from `app/`): `npm run dev`, navigate to the legal page (`/legal/privacy` and `/legal/terms` routes, or however `LegalPage.tsx` is routed — check `App.tsx`) in a browser via the `playwright-firefox` skill, and visually confirm both documents render without broken markdown (headers, lists, links all intact) in at least the `pt` locale for each app.
+Run (from `admin/` and separately from `app/`): `npm run dev`, navigate to the legal route (`/legal/:document` in `app/`; check `App.tsx` in each) in Chromium via `~/.claude/skills/playwright-chromium/SKILL.md`, and visually confirm both documents render without broken markdown (headers, lists, links all intact) in at least the `pt` locale for each app.
 
 - [ ] **Step 7: Run both apps' full test suites**
 
-Run: `cd admin && npm test -- --run` and `cd app && npm test -- --run`
+Run: `cd admin && npm test` and `cd app && npm test`
 Expected: all pass — in particular, any existing test asserting `LEGAL_VERSION` or exercising `AcceptTerms`/`useLegalAcceptance` (check `useLegalAcceptance`-adjacent test files in both apps) should still pass, since a version bump forcing re-acceptance is the intended, tested behavior of that hook.
 
 - [ ] **Step 8: Commit**
 
 ```bash
-git add admin/src/features/legal/ app/src/features/legal/
+git add admin/src/features/legal/assets/PRIVACY_POLICY.pt.md admin/src/features/legal/assets/PRIVACY_POLICY.en.md \
+        admin/src/features/legal/assets/PRIVACY_POLICY.es.md admin/src/features/legal/assets/TERMS_OF_USE.pt.md \
+        admin/src/features/legal/assets/TERMS_OF_USE.en.md admin/src/features/legal/assets/TERMS_OF_USE.es.md \
+        admin/src/features/legal/documents.ts \
+        app/src/features/legal/assets/PRIVACY_POLICY.pt.md app/src/features/legal/assets/PRIVACY_POLICY.en.md \
+        app/src/features/legal/assets/PRIVACY_POLICY.es.md app/src/features/legal/assets/TERMS_OF_USE.pt.md \
+        app/src/features/legal/assets/TERMS_OF_USE.en.md app/src/features/legal/assets/TERMS_OF_USE.es.md \
+        app/src/features/legal/documents.ts
 git commit -m "docs(legal): split privacy policy and terms of use per app, add login-analytics disclosure"
 ```
 
 ---
+
+## Review notes (2026-08-15)
+
+Re-verified against the tree at `d7a4434`, twice. What held, checked file by file
+rather than assumed: `refresh_tokens`' polymorphic shape; the exact text of
+`ListPartnerBrands` and `ListPartnerBrandsByPartnerID` quoted in Task 6;
+`NewPartnerBrandService(db, q, e, img)`; `PartnerAuthService`'s constructor,
+`Login(ctx, code, clientIP)` signature, `SubjectType` constant, and its
+`fakeBrandQuerier`/`testGenericAuth` test helpers, which do exist and make Task
+5's spy approach viable; `s.logger` on `Server`; `helpers.ParseUUID`-style handler
+plumbing; `PmsGrid.test.tsx` and `BrandsGrid.test.tsx`; and `LEGAL_VERSION =
+"2026-07-23"` in both apps.
+
+What was wrong and is corrected above:
+
+- The migration number was `00040`; the highest that exists is `00020`.
+- `apiFetch` does not exist — the helper is `fetchWithRefresh`.
+- Tasks 8 and 9's markup predates P5c and would fail `npm run check:tokens`:
+  raw `fontSize`, t-shirt and raw-px radii, off-scale spacing and hand-picked
+  ramp steps, plus hand-written dialog geometry that duplicates the recipe.
+- The icon was Lucide (`LuBarChart2`); P4.5 swept Lucide out in favour of
+  `react-icons/md`.
+- `<Dialog.CloseTrigger />` was childless, which paints an empty square.
+- Browser verification named the retired `playwright-firefox` skill and the
+  swap-`main.tsx` fixture pattern; both were superseded by `playwright-chromium`
+  and the throwaway `gate.html`/`gate.tsx` harness.
+- `npx tsc -b --noEmit` appeared four times; bare `npx tsc` checks nothing here.
+- Several `git add` lines used directory pathspecs against this branch's own rule.
+- `Lookup`'s private-IP guard missed carrier-grade NAT, which is precisely the
+  mobile traffic the spec's accuracy caveat is about.
+- The `geoip2-golang/v2` reader API is unverified and now flagged as such.
+
+The spec's own source document, `docs/superpowers/2026-07-27-deferred-feature-requests.md`,
+has been deleted from the tree; the spec now says so and points at the commit.
 
 ## Self-Review Notes
 

@@ -20,7 +20,9 @@
 - `DEEPL_API_KEY` goes in `config/config.go` and `api/example.env` — **never** in `.env` directly, and never committed with a real value.
 - Frontend feature modules are imported through their barrel `index.ts` only.
 - This changes the shape of an existing API response (`growth_form` goes from `string` to a per-locale object), which is **breaking**: run `./bump-version.sh major` once the change lands, per the repo's versioning policy.
-- Verification (mirrors CI): `cd api && gofmt -l . && go vet ./... && go test -race ./... && go build ./...`; `cd app` (or `admin`) `&& npm test && npx tsc -b --noEmit && npm run lint`.
+- Verification (mirrors CI): `cd api && gofmt -l . && go vet ./... && go test -race ./... && go build ./...`; `cd app` (or `admin`) `&& npm test && ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json && npm run lint && npm run check:tokens`. **Do not use `npx tsc --noEmit`** — it resolves the solution-style `tsconfig.json` (`"files": []`) and reports success having checked nothing.
+- `git add` takes exact file paths, never a directory pathspec — multiple agents share this working tree and a broad add sweeps a sibling's staged work into your commit. The commit commands below are written that way; keep them that way.
+- **There is no querier or pgx-transaction fake in `api/`.** `CultivarService` builds its querier with `sqlc.New(tx)` inside each method, so nothing injected can observe a write. Unit tests target extracted pure functions; anything needing a real write goes in the `integration`-tagged `internal/testutil` harness.
 - Never commit unless the plan step says to, and never push.
 
 ---
@@ -31,14 +33,14 @@
 - Create: `api/internal/translation/client_test.go`
 - Create: `api/internal/translation/translate.go` — the detect-and-fill-all-locales policy, independent of HTTP.
 - Create: `api/internal/translation/translate_test.go`
-- Create: `api/internal/db/migrations/00020_add_cultivar_details_i18n.sql`
+- Create: `api/internal/db/migrations/00021_add_cultivar_details_i18n.sql`
 - Modify: `api/config/config.go`, `api/example.env`
 - Modify: `api/internal/db/queries/cultivar_details.sql`
 - Modify: `api/internal/cultivar/{model.go,dto.go,mapper.go,service.go}`
 - Modify: `api/internal/server/routes.go` (inject the translator into `NewCultivarService`)
 - Create: `api/cmd/backfill-translations/main.go`
-- Modify: `app/src/features/cultivars/{types,components/CultivarDetails.tsx}`
-- Modify: `admin/src/features/cultivars/**` (edit form round-trip)
+- Modify: `app/src/features/cultivars/types/cultivarDetails.ts`, `app/src/features/cultivars/components/CultivarDetails.tsx`, and its two test files (`CultivarDetails.test.tsx`, `CultivarList.test.tsx` — both build `growth_form`/`usage` fixtures)
+- Modify: `admin/src/features/cultivars/types/cultivars.ts` (the response→request mapper is the round-trip point), `admin/src/features/cultivars/components/CultivarDetailsDrawer/DetailsView.tsx`
 
 Task order puts the pure-logic package first (no DB, no HTTP, fastest feedback), then schema, then the wiring that depends on both.
 
@@ -49,7 +51,7 @@ Task order puts the pure-logic package first (no DB, no HTTP, fastest feedback),
 **Files:**
 - Create: `api/internal/translation/client.go`, `api/internal/translation/client_test.go`
 - Create: `api/internal/translation/translate.go`, `api/internal/translation/translate_test.go`
-- Modify: `api/config/config.go:57` (struct) and `:181` (loading), `api/example.env:51` area
+- Modify: `api/config/config.go:57` (struct, next to `ResendAPIKey`) and `:181` (the `LoadConfig` literal), `api/example.env:51` (next to `RESEND_API_KEY`)
 
 **Interfaces:**
 - Produces:
@@ -331,7 +333,9 @@ Expected: `gofmt -l .` prints nothing; everything else passes.
 - [ ] **Step 10: Commit**
 
 ```bash
-git add api/internal/translation api/config/config.go api/example.env
+git add api/internal/translation/client.go api/internal/translation/client_test.go \
+        api/internal/translation/translate.go api/internal/translation/translate_test.go \
+        api/config/config.go api/example.env
 git commit -m "feat(api): add a DeepL translation client and locale-fill policy"
 ```
 
@@ -340,7 +344,7 @@ git commit -m "feat(api): add a DeepL translation client and locale-fill policy"
 ### Task 2: Schema and queries
 
 **Files:**
-- Create: `api/internal/db/migrations/00020_add_cultivar_details_i18n.sql`
+- Create: `api/internal/db/migrations/00021_add_cultivar_details_i18n.sql`
 - Modify: `api/internal/db/queries/cultivar_details.sql`
 
 **Interfaces:**
@@ -349,11 +353,11 @@ git commit -m "feat(api): add a DeepL translation client and locale-fill policy"
 - [ ] **Step 1: Confirm the next migration number**
 
 Run: `ls api/internal/db/migrations/ | tail -3`
-Expected: the highest existing is `00019_add_brand_standards.sql`, so this migration is `00020`. If something higher exists, use the next integer instead.
+Expected: the highest existing is `00020_add_cultivar_species.sql` (added after this plan was written), so this migration is `00021`. If something higher exists, use the next integer instead.
 
 - [ ] **Step 2: Write the migration**
 
-Create `api/internal/db/migrations/00020_add_cultivar_details_i18n.sql`:
+Create `api/internal/db/migrations/00021_add_cultivar_details_i18n.sql`:
 
 ```sql
 -- +goose Up
@@ -401,7 +405,9 @@ Existing rows keep their Portuguese text in `_pt` (the rename preserves it) and 
 
 - [ ] **Step 3: Update the queries**
 
-In `api/internal/db/queries/cultivar_details.sql`, replace `growth_form` and `usage` in `CreateCultivarDetails`' column list and `UpdateCultivarDetails`' `SET` clause with the eight new columns, keeping the existing `COALESCE($n, column)` idiom for every one of them in the update. Renumber the positional parameters carefully — they are sequential and every later parameter shifts by six.
+In `api/internal/db/queries/cultivar_details.sql`, replace `growth_form` and `usage` in `CreateCultivarDetails`' column list (currently `$1`–`$17`) and `UpdateCultivarDetails`' `SET` clause with the eight new columns, keeping the existing `COALESCE($n, column)` idiom for every one of them in the update. Renumber the positional parameters carefully — they are sequential and every later parameter shifts by six.
+
+**The `COALESCE` idiom cannot clear a field.** Passing SQL `NULL` means "leave unchanged", so the service must write empty strings, not nulls, when the staff member empties the input — and `admin/`'s `DetailsForm.tsx` currently sends `null` in exactly that case (`e.target.value || null`), which means clearing has never worked. Decide it explicitly here: either the mapper converts an empty/absent request field to `""` for these six text columns, or the query stops using `COALESCE` for them. Do not leave it implicit.
 
 `ListCultivarDetails` and `GetCultivarDetailsByCultivarID` are `SELECT *` and need no edit.
 
@@ -417,7 +423,8 @@ Consult the `run-sator` skill, then in a single shell invocation: `./run up -d`,
 - [ ] **Step 6: Commit**
 
 ```bash
-git add api/internal/db
+git add api/internal/db/migrations/00021_add_cultivar_details_i18n.sql \
+        api/internal/db/queries/cultivar_details.sql api/internal/db/sqlc/
 git commit -m "feat(api): store cultivar detail text per locale"
 ```
 
@@ -426,9 +433,9 @@ git commit -m "feat(api): store cultivar detail text per locale"
 ### Task 3: Service, model, and DTO wiring
 
 **Files:**
-- Modify: `api/internal/cultivar/model.go:29` area, `api/internal/cultivar/dto.go:34,36,53,55`, `api/internal/cultivar/mapper.go`
-- Modify: `api/internal/cultivar/service.go:22` (constructor), `:269` (`CreateCultivarDetails`), `:312` (`UpdateCultivarDetails`)
-- Modify: `api/internal/server/routes.go:59`
+- Modify: `api/internal/cultivar/model.go:28,30`, `api/internal/cultivar/dto.go:43,45` (request) and `:62,64` (response), `api/internal/cultivar/mapper.go`
+- Modify: `api/internal/cultivar/service.go:22` (constructor), `:298` (`CreateCultivarDetails`), `:341` (`UpdateCultivarDetails`)
+- Modify: `api/internal/server/routes.go:55`
 - Test: `api/internal/cultivar/service_test.go`
 
 **Interfaces:**
@@ -439,16 +446,29 @@ git commit -m "feat(api): store cultivar detail text per locale"
 
 - [ ] **Step 1: Write the failing service test**
 
-In `api/internal/cultivar/service_test.go`, add cases using a fake `translation.Translator` (the same fake shape as Task 1's, or export a test helper from that package) and this codebase's existing querier fake:
+**This codebase has no querier fake and no pgx-transaction fake** — `internal/cultivar/service_test.go` says so in its own comment, and `internal/image` (the original draft's cited precedent) has no such harness either. `CreateCultivarDetails` builds its querier with `sqlc.New(tx)` *inside* the method, so nothing injected from outside can observe whether a row was written. Test the pure part instead.
 
-1. `CreateCultivarDetails` with `growth_form` set stores the raw text in the detected locale's column and the translations in the other two.
-2. A translation failure aborts the save: the service returns an error and **no** row is written and **no** event is broadcast. (Assert the fake querier saw no `CreateCultivarDetails` call — this is the case that proves the DeepL call happens before the transaction.)
-3. `UpdateCultivarDetails` with an empty `growth_form` makes no translation call and clears all three columns.
+Extract the localization step into a package-level function first:
+
+```go
+// localizeDetails fills every locale for both free-text fields before the
+// transaction opens. Split out of the service so it is testable without a
+// database — everything past s.db.Begin needs the integration harness.
+func localizeDetails(ctx context.Context, tr translation.Translator, m CultivarDetailsModel) (CultivarDetailsModel, error)
+```
+
+Then in `api/internal/cultivar/service_test.go`, add cases using a fake `translation.Translator` (the same fake shape as Task 1's, or export a test helper from that package):
+
+1. `localizeDetails` with `growth_form` set stores the raw text in the detected locale's column and the translations in the other two.
+2. A translation failure returns an error and an unusable model, so the caller returns before `s.db.Begin` is ever reached.
+3. An empty `growth_form` makes no translation call and leaves all four of its columns empty.
+
+Asserting "no row was written and no event was broadcast" needs a real database: add it to `api/internal/server/integration_test.go` (build tag `integration`, `internal/testutil` harness) or drop it. Do not claim a unit test covers it.
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
 Run: `cd api && go test ./internal/cultivar/...`
-Expected: FAIL — compile error, `NewCultivarService` takes three arguments.
+Expected: FAIL — `localizeDetails` undefined. Read the failure text; a compile error naming a *different* symbol means the edit landed somewhere unintended.
 
 - [ ] **Step 3: Widen the model**
 
@@ -499,7 +519,7 @@ The rest of each method — transaction, `CreateEvent` with entity `cultivar_det
 
 - [ ] **Step 7: Wire the constructor**
 
-In `api/internal/server/routes.go:59`, pass a client built from config. Config is reached as `s.cfg` in this method (see the existing `userauth.NewAuthService(s.queries, s.cfg)` at line 32):
+In `api/internal/server/routes.go:55`, pass a client built from config. Config is reached as `s.cfg` in this method (see the existing `userauth.NewAuthService(s.queries, s.cfg)` at line 32):
 
 ```go
 	translator := translation.NewDeepLClient(s.cfg.DeepLAPIKey, s.cfg.EmailTimeout)
@@ -511,7 +531,7 @@ Reusing `EmailTimeout` for the HTTP timeout avoids a second near-identical confi
 - [ ] **Step 8: Run the tests to verify they pass**
 
 Run: `cd api && go test ./internal/cultivar/...`
-Expected: PASS, all three cases.
+Expected: PASS, all three `localizeDetails` cases.
 
 - [ ] **Step 9: Run the full API verification**
 
@@ -521,7 +541,9 @@ Expected: all pass.
 - [ ] **Step 10: Commit**
 
 ```bash
-git add api/
+git add api/internal/cultivar/model.go api/internal/cultivar/dto.go \
+        api/internal/cultivar/mapper.go api/internal/cultivar/service.go \
+        api/internal/cultivar/service_test.go api/internal/server/routes.go
 git commit -m "feat(api): auto-translate cultivar detail text on save"
 ```
 
@@ -562,7 +584,7 @@ Expected: it lists the local rows it would translate and writes nothing. Require
 - [ ] **Step 4: Commit**
 
 ```bash
-git add api/cmd/backfill-translations
+git add api/cmd/backfill-translations/main.go
 git commit -m "feat(api): add a one-off cultivar translation backfill command"
 ```
 
@@ -573,9 +595,9 @@ git commit -m "feat(api): add a one-off cultivar translation backfill command"
 ### Task 5: Render the viewer's locale in `app/`
 
 **Files:**
-- Modify: `app/src/features/cultivars/types.ts` (or wherever `CultivarDetails`' response type lives)
-- Modify: `app/src/features/cultivars/components/CultivarDetails.tsx:267-268`
-- Test: `app/src/features/cultivars/components/CultivarDetails.test.tsx`
+- Modify: `app/src/features/cultivars/types/cultivarDetails.ts:11` (`growth_form`) and the `usage` field beside it
+- Modify: `app/src/features/cultivars/components/CultivarDetails.tsx:235-236`
+- Test: `app/src/features/cultivars/components/CultivarDetails.test.tsx:83` and `app/src/features/cultivars/components/CultivarList.test.tsx:114,144,253-257` — both build `growth_form`/`usage` fixtures as bare strings and will fail to typecheck otherwise
 
 **Interfaces:**
 - Consumes: the API response shape from Task 3 (`{pt, en, es, source_lang}`); `useLanguage()`'s `language` (values `pt`/`en`/`es`).
@@ -600,7 +622,9 @@ it.each([
 
 Follow the existing tests in that file for how the language provider is set — do not invent a new wrapper.
 
-Add a fourth case: when the viewer's locale variant is empty (a row mid-backfill), the `source_lang` variant renders instead of nothing.
+Add a fourth case: when the viewer's locale variant is empty (a row mid-backfill), the `source_lang` variant renders instead of nothing. And a fifth: a legacy cached record whose `growth_form` is still a bare string renders that string.
+
+Note `app/src/test/utils.tsx`'s `render` does not wrap in `LanguageProvider` — its assertions only match Portuguese because `LanguageContext`'s default `t` is bound to the pt dictionary. A per-locale test has to supply the provider explicitly.
 
 - [ ] **Step 2: Run it to verify it fails**
 
@@ -614,16 +638,21 @@ Update the details type so `growth_form` and `usage` are `{ pt: string; en: stri
 Add a small helper in the cultivars feature and use it for both fields:
 
 ```ts
-// A row can be mid-backfill, with the viewer's locale not yet filled in.
-// Showing the original language beats showing an empty field.
+// A row can be mid-backfill, with the viewer's locale not yet filled in;
+// showing the original language beats showing an empty field. A bare string
+// is a record cached in IndexedDB before this feature existed — always
+// Portuguese, per the convention those rows were written under.
 export function localizedText(
-  value: LocalizedText | null | undefined,
+  value: LocalizedText | string | null | undefined,
   language: Language,
 ): string {
   if (!value) return '';
+  if (typeof value === 'string') return value;
   return value[language] || value[value.source_lang] || '';
 }
 ```
+
+The legacy-string branch is not optional: `app/` renders cache-first from the `cultivar_details` IndexedDB store (`src/lib/db`), so on the first load after this ships every viewer sees records in the old shape until the background sync completes. This does **not** need a `DB_VERSION` bump — that is for new object stores.
 
 Then in `CultivarDetails.tsx`:
 
@@ -640,52 +669,67 @@ Expected: PASS, all four cases.
 
 - [ ] **Step 5: Run the full app verification**
 
-Run: `cd app && npm test && npx tsc -b --noEmit && npm run lint && npm run build`
-Expected: all pass. The typecheck is what catches any other site still treating these fields as strings.
+Run: `cd app && npm test && ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json && npm run lint && npm run check:tokens && npm run build`
+Expected: all pass. The typecheck is what catches any other site still treating these fields as strings — and it only does so with `-p tsconfig.app.json`; bare `npx tsc --noEmit` checks nothing.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add app/src
+git add app/src/features/cultivars/types/cultivarDetails.ts \
+        app/src/features/cultivars/components/CultivarDetails.tsx \
+        app/src/features/cultivars/components/CultivarDetails.test.tsx \
+        app/src/features/cultivars/components/CultivarList.test.tsx
 git commit -m "feat(app): render cultivar details in the viewer's language"
 ```
+
+(Add the helper's own file and the feature barrel to that list if the helper lands in a new file.)
 
 ---
 
 ### Task 6: Round-trip the original language in `admin/`
 
 **Files:**
-- Modify: `admin/src/features/cultivars/components/CultivarDetailsDrawer/DetailsForm.tsx:27,30`
-- Modify: `admin/src/features/cultivars/types.ts` (or wherever the details type lives)
-- Test: `admin/src/features/cultivars/components/CultivarDetailsDrawer/DetailsForm.test.tsx`
+- Modify: `admin/src/features/cultivars/types/cultivars.ts:50` (response type), `:69` (request type), `:99` (the empty default) and **`:118`** — `growth_form: d.growth_form ?? null` in the response→request mapper is where the round-trip actually happens
+- Modify: `admin/src/features/cultivars/components/CultivarDetailsDrawer/DetailsView.tsx:47` — the read-only view renders `details.growth_form` (and `usage`) directly and breaks on the new shape
+- Create: `admin/src/features/cultivars/components/CultivarDetailsDrawer/DetailsForm.test.tsx` — it does not exist yet
 
 **Interfaces:**
 - Consumes: the same response shape as Task 5.
 - Produces: nothing. This is the last task.
 
+**`DetailsForm.tsx` itself needs no round-trip logic.** It takes an
+already-built `CultivarDetailsRequest` via props (`form`, `onChange`) and keeps
+sending a plain string, which is correct — the backend re-detects and
+re-translates on every save, and the admin must never send per-locale fields.
+The selection of *which* variant to load happens one layer up, in the mapper at
+`types/cultivars.ts:118`.
+
 - [ ] **Step 1: Write the failing test**
 
 ```tsx
 it('loads the field in the language the staff member originally typed, not pt', () => {
-    // details.growth_form = { pt: 'Touceira', en: 'Bunch grass', es: '', source_lang: 'en' }
+    // response.growth_form = { pt: 'Touceira', en: 'Bunch grass', es: '', source_lang: 'en' }
+    // mapped into a CultivarDetailsRequest, then handed to DetailsForm.
     // Expect the input's value to be 'Bunch grass' — the original — even
     // though the admin UI itself is in Portuguese.
-    expect(screen.getByLabelText(/forma de crescimento/i)).toHaveValue('Bunch grass')
+    expect(screen.getByLabelText(/* the resolved t('cultivarsDetails.growthForm') string */)).toHaveValue('Bunch grass')
 })
 ```
 
-Match the actual label text in `DetailsForm.tsx` rather than guessing.
+The label comes from `t('cultivarsDetails.growthForm')`, so resolve it through the dictionary rather than hardcoding Portuguese copy. `admin/`'s test harness does wrap in `LanguageProvider` (since P5c), so `t` resolves normally here.
+
+Prefer testing the mapper directly for the selection rule, and keep the component test to "the value the mapper produced reaches the input".
 
 - [ ] **Step 2: Run it to verify it fails**
 
 Run: `cd admin && npm test -- DetailsForm`
-Expected: FAIL.
+Expected: FAIL — and check the reason is the assertion, not "no test files found" (the file is new).
 
 - [ ] **Step 3: Load and submit the source variant**
 
-Update the admin details type to the same localized shape, then load the input from `value[value.source_lang]` — the staff member's own words — rather than a fixed locale.
+Update the admin details response type to the localized shape, leave the request type a plain string, and make the mapper at `types/cultivars.ts:118` select `value[value.source_lang]` — the staff member's own words — rather than a fixed locale. Update `DetailsView.tsx:47` to render the viewer-facing variant (`pt` for this Portuguese-first admin, falling back to `source_lang`).
 
-On submit, keep sending a single plain string (the input's current value). The backend re-detects and re-translates from scratch on every save, so the admin never sends per-locale fields.
+Both files are in `admin/scripts/migrated-files.json`, so `npm run check:tokens` guards them — keep any markup changes on the token vocabulary.
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
@@ -694,7 +738,7 @@ Expected: PASS.
 
 - [ ] **Step 5: Run the full admin verification**
 
-Run: `cd admin && npm test && npx tsc -b --noEmit && npm run lint && npm run build`
+Run: `cd admin && npm test && ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json && npm run lint && npm run check:tokens && npm run build`
 Expected: all pass.
 
 - [ ] **Step 6: Verify end to end**
@@ -706,11 +750,14 @@ Consult the `run-sator` skill, then in a single shell invocation: bring the stac
 This plan changes an existing response shape, which is breaking.
 
 Run: `./bump-version.sh major`
-Expected: root `VERSION` goes `3.0.0` → `4.0.0` and each subdirectory's `VERSION` is updated to match. Never hand-edit those files.
+Expected: root `VERSION` goes `3.1.0` → `4.0.0` (check the current value first — it moves) and each subdirectory's `VERSION` is updated to match. Never hand-edit those files.
 
 - [ ] **Step 8: Commit**
 
 ```bash
-git add admin/src VERSION api/VERSION app/VERSION admin/VERSION
+git add admin/src/features/cultivars/types/cultivars.ts \
+        admin/src/features/cultivars/components/CultivarDetailsDrawer/DetailsView.tsx \
+        admin/src/features/cultivars/components/CultivarDetailsDrawer/DetailsForm.test.tsx \
+        VERSION api/VERSION app/VERSION admin/VERSION
 git commit -m "feat(admin): edit cultivar text in its original language"
 ```

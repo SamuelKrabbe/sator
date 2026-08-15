@@ -1,6 +1,6 @@
 # Cultivar details auto-translation (growth_form, usage)
 
-Date: 2026-08-01
+Date: 2026-08-01 · re-verified against the tree 2026-08-15 (see "Review notes")
 
 ## Background
 
@@ -109,7 +109,14 @@ text under the wrong locale's column would reintroduce the exact bug this
 feature fixes, just one layer deeper and harder to notice.
 
 Clearing a field (empty/null) clears all three columns; no translation call
-needed for an empty string.
+needed for an empty string. **Note the existing update query's shape:**
+`UpdateCultivarDetails` uses `COALESCE($n, column)` on every field, so passing
+SQL `NULL` means "leave unchanged", not "clear". Clearing therefore has to write
+empty strings into the three columns, not nulls — and `admin/`'s
+`DetailsForm.tsx` currently sends `null` when the input is emptied
+(`e.target.value || null`), which today silently cannot clear the field at all.
+That is a pre-existing defect this change has to resolve one way or the other,
+not something to inherit quietly.
 
 ### Backfill
 
@@ -121,22 +128,33 @@ and fills them in. Runs once at deploy time for this change.
 
 ### Read path
 
-`api/internal/cultivar` DTOs expose all three variants per field — e.g.
-`growth_form: { pt, en, es }` (exact JSON shape is an implementation
-detail for the plan, not fixed here) — plus `growth_form_source_lang` /
-`usage_source_lang`.
+`api/internal/cultivar` DTOs expose all three variants per field, with the
+source language nested in the same object rather than as a sibling column:
+`growth_form: { pt, en, es, source_lang }`, same for `usage`. The plan fixes
+this shape; nothing else in the repo consumes these fields.
 
-`app/src/features/cultivars/components/CultivarDetails.tsx`: `DetailRow`
-picks `details.growth_form[locale]` using the existing `useLanguage()`
-locale, the same way every other piece of app copy already resolves via
-`t()`. No per-request locale negotiation on the API side — the API always
-returns all three, the client picks.
+`app/src/features/cultivars/components/CultivarDetails.tsx` (the `DetailRow`
+calls around line 235) picks `details.growth_form[locale]` using the existing
+`useLanguage()` locale, the same way every other piece of app copy already
+resolves via `t()`. No per-request locale negotiation on the API side — the API
+always returns all three, the client picks.
 
-`admin/`'s edit form loads `details.growth_form[details.growth_form_source_lang]`
-into the single text input (i.e. whichever column holds the staff member's
-own words, not necessarily `_pt`) — so editing round-trips through what
-they actually typed, not a translated copy. On save, the field is
-re-detected and re-translated from scratch as described above.
+**`app/` caches `cultivar_details` in IndexedDB** (`src/lib/db`, store
+`cultivar_details`), so records written before this change hold a plain `string`
+where the new code expects an object. Per `CLAUDE.md`, cached records have to be
+handled in their old shape, not merely as absent — the read helper must accept a
+bare string as the `pt` value. This does **not** need a `DB_VERSION` bump; that
+is for new object stores.
+
+`admin/` has two consumers, not one: `DetailsView.tsx` (read-only, renders
+`details.growth_form` directly) and the edit path. The edit path's round-trip
+happens where the response is mapped into the request form — currently
+`admin/src/features/cultivars/types/cultivars.ts` (`d.growth_form ?? null`), not
+in `DetailsForm.tsx`, which only receives an already-built `CultivarDetailsRequest`.
+That mapper must select `value[value.source_lang]` — whichever column holds the
+staff member's own words, not necessarily `_pt` — so editing round-trips through
+what they actually typed. On save the field is re-detected and re-translated from
+scratch as described above.
 
 ## Error handling / edge cases
 
@@ -156,10 +174,35 @@ re-detected and re-translated from scratch as described above.
 
 ## Testing
 
-- Backend: unit tests for the cultivar service's save path with a mocked
-  translation client (success, failure-aborts-save, empty-string-skips-call
-  cases) — mirrors how other external-dependency calls are tested in this
-  codebase (e.g. image upload).
+**There is no querier or pgx-transaction fake in `api/`.** `internal/cultivar`'s
+own `service_test.go` says so in a comment, and `internal/image` has no such
+harness either — the "mirrors how image upload is tested" premise in the original
+draft was wrong. `CultivarService.CreateCultivarDetails` opens a transaction and
+builds its querier with `sqlc.New(tx)` inside the method, so no injected fake can
+observe the write at all. That constrains the test plan:
+
+- Backend, pure unit: `translation.Localize`'s policy against a fake
+  `Translator` (success, failure, empty input, unsupported source language).
+- Backend, pure unit: extract the "localize both fields into the model" step out
+  of the service into a plain function and test *that* — success,
+  failure-aborts-before-any-DB-work, empty-string-skips-the-call. Asserting "no
+  row was written" is only reachable through the `integration`-tagged
+  `internal/testutil` harness against a real Postgres; keep it there or drop it,
+  do not pretend a unit test covers it.
 - Backend: unit test for the backfill logic against a small fixture set.
 - Frontend (`app/`): extend `CultivarDetails.test.tsx` to assert the
-  locale-matched value renders for each of the 3 locales.
+  locale-matched value renders for each of the 3 locales, plus one case for a
+  legacy cached record whose value is still a bare string.
+  `CultivarList.test.tsx` also builds `growth_form`/`usage` fixtures and will
+  need the same shape change.
+
+## Review notes (2026-08-15)
+
+Checked against the tree at `d7a4434`. What held: the two columns, migration
+`00002`, the three-locale system in both apps, `admin/`'s free-typed inputs, and
+the absence of any translation integration. What did not, and is corrected above:
+the DTO shape was left unfixed and the plan had already fixed it; `admin/`'s
+round-trip lives in the response→request mapper, not in `DetailsForm.tsx`;
+`DetailsView.tsx` was missed entirely; `app/`'s IndexedDB cache holds the old
+shape; the `COALESCE` update idiom cannot clear a field; and the testing section
+assumed fakes this codebase does not have.

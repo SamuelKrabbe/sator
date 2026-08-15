@@ -2,7 +2,7 @@
 
 ## Problem
 
-Item 1+2 from `docs/superpowers/2026-07-27-deferred-feature-requests.md`, brainstormed together per that file's own note (same event source, same pipeline). Two related but distinct asks from Samuel:
+Items 1 and 2 from `docs/superpowers/2026-07-27-deferred-feature-requests.md`, brainstormed together per that file's own note (same event source, same pipeline). **That file has since been retired and deleted** — it survives only in history (`git show 6545ac0:docs/superpowers/2026-07-27-deferred-feature-requests.md`), so this spec is now the only live record of these two requests. Two related but distinct asks from Samuel:
 
 1. "How many users a brand has logged in" — clarified in that doc as **currently active/concurrent sessions per brand**, not a lifetime login count and not a login-events-over-time chart.
 2. Telemetry to guide development: approximate geo location, browser, OS, device type — collected once per login, retained historically so it can answer questions like "what fraction of logins are mobile" months from now, not just "who's online right now."
@@ -83,9 +83,11 @@ Wraps `oschwald/geoip2-golang` reading a local `GeoLite2-City.mmdb` file from di
 
 No new nav item or route.
 
-- **Live count badge**: each brand card in `BrandsGrid.tsx` gets a small always-visible badge near the brand code (e.g. a green dot + count) showing `active_sessions` from the brand-list response described above. Refetched whenever the Brands page loads (same cadence as the rest of that page's data) — not SSE-pushed, per the Non-goals rationale.
+- **Live count badge**: each brand card in `BrandsGrid.tsx` gets a small always-visible badge near the brand code (e.g. a status dot + count) showing `active_sessions` from the brand-list response described above. Refetched whenever the Brands page loads (same cadence as the rest of that page's data) — not SSE-pushed, per the Non-goals rationale.
 - **Analytics dialog**: a new icon button in each card's existing action row (alongside Standards/Edit/Delete) opens a new `BrandAnalyticsDialog`, structurally mirroring `PmsGrid.tsx`'s standalone `Dialog.Root` pattern (own component, `standard`-style `brand: PartnerBrand | null` prop driving open state). Shows the historical breakdown for that brand from `login_analytics_events`: a browser/OS/device-type distribution table and a geo list (country/state/city), with city visibly labeled approximate in the UI copy (e.g. a muted "(approximate)" suffix or an info tooltip) — table-first for this initial cut, matching this admin's existing table-heavy style (`PmsGrid`, `UsersTable`); chart treatment is a natural follow-up via the `dataviz` skill, not required for v1.
 - New read endpoint backing the dialog: `GET /partnerbrands/{id}/login-analytics` → aggregated counts grouped by browser/os/device_type and by geo_country/geo_state/geo_city, `staffOnly`.
+
+**This UI landed after P5c, so it is bound by the current design system, not the one in force when this spec was written.** `BrandsGrid.tsx` is on `admin/scripts/migrated-files.json`, so `npm run check:tokens` rejects raw `fontSize`, t-shirt or raw-px radii and off-scale spacing in it — and the new dialog must be added to that allowlist in the same commit that creates it. Concretely: `textStyle` and the role radii instead of `fontSize`/`borderRadius="2xl"`; semantic roles (`primary`, `muted`, `surfaceContainer`, `border`) instead of hand-picked ramp steps like `pasture.50` or `green.500`; icons from `react-icons/md`, never Lucide (`react-icons/lu`), per the P4.5 sweep; and a `Dialog.CloseTrigger` that wraps a real `CloseButton`, since a childless one renders an empty square. Dialog geometry comes from `theme/recipes.ts`'s dialog `base` — do not restate the positioner/content sizing by hand.
 
 ## Legal / LGPD
 
@@ -99,7 +101,7 @@ Per Samuel's direction during brainstorming, this spec includes a **full split**
 
 Both `admin/src/features/legal/documents.ts` and `app/src/features/legal/documents.ts` export a `LEGAL_VERSION` constant whose own comment says: "Bump this whenever any PRIVACY_POLICY.*.md or TERMS_OF_USE.*.md changes materially. Users who already accepted an older version will be prompted again." This rewrite is exactly that case — **both apps' `LEGAL_VERSION` must be bumped** as part of this change, or every existing user silently keeps their old acceptance and never sees the new disclosure.
 
-**This is a draft for legal review, not a certified legal document.** LGPD carries real compliance stakes for a business; this split and the new disclosure lines are written by an engineer, not a lawyer. This is the concrete instance of the "raise with whoever owns legal copy before implementing" flag already recorded in `docs/superpowers/2026-07-27-deferred-feature-requests.md` item 1 — Samuel is acting as that reviewer here, not delegating it externally, which is his call to make, but it should still be flagged plainly rather than silently treated as settled.
+**This is a draft for legal review, not a certified legal document.** LGPD carries real compliance stakes for a business; this split and the new disclosure lines are written by an engineer, not a lawyer. This is the concrete instance of the "raise with whoever owns legal copy before implementing" flag recorded against item 1 in the now-deleted deferred-requests file (see Problem, above) — Samuel is acting as that reviewer here, not delegating it externally, which is his call to make, but it should still be flagged plainly rather than silently treated as settled.
 
 ## Testing
 
@@ -107,3 +109,16 @@ Both `admin/src/features/legal/documents.ts` and `app/src/features/legal/documen
 - `internal/geoip`: unit test for `Lookup` against a small fixture `.mmdb` (MaxMind publishes a test database for exactly this) covering a known IP → known city, plus the private/reserved-IP short-circuit.
 - `internal/partner_brands/auth`: extend existing `service_test.go`/`handler_test.go` to assert `Login` still succeeds end-to-end when the analytics recorder errors (non-blocking requirement).
 - Admin: `BrandsGrid.test.tsx` extended for the active-count badge rendering; new `BrandAnalyticsDialog.test.tsx` following the `PmsGrid.test.tsx` mocking pattern (mock the new API module, assert the table renders the aggregated breakdown).
+- Admin, browser: the dialog is a dismissable layer with a table inside it, which is exactly the shape that has produced ten browser-only defects on this branch. It needs a Chromium pass at 390 and 1440, light and dark, before it is called done — jsdom green is not evidence for it.
+
+## Review notes (2026-08-15)
+
+Checked against the tree at `d7a4434`. Confirmed still true: `refresh_tokens`'
+`subject_id`/`subject_type`/`expires_at` shape and the `RevokeRefreshToken` /
+`RevokeAllRefreshTokensBySubject` doc comments quoted above; `ListPartnerBrands`
+and `ListPartnerBrandsByPartnerID`'s exact `LEFT JOIN images` shape; the
+`partner_brands/auth` `LoginRequest`, `Login(ctx, code, clientIP)` signature,
+`NewPartnerAuthService(a, q, cfg)` constructor, and the handler's `clientIP`
+computation; `internal/server`'s `s.logger`; and both apps' `LEGAL_VERSION` of
+`"2026-07-23"`. Corrected: the source document has been deleted, and the admin
+UI section predates the P5 token vocabulary and the Material icon sweep.
