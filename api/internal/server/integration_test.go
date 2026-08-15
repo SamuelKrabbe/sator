@@ -38,6 +38,11 @@ func newTestEnv(t *testing.T) *testEnv {
 	t.Helper()
 	pool := testutil.Setup(t)
 
+	// Saving cultivar detail text calls DeepL, so the harness points the
+	// client at a local stub. Without this the suite would hit the real API
+	// with whatever key the environment happens to carry.
+	deepl := newFakeDeepL(t)
+
 	cfg := &config.Config{
 		AppName:                "Sator Test",
 		JWTSecret:              "integration-test-secret-value-at-least-32-bytes",
@@ -49,6 +54,9 @@ func newTestEnv(t *testing.T) *testEnv {
 		SuperuserEmail:         ownerEmail,
 		SuperuserPassword:      ownerPassword,
 		ImagePresignExpiry:     15 * time.Minute,
+		DeepLAPIKey:            "integration-test-key",
+		DeepLBaseURL:           deepl,
+		TranslationTimeout:     5 * time.Second,
 	}
 
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -73,6 +81,32 @@ func newTestEnv(t *testing.T) *testEnv {
 		client:  &http.Client{Jar: jar},
 		pool:    pool,
 	}
+}
+
+// newFakeDeepL stands in for the DeepL API and returns its base URL. It
+// reports every source as Portuguese and prefixes the target code onto the
+// text, so an assertion can tell the three locale columns apart.
+func newFakeDeepL(t *testing.T) string {
+	t.Helper()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("fake deepl: parse form: %v", err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		target := r.PostForm.Get("target_lang")
+		text := r.PostForm.Get("text")
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"translations": []map[string]string{
+				{"detected_source_language": "PT", "text": target + ":" + text},
+			},
+		})
+	}))
+	t.Cleanup(srv.Close)
+
+	return srv.URL
 }
 
 // trimMajor turns "vX" already computed by apiVersion into just that
@@ -522,6 +556,18 @@ func TestCultivarSpecies(t *testing.T) {
 	}
 }
 
+type localizedPayload struct {
+	PT         string `json:"pt"`
+	EN         string `json:"en"`
+	ES         string `json:"es"`
+	SourceLang string `json:"source_lang"`
+}
+
+type detailsPayload struct {
+	GrowthForm localizedPayload `json:"growth_form"`
+	Usage      localizedPayload `json:"usage"`
+}
+
 func TestCultivarDetailsCRUD(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -550,17 +596,58 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("creating cultivar details failed: %d %s", resp.StatusCode, body.Error)
 	}
+	created := mustField[detailsPayload](t, body.Data)
+	if created.GrowthForm.PT != "cespitoso" {
+		t.Fatalf("growth_form.pt = %q, want the staff member's own words", created.GrowthForm.PT)
+	}
+	if created.GrowthForm.EN != "EN-US:cespitoso" || created.GrowthForm.ES != "ES:cespitoso" {
+		t.Fatalf("growth_form en/es = %q/%q, want the translated values", created.GrowthForm.EN, created.GrowthForm.ES)
+	}
+	if created.GrowthForm.SourceLang != "pt" {
+		t.Fatalf("growth_form.source_lang = %q, want pt", created.GrowthForm.SourceLang)
+	}
 
 	resp, body = e.doJSON(t, owner, http.MethodGet, "/cultivars/"+cultivar.ID+"/details", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("get details failed: %d %s", resp.StatusCode, body.Error)
 	}
 
+	// The joined read path carries all four columns per field, not just pt.
+	resp, body = e.doJSON(t, owner, http.MethodGet, "/cultivars/"+cultivar.ID+"/detailed", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("get cultivar with details failed: %d %s", resp.StatusCode, body.Error)
+	}
+	joined := mustField[struct {
+		Details detailsPayload `json:"details"`
+	}](t, body.Data)
+	if joined.Details.GrowthForm.EN != "EN-US:cespitoso" || joined.Details.GrowthForm.ES != "ES:cespitoso" {
+		t.Fatalf("joined growth_form en/es = %q/%q, want the translated values — the join must select every locale, not just pt",
+			joined.Details.GrowthForm.EN, joined.Details.GrowthForm.ES)
+	}
+
+	// An omitted field means "leave unchanged": UpdateCultivarDetails is
+	// COALESCE($n, col) on every column, so the mapper must pass SQL NULL.
 	resp, body = e.doJSON(t, owner, http.MethodPatch, "/cultivars/"+cultivar.ID+"/details", map[string]any{
 		"ind_soil_fertility": 20,
 	})
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("update details failed: %d %s", resp.StatusCode, body.Error)
+	}
+	untouched := mustField[detailsPayload](t, body.Data)
+	if untouched.GrowthForm.PT != "cespitoso" || untouched.GrowthForm.EN != "EN-US:cespitoso" {
+		t.Fatalf("growth_form = %+v after a patch that omitted it, want it unchanged", untouched.GrowthForm)
+	}
+
+	// An explicit empty string means "clear", and must not call DeepL.
+	resp, body = e.doJSON(t, owner, http.MethodPatch, "/cultivars/"+cultivar.ID+"/details", map[string]any{
+		"growth_form": "",
+	})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("clearing growth_form failed: %d %s", resp.StatusCode, body.Error)
+	}
+	cleared := mustField[detailsPayload](t, body.Data)
+	if cleared.GrowthForm.PT != "" || cleared.GrowthForm.EN != "" || cleared.GrowthForm.ES != "" {
+		t.Fatalf("growth_form = %+v after clearing, want every locale empty", cleared.GrowthForm)
 	}
 
 	resp, _ = e.doJSON(t, owner, http.MethodDelete, "/cultivars/"+cultivar.ID+"/details", nil)

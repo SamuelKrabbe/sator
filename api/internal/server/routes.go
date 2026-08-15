@@ -21,6 +21,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/standard"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/system"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/translation"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/user"
 	userauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/user/auth"
 	"github.com/google/uuid"
@@ -52,7 +53,8 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	userService := user.NewUserService(s.pool, s.queries, eventService, emailService, imageService, s.cfg)
 	partnerService := partner.NewPartnerService(s.pool, s.queries, eventService, imageService)
 	partnerBrandsService := partnerbrands.NewPartnerBrandService(s.pool, s.queries, eventService, imageService)
-	cultivarService := cultivar.NewCultivarService(s.pool, s.queries, eventService)
+	translator := translation.NewDeepLClient(s.cfg.DeepLAPIKey, s.cfg.DeepLBaseURL, s.cfg.TranslationTimeout)
+	cultivarService := cultivar.NewCultivarService(s.pool, s.queries, eventService, translator)
 	standardService := standard.NewStandardService(s.pool, s.queries, eventService)
 	feedbackService := feedback.NewFeedbackService(s.queries, feedbackEmailService)
 

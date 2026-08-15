@@ -214,43 +214,42 @@ func (q *Queries) ListCultivarDetails(ctx context.Context) ([]CultivarDetail, er
 const updateCultivarDetails = `-- name: UpdateCultivarDetails :one
 UPDATE cultivar_details
 SET
-    growth_form_pt = COALESCE($2, growth_form_pt),
-    growth_form_en = COALESCE($3, growth_form_en),
-    growth_form_es = COALESCE($4, growth_form_es),
-    growth_form_source_lang = COALESCE($5, growth_form_source_lang),
-    height_cm = COALESCE($6, height_cm),
-    usage_pt = COALESCE($7, usage_pt),
-    usage_en = COALESCE($8, usage_en),
-    usage_es = COALESCE($9, usage_es),
-    usage_source_lang = COALESCE($10, usage_source_lang),
-    rainfall_min_mm = COALESCE($11, rainfall_min_mm),
-    dry_matter_protein_percent = COALESCE($12, dry_matter_protein_percent),
-    sowing_depth_cm = COALESCE($13, sowing_depth_cm),
-    growth_cycle = COALESCE($14, growth_cycle),
-    forage_production_ton_ms_ha_year = COALESCE($15, forage_production_ton_ms_ha_year),
-    ind_soil_fertility = COALESCE($16, ind_soil_fertility),
-    ind_digestibility = COALESCE($17, ind_digestibility),
-    ind_palatability = COALESCE($18, ind_palatability),
-    ind_drought_tolerance = COALESCE($19, ind_drought_tolerance),
-    ind_cold_tolerance = COALESCE($20, ind_cold_tolerance),
-    ind_spittlebug_tolerance = COALESCE($21, ind_spittlebug_tolerance),
-    updated_by = COALESCE($22, updated_by),
+    growth_form_pt = COALESCE($1, growth_form_pt),
+    growth_form_en = COALESCE($2, growth_form_en),
+    growth_form_es = COALESCE($3, growth_form_es),
+    growth_form_source_lang = COALESCE($4, growth_form_source_lang),
+    height_cm = COALESCE($5, height_cm),
+    usage_pt = COALESCE($6, usage_pt),
+    usage_en = COALESCE($7, usage_en),
+    usage_es = COALESCE($8, usage_es),
+    usage_source_lang = COALESCE($9, usage_source_lang),
+    rainfall_min_mm = COALESCE($10, rainfall_min_mm),
+    dry_matter_protein_percent = COALESCE($11, dry_matter_protein_percent),
+    sowing_depth_cm = COALESCE($12, sowing_depth_cm),
+    growth_cycle = COALESCE($13, growth_cycle),
+    forage_production_ton_ms_ha_year = COALESCE($14, forage_production_ton_ms_ha_year),
+    ind_soil_fertility = COALESCE($15, ind_soil_fertility),
+    ind_digestibility = COALESCE($16, ind_digestibility),
+    ind_palatability = COALESCE($17, ind_palatability),
+    ind_drought_tolerance = COALESCE($18, ind_drought_tolerance),
+    ind_cold_tolerance = COALESCE($19, ind_cold_tolerance),
+    ind_spittlebug_tolerance = COALESCE($20, ind_spittlebug_tolerance),
+    updated_by = COALESCE($21, updated_by),
     updated_at = now()
-WHERE cultivar_id = $1
+WHERE cultivar_id = $22
 RETURNING id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang
 `
 
 type UpdateCultivarDetailsParams struct {
-	CultivarID                  uuid.UUID                    `json:"cultivar_id"`
 	GrowthFormPt                *string                      `json:"growth_form_pt"`
 	GrowthFormEn                *string                      `json:"growth_form_en"`
 	GrowthFormEs                *string                      `json:"growth_form_es"`
-	GrowthFormSourceLang        string                       `json:"growth_form_source_lang"`
+	GrowthFormSourceLang        *string                      `json:"growth_form_source_lang"`
 	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
 	UsagePt                     *string                      `json:"usage_pt"`
 	UsageEn                     *string                      `json:"usage_en"`
 	UsageEs                     *string                      `json:"usage_es"`
-	UsageSourceLang             string                       `json:"usage_source_lang"`
+	UsageSourceLang             *string                      `json:"usage_source_lang"`
 	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
 	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
 	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
@@ -262,7 +261,8 @@ type UpdateCultivarDetailsParams struct {
 	IndDroughtTolerance         *int32                       `json:"ind_drought_tolerance"`
 	IndColdTolerance            *int32                       `json:"ind_cold_tolerance"`
 	IndSpittlebugTolerance      *int32                       `json:"ind_spittlebug_tolerance"`
-	UpdatedBy                   uuid.UUID                    `json:"updated_by"`
+	UpdatedBy                   *uuid.UUID                   `json:"updated_by"`
+	CultivarID                  uuid.UUID                    `json:"cultivar_id"`
 }
 
 // COALESCE is kept on every column, including the six i18n text columns:
@@ -270,9 +270,15 @@ type UpdateCultivarDetailsParams struct {
 // "clear" (COALESCE(”, col) writes ”). The mapper (Task 3) is responsible
 // for distinguishing an absent request field (-> NULL) from an emptied one
 // (-> ""); this query does not add a separate clearing sentinel.
+//
+// The parameters are named rather than positional so the two source_lang
+// columns can be sqlc.narg: they are NOT NULL in the table, so positional
+// inference typed them as a plain string, and there is no string value that
+// means "leave unchanged" (the CHECK constraint rejects ”). Named and
+// positional parameters cannot be mixed in one query, so all of them are
+// named.
 func (q *Queries) UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error) {
 	row := q.db.QueryRow(ctx, updateCultivarDetails,
-		arg.CultivarID,
 		arg.GrowthFormPt,
 		arg.GrowthFormEn,
 		arg.GrowthFormEs,
@@ -294,6 +300,7 @@ func (q *Queries) UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarD
 		arg.IndColdTolerance,
 		arg.IndSpittlebugTolerance,
 		arg.UpdatedBy,
+		arg.CultivarID,
 	)
 	var i CultivarDetail
 	err := row.Scan(

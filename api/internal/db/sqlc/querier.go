@@ -91,6 +91,13 @@ type Querier interface {
 	// "clear" (COALESCE('', col) writes ''). The mapper (Task 3) is responsible
 	// for distinguishing an absent request field (-> NULL) from an emptied one
 	// (-> ""); this query does not add a separate clearing sentinel.
+	//
+	// The parameters are named rather than positional so the two source_lang
+	// columns can be sqlc.narg: they are NOT NULL in the table, so positional
+	// inference typed them as a plain string, and there is no string value that
+	// means "leave unchanged" (the CHECK constraint rejects ''). Named and
+	// positional parameters cannot be mixed in one query, so all of them are
+	// named.
 	UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error)
 	UpdatePartner(ctx context.Context, arg UpdatePartnerParams) (Partner, error)
 	UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrandParams) (PartnerBrand, error)

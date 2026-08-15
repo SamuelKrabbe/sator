@@ -66,6 +66,10 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrRateLimitExceeded, http.StatusTooManyRequests},
 		{ErrPasswordResetRateLimitExceeded, http.StatusTooManyRequests},
 
+		// 502: an upstream dependency failed, not a bug in this service
+		{ErrFeedbackDeliveryFailed, http.StatusBadGateway},
+		{ErrTranslationFailed, http.StatusBadGateway},
+
 		// 500: not explicitly mapped, falls through to the default case
 		{ErrEnvVarsMissing, http.StatusInternalServerError},
 		{ErrPasswordHash, http.StatusInternalServerError},

@@ -10,6 +10,18 @@ type NumericRangeResponse struct {
 	Upper string `json:"upper"`
 }
 
+// LocalizedText is the response shape of a staff-entered free-text field:
+// every locale the apps render, plus the one the staff member actually typed
+// so the admin edit form can reload the original words. Requests stay a plain
+// *string — the admin sends one string in one language and the backend decides
+// where it lands, so per-locale input can never bypass detection.
+type LocalizedText struct {
+	PT         string `json:"pt"`
+	EN         string `json:"en"`
+	ES         string `json:"es"`
+	SourceLang string `json:"source_lang"`
+}
+
 type CultivarResponse struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
@@ -59,9 +71,9 @@ type CultivarDetailsRequest struct {
 type CultivarDetailsResponse struct {
 	ID                          string                `json:"id"`
 	CultivarID                  string                `json:"cultivar_id"`
-	GrowthForm                  *string               `json:"growth_form"`
+	GrowthForm                  LocalizedText         `json:"growth_form"`
 	HeightCm                    *NumericRangeResponse `json:"height_cm"`
-	Usage                       *string               `json:"usage"`
+	Usage                       LocalizedText         `json:"usage"`
 	RainfallMinMm               *int32                `json:"rainfall_min_mm"`
 	DryMatterProteinPercent     *NumericRangeResponse `json:"dry_matter_protein_percent"`
 	SowingDepthCm               *NumericRangeResponse `json:"sowing_depth_cm"`

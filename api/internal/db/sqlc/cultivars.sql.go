@@ -105,7 +105,7 @@ func (q *Queries) GetCultivarByName(ctx context.Context, name string) (Cultivar,
 const getCultivarWithDetailsByID = `-- name: GetCultivarWithDetailsByID :one
 SELECT
     c.id, c.name, c.created_by, c.updated_by, c.created_at, c.updated_at, c.is_brs, c.species,
-    d.id AS details_id, d.growth_form_pt, d.height_cm, d.usage_pt, d.rainfall_min_mm, d.dry_matter_protein_percent, d.sowing_depth_cm, d.growth_cycle, d.forage_production_ton_ms_ha_year, d.ind_soil_fertility, d.ind_digestibility, d.ind_palatability, d.ind_drought_tolerance, d.ind_cold_tolerance, d.ind_spittlebug_tolerance, d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
+    d.id AS details_id, d.growth_form_pt, d.growth_form_en, d.growth_form_es, d.growth_form_source_lang, d.height_cm, d.usage_pt, d.usage_en, d.usage_es, d.usage_source_lang, d.rainfall_min_mm, d.dry_matter_protein_percent, d.sowing_depth_cm, d.growth_cycle, d.forage_production_ton_ms_ha_year, d.ind_soil_fertility, d.ind_digestibility, d.ind_palatability, d.ind_drought_tolerance, d.ind_cold_tolerance, d.ind_spittlebug_tolerance, d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
 FROM cultivars c
 LEFT JOIN cultivar_details d ON d.cultivar_id = c.id
 WHERE c.id = $1
@@ -122,8 +122,14 @@ type GetCultivarWithDetailsByIDRow struct {
 	Species                     *string                      `json:"species"`
 	DetailsID                   *uuid.UUID                   `json:"details_id"`
 	GrowthFormPt                *string                      `json:"growth_form_pt"`
+	GrowthFormEn                *string                      `json:"growth_form_en"`
+	GrowthFormEs                *string                      `json:"growth_form_es"`
+	GrowthFormSourceLang        *string                      `json:"growth_form_source_lang"`
 	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
 	UsagePt                     *string                      `json:"usage_pt"`
+	UsageEn                     *string                      `json:"usage_en"`
+	UsageEs                     *string                      `json:"usage_es"`
+	UsageSourceLang             *string                      `json:"usage_source_lang"`
 	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
 	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
 	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
@@ -155,8 +161,14 @@ func (q *Queries) GetCultivarWithDetailsByID(ctx context.Context, id uuid.UUID) 
 		&i.Species,
 		&i.DetailsID,
 		&i.GrowthFormPt,
+		&i.GrowthFormEn,
+		&i.GrowthFormEs,
+		&i.GrowthFormSourceLang,
 		&i.HeightCm,
 		&i.UsagePt,
+		&i.UsageEn,
+		&i.UsageEs,
+		&i.UsageSourceLang,
 		&i.RainfallMinMm,
 		&i.DryMatterProteinPercent,
 		&i.SowingDepthCm,
@@ -214,7 +226,7 @@ func (q *Queries) ListCultivars(ctx context.Context) ([]Cultivar, error) {
 const listCultivarsWithDetails = `-- name: ListCultivarsWithDetails :many
 SELECT
     c.id, c.name, c.created_by, c.updated_by, c.created_at, c.updated_at, c.is_brs, c.species,
-    d.id AS details_id, d.growth_form_pt, d.height_cm, d.usage_pt, d.rainfall_min_mm, d.dry_matter_protein_percent, d.sowing_depth_cm, d.growth_cycle, d.forage_production_ton_ms_ha_year, d.ind_soil_fertility, d.ind_digestibility, d.ind_palatability, d.ind_drought_tolerance, d.ind_cold_tolerance, d.ind_spittlebug_tolerance, d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
+    d.id AS details_id, d.growth_form_pt, d.growth_form_en, d.growth_form_es, d.growth_form_source_lang, d.height_cm, d.usage_pt, d.usage_en, d.usage_es, d.usage_source_lang, d.rainfall_min_mm, d.dry_matter_protein_percent, d.sowing_depth_cm, d.growth_cycle, d.forage_production_ton_ms_ha_year, d.ind_soil_fertility, d.ind_digestibility, d.ind_palatability, d.ind_drought_tolerance, d.ind_cold_tolerance, d.ind_spittlebug_tolerance, d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
 FROM cultivars c
 LEFT JOIN cultivar_details d ON d.cultivar_id = c.id
 ORDER BY c.name ASC
@@ -231,8 +243,14 @@ type ListCultivarsWithDetailsRow struct {
 	Species                     *string                      `json:"species"`
 	DetailsID                   *uuid.UUID                   `json:"details_id"`
 	GrowthFormPt                *string                      `json:"growth_form_pt"`
+	GrowthFormEn                *string                      `json:"growth_form_en"`
+	GrowthFormEs                *string                      `json:"growth_form_es"`
+	GrowthFormSourceLang        *string                      `json:"growth_form_source_lang"`
 	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
 	UsagePt                     *string                      `json:"usage_pt"`
+	UsageEn                     *string                      `json:"usage_en"`
+	UsageEs                     *string                      `json:"usage_es"`
+	UsageSourceLang             *string                      `json:"usage_source_lang"`
 	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
 	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
 	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
@@ -270,8 +288,14 @@ func (q *Queries) ListCultivarsWithDetails(ctx context.Context) ([]ListCultivars
 			&i.Species,
 			&i.DetailsID,
 			&i.GrowthFormPt,
+			&i.GrowthFormEn,
+			&i.GrowthFormEs,
+			&i.GrowthFormSourceLang,
 			&i.HeightCm,
 			&i.UsagePt,
+			&i.UsageEn,
+			&i.UsageEs,
+			&i.UsageSourceLang,
 			&i.RainfallMinMm,
 			&i.DryMatterProteinPercent,
 			&i.SowingDepthCm,

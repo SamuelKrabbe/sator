@@ -9,6 +9,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/translation"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
@@ -17,14 +18,16 @@ type CultivarService struct {
 	db helpers.PGXTransactor
 	q  sqlc.Querier
 	e  *sse.EventService
+	tr translation.Translator
 }
 
 func NewCultivarService(
 	db helpers.PGXTransactor,
 	q sqlc.Querier,
 	e *sse.EventService,
+	tr translation.Translator,
 ) *CultivarService {
-	return &CultivarService{db: db, q: q, e: e}
+	return &CultivarService{db: db, q: q, e: e, tr: tr}
 }
 
 func (s *CultivarService) CreateCultivar(
@@ -295,6 +298,39 @@ func validateAllIndicators(m CultivarDetailsModel) error {
 	return nil
 }
 
+// localizeDetails fills every locale for both free-text fields before the
+// transaction opens. Split out of the service so it is testable without a
+// database — everything past s.db.Begin builds its querier with sqlc.New(tx)
+// inside the method, and this codebase has no fake querier or pgx-tx harness.
+//
+// A nil input pointer stays a nil Localized: the request left the field out,
+// and the update must pass SQL NULL so COALESCE leaves the columns alone. A
+// non-nil empty string yields a non-nil all-empty Localized, which clears
+// them. translation.Localize makes no network call for empty text.
+func localizeDetails(
+	ctx context.Context,
+	tr translation.Translator,
+	m CultivarDetailsModel,
+) (CultivarDetailsModel, error) {
+	if m.GrowthFormInput != nil {
+		growthForm, err := translation.Localize(ctx, tr, *m.GrowthFormInput)
+		if err != nil {
+			return CultivarDetailsModel{}, fmt.Errorf("%w: localizing growth form: %v", myerrors.ErrTranslationFailed, err)
+		}
+		m.GrowthForm = &growthForm
+	}
+
+	if m.UsageInput != nil {
+		usage, err := translation.Localize(ctx, tr, *m.UsageInput)
+		if err != nil {
+			return CultivarDetailsModel{}, fmt.Errorf("%w: localizing usage: %v", myerrors.ErrTranslationFailed, err)
+		}
+		m.Usage = &usage
+	}
+
+	return m, nil
+}
+
 func (s *CultivarService) CreateCultivarDetails(
 	ctx context.Context,
 	m CultivarDetailsModel,
@@ -304,6 +340,14 @@ func (s *CultivarService) CreateCultivarDetails(
 	}
 
 	if err := validateAllIndicators(m); err != nil {
+		return CultivarDetailsModel{}, err
+	}
+
+	// Before the transaction, never inside it: this is an external HTTP call
+	// and a pgx transaction held open across it would pin a pool connection
+	// for the round-trip's duration.
+	m, err := localizeDetails(ctx, s.tr, m)
+	if err != nil {
 		return CultivarDetailsModel{}, err
 	}
 
@@ -350,6 +394,13 @@ func (s *CultivarService) UpdateCultivarDetails(
 		return CultivarDetailsModel{}, err
 	}
 
+	// See CreateCultivarDetails: the DeepL round-trip must finish before the
+	// transaction opens.
+	m, err := localizeDetails(ctx, s.tr, m)
+	if err != nil {
+		return CultivarDetailsModel{}, err
+	}
+
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return CultivarDetailsModel{}, fmt.Errorf("starting transaction: %w", err)
@@ -367,7 +418,7 @@ func (s *CultivarService) UpdateCultivarDetails(
 	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
 		Type:      "cultivar_details_updated",
 		Entity:    "cultivar_details",
-		CreatedBy: params.UpdatedBy,
+		CreatedBy: m.UpdatedBy,
 	})
 	if err != nil {
 		return CultivarDetailsModel{}, fmt.Errorf("creating event: %w", err)

@@ -73,6 +73,14 @@ var (
 
 	ErrFeedbackDeliveryFailed = errors.New("failed to deliver feedback email")
 
+	// Saving cultivar detail text now depends on DeepL, so an upstream outage
+	// fails the save. It gets its own error rather than falling through to the
+	// 500 default because WriteErrorCode replaces the message of any 5xx >= 500
+	// with "internal server error": at 502 the admin still sees what went
+	// wrong and that retrying is the right move, and it is not a bug in this
+	// service.
+	ErrTranslationFailed = errors.New("failed to translate cultivar text")
+
 	ErrStandardNotFound        = errors.New("standard not found")
 	ErrStandardNameRequired    = errors.New("standard name is required")
 	ErrStandardNameUnavailable = errors.New("a standard with this name already exists for this brand")
@@ -162,8 +170,9 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrPasswordResetRateLimitExceeded):
 		return http.StatusTooManyRequests
 
-	// 502 Bad Gateway: an upstream dependency (e.g. Resend) failed
-	case errors.Is(err, ErrFeedbackDeliveryFailed):
+	// 502 Bad Gateway: an upstream dependency (e.g. Resend, DeepL) failed
+	case errors.Is(err, ErrFeedbackDeliveryFailed),
+		errors.Is(err, ErrTranslationFailed):
 		return http.StatusBadGateway
 
 	// 500 Internal Server Error: Catch-all for database errors, bugs, or unhandled states

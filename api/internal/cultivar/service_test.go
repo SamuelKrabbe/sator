@@ -1,16 +1,37 @@
 package cultivar
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
 
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/translation"
 )
 
 func int32p(v int32) *int32 { return &v }
 
 func strp(v string) *string { return &v }
+
+// fakeTranslator mirrors the shape of internal/translation's own test fake;
+// it is duplicated rather than exported because a package's test helpers are
+// not importable and exporting one would put test-only code in the shipped
+// API surface.
+type fakeTranslator struct {
+	detected translation.Lang
+	out      map[translation.Lang]string
+	err      error
+	calls    []translation.Lang
+}
+
+func (f *fakeTranslator) Translate(ctx context.Context, text string, target translation.Lang) (string, translation.Lang, error) {
+	f.calls = append(f.calls, target)
+	if f.err != nil {
+		return "", "", f.err
+	}
+	return f.out[target], f.detected, nil
+}
 
 // CreateCultivar and UpdateCultivar both route through validateSpecies before
 // touching the db, so it's tested directly rather than through the full
@@ -148,5 +169,121 @@ func TestValidateAllIndicators_AllValid(t *testing.T) {
 
 	if err := validateAllIndicators(m); err != nil {
 		t.Fatalf("expected no error, got %v", err)
+	}
+}
+
+// localizeDetails runs before s.db.Begin, so it is the only part of the
+// details write path a unit test can reach: everything past Begin builds its
+// querier with sqlc.New(tx) inside the method, and this codebase has no fake
+// querier or pgx-tx harness. These cases assert the localization contract
+// only — "no row was written" and "no event was broadcast" would need the
+// integration harness against a real Postgres.
+func TestLocalizeDetails_FillsEveryLocaleFromTheDetectedSource(t *testing.T) {
+	f := &fakeTranslator{
+		detected: translation.LangPT,
+		out: map[translation.Lang]string{
+			translation.LangEN: "Bunch grass",
+			translation.LangES: "Pasto en macolla",
+		},
+	}
+
+	m := CultivarDetailsModel{GrowthFormInput: strp("Touceira")}
+
+	got, err := localizeDetails(context.Background(), f, m)
+	if err != nil {
+		t.Fatalf("localizeDetails: %v", err)
+	}
+	if got.GrowthForm == nil {
+		t.Fatal("GrowthForm is nil, want a populated Localized")
+	}
+	if got.GrowthForm.PT != "Touceira" {
+		t.Errorf("PT = %q, want the raw input verbatim", got.GrowthForm.PT)
+	}
+	if got.GrowthForm.EN != "Bunch grass" || got.GrowthForm.ES != "Pasto en macolla" {
+		t.Errorf("EN/ES = %q/%q, want the translated values", got.GrowthForm.EN, got.GrowthForm.ES)
+	}
+	if got.GrowthForm.SourceLang != translation.LangPT {
+		t.Errorf("SourceLang = %q, want pt", got.GrowthForm.SourceLang)
+	}
+	if got.Usage != nil {
+		t.Errorf("Usage = %+v, want nil for an absent request field", got.Usage)
+	}
+}
+
+func TestLocalizeDetails_LocalizesBothFields(t *testing.T) {
+	f := &fakeTranslator{
+		detected: translation.LangPT,
+		out: map[translation.Lang]string{
+			translation.LangEN: "en",
+			translation.LangES: "es",
+		},
+	}
+
+	m := CultivarDetailsModel{GrowthFormInput: strp("Touceira"), UsageInput: strp("Pastejo")}
+
+	got, err := localizeDetails(context.Background(), f, m)
+	if err != nil {
+		t.Fatalf("localizeDetails: %v", err)
+	}
+	if got.Usage == nil {
+		t.Fatal("Usage is nil, want a populated Localized")
+	}
+	if got.Usage.PT != "Pastejo" || got.Usage.EN != "en" || got.Usage.ES != "es" {
+		t.Errorf("Usage = %+v, want the raw pt plus both translations", *got.Usage)
+	}
+}
+
+func TestLocalizeDetails_TranslationFailureAbortsTheSave(t *testing.T) {
+	f := &fakeTranslator{err: errors.New("deepl down")}
+
+	m := CultivarDetailsModel{GrowthFormInput: strp("Touceira")}
+
+	got, err := localizeDetails(context.Background(), f, m)
+	if err == nil {
+		t.Fatal("localizeDetails succeeded, want an error so the caller returns before s.db.Begin")
+	}
+	if !errors.Is(err, myerrors.ErrTranslationFailed) {
+		t.Errorf("error %v does not wrap ErrTranslationFailed, so the handler would answer 500 instead of 502", err)
+	}
+	if got.GrowthForm != nil {
+		t.Errorf("GrowthForm = %+v, want nil on failure — a partially localized model must never reach the params mapper", *got.GrowthForm)
+	}
+}
+
+func TestLocalizeDetails_EmptyTextMakesNoTranslationCall(t *testing.T) {
+	f := &fakeTranslator{}
+
+	m := CultivarDetailsModel{GrowthFormInput: strp("")}
+
+	got, err := localizeDetails(context.Background(), f, m)
+	if err != nil {
+		t.Fatalf("localizeDetails: %v", err)
+	}
+	if len(f.calls) != 0 {
+		t.Errorf("made %d translate calls for empty text, want 0", len(f.calls))
+	}
+	if got.GrowthForm == nil {
+		t.Fatal("GrowthForm is nil, want a non-nil all-empty Localized — an emptied field must reach the mapper as a clear, not as absent")
+	}
+	if got.GrowthForm.PT != "" || got.GrowthForm.EN != "" || got.GrowthForm.ES != "" {
+		t.Errorf("GrowthForm = %+v, want every locale empty", *got.GrowthForm)
+	}
+	if got.GrowthForm.SourceLang != translation.LangPT {
+		t.Errorf("SourceLang = %q, want pt — the column is NOT NULL with a CHECK, so an empty source lang would fail the write", got.GrowthForm.SourceLang)
+	}
+}
+
+func TestLocalizeDetails_AbsentFieldMakesNoTranslationCallAndStaysNil(t *testing.T) {
+	f := &fakeTranslator{}
+
+	got, err := localizeDetails(context.Background(), f, CultivarDetailsModel{})
+	if err != nil {
+		t.Fatalf("localizeDetails: %v", err)
+	}
+	if len(f.calls) != 0 {
+		t.Errorf("made %d translate calls for an absent field, want 0", len(f.calls))
+	}
+	if got.GrowthForm != nil || got.Usage != nil {
+		t.Errorf("got %+v/%+v, want both nil so the update passes SQL NULL and leaves the columns unchanged", got.GrowthForm, got.Usage)
 	}
 }

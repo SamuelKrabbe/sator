@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/translation"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -46,9 +47,9 @@ func ToDetailsResponse(m CultivarDetailsModel) CultivarDetailsResponse {
 	return CultivarDetailsResponse{
 		ID:                          m.ID.String(),
 		CultivarID:                  m.CultivarID.String(),
-		GrowthForm:                  m.GrowthForm,
+		GrowthForm:                  toLocalizedText(m.GrowthForm),
 		HeightCm:                    numRangeToResponse(m.HeightCm),
-		Usage:                       m.Usage,
+		Usage:                       toLocalizedText(m.Usage),
 		RainfallMinMm:               m.RainfallMinMm,
 		DryMatterProteinPercent:     numRangeToResponse(m.DryMatterProteinPercent),
 		SowingDepthCm:               numRangeToResponse(m.SowingDepthCm),
@@ -71,9 +72,9 @@ func FromDetailsDB(d sqlc.CultivarDetail) CultivarDetailsModel {
 	return CultivarDetailsModel{
 		ID:                          d.ID,
 		CultivarID:                  d.CultivarID,
-		GrowthForm:                  d.GrowthForm,
+		GrowthForm:                  localizedFromColumns(d.GrowthFormPt, d.GrowthFormEn, d.GrowthFormEs, &d.GrowthFormSourceLang),
 		HeightCm:                    numericRangeToModel(d.HeightCm),
-		Usage:                       d.Usage,
+		Usage:                       localizedFromColumns(d.UsagePt, d.UsageEn, d.UsageEs, &d.UsageSourceLang),
 		RainfallMinMm:               d.RainfallMinMm,
 		DryMatterProteinPercent:     numericRangeToModel(d.DryMatterProteinPercent),
 		SowingDepthCm:               numericRangeToModel(d.SowingDepthCm),
@@ -93,11 +94,20 @@ func FromDetailsDB(d sqlc.CultivarDetail) CultivarDetailsModel {
 }
 
 func ToDetailsCreateParams(m CultivarDetailsModel) sqlc.CreateCultivarDetailsParams {
+	growthFormPt, growthFormEn, growthFormEs, growthFormLang := insertLocaleColumns(m.GrowthForm)
+	usagePt, usageEn, usageEs, usageLang := insertLocaleColumns(m.Usage)
+
 	return sqlc.CreateCultivarDetailsParams{
 		CultivarID:                  m.CultivarID,
-		GrowthForm:                  m.GrowthForm,
+		GrowthFormPt:                growthFormPt,
+		GrowthFormEn:                growthFormEn,
+		GrowthFormEs:                growthFormEs,
+		GrowthFormSourceLang:        growthFormLang,
 		HeightCm:                    ToPgRange(m.HeightCm),
-		Usage:                       m.Usage,
+		UsagePt:                     usagePt,
+		UsageEn:                     usageEn,
+		UsageEs:                     usageEs,
+		UsageSourceLang:             usageLang,
 		RainfallMinMm:               m.RainfallMinMm,
 		DryMatterProteinPercent:     ToPgRange(m.DryMatterProteinPercent),
 		SowingDepthCm:               ToPgRange(m.SowingDepthCm),
@@ -115,11 +125,20 @@ func ToDetailsCreateParams(m CultivarDetailsModel) sqlc.CreateCultivarDetailsPar
 }
 
 func ToDetailsUpdateParams(m CultivarDetailsModel) sqlc.UpdateCultivarDetailsParams {
+	growthFormPt, growthFormEn, growthFormEs, growthFormLang := updateLocaleColumns(m.GrowthForm)
+	usagePt, usageEn, usageEs, usageLang := updateLocaleColumns(m.Usage)
+
 	return sqlc.UpdateCultivarDetailsParams{
 		CultivarID:                  m.CultivarID,
-		GrowthForm:                  m.GrowthForm,
+		GrowthFormPt:                growthFormPt,
+		GrowthFormEn:                growthFormEn,
+		GrowthFormEs:                growthFormEs,
+		GrowthFormSourceLang:        growthFormLang,
 		HeightCm:                    ToPgRange(m.HeightCm),
-		Usage:                       m.Usage,
+		UsagePt:                     usagePt,
+		UsageEn:                     usageEn,
+		UsageEs:                     usageEs,
+		UsageSourceLang:             usageLang,
 		RainfallMinMm:               m.RainfallMinMm,
 		DryMatterProteinPercent:     ToPgRange(m.DryMatterProteinPercent),
 		SowingDepthCm:               ToPgRange(m.SowingDepthCm),
@@ -131,7 +150,7 @@ func ToDetailsUpdateParams(m CultivarDetailsModel) sqlc.UpdateCultivarDetailsPar
 		IndDroughtTolerance:         m.IndDroughtTolerance,
 		IndColdTolerance:            m.IndColdTolerance,
 		IndSpittlebugTolerance:      m.IndSpittlebugTolerance,
-		UpdatedBy:                   m.UpdatedBy,
+		UpdatedBy:                   &m.UpdatedBy,
 	}
 }
 
@@ -155,9 +174,9 @@ func FromDetailsRequest(req *CultivarDetailsRequest, cultivarID, actorID uuid.UU
 
 	return CultivarDetailsModel{
 		CultivarID:                  cultivarID,
-		GrowthForm:                  req.GrowthForm,
+		GrowthFormInput:             req.GrowthForm,
 		HeightCm:                    numericRangeToModel(heightCm),
-		Usage:                       req.Usage,
+		UsageInput:                  req.Usage,
 		RainfallMinMm:               req.RainfallMinMm,
 		DryMatterProteinPercent:     numericRangeToModel(dryMatter),
 		SowingDepthCm:               numericRangeToModel(sowingDepth),
@@ -199,7 +218,7 @@ func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) CultivarWithDeta
 		},
 	}
 
-	if row.GrowthForm != nil || row.Usage != nil || row.RainfallMinMm != nil {
+	if row.GrowthFormPt != nil || row.UsagePt != nil || row.RainfallMinMm != nil {
 		var createdByUUID, updatedByUUID uuid.UUID
 		if row.DetailsCreatedBy != nil {
 			createdByUUID = *row.DetailsCreatedBy
@@ -223,9 +242,9 @@ func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) CultivarWithDeta
 		model.Details = &CultivarDetailsModel{
 			ID:                          detailsID,
 			CultivarID:                  row.ID,
-			GrowthForm:                  row.GrowthForm,
+			GrowthForm:                  localizedFromColumns(row.GrowthFormPt, row.GrowthFormEn, row.GrowthFormEs, row.GrowthFormSourceLang),
 			HeightCm:                    numericRangeToModel(row.HeightCm),
-			Usage:                       row.Usage,
+			Usage:                       localizedFromColumns(row.UsagePt, row.UsageEn, row.UsageEs, row.UsageSourceLang),
 			RainfallMinMm:               row.RainfallMinMm,
 			DryMatterProteinPercent:     numericRangeToModel(row.DryMatterProteinPercent),
 			SowingDepthCm:               numericRangeToModel(row.SowingDepthCm),
@@ -261,7 +280,7 @@ func FromListWithDetailsRow(row sqlc.ListCultivarsWithDetailsRow) CultivarWithDe
 		},
 	}
 
-	if row.GrowthForm != nil || row.Usage != nil || row.RainfallMinMm != nil {
+	if row.GrowthFormPt != nil || row.UsagePt != nil || row.RainfallMinMm != nil {
 		var createdByUUID, updatedByUUID uuid.UUID
 		if row.DetailsCreatedBy != nil {
 			createdByUUID = *row.DetailsCreatedBy
@@ -285,9 +304,9 @@ func FromListWithDetailsRow(row sqlc.ListCultivarsWithDetailsRow) CultivarWithDe
 		model.Details = &CultivarDetailsModel{
 			ID:                          detailsID,
 			CultivarID:                  row.ID,
-			GrowthForm:                  row.GrowthForm,
+			GrowthForm:                  localizedFromColumns(row.GrowthFormPt, row.GrowthFormEn, row.GrowthFormEs, row.GrowthFormSourceLang),
 			HeightCm:                    numericRangeToModel(row.HeightCm),
-			Usage:                       row.Usage,
+			Usage:                       localizedFromColumns(row.UsagePt, row.UsageEn, row.UsageEs, row.UsageSourceLang),
 			RainfallMinMm:               row.RainfallMinMm,
 			DryMatterProteinPercent:     numericRangeToModel(row.DryMatterProteinPercent),
 			SowingDepthCm:               numericRangeToModel(row.SowingDepthCm),
@@ -307,6 +326,87 @@ func FromListWithDetailsRow(row sqlc.ListCultivarsWithDetailsRow) CultivarWithDe
 	}
 
 	return model
+}
+
+// defaultSourceLang is what the source-lang columns carry when a field has
+// never been set: they are NOT NULL with a CHECK IN ('pt', 'en', 'es'), so
+// "" is not a legal stand-in for "unknown", and pt is the project's domain
+// language and the column default in migration 00021.
+const defaultSourceLang = string(translation.LangPT)
+
+// insertLocaleColumns maps one localized field onto the INSERT parameters.
+// The insert has no "leave unchanged" case, so an empty locale is simply
+// NULL — but the source-lang column is NOT NULL, so it always carries a
+// legal locale.
+func insertLocaleColumns(l *translation.Localized) (pt, en, es *string, sourceLang string) {
+	if l == nil {
+		return nil, nil, nil, defaultSourceLang
+	}
+	return emptyToNil(l.PT), emptyToNil(l.EN), emptyToNil(l.ES), langOrDefault(l.SourceLang)
+}
+
+// updateLocaleColumns maps one localized field onto the UPDATE parameters,
+// where every column is COALESCE($n, col): nil is SQL NULL and leaves the
+// column alone, a non-nil empty string writes ” and clears it. So an absent
+// request field (l == nil) must stay nil, and an emptied one (l non-nil, all
+// locales empty) must produce non-nil empty strings. Collapsing the two is a
+// defect either way — to nil, clearing silently does nothing; to "", any
+// partial update wipes the field.
+func updateLocaleColumns(l *translation.Localized) (pt, en, es, sourceLang *string) {
+	if l == nil {
+		return nil, nil, nil, nil
+	}
+	lang := langOrDefault(l.SourceLang)
+	return &l.PT, &l.EN, &l.ES, &lang
+}
+
+func emptyToNil(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func langOrDefault(l translation.Lang) string {
+	switch l {
+	case translation.LangPT, translation.LangEN, translation.LangES:
+		return string(l)
+	default:
+		return defaultSourceLang
+	}
+}
+
+// localizedFromColumns rebuilds a localized field from its four columns.
+// It never returns nil: on the read path there is no "absent" case, and the
+// response always carries the object so the frontends can fall back to
+// source_lang without a null check.
+func localizedFromColumns(pt, en, es, sourceLang *string) *translation.Localized {
+	out := &translation.Localized{SourceLang: translation.LangPT}
+	if pt != nil {
+		out.PT = *pt
+	}
+	if en != nil {
+		out.EN = *en
+	}
+	if es != nil {
+		out.ES = *es
+	}
+	if sourceLang != nil {
+		out.SourceLang = translation.Lang(langOrDefault(translation.Lang(*sourceLang)))
+	}
+	return out
+}
+
+func toLocalizedText(l *translation.Localized) LocalizedText {
+	if l == nil {
+		return LocalizedText{SourceLang: defaultSourceLang}
+	}
+	return LocalizedText{
+		PT:         l.PT,
+		EN:         l.EN,
+		ES:         l.ES,
+		SourceLang: langOrDefault(l.SourceLang),
+	}
 }
 
 func ToNumericRange(r *NumericRangeRequest) (pgtype.Range[pgtype.Numeric], error) {
