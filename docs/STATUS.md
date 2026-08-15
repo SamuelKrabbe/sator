@@ -307,7 +307,8 @@ What shipped, beyond the mechanical migration:
   red against `cardTitle` before being kept.
 
 Browser gates ran in Chromium against a temporary fixture harness
-(`admin/gate.html` + `src/gate.tsx`, untracked, deleted once the gates close):
+(`admin/gate.html` + `src/gate.tsx`, never committed, deleted once Samuel
+approved the gates on 2026-08-15):
 390/1440 light and dark for the profile page and its three dialogs, with the
 password meter driven through all four steps, and 390/768/1024/1440 light and
 dark for the shell, including the header's collapsing action overlay and the
@@ -419,8 +420,8 @@ Postgres before this branch is trusted:
 - `app/`'s footer `calc()`/`env(safe-area-inset-bottom)` on a real 390px phone,
   and whether the collapsed padding still reads right at rail/drawer widths.
 - The AccountPanel logo plate's contrast under real uploaded brand art.
-- `admin/`'s new header overlay — precisely the dismissable-layer/focus shape
-  that produced the four P4 browser-only defects above.
+- ~~`admin/`'s new header overlay~~ — driven in Chromium at 390 during P5c's
+  Task 13 gate: opened, photographed, dismissed with Escape, header restored.
 - The desktop/popover Suporte click, never re-confirmed in isolation (batch
   Task 1).
 - `app/`'s `CultivarList.test.tsx` "renders cultivar cards and opens details"
