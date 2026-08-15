@@ -33,7 +33,11 @@ export function PdfPreviewDialog({
     const [renderWidth, setRenderWidth] = useState(0);
     const docRef = useRef<PDFDocumentProxy | null>(null);
     const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
-    const containerRef = useRef<HTMLDivElement>(null);
+    // A state-backed callback ref, not useRef: Ark portals the dialog's
+    // content a commit after `open` flips, so an effect keyed on `open` finds
+    // containerRef.current still null and never runs again. Nothing measured
+    // the container, and resizing did nothing at all.
+    const [container, setContainer] = useState<HTMLDivElement | null>(null);
 
     useEffect(() => {
         if (!open || !blobUrl) {
@@ -86,20 +90,17 @@ export function PdfPreviewDialog({
     // redrawn, hence the re-render; sub-32px changes (scrollbar, chrome) are
     // not worth the work.
     useEffect(() => {
-        const node = containerRef.current;
-        if (!open || !node || typeof ResizeObserver === 'undefined') return;
+        if (!open || !container || typeof ResizeObserver === 'undefined') return;
 
         const observer = new ResizeObserver(([entry]) => {
             const width = Math.round(entry.contentRect.width);
             setRenderWidth((previous) => (Math.abs(previous - width) > 32 ? width : previous));
         });
-        observer.observe(node);
+        observer.observe(container);
 
         return () => observer.disconnect();
-    }, [open]);
+    }, [open, container]);
 
-    // containerRef is always mounted while the dialog is open (see JSX below),
-    // so its width is measurable here even before any page has rendered.
     // Canvases are always rendered to the DOM (even if hidden) so they can be
     // rendered to while status is still 'loading', then shown when ready.
     useEffect(() => {
@@ -107,10 +108,16 @@ export function PdfPreviewDialog({
 
         let cancelled = false;
         const doc = docRef.current;
+        // A render already painting keeps painting after its effect is torn
+        // down: setting `cancelled` only stops the *loop*. A re-render then
+        // resizes the same canvas underneath it — which clears it — and the
+        // two tasks interleave, leaving pages half-painted. Only the task
+        // itself can be stopped.
+        let activeRender: { cancel: () => void } | null = null;
 
         (async () => {
             try {
-                const containerWidth = renderWidth || containerRef.current?.clientWidth || 0;
+                const containerWidth = renderWidth || container?.clientWidth || 0;
                 const dpr = window.devicePixelRatio || 1;
 
                 for (let pageNumber = 1; pageNumber <= doc.numPages; pageNumber++) {
@@ -131,20 +138,26 @@ export function PdfPreviewDialog({
                     canvas.style.width = `${viewport.width / dpr}px`;
                     canvas.style.height = `${viewport.height / dpr}px`;
 
-                    await page.render({ canvas, viewport }).promise;
+                    const task = page.render({ canvas, viewport });
+                    activeRender = task;
+                    await task.promise;
+                    activeRender = null;
                 }
 
                 if (!cancelled) setStatus('ready');
             } catch (error) {
+                // A cancelled task rejects; that is this effect's own doing.
+                if (cancelled) return;
                 console.error(error);
-                if (!cancelled) setStatus('error');
+                setStatus('error');
             }
         })();
 
         return () => {
             cancelled = true;
+            activeRender?.cancel();
         };
-    }, [pageCount, renderWidth]);
+    }, [pageCount, renderWidth, container]);
 
     // Full screen, not a window: the document is the whole point of this
     // surface, and a salesperson hands the phone over at this moment.
@@ -197,7 +210,7 @@ export function PdfPreviewDialog({
                         <Dialog.Body p={0} flex="1">
                             {/* The canvases fill this box, so the cap is what
                                 stops an A4 page from stretching across a desktop. */}
-                            <Box ref={containerRef} w="full" maxW="820px" mx="auto" px={{ base: 0, md: 4 }} py={{ base: 0, md: 4 }}>
+                            <Box ref={setContainer} w="full" maxW="820px" mx="auto" px={{ base: 0, md: 4 }} py={{ base: 0, md: 4 }}>
                                 {status === 'loading' && (
                                     <Box minH="70dvh" p={4}>
                                         <LoadingState rows={8} rowHeight="8%" />

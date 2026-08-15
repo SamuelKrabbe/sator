@@ -156,7 +156,9 @@ export async function buildComparisonPdf(
   currentY += 3
 
   for (const entry of [a, b]) {
-    currentY = ensureRoom(doc, currentY, 60)
+    // Only the heading and a row or two need to fit: autoTable carries the
+    // rest over itself, and demanding room for the whole table wastes a page.
+    currentY = ensureRoom(doc, currentY, 24)
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
     doc.setTextColor(...colors.text)

@@ -26,7 +26,7 @@ function makeFakeDoc(numPages: number) {
         numPages,
         getPage: vi.fn(async () => ({
             getViewport: ({ scale }: { scale: number }) => ({ width: 100 * scale, height: 150 * scale }),
-            render: () => ({ promise: Promise.resolve() }),
+            render: () => ({ promise: Promise.resolve(), cancel: () => {} }),
         })),
         destroy: vi.fn(async () => {}),
     }
@@ -141,7 +141,7 @@ describe('PdfPreviewDialog', () => {
         const doc = makeFakeDoc(1)
         doc.getPage = vi.fn(async () => ({
             getViewport: ({ scale }: { scale: number }) => ({ width: 100 * scale, height: 150 * scale }),
-            render: () => ({ promise: Promise.reject(new Error('render failed')) }),
+            render: () => ({ promise: Promise.reject(new Error('render failed')), cancel: () => {} }),
         }))
         getDocumentMock.mockReturnValue({ promise: Promise.resolve(doc) })
 
