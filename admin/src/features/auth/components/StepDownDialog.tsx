@@ -1,4 +1,4 @@
-import { Button, Dialog, Stack, Text } from "@chakra-ui/react";
+import { Button, CloseButton, Dialog, Stack, Text } from "@chakra-ui/react";
 import { useLanguage } from "@/i18n";
 
 interface Props {
@@ -54,7 +54,10 @@ export function StepDownDialog({ open, onClose, onConfirm, isLoading }: Props) {
                             {t('stepDownDialog.confirmButton')}
                         </Button>
                     </Dialog.Footer>
-                    <Dialog.CloseTrigger />
+                    <Dialog.CloseTrigger asChild>
+                        <CloseButton size="sm" variant="ghost" aria-label={t('common.close')}
+                            disabled={isLoading} />
+                    </Dialog.CloseTrigger>
                 </Dialog.Content>
             </Dialog.Positioner>
         </Dialog.Root>

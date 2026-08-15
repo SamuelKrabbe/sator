@@ -1,4 +1,4 @@
-import { Box, Button, Dialog, Flex, HStack, Input, Spinner, Table, Text } from "@chakra-ui/react";
+import { Box, Button, CloseButton, Dialog, Flex, HStack, Input, Spinner, Table, Text } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toaster } from "@/components/ui";
 import { ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
@@ -246,7 +246,9 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
                             {t('common.close')}
                         </Button>
                     </Dialog.Footer>
-                    <Dialog.CloseTrigger />
+                    <Dialog.CloseTrigger asChild>
+                        <CloseButton size="sm" variant="ghost" aria-label={t('common.close')} />
+                    </Dialog.CloseTrigger>
                 </Dialog.Content>
             </Dialog.Positioner>
         </Dialog.Root>

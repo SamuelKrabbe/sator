@@ -1,4 +1,5 @@
 import {
+    CloseButton,
     Dialog,
     Button,
     Input,
@@ -517,7 +518,10 @@ export function PartnerBrandFormDialog({
                         </Button>
                     </Dialog.Footer>
 
-                    <Dialog.CloseTrigger />
+                    <Dialog.CloseTrigger asChild>
+                        <CloseButton size="sm" variant="ghost" aria-label={t('common.close')}
+                            disabled={isLoading} />
+                    </Dialog.CloseTrigger>
                 </Dialog.Content>
             </Dialog.Positioner>
         </Dialog.Root>

@@ -1,4 +1,4 @@
-import { Dialog, Button, Input, Stack, Text } from "@chakra-ui/react";
+import { CloseButton, Dialog, Button, Input, Stack, Text } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { toaster } from "@/components/ui";
@@ -143,7 +143,10 @@ export function RenameStandardDialog({ standard, onClose, onRenamed }: Props) {
                             {t('common.save')}
                         </Button>
                     </Dialog.Footer>
-                    <Dialog.CloseTrigger />
+                    <Dialog.CloseTrigger asChild>
+                        <CloseButton size="sm" variant="ghost" aria-label={t('common.close')}
+                            disabled={isSubmitting} />
+                    </Dialog.CloseTrigger>
                 </Dialog.Content>
             </Dialog.Positioner>
         </Dialog.Root>

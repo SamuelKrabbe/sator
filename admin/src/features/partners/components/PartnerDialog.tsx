@@ -1,4 +1,5 @@
 import {
+    CloseButton,
     Dialog,
     Button,
     Input,
@@ -305,7 +306,10 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
                             {isEdit ? t('partnersDialog.saveButton') : t('partnersDialog.addConfirmButton')}
                         </Button>
                     </Dialog.Footer>
-                    <Dialog.CloseTrigger />
+                    <Dialog.CloseTrigger asChild>
+                        <CloseButton size="sm" variant="ghost" aria-label={t('common.close')}
+                            disabled={isLoading} />
+                    </Dialog.CloseTrigger>
                 </Dialog.Content>
             </Dialog.Positioner>
         </Dialog.Root>

@@ -1,4 +1,4 @@
-import { Dialog, Button, Input, Stack, RadioGroup, Spinner, Flex } from "@chakra-ui/react";
+import { CloseButton, Dialog, Button, Input, Stack, RadioGroup, Spinner, Flex } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { AppSelect, toaster } from "@/components/ui";
@@ -193,7 +193,10 @@ export function StandardDialog({ open, brandId, onClose, onCreated }: Props) {
                             {t('standards.addButton')}
                         </Button>
                     </Dialog.Footer>
-                    <Dialog.CloseTrigger />
+                    <Dialog.CloseTrigger asChild>
+                        <CloseButton size="sm" variant="ghost" aria-label={t('common.close')}
+                            disabled={isSubmitting} />
+                    </Dialog.CloseTrigger>
                 </Dialog.Content>
             </Dialog.Positioner>
         </Dialog.Root>

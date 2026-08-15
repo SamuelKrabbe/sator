@@ -1,4 +1,4 @@
-import { Box, Button, Dialog, Stack, Text } from "@chakra-ui/react";
+import { Box, Button, CloseButton, Dialog, Stack, Text } from "@chakra-ui/react";
 import { useLanguage } from "@/i18n";
 
 interface Props {
@@ -65,7 +65,10 @@ export function DeleteAccountDialog({ open, onClose, onConfirm, isLoading }: Pro
                             {t('deleteAccountDialog.confirmButton')}
                         </Button>
                     </Dialog.Footer>
-                    <Dialog.CloseTrigger />
+                    <Dialog.CloseTrigger asChild>
+                        <CloseButton size="sm" variant="ghost" aria-label={t('common.close')}
+                            disabled={isLoading} />
+                    </Dialog.CloseTrigger>
                 </Dialog.Content>
             </Dialog.Positioner>
         </Dialog.Root >

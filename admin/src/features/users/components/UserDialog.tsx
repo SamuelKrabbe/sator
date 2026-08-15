@@ -1,4 +1,5 @@
 import {
+    CloseButton,
     Dialog,
     Button,
     Input,
@@ -83,7 +84,10 @@ export function UserDialog({ open, onClose, onSubmit, user }: Props) {
                             {isEdit ? t('usersDialog.saveButton') : t('usersDialog.sendInviteButton')}
                         </Button>
                     </Dialog.Footer>
-                    <Dialog.CloseTrigger />
+                    <Dialog.CloseTrigger asChild>
+                        <CloseButton size="sm" variant="ghost" aria-label={t('common.close')}
+                            disabled={isLoading} />
+                    </Dialog.CloseTrigger>
                 </Dialog.Content>
             </Dialog.Positioner>
         </Dialog.Root>
