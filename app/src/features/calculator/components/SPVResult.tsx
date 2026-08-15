@@ -62,9 +62,10 @@ interface SPVResultDisplayProps {
     standards: StandardWithPms[];
     onPdfDelivered?: () => void;
     onAddToComparison: () => void;
+    isComparisonFull: boolean;
 }
 
-export function SPVResult({ result, formState, weightPerHectare, standards, onPdfDelivered, onAddToComparison }: SPVResultDisplayProps) {
+export function SPVResult({ result, formState, weightPerHectare, standards, onPdfDelivered, onAddToComparison, isComparisonFull }: SPVResultDisplayProps) {
     const { t, locale, language } = useLanguage()
     const isThrow = formState.plantationMethod === 'throw'
     const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
@@ -173,9 +174,10 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                                 size="sm"
                                 variant="outline"
                                 borderRadius="control"
+                                disabled={isComparisonFull}
                                 onClick={onAddToComparison}
                             >
-                                {t('comparison.addButton')}
+                                {isComparisonFull ? t('comparison.limitReachedShort') : t('comparison.addButton')}
                             </Button>
                         </Pressable>
                         <Box flex="1.4">

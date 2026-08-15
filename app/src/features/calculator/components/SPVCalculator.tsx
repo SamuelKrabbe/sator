@@ -43,7 +43,7 @@ function PressableFull({ children }: { children: React.ReactNode }) {
 
 export function SPVCalculator() {
     const { t, locale } = useLanguage();
-    const { form, result, standards, standardsLoading, standardsError, setForm, setResult, calculate, addToComparison, clearForm, isInline } = useSPVCalculator();
+    const { form, result, standards, standardsLoading, standardsError, setForm, setResult, calculate, addToComparison, clearForm, isInline, isComparisonFull } = useSPVCalculator();
     const { cultivarGroups, cultivars } = useCultivars();
     const resultRef = useRef<HTMLDivElement | null>(null)
     // Set by handleCalculate, consumed by the effect below — scrolling only
@@ -138,11 +138,11 @@ export function SPVCalculator() {
     }, [result, prefersReducedMotion])
 
     const handleAddToComparison = () => {
-        addToComparison()
+        const added = addToComparison()
         toaster.create({
-            title: t('comparison.addedToast'),
-            type: 'success',
-            duration: 2000,
+            title: added ? t('comparison.addedToast') : t('comparison.limitReached'),
+            type: added ? 'success' : 'error',
+            duration: added ? 2000 : 4000,
             closable: true,
         })
     }
@@ -268,6 +268,7 @@ export function SPVCalculator() {
                         standards={standards}
                         onPdfDelivered={clearForm}
                         onAddToComparison={handleAddToComparison}
+                        isComparisonFull={isComparisonFull}
                     />
                 )}
             </Box>

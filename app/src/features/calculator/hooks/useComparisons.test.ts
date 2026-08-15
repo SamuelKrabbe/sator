@@ -77,4 +77,31 @@ describe('useComparisons', () => {
     sessionStorage.setItem(KEY, '{ truncated')
     expect(renderHook(() => useComparisons()).result.current.comparisons).toEqual([])
   })
+
+  it('accepts two entries and rejects the third', () => {
+    const { result } = renderHook(() => useComparisons())
+
+    act(() => { expect(result.current.addComparison(entry('a'))).toBe(true) })
+    act(() => { expect(result.current.addComparison(entry('b'))).toBe(true) })
+    act(() => { expect(result.current.addComparison(entry('c'))).toBe(false) })
+
+    expect(result.current.comparisons.map((e) => e.id)).toEqual(['a', 'b'])
+    expect(result.current.isComparisonFull).toBe(true)
+  })
+
+  it('truncates a stored session that already holds more than two', () => {
+    sessionStorage.setItem(KEY, JSON.stringify([entry('a'), entry('b'), entry('c')]))
+    const { result } = renderHook(() => useComparisons())
+    expect(result.current.comparisons.map((e) => e.id)).toEqual(['a', 'b'])
+  })
+
+  it('frees a slot on remove', () => {
+    const { result } = renderHook(() => useComparisons())
+    act(() => { result.current.addComparison(entry('a')) })
+    act(() => { result.current.addComparison(entry('b')) })
+    act(() => { result.current.removeComparison('a') })
+
+    expect(result.current.isComparisonFull).toBe(false)
+    act(() => { expect(result.current.addComparison(entry('c'))).toBe(true) })
+  })
 })

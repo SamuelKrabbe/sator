@@ -3,6 +3,11 @@ import { type ComparisonEntry } from '@/features/calculator';
 
 const COMPARISONS_STORAGE_KEY = 'spv-calculator-comparisons';
 
+// The comparison argues one product against one other. A third card has no
+// place in a verdict, and the brief blocks the add rather than dropping the
+// oldest entry silently.
+export const MAX_COMPARISONS = 2;
+
 // Same array-vs-object caveat as useSpvCalculator's readFromStorage: spreading
 // a parsed value over a fallback is correct for objects but wrong for an
 // array, so this reader is kept array-safe instead. Duplicated rather than
@@ -45,7 +50,7 @@ function readArrayFromStorage<T>(key: string): T[] {
 // that's ever needed.
 export function useComparisons() {
   const [comparisons, setComparisons] = useState<ComparisonEntry[]>(
-    () => readArrayFromStorage<ComparisonEntry>(COMPARISONS_STORAGE_KEY),
+    () => readArrayFromStorage<ComparisonEntry>(COMPARISONS_STORAGE_KEY).slice(0, MAX_COMPARISONS),
   );
 
   useEffect(() => {
@@ -56,8 +61,12 @@ export function useComparisons() {
     }
   }, [comparisons]);
 
-  const addComparison = (entry: ComparisonEntry) => {
-    setComparisons((prev) => [...prev, entry]);
+  // Returns false when the comparison is already full, so the caller can raise
+  // the limit message instead of reporting a success that never happened.
+  const addComparison = (entry: ComparisonEntry): boolean => {
+    if (comparisons.length >= MAX_COMPARISONS) return false;
+    setComparisons((prev) => (prev.length >= MAX_COMPARISONS ? prev : [...prev, entry]));
+    return true;
   };
 
   const removeComparison = (id: string) => {
@@ -68,6 +77,7 @@ export function useComparisons() {
 
   return {
     comparisons,
+    isComparisonFull: comparisons.length >= MAX_COMPARISONS,
     addComparison,
     removeComparison,
     clearComparisons,

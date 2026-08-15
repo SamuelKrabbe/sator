@@ -51,6 +51,8 @@ export const es = {
     cultivarLabel: 'Cultivar',
     cultivarGroupOther: 'Otras',
     standardLabel: 'Estándar',
+    limitReached: 'Solo se pueden comparar dos cálculos a la vez. Elimina uno antes de agregar otro.',
+    limitReachedShort: 'Comparación llena',
     standardOther: 'Otro',
     pmsLabel: 'PMS (g)',
     valuePlaceholder: 'Ingrese el valor',

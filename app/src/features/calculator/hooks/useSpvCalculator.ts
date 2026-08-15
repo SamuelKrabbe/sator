@@ -54,7 +54,7 @@ export function useSPVCalculator() {
   const sessionBrandId = brand?.id ?? '';
   const [form, setForm] = useState<FormState>(() => readFromStorage(FORM_STORAGE_KEY, emptyForm));
   const [result, setResult] = useState<Result | null>(() => readFromStorage(RESULT_STORAGE_KEY, null));
-  const { comparisons, addComparison, removeComparison, clearComparisons } = useComparisons();
+  const { comparisons, isComparisonFull, addComparison, removeComparison, clearComparisons } = useComparisons();
 
   const selectedCultivar = cultivars.find((c: CultivarResponse) => c.name === form.cultivarName);
   const isBrsCultivar = selectedCultivar?.is_brs ?? false;
@@ -141,10 +141,10 @@ export function useSPVCalculator() {
     return newResult;
   };
 
-  const addToComparison = () => {
-    if (!result) return;
+  const addToComparison = (): boolean => {
+    if (!result) return false;
     const standard = activeStandards.find((s) => s.id === form.cultivarStandard);
-    addComparison({
+    const added = addComparison({
       id: crypto.randomUUID(),
       addedAt: Date.now(),
       cultivarName: form.cultivarName,
@@ -152,9 +152,12 @@ export function useSPVCalculator() {
       form,
       result,
     });
+    // A refused add must not cost the user the calculation they just ran.
+    if (!added) return false;
     // Same effect as editing any field: the user must Calculate again before
     // adding, which stops an identical entry being added twice by accident.
     setResult(null);
+    return true;
   };
 
   const clearForm = () => {
@@ -169,6 +172,7 @@ export function useSPVCalculator() {
     standardsLoading,
     standardsError,
     comparisons,
+    isComparisonFull,
     setForm,
     setResult,
     calculate,

@@ -51,6 +51,8 @@ export const en = {
     cultivarLabel: 'Cultivar',
     cultivarGroupOther: 'Other',
     standardLabel: 'Standard',
+    limitReached: 'Only two calculations can be compared at the same time. Remove one before adding another.',
+    limitReachedShort: 'Comparison full',
     standardOther: 'Other',
     pmsLabel: 'TSW (g)',
     valuePlaceholder: 'Enter the value',
