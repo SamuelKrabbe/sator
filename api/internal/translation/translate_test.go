@@ -54,6 +54,29 @@ func TestLocalizeKeepsSpanishSourceVerbatim(t *testing.T) {
 	}
 }
 
+func TestLocalizeKeepsEnglishSourceVerbatim(t *testing.T) {
+	// The fake's LangEN entry is a deliberately different string from the
+	// input — Localize's first call is EN->EN when the source is English,
+	// and that echoed result must be discarded in favor of the staff
+	// member's own words. If the discard guard regressed, got.EN would end
+	// up as "Bunch grass (echo)" instead of the verbatim input.
+	f := &fakeTranslator{detected: LangEN, out: map[Lang]string{LangEN: "Bunch grass (echo)", LangPT: "Touceira", LangES: "Pasto en macolla"}}
+
+	got, err := Localize(context.Background(), f, "Bunch grass")
+	if err != nil {
+		t.Fatalf("Localize: %v", err)
+	}
+	if got.EN != "Bunch grass" {
+		t.Errorf("EN = %q, want the input verbatim, not the EN->EN echo", got.EN)
+	}
+	if got.PT != "Touceira" || got.ES != "Pasto en macolla" {
+		t.Errorf("PT/ES = %q/%q, want the translated values", got.PT, got.ES)
+	}
+	if got.SourceLang != LangEN {
+		t.Errorf("SourceLang = %q, want en", got.SourceLang)
+	}
+}
+
 func TestLocalizeStoresUnsupportedSourceUnderPT(t *testing.T) {
 	// DeepL detected a language this app has no column for (e.g. French).
 	f := &fakeTranslator{detected: Lang("fr"), out: map[Lang]string{LangPT: "Touceira", LangEN: "Bunch grass", LangES: "Pasto en macolla"}}
