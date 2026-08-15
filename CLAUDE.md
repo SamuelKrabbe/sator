@@ -62,6 +62,13 @@ never hand-edit `internal/db/sqlc/`.
   for Urochloa/Brachiaria and Megathyrsus/Panicum. Never parse the binomial; read
   the field or `GET /cultivars/species`. Genus and label come from `LookupSpecies`
   at map time, never stored. `species: ""` normalizes to `NULL` on both writes.
+- `cultivar_details.growth_form` and `.usage` are **stored per locale**
+  (`*_pt`/`*_en`/`*_es` plus `*_source_lang`) and filled by DeepL through
+  `internal/translation` on every write. The translation runs in
+  `localizeDetails` *before* `s.db.Begin` — never inside the tx. A nil field
+  pointer stays nil so `COALESCE` leaves the columns alone; a non-nil empty
+  string clears them. Both frontends must handle the pre-i18n shape: a bare
+  string is an old cached record and is Portuguese.
 - There is **no fake querier or pgx-tx harness**. Anything past `s.db.Begin` is
   only testable through the `integration`-tagged `internal/testutil` harness
   against a real Postgres; unit tests must target extracted pure functions.
@@ -128,7 +135,8 @@ and `theme.test.ts`.
   `calc(80vh - 2rem)`/`76vh`) beats the size variant. Set the geometry explicitly
   on positioner *and* content — `PdfPreviewDialog.tsx`.
 - **A childless `Dialog.CloseTrigger` renders an empty square.** Wrap a real
-  `CloseButton` with `asChild`.
+  `CloseButton` with `asChild`. Every dialog in both apps is clean as of
+  2026-08-15 — it caught ten `admin/` dialogs at once, so check any new one.
 - **Ark portals dialog content a commit *after* `open` flips**, so an effect keyed
   on `open` finds a `useRef` still null and never reruns. Measure portalled content
   with a state-backed callback ref — `PdfPreviewDialog.tsx`.

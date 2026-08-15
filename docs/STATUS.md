@@ -453,6 +453,54 @@ time** — the stub only proved the wiring it stubbed.
 path (`useCultivars`, `useAuth`, a live brand logo) has never run in a browser,
 so a BRS comparison's watermark is unproven end to end.
 
+## Landed: cultivar detail text in three languages
+
+`plans/2026-08-01-cultivar-details-i18n.md`, all six tasks, `d581e33`..`a109c09`.
+The plan was listed here as parked; it was executed anyway on 2026-08-15, so
+treat the section below as the record rather than the plan file.
+
+The two free-text fields on `cultivar_details` — `growth_form` and `usage` —
+are now stored per locale. Migration `00021` renames the old columns to
+`*_pt` and adds `*_en`, `*_es` and a `*_source_lang` (`NOT NULL DEFAULT 'pt'`,
+CHECK-constrained to the three locales). Existing rows are therefore correct
+Portuguese with empty EN/ES until the backfill runs.
+
+**The source language is stored because the admin form edits the original
+words, not a translation of them.** `admin/`'s `DetailsForm` loads
+`source_lang`'s text; `app/`'s `CultivarDetails` renders the viewer's language
+via `localizedText()` (`features/cultivars/types/cultivarDetails.ts`), which
+falls back to the source locale for a row mid-backfill and treats a bare string
+as a pre-feature IndexedDB record — always Portuguese, per the convention those
+rows were written under. It is the only consumer of either field in `app/`.
+
+**Translation is DeepL, called before the transaction opens.** `internal/
+translation` holds the client and `Localize`, the policy: the first call
+(to EN) doubles as language detection, since DeepL reports the source on the
+same response, so a two-locale fill costs two requests and no detection call.
+A source DeepL reports that has no column here is parked in PT. `localizeDetails`
+in `internal/cultivar/service.go` is split out of the service precisely so it is
+testable without a database, and both callers run it **before** `s.db.Begin` —
+a pgx transaction held open across an external HTTP call pins a pool connection
+for the round-trip. A nil field pointer stays nil so `COALESCE` leaves the
+columns alone; a non-nil empty string clears them and makes no network call.
+A failed translation fails the save with `ErrTranslationFailed` → 502.
+
+**Backfill is `api backfill-translations`**, a subcommand of the same binary
+(`--dry-run` supported), not a separate program. It skips every row that
+already has translations, logs and counts per-field failures rather than
+aborting, and leaves failures for the next run. With `DEEPL_API_KEY` unset it
+logs a warning and does nothing.
+
+Config: `DEEPL_API_KEY`, `DEEPL_BASE_URL` and a timeout, all in `example.env`.
+**Free keys only authenticate against `api-free.deepl.com` and paid keys only
+against `api.deepl.com`; the wrong host returns 403**, which is why the base
+URL is configurable at all.
+
+**Still owed, and it is the whole risk surface:** nothing in this feature has
+ever spoken to the real DeepL API. Every test fakes the `Translator`, and the
+integration test added to `internal/server` is build-tagged `integration` like
+the rest. See the deployment ordering note under Open debt before pushing.
+
 ## Before handoff: document the whole system
 
 Samuel intends to **sell the system and hand it off** once the program is
@@ -509,9 +557,9 @@ thing that would invalidate a finished document wholesale.
 
 ## Parked, do not execute without asking
 
-`plans/2026-08-01-cultivar-details-i18n.md` and
-`plans/2026-08-01-login-analytics.md` — plans and specs exist, reviewed,
-intentionally not queued.
+`plans/2026-08-01-login-analytics.md` — plan and spec exist, reviewed,
+intentionally not queued. (`plans/2026-08-01-cultivar-details-i18n.md` was also
+parked here and has since been executed in full — see the landed section above.)
 
 ## Open debt
 
@@ -542,10 +590,14 @@ Postgres before this branch is trusted:
   Task 13 gate: opened, photographed, dismissed with Escape, header restored.
 - The desktop/popover Suporte click, never re-confirmed in isolation (batch
   Task 1).
-- `app/`'s `CultivarList.test.tsx` "renders cultivar cards and opens details"
-  fails intermittently under full-suite load (never in isolation, ~1 run in 3).
-  It predates nothing in particular — worth one look before it masks a real
-  regression.
+- ~~`app/`'s `CultivarList.test.tsx` "renders cultivar cards and opens details"
+  fails intermittently under full-suite load~~ — fixed in passing by `109b9db`.
+  The cause was a real missing wait, not load: the drawer's subtitle is static
+  chrome and renders immediately, but the spec rows under it wait on the
+  per-cultivar details fetch, and the assertions on those rows sat outside any
+  `waitFor`. They are wrapped now. Three consecutive full-suite runs on
+  2026-08-15 were green, which is consistent with the fix but not proof on its
+  own for a 1-in-3 flake — the argument is the missing wait, not the runs.
 - The PWA update toast has only been exercised in a browser, not against two
   real deploys in sequence.
 - P4.5's browser pass covered `admin/` fully in both Firefox and Chromium
@@ -559,13 +611,33 @@ Postgres before this branch is trusted:
 
 Found while refreshing these docs on 2026-08-15, not fixed:
 
-- **Nine `admin/` dialogs render a bare `<Dialog.CloseTrigger />`** with no
-  child — `RemoveAvatarDialog`, `StepDownDialog`, `DeleteAccountDialog`,
-  `CultivarDialog`, `PartnerDialog`, `PartnerBrandFormDialog`, `StandardDialog`,
-  `RenameStandardDialog` and `PmsGrid`. That is the same empty-square defect
-  P6.1 fixed in `app/`'s PDF dialogs, and `admin/`'s dialog recipe positions the
-  slot, so each of them is painting a positioned empty button. Needs one sweep
-  wrapping a real `CloseButton` with `asChild`, then a browser look.
+- ~~**Nine `admin/` dialogs render a bare `<Dialog.CloseTrigger />`**~~ — swept
+  2026-08-15. It was **ten**, not nine: `users/UserDialog.tsx` was missed when
+  this item was written. Each now wraps a real `CloseButton` with `asChild`,
+  carrying `aria-label={t('common.close')}` and the same `disabled` flag the
+  dialog's own cancel button already used, so the X can't be clicked mid-save
+  while cancel is disabled. `PmsGrid`'s footer button has no such flag, so its
+  X has none either. Verified in Chromium at 1440 and 390 on
+  `RemoveAvatarDialog` and `UserDialog` through a temporary entry-point
+  harness: one 36×36 `<button>` containing an `svg`, no page errors, and the
+  dialog actually closes on click (`dialogAfterClick: 0`) — the markup is
+  identical across all ten, so the other eight ride on that.
+
+From the cultivar-detail i18n work, owed before it can be trusted:
+
+- **Nothing has run against the real DeepL API.** Every unit test fakes the
+  `Translator`; the auth-host rule (free key ↔ `api-free.deepl.com`) is
+  documented from DeepL's behaviour, not from a request this branch made. One
+  real key and one real save is the whole gate.
+- **Deployment order, and Railway will not wait for you.** Migration `00021`
+  applies on push. `DEEPL_API_KEY` and `DEEPL_BASE_URL` must be set on the
+  target service *before* the push, or every cultivar-details save fails 502
+  the moment the new code is live. Then run `api backfill-translations`
+  (`--dry-run` first) against that database — until it runs, every existing row
+  has empty EN/ES and the apps fall back to the source language, which is
+  correct but not the feature.
+- `app/` renders the localized fields but was never seen doing it in a browser
+  in EN or ES, and the local database has no cultivar with translations filled.
 
 Found during P5a, deliberately not fixed there:
 
