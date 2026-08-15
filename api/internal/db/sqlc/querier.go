@@ -86,6 +86,11 @@ type Querier interface {
 	UpdateBrandStandardName(ctx context.Context, arg UpdateBrandStandardNameParams) (BrandStandard, error)
 	UpdateBrandStandardPmsSet(ctx context.Context, arg UpdateBrandStandardPmsSetParams) (BrandStandard, error)
 	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)
+	// COALESCE is kept on every column, including the six i18n text columns:
+	// a NULL parameter means "leave unchanged", a non-nil empty string means
+	// "clear" (COALESCE('', col) writes ''). The mapper (Task 3) is responsible
+	// for distinguishing an absent request field (-> NULL) from an emptied one
+	// (-> ""); this query does not add a separate clearing sentinel.
 	UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error)
 	UpdatePartner(ctx context.Context, arg UpdatePartnerParams) (Partner, error)
 	UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrandParams) (PartnerBrand, error)

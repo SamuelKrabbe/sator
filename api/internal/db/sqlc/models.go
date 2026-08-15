@@ -80,9 +80,9 @@ type Cultivar struct {
 type CultivarDetail struct {
 	ID                          uuid.UUID                    `json:"id"`
 	CultivarID                  uuid.UUID                    `json:"cultivar_id"`
-	GrowthForm                  *string                      `json:"growth_form"`
+	GrowthFormPt                *string                      `json:"growth_form_pt"`
 	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
-	Usage                       *string                      `json:"usage"`
+	UsagePt                     *string                      `json:"usage_pt"`
 	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
 	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
 	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
@@ -98,6 +98,12 @@ type CultivarDetail struct {
 	UpdatedBy                   uuid.UUID                    `json:"updated_by"`
 	CreatedAt                   time.Time                    `json:"created_at"`
 	UpdatedAt                   time.Time                    `json:"updated_at"`
+	GrowthFormEn                *string                      `json:"growth_form_en"`
+	GrowthFormEs                *string                      `json:"growth_form_es"`
+	GrowthFormSourceLang        string                       `json:"growth_form_source_lang"`
+	UsageEn                     *string                      `json:"usage_en"`
+	UsageEs                     *string                      `json:"usage_es"`
+	UsageSourceLang             string                       `json:"usage_source_lang"`
 }
 
 type Event struct {
