@@ -410,6 +410,7 @@ export const en = {
     pmsUnset: 'Not set',
     duplicateName: 'A standard with this name already exists for this brand.',
     editAria: 'Rename',
+    deleteAria: 'Delete',
     pmsAria: 'PMS values',
     confirmButton: 'Confirm',
     loadError: 'Could not load the standards.',

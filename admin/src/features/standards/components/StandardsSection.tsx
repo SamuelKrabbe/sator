@@ -133,13 +133,16 @@ export function StandardsSection({ brandId }: Props) {
                                     {standard.shared_with.length > 0 && (
                                         <Badge
                                             mt={1}
+                                            maxW="full"
                                             bg="primaryContainer"
                                             color="onPrimaryContainer"
                                             borderRadius="full"
                                             px={2}
                                             textStyle="label"
                                         >
-                                            {t('standards.sharedBadge', { brands: sharedNames(standard) })}
+                                            <Text as="span" lineClamp={1}>
+                                                {t('standards.sharedBadge', { brands: sharedNames(standard) })}
+                                            </Text>
                                         </Badge>
                                     )}
                                 </Box>
@@ -186,6 +189,7 @@ export function StandardsSection({ brandId }: Props) {
                                         }}
                                         onClick={() => handleDeleteClick(standard.id)}
                                         onBlur={() => setDeletingId(null)}
+                                        aria-label={t('standards.deleteAria')}
                                         title={deletingId === standard.id ? t('standards.deleteConfirm') : undefined}
                                     >
                                         {deletingId === standard.id ? t('standards.confirmButton') : <MdDeleteOutline />}

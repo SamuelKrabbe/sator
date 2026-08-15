@@ -408,6 +408,7 @@ export const pt = {
     pmsUnset: 'Não informado',
     duplicateName: 'Já existe um padrão com este nome nesta marca.',
     editAria: 'Renomear',
+    deleteAria: 'Excluir',
     pmsAria: 'Valores de PMS',
     confirmButton: 'Confirmar',
     loadError: 'Não foi possível carregar os padrões.',

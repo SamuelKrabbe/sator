@@ -410,6 +410,7 @@ export const es = {
     pmsUnset: 'No informado',
     duplicateName: 'Ya existe un estándar con este nombre en esta marca.',
     editAria: 'Renombrar',
+    deleteAria: 'Eliminar',
     pmsAria: 'Valores de PMS',
     confirmButton: 'Confirmar',
     loadError: 'No se pudieron cargar los estándares.',

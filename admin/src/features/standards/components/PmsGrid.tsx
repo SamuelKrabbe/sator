@@ -200,13 +200,13 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
                         ) : (
                             <>
                                 <Box borderRadius="surface" border="1px solid" borderColor="border" overflow="auto">
-                                    <Table.Root minW="360px">
+                                    <Table.Root minW="260px">
                                         <Table.Header>
                                             <Table.Row bg="surfaceContainer.low">
-                                                <Table.ColumnHeader px={4} py={3} textStyle="label" color="muted" textTransform="uppercase">
+                                                <Table.ColumnHeader px={{ base: 3, sm: 4 }} py={3} textStyle="label" color="muted" textTransform="uppercase">
                                                     {t('standards.columnCultivar')}
                                                 </Table.ColumnHeader>
-                                                <Table.ColumnHeader px={4} py={3} textStyle="label" color="muted" textTransform="uppercase" w="140px">
+                                                <Table.ColumnHeader px={{ base: 3, sm: 4 }} py={3} textStyle="label" color="muted" textTransform="uppercase" w={{ base: "112px", sm: "140px" }}>
                                                     {t('standards.pmsColumn')}
                                                 </Table.ColumnHeader>
                                             </Table.Row>
@@ -288,10 +288,10 @@ function PmsRow({
 
     return (
         <Table.Row borderTop="1px solid" borderColor="border">
-            <Table.Cell px={4} py={2} textStyle="body" color="text">
+            <Table.Cell px={{ base: 3, sm: 4 }} py={2} textStyle="body" color="text">
                 {value.cultivar_name}
             </Table.Cell>
-            <Table.Cell px={4} py={2}>
+            <Table.Cell px={{ base: 3, sm: 4 }} py={2}>
                 <HStack gap={2}>
                     <Input
                         size="sm"
@@ -302,7 +302,7 @@ function PmsRow({
                         onChange={(e) => setDraft(e.target.value)}
                         onBlur={handleBlur}
                         disabled={isSaving}
-                        w="100px"
+                        w={{ base: "88px", sm: "100px" }}
                     />
                     {isSaving && <Spinner size="xs" />}
                 </HStack>
