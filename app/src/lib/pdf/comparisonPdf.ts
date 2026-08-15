@@ -1,0 +1,246 @@
+import { formatValue, formatPercentage, formatCurrency } from '@/utils/formatting';
+import { dictionaries, lookup, interpolate, LOCALE_BY_LANGUAGE, type Language, type DictKey } from '@/i18n';
+import { sanitizeForFilename } from '@/lib/share';
+import {
+  INDICATOR_LABEL_KEY,
+  buildComparisonReport,
+  computeComparisonMetrics,
+  entryLabel,
+  formatIndicator,
+  breakEvenPricePerKg,
+  type ComparisonEntry,
+  type ClientData,
+} from '@/features/calculator';
+import type { WatermarkData, WatermarkFallbacks } from './types';
+import { PDF_COLORS, drawHeader, drawWatermarksAndFooter } from './chrome';
+import type { BuiltPdf } from './pdf';
+
+declare const __APP_NAME__: string
+
+const WINNER_FILL: [number, number, number] = [222, 243, 229]
+
+/**
+ * The comparison as a document: the same argument the screen makes, in the
+ * order it makes it — verdict, indicators, prose, then the inputs behind it.
+ */
+export async function buildComparisonPdf(
+  a: ComparisonEntry,
+  b: ComparisonEntry,
+  clientData: ClientData,
+  watermarkData: WatermarkData,
+  watermarkFallbacks: WatermarkFallbacks,
+  language: Language,
+): Promise<BuiltPdf | null> {
+  const t = (key: DictKey, params?: Record<string, string | number>) =>
+    interpolate(lookup(dictionaries[language], key), params)
+  const locale = LOCALE_BY_LANGUAGE[language]
+
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ])
+
+  const doc = new jsPDF()
+  const colors = PDF_COLORS
+
+  const labelA = entryLabel(a, t)
+  const labelB = entryLabel(b, t)
+  const metrics = computeComparisonMetrics(a, b)
+
+  const { headerHeight, dateStr } = drawHeader(doc, `${labelA} × ${labelB}`, clientData, t, locale)
+
+  let currentY = headerHeight + 10
+
+  const winner =
+    metrics.overallWinner === 'a' ? a : metrics.overallWinner === 'b' ? b : null
+
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(13)
+  doc.setTextColor(...colors.accent)
+  const verdictLines = doc.splitTextToSize(
+    winner
+      ? t('comparison.verdictWinner', { cultivar: entryLabel(winner, t) })
+      : t('comparison.verdictTie'),
+    182,
+  )
+  doc.text(verdictLines, 14, currentY)
+  currentY += verdictLines.length * 6 + 4
+
+  if (metrics.methodsDiffer) {
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(8.5)
+    doc.setTextColor(...colors.textLight)
+    doc.text(t('comparison.basisNote'), 14, currentY)
+    currentY += 6
+  }
+
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(12)
+  doc.setTextColor(...colors.text)
+  doc.text(t('comparison.indicatorsTitle'), 14, currentY)
+
+  // The advantage rows restate two rows above them, exactly as on screen.
+  const rows = metrics.indicators.filter(
+    (indicator) => indicator.key !== 'pvsAdvantage' && indicator.key !== 'plantsAdvantage',
+  )
+
+  autoTable(doc, {
+    startY: currentY + 3,
+    head: [[t('comparison.indicatorsTitle'), labelA, labelB]],
+    body: rows.map((indicator) => [
+      t(INDICATOR_LABEL_KEY[indicator.key]),
+      formatIndicator(indicator.key, indicator.a, language, locale),
+      formatIndicator(indicator.key, indicator.b, language, locale),
+    ]),
+    theme: 'plain',
+    headStyles: { fontSize: 8.5, textColor: colors.textLight, fontStyle: 'bold', cellPadding: 2.5 },
+    bodyStyles: { fontSize: 9.5, textColor: colors.text, cellPadding: 2.8 },
+    columnStyles: {
+      0: { cellWidth: 82, fontStyle: 'bold', textColor: colors.textLight },
+      1: { cellWidth: 'auto', halign: 'right' },
+      2: { cellWidth: 'auto', halign: 'right' },
+    },
+    margin: { left: 14, right: 14 },
+    // Tinting the winning cell is the whole argument; a reader scanning the
+    // table must not have to compare two numbers per row themselves.
+    didParseCell: (data) => {
+      if (data.section !== 'body' || data.column.index === 0) return
+      const indicator = rows[data.row.index]
+      const isWinner = indicator.winner === (data.column.index === 1 ? 'a' : 'b')
+      if (isWinner) {
+        data.cell.styles.fillColor = WINNER_FILL
+        data.cell.styles.fontStyle = 'bold'
+      }
+    },
+  })
+
+  currentY = doc.lastAutoTable.finalY + 5
+
+  const breakEven = breakEvenPricePerKg(a, b)
+  if (breakEven) {
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(8.5)
+    doc.setTextColor(...colors.textLight)
+    doc.text(
+      t('comparison.breakEvenNote', {
+        cultivar: entryLabel(breakEven.side === 'a' ? a : b, t),
+        price: formatCurrency(breakEven.price, language),
+      }),
+      14,
+      currentY,
+    )
+    currentY += 8
+  }
+
+  const paragraphs = buildComparisonReport(metrics, a, b, t, (key, value) =>
+    formatIndicator(key, value, language, locale),
+  )
+
+  currentY = ensureRoom(doc, currentY, 40)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(12)
+  doc.setTextColor(...colors.text)
+  doc.text(t('comparison.reportTitle'), 14, currentY)
+  currentY += 6
+
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(9.5)
+  doc.setTextColor(...colors.text)
+  for (const paragraph of paragraphs) {
+    const lines = doc.splitTextToSize(paragraph, 182)
+    currentY = ensureRoom(doc, currentY, lines.length * 5 + 4)
+    doc.text(lines, 14, currentY)
+    currentY += lines.length * 5 + 3
+  }
+
+  currentY += 3
+
+  for (const entry of [a, b]) {
+    currentY = ensureRoom(doc, currentY, 60)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(12)
+    doc.setTextColor(...colors.text)
+    doc.text(entryLabel(entry, t), 14, currentY)
+
+    autoTable(doc, {
+      startY: currentY + 3,
+      body: calculationRows(entry, t, language, locale),
+      theme: 'plain',
+      bodyStyles: { fontSize: 9.5, textColor: colors.text, cellPadding: 2.5 },
+      columnStyles: {
+        0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight },
+        1: { cellWidth: 'auto', halign: 'right' },
+      },
+      alternateRowStyles: { fillColor: colors.neutral },
+      margin: { left: 14, right: 14 },
+    })
+
+    currentY = doc.lastAutoTable.finalY + 8
+  }
+
+  if (!(await drawWatermarksAndFooter(doc, watermarkData, watermarkFallbacks, t))) {
+    return null
+  }
+
+  const appName = __APP_NAME__ ? sanitizeForFilename(__APP_NAME__) : t('pdf.filenameFallback')
+  const now = new Date()
+  const pdfDateStr = [
+    String(now.getDate()).padStart(2, '0'),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    now.getFullYear(),
+  ].join('-')
+
+  const customParts = [clientData.clientName, clientData.farmName]
+    .filter(Boolean)
+    .map((part) => sanitizeForFilename(part))
+
+  const subjects = `${sanitizeForFilename(a.cultivarName)}-x-${sanitizeForFilename(b.cultivarName)}`
+
+  return {
+    doc,
+    filename:
+      customParts.length > 0
+        ? `${appName}_${t('comparison.pdfFilenameTag')}_${customParts.join('_')}_${pdfDateStr}.pdf`
+        : `${appName}_${t('comparison.pdfFilenameTag')}_${subjects}_${pdfDateStr}.pdf`,
+    shareTitle: t('pdf.shareTitle', { appName: __APP_NAME__ }),
+    shareText: t('comparison.pdfShareText', {
+      a: a.cultivarName,
+      b: b.cultivarName,
+      date: dateStr,
+      appName: __APP_NAME__,
+    }),
+  }
+}
+
+// jsPDF has no flow layout: a block written past the page edge is simply lost.
+function ensureRoom(doc: import('jspdf').jsPDF, y: number, needed: number): number {
+  const usableBottom = doc.internal.pageSize.height - 32
+  if (y + needed <= usableBottom) return y
+  doc.addPage()
+  return 20
+}
+
+function calculationRows(
+  entry: ComparisonEntry,
+  t: (key: DictKey, params?: Record<string, string | number>) => string,
+  language: Language,
+  locale: string,
+): string[][] {
+  const { form, result } = entry
+  return [
+    [t('pdf.standard'), entry.standardName || t('calculator.standardOther')],
+    [t('pdf.pms'), formatValue(result?.pms || form.customPMS || '-', locale, ' g')],
+    [
+      t('pdf.plantationMethod'),
+      form.plantationMethod === 'throw' ? t('calculator.methodThrow') : t('calculator.methodInline'),
+    ],
+    ...(form.plantationMethod === 'inline'
+      ? [[t('pdf.lineSpacing'), formatValue(form.plantationLineSpacing, locale, ' cm')]]
+      : []),
+    [t('pdf.purity'), formatPercentage(form.purityPoint, locale)],
+    [t('pdf.viability'), formatPercentage(form.viability, locale)],
+    [t('pdf.germination'), formatPercentage(form.germination, locale)],
+    [t('pdf.weightPerHectare'), formatValue(form.weightPerHectare, locale, ' kg')],
+    [t('pdf.pricePerKg'), formatCurrency(form.pricePerKg, language)],
+  ]
+}

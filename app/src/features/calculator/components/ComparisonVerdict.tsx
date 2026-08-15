@@ -6,7 +6,7 @@ import { formatCurrency, toLocaleFormat } from '@/utils/formatting'
 import { parseNumber } from '@/utils/numbers'
 import { projectOverArea, type ComparisonMetrics, type IndicatorKey } from '../utils/comparisonMetrics'
 import { entryLabel } from '../utils/entryLabel'
-import { INDICATOR_LABEL_KEY, formatIndicator } from './comparisonFormat'
+import { INDICATOR_LABEL_KEY, formatIndicator } from '../utils/comparisonFormat'
 import { NumericField } from './NumericField'
 import type { ComparisonEntry } from '@/features/calculator'
 

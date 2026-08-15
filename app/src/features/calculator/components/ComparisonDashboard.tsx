@@ -4,7 +4,7 @@ import { useLanguage } from '@/i18n'
 import { formatCurrency } from '@/utils/formatting'
 import { breakEvenPricePerKg, type ComparisonMetrics, type Indicator } from '../utils/comparisonMetrics'
 import { entryLabel } from '../utils/entryLabel'
-import { INDICATOR_LABEL_KEY, formatIndicator } from './comparisonFormat'
+import { INDICATOR_LABEL_KEY, formatIndicator } from '../utils/comparisonFormat'
 import type { ComparisonEntry } from '@/features/calculator'
 
 interface ComparisonDashboardProps {

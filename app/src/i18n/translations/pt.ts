@@ -141,6 +141,9 @@ export const pt = {
     areaProjection: 'Em {{area}} ha: {{money}} a menos com {{cheaper}} e {{plants}} plantas a mais com {{stronger}}.',
     subjectLabel: 'Cálculo {{letter}}',
     detailsTitle: 'Dados dos cálculos',
+    pdfButton: 'Exportar PDF',
+    pdfFilenameTag: 'comparacao',
+    pdfShareText: 'Comparação entre {{a}} e {{b}} gerada em {{date}} pelo {{appName}}.',
     addSecondHint: 'Adicione um segundo cálculo para ver a comparação.',
   },
   cultivars: {
