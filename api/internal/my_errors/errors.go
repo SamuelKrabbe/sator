@@ -74,11 +74,18 @@ var (
 	ErrFeedbackDeliveryFailed = errors.New("failed to deliver feedback email")
 
 	// Saving cultivar detail text now depends on DeepL, so an upstream outage
-	// fails the save. It gets its own error rather than falling through to the
-	// 500 default because WriteErrorCode replaces the message of any 5xx >= 500
-	// with "internal server error": at 502 the admin still sees what went
-	// wrong and that retrying is the right move, and it is not a bug in this
-	// service.
+	// fails the save. 502 says that accurately — the failure is upstream, not a
+	// bug in this service — and matches ErrFeedbackDeliveryFailed's treatment
+	// of Resend.
+	//
+	// It buys the client nothing beyond the status, though: helpers.WriteError
+	// masks every status >= 500, and 502 is one, so the message below is
+	// replaced with "internal server error" and any code is blanked before the
+	// response is written. A frontend therefore cannot branch on a
+	// machine-readable code for this error the way the project's other domain
+	// errors allow; the 502 itself is the only signal that survives. Anything
+	// richer would mean narrowing that mask, which governs every 5xx in this
+	// API and is not this error's decision to make.
 	ErrTranslationFailed = errors.New("failed to translate cultivar text")
 
 	ErrStandardNotFound        = errors.New("standard not found")
