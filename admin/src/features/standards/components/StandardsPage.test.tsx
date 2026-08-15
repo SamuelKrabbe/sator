@@ -248,10 +248,15 @@ describe('StandardsPage flow', () => {
 
         await screen.findByText('Nenhum padrão cadastrado ainda.')
 
-        const brandSelect = container.querySelector('select') as HTMLSelectElement
-        const optionLabels = Array.from(brandSelect.options).map((option) => option.textContent)
+        // The brand list arrives from PartnersProvider, not from the
+        // standards request the empty state waits on — reading the options
+        // once raced it and saw a single-brand select under full-suite load.
+        await waitFor(() => {
+            const brandSelect = container.querySelector('select') as HTMLSelectElement
+            const optionLabels = Array.from(brandSelect.options).map((option) => option.textContent)
 
-        expect(optionLabels).toContain('Nova Safra — Acme Seeds')
-        expect(optionLabels).toContain('Ponto Alto — Green Fields')
+            expect(optionLabels).toContain('Nova Safra — Acme Seeds')
+            expect(optionLabels).toContain('Ponto Alto — Green Fields')
+        })
     })
 })
