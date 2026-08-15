@@ -2,7 +2,7 @@
 
 > Branch state, program phases, open debt and parked plans: **`docs/STATUS.md`**.
 > Read it before touching `app/`/`admin/` layout, theme or navigation. Nothing is
-> pushed to `origin/main`; `development` is ahead of its remote.
+> merged to `origin/main`; `development` pushes to its own remote branch.
 >
 > **Locked, do not relitigate:** `/profile` deleted in `app/`, a real page behind
 > an `AccountPanel` row in `admin/`; design tokens duplicated byte-identical

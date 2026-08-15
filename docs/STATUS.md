@@ -4,8 +4,14 @@ Working detail for the current program. `CLAUDE.md` carries only the summary and
 the standing rules; this file carries the narrative. Check `git status` and
 `git log` rather than trusting a hash recorded here.
 
-Nothing is pushed to `origin/main`; `development` is ahead of its remote. Never
-merge to `main` unasked.
+`development` is pushed to `origin/development` and nothing has been merged to
+`main`, which still sits at `0eb8c4f`. Never merge to `main` unasked.
+
+**Pushing now has consequences it did not have before.** Railway auto-deploys,
+so a migration reaching `origin/development` applies against whatever database
+that service points at, and it applies before any human looks at it. Settle the
+environment variables and any data backfill a migration depends on *before* the
+push, not after.
 
 ## Program: navigation and design system
 
