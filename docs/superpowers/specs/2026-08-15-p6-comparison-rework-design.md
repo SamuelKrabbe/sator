@@ -28,7 +28,10 @@ P5 so every surface it touches already reads the token vocabulary.
    with the size of the advantage.
 3. Generate a technical report in the active language from those metrics.
 4. Keep the whole thing on one existing tab, mobile-first, readable by someone
-   with no agronomic training.
+   with no agronomic training, with the verdict leading and the input data
+   folded away.
+5. Argue from the true numbers: no rounding before a value reaches the screen,
+   and a comparison that holds for broadcast, inline, and one of each.
 
 ## Non-goals
 
@@ -50,15 +53,19 @@ P5 so every surface it touches already reads the token vocabulary.
 |---|---|
 | Third add | Blocked with the brief's message; the add control disables at two |
 | Treatment | The standard name already on the snapshot |
-| VC (cultural value) | Derived: `purity × germination ÷ 100` |
+| VC (cultural value) | Derived: `form.purityPoint × form.germination ÷ 100`, both already captured as percentages. `form.viability` is a third, separate field and is not part of VC — it already acts on PVS inside `calculateResults` |
 | Report output | On-screen only |
 | Dashboard shape | Stacked indicator rows, winner marked with a direction arrow **and** the improvement percentage; a real table from `md` up |
 | Formula home | `app/`, client-side |
+| Precision | Full precision end to end; rounding happens at render, never in stored state |
+| Plantation methods | Both, on the m² basis; linear-metre rows appear when both entries are inline |
 
 ## Architecture
 
-Three new modules under `app/src/features/calculator/`, mirroring the existing
-`utils/spvCalculations.ts` convention — pure functions, no React, own tests:
+Two new pure-function modules under `app/src/features/calculator/utils/`,
+mirroring the existing `spvCalculations.ts` convention — no React, own tests —
+and five presentation components under `components/`, none of which computes
+anything:
 
 ### `utils/comparisonMetrics.ts`
 
@@ -78,6 +85,7 @@ export interface ComparisonMetrics {
   indicators: Indicator[]
   plantsPerHectareDifference: number | null
   overallWinner: Winner
+  basis: 'm2' | 'm2+linear'
 }
 
 export function computeComparisonMetrics(
@@ -88,7 +96,11 @@ export function computeComparisonMetrics(
 
 Eight indicators, in the brief's order: cost per hectare, PVS/m², established
 plants/m², plants/ha, cost per 1 000 established plants, investment efficiency
-index, PVS advantage, established-plant advantage.
+index, PVS advantage, established-plant advantage. Plus two more — PVS per
+linear metre and established plants per linear metre — appended only when both
+entries are `inline`, per the basis rule below. `ComparisonMetrics` carries
+`basis: 'm2' | 'm2+linear'` so the dashboard can render its one-line note
+without re-reading the forms.
 
 Derivations, all from the brief:
 
@@ -97,16 +109,57 @@ Derivations, all from the brief:
 - `efficiencyIndex = plantsPerHectare ÷ investmentPerHectare`
 - `advantage = ((winner − loser) ÷ loser) × 100`
 
-**Inputs are recomputed, not read off `Result`'s strings.** `Result` stores
-`Math.round(...).toString()`, so a percentage derived from the displayed 40 and
-25 diverges visibly from the true one. `computeComparisonMetrics` re-derives the
-unrounded per-m² figures from `entry.form` plus the stored `result.pms`, using
-the same `parseNumber`/`parsePercentage` helpers `spvCalculations.ts` uses.
+**Full precision, everywhere, rounded only at render.** Today
+`calculateResults` returns `Math.round(...).toString()` for the four seed and
+plant counts (`utils/spvCalculations.ts`), so a percentage derived from a
+displayed 40 and 25 is not the true one. Rather than have the comparison
+silently use different numbers than the calculator that produced them, the
+rounding moves out of the calculation and into the views:
 
-**Everything sits on the m² basis.** `spvCalculations` computes
-`pureAndViableSeedsPerM2` and `establishedPlantsPerM2` for both plantation
-methods, so a broadcast ("throw") calculation and an inline one stay
-comparable. The per-linear-metre figures remain card-only, exactly as today.
+- `spvCalculations.ts` gains `computeRawResults(form, pms): RawResult`, a pure
+  numeric version of the existing body. `calculateResults` becomes
+  `computeRawResults` plus `String(...)` — same shape, same `Result` fields, no
+  `Math.round`. `investmentPerHectare` keeps its 2-decimal fix, because it is
+  money and the price input already is.
+- Every consumer that today prints a `Result` field raw must format it:
+  `SPVResult.tsx:116,121` and `ComparisonCard.tsx`'s `CardRow` calls. The right
+  helper is `toDisplayFormat(value, locale, 0, 1)` — **not** `formatValue`,
+  whose signature is `(value, locale, suffix)` and which takes no decimal
+  arguments, falling back to `toLocaleFormat`'s 0–3 (`utils/formatting.ts`).
+  `AreaResult` already works off `parseNumber` of the raw string and is
+  unaffected.
+- `computeComparisonMetrics` calls
+  `computeRawResults(entry.form, parseNumber(entry.result.pms))`, so the metric
+  numbers and the numbers on the cards come from one function. The comparison
+  never re-implements a formula. `getPMS` is not reachable here — it needs the
+  standards list, which the snapshot does not carry — which is exactly why
+  `result.pms` exists on the entry.
+- The existing `throw new Error('PMS inválido')` stays in `calculateResults`,
+  where a user is standing in front of the form. `computeRawResults` does not
+  throw; it is given a pms and computes. `computeComparisonMetrics` checks the
+  pms itself and marks every indicator unusable rather than throwing inside a
+  render — a corrupt snapshot must not blank the page.
+
+One decimal is the display rule for per-m² and per-linear-metre counts, integer
+for plants/ha, currency formatting for money, one decimal for percentages.
+Nothing is persisted in IndexedDB — `Result` lives only in component state and
+in the `sessionStorage` comparison snapshot — so there is no cache to migrate.
+
+**Both plantation methods, compared on the m² basis.** `pureAndViableSeedsPerM2`
+and `establishedPlantsPerM2` do not use `plantationLineSpacing` at all (verified
+in `calculateResults`): they are `perGram × weightPerHectare × 0.1` and that
+times germination. A broadcast ("throw") calculation and an inline one are
+therefore genuinely comparable on m², as are two inline calculations with
+different row spacings, and every economic indicator derives from
+`establishedPlantsPerM2 × 10 000`.
+
+The linear-metre figures are basis-dependent, so they appear as two extra
+indicators — PVS per linear metre, established plants per linear metre — only
+when **both** entries are `inline`. When the two methods differ, those rows are
+omitted and the dashboard states why in one line ("métodos diferentes; a
+comparação usa a base por m²"). When both are inline with different spacings,
+the rows render and each subject chip carries its spacing, since that is what
+makes the two linear numbers differ.
 
 **Guards.** A zero, negative or unparseable denominator produces
 `winner: null` and `deltaPercent: null`, rendered as an em dash — never
@@ -121,9 +174,13 @@ export function buildComparisonReport(
   metrics: ComparisonMetrics,
   a: ComparisonEntry,
   b: ComparisonEntry,
-  t: TFunction,
+  t: (key: DictKey, params?: Record<string, string | number>) => string,
 ): string[]     // one paragraph per element
 ```
+
+`t`'s type is `LanguageContext`'s own (`src/i18n/LanguageContext.ts:44`) — there
+is no `TFunction` in this codebase, and every key must exist in the `Dict` union
+or `DictKey` rejects it at compile time.
 
 One i18n template per sentence with interpolated numbers — never a sentence
 assembled from concatenated fragments, which does not survive translation into
@@ -133,14 +190,68 @@ agronomic winner is also the more expensive product, and the report degrades to
 the neutral form when `overallWinner` is `null`. The closing conclusion
 paragraph — judge on value delivered, not purchase price — is fixed copy.
 
-### `components/ComparisonDashboard.tsx` and `ComparisonReport.tsx`
+### The screen: verdict first, inputs last
 
-Presentation only; both take the metrics object. `ComparisonDashboard` renders
-stacked indicator rows below `md` (label, then A and B side by side, the winner
-tinted with `successContainer`/`onSuccessContainer` and carrying an up or down
-arrow plus the improvement percentage) and one `Table` from `md` up with the
-brief's Indicator | A | B | Best columns. `ComparisonReport` renders the
-paragraphs in a `surface` card.
+The comparison is the product; the two calculations are its evidence. The page
+therefore reads top to bottom as answer, then support, then raw data:
+
+```
+/comparison                                  (the existing tab, no new route)
+
+┌─ A · Marandu — Revestida        ✕ ─┐   ← ComparisonSubjects: two compact
+└─ B · Mombaça — Nua              ✕ ─┘     chips, one line each, ~44px tall
+
+┌────────────────────────────────────┐
+│ Marandu entrega mais por hectare   │   ← ComparisonVerdict: the headline,
+│ ▲ 60% SPV/m²   ▲ 66,7% plantas/m²  │     then the three deltas that carry
+│ ▼ 23% custo / 1.000 plantas        │     the argument
+└────────────────────────────────────┘
+
+Indicadores                              ← ComparisonDashboard: all eight
+  Custo / ha                               indicators, stacked pairs below md,
+  ┌──────────────┬──────────────┐          one Table from md up
+  │ R$ 1.250,00  │ R$ 980,00    │
+  │              │ ▼ 23%        │
+  └──────────────┴──────────────┘
+  … seven more
+
+Relatório                                ← ComparisonReport
+  Marandu apresentou desempenho …
+
+▸ Dados dos cálculos                     ← ComparisonDetails: Chakra
+                                           Collapsible, CLOSED by default,
+                                           holding the two existing
+                                           ComparisonCards side by side
+
+[ Limpar comparação ]
+```
+
+Rationale for the collapse rather than a dropdown: a select would make the two
+calculations mutually exclusive, and the whole point of the screen is seeing
+both at once. A disclosure keeps them simultaneous, keeps every input one tap
+away, and costs no vertical space until asked for. `Collapsible` ships in the
+pinned Chakra 3.36.1 (verified) and is the first use of it in `app/` — its
+trigger is a real button, so the keyboard and screen-reader path comes free.
+
+Components, all presentation-only and all fed from the metrics object:
+
+- `ComparisonSubjects.tsx` — the two chips, each carrying the cultivar name,
+  the standard name and the existing remove control. This is the only place
+  the `A`/`B` letters are stated; every other surface refers to products by
+  cultivar name, because "A" means nothing to a farmer.
+- `ComparisonVerdict.tsx` — the headline sentence and the three lead deltas.
+  Renders a neutral "os dois se equivalem" form when `overallWinner` is `null`.
+- `ComparisonDashboard.tsx` — stacked indicator rows below `md` (label, then A
+  and B side by side, the winner tinted `successContainer`/`onSuccessContainer`
+  and carrying an up or down arrow plus the improvement percentage), one
+  `Table` from `md` up with the brief's Indicator | A | B | Best columns.
+- `ComparisonReport.tsx` — the paragraphs in a `surface` card.
+- `ComparisonDetails.tsx` — the `Collapsible` wrapping today's two
+  `ComparisonCard`s.
+
+The arrow direction follows the indicator, not the number: on cost per 1 000
+plants a lower value wins and shows ▼, on plants/m² a higher value wins and
+shows ▲. `Indicator.higherIsBetter` carries that, so no component re-derives it.
 
 ### Changed existing modules
 
@@ -153,12 +264,28 @@ paragraphs in a `surface` card.
   so a refused add does not cost the user the calculation they just ran. It
   also exposes `isComparisonFull`, which the calculator's "Adicionar à
   comparação" button uses to disable itself before the user gets that far.
-- `components/ComparisonPage.tsx` — two-column grid at most, then the dashboard,
-  then the report, then the existing Clear button.
-- `components/ComparisonCard.tsx` — gains a Treatment row (the standard name)
-  and a VC row (derived), per the brief's basic-information list.
-- `i18n/translations/{pt,en,es}.ts` — indicator labels, the report templates and
-  the limit message, in all three.
+- `utils/spvCalculations.ts` — `computeRawResults` extracted, `Math.round`
+  dropped from `calculateResults` (see Precision above). This is the one file
+  in the phase that changes an existing formula path, so its existing tests
+  carry the burden of proving the numbers did not move beyond the rounding.
+- `components/SPVResult.tsx` — the two count `MetricRow`s (lines 116 and 121)
+  format through `toDisplayFormat(..., locale, 0, 1)` instead of printing the
+  raw string. It also gains an `isComparisonFull` prop so the "Adicionar à
+  comparação" button whose `onClick` is at line 171 can disable itself; the
+  button is here, not in `SPVCalculator`, which only owns the handler.
+- `components/ComparisonPage.tsx` — subjects, verdict, dashboard, report,
+  details disclosure, then the existing Clear button. The `SimpleGrid columns={{ base: 1, md: 2, xl: 3 }}`
+  moves inside `ComparisonDetails` and loses its `xl: 3`.
+- `components/ComparisonCard.tsx` — its `CardRow` values format through
+  `toDisplayFormat`; gains a Treatment row (the standard name) and a VC row
+  (derived), per the brief's basic-information list.
+- `lib/pdf/pdf.ts:359,360,364,368` — the four count cells move from
+  `formatValue` to `toDisplayFormat(..., 0, 1)`; left alone they inherit the
+  3-decimal default and the PDF grows digits the printed report never had. The
+  `pms`, `weightPerHectare`, spacing and area cells keep `formatValue` — they
+  print user input, which was never rounded.
+- `i18n/translations/{pt,en,es}.ts` — indicator labels, the report templates,
+  the limit message and the mixed-basis note, in all three.
 
 A/B order is add order: the older entry is A. There is no swap control.
 
@@ -181,9 +308,12 @@ is the brief's "automatically update whenever one of the two products changes".
 
 ## Error handling
 
-- Fewer than two entries: the dashboard and report do not render at all. One
-  entry shows its card plus a hint to add a second; zero keeps today's
-  `EmptyState`.
+- Fewer than two entries: verdict, dashboard and report do not render at all.
+  One entry renders its subject chip, a hint to add a second, and the details
+  disclosure — open by default in that state, since there is nothing above it
+  competing for the space. Zero entries keeps today's `EmptyState`
+  (`components/common/EmptyState.tsx`, props `{ icon, title, description?,
+  action? }`) with its "calculate" action.
 - Unusable indicator (zero denominator, missing field on a snapshot from an
   older build): that row renders an em dash and takes no winner. One bad
   indicator never blanks the others.
@@ -192,23 +322,41 @@ is the brief's "automatically update whenever one of the two products changes".
 
 ## Testing
 
+- `spvCalculations.test.ts` (existing) — extended to pin that
+  `computeRawResults` and `calculateResults` agree to the rounding, and that an
+  input whose true PVS/m² is 40.4 now reports 40.4 rather than 40. Run red
+  first: an assertion that passes against the current rounded code proves
+  nothing.
 - `comparisonMetrics.test.ts` — the brief's own worked examples as the primary
   vectors: 40 vs 25 PVS → 60.0%; 20 vs 12 plants → 66.7%; 200 000 vs 120 000
   plants/ha → 80 000 difference. Plus zero denominators, equal values, a
-  broadcast-vs-inline pair, and a snapshot missing a field.
+  broadcast-vs-inline pair (asserting `basis: 'm2'` and no linear rows), an
+  inline pair with different spacings (asserting `basis: 'm2+linear'`, that the
+  linear rows appear and that the m² rows are unaffected by spacing), and a
+  snapshot missing a field.
 - `comparisonReport.test.ts` — sentence selection per metric shape (clear
   winner, expensive winner, tie) and non-empty output in all three languages.
 - `ComparisonPage.test.tsx` — the two-item cap, the rejection message, winner
   marking on the right side, and the one-entry hint.
 - Browser gate in Chromium at 390 and 1440, light and dark: the stacked rows,
-  the `md` table, the arrows and the report. `CLAUDE.md`'s rule applies — this
-  is new paint, so jsdom green is not evidence.
+  the `md` table, the arrows, the report, the disclosure open and closed, and
+  the calculator result screen with its newly formatted counts. `CLAUDE.md`'s
+  rule applies — this is new paint, so jsdom green is not evidence. The PDF is
+  checked once by generating one and reading the file, not by a viewport.
 
 ## Risks
 
 - **The formulas live only in the browser.** Recorded above as a deliberate
   exception with its reason. If the rule is ever reversed, `comparisonMetrics.ts`
   is the single file that moves, and its test vectors port to Go unchanged.
+- **Dropping the rounding touches the calculator, not just the comparison.**
+  Every displayed count is now formatted at the view, and a missed call site
+  prints a float with a dot separator in a Portuguese UI — visible, not silent.
+  The three files are named above with line numbers, and `grep -rn` over the
+  four `Result` count fields finds every call site (`SPVResult.tsx`,
+  `ComparisonCard.tsx`, `lib/pdf/pdf.ts`, plus their tests, whose expected
+  strings move too); the browser gate covers the calculator screen, not only
+  `/comparison`.
 - **The report is a sales argument.** It states advantages the numbers support
   and never invents a recommendation the metrics do not carry; the neutral form
   exists for exactly that reason.
