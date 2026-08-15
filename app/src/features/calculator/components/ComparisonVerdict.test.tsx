@@ -9,6 +9,7 @@ function entry(
     weightPerHectare: string,
     pricePerKg: string,
     germination = '100',
+    areaHa?: string,
 ): ComparisonEntry {
     return {
         id,
@@ -28,6 +29,7 @@ function entry(
             pricePerKg,
         },
         result: { pms: '10' },
+        areaHa,
     } as unknown as ComparisonEntry
 }
 
@@ -73,5 +75,39 @@ describe('ComparisonVerdict', () => {
         await user.type(screen.getByTestId('comparison-area'), '100')
 
         expect(screen.getByTestId('area-projection')).toHaveTextContent(/100/)
+    })
+
+    it('pre-fills the area from A when A carries one, and projects without the user typing', () => {
+        renderVerdict(entry('Marandu', '4', '30', '100', '120'), entry('Mombaça', '2', '30'))
+
+        expect(screen.getByTestId('comparison-area')).toHaveValue('120')
+        expect(screen.getByTestId('area-projection')).toHaveTextContent(/120/)
+    })
+
+    it('falls back to B\'s area when A has none', () => {
+        renderVerdict(entry('Marandu', '4', '30'), entry('Mombaça', '2', '30', '100', '50'))
+
+        expect(screen.getByTestId('comparison-area')).toHaveValue('50')
+    })
+
+    it('starts empty when neither entry carries an area', () => {
+        renderVerdict(entry('Marandu', '4', '30'), entry('Mombaça', '2', '30'))
+
+        expect(screen.getByTestId('comparison-area')).toHaveValue('')
+    })
+
+    it('keeps a user edit to the area when the entries change identity', async () => {
+        const user = userEvent.setup()
+        const { rerender } = renderVerdict(entry('Marandu', '4', '30', '100', '120'), entry('Mombaça', '2', '30'))
+
+        const input = screen.getByTestId('comparison-area')
+        await user.clear(input)
+        await user.type(input, '75')
+
+        const a2 = entry('Marandu', '4', '30', '100', '120')
+        const b2 = entry('Mombaça', '2', '30')
+        rerender(<ComparisonVerdict metrics={computeComparisonMetrics(a2, b2)} a={a2} b={b2} />)
+
+        expect(screen.getByTestId('comparison-area')).toHaveValue('75')
     })
 })

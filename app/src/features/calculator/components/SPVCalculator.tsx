@@ -137,8 +137,8 @@ export function SPVCalculator() {
         return () => cancelAnimationFrame(frame)
     }, [result, prefersReducedMotion])
 
-    const handleAddToComparison = () => {
-        const added = addToComparison()
+    const handleAddToComparison = (areaInput: string) => {
+        const added = addToComparison(areaInput)
         toaster.create({
             title: added ? t('comparison.addedToast') : t('comparison.limitReached'),
             type: added ? 'success' : 'error',

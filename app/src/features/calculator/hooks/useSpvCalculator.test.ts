@@ -39,7 +39,7 @@ type Hook = ReturnType<typeof useSPVCalculator>
 // test needs at least once to get a comparison entry to assert against.
 // `pricePerKg` is overridable so tests that add two entries can tell them
 // apart.
-function addEntry(result: { current: Hook }, pricePerKg = '30') {
+function addEntry(result: { current: Hook }, pricePerKg = '30', areaInput = '') {
   act(() => {
     result.current.setForm({
       ...result.current.form,
@@ -54,7 +54,7 @@ function addEntry(result: { current: Hook }, pricePerKg = '30') {
     })
   })
   act(() => { result.current.calculate() })
-  act(() => { result.current.addToComparison() })
+  act(() => { result.current.addToComparison(areaInput) })
 }
 
 describe('useSPVCalculator comparisons', () => {
@@ -96,6 +96,22 @@ describe('useSPVCalculator comparisons', () => {
     addEntry(result)
 
     expect(JSON.parse(sessionStorage.getItem('spv-calculator-comparisons')!)).toHaveLength(1)
+  })
+
+  it('addToComparison stamps a typed area onto the entry', () => {
+    const { result } = renderHook(() => useSPVCalculator())
+
+    addEntry(result, '30', '12,5')
+
+    expect(result.current.comparisons[0].areaHa).toBe('12,5')
+  })
+
+  it('addToComparison does not stamp a junk value when the area is empty', () => {
+    const { result } = renderHook(() => useSPVCalculator())
+
+    addEntry(result, '30', '')
+
+    expect(result.current.comparisons[0].areaHa).toBeUndefined()
   })
 
   it('clearForm empties the form without touching comparisons', () => {

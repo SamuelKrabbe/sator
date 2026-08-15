@@ -22,7 +22,11 @@ const HERO_KEYS: IndicatorKey[] = ['costPerThousandPlants', 'plantsPerHectare', 
 
 export function ComparisonVerdict({ metrics, a, b }: ComparisonVerdictProps) {
     const { t, language, locale } = useLanguage()
-    const [areaInput, setAreaInput] = useState('')
+    // Seeded once from whichever entry (A, then B) already carries an area
+    // typed on the calculator — an initial value only, so a later edit here
+    // is never clobbered when the entries change identity (e.g. one is
+    // removed and replaced).
+    const [areaInput, setAreaInput] = useState(() => a.areaHa || b.areaHa || '')
 
     const winner = metrics.overallWinner === 'a' ? a : metrics.overallWinner === 'b' ? b : null
     const projection = projectOverArea(metrics, parseNumber(areaInput))

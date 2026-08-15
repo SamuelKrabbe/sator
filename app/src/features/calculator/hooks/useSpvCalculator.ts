@@ -141,7 +141,7 @@ export function useSPVCalculator() {
     return newResult;
   };
 
-  const addToComparison = (): boolean => {
+  const addToComparison = (areaInput = ''): boolean => {
     if (!result) return false;
     const standard = activeStandards.find((s) => s.id === form.cultivarStandard);
     const added = addComparison({
@@ -151,6 +151,10 @@ export function useSPVCalculator() {
       standardName: standard?.name ?? '',
       form,
       result,
+      // Omitted rather than stored empty, so a blank calculator field doesn't
+      // become a junk value later mistaken for "the user typed nothing here
+      // on purpose."
+      ...(areaInput ? { areaHa: areaInput } : {}),
     });
     // A refused add must not cost the user the calculation they just ran.
     if (!added) return false;

@@ -140,6 +140,17 @@ describe('ComparisonPage', () => {
         expect(removeComparison).toHaveBeenCalledWith('a')
     })
 
+    it('renders both header actions, export before clear, at every width', () => {
+        renderComparisonPage()
+
+        const pdfButton = screen.getByRole('button', { name: 'Exportar PDF' })
+        const clearButton = screen.getByRole('button', { name: 'Limpar comparação' })
+
+        expect(pdfButton).toBeInTheDocument()
+        expect(clearButton).toBeInTheDocument()
+        expect(pdfButton.compareDocumentPosition(clearButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
     it('clears every entry from the header button', async () => {
         const user = userEvent.setup()
         renderComparisonPage()

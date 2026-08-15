@@ -11,4 +11,9 @@ export interface ComparisonEntry {
   standardName: string;
   form: FormState;
   result: Result;
+  // Raw input string, like every FormState field, not a parsed number:
+  // parseNumber is locale-agnostic but formatting a number back into an
+  // input isn't. Optional because entries written before this field existed
+  // have none at all, not an empty string.
+  areaHa?: string;
 }

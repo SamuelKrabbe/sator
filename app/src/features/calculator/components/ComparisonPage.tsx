@@ -50,15 +50,20 @@ export function ComparisonPage() {
         // The argument is a column of prose and paired numbers; past ~900px the
         // two value cells stretch so far apart they stop reading as a pair.
         <Box maxW="900px" mx="auto">
-            <HStack justify="space-between" align="center" mb={4}>
+            {/* The pt title ("Comparação de cálculos") wraps to two lines at
+                360px and the two actions ("Exportar PDF", "Limpar comparação")
+                don't fit beside it on one row — same overflow SPVResult.tsx
+                solves for its own two long-labelled buttons: stack below the
+                title under sm, sit beside it from sm up. */}
+            <Stack direction={{ base: 'column', sm: 'row' }} justify="space-between" align={{ base: 'stretch', sm: 'center' }} gap={2} mb={4}>
                 <Heading textStyle="sectionTitle" color="text">{t('comparison.title')}</Heading>
-                <HStack gap={2}>
+                <HStack gap={2} justify={{ base: 'flex-end', sm: 'flex-start' }}>
                     <ComparisonPdfDialog entries={comparisons} />
                     <Button size="xs" variant="outline" onClick={clearComparisons}>
                         {t('comparison.clearAll')}
                     </Button>
                 </HStack>
-            </HStack>
+            </Stack>
 
             <Stack gap={6}>
                 <ComparisonSubjects entries={comparisons} onRemove={removeComparison} />

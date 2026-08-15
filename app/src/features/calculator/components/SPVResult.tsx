@@ -61,7 +61,7 @@ interface SPVResultDisplayProps {
     weightPerHectare: string;
     standards: StandardWithPms[];
     onPdfDelivered?: () => void;
-    onAddToComparison: () => void;
+    onAddToComparison: (areaInput: string) => void;
     isComparisonFull: boolean;
 }
 
@@ -175,7 +175,7 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                                 variant="outline"
                                 borderRadius="control"
                                 disabled={isComparisonFull}
-                                onClick={onAddToComparison}
+                                onClick={() => onAddToComparison(areaInput)}
                             >
                                 {isComparisonFull ? t('comparison.limitReachedShort') : t('comparison.addButton')}
                             </Button>
