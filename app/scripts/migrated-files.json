@@ -23,5 +23,6 @@
   "src/components/layout/NavigationIndicator.tsx",
   "src/components/layout/AccountSurface.tsx",
   "src/components/common/PartnerBanner.tsx",
-  "src/components/common/FormSelect.tsx"
+  "src/components/common/FormSelect.tsx",
+  "src/features/calculator/components/ComparisonDashboard.tsx"
 ]
