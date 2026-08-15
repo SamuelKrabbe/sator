@@ -9,16 +9,13 @@ import {
     Portal,
     Text,
 } from '@chakra-ui/react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { MdInfoOutline, MdDescription, MdBadge } from "react-icons/md";
 import { ToggleTip, toaster } from '@/components/ui';
-import { useAuth, SessionExpiredError } from '@/features/auth';
-import { getPartnerByID } from "@/features/partners";
-import { getImageURL } from "@/features/images";
 import { useCultivars } from '@/features/cultivars';
 import type { StandardWithPms } from '@/features/standards';
-import { getBrsBrand, type BrsBrand } from '@/features/brs';
 import { useLanguage } from '@/i18n';
+import { brsErrorMessageKey, usePdfWatermark } from '../hooks/usePdfWatermark';
 import {
     type AreaResult,
     type FormState,
@@ -26,7 +23,7 @@ import {
     isFormValid
 } from "@/features/calculator";
 import { PdfPreviewDialog } from './PdfPreviewDialog';
-import type { BuiltPdf, WatermarkData, WatermarkFallbacks } from '@/lib/pdf';
+import type { BuiltPdf } from '@/lib/pdf';
 import { downloadFile } from '@/lib/share';
 
 interface ClientPdfDialogProps {
@@ -49,19 +46,6 @@ const emptyClientData: ClientData = {
     farmName: ''
 };
 
-type BrsError = 'unconfigured' | 'logo-failed' | 'session-expired' | null;
-
-// `calculator.brsUnavailable` ("no licensed brand configured") only actually
-// matches one of the three ways BRS resolution can fail — this maps each to
-// its own copy so the message the user sees always names the real cause.
-function brsErrorMessageKey(
-    error: BrsError
-): 'calculator.brsUnavailable' | 'calculator.brsLogoUnavailable' | 'common.sessionExpiredToast' {
-    if (error === 'logo-failed') return 'calculator.brsLogoUnavailable';
-    if (error === 'session-expired') return 'common.sessionExpiredToast';
-    return 'calculator.brsUnavailable';
-}
-
 export function GeneratePdfDialog({
     spvResult,
     spvFormState,
@@ -70,7 +54,6 @@ export function GeneratePdfDialog({
     disabled = false,
     onPdfDelivered,
 }: ClientPdfDialogProps) {
-    const { brand } = useAuth();
     const { t, language } = useLanguage();
     const { cultivars } = useCultivars();
 
@@ -80,83 +63,12 @@ export function GeneratePdfDialog({
     const [isDownloading, setIsDownloading] = useState(false);
     const [clientData, setClientData] = useState<ClientData>(emptyClientData);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-    const [brsBrand, setBrsBrand] = useState<BrsBrand | null>(null);
-    const [brsWatermarkData, setBrsWatermarkData] = useState<WatermarkData | null>(null);
-    const [brsError, setBrsError] = useState<BrsError>(null);
-    const [isBrsLoading, setIsBrsLoading] = useState(false);
     const builtPdfRef = useRef<BuiltPdf | null>(null);
 
     const selectedCultivar = cultivars.find(c => c.name === spvFormState?.cultivarName);
     const isBrs = selectedCultivar?.is_brs ?? false;
-
-    // Pre-flight resolution of the licensed BRS brand: this must be known
-    // before the user clicks Generate, so the button's disabled state and
-    // the warning shown below are correct from the moment a BRS cultivar is
-    // selected, not only after a failed generation attempt.
-    useEffect(() => {
-        if (!isBrs) {
-            setBrsBrand(null);
-            setBrsWatermarkData(null);
-            setBrsError(null);
-            setIsBrsLoading(false);
-            return;
-        }
-
-        let cancelled = false;
-        setIsBrsLoading(true);
-        setBrsBrand(null);
-        setBrsWatermarkData(null);
-        setBrsError(null);
-
-        (async () => {
-            try {
-                const resolvedBrand = await getBrsBrand(brand?.id ?? '');
-                if (cancelled) return;
-                setBrsBrand(resolvedBrand);
-
-                if (!resolvedBrand) {
-                    setBrsError('unconfigured');
-                    return;
-                }
-
-                let partnerBrandLogoUrl = '';
-                try {
-                    partnerBrandLogoUrl = (await getImageURL(resolvedBrand.brand_logo_image_id)).url;
-                } catch (apiError) {
-                    console.warn("Unable to retrieve the BRS brand logo:", apiError);
-                }
-
-                if (cancelled) return;
-
-                if (!partnerBrandLogoUrl) {
-                    setBrsError('logo-failed');
-                    return;
-                }
-
-                // partnerLogoUrl is filled in at generate time from the
-                // session's own partner; only the brand logo is resolved here.
-                setBrsWatermarkData({ partnerLogoUrl: '', partnerBrandLogoUrl });
-            } catch (error) {
-                if (cancelled) return;
-                setBrsBrand(null);
-                setBrsWatermarkData(null);
-                if (error instanceof SessionExpiredError) {
-                    setBrsError('session-expired');
-                } else {
-                    console.warn("Unable to resolve the BRS brand watermark:", error);
-                    setBrsError('unconfigured');
-                }
-            } finally {
-                if (!cancelled) setIsBrsLoading(false);
-            }
-        })();
-
-        return () => {
-            cancelled = true;
-        };
-    }, [isBrs, brand?.id]);
-
-    const brsUnavailable = isBrs && !isBrsLoading && !brsWatermarkData;
+    const { brsBrand, brsWatermarkData, brsError, isBrsLoading, brsUnavailable, resolveForGeneration } =
+        usePdfWatermark(isBrs);
 
     const handleInputChange = (field: keyof ClientData) => (
         e: React.ChangeEvent<HTMLInputElement>
@@ -215,54 +127,8 @@ export function GeneratePdfDialog({
         try {
             setIsLoading(true);
 
-            const { buildPdfDocument, resolveWatermark, BUNDLED_WATERMARK_FALLBACKS } =
-                await import("@/lib/pdf");
-
-            // The issuing partner is the logged-in user's own on every
-            // report, BRS or not — only the brand mark differs.
-            let partnerLogoUrl = '';
-            if (brand?.partner_id) {
-                try {
-                    const partnerData = await getPartnerByID(brand.partner_id);
-                    if (partnerData?.logo_image_id) {
-                        partnerLogoUrl = (await getImageURL(partnerData.logo_image_id)).url;
-                    }
-                } catch (apiError) {
-                    console.warn(
-                      "Unable to retrieve partner data for the watermark:",
-                      apiError
-                    );
-                }
-            }
-
-            let partnerBrandLogoUrl = '';
-            if (!isBrs && brand?.logo_image_id) {
-                try {
-                    partnerBrandLogoUrl = (await getImageURL(brand.logo_image_id)).url;
-                } catch (apiError) {
-                    console.warn(
-                      "Unable to retrieve brand logo for the watermark:",
-                      apiError
-                    );
-                }
-            }
-
-            const sessionWatermark: WatermarkData = { partnerLogoUrl, partnerBrandLogoUrl };
-
-            // isBrs && !brsWatermarkData already returned above, and
-            // resolveWatermark only returns null in exactly that
-            // combination — so this is always non-null here.
-            const watermarkData = resolveWatermark(isBrs, sessionWatermark, brsWatermarkData)!;
-
-            const watermarkFallbacks: WatermarkFallbacks = isBrs
-                // The licensed brand logo has no fallback on purpose: an
-                // approximate brand mark on a BRS report is the exact
-                // compliance failure this feature exists to prevent, so
-                // generation aborts instead. The partner logo is the user's
-                // own either way, so it degrades to the bundled art like any
-                // other report.
-                ? { partnerLogo: BUNDLED_WATERMARK_FALLBACKS.partnerLogo, partnerBrandLogo: null }
-                : BUNDLED_WATERMARK_FALLBACKS;
+            const { buildPdfDocument } = await import("@/lib/pdf");
+            const { watermarkData, watermarkFallbacks } = await resolveForGeneration();
 
             const built = await buildPdfDocument(
                 spvResult,
