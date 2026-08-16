@@ -1,0 +1,135 @@
+# Security review — 2026-08-16
+
+A review of Sator's authentication and authorization boundary: a static read of
+`api/`'s auth code, active probing of a local stack, and non-destructive probing
+of the authorized development hosts. It records what was tested, what was found,
+what was fixed in this pass, and what is left with a recommendation.
+
+## Scope and authorization
+
+- **Local:** the full stack via `./run`, probed with a scripted set of requests.
+- **Remote, authorized by the owner:** `dev.calculadoraspv.com.br` (app),
+  `dev.admin.calculadoraspv.com.br` (admin) and their API
+  `dev.api.calculadoraspv.com.br`. Development environments only. Probing was
+  **non-destructive**: no write attempts, and no rate-limit flooding against the
+  shared dev box.
+- Production hosts were **out of scope** and were not touched.
+
+## What held up
+
+Both statically and against the live dev API, these behaved correctly:
+
+- **Anonymous access.** Every protected route returns 401 without a session.
+- **Token forgery.** An `alg=none` token claiming `is_superuser` is rejected;
+  the keyfunc accepts only HMAC. Garbage tokens are rejected.
+- **The subject-type boundary.** A staff session cannot reach brand-only routes
+  and vice versa. Because both auth systems share one JWT secret, this is the
+  most important control in the system, and it holds. (Note: a staff session on
+  a brand-only route returns 401, not 403 — the brand middleware reads only the
+  brand cookie, which staff never have. This is the documented design, not a
+  gap.)
+- **CSRF.** State-changing requests from a disallowed `Origin`, or with no
+  `Origin`, are rejected with 403 — including on the login routes themselves.
+- **CORS.** The API reflects `Access-Control-Allow-Origin` only for allowlisted
+  origins; an attacker origin gets no ACAO header.
+- **User enumeration.** `forgot-password` returns 202 for both registered and
+  unregistered addresses; the timing is equalized by doing the work in a
+  background goroutine.
+- **Login brute force.** Both staff and brand logins rate-limit per IP (six
+  attempts trips it), and brand login has a global backstop because a four-digit
+  code space is otherwise trivially brute-forceable.
+- **SQL injection.** No query is built by string concatenation; everything goes
+  through `sqlc`-generated parameterized queries.
+- **XSS.** Markdown rendering uses no raw-HTML pass-through and there is no
+  `dangerouslySetInnerHTML` on user data.
+- **Error masking.** 5xx responses are replaced with a generic message and no
+  machine-readable code; malformed input is rejected before it reaches a parser.
+- **Transport.** HSTS, `X-Content-Type-Options`, `Referrer-Policy` and a
+  `frame-ancestors` CSP are present on both frontends. `TRACE` is refused (405).
+
+## Findings
+
+### F-1 — Unbounded JSON request body — **fixed**
+
+**Severity:** medium. `helpers.ParseJSON` decoded a request body with no size
+limit, where the multipart helper already caps uploads at 10 MB. An
+unauthenticated 286 MB body to `/auth/login` was fully read and decoded before
+credentials were checked — a memory-pressure denial-of-service vector on a
+memory-limited container.
+
+**Fix:** `ParseJSON` now wraps the body in `http.MaxBytesReader` at a 1 MB cap
+(`MaxJSONBodyBytes`), far above the largest legitimate body (a 200-id batch
+presign is ~8 KB). An oversized body now errors during decode and returns 400.
+Covered by `TestParseJSON_RejectsOversizedBody`.
+
+### F-2 — Missing frame and feature-policy headers — **fixed**
+
+**Severity:** low. The frontends set `Content-Security-Policy: frame-ancestors
+'none'` but no `X-Frame-Options` and no `Permissions-Policy`.
+
+**Fix:** both `vercel.json` files now add `X-Frame-Options: DENY` (a belt to the
+`frame-ancestors` suspenders for older engines) and a `Permissions-Policy` that
+denies camera, microphone, geolocation and FLoC — none of which either SPA uses.
+HSTS gained `includeSubDomains`. These take effect on the next Vercel deploy.
+
+### F-3 — Image presign has no ownership check — **documented, not fixed**
+
+**Severity:** low. `ImageService.PresignDownloadURL` resolves an image by id and
+signs a URL for it with no check that the requesting subject is allowed to see
+the owning entity. Any authenticated subject — including a brand session — can
+presign any image whose UUID it knows.
+
+**Why it is low and why it was not auto-fixed:** image ids are random UUIDs and
+are never exposed to a subject for an entity it cannot already see, so there is
+no enumeration path; the assets are logos (already public on reports) and staff
+avatars. A correct fix has to encode the ownership model (which subject may see
+which partner/brand/user image) and risks breaking the legitimate cross-entity
+fetches the PDF watermark and the admin grids depend on. That is a deliberate
+change to make with the ownership rules in front of you, not a drive-by. **Left
+for a decision.** If pursued, scope the lookup to images owned by entities the
+session is authorized for, and add an integration test proving a brand session
+cannot presign a staff avatar.
+
+### F-4 — Brand-login global backstop is also a global lockout — **documented**
+
+**Severity:** low / by-design tradeoff. The global brand-login limiter (50
+attempts per 15 minutes across all codes) is what defends the ten-thousand-code
+space against a rotating-IP attacker. Confirmed locally: once the global bucket
+is exhausted, a fresh IP with a different code is refused for the rest of the
+window. One attacker can therefore lock every brand out of the customer app
+cheaply.
+
+Also structural: the limiters are in-memory per process, so horizontally scaled
+replicas multiply the real budget and a restart clears it.
+
+**Recommendation, not applied:** count toward the global bucket only *after*
+per-IP exhaustion, so ordinary traffic never approaches it; and if the API ever
+runs more than one replica, move the limiter to shared state (e.g. Redis) or the
+per-IP guarantee weakens with each replica. Not changed here because it alters a
+security tradeoff that is the owner's to make.
+
+### F-5 — Full CSP not enforced — **recommendation**
+
+**Severity:** low. The CSP restricts framing but sets no `script-src` /
+`default-src`, so it does not mitigate injected-script execution. A strict CSP
+can break an SPA if mis-scoped, so it needs to be built and tested against a real
+build rather than added blind. Recommended as a follow-up: a `default-src
+'self'` policy with `connect-src` for the API origin, tightened against the
+actual bundle.
+
+## Remote verification summary (dev hosts)
+
+All non-destructive probes against the live dev API returned the safe result:
+protected routes 401, forged tokens 401, no CORS reflection to a foreign origin,
+CSRF 403 on foreign-origin state changes and on login, enumeration-safe reset,
+`TRACE` 405, errors masked. The live dev deployment matches the local behaviour.
+Authenticated and presign-IDOR checks were not run remotely — that needs dev
+credentials, which were not assumed.
+
+## Changes landed in this pass
+
+- `api/internal/helpers/json.go` — JSON body size cap (F-1), with a test.
+- `app/vercel.json`, `admin/vercel.json` — frame/feature/HSTS headers (F-2).
+
+Open items F-3, F-4 and F-5 are recorded above and in `docs/STATUS.md` for a
+decision.

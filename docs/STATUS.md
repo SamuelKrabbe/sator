@@ -652,6 +652,24 @@ been executed — see the landed sections above.)
 
 ## Open debt
 
+From the 2026-08-16 security review (`docs/SECURITY-REVIEW.md`), three items left
+for a decision — the JSON body cap and the frontend headers were fixed in that
+pass:
+
+- **Image presign has no ownership check** (F-3). Any authenticated subject can
+  presign any image whose UUID it knows. Low — ids are random and non-enumerable,
+  assets are logos and avatars — but a real horizontal-access gap. Not auto-fixed
+  because a correct scoping change risks breaking the watermark and admin-grid
+  fetches; do it with the ownership model in front of you plus an integration
+  test that a brand session cannot presign a staff avatar.
+- **Brand-login global backstop is also a global lockout** (F-4). One attacker
+  can lock every brand out of `app/` for a 15-minute window. By-design tradeoff
+  against the 4-digit code space; the limiter is also in-memory per process, so
+  replicas multiply the budget. Recommendation: charge the global bucket only
+  after per-IP exhaustion, and move to shared state before running >1 replica.
+- **No full CSP** (F-5). The frontends restrict framing but set no `script-src`.
+  Needs a `default-src 'self'` policy built and tested against a real build.
+
 From P4's final review, deferred to P5. `ColorModeButton`, the `admin/` circular
 import and the clipboard toast were all closed by P5a; what is left:
 
