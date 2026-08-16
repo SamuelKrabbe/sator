@@ -30,27 +30,47 @@ interface CultivarDetailsProps {
 }
 
 // Semantic role names, not hexes — resolved by Chakra like any other
-// color/bg prop.
-const getIndicatorLevelKey = (value: number | null | undefined): { key: DictKey; color: string } => {
-    if (value == null) return { key: 'cultivars.levelNA', color: 'muted' };
-    if (value >= 15) return { key: 'cultivars.levelHigh', color: 'success' };
-    if (value >= 10) return { key: 'cultivars.levelMedium', color: 'warning' };
-    return { key: 'cultivars.levelLow', color: 'danger' };
+// color/bg prop. Each level also names its container pair, so the badge is
+// tinted from the same role as the dots it labels.
+const getIndicatorLevelKey = (
+    value: number | null | undefined
+): { key: DictKey; color: string; badgeBg: string; badgeFg: string } => {
+    if (value == null) {
+        return { key: 'cultivars.levelNA', color: 'muted', badgeBg: 'surfaceContainer.high', badgeFg: 'muted' };
+    }
+    if (value >= 15) {
+        return { key: 'cultivars.levelHigh', color: 'success', badgeBg: 'successContainer', badgeFg: 'onSuccessContainer' };
+    }
+    if (value >= 10) {
+        return { key: 'cultivars.levelMedium', color: 'warning', badgeBg: 'warningContainer', badgeFg: 'onWarningContainer' };
+    }
+    return { key: 'cultivars.levelLow', color: 'danger', badgeBg: 'dangerContainer', badgeFg: 'onDangerContainer' };
 };
 
 const IndicatorBar = memo(({ label, value }: { label: string; value: number | null | undefined }) => {
     const { t } = useLanguage();
     const safeValue = value ?? 0;
-    const { key: levelKey, color } = getIndicatorLevelKey(value);
+    const { key: levelKey, color, badgeBg, badgeFg } = getIndicatorLevelKey(value);
     const levelLabel = t(levelKey);
 
     return (
         <Box>
-            <HStack justify="space-between" alignItems="baseline" mb={2}>
+            <HStack justify="space-between" alignItems="center" gap={3} mb={2}>
                 <Text textStyle="body" color="text">{label}</Text>
-                <Text textStyle="label" color={color} textTransform="uppercase">
-                    {levelLabel}
-                </Text>
+                {/* A tonal badge, not loose coloured caps: the level is a value
+                    like the dots below it, and bare red text on a white row
+                    reads as an error message instead. */}
+                <Box
+                    px={2}
+                    py="2px"
+                    flexShrink={0}
+                    borderRadius="indicator"
+                    bg={badgeBg}
+                >
+                    <Text textStyle="label" color={badgeFg} textTransform="uppercase">
+                        {levelLabel}
+                    </Text>
+                </Box>
             </HStack>
             <Box display="grid" gridTemplateColumns="repeat(20, 1fr)" gap="3px" height="14px">
                 {Array.from({ length: 20 }).map((_, i) => (
@@ -90,11 +110,18 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
     const { colorMode } = useColorMode();
     const { cultivars, details, isLoading, error, setCultivarId } = useCultivars();
     const [isExporting, setIsExporting] = useState(false);
+    const [isScrolled, setIsScrolled] = useState(false);
     const specsRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         setCultivarId(selectedCultivarId);
     }, [selectedCultivarId, setCultivarId]);
+
+    // The body remounts scrolled to the top for each cultivar; the header would
+    // otherwise keep a rule it no longer needs.
+    useEffect(() => {
+        if (!isOpen) setIsScrolled(false);
+    }, [isOpen]);
 
     const selectedCultivar = useMemo(
         () => cultivars.find((c) => c.id === selectedCultivarId),
@@ -163,10 +190,28 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         pb="env(safe-area-inset-bottom)"
                         pl="env(safe-area-inset-left)"
                         pr="env(safe-area-inset-right)"
-                        borderTopRadius="surface"
+                        borderTopRadius="sheet"
                         overflow="hidden"
                     >
-                        <Drawer.Header py={6} px={6} borderBottomWidth="1px" borderColor="border" bg="surface">
+                        {/* The strip of backdrop above the sheet is what makes it
+                            read as a sheet and not a page, but on its own it is
+                            just a dark band. The grabber names the gesture that
+                            band implies. */}
+                        <Box pt={2} pb={1} bg="surface" flexShrink={0} display="flex" justifyContent="center">
+                            <Box w="36px" h="4px" borderRadius="full" bg="border" />
+                        </Box>
+
+                        {/* The rule under the title earns its place only once
+                            content scrolls beneath it — M3's on-scroll app bar. */}
+                        <Drawer.Header
+                            pt={2}
+                            pb={6}
+                            px={6}
+                            borderBottomWidth="1px"
+                            borderColor={isScrolled ? 'border' : 'transparent'}
+                            transition="border-color var(--chakra-durations-quick) var(--chakra-easings-m3Standard)"
+                            bg="surface"
+                        >
                             <HStack justify="space-between" w="full">
                                 <VStack align="start" gap={1}>
                                     <Drawer.Title>
@@ -196,7 +241,12 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                             </HStack>
                         </Drawer.Header>
 
-                        <Drawer.Body p={0} bg="surface" overflowY="auto">
+                        <Drawer.Body
+                            p={0}
+                            bg="surface"
+                            overflowY="auto"
+                            onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 0)}
+                        >
                             {isLoading ? (
                                 <Box p={6}>
                                     <LoadingState rows={4} />
@@ -234,7 +284,14 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                             <Stack gap={0} divideY="1px" divideColor="border">
                                                 <DetailRow label={t('cultivars.growthForm')} value={localizedText(details.growth_form, language)} />
                                                 <DetailRow label={t('cultivars.usage')} value={localizedText(details.usage, language)} />
-                                                <DetailRow label={t('cultivars.growthCycle')} value={details.growth_cycle} />
+                                                <DetailRow
+                                                    label={t('cultivars.growthCycle')}
+                                                    value={details.growth_cycle
+                                                        ? t(details.growth_cycle === 'anual'
+                                                            ? 'cultivars.growthCycleAnnual'
+                                                            : 'cultivars.growthCyclePerennial')
+                                                        : undefined}
+                                                />
                                                 <DetailRow label={t('cultivars.height')} value={t('cultivars.rangeCm', { lower: details.height_cm?.lower ?? '', upper: details.height_cm?.upper ?? '' })} />
                                                 <DetailRow label={t('cultivars.rainfall')} value={t('cultivars.rainfallAbove', { value: details.rainfall_min_mm ?? '' })} />
                                                 <DetailRow label={t('cultivars.protein')} value={t('cultivars.rangePercent', { lower: details.dry_matter_protein_percent?.lower ?? '', upper: details.dry_matter_protein_percent?.upper ?? '' })} />
@@ -277,11 +334,14 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                             borderColor="border"
                             bg="surface"
                         >
+                            {/* Closing a read-only sheet destroys nothing, so it
+                                is not a danger action — red here only competed
+                                with the indicator levels for the same meaning. */}
                             <Button
                                 onClick={() => onOpenChange(false)}
                                 width="full"
                                 size="md"
-                                color="danger"
+                                color="primary"
                                 variant="ghost"
                             >
                                 {t('common.close')}

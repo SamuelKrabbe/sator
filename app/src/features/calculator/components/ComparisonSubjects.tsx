@@ -7,14 +7,15 @@ interface ComparisonSubjectsProps {
     onRemove: (id: string) => void
 }
 
-// The only surface that states the A/B letters: everything below argues by
-// cultivar name, because "A" means nothing to a buyer.
+// No A/B letters: nothing below ever referred back to them — verdict, table
+// and report all argue by cultivar name — so the label only stole width from
+// the name on a phone.
 export function ComparisonSubjects({ entries, onRemove }: ComparisonSubjectsProps) {
     const { t } = useLanguage()
 
     return (
         <Stack gap={2}>
-            {entries.map((entry, index) => (
+            {entries.map((entry) => (
                 <Flex
                     key={entry.id}
                     align="center"
@@ -26,9 +27,6 @@ export function ComparisonSubjects({ entries, onRemove }: ComparisonSubjectsProp
                     bg="surfaceContainer.low"
                 >
                     <Flex align="baseline" gap={2} minW={0}>
-                        <Text textStyle="label" color="muted" flexShrink={0}>
-                            {t('comparison.subjectLabel', { letter: index === 0 ? 'A' : 'B' })}
-                        </Text>
                         <Text textStyle="body" color="text" truncate translate="no">
                             {entry.cultivarName}
                         </Text>

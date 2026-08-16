@@ -1,4 +1,4 @@
-import { Box, CloseButton, Dialog, HStack, IconButton, Portal, Text, VisuallyHidden } from '@chakra-ui/react';
+import { Box, Button, CloseButton, Dialog, HStack, IconButton, Portal, Text } from '@chakra-ui/react';
 import { MdIosShare, MdOutlineFileDownload } from 'react-icons/md';
 import { LoadingState } from '@/components/common';
 import { useEffect, useRef, useState } from 'react';
@@ -30,6 +30,7 @@ export function PdfPreviewDialog({
     const isBusy = isSharing || isDownloading;
 
     const [status, setStatus] = useState<PreviewStatus>('idle');
+    const [isScrolled, setIsScrolled] = useState(false);
     const [pageCount, setPageCount] = useState(0);
     const [renderWidth, setRenderWidth] = useState(0);
     const docRef = useRef<PDFDocumentProxy | null>(null);
@@ -46,6 +47,7 @@ export function PdfPreviewDialog({
             docRef.current = null;
             setStatus('idle');
             setPageCount(0);
+            setIsScrolled(false);
             return;
         }
 
@@ -186,25 +188,28 @@ export function PdfPreviewDialog({
                         m={0}
                         borderRadius="0"
                     >
-                        {/* No fill, no border, no title: the chrome sits on the
-                            same surface as the pages so it reads as part of the
-                            document rather than a window frame around it. The
-                            title stays for screen readers, which have no other
-                            way to know what this dialog is. */}
+                        {/* Three unlabelled glyphs on an empty band read as a
+                            browser's own PDF chrome, not as this app's. The
+                            title says what the surface is and the share action
+                            carries its word, so only the download stays a bare
+                            glyph — the one action a reader can guess. */}
                         <Dialog.Header
-                            bg="transparent"
-                            borderBottomWidth="0"
+                            // M3's top app bar is flat over an unscrolled page
+                            // and tints itself once content passes under it, so
+                            // the bar separates from the document only when
+                            // there is something to separate from.
+                            bg={isScrolled ? 'surfaceContainer' : 'transparent'}
+                            borderBottomWidth={isScrolled ? '1px' : '0'}
+                            borderColor="border"
+                            transition="background-color var(--chakra-durations-quick) var(--chakra-easings-m3Standard)"
                             display="flex"
                             alignItems="center"
-                            justifyContent="space-between"
+                            gap={2}
+                            minH="64px"
                             px={4}
                             py={3}
                             pt={`calc(var(--chakra-spacing-3) + env(safe-area-inset-top))`}
                         >
-                            <VisuallyHidden>
-                                <Dialog.Title>{t('calculator.pdfPreviewTitle')}</Dialog.Title>
-                            </VisuallyHidden>
-
                             {/* A plain button, not Dialog.CloseTrigger: the
                                 recipe positions that slot absolutely at the top
                                 right, which is the one place this X must not be.
@@ -213,15 +218,27 @@ export function PdfPreviewDialog({
                             <CloseButton
                                 size="md"
                                 variant="ghost"
+                                flexShrink={0}
                                 disabled={isBusy}
                                 onClick={onCancel}
                                 aria-label={t('common.close')}
                             />
 
+                            <Dialog.Title flex="1" minW={0}>
+                                <Text textStyle="label" color="text" truncate>
+                                    {t('calculator.pdfPreviewTitle')}
+                                </Text>
+                                {pageCount > 1 && (
+                                    <Text textStyle="bodySm" color="muted" truncate>
+                                        {t('calculator.pdfPreviewPages', { count: pageCount })}
+                                    </Text>
+                                )}
+                            </Dialog.Title>
+
                             {/* Close on the left, actions on the right — the
                                 close button already cancels, so there is no
                                 second cancel at the bottom. */}
-                            <HStack gap={1}>
+                            <HStack gap={1} flexShrink={0}>
                                 <IconButton
                                     variant="ghost"
                                     color="muted"
@@ -234,23 +251,28 @@ export function PdfPreviewDialog({
                                 </IconButton>
 
                                 {/* Sharing is what this screen exists for — it is
-                                    the only tinted control on it. */}
-                                <IconButton
-                                    variant="ghost"
-                                    color="primary"
+                                    the only tinted control on it, and the only
+                                    one that spells out what it does. */}
+                                <Button
+                                    size="sm"
+                                    bg="primary"
+                                    color="onPrimary"
+                                    borderRadius="control"
+                                    _hover={{ bg: 'primaryHover' }}
                                     onClick={onShare}
                                     loading={isSharing}
                                     disabled={isDownloading}
-                                    aria-label={t('calculator.pdfPreviewShare')}
                                 >
                                     <MdIosShare />
-                                </IconButton>
+                                    {t('calculator.pdfPreviewShare')}
+                                </Button>
                             </HStack>
                         </Dialog.Header>
 
                         <Dialog.Body
                             p={0}
                             flex="1"
+                            onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 0)}
                             // The home indicator sits over the last page.
                             pb={`calc(var(--chakra-spacing-4) + env(safe-area-inset-bottom))`}
                         >

@@ -162,8 +162,11 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
     return (
         <>
             <Button
-                size="xs"
-                variant="outline"
+                size="sm"
+                bg="primary"
+                color="onPrimary"
+                borderRadius="control"
+                _hover={{ bg: 'primaryHover' }}
                 disabled={!a || !b}
                 onClick={() => setIsOpen(true)}
             >

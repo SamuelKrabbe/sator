@@ -54,12 +54,16 @@ export function ComparisonPage() {
                 360px and the two actions ("Exportar PDF", "Limpar comparação")
                 don't fit beside it on one row — same overflow SPVResult.tsx
                 solves for its own two long-labelled buttons: stack below the
-                title under sm, sit beside it from sm up. */}
-            <Stack direction={{ base: 'column', sm: 'row' }} justify="space-between" align={{ base: 'stretch', sm: 'center' }} gap={2} mb={4}>
+                title under sm, sit beside it from sm up. Under sm the two split
+                the row instead of huddling at its right edge, which left them
+                crowding both the title and each other. */}
+            <Stack direction={{ base: 'column', sm: 'row' }} justify="space-between" align={{ base: 'stretch', sm: 'center' }} gap={3} mb={6}>
                 <Heading textStyle="sectionTitle" color="text">{t('comparison.title')}</Heading>
-                <HStack gap={2} justify={{ base: 'flex-end', sm: 'flex-start' }}>
+                <HStack gap={2} justify="flex-end" flexShrink={0}>
                     <ComparisonPdfDialog entries={comparisons} />
-                    <Button size="xs" variant="outline" onClick={clearComparisons}>
+                    {/* Clearing throws the comparison away: it stays the quiet
+                        one of the pair. */}
+                    <Button size="sm" variant="ghost" color="muted" onClick={clearComparisons}>
                         {t('comparison.clearAll')}
                     </Button>
                 </HStack>

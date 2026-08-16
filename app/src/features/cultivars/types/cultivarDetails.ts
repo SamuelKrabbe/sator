@@ -42,11 +42,6 @@ export const emptyRange = (): NumericRange => ({
   upper: null,
 });
 
-export const GROWTH_CYCLE_LABELS: Record<string, string> = {
-  perene: "Perene",
-  anual: "Anual",
-};
-
 // A row can be mid-backfill, with the viewer's locale not yet filled in;
 // showing the original language beats showing an empty field. A bare string
 // is a record cached in IndexedDB before this feature existed — always
