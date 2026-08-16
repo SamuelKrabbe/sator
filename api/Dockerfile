@@ -31,6 +31,11 @@ WORKDIR /app
 COPY --from=builder /app/main .
 COPY --from=builder /app/internal/db/migrations ./internal/db/migrations
 
+# /app belongs to root, so the GeoIP updater — which downloads its database at
+# startup — could not create its directory and every login was recorded with
+# no geo at all. It needs a directory it owns, not write access to /app.
+RUN mkdir -p /app/geoip && chown appuser:appuser /app/geoip
+
 USER appuser
 
 EXPOSE 8080
