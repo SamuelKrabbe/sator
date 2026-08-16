@@ -72,23 +72,34 @@ Covered by `TestParseJSON_RejectsOversizedBody`.
 denies camera, microphone, geolocation and FLoC — none of which either SPA uses.
 HSTS gained `includeSubDomains`. These take effect on the next Vercel deploy.
 
-### F-3 — Image presign has no ownership check — **documented, not fixed**
+### F-3 — Image presign has no ownership check — **fixed**
 
-**Severity:** low. `ImageService.PresignDownloadURL` resolves an image by id and
-signs a URL for it with no check that the requesting subject is allowed to see
-the owning entity. Any authenticated subject — including a brand session — can
-presign any image whose UUID it knows.
+**Severity:** low. `ImageService.PresignDownloadURL` resolved an image by id and
+signed a URL for it with no check that the requesting subject was allowed to see
+the owning entity. Any authenticated subject — including a brand session — could
+presign any image whose UUID it knew.
 
-**Why it is low and why it was not auto-fixed:** image ids are random UUIDs and
-are never exposed to a subject for an entity it cannot already see, so there is
-no enumeration path; the assets are logos (already public on reports) and staff
-avatars. A correct fix has to encode the ownership model (which subject may see
-which partner/brand/user image) and risks breaking the legitimate cross-entity
-fetches the PDF watermark and the admin grids depend on. That is a deliberate
-change to make with the ownership rules in front of you, not a drive-by. **Left
-for a decision.** If pursued, scope the lookup to images owned by entities the
-session is authorized for, and add an integration test proving a brand session
-cannot presign a staff avatar.
+**Fix:** the presign now takes an `image.Viewer` (subject type and id, built from
+the request's claims) and authorizes before signing. Staff are unscoped, because
+`admin/` legitimately renders every partner, brand and user asset. A brand
+session is scoped by `IsImageVisibleToBrand` to exactly what `app/` resolves: its
+own brand logo, its partner's logo, and the logos of the BRS brand its watermark
+resolves to — itself when licensed, otherwise the default BRS brand, which sits
+under another partner. Anything else is `ErrImageNotFound` (404, not 403: a
+distinct forbidden would confirm the id exists). The batch endpoint keeps
+dropping what it cannot resolve rather than failing the whole request, so an
+admin grid never breaks on one bad id.
+
+**Covered by:** `internal/image/authz_test.go` (unit, fake querier: brand denied,
+brand allowed, staff never queried, batch omits) and, against real Postgres,
+`TestSecurity_BrandPresignIsScopedToWhatItMaySee` and
+`TestSecurity_StaffPresignIsNotScoped` in `internal/server/integration_test.go`.
+The brand test asserts a brand session cannot presign a staff avatar and cannot
+presign an unrelated brand's logo, while all four watermark assets still resolve.
+
+**Trap the integration test hit:** uploads deduplicate by hash, so fixture PNGs
+of identical dimensions give several entities *one* image row and a scoping test
+passes against itself. Every asset in those tests has its own dimensions.
 
 ### F-4 — Brand-login global backstop is also a global lockout — **documented**
 
@@ -130,6 +141,7 @@ credentials, which were not assumed.
 
 - `api/internal/helpers/json.go` — JSON body size cap (F-1), with a test.
 - `app/vercel.json`, `admin/vercel.json` — frame/feature/HSTS headers (F-2).
+- `api/internal/image/authz.go` and `internal/db/queries/images.sql` — presign
+  scoped to what the session may see (F-3), with unit and integration tests.
 
-Open items F-3, F-4 and F-5 are recorded above and in `docs/STATUS.md` for a
-decision.
+Open items F-4 and F-5 are recorded above and in `docs/STATUS.md`.

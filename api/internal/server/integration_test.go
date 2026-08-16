@@ -305,8 +305,9 @@ func (e *testEnv) createPartner(t *testing.T, owner *http.Client, name, slug str
 }
 
 type createdBrand struct {
-	ID   string `json:"id"`
-	Code string `json:"code"`
+	ID          string `json:"id"`
+	Code        string `json:"code"`
+	LogoImageID string `json:"logo_image_id"`
 }
 
 func (e *testEnv) createBrand(t *testing.T, owner *http.Client, partnerID, name, code string) createdBrand {
@@ -853,6 +854,139 @@ func TestImages_PresignSingleAndBatch(t *testing.T) {
 	})
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("presign batch failed: %d %s", resp.StatusCode, body.Error)
+	}
+}
+
+// Uploads deduplicate by hash, so every asset in a scoping test needs its own
+// dimensions or two entities end up sharing one image row.
+func (e *testEnv) setPartnerLogo(t *testing.T, owner *http.Client, partnerID string, dim int) string {
+	t.Helper()
+	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/partners/"+partnerID,
+		nil, "logo", "logo.png", testutil.PNGBytes(dim, dim),
+	)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("setting logo for partner %s failed: %d %s", partnerID, resp.StatusCode, body.Error)
+	}
+	return mustField[createdPartner](t, body.Data).LogoImageID
+}
+
+func (e *testEnv) setBrandLogo(t *testing.T, owner *http.Client, brandID string, dim int) string {
+	t.Helper()
+	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/partnerbrands/"+brandID,
+		nil, "logo", "logo.png", testutil.PNGBytes(dim, dim),
+	)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("setting logo for brand %s failed: %d %s", brandID, resp.StatusCode, body.Error)
+	}
+	return mustField[createdBrand](t, body.Data).LogoImageID
+}
+
+// A user may only update itself, so this takes that user's own session.
+func (e *testEnv) setUserAvatar(t *testing.T, self *http.Client, userID string, dim int) string {
+	t.Helper()
+	resp, body := e.doMultipart(t, self, http.MethodPatch, "/users/"+userID,
+		nil, "avatar", "avatar.png", testutil.PNGBytes(dim, dim),
+	)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("setting avatar for user %s failed: %d %s", userID, resp.StatusCode, body.Error)
+	}
+	updated := mustField[struct {
+		AvatarImageID string `json:"avatar_image_id"`
+	}](t, body.Data)
+	if updated.AvatarImageID == "" {
+		t.Fatal("expected the updated user to carry an avatar image id")
+	}
+	return updated.AvatarImageID
+}
+
+// F-3: a presign used to sign any image whose id the caller knew, across sessions.
+func TestSecurity_BrandPresignIsScopedToWhatItMaySee(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	sessionPartner := e.createPartner(t, owner, "Scoped Co", "scoped-co")
+	sessionBrand := e.createBrand(t, owner, sessionPartner.ID, "Scoped Brand", "4001")
+	sessionPartnerLogo := e.setPartnerLogo(t, owner, sessionPartner.ID, 101)
+	sessionBrandLogo := e.setBrandLogo(t, owner, sessionBrand.ID, 102)
+
+	// The licensed BRS brand sits under a different partner, and its logos are what
+	// the app's watermark resolves for every unlicensed brand.
+	brsPartner := e.createPartner(t, owner, "Licensor Co", "licensor-co")
+	brsBrand := e.createBrand(t, owner, brsPartner.ID, "Licensor Brand", "4002")
+	e.setBrandBrsFlags(t, owner, brsBrand.ID, map[string]string{
+		"can_sell_brs":         "true",
+		"is_default_brs_brand": "true",
+	})
+	strangerBrand := e.createBrand(t, owner, brsPartner.ID, "Stranger Brand", "4003")
+	brsPartnerLogo := e.setPartnerLogo(t, owner, brsPartner.ID, 103)
+	brsBrandLogo := e.setBrandLogo(t, owner, brsBrand.ID, 104)
+	strangerBrandLogo := e.setBrandLogo(t, owner, strangerBrand.ID, 105)
+
+	staffClient, staffUserID := e.createStaffUser(t, owner, "avatar-owner@test.local", "avatar-owner-password-123")
+	staffAvatarID := e.setUserAvatar(t, staffClient, staffUserID, 106)
+
+	brandClient := e.loginBrand(t, sessionBrand.Code)
+
+	allowed := map[string]string{
+		"its own brand logo":   sessionBrandLogo,
+		"its own partner logo": sessionPartnerLogo,
+		"the BRS brand logo":   brsBrandLogo,
+		"the BRS partner logo": brsPartnerLogo,
+	}
+	for what, id := range allowed {
+		resp, body := e.doJSON(t, brandClient, http.MethodGet, "/images/"+id+"/url", nil)
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("expected a brand session to presign %s, got %d %s", what, resp.StatusCode, body.Error)
+		}
+	}
+
+	denied := map[string]string{
+		"a staff avatar":          staffAvatarID,
+		"an unrelated brand logo": strangerBrandLogo,
+	}
+	for what, id := range denied {
+		resp, _ := e.doJSON(t, brandClient, http.MethodGet, "/images/"+id+"/url", nil)
+		if resp.StatusCode != http.StatusNotFound {
+			t.Fatalf("expected 404 for a brand session presigning %s, got %d", what, resp.StatusCode)
+		}
+	}
+
+	// The batch drops what it may not sign rather than failing the whole request.
+	resp, body := e.doJSON(t, brandClient, http.MethodPost, "/images/batch-urls", map[string]any{
+		"ids": []string{sessionBrandLogo, staffAvatarID},
+	})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("batch presign failed: %d %s", resp.StatusCode, body.Error)
+	}
+	urls := mustField[map[string]struct {
+		URL string `json:"url"`
+	}](t, body.Data)
+	if _, ok := urls[staffAvatarID]; ok {
+		t.Fatal("expected the staff avatar to be omitted from a brand session's batch presign")
+	}
+	if _, ok := urls[sessionBrandLogo]; !ok {
+		t.Fatal("expected the brand's own logo to survive the batch presign")
+	}
+}
+
+// Staff run admin/ across every partner, brand and user, so the grids must keep
+// resolving assets the acting user does not own.
+func TestSecurity_StaffPresignIsNotScoped(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Grid Co", "grid-co")
+	brand := e.createBrand(t, owner, p.ID, "Grid Brand", "4101")
+
+	staff, _ := e.createStaffUser(t, owner, "grid-staff@test.local", "grid-staff-password-123")
+	otherClient, otherUserID := e.createStaffUser(t, owner, "grid-other@test.local", "grid-other-password-123")
+	otherAvatarID := e.setUserAvatar(t, otherClient, otherUserID, 107)
+
+	for _, id := range []string{p.LogoImageID, brand.LogoImageID, otherAvatarID} {
+		resp, body := e.doJSON(t, staff, http.MethodGet, "/images/"+id+"/url", nil)
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("expected a staff session to presign %s, got %d %s", id, resp.StatusCode, body.Error)
+		}
 	}
 }
 

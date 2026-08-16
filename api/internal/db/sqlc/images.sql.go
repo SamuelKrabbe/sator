@@ -139,6 +139,38 @@ func (q *Queries) GetImageByID(ctx context.Context, id uuid.UUID) (Image, error)
 	return i, err
 }
 
+const isImageVisibleToBrand = `-- name: IsImageVisibleToBrand :one
+SELECT EXISTS (
+    SELECT 1
+    FROM partner_brands pb
+    JOIN partners p ON p.id = pb.partner_id
+    WHERE pb.id = $1
+      AND $2 IN (pb.logo_image_id, p.logo_image_id)
+
+    UNION ALL
+
+    SELECT 1
+    FROM partner_brands pb
+    JOIN partners p ON p.id = pb.partner_id
+    WHERE pb.is_default_brs_brand
+      AND $2 IN (pb.logo_image_id, p.logo_image_id)
+) AS visible
+`
+
+type IsImageVisibleToBrandParams struct {
+	BrandID uuid.UUID `json:"brand_id"`
+	ImageID uuid.UUID `json:"image_id"`
+}
+
+// A brand session may resolve its own and its partner's logo, plus the logos of the
+// BRS brand its watermark resolves to (itself when licensed, otherwise the default).
+func (q *Queries) IsImageVisibleToBrand(ctx context.Context, arg IsImageVisibleToBrandParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isImageVisibleToBrand, arg.BrandID, arg.ImageID)
+	var visible bool
+	err := row.Scan(&visible)
+	return visible, err
+}
+
 const listImages = `-- name: ListImages :many
 SELECT id, storage_key, mime_type, width, height, hash, created_at FROM images
 `

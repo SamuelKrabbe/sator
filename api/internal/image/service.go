@@ -68,9 +68,14 @@ func (s *ImageService) UploadAndSave(
 
 func (s *ImageService) PresignDownloadURL(
 	ctx context.Context,
+	viewer Viewer,
 	id uuid.UUID,
 	expires time.Duration,
 ) (url string, expiresAt time.Time, err error) {
+	if err := s.authorizeView(ctx, viewer, id); err != nil {
+		return "", time.Time{}, err
+	}
+
 	img, err := s.q.GetImageByID(ctx, id)
 	if err != nil {
 		return "", time.Time{}, myerrors.ErrImageNotFound
@@ -88,12 +93,13 @@ func (s *ImageService) PresignDownloadURL(
 // about the logos that do resolve.
 func (s *ImageService) PresignDownloadURLs(
 	ctx context.Context,
+	viewer Viewer,
 	ids []uuid.UUID,
 	expires time.Duration,
 ) map[uuid.UUID]PresignedURL {
 	results := make(map[uuid.UUID]PresignedURL, len(ids))
 	for _, id := range ids {
-		url, expiresAt, err := s.PresignDownloadURL(ctx, id, expires)
+		url, expiresAt, err := s.PresignDownloadURL(ctx, viewer, id, expires)
 		if err != nil {
 			continue
 		}

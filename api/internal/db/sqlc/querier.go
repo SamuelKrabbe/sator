@@ -68,6 +68,9 @@ type Querier interface {
 	GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UUID) (User, error)
 	GetUserByResetToken(ctx context.Context, resetToken *uuid.UUID) (User, error)
 	InsertLoginAnalyticsEvent(ctx context.Context, arg InsertLoginAnalyticsEventParams) error
+	// A brand session may resolve its own and its partner's logo, plus the logos of the
+	// BRS brand its watermark resolves to (itself when licensed, otherwise the default).
+	IsImageVisibleToBrand(ctx context.Context, arg IsImageVisibleToBrandParams) (bool, error)
 	ListAllBrandStandards(ctx context.Context) ([]ListAllBrandStandardsRow, error)
 	ListBrandStandardsByBrand(ctx context.Context, partnerBrandID uuid.UUID) ([]BrandStandard, error)
 	ListCultivarDetails(ctx context.Context) ([]CultivarDetail, error)

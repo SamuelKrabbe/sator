@@ -24,7 +24,13 @@ func (h *ImageHandler) PresignDownloadURL(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	url, expiresAt, err := h.s.PresignDownloadURL(r.Context(), id, h.presignExpiry)
+	viewer, err := ViewerFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+
+	url, expiresAt, err := h.s.PresignDownloadURL(r.Context(), viewer, id, h.presignExpiry)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
@@ -43,7 +49,13 @@ func (h *ImageHandler) BatchPresignDownloadURLs(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	results := h.s.PresignDownloadURLs(r.Context(), req.IDs, h.presignExpiry)
+	viewer, err := ViewerFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+
+	results := h.s.PresignDownloadURLs(r.Context(), viewer, req.IDs, h.presignExpiry)
 
 	resp := make(map[string]ImageURLResponse, len(results))
 	for id, result := range results {
