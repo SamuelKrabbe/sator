@@ -230,9 +230,8 @@ export function PartnerBrandFormDialog({
         setLogoFile(null);
     }, []);
 
-    // Mirrors the database's default_brs_brand_must_sell_brs check
-    // constraint client-side, so unchecking the license never leaves the
-    // default toggle in a state the backend would reject.
+    // Mirrors the default_brs_brand_must_sell_brs check constraint, so unchecking the
+    // licence never leaves a state the backend rejects.
     const handleCanSellBrsChange = useCallback((checked: boolean) => {
         setCanSellBrs(checked);
         if (!checked) setIsDefaultBrsBrand(false);

@@ -1,6 +1,4 @@
-// Per-app on purpose, and deliberately NOT in tokens.ts: that file is
-// CI-guarded byte-identical across the two apps and these values differ.
-// admin/ is desktop-first and trades reach for information density.
+// Per-app on purpose: tokens.ts is byte-identical across both apps and these differ.
 export const density = {
   control: '36px',
   row: '40px',

@@ -243,9 +243,8 @@ export function PartnersGrid() {
                                             <Flex
                                                 align="center"
                                                 justify="center"
-                                                // Fixed light plate in both modes: partner logo artwork is
-                                                // supplied as dark ink for light backgrounds and cannot be
-                                                // recoloured, so it disappears on a dark plate.
+                                                // A fixed light plate in both modes: partner artwork is dark ink that cannot be
+                                                // recoloured and vanishes on a dark plate.
                                                 bg="logoPlate"
                                                 w={{ base: "90px", sm: "auto" }}
                                                 h={{ base: "auto", sm: "100px" }}

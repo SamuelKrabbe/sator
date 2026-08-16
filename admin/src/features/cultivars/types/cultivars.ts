@@ -5,10 +5,8 @@ export interface NumericRange {
   upper: string | null;
 }
 
-// Staff enter growth_form/usage in one language; the API detects it and
-// translates into the other two on save. The request stays a plain string —
-// the admin must never send per-locale fields, since that would let the UI
-// bypass detection.
+// Staff type one language and the API translates on save. The request stays a
+// plain string, so the UI can never bypass detection.
 export interface LocalizedText {
   pt: string;
   en: string;
@@ -27,9 +25,8 @@ export interface CultivarResponse {
   updated_at: string;
   is_brs: boolean;
   species: string | null;
-  // Computed server-side at map time from `species`; never derive these
-  // client-side by parsing the binomial (genus diverges from the trade
-  // name for e.g. Brachiaria/Urochloa and Panicum/Megathyrsus).
+  // Computed server-side; never parse the binomial, since the trade genus diverges
+  // from it for Brachiaria and Panicum.
   species_genus: string | null;
   species_label: string | null;
 }
@@ -120,20 +117,16 @@ export const emptyDetailsForm = (): CultivarDetailsRequest => ({
   ind_spittlebug_tolerance: null,
 });
 
-// A legacy row (cached or created before this feature) can carry a bare
-// string. Otherwise select the staff member's own words — value[source_lang]
-// — never a fixed locale, so the edit form reopens in the language they
-// actually typed even though the admin UI itself is Portuguese.
+// A bare string is a legacy row. Otherwise pick the staff member's own words via
+// source_lang, so the edit form reopens in the language they typed.
 export function sourceLanguageText(value: LocalizedText | string | null | undefined): string | null {
   if (!value) return null;
   if (typeof value === "string") return value;
   return value[value.source_lang] ?? null;
 }
 
-// Read-only surface: the staff member reads it in the language they picked for
-// the admin UI, falling back to the source language for a row still
-// mid-backfill (that locale not yet filled in). A bare string is a record
-// written before this feature existed — always Portuguese.
+// Read in the admin UI's language, falling back to the source for a row still
+// mid-backfill. A bare string is a pre-i18n record, always Portuguese.
 export function viewerLanguageText(
   value: LocalizedText | string | null | undefined,
   language: Language,

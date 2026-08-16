@@ -26,17 +26,12 @@ const {
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     login: loginMock,
-    // AuthProvider calls getMe() on mount AND on every route change (not
-    // just once), so this must stay resolvable across the whole test, not
-    // consumed by a single mockResolvedValueOnce.
+    // getMe runs on mount and on every route change, so this must stay resolvable.
     getMe: getMeMock,
 }))
 
-// PartnersProvider/CultivarsProvider/UsersProvider all bootstrap-sync as soon
-// as isAuthenticated flips true, regardless of which route is rendered —
-// each of these three must be mocked for any authenticated render. The
-// partner-brand functions aren't exercised by this test but are included as
-// stubs since the barrel is imported wholesale via `import * as api`.
+// All three providers bootstrap as soon as isAuthenticated flips. The brand stubs
+// ride along because the barrel is imported wholesale.
 vi.mock('@/features/partners/api', () => ({
     getPartners: getPartnersMock,
     getPartnerByID: vi.fn(),
@@ -93,13 +88,8 @@ async function loginToPartners() {
     return loginAs()
 }
 
-// PartnersGrid's create/update handlers call refetch() (fire-and-forget)
-// right after the mutation resolves, which re-runs getPartners() in the
-// background and overwrites local state with whatever it returns. A plain
-// `mockResolvedValue([])` on getPartners would race that background sync and
-// wipe the just-created/updated card back out, so the mutation mocks below
-// keep this in-memory "server" array in sync and getPartners always reads
-// from it.
+// The fire-and-forget refetch would race a static mock and wipe the new card, so
+// the mutation mocks keep this in-memory server array in sync.
 let serverPartners: PartnerResponse[] = []
 
 beforeEach(() => {
@@ -152,14 +142,8 @@ describe('PartnersGrid flow', () => {
         // header/grid until the bootstrap sync (mocked getPartners) resolves.
         await screen.findByText('Nenhum parceiro encontrado.')
 
-        // --- Create ---
-        // The "Add partner" label lives in a Box that's responsive-hidden at
-        // jsdom's viewport-less "base" breakpoint (same underlying cause as
-        // the Sidebar note in SignIn.test.tsx), which makes the button's
-        // *computed accessible name* empty even though the text node is
-        // still in the DOM — getByText still finds it since text queries
-        // aren't accessibility-filtered, then we click its button ancestor
-        // (which is not itself hidden).
+        // The label is responsive-hidden at jsdom's base breakpoint, so the accessible
+        // name is empty — find the text, then click its button ancestor.
         await testUser.click(screen.getByText('Adicionar parceiro').closest('button') as HTMLButtonElement)
 
         const nameInput = await screen.findByPlaceholderText('Nome do parceiro')
@@ -201,11 +185,7 @@ describe('PartnersGrid flow', () => {
             ),
         )
 
-        // --- Delete ---
-        // The trash button is a plain Button (not IconButton) rendered with no
-        // aria-label — it toggles to the "Confirm" text on first click, and a
-        // second click on that same button performs the delete (see
-        // PartnersGrid.tsx handleDeleteClick / deletingId state).
+        // The unnamed trash button toggles to Confirm; the second click deletes.
         deletePartnerMock.mockImplementation(async () => {
             serverPartners = serverPartners.filter((p) => p.id !== created.id)
         })

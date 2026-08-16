@@ -25,9 +25,8 @@ function BackButton({ label }: { label?: string }) {
             color="text"
             _hover={{ bg: "surfaceContainer", color: "text" }}
             size="sm"
-            // Flush start: the arrow is the leftmost mark on the screen, so it
-            // has to sit on the same edge as the title under it, not inset by
-            // the button's own padding.
+            // The arrow is the leftmost mark on screen, so it sits on the title's edge rather
+            // than inset by its own padding.
             ps={0}
             onClick={() => navigate(-1)}
         >

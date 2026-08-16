@@ -16,9 +16,8 @@ export function UpdatePrompt() {
                 title: t('common.updateAvailableTitle'),
                 description: t('common.updateAvailableDescription'),
                 type: 'info',
-                // The user decides when the page reloads under them; a timed
-                // dismissal would drop the only affordance for taking the
-                // update at all.
+                // The user decides when the page reloads; a timed dismissal drops the only way to
+                // take the update.
                 duration: Number.POSITIVE_INFINITY,
                 closable: true,
                 action: { label: t('common.updateAction'), onClick: activate },

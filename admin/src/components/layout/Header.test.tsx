@@ -50,10 +50,8 @@ describe('Header', () => {
     expect(screen.getByRole('button', { name: 'Conta' })).toBeInTheDocument()
   })
 
-  // Regression guard: Sidebar's AccountSurface stays subscribed to the same
-  // URL-driven open state regardless of CSS visibility, so mounting Header's
-  // trigger unconditionally would leave two Popover/Drawer.Root instances
-  // reacting to one click — see the comment on Header's isSidebarVisible.
+  // Two mounted surfaces stay subscribed to the same URL state, so one click would
+  // drive both roots.
   it('does not mount its own account trigger at `lg`, where the sidebar takes over', () => {
     const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
       matches: true,

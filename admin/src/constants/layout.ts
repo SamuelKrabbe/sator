@@ -1,6 +1,5 @@
-// M3's navigation bar is 80dp, same as app/'s. The bar is position: fixed, so
-// every scroll container that would otherwise sit underneath it has to reserve
-// this height by hand.
+// The fixed bar is 80dp, so every scroll container underneath reserves this height
+// by hand.
 export const MOBILE_NAV_HEIGHT = "80px";
 
 // A fixed element is unaffected by padding on its ancestors, so the bar owns

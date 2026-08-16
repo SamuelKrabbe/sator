@@ -15,17 +15,12 @@ function useAccountSurface() {
   const isOpen = raw !== null
   const pane: AccountPane = PANES.includes(raw as AccountPane) ? (raw as AccountPane) : 'root'
 
-  // Set only when the current detail pane was reached by pushing from root
-  // within this surface (see the push branch below) — that is what tells the
-  // root-return below whether there is an entry to pop.
+  // Set only when this surface pushed the pane, which is what tells the root-return
+  // whether there is an entry to pop.
   const reachedFromRootRef = useRef(false)
 
-  // replace: true on FORWARD pane changes would break the back button, which
-  // is the whole reason the pane lives in the URL — those still push. Only
-  // the return to root changes: it pops the entry it pushed on the way in
-  // (the back arrow, selecting a value, and the hardware back button all end
-  // up here), instead of pushing a third entry that the next back press
-  // would land on.
+  // Forward pane changes push, or the back button breaks. Only the root-return pops
+  // the entry it pushed, rather than adding a third.
   const setPane = (next: AccountPane) => {
     const isReturnToRoot = next === 'root' && isOpen && pane !== 'root'
     if (isReturnToRoot) {
@@ -33,9 +28,7 @@ function useAccountSurface() {
         reachedFromRootRef.current = false
         navigate(-1)
       } else {
-        // Cold load straight onto a detail pane (e.g. ?account=theme in the
-        // address bar): nothing was pushed this session, so there is nothing
-        // to pop back to. Replace instead of pushing a redundant entry.
+        // A cold load onto a detail pane pushed nothing, so there is nothing to pop.
         setSearchParams(
           (current) => {
             const params = new URLSearchParams(current)
@@ -78,17 +71,8 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
 
   const panel = <AccountPanel pane={pane} onPaneChange={setPane} onClose={close} />
 
-  // Popover.Trigger's asChild forwards the real trigger button straight
-  // through so Ark's setFinalFocus (called on close, e.g. Escape) can find
-  // and focus it — it resolves the element carrying the trigger id, and a
-  // wrapping <div> with no tabindex is not that element. asChild merges
-  // handlers (callAll) rather than overriding them, and it already calls
-  // Popover.Root's onOpenChange (wired to open()) on click, so this relies
-  // on the trigger components themselves having no onClick of their own —
-  // one would double-fire open(), pushing two identical history entries and
-  // making the first back-button press a no-op. The Drawer branch renders
-  // its trigger standalone (no *.Trigger wrapper), so it still needs the
-  // manual onClick handler below.
+  // asChild forwards the real button so Ark's focus-restore can find it; a wrapping
+  // div cannot. It also merges onClick, so the trigger must not carry its own.
   const clickableTrigger = (
     <Box onClick={open} display="inline-flex">
       {trigger}

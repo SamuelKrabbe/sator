@@ -67,9 +67,8 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
         void load(standardId);
     }, [standardId, load]);
 
-    // Re-sync while the grid stays open — PMS values have no offline cache,
-    // so without this a value edited from another open grid for the same
-    // shared standard is invisible here until closed and reopened.
+    // PMS values have no offline cache, so without this re-sync an edit made from
+    // another grid on the same shared standard stays invisible until reopen.
     useEffect(() => {
         if (!standardId || !open) return;
         if (lastEvent?.entity === "brand_standards") void load(standardId);
@@ -81,9 +80,7 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-    // Returns whether the commit was accepted, so the row can revert its
-    // visible draft back to the last known-good value when it wasn't
-    // (invalid input, or a save/clear request that failed).
+    // Returns whether the commit was accepted, so the row can revert its draft.
     const handleCommit = useCallback(async (cultivarId: string, raw: string): Promise<boolean> => {
         if (!standardId) return false;
         const trimmed = raw.trim();
@@ -96,12 +93,8 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
                 return true;
             }
 
-            // Comma-aware: pt-BR decimals (e.g. "19,027") are the expected
-            // input shape here (see CLAUDE.md's i18n note) — plain Number()
-            // rejects them, and with the input as type="number" that
-            // rejection was indistinguishable from the user clearing the
-            // field (the DOM's own sanitization already blanks .value for an
-            // unparseable number-input string before this code ever runs).
+            // Comma-aware: pt-BR decimals are the expected input, and a type="number" input
+            // already blanks what Number() would reject — indistinguishable from clearing.
             const parsed = parseNumber(trimmed);
             if (!Number.isFinite(parsed) || parsed <= 0) {
                 // Invalid entry — reject without touching `values` or calling
@@ -269,9 +262,8 @@ function PmsRow({
     const [prevPms, setPrevPms] = useState(value.pms);
     const [draft, setDraft] = useState(value.pms === null ? "" : String(value.pms));
 
-    // Adjusts local draft state when the server-confirmed value changes
-    // (following a commit or a refetch) — done during render rather than in
-    // an effect, per React's guidance for resetting state from props.
+    // Reset from props during render, per React's guidance, when the confirmed value
+    // changes after a commit or refetch.
     if (prevPms !== value.pms) {
         setPrevPms(value.pms);
         setDraft(value.pms === null ? "" : String(value.pms));
@@ -279,9 +271,8 @@ function PmsRow({
 
     const handleBlur = () => {
         void onCommit(draft).then((accepted) => {
-            // A rejected commit (invalid input, or a failed save/clear) never
-            // changes `value.pms`, so the render-time reset above wouldn't
-            // otherwise fire — snap the draft back explicitly here instead.
+            // A rejected commit never changes value.pms, so the render-time reset above never
+            // fires — snap the draft back explicitly.
             if (!accepted) {
                 setDraft(value.pms === null ? "" : String(value.pms));
             }

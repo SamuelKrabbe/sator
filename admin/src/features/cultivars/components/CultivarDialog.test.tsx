@@ -39,10 +39,8 @@ function cultivar(overrides: Partial<CultivarResponse> = {}): CultivarResponse {
 }
 
 function renderDialog(editCultivar: CultivarResponse | null) {
-  // Scoped to `container` (not `screen`/document.body): the BRS info
-  // ToggleTip renders its popover into a Portal, and Chakra's popover
-  // content carries role="dialog" just like the actual Dialog.Content —
-  // querying the whole document would match both and throw on ambiguity.
+  // Scoped to the container: the BRS ToggleTip portals a popover carrying the same
+  // role as the dialog.
   const { container } = render(
     <CultivarDialog open onClose={() => {}} onSubmit={vi.fn()} cultivar={editCultivar} />
   );
@@ -54,13 +52,8 @@ const SPECIES_FIXTURE: SpeciesOption[] = [
   { value: 'Megathyrsus maximus', genus: 'Panicum', label: 'Panicum maximum' },
 ];
 
-/**
- * CultivarDialog reads the species list from CultivarsContext (never
- * hardcoded), so exercising the select needs a Provider supplying it —
- * `renderDialog` above deliberately renders with no CultivarsProvider
- * ancestor, which is fine for the BRS-only assertions but leaves
- * `species: []` (the context's default value).
- */
+// The species list comes from context, so exercising the select needs a provider —
+// renderDialog above deliberately has none and sees an empty list.
 function renderDialogWithSpecies(editCultivar: CultivarResponse | null, onSubmit: (data: { name: string; is_brs: boolean; species?: string }) => Promise<void>) {
   const { container } = render(
     <CultivarsContext.Provider

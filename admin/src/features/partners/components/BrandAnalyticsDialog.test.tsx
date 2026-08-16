@@ -44,13 +44,11 @@ const baseMatchMedia = window.matchMedia;
 
 beforeEach(() => {
     vi.clearAllMocks();
-    // setup.ts's stub reports every query as non-matching, which is the base
-    // (phone) layout. The sm-and-up test swaps it, so put it back explicitly —
-    // a leaked stub silently renders the table in the base-layout tests.
+    // Put the base-layout stub back: the sm test swaps it, and a leaked stub silently
+    // renders the table here.
     window.matchMedia = baseMatchMedia;
-    // A bare render() doesn't go through src/test/utils' harness, which is
-    // what normally pins the language — without this the provider follows
-    // jsdom's en-US navigator and the pt assertions below never match.
+    // A bare render skips the harness that pins the language, so the provider would
+    // follow jsdom's en-US and the pt assertions would miss.
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'pt');
 });
 

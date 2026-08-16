@@ -21,15 +21,12 @@ const {
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     login: loginMock,
-    // AuthProvider calls getMe() on mount AND on every route change (not
-    // just once), so this must stay resolvable across the whole test, not
-    // consumed by a single mockResolvedValueOnce.
+    // getMe runs on mount and on every route change, so this must stay resolvable.
     getMe: getMeMock,
 }))
 
-// PartnersProvider/CultivarsProvider/UsersProvider all bootstrap-sync as soon
-// as isAuthenticated flips true, regardless of which route is rendered —
-// each of these three must be mocked for any authenticated render.
+// All three providers bootstrap as soon as isAuthenticated flips, whatever route
+// is rendered, so every authenticated render needs all three mocked.
 vi.mock('@/features/partners/api', () => ({
     getPartners: getPartnersMock,
     getAllPartnerBrands: vi.fn().mockResolvedValue([]),
@@ -42,9 +39,8 @@ vi.mock('@/features/users/api', () => ({
     demoteUser: demoteUserMock,
 }))
 
-// UserResponse is a structural superset of AuthUserResponse (adds `pending`
-// and optional `emailSent`), so these fixtures double as both the login/getMe
-// identity and a users-list row, same trick UsersTable.test.tsx uses.
+// UserResponse is a superset of AuthUserResponse, so one fixture serves as both
+// the identity and a table row.
 function owner(): UserResponse {
     return {
         id: 'user-1',
@@ -78,13 +74,8 @@ beforeEach(() => {
     getUsersMock.mockResolvedValue([])
 })
 
-/**
- * Logs in as `identity` (via the real SignIn form), opens the account panel,
- * and navigates to /profile via its "Profile" row. Only Header's compact
- * trigger mounts an AccountSurface below `lg` (jsdom's default matchMedia
- * stub reports no match) — Sidebar's own trigger is unmounted in that
- * regime, not just CSS-hidden.
- */
+// Reaches /profile through the account panel. Below lg only Header's trigger
+// mounts a surface; Sidebar's is unmounted, not merely hidden.
 async function loginAndGoToProfile(identity: UserResponse) {
     loginMock.mockResolvedValue(identity)
     getMeMock.mockResolvedValueOnce(null)

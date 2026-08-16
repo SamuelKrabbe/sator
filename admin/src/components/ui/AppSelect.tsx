@@ -31,10 +31,8 @@ export interface AppSelectProps extends Omit<SelectRootProps, "collection" | "va
 // (= no filter) choice travels as a sentinel and is translated at both edges.
 const EMPTY_VALUE = "__empty__";
 
-// Every select in admin/ used a NativeSelect, which on Android hands the user
-// the OS picker sheet — a full-screen radio list in the system's own palette
-// that ignores the theme entirely. Mirrors app/'s FormSelect so the two apps
-// present one control.
+// A NativeSelect hands Android the OS picker sheet, which ignores the theme
+// entirely. Mirrors app/'s FormSelect so both apps present one control.
 export function AppSelect({ value, onValueChange, options, groups, placeholder, label, emptyOptionLabel, ...rootProps }: AppSelectProps) {
     const flatOptions = useMemo(() => {
         const items = groups ? groups.flatMap((g) => g.options) : (options ?? []);
@@ -82,9 +80,8 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
                         borderColor="border"
                         boxShadow="popover"
                         bg="surface"
-                        // No top padding: the sticky group band pins to the
-                        // scrollport top, and any padding above it is a gap
-                        // scrolled options reappear in.
+                        // No top padding: the sticky band pins to the scrollport, and padding above it is
+                        // a gap scrolled options reappear in.
                         pt={0}
                         pb={1}
                         px={1}
@@ -110,9 +107,7 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
                                         borderBottomWidth="1px"
                                         borderColor="border"
                                         textTransform="uppercase"
-                                        // mx cancels the menu's own inset so the
-                                        // divider runs edge to edge while the
-                                        // label still aligns with option text.
+                                        // mx cancels the menu's inset so the divider runs edge to edge.
                                         mx={-1}
                                         px={3}
                                         py={2}

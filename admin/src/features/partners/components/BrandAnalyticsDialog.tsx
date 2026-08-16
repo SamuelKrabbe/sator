@@ -16,10 +16,8 @@ function locationOf(row: LoginAnalyticsBreakdown): string {
 
 export function BrandAnalyticsDialog({ brand, onClose }: Props) {
     const { t } = useLanguage();
-    // Five columns need ~480px; a 390px phone leaves the dialog body 324px, so
-    // the table would push the login count off-screen behind a scrollbar. One
-    // branch, never a CSS display toggle — two mounted surfaces mark each
-    // other aria-hidden.
+    // Five columns do not fit a 390px phone. One branch, never a CSS display toggle:
+    // two mounted surfaces mark each other aria-hidden.
     const isNarrow = useBreakpointValue({ base: true, sm: false }, { ssr: false });
     const open = !!brand;
     const brandId = brand?.id ?? null;

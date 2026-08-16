@@ -83,9 +83,7 @@ describe('AccountPanel', () => {
   })
 
   it('selects a language and returns to the root pane', async () => {
-    // setLanguage comes from the real LanguageProvider, not a mock (unlike
-    // theme's setThemePreference above) — asserted through its one
-    // observable side effect, the persisted language, rather than a spy.
+    // setLanguage is real, not a spy, so it is asserted through the persisted language.
     const onPaneChange = vi.fn()
     renderPanel({ pane: 'language', onPaneChange })
     await userEvent.click(screen.getByRole('radio', { name: 'English' }))

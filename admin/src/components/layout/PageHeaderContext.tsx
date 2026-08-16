@@ -10,12 +10,8 @@ export const PAGE_ACTIONS_SLOT_ID = 'page-actions-slot'
 interface PageHeaderContextValue {
   titleKey: DictKey | null
   setTitleKey: (key: DictKey | null) => void
-  // Sibling HeaderActionOverlay instances (e.g. BrandsGrid's search and
-  // partner filter) previously tracked `expanded` independently, so both
-  // could open at once and both stacked absolute panels on the same
-  // insetInline={0} row with no defined winner. One flag here, owned by the
-  // same provider that owns the actions slot, makes "one open at a time"
-  // structural instead of a convention each page has to keep.
+  // One flag here makes "one overlay open at a time" structural: tracking it per
+  // instance let two absolute panels stack on the same row with no winner.
   openOverlayId: string | null
   openOverlay: (id: string) => void
   closeOverlay: (id: string) => void
@@ -28,18 +24,15 @@ export function PageHeaderProvider({ children }: { children: React.ReactNode }) 
   const [openOverlayId, setOpenOverlayId] = useState<string | null>(null)
 
   const openOverlay = useCallback((id: string) => setOpenOverlayId(id), [])
-  // Only clears if `id` is still the open one — an overlay that lost the
-  // race (e.g. an unmount running after a different overlay already took
-  // over) must not blow away whichever overlay is open now.
+  // Clears only if this id still owns the open slot, so a late unmount cannot close
+  // whichever overlay took over.
   const closeOverlay = useCallback(
     (id: string) => setOpenOverlayId((current) => (current === id ? null : current)),
     [],
   )
 
-  // Every routed page calls usePageHeader/useHeaderOverlay, so an
-  // unmemoized object literal here re-rendered every consumer on any field
-  // change — opening one overlay re-rendered the whole hosting page instead
-  // of just that overlay.
+  // Every routed page consumes this, so an unmemoized literal re-rendered the whole
+  // page whenever one overlay opened.
   const value = useMemo(
     () => ({ titleKey, setTitleKey, openOverlayId, openOverlay, closeOverlay }),
     [titleKey, setTitleKey, openOverlayId, openOverlay, closeOverlay],
@@ -78,10 +71,8 @@ export function usePageHeader(titleKey: DictKey | null): void {
 export function PageActions({ children }: { children: React.ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
 
-  // The header mounts in the same commit as the page, so the slot is not in
-  // the DOM during the page's first render — resolve it in an effect. The
-  // disable is warranted: this is a one-shot sync with a DOM node that is
-  // not committed at render time, not a derived-state loop.
+  // The slot is not in the DOM during the page's first render, so it resolves in an
+  // effect — a one-shot DOM sync, not a derived-state loop.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSlot(document.getElementById(PAGE_ACTIONS_SLOT_ID))

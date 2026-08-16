@@ -29,15 +29,12 @@ const {
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     login: loginMock,
-    // AuthProvider calls getMe() on mount AND on every route change (not
-    // just once), so this must stay resolvable across the whole test, not
-    // consumed by a single mockResolvedValueOnce.
+    // getMe runs on mount and on every route change, so this must stay resolvable.
     getMe: getMeMock,
 }))
 
-// PartnersProvider/CultivarsProvider/UsersProvider all bootstrap-sync as soon
-// as isAuthenticated flips true, regardless of which route is rendered —
-// each of these three must be mocked for any authenticated render.
+// All three providers bootstrap as soon as isAuthenticated flips, whatever route
+// is rendered, so every authenticated render needs all three mocked.
 vi.mock('@/features/partners/api', () => ({
     getPartners: getPartnersMock,
     getAllPartnerBrands: vi.fn().mockResolvedValue([]),
@@ -93,13 +90,8 @@ beforeEach(() => {
     getCultivarSpeciesMock.mockResolvedValue([])
 })
 
-/**
- * HeaderActionOverlay collapses the search/filter controls behind an
- * icon trigger below `md` (src/test/setup.ts stubs matchMedia to
- * matches:false, i.e. always-narrow by default) — the genus filter and
- * search box would otherwise never mount. Mirrors HeaderActionOverlay's
- * own `mockWide` test helper.
- */
+// matchMedia is stubbed narrow, where the overlay hides these controls behind an
+// icon — force the wide branch or the filter and search never mount.
 function mockWide() {
     return vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
         matches: true,
@@ -113,14 +105,8 @@ function mockWide() {
     } as unknown as MediaQueryList))
 }
 
-/**
- * Logs in through the real SignIn form, then navigates to /cultivars via
- * MobileNav's icon-only link (found by href — same technique SignIn.test.tsx
- * uses for the /profile link, since Sidebar's equivalent items are plain
- * onClick buttons with no href to target). MobileNav isn't mounted yet the
- * instant loginAs() resolves, so the href lookup must retry (throw-on-miss)
- * rather than accept a one-shot null from querySelector.
- */
+// Navigates by href because MobileNav's links are anchors; the lookup retries
+// since MobileNav is not mounted the instant loginAs resolves.
 async function loginAndGoToCultivars() {
     loginMock.mockResolvedValue(authUser())
     getMeMock.mockResolvedValueOnce(null)
@@ -136,9 +122,8 @@ async function loginAndGoToCultivars() {
     })
     fireEvent.click(cultivarsLink)
 
-    // The page's own heading moved into the top app bar (a <Text>, not a
-    // heading role) — scope to the <header> (implicit "banner" role) since
-    // "Cultivars" also appears as the MobileNav link's own label.
+    // The page title lives in the app bar as text, so scope to the banner — the same
+    // word is also a nav link label.
     await waitFor(() =>
         expect(within(screen.getByRole('banner')).getByText('Cultivares')).toBeInTheDocument(),
     )
@@ -146,14 +131,8 @@ async function loginAndGoToCultivars() {
     return { container, testUser }
 }
 
-/**
- * CultivarsTable renders BOTH the mobile card list and the desktop table
- * unconditionally — the split is done with Chakra responsive `display`
- * props (CSS media queries), which jsdom doesn't evaluate, so both stay in
- * the DOM at once at jsdom's viewport-less default. Every row/cell/button
- * assertion below is scoped to the `table` role to avoid ambiguous
- * duplicate-match errors from the mobile card copy.
- */
+// Both the card list and the table stay mounted: the split is a CSS media query
+// jsdom never evaluates, so every assertion is scoped to the table role.
 function getTable() {
     return screen.getByRole('table', { hidden: true })
 }
@@ -165,9 +144,8 @@ describe('CultivarsTable flow', () => {
 
         await loginAndGoToCultivars()
 
-        // usePageHeader fires on mount, before the bootstrap fetch resolves,
-        // so the header title (awaited above) no longer implies the table
-        // itself has replaced the LoadingState skeleton yet.
+        // The header title arrives before the fetch resolves, so it no longer implies the
+        // skeleton has been replaced.
         const table = await waitFor(() => getTable())
         await waitFor(() => expect(within(table).getByText('Xaraes')).toBeInTheDocument())
     })
@@ -177,11 +155,8 @@ describe('CultivarsTable flow', () => {
 
         await loginAndGoToCultivars()
 
-        // usePageHeader fires on mount, before the bootstrap fetch resolves,
-        // so the header title (awaited above) no longer implies the
-        // LoadingState skeleton has been replaced by the empty state yet.
-        // Empty renders a single EmptyState instead of a table, so this
-        // can't be scoped through getTable() like the non-empty cases.
+        // The header title arrives before the fetch resolves, and the empty state renders
+        // no table to scope queries to.
         await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
     })
 
@@ -197,27 +172,19 @@ describe('CultivarsTable flow', () => {
         acceptLegalTerms()
         const { container, testUser } = await loginAndGoToCultivars()
 
-        // No table while the list is empty — collapsing the mobile/desktop
-        // empty states onto one EmptyState means there is nothing to scope
-        // a `within(table)` query to yet.
+        // No table while the list is empty, so there is nothing to scope a query to.
         await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
 
         // ---- CREATE ----
         const created = cultivar({ id: 'cult-new', name: 'Marandu' })
         createCultivarMock.mockResolvedValue(created)
 
-        // The "Add cultivar" label is wrapped in a Box with
-        // display={{ base: "none", sm: "inline" }} — jsdom never matches the
-        // `sm` media-query override, so the unconditional `base: "none"`
-        // sticks and the button's accessible name resolves to "" (icon-only
-        // for accname purposes). Locate it by its (still present) text
-        // content instead of accessible role name.
+        // jsdom never matches the sm override, so the label stays hidden and the button's
+        // accessible name is empty — find it by text instead.
         const addButton = screen.getByText('Adicionar cultivar').closest('button') as HTMLButtonElement
         await testUser.click(addButton)
 
-        // Scoped to `container`, not the whole document: the BRS info
-        // ToggleTip's popover portals to document.body and also carries
-        // role="dialog", so an unscoped query matches more than one element.
+        // Scoped to the container: the BRS ToggleTip portals to body with the same role.
         const dialog = await waitFor(() => within(container).getByRole('dialog', { hidden: true }))
         await testUser.type(within(dialog).getByPlaceholderText('Nome da cultivar'), 'Marandu')
         await testUser.click(within(dialog).getByRole('button', { name: 'Adicionar' }))
@@ -234,10 +201,8 @@ describe('CultivarsTable flow', () => {
         updateCultivarMock.mockResolvedValue(updated)
 
         const row = within(table).getByText('Marandu').closest('tr') as HTMLTableRowElement
-        // Every descendant of the (CSS display:none-in-jsdom) table needs
-        // `hidden: true` on role queries too, not just the top-level table
-        // lookup — role-query visibility exclusion is inherited from
-        // ancestors, not just checked on the queried element itself.
+        // Role-query visibility is inherited, so descendants need hidden:true too, not
+        // just the table lookup.
         await testUser.click(within(row).getByRole('button', { name: 'Editar', hidden: true }))
 
         const editDialog = await waitFor(() => within(container).getByRole('dialog', { hidden: true }))
@@ -258,11 +223,8 @@ describe('CultivarsTable flow', () => {
         deleteCultivarMock.mockResolvedValue(undefined)
 
         const updatedRow = within(table).getByText('Marandu Atualizada').closest('tr') as HTMLTableRowElement
-        // The delete control is an icon-only, unnamed trash button that
-        // flips in place to a "Confirm" text button on first click
-        // (handleDeleteClick toggles local `deletingId` state); the second
-        // click on that same button fires the actual delete. There is no
-        // separate confirm dialog/modal.
+        // The unnamed trash button flips in place to Confirm; the second click deletes.
+        // There is no separate dialog.
         const trashButton = within(updatedRow).getByRole('button', { name: '', hidden: true })
         await testUser.click(trashButton)
         const confirmButton = await waitFor(() =>
@@ -284,9 +246,8 @@ const SPECIES_FIXTURE = [
     { value: 'Megathyrsus maximus', genus: 'Panicum', label: 'Panicum maximum' },
 ]
 
-// The genus filter is a Chakra Select (custom listbox), not a native
-// <select> — open the trigger and click the option, and let the listbox
-// close before asserting on the table underneath.
+// A Chakra listbox, not a native select: open the trigger, click the option, and
+// let it close before asserting.
 async function pickGenus(testUser: ReturnType<typeof userEvent.setup>, genus: string) {
     await testUser.click(screen.getByRole('combobox', { name: /gênero/i }))
     await testUser.click(await screen.findByRole('option', { name: genus }))
@@ -294,10 +255,7 @@ async function pickGenus(testUser: ReturnType<typeof userEvent.setup>, genus: st
 }
 
 describe('CultivarsTable genus filter', () => {
-    // HeaderActionOverlay collapses these controls behind an icon trigger
-    // below `md`; force the wide branch so the select/searchbox mount
-    // directly, matching how BrandsGrid's equivalent partner filter renders
-    // on desktop.
+    // Force the wide branch so the select and search mount directly.
     let matchMediaSpy: ReturnType<typeof mockWide>
 
     beforeEach(() => {

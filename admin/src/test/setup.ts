@@ -1,9 +1,7 @@
 import 'fake-indexeddb/auto'
 import '@testing-library/jest-dom'
 
-// Chakra's Select (AppSelect) drives zag, which calls scroll and
-// pointer-capture APIs jsdom does not implement. Same shim set app/ keeps
-// next to its own Select tests.
+// zag calls scroll and pointer-capture APIs jsdom lacks; same shim set app/ keeps.
 if (typeof Element.prototype.scrollTo !== 'function') {
   Element.prototype.scrollTo = () => { }
 }

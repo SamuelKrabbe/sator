@@ -165,9 +165,8 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
 
     const displayUrl = previewUrl ?? existingLogoUrl;
 
-    // toSlug() strips anything that isn't a-z/0-9/space/hyphen, so a name made
-    // only of symbols or emoji derives to an empty slug even though the name
-    // field itself is non-empty — catch that before it reaches the server.
+    // A name of only symbols or emoji derives an empty slug though the field is
+    // non-empty — catch it before the server does.
     const slugError =
         !isEdit && form.name.trim() !== "" && form.slug.trim() === ""
             ? t('partnersDialog.slugError')

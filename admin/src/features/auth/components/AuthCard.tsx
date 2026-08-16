@@ -32,9 +32,8 @@ export function AuthCard({ icon: IconComponent, title, subtitle, children, foote
                 inset={0}
                 zIndex={0}
                 bgGradient="to-br"
-                // primaryContainer's light step is pasture.100, one step
-                // darker than the pasture.50 this replaces — a token gap,
-                // not a screen decision (see task-6-report.md).
+                // primaryContainer's light step is one step darker than the pasture.50 it replaces
+                // — a token gap, not a screen decision.
                 gradientFrom="primaryContainer"
                 gradientTo="bg"
                 opacity={0.6}

@@ -37,12 +37,8 @@ export function acceptLegalTerms() {
     )
 }
 
-/**
- * Renders the full app provider tree (mirrors main.tsx) around <App/>, with
- * MemoryRouter instead of BrowserRouter and a static EventsContext value
- * instead of the real EventsProvider (which opens a real EventSource — not
- * available in jsdom, and which also depends on useAuth() here).
- */
+// The full provider tree from main.tsx, with MemoryRouter and a static events
+// context — the real one opens an EventSource jsdom does not have.
 export function renderApp(initialRoute: string = '/') {
     return renderWithProvider(
         <MemoryRouter initialEntries={[initialRoute]}>
@@ -61,21 +57,13 @@ export function renderApp(initialRoute: string = '/') {
     )
 }
 
-/**
- * Drives the real SignIn form (email + password, submit button) rather than
- * hand-writing AuthProvider's internal localStorage cache key, so tests
- * can't drift out of sync with its format. Selects inputs by `type` attribute
- * rather than label/placeholder text, since SignIn's Inputs aren't wired to
- * their Field.Label via id/htmlFor and placeholder text is language-dependent.
- * Caller must mock `login` and `getMe` (repeatable, not once) before calling this.
- */
+// Drives the real form rather than hand-writing the cache key. Inputs are found by
+// type: they are not wired to labels, and placeholders are language-dependent.
 export async function loginAs(email: string = 'owner@example.com', password: string = 'password') {
     const user = userEvent.setup()
     const { container } = renderApp('/sign-in')
 
-    // GuestRoute shows a LoadingSpinner until AuthProvider's async getMe()
-    // resolves (unlike app/, admin's isLoading genuinely toggles), so the
-    // form isn't mounted synchronously after render.
+    // GuestRoute spins until getMe resolves, so the form is not mounted synchronously.
     await waitFor(() => expect(container.querySelector('input[type="email"]')).toBeInTheDocument())
 
     const emailInput = container.querySelector('input[type="email"]') as HTMLInputElement

@@ -8,9 +8,8 @@ function isLanguage(value: string | null): value is Language {
   return value === "pt" || value === "en" || value === "es";
 }
 
-// Mirrors LanguageProvider's getInitialLanguage — read directly from
-// localStorage rather than the React context, since these are plain
-// fetch functions called outside of any component.
+// Read from localStorage, not context: these are plain fetch functions called
+// outside any component.
 function currentLang(): Language {
   if (typeof window === "undefined") return "pt";
   const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
@@ -34,9 +33,8 @@ export async function logout(): Promise<void> {
     const res = await withRefresh(() => jsonFetch(`${ENDPOINT}/logout`, "POST"));
     await parseResponse<void>(res, "Failed to logout");
   } catch (e) {
-    // The access token was expired and the refresh token is gone too — the
-    // session is already dead server-side, which is exactly the end state
-    // logout wants. Only a genuinely unexpected failure should propagate.
+    // A dead session is the end state logout wants, so only unexpected failures
+    // propagate.
     if (e instanceof SessionExpiredError) return;
     throw e;
   }

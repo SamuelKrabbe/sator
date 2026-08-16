@@ -31,11 +31,8 @@ export function Sidebar() {
     const { t } = useLanguage();
     const { handleLogout } = useAuth();
 
-    // App.tsx CSS-hides this whole component below `lg` rather than
-    // unmounting it, but AccountSurface's Popover/Drawer.Root stays
-    // subscribed to the same URL param regardless of visibility — mounting
-    // it here too would leave two dialogs reacting to one open state (see
-    // the matching check and comment on Header's isSidebarVisible).
+    // CSS-hidden below lg but still mounted, so mounting the surface here too would
+    // leave two dialogs on one open state.
     const isSidebarVisible = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
 
     const isDesktop = useBreakpointValue({ base: false, xl: true });
@@ -203,9 +200,8 @@ export function Sidebar() {
     );
 }
 
-// Popover.Trigger asChild clones this element and hands it the trigger id,
-// ref and onClick as props — dropping them left the sidebar's account row
-// rendering fine and opening nothing.
+// Popover.Trigger asChild passes id, ref and onClick as props: dropping them left
+// the row rendering fine and opening nothing.
 function AccountFooterRow({ isOpen, ref, ...props }: { isOpen: boolean } & FlexProps & { ref?: React.Ref<HTMLDivElement> }) {
     const { user } = useAuth();
     const { url: avatarUrl } = useImageURL(user?.avatar_image_id);

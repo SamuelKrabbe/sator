@@ -38,9 +38,8 @@ export function CultivarsTable() {
     const [editingCultivar, setEditingCultivar] = useState<CultivarResponse | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
-    // The API states the display genus per species; never split the binomial
-    // here. Urochloa brizantha's genus is "Brachiaria", which no string
-    // operation on the stored value can produce.
+    // The API states the display genus; never split the binomial, which cannot produce
+    // "Brachiaria" from Urochloa brizantha.
     const genusOptions = useMemo(() => {
         const set = new Set(species.map((s) => s.genus));
         return Array.from(set).sort((a, b) => a.localeCompare(b));

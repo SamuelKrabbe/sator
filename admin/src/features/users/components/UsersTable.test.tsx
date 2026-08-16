@@ -29,15 +29,12 @@ const {
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     login: loginMock,
-    // AuthProvider calls getMe() on mount AND on every route change (not
-    // just once), so this must stay resolvable across the whole test, not
-    // consumed by a single mockResolvedValueOnce.
+    // getMe runs on mount and on every route change, so this must stay resolvable.
     getMe: getMeMock,
 }))
 
-// PartnersProvider/CultivarsProvider/UsersProvider all bootstrap-sync as soon
-// as isAuthenticated flips true, regardless of which route is rendered —
-// each of these three must be mocked for any authenticated render.
+// All three providers bootstrap as soon as isAuthenticated flips, whatever route
+// is rendered, so every authenticated render needs all three mocked.
 vi.mock('@/features/partners/api', () => ({
     getPartners: getPartnersMock,
     getAllPartnerBrands: vi.fn().mockResolvedValue([]),
@@ -54,9 +51,8 @@ vi.mock('@/features/users/api', () => ({
     demoteUser: demoteUserMock,
 }))
 
-// UserResponse is a structural superset of AuthUserResponse (adds `pending`
-// and optional `emailSent`), so these fixtures double as both the login/getMe
-// identity and a users-list row.
+// UserResponse is a superset of AuthUserResponse, so one fixture serves as both
+// the identity and a table row.
 function ownerUser(): UserResponse {
     return {
         id: 'user-1',
@@ -113,11 +109,8 @@ beforeEach(() => {
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
 
-    // This suite exercises the invite/search/promote/delete flows, not the
-    // header's compact-width layout (HeaderActionOverlay.test.tsx owns
-    // that) — stub `matchMedia` wide so the search box and invite label
-    // render inline like they do at `md` and up, same technique
-    // Header.test.tsx uses for its own breakpoint.
+    // Stub matchMedia wide: the compact header layout is HeaderActionOverlay's own
+    // test, and these flows need the controls inline.
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
         matches: true,
         media: query,
@@ -130,23 +123,16 @@ beforeEach(() => {
     }))
 })
 
-/**
- * Logs in as `identity` (via the real SignIn form) and navigates to /users
- * via MobileNav's real <a href="/users"> link (rendered for every viewport,
- * same trick SignIn.test.tsx uses for /profile). Must wait for the
- * post-login /partners landing to fully settle before looking for the next
- * link — immediately after loginAs() resolves, React hasn't necessarily
- * flushed the route change yet, so container.querySelector would race it.
- */
+// Navigates by the real nav anchor, and waits for the landing route to settle —
+// the route change is not necessarily flushed when loginAs resolves.
 async function loginAndGoToUsers(identity: AuthUserResponse) {
     loginMock.mockResolvedValue(identity)
     getMeMock.mockResolvedValueOnce(null)
     getMeMock.mockResolvedValue(identity)
 
     const { container } = await loginAs(identity.email, 'password')
-    // The page's own heading moved into the top app bar (a <Text>, not a
-    // heading role) — scope to the <header> (implicit "banner" role) since
-    // "Partners"/"Users" also appear as MobileNav links' own labels.
+    // The page title lives in the app bar as text, so scope to the banner — the same
+    // words are also nav link labels.
     await waitFor(() =>
         expect(within(screen.getByRole('banner')).getByText('Parceiros')).toBeInTheDocument(),
     )
@@ -158,10 +144,8 @@ async function loginAndGoToUsers(identity: AuthUserResponse) {
     await waitFor(() =>
         expect(within(screen.getByRole('banner')).getByText('Usuários')).toBeInTheDocument(),
     )
-    // usePageHeader fires on mount, before the bootstrap fetch resolves, so
-    // the header title no longer implies the table's own content (and the
-    // portalled search/invite controls) have replaced the loading skeleton —
-    // wait for real page content too.
+    // The header title arrives before the fetch resolves, so wait on real page content
+    // as well.
     await screen.findByPlaceholderText('Buscar usuário...')
 
     return { container, testUser }
@@ -175,9 +159,7 @@ describe('UsersTable flow', () => {
             getMeMock.mockResolvedValueOnce(null)
             getMeMock.mockResolvedValue(ownerUser())
 
-            // Keep the users fetch pending so the loading branch stays
-            // mounted long enough to assert against, same technique
-            // PartnersGrid.test.tsx uses for its own in-flight request.
+            // Keep the fetch pending so the loading branch stays mounted to assert against.
             let resolveUsers: (users: UserResponse[]) => void = () => {}
             getUsersMock.mockReturnValue(new Promise<UserResponse[]>((resolve) => { resolveUsers = resolve }))
 
@@ -209,19 +191,13 @@ describe('UsersTable flow', () => {
                 emailSent: true,
             }
             createUserMock.mockResolvedValue(created)
-            // Post-invite refetch (UsersTable always calls refetch() after
-            // create, success or failure) must reflect the new user too, or
-            // the just-added row would get wiped by the sync response.
+            // The unconditional post-invite refetch would otherwise wipe the new row.
             getUsersMock.mockResolvedValue([ownerUser(), created])
 
             const { testUser } = await loginAndGoToUsers(ownerUser())
 
-            // The button's label span is `display: none` below the "md"
-            // breakpoint. matchMedia is stubbed wide in beforeEach, but
-            // jsdom still doesn't apply real CSS layout, so the label stays
-            // out of the accessible name regardless — a role-based query
-            // can't find it by name. Text queries ignore CSS visibility, so
-            // target the label text directly.
+            // jsdom applies no CSS layout, so the label never reaches the accessible name;
+            // text queries ignore visibility, so target the text.
             const inviteButton = screen.getByText('Convidar usuário').closest('button')
             await testUser.click(inviteButton as HTMLButtonElement)
             const emailInput = await screen.findByPlaceholderText('email@exemplo.com')
@@ -243,10 +219,8 @@ describe('UsersTable flow', () => {
 
             await waitFor(() => expect(screen.getByText('target@example.com')).toBeInTheDocument())
 
-            // The row has no accessible name/label on the delete button (icon
-            // only), so scope to the row via the email text. A non-superuser
-            // target row also renders a "Make superuser" button ahead of it,
-            // so grab the last button in the row rather than the first.
+            // The delete button is icon-only, so scope by the row's email; a non-superuser row
+            // puts "Make superuser" ahead of it, so take the last button.
             const row = screen.getByText('target@example.com').closest('div')?.parentElement?.parentElement
             expect(row).toBeTruthy()
             const rowButtons = row!.querySelectorAll('button')

@@ -173,10 +173,8 @@ interface MarkdownViewerProps {
     children: string;
 }
 
-// The screen owns its title — LegalPage renders it as the page heading, in the
-// app's own language, in the same place every other screen puts one. The .md
-// keeps its h1 because those files are also read standalone, so it is dropped
-// here rather than deleted from the source.
+// The screen owns the title, in the app's language. The .md keeps its h1 because
+// those files are also read standalone, so it is dropped here instead.
 const LEADING_TITLE = /^#[^\S\n]+[^\n]*\n+/;
 
 export const MarkdownViewer = memo(function MarkdownViewer({

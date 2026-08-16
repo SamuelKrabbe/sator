@@ -29,14 +29,9 @@ interface Props {
     cultivar?: CultivarResponse | null; // if provided, it's edit mode
 }
 
-/**
- * Whether the BRS checkbox should be auto-ticked for the given name.
- * Matches only a `^brs` prefix (case-insensitive, ignoring leading
- * whitespace) — never fires once the admin has manually touched the
- * checkbox in the current dialog session, so a deliberate un-tick of a
- * false positive doesn't get overridden on the next keystroke.
- */
-// eslint-disable-next-line react-refresh/only-export-components -- pure helper co-located with the dialog so the test can import it from here
+// Auto-ticks on a ^brs prefix, and never again once the admin has touched the
+// checkbox, so a deliberate un-tick survives the next keystroke.
+// eslint-disable-next-line react-refresh/only-export-components -- pure helper co-located with the dialog so the test can import it
 export function shouldAutoCheckBrs(name: string, userTouchedBrs: boolean): boolean {
     if (userTouchedBrs) return false;
     return /^brs/i.test(name.trim());
@@ -50,9 +45,8 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
     const [isBrs, setIsBrs] = useState(false);
     const [userTouchedBrs, setUserTouchedBrs] = useState(false);
     const [speciesValue, setSpeciesValue] = useState("");
-    // Only an explicit touch puts `species` on the submitted payload — an
-    // untouched field must be omitted (create: stores NULL; update: leaves
-    // unchanged), not sent as "", which the API treats as an explicit clear.
+    // Only a touched field is submitted: "" is an explicit clear to the API, while an
+    // omitted field stores NULL or leaves the column unchanged.
     const [speciesTouched, setSpeciesTouched] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 

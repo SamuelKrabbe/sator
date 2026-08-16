@@ -29,9 +29,8 @@ export function UsersProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // Runs again once login completes: mounted once at app root, so without this
-    // guard+dependency the first (pre-login) fetch's 401 would stick forever, since
-    // sign-in is a client-side nav that never remounts this provider.
+    // Reruns once login completes: sign-in is a client-side nav, so this app-root
+    // provider never remounts and the pre-login 401 would stick.
     if (!isAuthenticated) return;
 
     let isMounted = true;
@@ -56,8 +55,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     if (!lastEvent) return;
 
     if (lastEvent.entity === "users") {
-      // Same fire-and-forget background sync pattern as CultivarsProvider/PartnersProvider;
-      // the linter's set-state-in-effect heuristic flags this shape here but not there.
+      // Fire-and-forget background sync, same as the sibling providers.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       void runBackgroundSync();
     }

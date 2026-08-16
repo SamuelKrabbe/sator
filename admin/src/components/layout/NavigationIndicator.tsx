@@ -7,9 +7,8 @@ import { springs } from '@/theme/springs'
 const { stiffness, damping, mass } = springs.expressive.spatial.fast
 
 export function NavigationIndicator({ radius }: { radius: 'indicator' | 'indicatorLarge' }) {
-  // motion rewrites borderRadius inline on every layout-projection frame and
-  // parses it as a number — a var() reads as 0 and squares the pill, so the
-  // token has to be resolved to its px value here.
+  // motion rewrites borderRadius every projection frame and parses it as a number,
+  // so a var() reads as 0 and squares the pill.
   const [value] = useToken('radii', radius)
   return (
     <motion.div

@@ -42,9 +42,8 @@ describe('MobileNav', () => {
   })
 
   it('renders the sliding indicator inside the active destination only', () => {
-    // The pill is a motion.div with a shared layoutId — one per bar, parented
-    // by the active link. Two of them would mean the animation cross-fades
-    // instead of travelling.
+    // One pill per bar, parented by the active link: two would cross-fade instead of
+    // travelling.
     const { container } = renderNav('/brands')
     const pills = container.querySelectorAll('[style*="secondary-container"]')
     expect(pills).toHaveLength(1)

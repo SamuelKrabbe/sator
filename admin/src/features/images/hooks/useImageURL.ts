@@ -38,9 +38,7 @@ async function resolve(imageId: string): Promise<CacheEntry> {
   return pending;
 }
 
-// Resolves many ids in a single request instead of one per id — used by list
-// views (a grid of partner logos, a list of brand logos) so rendering N rows
-// costs one round trip rather than N.
+// One round trip for a whole list, rather than one per row.
 async function resolveBatch(imageIds: string[]): Promise<void> {
   const toFetch = imageIds.filter((id) => !isFresh(cache.get(id)) && !batchPending.has(id));
   if (toFetch.length === 0) return;
@@ -93,9 +91,7 @@ export function useImageURL(imageId: string | null | undefined): { url: string |
   return { url, isLoading };
 }
 
-// List-view counterpart to useImageURL: resolves every id in one batched
-// request and returns whatever's currently cached, keyed by id. Ids that
-// haven't resolved yet (or have no image) are simply absent from the map.
+// Batched list counterpart: unresolved ids are simply absent from the map.
 export function useImageURLs(imageIds: (string | null | undefined)[]): Record<string, string> {
   const ids = Array.from(new Set(imageIds.filter((id): id is string => !!id))).sort();
   const idsKey = ids.join(",");

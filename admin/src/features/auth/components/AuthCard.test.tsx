@@ -20,9 +20,8 @@ it('omits the subtitle element entirely when no subtitle is given', () => {
 })
 
 it('keeps its content clear of the notch and the home-indicator bar', () => {
-    // Every consumer renders full-screen outside the shell, so the card owns
-    // its own safe-area handling — AcceptTerms is a mandatory gate and lost
-    // exactly this when it moved onto AuthCard.
+    // Consumers render full-screen outside the shell, so the card owns its safe-area
+    // handling — AcceptTerms lost exactly this when it moved here.
     render(<AuthCard icon={MdLock} title="Entrar"><span>x</span></AuthCard>)
     const style = getComputedStyle(screen.getByTestId('auth-card-shell'))
     // The vars resolve to env(safe-area-inset-*); theme.test.ts pins that.

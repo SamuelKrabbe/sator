@@ -39,9 +39,8 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // Runs again once login completes: mounted once at app root, so without this
-    // guard+dependency the first (pre-login) fetch would never retry, since
-    // sign-in is a client-side nav that never remounts this provider.
+    // Reruns once login completes: sign-in is a client-side nav, so this app-root
+    // provider never remounts and the pre-login fetch would never retry.
     if (!isAuthenticated) return;
 
     let isMounted = true;
@@ -64,10 +63,8 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
   }, [runBackgroundSync, isAuthenticated]);
 
   useEffect(() => {
-    // Mirrors the boot guard above: reruns once login completes. The
-    // supported-species list is a fixed reference table, not brand- or
-    // cultivar-scoped, so a one-shot fetch (no offline cache, no SSE
-    // re-sync) is enough.
+    // Same boot guard. The species list is a fixed reference table, so one fetch is
+    // enough — no cache, no SSE re-sync.
     if (!isAuthenticated) return;
 
     let isMounted = true;

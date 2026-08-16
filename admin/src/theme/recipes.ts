@@ -1,9 +1,5 @@
-// Per-app, deliberately NOT byte-identical with app's copy and not CI-guarded:
-// admin needs a compact DataTable variant and app needs a bottom sheet, neither
-// of which has an equivalent in the other app.
-//
-// Moved verbatim from the former src/theme.ts. Retargeting these at the new
-// semantic roles is P5's sweep, not this move.
+// Per-app and deliberately outside the byte-identical guard: admin needs a compact
+// table, app needs a bottom sheet.
 
 export const slotRecipes = {
   drawer: {
@@ -13,10 +9,8 @@ export const slotRecipes = {
         bg: "blackAlpha.700",
         backdropFilter: "blur(4px)",
       },
-      // No zIndex here: Chakra's own value is calc(zIndex.popover + layer), and
-      // on open zag copies the *content*'s computed z-index onto the backdrop's
-      // --z-index. Pinning the positioner to the lower `modal` token left the
-      // backdrop above it, so blur(4px) hit the drawer's own content.
+      // No zIndex here: zag copies content's z-index onto the backdrop, so pinning the
+      // positioner lower puts the blur on top of the drawer's own content.
       content: {
         bg: "bg",
         color: "text",
@@ -71,9 +65,8 @@ export const slotRecipes = {
         borderRadius: "surface",
         boxShadow: "dialog",
         maxW: { base: "calc(100vw - 2rem)", sm: "md", md: "lg" },
-        // The positioner above adds a 10vh/20vh top padding, so maxH must
-        // leave room for it (plus the 4-unit margin below) or a dialog tall
-        // enough to hit the cap pushes its own footer off screen.
+        // maxH must leave room for the positioner's top padding, or a tall dialog pushes
+        // its own footer off screen.
         maxH: { base: "calc(80vh - 2rem)", sm: "76vh" },
         m: { base: 0, sm: 4 },
         overflow: "hidden",

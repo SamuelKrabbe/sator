@@ -5,16 +5,8 @@ const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
 
 export type ActivateUpdate = () => void
 
-/**
- * Registers the Workbox service worker and reports a waiting one.
- *
- * The worker deliberately does not skip waiting on its own: taking over
- * mid-session swaps the precache under a page whose lazy chunks are already
- * resolved to the old hashes. It waits until `activate` is called, then the
- * `controllerchange` reload brings the whole page up on the new build.
- *
- * Returns a cleanup function; no-ops where service workers are unavailable.
- */
+// The worker never skips waiting on its own: taking over mid-session swaps the
+// precache under a page whose lazy chunks resolve to the old hashes.
 export function registerServiceWorker(onUpdateReady: (activate: ActivateUpdate) => void): () => void {
     if (!('serviceWorker' in navigator)) return () => { }
     // The dev server serves no /sw.js, so registering there only logs a 404.
@@ -41,9 +33,7 @@ export function registerServiceWorker(onUpdateReady: (activate: ActivateUpdate) 
             if (disposed) return
 
             const notifyIfWaiting = () => {
-                // No controller means this is the very first install — there is
-                // no old build on screen to replace, so there is nothing to
-                // prompt about.
+                // No controller means a first install: nothing on screen to replace.
                 if (registration.waiting && navigator.serviceWorker.controller) {
                     onUpdateReady(() => registration.waiting?.postMessage({ type: 'SKIP_WAITING' }))
                 }

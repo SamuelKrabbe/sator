@@ -4,12 +4,8 @@ import { useEvents } from "@/features/events";
 import { useAuth } from "@/features/auth/context";
 import { useLanguage } from "@/i18n";
 
-// Renders nothing — watches for the live "users" SSE entity and fires a
-// toast the moment the logged-in user's own is_superuser flips false→true
-// while connected. Promotion is additive (nobody loses access when someone
-// else is promoted), so unlike the old ownership-transfer notice there's no
-// persisted ack-pending state: an offline promotion just surfaces as the
-// crown badge/unlocked controls being there next time the page loads.
+// Renders nothing: toasts the moment this user's own is_superuser flips while
+// connected. Promotion is additive, so an offline one needs no persisted ack.
 export function PromotionNotifier() {
     const { userIsSuperuser, refetchUser } = useAuth();
     const { lastEvent } = useEvents();

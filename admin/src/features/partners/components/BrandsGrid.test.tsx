@@ -115,19 +115,14 @@ beforeEach(() => {
     getPartnersMock.mockImplementation(async () => serverPartners)
     getAllPartnerBrandsMock.mockImplementation(async () => serverBrands)
     getImageURLsMock.mockResolvedValue({})
-    // PartnerBrandFormDialog unconditionally calls onSuggestCode().then(...)
-    // the instant it opens in create mode — a bare, unconfigured vi.fn()
-    // returns undefined instead of a Promise there, which crashes with
-    // "Cannot read properties of undefined (reading 'then')" the moment the
-    // create test opens the dialog.
+    // The dialog calls onSuggestCode().then the instant it opens, so a bare vi.fn()
+    // returning undefined crashes it.
     suggestPartnerBrandCodeMock.mockResolvedValue('0000')
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
 
-    // This suite exercises search/filter/create flows, not the header's
-    // compact-width layout (HeaderActionOverlay.test.tsx owns that) — stub
-    // `matchMedia` wide so the search box, partner filter and add-button
-    // label render inline like they do at `md` and up.
+    // Stub matchMedia wide: the compact header layout is HeaderActionOverlay's own
+    // test, and these flows need the controls inline.
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
         matches: true,
         media: query,
@@ -140,12 +135,8 @@ beforeEach(() => {
     }))
 })
 
-/**
- * Logs in through the real SignIn form, then navigates to /brands via
- * MobileNav's icon-only link (found by href — same technique
- * CultivarsTable.test.tsx uses for /cultivars). MobileNav isn't mounted yet
- * the instant loginAs() resolves, so the href lookup retries.
- */
+// Navigates by href; the lookup retries because MobileNav is not mounted the
+// instant loginAs resolves.
 async function loginAndGoToBrands() {
     loginMock.mockResolvedValue(authUser())
     getMeMock.mockResolvedValueOnce(null)
@@ -161,9 +152,8 @@ async function loginAndGoToBrands() {
     })
     fireEvent.click(brandsLink)
 
-    // The page's own heading moved into the top app bar (a <Text>, not a
-    // heading role) — scope to the <header> (implicit "banner" role) since
-    // "Brands" also appears as the MobileNav link's own label.
+    // The page title lives in the app bar as text, so scope to the banner — the same
+    // word is also a nav link label.
     await waitFor(() =>
         expect(within(screen.getByRole('banner')).getByText('Marcas')).toBeInTheDocument(),
     )
@@ -228,11 +218,7 @@ describe('BrandsGrid flow', () => {
 
         await screen.findByText('Nova Safra')
 
-        // Only the grid's own filter dropdown exists at this point (the
-        // create/edit dialog isn't open), so a plain `select` lookup is
-        // unambiguous — see the note in the create/update/delete test below
-        // for why the dialog's own picker later needs a different lookup
-        // once the dialog is open and a second `<select>` exists.
+        // Only the grid's own filter exists yet, so a plain select lookup is unambiguous.
         const filterSelect = container.querySelector('select') as HTMLSelectElement
         fireEvent.change(filterSelect, { target: { value: 'partner-2' } })
 
@@ -257,19 +243,12 @@ describe('BrandsGrid flow', () => {
         // --- Create ---
         await testUser.click(screen.getByText('Adicionar marca').closest('button') as HTMLButtonElement)
 
-        // Every field in the dialog (including the partner picker) is
-        // wrapped in a `Skeleton` that only renders its children once
-        // onSuggestCode() resolves — querying for `<select>` elements before
-        // that settles would only find the grid's own filter dropdown.
-        // Waiting on the name input (also skeleton-gated) first guarantees
-        // the dialog's picker is mounted too.
+        // Every dialog field is skeleton-gated on onSuggestCode, so wait for the name
+        // input before looking for the dialog's own picker.
         const nameInput = await screen.findByPlaceholderText('Nome da marca')
 
-        // The dialog's own partner picker is a second `<select>` layered on
-        // top of the grid's still-mounted filter dropdown — both would
-        // otherwise resolve to the same accessible name ("Partner"), so grab
-        // the last `<select>` in DOM order (the one the dialog just added)
-        // rather than querying by role/name.
+        // Two selects now share the accessible name "Partner", so take the last in DOM
+        // order — the one the dialog just added.
         const selects = container.querySelectorAll('select')
         const dialogPartnerSelect = selects[selects.length - 1] as HTMLSelectElement
 
@@ -347,10 +326,8 @@ describe('BrandsGrid flow', () => {
         await loginAndGoToBrands()
 
         const plate = await screen.findByTestId('brand-logo-plate')
-        // Chakra resolves the `logoPlate` role to this kebab-cased CSS var —
-        // read off the rendered DOM, not guessed, per theme.test.ts's colorVar
-        // helper. Asserting the var (not a computed colour) is what catches a
-        // regression back to a hardcoded `gray.200`.
+        // Read off the DOM rather than guessed. Asserting the variable, not a computed
+        // colour, is what catches a regression to a hardcoded gray.
         expect(plate).toHaveStyle({ background: 'var(--chakra-colors-logo-plate)' })
     })
 })

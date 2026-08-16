@@ -15,10 +15,8 @@ vi.mock('@/features/auth', () => ({
   ),
 }))
 
-// jsdom reports no media-query match, so useBreakpointValue always resolves
-// to 'base' (the drawer) — this override forces the popover branch for the
-// one test below that needs it, without disturbing the real resolution the
-// other tests rely on.
+// jsdom resolves every breakpoint to base, so the popover branch needs forcing for
+// the one test that covers it.
 let breakpointOverride: 'drawer' | 'popover' | undefined
 
 vi.mock('@chakra-ui/react', async (importOriginal) => {
@@ -90,12 +88,8 @@ describe('AccountSurface', () => {
   })
 
   it('opens the popover trigger with exactly one navigation, not a duplicate history push', async () => {
-    // Regression guard: Popover.Trigger's asChild merges handlers (callAll)
-    // with its own internal click-to-open, so a trigger with its own onClick
-    // fires open() twice — two pushes for one click, and a dead first
-    // back-button press. router.subscribe only exists on a data router, so
-    // this test opts into RouterProvider instead of the declarative
-    // MemoryRouter the other tests use.
+    // asChild merges onClick with its own open, so a trigger carrying one pushes twice
+    // and the first back press is dead. Needs a data router for router.subscribe.
     breakpointOverride = 'popover'
     const router = createMemoryRouter(
       [
@@ -129,14 +123,8 @@ describe('AccountSurface', () => {
   })
 
   it('returns from a detail pane to root as a pop, not a push, over the select-a-value path', async () => {
-    // Regression guard: onPaneChange('root') is called both by the in-panel
-    // back arrow and by selecting a value (this mock's "to root" button
-    // stands in for either — both call the same prop). setPane used to push
-    // unconditionally, so the return added a THIRD history entry on top of
-    // open (push #1) and the forward pane change (push #2) — the next back
-    // press then landed forward, back on the pane the user just left. The
-    // fix pops the entry pushed on the way in, so one back press from here
-    // must close the panel outright, not land back on the theme pane.
+    // The return to root pops the entry it pushed; pushing a third landed the next
+    // back press forward, on the pane the user just left.
     const router = createMemoryRouter(
       [
         {

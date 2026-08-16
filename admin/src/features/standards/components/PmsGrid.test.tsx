@@ -99,11 +99,8 @@ describe('PmsGrid invalid input handling', () => {
         expect(clearPmsValueMock).not.toHaveBeenCalled();
     });
 
-    // Regression for the final-review Finding 2 fix: the input used to be
-    // type="number", whose DOM value-sanitization silently blanks .value for
-    // any string the browser's number parser rejects (like a pt-BR decimal
-    // comma) — reading back as "", indistinguishable from the user actually
-    // clearing the field, which then deleted the value instead of erroring.
+    // Guards type="number", whose sanitization blanked a pt-BR comma to "" —
+    // indistinguishable from clearing, so it deleted the value instead of erroring.
     it('reverts the input rather than clearing the value for a non-empty unparseable entry', async () => {
         getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 250 })]);
         renderGrid(standard());
@@ -147,10 +144,7 @@ describe('PmsGrid valid commits', () => {
         );
     });
 
-    // Regression for the final-review Finding 2 fix: pt-BR decimal-comma
-    // input must be accepted (via parseNumber), not treated as clear or as
-    // an invalid revert — the app-side calculator already accepts this same
-    // format (spvCalculations.test.ts asserts "9,5" works).
+    // pt-BR decimal input must be accepted, not read as a clear or an invalid revert.
     it('accepts a comma-decimal value and commits the parsed number', async () => {
         getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 250 })]);
         setPmsValueMock.mockResolvedValue(undefined);
@@ -167,11 +161,8 @@ describe('PmsGrid valid commits', () => {
     });
 });
 
-// Regression for the PmsGrid live-sync gap tracked in
-// docs/superpowers/2026-07-27-deferred-feature-requests.md item 4: the grid
-// used to fetch once on open and never refetch, so a value edited from
-// another open grid for the same shared standard stayed stale until closed
-// and reopened.
+// Guards the live-sync gap: the grid fetched once on open, so an edit from another
+// grid on the same shared standard stayed stale until reopen.
 describe('PmsGrid SSE live-sync', () => {
     it('refetches while open when a brand_standards event arrives', async () => {
         getPmsValuesMock.mockResolvedValueOnce([pmsValue({ pms: 250 })]);

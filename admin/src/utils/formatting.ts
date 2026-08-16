@@ -1,10 +1,6 @@
 import { parseNumber } from "@/utils"
 
-/**
- * "1.234,56" → "1234.56"
- * "1234,56"  → "1234.56"
- * "1234.56"  → "1234.56"
- */
+/* Accepts pt-BR and plain decimals alike. */
 export function toInternationalFormat(value: string): string {
   if (!value) return ""
 
@@ -25,9 +21,6 @@ export function toInternationalFormat(value: string): string {
   return `${integerPart}.${decimalPart}`
 }
 
-/**
- * 1234.56 → "1.234,56"
- */
 export function toLocaleFormat(value: number, locale: string, minDecimals = 0, maxDecimals = 3): string {
   return new Intl.NumberFormat(locale, {
     minimumFractionDigits: minDecimals,

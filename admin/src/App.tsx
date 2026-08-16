@@ -24,9 +24,8 @@ function Layout() {
                         flex="1"
                         overflow="auto"
                         p={{ base: 4, md: 8 }}
-                        // The bar renders up to lg, so the clearance has to as
-                        // well — at md it previously dropped to 8 and the bar
-                        // covered the last row of every table.
+                        // The bar renders up to lg, so the clearance must too — at md it dropped and the
+                        // bar covered the last row of every table.
                         pb={{ base: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + 1rem)`, lg: 8 }}
                     >
                         <Routes>

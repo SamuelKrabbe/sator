@@ -66,11 +66,8 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Parceiros' })).toBeInTheDocument()
   })
 
-  // Sidebar only mounts its AccountSurface at `lg`+ (App.tsx CSS-hides it
-  // below that, but the trigger has to actually be absent in JS too, or its
-  // Popover/Drawer.Root stays subscribed to the same URL param as Header's —
-  // see the comment on Sidebar's isSidebarVisible check), so these two need
-  // the `lg` media query to report a match.
+  // The trigger must be absent in JS below lg, not merely CSS-hidden, so these need
+  // the lg query to match.
   function stubDesktopMediaQuery() {
     const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
       matches: true,
@@ -102,9 +99,7 @@ describe('Sidebar', () => {
 
   it('falls back to the breakpoint default when no state is stored', () => {
     window.localStorage.removeItem(COLLAPSED_KEY)
-    // isDesktop=false would render collapsed regardless of what the storage
-    // initializer returns, so stub matches:true — only then does an
-    // incorrect `false` (instead of `null`) fallback show up as collapsed.
+    // Stub a match: only then does a wrong false fallback show up as collapsed.
     const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
       matches: true,
       media: query,

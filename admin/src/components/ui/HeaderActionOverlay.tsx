@@ -10,13 +10,8 @@ export interface HeaderActionOverlayProps {
   children: ReactNode;
 }
 
-// Below `md` the header has no room for a ~200px search field or a ~180px
-// filter select next to the app name and page title (Task 12) — collapse the
-// control to an icon trigger that expands a full-width panel over the bar.
-// "Expanded" is not local state: sibling overlays (BrandsGrid's search and
-// partner filter both live in the header at once) share one `openOverlayId`
-// via PageHeaderContext, so opening one always closes any other instead of
-// both stacking absolute panels on the same row.
+// Below md the header cannot hold these controls, so they collapse to an icon over
+// a full-width panel. One shared openOverlayId keeps two panels off one row.
 export function HeaderActionOverlay({ icon, label, closeLabel, children }: HeaderActionOverlayProps) {
   const id = useId();
   const { openOverlayId, openOverlay, closeOverlay } = useHeaderOverlay();
@@ -27,9 +22,8 @@ export function HeaderActionOverlay({ icon, label, closeLabel, children }: Heade
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Header.tsx already uses this exact form for isSidebarVisible — a
-  // CSS-only display toggle would leave both the inline and overlay copies
-  // mounted and reactive at once.
+  // Branch in JS: a CSS toggle would leave the inline and overlay copies both
+  // mounted and reactive.
   const isWide = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
 
   useEffect(() => {
@@ -40,12 +34,8 @@ export function HeaderActionOverlay({ icon, label, closeLabel, children }: Heade
     focusable?.focus();
   }, [expanded]);
 
-  // Every instance lives inside a routed page, so it unmounts on navigation
-  // without necessarily calling close() first — an open panel navigated
-  // away from would otherwise leave openOverlayId pointing at an id nothing
-  // will ever present again, permanently inert-ing the rest of the header.
-  // closeOverlay(id) is already a no-op if this instance didn't own the
-  // open id, so this is safe to run unconditionally on every unmount.
+  // Navigating away without close() would strand openOverlayId on an id nothing can
+  // present again, inerting the rest of the header. Clearing is a safe no-op.
   useEffect(() => {
     return () => closeOverlay(id);
   }, [id, closeOverlay]);
@@ -67,9 +57,8 @@ export function HeaderActionOverlay({ icon, label, closeLabel, children }: Heade
         color="muted"
         boxSize="44px"
         minW="44px"
-        // inert both drops it from the tab order and hides it from the
-        // accessibility tree in browsers that implement it; aria-hidden is
-        // the explicit fallback for AT that only honors that attribute.
+        // inert removes it from the tab order and the a11y tree; aria-hidden is the
+        // fallback for AT that only honours that attribute.
         inert={coveredByOther}
         aria-hidden={coveredByOther || undefined}
         onClick={() => openOverlay(id)}

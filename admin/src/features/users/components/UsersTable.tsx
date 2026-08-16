@@ -10,10 +10,8 @@ import { useState } from "react";
 import { MdVerifiedUser, MdDeleteOutline, MdAdd, MdAccountCircle, MdGroup, MdSearch } from "react-icons/md";
 import { EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
-// Direct path, not the barrel: the barrel re-exports AccountSurface, which
-// reaches this file again through the auth and users barrels, and the cycle
-// only resolves today because every binding in it is a hoisted function
-// declaration.
+// Direct path: the barrel re-exports AccountSurface, which reaches this file again,
+// and the cycle only resolves because every binding is a hoisted function.
 import { usePageHeader, PageActions } from "@/components/layout/PageHeaderContext";
 import { useAuth } from "@/features/auth";
 import { useImageURLs } from "@/features/images";

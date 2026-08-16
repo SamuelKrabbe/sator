@@ -13,9 +13,8 @@ const config = defineConfig({
       fontFamily: "body",
     },
     "#root": {
-      // Horizontal gutters belong to each route's own Container — applying
-      // them here too double-padded every screen. The insets stay: they are
-      // the landscape-notch guard.
+      // Gutters belong to each route's Container; here they double-padded every screen.
+      // The insets stay — they guard the landscape notch.
       paddingLeft: "env(safe-area-inset-left)",
       paddingRight: "env(safe-area-inset-right)",
     },
@@ -34,12 +33,8 @@ const config = defineConfig({
       outlineColor: "primary",
       outlineOffset: "2px",
     },
-    // Collapsed rather than cancelled: a zeroed-out animation still fires
-    // animationend, which Chakra's dialog and drawer wait on to unmount.
-    // animation: none would leave them open forever.
-    //
-    // The @media sits inside the selector rather than wrapping it: only the
-    // outer key of globalCss is typed as a free-form selector.
+    // Collapsed, not cancelled: dialogs wait on animationend to unmount, so
+    // animation: none leaves them open forever.
     "*, *::before, *::after": {
       "@media (prefers-reduced-motion: reduce)": {
         animationDuration: "0.01ms !important",

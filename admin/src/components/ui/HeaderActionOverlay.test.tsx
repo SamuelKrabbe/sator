@@ -5,9 +5,8 @@ import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { HeaderActionOverlay } from './HeaderActionOverlay'
 import { PageHeaderProvider, useHeaderOverlay } from '@/components/layout/PageHeaderContext'
 
-// matchMedia is stubbed to matches:false in src/test/setup.ts, so
-// useBreakpointValue resolves to the `base` branch (below `md`) unless a
-// test overrides it — same mechanism Header.test.tsx uses for `lg`.
+// matchMedia is stubbed to no-match, so useBreakpointValue resolves to base unless
+// a test overrides it.
 function mockWide() {
   return vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
     matches: true,
@@ -33,9 +32,7 @@ function renderOverlay() {
   )
 }
 
-// Two overlays sharing one PageHeaderProvider — the shape BrandsGrid and
-// PartnersGrid actually render (search trigger + filter trigger side by
-// side in the same header).
+// Two overlays in one provider — the shape the grids actually render.
 function renderTwoOverlays() {
   return render(
     <ChakraProvider value={defaultSystem}>
@@ -51,9 +48,8 @@ function renderTwoOverlays() {
   )
 }
 
-// Stands in for Header.tsx's `isOverlayOpen`-driven inert/aria-hidden on the
-// app name and avatar — a plain consumer of the same context field, so the
-// unmount test below can assert on it without pulling in the whole Header.
+// Stands in for Header's inert/aria-hidden consumer, so the unmount test can assert
+// on it without the whole Header.
 function OpenStateProbe() {
   const { openOverlayId } = useHeaderOverlay()
   const isOpen = openOverlayId !== null
@@ -64,10 +60,8 @@ function OpenStateProbe() {
   )
 }
 
-// Every real HeaderActionOverlay lives inside a routed page, so it unmounts
-// on navigation, not just on its own close() — this harness reproduces that
-// by letting a sibling button remove it from the tree instead of going
-// through the overlay's own close button.
+// Real overlays unmount on navigation, not only through their own close button —
+// a sibling removes this one to reproduce that.
 function UnmountHarness() {
   const [mounted, setMounted] = useState(true)
   return (
@@ -148,12 +142,8 @@ describe('HeaderActionOverlay', () => {
     expect(filterTrigger).toHaveAttribute('aria-expanded', 'true')
   })
 
-  // jsdom (and this project's @testing-library/user-event) does not
-  // implement `inert`'s actual focus-blocking behaviour, so this can't
-  // assert that Tab skips the covered trigger the way a real browser
-  // would. It asserts the attributes a real browser acts on are present
-  // instead — `inert` for focus/tab removal, `aria-hidden` as the explicit
-  // fallback for AT that only honours that attribute.
+  // jsdom does not implement inert's focus blocking, so this asserts the attributes
+  // a real browser acts on rather than the behaviour.
   it('marks the sibling trigger inert and aria-hidden while a panel is open', () => {
     renderTwoOverlays()
     const searchTrigger = screen.getByRole('button', { name: 'Search users' })

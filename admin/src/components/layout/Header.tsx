@@ -10,9 +10,8 @@ import { PAGE_ACTIONS_SLOT_ID, useHeaderOverlay, usePageHeaderTitle } from "./Pa
 declare const __APP_VERSION__: string;
 declare const __APP_NAME__: string;
 
-// Popover.Trigger asChild clones this element and passes its id, ref and
-// onClick down as props — a component that drops them renders a button the
-// popover never opens. Spread them onto the real button.
+// Popover.Trigger asChild passes id, ref and onClick as props: a child that drops
+// them opens nothing.
 function ProfileLink({ ref, ...props }: FlexProps & { ref?: React.Ref<HTMLDivElement> }) {
     const { t } = useLanguage();
     const { user } = useAuth();
@@ -54,29 +53,15 @@ export function Header() {
     const { t } = useLanguage();
     const { userIsSuperuser } = useAuth();
     const titleKey = usePageHeaderTitle();
-    // Sidebar's own AccountSurface is mounted (not just CSS-hidden) whenever
-    // Sidebar is, at the same `lg` cutoff — selecting the trigger in JS
-    // rather than by CSS display keeps both from being open and reactive to
-    // the same URL param at once. With both open, each drawer's
-    // hideOthers() (@zag-js/aria-hidden) marks the other's portal container
-    // aria-hidden — the two ended up hiding each other, including whichever
-    // one was just clicked. Mirrors Navigation.tsx's useNavigationVariant in
-    // app/.
+    // Selected in JS, not CSS: two mounted surfaces both react to the URL param, and
+    // each drawer's hideOthers() marks the other aria-hidden.
     const isSidebarVisible = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
-    // A HeaderActionOverlay panel is a full-row absolute overlay, not a
-    // portal Ark can hideOthers() around — it visually covers the app name
-    // and avatar without removing them from the tab order on its own. The
-    // actions slot itself is left alone: whichever HeaderActionOverlay is
-    // open already manages its own trigger/panel, and the covered siblings'
-    // triggers inert themselves (see coveredByOther there).
+    // The panel covers the name and avatar without removing them from the tab order,
+    // so they are inerted here. The actions slot manages itself.
     const { openOverlayId } = useHeaderOverlay();
     const isOverlayOpen = openOverlayId !== null;
-    // 52px cannot hold app name + version + shield + page title + up to three
-    // actions until `lg`: at 768 the expanded search field and brand filter
-    // left the name at "D…" and the title at "Sta…". Below `lg` the brand
-    // block drops and the header is an M3 top app bar — page title left,
-    // actions right. The name and version stay reachable in the account
-    // drawer, and from `lg` the sidebar is on screen beside it anyway.
+    // 52px cannot hold the brand block and up to three actions until lg — at 768 the
+    // name truncated to "D…". Below lg this is an M3 top app bar.
     const showBrand = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
 
     return (
@@ -127,9 +112,8 @@ export function Header() {
                             w="22px"
                             h="22px"
                             borderRadius="full"
-                            // Shield on a tonal chip, not a gold crown: this
-                            // marks a permission scope, and gold reads as a
-                            // paid tier Sator doesn't have.
+                            // A shield on a tonal chip, not a crown: this marks a permission scope, and gold
+                            // reads as a paid tier Sator does not have.
                             bg="secondaryContainer"
                             color="onSecondaryContainer"
                             flexShrink={0}

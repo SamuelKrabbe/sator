@@ -53,9 +53,8 @@ export function StandardsSection({ brandId }: Props) {
         void load();
     }, [load]);
 
-    // Re-sync whenever any brand's standards change server-side (rename,
-    // detach, share/copy creation elsewhere) — this feature has no offline
-    // cache to fall back on, so a live refetch is the only way to catch up.
+    // No offline cache here, so a live refetch is the only way to catch a rename,
+    // detach or share made elsewhere.
     useEffect(() => {
         if (!lastEvent) return;
         if (lastEvent.entity === "brand_standards") {
@@ -73,9 +72,8 @@ export function StandardsSection({ brandId }: Props) {
         setRenamingStandard(null);
     }, []);
 
-    // Detaching from the PMS grid's banner keeps the grid open — its
-    // `standard` prop is this same state, so refreshing it reflects the
-    // now-empty shared_with without an extra refetch.
+    // The grid stays open on detach and reads this same state, so refreshing it shows
+    // the emptied shared_with without a second fetch.
     const handleDetached = useCallback((updated: StandardResponse) => {
         setStandards((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
         setPmsStandard(updated);

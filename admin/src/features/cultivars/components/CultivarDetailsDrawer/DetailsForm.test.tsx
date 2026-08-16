@@ -9,9 +9,8 @@ import {
 import { render, screen, fireEvent } from '@/test/utils';
 import { dictionaries, lookup } from '@/i18n';
 
-// The test harness's LanguageProvider is pinned to pt (see @/test/utils),
-// so resolve labels through the same dictionary rather than hardcoding
-// Portuguese copy that could silently drift from src/i18n/translations/pt.ts.
+// Resolve labels through the same dictionary rather than hardcoding copy that could
+// drift from the translations.
 const growthFormLabel = lookup(dictionaries.pt, 'cultivarsDetails.growthForm');
 const usageLabel = lookup(dictionaries.pt, 'cultivarsDetails.usage');
 
@@ -70,10 +69,8 @@ describe('DetailsForm', () => {
     expect(screen.getByLabelText(growthFormLabel)).toHaveValue('Bunch grass');
   });
 
-  // R5: growth_form/usage used to send `e.target.value || null`, and under
-  // the backend's COALESCE idiom `null` means "leave the column unchanged" —
-  // so clearing either field has never actually cleared it. They must now
-  // send the empty string through unchanged.
+  // These used to send null on clear, which COALESCE reads as "leave unchanged", so
+  // clearing never cleared. They must send the empty string through.
   it('sends an empty string, not null, when a field is cleared', () => {
     const onChange = vi.fn();
     const form: CultivarDetailsRequest = { ...emptyDetailsForm(), growth_form: 'Touceira' };

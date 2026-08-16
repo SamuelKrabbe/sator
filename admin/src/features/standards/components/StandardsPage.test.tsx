@@ -119,10 +119,8 @@ beforeEach(() => {
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
 
-    // This suite exercises the brand-filter flow, not the header's
-    // compact-width layout (HeaderActionOverlay.test.tsx owns that) — stub
-    // `matchMedia` wide so the filter select renders inline like it does at
-    // `md` and up.
+    // Stub matchMedia wide so the filter renders inline; the compact layout is
+    // HeaderActionOverlay's own test.
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
         matches: true,
         media: query,
@@ -135,12 +133,8 @@ beforeEach(() => {
     }))
 })
 
-/**
- * Logs in through the real SignIn form, then navigates to /standards via
- * MobileNav's icon-only link (found by href — same technique
- * BrandsGrid.test.tsx uses for /brands). MobileNav isn't mounted yet the
- * instant loginAs() resolves, so the href lookup retries.
- */
+// Navigates by href; the lookup retries because MobileNav is not mounted the
+// instant loginAs resolves.
 async function loginAndGoToStandards() {
     loginMock.mockResolvedValue(authUser())
     getMeMock.mockResolvedValueOnce(null)
@@ -156,9 +150,8 @@ async function loginAndGoToStandards() {
     })
     fireEvent.click(standardsLink)
 
-    // The page's own heading moved into the top app bar (a <Text>, not a
-    // heading role) — scope to the <header> (implicit "banner" role) since
-    // "Padrões" also appears as the MobileNav link's own label.
+    // The page title lives in the app bar as text, so scope to the banner — the same
+    // word is also a nav link label.
     await waitFor(() =>
         expect(within(screen.getByRole('banner')).getByText('Padrões')).toBeInTheDocument(),
     )
@@ -249,9 +242,8 @@ describe('StandardsPage flow', () => {
 
         await screen.findByText('Nenhum padrão cadastrado ainda.')
 
-        // The brand list arrives from PartnersProvider, not from the
-        // standards request the empty state waits on — reading the options
-        // once raced it and saw a single-brand select under full-suite load.
+        // The brands arrive from a different request than the one the empty state waits
+        // on, so reading the options once raced it under load.
         await waitFor(() => {
             const brandSelect = container.querySelector('select') as HTMLSelectElement
             const optionLabels = Array.from(brandSelect.options).map((option) => option.textContent)
