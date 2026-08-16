@@ -194,3 +194,51 @@ func TestRateLimiter_ConcurrentResetAndAllowDoNotCorruptState(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+// The exhaustion signal exists so a caller can charge a shared backstop once per
+// key; firing on every refused request would let one IP drain it alone.
+func TestRateLimiter_ExhaustionIsReportedOnlyOnTheFirstRefusal(t *testing.T) {
+	rl := NewRateLimiter(2, time.Minute)
+
+	for i := 0; i < 2; i++ {
+		if justExhausted, err := rl.AllowReportingExhaustion("ip"); err != nil || justExhausted {
+			t.Fatalf("attempt %d: expected an allowed call, got justExhausted=%v err=%v", i+1, justExhausted, err)
+		}
+	}
+
+	justExhausted, err := rl.AllowReportingExhaustion("ip")
+	if err != myerrors.ErrRateLimitExceeded || !justExhausted {
+		t.Fatalf("expected the first refusal to report exhaustion, got justExhausted=%v err=%v", justExhausted, err)
+	}
+
+	for i := 0; i < 3; i++ {
+		justExhausted, err = rl.AllowReportingExhaustion("ip")
+		if err != myerrors.ErrRateLimitExceeded || justExhausted {
+			t.Fatalf("later refusal %d: expected no exhaustion report, got justExhausted=%v err=%v", i+1, justExhausted, err)
+		}
+	}
+}
+
+func TestRateLimiter_ExhaustedDoesNotChargeAndExpiresWithTheWindow(t *testing.T) {
+	rl := NewRateLimiter(1, 30*time.Millisecond)
+
+	if rl.Exhausted("ip") {
+		t.Fatal("expected an unseen key not to be exhausted")
+	}
+	if err := rl.Allow("ip"); err != nil {
+		t.Fatalf("expected the first attempt to be allowed, got %v", err)
+	}
+	if !rl.Exhausted("ip") {
+		t.Fatal("expected a spent budget to read as exhausted")
+	}
+
+	// Reading must not consume: still exactly one budget spent.
+	if !rl.Exhausted("ip") {
+		t.Fatal("expected Exhausted to be a pure read")
+	}
+
+	time.Sleep(40 * time.Millisecond)
+	if rl.Exhausted("ip") {
+		t.Fatal("expected the window to expire the exhaustion")
+	}
+}

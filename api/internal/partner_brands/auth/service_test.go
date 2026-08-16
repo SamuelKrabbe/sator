@@ -2,6 +2,7 @@ package partnerauth
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -86,23 +87,49 @@ func TestLogin_PerIPRateLimitTripsAfterFiveAttempts(t *testing.T) {
 	}
 }
 
-func TestLogin_GlobalRateLimitBackstopAcrossDifferentIPs(t *testing.T) {
-	// A rotating X-Forwarded-For must not buy unlimited attempts at the 4-digit code
-	// space; the global counter is the backstop.
+// F-4: the backstop is charged per exhausted IP, not per attempt, so traffic that
+// never burns a per-IP budget cannot close brand login for everyone.
+func TestLogin_OrdinaryFailuresNeverChargeTheGlobalBackstop(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
-	tripped := false
+	// Well past the global budget of 50, but nobody mistypes more than twice.
 	for i := 0; i < 60; i++ {
-		ip := "10.0.0." + string(rune('A'+i%26)) // a new "IP" every attempt
-		_, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", "")
-		if err == myerrors.ErrRateLimitExceeded {
-			tripped = true
-			break
+		ip := fmt.Sprintf("10.0.%d.1", i)
+		for try := 0; try < 2; try++ {
+			if _, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", ""); err != myerrors.ErrInvalidBrandCode {
+				t.Fatalf("ip %s attempt %d: expected ErrInvalidBrandCode, got %v", ip, try+1, err)
+			}
 		}
 	}
-	if !tripped {
-		t.Fatal("expected the global rate limit backstop to trip within 60 attempts across rotating IPs")
+
+	if _, _, _, err := s.Login(context.Background(), "0000", "10.9.9.9", "test-agent/1.0", ""); err != myerrors.ErrInvalidBrandCode {
+		t.Fatalf("expected a fresh IP to still be served after 120 ordinary failures, got %v", err)
+	}
+}
+
+// A rotating X-Forwarded-For must not buy unlimited attempts at the 4-digit code
+// space, so 50 burnt-out IPs inside the window still close the door.
+func TestLogin_GlobalBackstopTripsAfterFiftyExhaustedIPs(t *testing.T) {
+	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{}}
+	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
+
+	for i := 0; i < 50; i++ {
+		ip := fmt.Sprintf("172.16.%d.1", i)
+		// Five allowed attempts, then one refusal — the refusal is what charges.
+		for try := 0; try < 6; try++ {
+			_, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", "")
+			if try < 5 && err != myerrors.ErrInvalidBrandCode {
+				t.Fatalf("ip %s attempt %d: expected ErrInvalidBrandCode, got %v", ip, try+1, err)
+			}
+			if try == 5 && err != myerrors.ErrRateLimitExceeded {
+				t.Fatalf("ip %s: expected the per-IP limit to trip on attempt 6, got %v", ip, err)
+			}
+		}
+	}
+
+	if _, _, _, err := s.Login(context.Background(), "0000", "172.31.0.1", "test-agent/1.0", ""); err != myerrors.ErrRateLimitExceeded {
+		t.Fatalf("expected the global backstop to refuse a fresh IP after 50 exhausted ones, got %v", err)
 	}
 }
 

@@ -57,11 +57,19 @@ func (s *PartnerAuthService) Login(
 	ctx context.Context,
 	code, clientIP, userAgent, clientTimezone string,
 ) (AuthBrandModel, string, string, error) {
-	if err := s.rl.Allow(clientIP); err != nil {
+	justExhausted, err := s.rl.AllowReportingExhaustion(clientIP)
+	if err != nil {
+		// Only a burnt-out IP charges the backstop, and only once: ordinary mistyping
+		// must never move the bucket that closes brand login for everyone.
+		if justExhausted {
+			_ = s.global.Allow(globalRateLimitKey)
+		}
 		return AuthBrandModel{}, "", "", err
 	}
-	if err := s.global.Allow(globalRateLimitKey); err != nil {
-		return AuthBrandModel{}, "", "", err
+	// The backstop defends a 10,000-wide code space against an attacker rotating IPs;
+	// it takes 50 exhausted IPs inside the window to reach it.
+	if s.global.Exhausted(globalRateLimitKey) {
+		return AuthBrandModel{}, "", "", myerrors.ErrRateLimitExceeded
 	}
 
 	if len(code) != 4 {

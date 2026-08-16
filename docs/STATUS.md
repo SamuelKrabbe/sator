@@ -663,11 +663,13 @@ pass:
   `internal/image/authz_test.go`, integration tests
   `TestSecurity_BrandPresignIsScopedToWhatItMaySee` /
   `TestSecurity_StaffPresignIsNotScoped` run against real Postgres.
-- **Brand-login global backstop is also a global lockout** (F-4). One attacker
-  can lock every brand out of `app/` for a 15-minute window. By-design tradeoff
-  against the 4-digit code space; the limiter is also in-memory per process, so
-  replicas multiply the budget. Recommendation: charge the global bucket only
-  after per-IP exhaustion, and move to shared state before running >1 replica.
+- ~~**Brand-login global backstop is also a global lockout** (F-4)~~ — fixed. The
+  global bucket is charged once per *exhausted* IP, so ordinary mistyping never
+  approaches it and the lockout needs 50 burnt-out IPs (~300 failed attempts) in
+  one window. **The limiters are still in-memory per process, which is now a
+  documented single-replica assumption**: scaling `dev-sator-api` or the
+  production API past one replica multiplies both budgets and must be preceded by
+  moving `internal/auth/ratelimit.go` onto shared state.
 - **No full CSP** (F-5). The frontends restrict framing but set no `script-src`.
   Needs a `default-src 'self'` policy built and tested against a real build.
 

@@ -10,6 +10,9 @@ import (
 type loginAttempt struct {
 	count     int
 	expiresAt time.Time
+	// Set on the first refusal, so a caller charging a backstop charges once per
+	// exhausted key rather than once per refused request.
+	reported bool
 }
 
 // In-memory per-key login limiter, shared by the staff and brand auth systems.
@@ -31,6 +34,13 @@ func NewRateLimiter(maxTries int, window time.Duration) *RateLimiter {
 }
 
 func (rl *RateLimiter) Allow(key string) error {
+	_, err := rl.AllowReportingExhaustion(key)
+	return err
+}
+
+// Like Allow, but also reports whether this call is the one that first refused the
+// key — the signal for charging a shared backstop once per exhausted key.
+func (rl *RateLimiter) AllowReportingExhaustion(key string) (justExhausted bool, err error) {
 	rl.mut.Lock()
 	defer rl.mut.Unlock()
 
@@ -43,13 +53,28 @@ func (rl *RateLimiter) Allow(key string) error {
 	}
 
 	if attempt.count >= rl.maxTries {
+		justExhausted = !attempt.reported
+		attempt.reported = true
 		rl.attempts[key] = attempt
-		return myerrors.ErrRateLimitExceeded
+		return justExhausted, myerrors.ErrRateLimitExceeded
 	}
 
 	attempt.count++
 	rl.attempts[key] = attempt
-	return nil
+	return false, nil
+}
+
+// Reports a spent budget without charging one, for gating on a bucket something
+// else fills.
+func (rl *RateLimiter) Exhausted(key string) bool {
+	rl.mut.Lock()
+	defer rl.mut.Unlock()
+
+	attempt, exists := rl.attempts[key]
+	if !exists || time.Now().After(attempt.expiresAt) {
+		return false
+	}
+	return attempt.count >= rl.maxTries
 }
 
 func (rl *RateLimiter) Reset(key string) {

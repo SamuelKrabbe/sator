@@ -101,23 +101,32 @@ presign an unrelated brand's logo, while all four watermark assets still resolve
 of identical dimensions give several entities *one* image row and a scoping test
 passes against itself. Every asset in those tests has its own dimensions.
 
-### F-4 — Brand-login global backstop is also a global lockout — **documented**
+### F-4 — Brand-login global backstop is also a global lockout — **fixed**
 
 **Severity:** low / by-design tradeoff. The global brand-login limiter (50
 attempts per 15 minutes across all codes) is what defends the ten-thousand-code
-space against a rotating-IP attacker. Confirmed locally: once the global bucket
-is exhausted, a fresh IP with a different code is refused for the rest of the
-window. One attacker can therefore lock every brand out of the customer app
-cheaply.
+space against a rotating-IP attacker, but it was charged by *every* attempt, so
+ordinary traffic walked toward it and one attacker could lock every brand out of
+the customer app cheaply.
 
-Also structural: the limiters are in-memory per process, so horizontally scaled
-replicas multiply the real budget and a restart clears it.
+**Fix:** the global bucket is now charged **once per exhausted IP**, not per
+attempt. `RateLimiter.AllowReportingExhaustion` reports the first refusal for a
+key, and only that refusal charges the backstop; `RateLimiter.Exhausted` gates
+login on the backstop without charging it. Reaching the lockout now takes 50
+distinct IPs each burning their whole five-attempt budget inside the window —
+about 300 failed attempts — while a user mistyping a code never moves the bucket
+at all. Covered by `TestLogin_OrdinaryFailuresNeverChargeTheGlobalBackstop` and
+`TestLogin_GlobalBackstopTripsAfterFiftyExhaustedIPs`, plus the two new
+`RateLimiter` unit tests.
 
-**Recommendation, not applied:** count toward the global bucket only *after*
-per-IP exhaustion, so ordinary traffic never approaches it; and if the API ever
-runs more than one replica, move the limiter to shared state (e.g. Redis) or the
-per-IP guarantee weakens with each replica. Not changed here because it alters a
-security tradeoff that is the owner's to make.
+**Single-replica assumption, unchanged and now load-bearing.** The limiters are
+in-memory per process: a restart clears them, and with more than one replica each
+gets its own budget, so both the per-IP guarantee and the backstop weaken by a
+factor of the replica count. Sator runs one API replica today. Before scaling
+past one, move both limiters to shared state (Redis, or a Postgres table keyed by
+IP with a window column) — the interface to reimplement is `Allow`,
+`AllowReportingExhaustion`, `Exhausted` and `Reset` in `internal/auth/ratelimit.go`,
+and nothing else touches the counters.
 
 ### F-5 — Full CSP not enforced — **recommendation**
 
