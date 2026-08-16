@@ -15,7 +15,7 @@ export const pt = {
     sessionExpiredToast: 'Sua sessão expirou. Faça login novamente.',
   },
   header: {
-    tooltip: 'Calculadora de Sementes Forrageiras Puras e Viáveis',
+    tooltip: 'Calculadora de Sementes Puras e Viáveis',
     languageLabel: 'Idioma',
   },
   account: {
@@ -28,6 +28,7 @@ export const pt = {
     themeSystem: 'Sistema',
     language: 'Idioma',
     support: 'Suporte',
+    version: 'Versão',
   },
   feedback: {
     dialogTitle: 'Enviar feedback',

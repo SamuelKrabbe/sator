@@ -456,6 +456,7 @@ export const en = {
     themeSystem: 'System',
     language: 'Language',
     profile: 'Profile',
+    version: 'Version',
   },
   pageTitles: {
     partners: 'Partners',

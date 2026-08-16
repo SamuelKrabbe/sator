@@ -454,6 +454,7 @@ export const pt = {
     themeSystem: 'Sistema',
     language: 'Idioma',
     profile: 'Perfil',
+    version: 'Versão',
   },
   pageTitles: {
     partners: 'Parceiros',

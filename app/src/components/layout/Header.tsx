@@ -7,7 +7,6 @@ import { useImageURL } from '@/features/images'
 import { HEADER_HEIGHT } from '@/constants/layout'
 import { AccountSurface } from './AccountSurface'
 
-declare const __APP_VERSION__: string
 declare const __APP_NAME__: string
 
 function AccountTrigger() {
@@ -88,20 +87,6 @@ export function Header() {
                   <Heading textStyle="sectionTitle" color="primary" lineHeight="shorter" truncate>
                     {__APP_NAME__}
                   </Heading>
-                  <Text
-                      textStyle="label"
-                      color="onSecondaryContainer"
-                      bg="secondaryContainer"
-                      border="1px solid"
-                      borderColor="border"
-                      borderRadius="full"
-                      px={2}
-                      py="1px"
-                      lineHeight="taller"
-                      flexShrink={0}
-                  >
-                      v{__APP_VERSION__}
-                  </Text>
               </HStack>
             </ToggleTip>
             <AccountSurface trigger={<AccountTrigger />} />

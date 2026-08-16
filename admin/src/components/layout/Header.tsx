@@ -7,7 +7,6 @@ import { useLanguage } from "@/i18n";
 import { AccountSurface } from "./AccountSurface";
 import { PAGE_ACTIONS_SLOT_ID, useHeaderOverlay, usePageHeaderTitle } from "./PageHeaderContext";
 
-declare const __APP_VERSION__: string;
 declare const __APP_NAME__: string;
 
 // Popover.Trigger asChild passes id, ref and onClick as props: a child that drops
@@ -92,18 +91,6 @@ export function Header() {
                 <Heading textStyle="cardTitle" color="primary" truncate>
                     {__APP_NAME__}
                 </Heading>
-                <Text
-                    textStyle="label"
-                    color="onPrimaryContainer"
-                    bg="primaryContainer"
-                    borderRadius="full"
-                    px={2}
-                    py="1px"
-                    lineHeight="taller"
-                    flexShrink={0}
-                >
-                    v{__APP_VERSION__}
-                </Text>
                 {userIsSuperuser && (
                     <ToggleTip content={t('header.superuserTooltip')}>
                         <Flex

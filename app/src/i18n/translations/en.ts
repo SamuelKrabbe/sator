@@ -17,7 +17,7 @@ export const en = {
     sessionExpiredToast: 'Your session has expired. Please sign in again.',
   },
   header: {
-    tooltip: 'Pure and Viable Forage Seeds Calculator',
+    tooltip: 'Pure and Viable Seeds Calculator',
     languageLabel: 'Language',
   },
   account: {
@@ -30,6 +30,7 @@ export const en = {
     themeSystem: 'System',
     language: 'Language',
     support: 'Support',
+    version: 'Version',
   },
   feedback: {
     dialogTitle: 'Send feedback',

@@ -15,6 +15,8 @@ import { useImageURL } from '@/features/images'
 import { useThemePreference, type ThemePreference } from '@/components/ui'
 import { useLanguage, type Language, type DictKey } from '@/i18n'
 
+declare const __APP_VERSION__: string
+
 export type AccountPane = 'root' | 'theme' | 'language'
 
 export interface AccountPanelProps {
@@ -246,21 +248,26 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
         <Row label={t('sidebar.signOut')} icon={MdLogout} tone="danger" onClick={handleLogout} />
       </Box>
       <Separator borderColor="border" />
-      <HStack justify="center" gap={2} px={4} py={3}>
-        <Text asChild textStyle="bodySm" color="muted">
-          <RouterLink to="/legal/privacy" onClick={onClose}>
-            {t('legal.privacyPolicy')}
-          </RouterLink>
+      <VStack gap={1} px={4} py={3}>
+        <HStack justify="center" gap={2}>
+          <Text asChild textStyle="bodySm" color="muted">
+            <RouterLink to="/legal/privacy" onClick={onClose}>
+              {t('legal.privacyPolicy')}
+            </RouterLink>
+          </Text>
+          <Text textStyle="bodySm" color="muted" aria-hidden="true">
+            ·
+          </Text>
+          <Text asChild textStyle="bodySm" color="muted">
+            <RouterLink to="/legal/terms" onClick={onClose}>
+              {t('legal.termsOfUse')}
+            </RouterLink>
+          </Text>
+        </HStack>
+        <Text textStyle="bodySm" color="muted">
+          {t('account.version')} {__APP_VERSION__}
         </Text>
-        <Text textStyle="bodySm" color="muted" aria-hidden="true">
-          ·
-        </Text>
-        <Text asChild textStyle="bodySm" color="muted">
-          <RouterLink to="/legal/terms" onClick={onClose}>
-            {t('legal.termsOfUse')}
-          </RouterLink>
-        </Text>
-      </HStack>
+      </VStack>
     </Box>
   )
 }
