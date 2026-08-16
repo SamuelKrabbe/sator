@@ -266,9 +266,16 @@ SELECT
     i.mime_type   AS logo_mime_type,
     i.width       AS logo_width,
     i.height      AS logo_height,
-    i.hash        AS logo_hash
+    i.hash        AS logo_hash,
+    COALESCE(rt.active_sessions, 0)::int AS active_sessions
 FROM partner_brands pb
 LEFT JOIN images i ON pb.logo_image_id = i.id
+LEFT JOIN (
+    SELECT subject_id, COUNT(*) AS active_sessions
+    FROM refresh_tokens
+    WHERE subject_type = 'partner_brand' AND expires_at > now()
+    GROUP BY subject_id
+) rt ON rt.subject_id = pb.id
 ORDER BY pb.name ASC
 `
 
@@ -287,6 +294,7 @@ type ListPartnerBrandsRow struct {
 	LogoWidth         *int32    `json:"logo_width"`
 	LogoHeight        *int32    `json:"logo_height"`
 	LogoHash          *string   `json:"logo_hash"`
+	ActiveSessions    int32     `json:"active_sessions"`
 }
 
 func (q *Queries) ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow, error) {
@@ -313,6 +321,7 @@ func (q *Queries) ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow
 			&i.LogoWidth,
 			&i.LogoHeight,
 			&i.LogoHash,
+			&i.ActiveSessions,
 		); err != nil {
 			return nil, err
 		}
@@ -331,9 +340,16 @@ SELECT
     i.mime_type   AS logo_mime_type,
     i.width       AS logo_width,
     i.height      AS logo_height,
-    i.hash        AS logo_hash
+    i.hash        AS logo_hash,
+    COALESCE(rt.active_sessions, 0)::int AS active_sessions
 FROM partner_brands pb
 LEFT JOIN images i ON pb.logo_image_id = i.id
+LEFT JOIN (
+    SELECT subject_id, COUNT(*) AS active_sessions
+    FROM refresh_tokens
+    WHERE subject_type = 'partner_brand' AND expires_at > now()
+    GROUP BY subject_id
+) rt ON rt.subject_id = pb.id
 WHERE pb.partner_id = $1
 ORDER BY pb.created_at DESC
 `
@@ -353,6 +369,7 @@ type ListPartnerBrandsByPartnerIDRow struct {
 	LogoWidth         *int32    `json:"logo_width"`
 	LogoHeight        *int32    `json:"logo_height"`
 	LogoHash          *string   `json:"logo_hash"`
+	ActiveSessions    int32     `json:"active_sessions"`
 }
 
 func (q *Queries) ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]ListPartnerBrandsByPartnerIDRow, error) {
@@ -379,6 +396,7 @@ func (q *Queries) ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uu
 			&i.LogoWidth,
 			&i.LogoHeight,
 			&i.LogoHash,
+			&i.ActiveSessions,
 		); err != nil {
 			return nil, err
 		}

@@ -17,6 +17,7 @@ func ToResponse(m PartnerBrandModel) PartnerBrandResponse {
 		Code:              m.Code,
 		CanSellBrs:        m.CanSellBrs,
 		IsDefaultBrsBrand: m.IsDefaultBrsBrand,
+		ActiveSessions:    m.ActiveSessions,
 		CreatedAt:         m.CreatedAt.Format(time.RFC3339),
 		UpdatedAt:         m.UpdatedAt.Format(time.RFC3339),
 	}
@@ -116,6 +117,7 @@ func FromListRows(rows []sqlc.ListPartnerBrandsByPartnerIDRow) []PartnerBrandMod
 			Code:              row.Code,
 			CanSellBrs:        row.CanSellBrs,
 			IsDefaultBrsBrand: row.IsDefaultBrsBrand,
+			ActiveSessions:    int(row.ActiveSessions),
 			CreatedAt:         row.CreatedAt,
 			UpdatedAt:         row.UpdatedAt,
 		}
@@ -140,6 +142,7 @@ func FromListAllRows(rows []sqlc.ListPartnerBrandsRow) []PartnerBrandModel {
 			Code:              row.Code,
 			CanSellBrs:        row.CanSellBrs,
 			IsDefaultBrsBrand: row.IsDefaultBrsBrand,
+			ActiveSessions:    int(row.ActiveSessions),
 			CreatedAt:         row.CreatedAt,
 			UpdatedAt:         row.UpdatedAt,
 		}

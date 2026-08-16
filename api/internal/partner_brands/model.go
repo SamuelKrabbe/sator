@@ -16,8 +16,12 @@ type PartnerBrandModel struct {
 	Code              string                   `json:"code"`
 	CanSellBrs        bool                     `json:"can_sell_brs"`
 	IsDefaultBrsBrand bool                     `json:"is_default_brs_brand"`
-	CreatedAt         time.Time                `json:"created_at"`
-	UpdatedAt         time.Time                `json:"updated_at"`
+	// ActiveSessions counts this brand's unexpired refresh tokens — the
+	// codebase's own session record. Populated by the list queries only;
+	// single-brand reads leave it zero.
+	ActiveSessions int       `json:"active_sessions"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
 }
 
 // DefaultBrsBrandInfoModel is the minimal identity of whichever brand

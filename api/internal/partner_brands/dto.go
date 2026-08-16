@@ -28,6 +28,7 @@ type PartnerBrandResponse struct {
 	Code              string                      `json:"code"`
 	CanSellBrs        bool                        `json:"can_sell_brs"`
 	IsDefaultBrsBrand bool                        `json:"is_default_brs_brand"`
+	ActiveSessions    int                         `json:"active_sessions"`
 	CreatedAt         string                      `json:"created_at"`
 	UpdatedAt         string                      `json:"updated_at"`
 }
