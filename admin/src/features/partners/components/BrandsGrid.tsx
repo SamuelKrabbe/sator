@@ -262,6 +262,20 @@ export function BrandsGrid() {
                                                             {brand.code}
                                                         </Text>
 
+                                                        <HStack
+                                                            gap={1}
+                                                            aria-label={t('brands.activeSessionsAria', { count: brand.active_sessions })}
+                                                        >
+                                                            <Box
+                                                                boxSize="2"
+                                                                borderRadius="indicator"
+                                                                bg={brand.active_sessions > 0 ? "primary" : "border"}
+                                                            />
+                                                            <Text textStyle="label" color="muted">
+                                                                {brand.active_sessions}
+                                                            </Text>
+                                                        </HStack>
+
                                                         {partner && (
                                                             <HStack gap={1} mt={1}>
                                                                 <Box

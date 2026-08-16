@@ -4,7 +4,8 @@ import type {
   PartnerBrand,
   CreatePartnerBrandRequest,
   UpdatePartnerBrandRequest,
-  DefaultBrsBrandInfo
+  DefaultBrsBrandInfo,
+  LoginAnalyticsBreakdown
 } from "@/features/partners";
 
 const PARTNERS_ENDPOINT = `${API_BASE}/partners`;
@@ -64,4 +65,8 @@ export async function deletePartnerBrand(id: string): Promise<void> {
 export async function suggestPartnerBrandCode(): Promise<string> {
   const json = await fetchWithRefresh<{ code: string }>(`${BRANDS_ENDPOINT}/code/suggest`, "GET");
   return json.code;
+}
+
+export async function getBrandLoginAnalytics(brandId: string): Promise<LoginAnalyticsBreakdown[]> {
+  return fetchWithRefresh<LoginAnalyticsBreakdown[]>(`${BRANDS_ENDPOINT}/${brandId}/login-analytics`, "GET");
 }

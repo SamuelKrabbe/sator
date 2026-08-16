@@ -352,6 +352,7 @@ export const en = {
     allPartnersOption: 'All partners',
     brsBadge: 'BRS',
     defaultBrsBadge: 'Default BRS',
+    activeSessionsAria: '{{count}} active sessions',
   },
   users: {
     inviteButton: 'Invite user',

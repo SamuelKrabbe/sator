@@ -350,6 +350,7 @@ export const pt = {
     allPartnersOption: 'Todos os parceiros',
     brsBadge: 'BRS',
     defaultBrsBadge: 'BRS padrão',
+    activeSessionsAria: '{{count}} sessões ativas',
   },
   users: {
     inviteButton: 'Convidar usuário',

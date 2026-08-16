@@ -96,6 +96,7 @@ function brand(overrides: Partial<PartnerBrand> = {}): PartnerBrand {
         code: '1234',
         can_sell_brs: false,
         is_default_brs_brand: false,
+        active_sessions: 0,
         created_at: '2026-01-01T00:00:00Z',
         updated_at: '2026-01-01T00:00:00Z',
         ...overrides,

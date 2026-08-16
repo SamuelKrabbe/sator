@@ -96,6 +96,7 @@ function brand(overrides: Partial<PartnerBrand> = {}): PartnerBrand {
         code: '1234',
         can_sell_brs: false,
         is_default_brs_brand: false,
+        active_sessions: 0,
         created_at: '2026-01-01T00:00:00Z',
         updated_at: '2026-01-01T00:00:00Z',
         ...overrides,
@@ -176,6 +177,21 @@ describe('BrandsGrid flow', () => {
         await loginAndGoToBrands()
 
         expect(await screen.findByText('Nenhuma marca encontrada.')).toBeInTheDocument()
+    })
+
+    it('shows the active-session count for each brand', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [
+            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111', active_sessions: 3 }),
+            brand({ id: 'brand-2', partner_id: 'partner-1', name: 'Ponto Alto', code: '2222', active_sessions: 0 }),
+        ]
+
+        await loginAndGoToBrands()
+
+        await screen.findByText('Nova Safra')
+        expect(screen.getByLabelText('3 sessões ativas')).toBeInTheDocument()
+        expect(screen.getByLabelText('0 sessões ativas')).toBeInTheDocument()
     })
 
     it('filters the grid by partner name via search', async () => {
