@@ -586,8 +586,36 @@ not a line-by-line transcription of code they can read themselves. Prose that
 restates a function is padding; the rule it enforces and the trap it avoids are
 the deliverable.
 
-The comment layer counts as part of it, and Samuel wants it rewritten to the
-same standard, not merely fact-checked:
+## Landed: documentation and the comment sweep, 2026-08-16
+
+Both halves of the pre-handoff documentation step are done.
+
+**`docs/HANDOFF.md`** is the whole-system document: what the product is, the
+domain rules (SPV arithmetic, PMS and shared/copied standards, BRS watermark
+licensing, species trade names, per-locale detail text), the backend shape, the
+two auth systems, the event model, images, `app/`'s offline constraints,
+`admin/`'s header structure, how to run and verify, deployment, an operational
+runbook, and the three habits that matter most. It assumes no branch history and
+no conversation context. Each component now has a README carrying its own
+commands, behaviour-changing environment variables and traps — `api/README.md`
+is new, `app/` and `admin/`'s gained a "Notes a maintainer needs" section.
+
+**The comment sweep ran across all three components**, one commit each, to the
+standard below plus a hard limit Samuel set during the pass: **one line, two at
+most**, with anything longer moved into the component's README. Roughly 880
+comment lines came out of `api/` alone. Block and JSDoc comments of two lines or
+fewer became line comments so the physical shape matches the rule.
+
+Each commit's diff was checked to carry no non-comment line, and each suite was
+re-run against its pre-sweep count: `api/` 271, `app/` 327, `admin/` 215, all
+unchanged. Three lint directives that had been embedded in the prose around them
+were swept up and restored explicitly — `useSpvCalculator`'s and both admin
+providers' `set-state-in-effect`, and `CultivarDialog`'s `only-export-components`.
+`app/` and `admin/`'s four byte-identical theme files were re-synced after the
+pass, since the CI diff guard covers them.
+
+The standard the sweep applied, kept here because it also governs new code:
+
 
 - **Short and useful.** No AI-artifact comments, no narrated walkthroughs, no
   restating the signature above the function.
@@ -600,14 +628,13 @@ same standard, not merely fact-checked:
 
 A comment that has drifted from its code is worse than none for a reader who
 cannot ask why, so drift gets corrected in the same pass rather than trusted.
-`plans/2026-08-01-comment-cleanup.md` already encodes this standard across all
-three components as a behaviour-free comment-only sweep with per-component CI as
-the guard — start from that plan rather than reinventing the rules, and treat it
-as the documentation step's first task rather than a separate errand.
+`plans/2026-08-01-comment-cleanup.md` encoded this standard; the sweep executed
+against it on 2026-08-16 and the plan is now history rather than an instruction.
 
-Not started, not scheduled, and deliberately last: it can only be written once
-the surfaces stop moving. `CLAUDE.md` and this file are working notes for
-agents, **not** the handoff document — do not mistake one for the other.
+`CLAUDE.md` and this file remain working notes for agents, **not** the handoff
+document — `docs/HANDOFF.md` is that, and the two must not be confused. The
+surfaces are still moving, so the handoff document is written against what
+`development` does today and has to be re-read whenever behaviour changes.
 
 ### `spring-api/`, decided and gone
 

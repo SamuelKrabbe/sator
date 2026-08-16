@@ -1,5 +1,13 @@
 # CLAUDE.md
 
+> Whole-system documentation, written for someone with no branch context:
+> **`docs/HANDOFF.md`**, plus a README per component. Keep them true when
+> behaviour changes; they are the handoff deliverable, not working notes.
+>
+> **Comments are one line, two at most.** Why and what, never how. Anything
+> longer belongs in the component's README. Swept across all three components on
+> 2026-08-16 — don't reintroduce narration.
+>
 > Branch state, program phases, open debt and parked plans: **`docs/STATUS.md`**.
 > Read it before touching `app/`/`admin/` layout, theme or navigation. Nothing is
 > merged to `origin/main`; `development` pushes to its own remote branch.

@@ -5,7 +5,9 @@ SSE broadcasts. It is the source of truth for the platform's business rules —
 `app/` and `admin/` mirror them, they don't own them.
 
 Repository conventions, standing rules and known traps live in the root
-`CLAUDE.md`; branch state and open debt in `docs/STATUS.md`.
+`CLAUDE.md`; branch state and open debt in `docs/STATUS.md`. The whole-system
+document — domain rules, auth, events, deployment, runbook — is
+`docs/HANDOFF.md`.
 
 ## Commands
 

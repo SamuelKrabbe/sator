@@ -15,7 +15,7 @@ O projeto é composto por uma aplicação principal utilizada pelos clientes e u
 ├── admin/          # Aplicação administrativa (React + Vite)
 ├── api/            # API e regras de negócio (Go)
 ├── app/            # Aplicação principal (React + Vite)
-├── docs/           # Documentação legal, especificações e planos
+├── docs/           # HANDOFF.md, documentação legal, especificações e planos
 ├── run             # Sobe Postgres, api/, app/ e admin/ juntos
 ├── bump-version.sh # Propaga a versão da raiz para cada componente
 └── VERSION         # Versão atual do projeto
@@ -101,6 +101,11 @@ dos frontends.
 
 ## Documentação
 
+* **`docs/HANDOFF.md` — documentação do sistema inteiro.** Regras de negócio,
+  os dois sistemas de autenticação, o modelo de eventos, deploy e runbook
+  operacional, escrito para quem chega sem contexto. Comece por aqui.
+* `api/README.md`, `app/README.md`, `admin/README.md` — comandos, configuração e
+  as armadilhas de cada componente
 * `docs/` — documentação legal (Política de Privacidade, Termos de Uso, Licença)
 * `docs/STATUS.md` — estado do branch, dívidas abertas e planos parados
 * `docs/superpowers/{specs,plans}/` — especificações e planos de implementação
