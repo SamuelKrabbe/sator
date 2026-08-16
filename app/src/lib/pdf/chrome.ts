@@ -249,7 +249,11 @@ const watermarks: WatermarkConfig[] = [
 const totalWatermarkH = (
   watermarks.length * WATERMARK_TARGET_HEIGHT + (watermarks.length - 1) * WATERMARK_SPACING
 )
-let watermarkY = (pageHeight - totalWatermarkH) / 2
+
+// Every image is decoded once and then stamped on each page: a two-page
+// comparison would otherwise pay for the fetch, the alpha bake and the
+// embedded copy twice.
+const stamps: { dataUrl: string; width: number; height: number }[] = []
 
 for (const wm of watermarks) {
   let data: string
@@ -283,22 +287,13 @@ for (const wm of watermarks) {
     const renderH = WATERMARK_TARGET_HEIGHT
     const renderW = Math.min((naturalW / naturalH) * renderH, WATERMARK_MAX_WIDTH)
 
-    doc.addImage(faded, 'PNG', (pageWidth - renderW) / 2, watermarkY, renderW, renderH)
-
-    watermarkY += renderH + WATERMARK_SPACING
+    stamps.push({ dataUrl: faded, width: renderW, height: renderH })
   } catch (e) {
     console.warn(`Could not render watermark (${wm.fallback}):`, e)
   }
 }
 
 const footerY = pageHeight - 15
-
-doc.setDrawColor(...colors.primaryDark)
-doc.setLineWidth(0.4)
-doc.line(14, footerY - 5, 196, footerY - 5)
-
-doc.setFillColor(...colors.neutral)
-doc.rect(0, footerY - 4, 210, 22, 'F')
 
 const logoH = 10
 const logoY = footerY - 1
@@ -308,29 +303,59 @@ const bassoW = 24
 const totalW = mhmW + gap + bassoW
 const startX = (210 - totalW) / 2
 
+let mhmData: string | null = null
 try {
-  const mhmData = await fetchImageAsDataUrl('/logos/mhm/mhm_160.png')
-  doc.addImage(mhmData, 'PNG', startX, logoY, mhmW, logoH)
+  mhmData = await fetchImageAsDataUrl('/logos/mhm/mhm_160.png')
 } catch (e) {
   console.warn('Could not load MHM logo:', e)
 }
 
+let bassoData: string | null = null
 try {
-  const bassoData = await fetchImageAsDataUrl('/logos/basso/basso_160.png')
-  doc.addImage(bassoData, 'PNG', startX + mhmW + gap, logoY, bassoW, logoH)
+  bassoData = await fetchImageAsDataUrl('/logos/basso/basso_160.png')
 } catch (e) {
   console.warn('Could not load Basso logo:', e)
 }
 
-doc.setFontSize(7)
-doc.setTextColor(...colors.textLight)
-doc.setFont('helvetica', 'normal')
-doc.text(
-  t('pdf.footer', { appName: __APP_NAME__, version: __APP_VERSION__ }),
-  105,
-  footerY + 13,
-  { align: 'center' }
-)
+// Watermark and footer are what make a page recognisable as ours, so every
+// page carries them — a comparison report spills onto a second page, and
+// drawing only on whichever page happened to be current left page one bare.
+const pageCount = doc.getNumberOfPages()
+
+for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
+  doc.setPage(pageNumber)
+
+  let watermarkY = (pageHeight - totalWatermarkH) / 2
+  for (const stamp of stamps) {
+    doc.addImage(stamp.dataUrl, 'PNG', (pageWidth - stamp.width) / 2, watermarkY, stamp.width, stamp.height)
+    watermarkY += stamp.height + WATERMARK_SPACING
+  }
+
+  doc.setDrawColor(...colors.primaryDark)
+  doc.setLineWidth(0.4)
+  doc.line(14, footerY - 5, 196, footerY - 5)
+
+  doc.setFillColor(...colors.neutral)
+  doc.rect(0, footerY - 4, 210, 22, 'F')
+
+  if (mhmData) {
+    doc.addImage(mhmData, 'PNG', startX, logoY, mhmW, logoH)
+  }
+
+  if (bassoData) {
+    doc.addImage(bassoData, 'PNG', startX + mhmW + gap, logoY, bassoW, logoH)
+  }
+
+  doc.setFontSize(7)
+  doc.setTextColor(...colors.textLight)
+  doc.setFont('helvetica', 'normal')
+  doc.text(
+    t('pdf.footer', { appName: __APP_NAME__, version: __APP_VERSION__ }),
+    105,
+    footerY + 13,
+    { align: 'center' }
+  )
+}
 
 
   return true
