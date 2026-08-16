@@ -92,6 +92,7 @@ func testDSN() string {
 // tablesToTruncate lists every table with row data, in no particular order
 // — CASCADE handles FK dependencies regardless of order.
 var tablesToTruncate = []string{
+	"login_analytics_events",
 	"refresh_tokens",
 	"events",
 	"cultivar_details",

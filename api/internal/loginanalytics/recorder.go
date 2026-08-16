@@ -61,7 +61,7 @@ func (r *Recorder) RecordLogin(ctx context.Context, subjectID uuid.UUID, subject
 }
 
 // nullable stores an empty string as SQL NULL so the breakdown query has a
-// single "unknown" bucket per column rather than one for NULL and one for ''.
+// single "unknown" bucket per column rather than one for NULL and one for the empty string.
 func nullable(s string) *string {
 	if s == "" {
 		return nil

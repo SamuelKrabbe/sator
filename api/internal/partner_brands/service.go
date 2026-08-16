@@ -117,6 +117,13 @@ func (s *PartnerBrandService) CreatePartnerBrand(
 	return brand, nil
 }
 
+// codeChanged reports whether an update request actually replaces the brand's
+// login code. A request that omits the field, or resends the code unchanged,
+// must not cost the brand its live sessions.
+func codeChanged(existing string, requested *string) bool {
+	return requested != nil && *requested != existing
+}
+
 func (s *PartnerBrandService) UpdatePartnerBrand(
 	ctx context.Context,
 	actorID, brandID uuid.UUID,
@@ -219,6 +226,24 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 			return PartnerBrandModel{}, myerrors.ErrDefaultBrsBrandMustSellBrs
 		}
 		return PartnerBrandModel{}, fmt.Errorf("updating partner brand: %w", err)
+	}
+
+	// The code is the brand's only credential, so changing it has to end the
+	// sessions it opened — otherwise everyone who ever logged in with the old
+	// code stays signed in indefinitely, which is the opposite of what an
+	// admin rotating a leaked code is asking for. Access tokens already issued
+	// are self-contained and live out their (short) expiry; the refresh tokens
+	// that would renew them are gone, so the session dies with them.
+	if codeChanged(existingBrand.Code, req.Code) {
+		if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
+			SubjectID:   brandID,
+			SubjectType: genericauth.PartnerBrandSubjectType,
+		}); err != nil {
+			if newImgModel != nil {
+				_ = s.img.DeleteImage(ctx, newImgModel.ID)
+			}
+			return PartnerBrandModel{}, fmt.Errorf("revoking sessions after code change: %w", err)
+		}
 	}
 
 	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{

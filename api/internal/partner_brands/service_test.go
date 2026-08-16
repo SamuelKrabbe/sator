@@ -112,3 +112,23 @@ func TestGetLoginAnalyticsBreakdown_NullColumnsBecomeEmptyStrings(t *testing.T) 
 		t.Errorf("expected empty strings for NULL columns, got %+v", got[0])
 	}
 }
+
+func TestCodeChanged(t *testing.T) {
+	cases := []struct {
+		name      string
+		existing  string
+		requested *string
+		want      bool
+	}{
+		{"field omitted", "1111", nil, false},
+		{"same code resent", "1111", ptr("1111"), false},
+		{"code replaced", "1111", ptr("2222"), true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := codeChanged(tc.existing, tc.requested); got != tc.want {
+				t.Errorf("codeChanged(%q, %v) = %v, want %v", tc.existing, tc.requested, got, tc.want)
+			}
+		})
+	}
+}

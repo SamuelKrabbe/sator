@@ -81,7 +81,7 @@ func TestRecordLogin_GeoLookupErrorDoesNotPanicOrBlockInsert(t *testing.T) {
 	}
 }
 
-// An empty string must reach the database as NULL, not as '', so the
+// An empty string must reach the database as NULL, not as an empty string, so the
 // breakdown query groups "unknown" into one bucket instead of two.
 func TestRecordLogin_EmptyFieldsBecomeNull(t *testing.T) {
 	q := &fakeInsertQuerier{}
