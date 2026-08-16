@@ -39,7 +39,7 @@ func (h *PartnerAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	brand, accessToken, refreshToken, err := h.s.Login(r.Context(), req.Code, clientIP)
+	brand, accessToken, refreshToken, err := h.s.Login(r.Context(), req.Code, clientIP, r.UserAgent(), req.ClientTimezone)
 	if err != nil {
 		status := myerrors.HTTPStatus(err)
 		if status == http.StatusInternalServerError {

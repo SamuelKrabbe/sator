@@ -36,7 +36,7 @@ func bodyError(t *testing.T, rec *httptest.ResponseRecorder) string {
 // brute-forceable.
 func TestPartnerAuthHandler_Login_IgnoresSpoofedXFFByDefault(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{}}
-	svc := NewPartnerAuthService(testGenericAuth(), q, &config.Config{})
+	svc := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 	h := NewPartnerAuthHandler(svc, false) // trustProxyHeaders = false
 
 	sameRemoteAddr := "203.0.113.7:5555"
@@ -58,7 +58,7 @@ func TestPartnerAuthHandler_Login_IgnoresSpoofedXFFByDefault(t *testing.T) {
 
 func TestPartnerAuthHandler_Login_TrustsXFFWhenEnabled(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{}}
-	svc := NewPartnerAuthService(testGenericAuth(), q, &config.Config{})
+	svc := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 	h := NewPartnerAuthHandler(svc, true) // trustProxyHeaders = true
 
 	sameRemoteAddr := "203.0.113.7:5555"
@@ -82,7 +82,7 @@ func TestPartnerAuthHandler_Login_TrustsXFFWhenEnabled(t *testing.T) {
 
 func TestPartnerAuthHandler_Login_InvalidRequestBody(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{}}
-	svc := NewPartnerAuthService(testGenericAuth(), q, &config.Config{})
+	svc := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 	h := NewPartnerAuthHandler(svc, false)
 
 	req := httptest.NewRequest(http.MethodPost, "/auth/brand/login", strings.NewReader("{not json"))
@@ -100,7 +100,7 @@ func TestPartnerAuthHandler_Login_InvalidRequestBody(t *testing.T) {
 func TestPartnerAuthHandler_Login_Success(t *testing.T) {
 	brand := sqlc.GetPartnerBrandByCodeRow{ID: [16]byte{9}, Code: "4242", PartnerIsActive: true}
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{"4242": brand}}
-	svc := NewPartnerAuthService(testGenericAuth(), q, &config.Config{})
+	svc := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 	h := NewPartnerAuthHandler(svc, false)
 
 	req := httptest.NewRequest(http.MethodPost, "/auth/brand/login", loginBody("4242"))

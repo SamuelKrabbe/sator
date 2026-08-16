@@ -16,6 +16,7 @@ import (
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/geoip"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -29,6 +30,10 @@ type Server struct {
 	logger    *slog.Logger
 	sseCtx    context.Context
 	sseCancel context.CancelFunc
+
+	// geo owns the GeoLite2 reader and its weekly refresh goroutine, both
+	// created in MapHandlers and released on shutdown.
+	geo *geoip.Updater
 
 	// storage overrides the real S3-compatible provider MapHandlers would
 	// otherwise construct from cfg. Nil in production; tests set it before
@@ -93,6 +98,9 @@ func (s *Server) Run(ctx context.Context) error {
 	defer cancel()
 
 	defer s.pool.Close()
+	if s.geo != nil {
+		defer s.geo.Close()
+	}
 
 	if err := httpServer.Shutdown(shutdownCtx); err != nil {
 		s.logger.Error("graceful shutdown failed", "error", err)

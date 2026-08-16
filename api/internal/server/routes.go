@@ -12,8 +12,10 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/feedback"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/geoip"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/loginanalytics"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands"
@@ -37,7 +39,9 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	emailService := user.NewEmailService(s.cfg)
 	feedbackEmailService := feedback.NewEmailService(s.cfg)
 	userAuthService := userauth.NewUserAuthService(userGenericAuth, s.queries, s.cfg, emailService)
-	partnerAuthService := partnerauth.NewPartnerAuthService(partnerGenericAuth, s.queries, s.cfg)
+	s.geo = geoip.NewUpdater(s.cfg, s.logger)
+	loginRecorder := loginanalytics.NewRecorder(s.queries, s.geo, s.logger)
+	partnerAuthService := partnerauth.NewPartnerAuthService(partnerGenericAuth, s.queries, s.cfg, loginRecorder)
 	systemService := system.NewSystemService(s.queries, userAuthService, s.cfg)
 
 	imageStorage := s.storage

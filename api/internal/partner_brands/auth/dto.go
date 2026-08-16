@@ -8,6 +8,10 @@ import (
 
 type LoginRequest struct {
 	Code string `json:"code"`
+	// ClientTimezone is the browser's IANA zone, sent by the app as a
+	// cross-check against the IP-geo guess. Optional: an older client or a
+	// non-browser caller simply omits it.
+	ClientTimezone string `json:"client_timezone,omitempty"`
 }
 
 type AuthBrandResponse struct {
