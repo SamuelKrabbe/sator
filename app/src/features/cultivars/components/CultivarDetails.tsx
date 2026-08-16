@@ -216,14 +216,32 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         {/* The strip of backdrop above the sheet is what makes it
                             read as a sheet and not a page, but on its own it is
                             just a dark band. The grabber names the gesture that
-                            band implies. */}
-                        <Box pt={2} pb={1} bg="surface" flexShrink={0} display="flex" justifyContent="center">
+                            band implies.
+
+                            touchAction "none" is what makes that gesture actually
+                            work on a phone: anywhere the browser is allowed to
+                            scroll, it can claim a drag mid-gesture and cancel the
+                            pointer, which looked like the sheet twitching and
+                            snapping back. */}
+                        <Box
+                            pt={2}
+                            pb={1}
+                            bg="surface"
+                            flexShrink={0}
+                            display="flex"
+                            justifyContent="center"
+                            touchAction="none"
+                        >
                             <Box w="36px" h="4px" borderRadius="full" bg="border" />
                         </Box>
 
                         {/* The rule under the title earns its place only once
                             content scrolls beneath it — M3's on-scroll app bar. */}
                         <Drawer.Header
+                            // Part of the drag zone: the title area is the
+                            // natural place to pull a sheet from, and nothing
+                            // here scrolls.
+                            touchAction="none"
                             pt={2}
                             pb={6}
                             px={6}
@@ -267,8 +285,11 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                             bg="surface"
                             overflowY="auto"
                             // Keeps a drag that starts at the top from bouncing the
-                            // page behind the sheet instead of moving the sheet.
+                            // page behind the sheet instead of moving the sheet,
+                            // and limits what the browser may claim here to a
+                            // vertical pan.
                             overscrollBehavior="contain"
+                            touchAction="pan-y"
                             onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 0)}
                         >
                             {isLoading ? (

@@ -89,8 +89,14 @@ export function useSheetDragDismiss({ scrollRef, sheetRef, onDismiss }: Options)
             }
             dragging.current = true;
             setIsDragging(true);
-            // Without capture, the sheet stops following a pointer that leaves it.
-            e.currentTarget.setPointerCapture?.(e.pointerId);
+            // Capture only for mouse. Capturing a touch pointer while the
+            // browser is still deciding who owns the gesture makes Android
+            // resolve it against us and fire pointercancel — the sheet moved a
+            // few pixels and snapped back. A touch pointer stays on its target
+            // for the life of the gesture anyway.
+            if (e.pointerType === 'mouse') {
+                e.currentTarget.setPointerCapture?.(e.pointerId);
+            }
         }
 
         const dt = e.timeStamp - lastT.current;
