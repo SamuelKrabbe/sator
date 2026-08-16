@@ -131,11 +131,68 @@ and nothing else touches the counters.
 ### F-5 — Full CSP not enforced — **recommendation**
 
 **Severity:** low. The CSP restricts framing but sets no `script-src` /
-`default-src`, so it does not mitigate injected-script execution. A strict CSP
-can break an SPA if mis-scoped, so it needs to be built and tested against a real
-build rather than added blind. Recommended as a follow-up: a `default-src
-'self'` policy with `connect-src` for the API origin, tightened against the
-actual bundle.
+`default-src`, so it does not mitigate injected-script execution. **Still not
+enforced:** the draft below was written against what the source actually loads,
+but it was *not* run against a real `npm run build` of either app, so it must not
+be pasted into `vercel.json` yet. An over-tight CSP white-screens the SPA on the
+next deploy, and neither app has a staging gate between a merge and a live site.
+
+**Draft policy**, one line per directive, identical in both apps except where
+noted:
+
+```
+default-src 'self';
+script-src 'self' 'sha256-<hash of the boot script in dist/index.html>';
+style-src 'self' 'unsafe-inline';
+img-src 'self' data: blob: https:;
+font-src 'self' data:;
+connect-src 'self' https://api.calculadoraspv.com.br https://dev.api.calculadoraspv.com.br https://<account>.r2.cloudflarestorage.com;
+worker-src 'self';
+manifest-src 'self';
+base-uri 'none';
+object-src 'none';
+form-action 'self';
+frame-ancestors 'none'
+```
+
+What each awkward part is forced by, and what still has to be settled:
+
+- **The inline boot script is the whole problem.** Each `index.html` runs an
+  inline `<script>` that reads next-themes' storage key and sets `data-boot`
+  before React mounts — deleting it reintroduces the white flash on a cold dark
+  start. So `script-src` needs either its `sha256-` hash or `'unsafe-inline'`,
+  and `'unsafe-inline'` would make the directive decorative. **The hash is of the
+  built file, and it changes whenever that script changes**, so pinning it in
+  `vercel.json` couples the two: whoever edits the boot script must recompute
+  `openssl dgst -sha256 -binary <script> | openssl base64 -A`. Say so in a
+  comment next to it, or the next edit ships a blank page.
+- **`style-src` keeps `'unsafe-inline'`.** Both `index.html`s carry an inline
+  boot `<style>` (which must stay inside `@layer boot`, per `CLAUDE.md`), and
+  Emotion injects Chakra's styles at runtime. Whether Emotion's production
+  insert path trips `style-src` is exactly the thing a real build has to answer;
+  assume it does until measured.
+- **`img-src` needs `blob:` and `data:`** for `CultivarDetails.tsx`'s share-image
+  canvas and the PDF viewer, and a wildcard `https:` for presigned object URLs —
+  images come back on a storage host, not the API origin.
+- **`connect-src` needs the storage host too**, not just the API: `lib/pdf/
+  chrome.ts` `fetch()`es logo bytes from a presigned URL. Fill in the real R2
+  account host from `STORAGE_ENDPOINT`; a MinIO deployment has a different one.
+- **`app/` additionally loads Vercel Analytics and Speed Insights**
+  (`@vercel/analytics`, `@vercel/speed-insights` in `main.tsx`), which fetch a
+  script from and beacon to Vercel's own hosts. Either add those hosts to
+  `script-src`/`connect-src` or the panels go quiet. `admin/` has neither.
+- **Both apps register a service worker**, hence `worker-src`; both ship a
+  webmanifest, hence `manifest-src`.
+
+**The verification that is owed, and the order it goes in:** `npm run build` in
+each app, serve `dist/` behind a static server that sets the header (Vercel's own
+`vercel dev` or any small server — the header is what matters, not the tool),
+then drive both apps in Chromium through the `playwright-chromium` skill with the
+console captured, exercising the surfaces most likely to violate: sign-in, the
+calculator, a PDF generate → preview, the cultivar share image, and in `admin/` a
+logo grid and one dialog. Zero `Content-Security-Policy` console entries is the
+gate. Only then does it go into both `vercel.json`. Shipping it unverified is
+worse than the finding it fixes.
 
 ## Remote verification summary (dev hosts)
 

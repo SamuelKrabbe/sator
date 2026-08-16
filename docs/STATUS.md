@@ -671,7 +671,13 @@ pass:
   production API past one replica multiplies both budgets and must be preceded by
   moving `internal/auth/ratelimit.go` onto shared state.
 - **No full CSP** (F-5). The frontends restrict framing but set no `script-src`.
-  Needs a `default-src 'self'` policy built and tested against a real build.
+  A full draft policy now sits in `docs/SECURITY-REVIEW.md` with what each
+  directive is forced by — but it is **not** in either `vercel.json`, because it
+  was never run against a real `npm run build`. The blocker is the inline boot
+  script in each `index.html`: `script-src` needs its `sha256-` hash, which is
+  taken from the *built* file and has to be recomputed whenever that script
+  changes. Verify per the procedure in that section before shipping it; an
+  over-tight CSP white-screens the SPA on the next deploy, with no staging gate.
 
 From P4's final review, deferred to P5. `ColorModeButton`, the `admin/` circular
 import and the clipboard toast were all closed by P5a; what is left:
