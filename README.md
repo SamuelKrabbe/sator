@@ -16,7 +16,6 @@ O projeto é composto por uma aplicação principal utilizada pelos clientes e u
 ├── api/            # API e regras de negócio (Go)
 ├── app/            # Aplicação principal (React + Vite)
 ├── docs/           # Documentação legal, especificações e planos
-├── spring-api/     # Protótipo de um backend alternativo em Spring Boot
 ├── run             # Sobe Postgres, api/, app/ e admin/ juntos
 ├── bump-version.sh # Propaga a versão da raiz para cada componente
 └── VERSION         # Versão atual do projeto

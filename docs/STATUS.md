@@ -609,19 +609,13 @@ Not started, not scheduled, and deliberately last: it can only be written once
 the surfaces stop moving. `CLAUDE.md` and this file are working notes for
 agents, **not** the handoff document — do not mistake one for the other.
 
-### `spring-api/`, and why it stays
+### `spring-api/`, decided and gone
 
-`spring-api/` is a three-file Spring Boot scaffold from `e2a6560`, referenced by
-nothing and built by nothing. It is **not** dead weight to clear: Samuel is
-considering replacing the Go `api/` with Spring Boot, undecided as of
-2026-08-09. Leave it alone.
-
-**Sequencing is settled: if the migration happens, it happens before the
-documentation, not after.** So the docs describe whichever stack `api/` is on
-when they are written, and nobody documents a backend that is about to be
-replaced. What is not settled is whether the migration happens at all — that
-decision is owed before the documentation step starts, since it is the one
-thing that would invalidate a finished document wholesale.
+Samuel abandoned the Go→Spring Boot move on 2026-08-16 and the scaffold from
+`e2a6560` was deleted. Go stays. This was the one open decision that could have
+invalidated a finished handoff document wholesale, so the documentation step is
+now unblocked — it describes the Go backend, and nothing is waiting on a stack
+choice.
 
 ## Parked, do not execute without asking
 

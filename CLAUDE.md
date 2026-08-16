@@ -24,7 +24,9 @@ shared package — conventions are parallel, not common.
 - `app/` — customer React app (calculator, cultivars, PDF, offline PWA).
 - `admin/` — admin React app (cultivars, partners + brands, users, roles).
 - `docs/` — legal docs, `STATUS.md`, `superpowers/{specs,plans}`.
-- `spring-api/` — deliberate scaffold for a possible Go→Spring move. Keep it.
+
+The Go→Spring Boot move was abandoned on 2026-08-16 and `spring-api/` deleted.
+Go is the backend; don't propose or scaffold a replacement.
 
 Product docs Portuguese; code (identifiers/DB/routes) English. Out of scope
 unless asked: payments, public self-registration, native mobile, multi-tenancy.
