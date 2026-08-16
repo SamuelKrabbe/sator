@@ -19,6 +19,8 @@ export function shouldDismiss(dragY: number, velocity: number, sheetHeight: numb
 interface Options {
     /** The sheet's scrollable body: the drag only takes over once it's at the top. */
     scrollRef: RefObject<HTMLElement | null>;
+    /** Drives the reset: a held-open offset is cleared as the sheet reopens. */
+    isOpen: boolean;
     onDismiss: () => void;
 }
 
@@ -28,7 +30,7 @@ interface Options {
  * the sheet; releasing past a distance or velocity threshold closes it, and
  * anything short of that springs back.
  */
-export function useSheetDragDismiss({ scrollRef, onDismiss }: Options) {
+export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
     const [dragY, setDragY] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
     // State, not a ref: Ark portals the sheet a commit after it opens, so an
@@ -54,16 +56,25 @@ export function useSheetDragDismiss({ scrollRef, onDismiss }: Options) {
         setDragY(0);
     }, []);
 
-    // Detaching means the closed sheet unmounted, which is the one moment it's
-    // safe to drop a held-open offset: clearing it on release would undo the
-    // frozen position mid-animation.
+    // Ark hands the sheet a freshly composed ref on every render, so React
+    // detaches and reattaches it constantly — reacting to the null would have
+    // torn the touch listeners off mid-gesture. Only a real new node counts;
+    // listeners on the old one die with it.
     const setSheetRef = useCallback((node: HTMLElement | null) => {
-        setSheetNode(node);
-        if (!node) {
+        if (node) setSheetNode((current) => (current === node ? current : node));
+    }, []);
+
+    // Clearing the offset on release would undo the frozen position mid-close,
+    // so it survives until the sheet comes back — adjusted during render rather
+    // than in an effect, which would paint the stale offset for a frame first.
+    const [wasOpen, setWasOpen] = useState(isOpen);
+    if (wasOpen !== isOpen) {
+        setWasOpen(isOpen);
+        if (isOpen) {
             setDragY(0);
             setIsDragging(false);
         }
-    }, []);
+    }
 
     const onPointerDown = useCallback((e: ReactPointerEvent<HTMLElement>) => {
         // A second finger mid-drag would otherwise retarget the gesture.

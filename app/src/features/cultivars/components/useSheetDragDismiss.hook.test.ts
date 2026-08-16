@@ -16,7 +16,9 @@ function setup() {
     scrollRef.current = scroller;
 
     const onDismiss = vi.fn();
-    const view = renderHook(() => useSheetDragDismiss({ scrollRef, onDismiss }));
+    const view = renderHook(({ isOpen }) => useSheetDragDismiss({ scrollRef, isOpen, onDismiss }), {
+        initialProps: { isOpen: true },
+    });
     return { view, onDismiss, scroller };
 }
 
@@ -83,7 +85,7 @@ describe('useSheetDragDismiss', () => {
         expect(view.result.current.isDragging).toBe(false);
     });
 
-    it('drops the held offset once the closed sheet unmounts', () => {
+    it('drops the held offset when the sheet comes back open', () => {
         const { view } = setup();
         const sheet = document.createElement('div');
         document.body.appendChild(sheet);
@@ -95,8 +97,33 @@ describe('useSheetDragDismiss', () => {
             view.result.current.dragHandlers.onPointerUp(pointer(sheet, 400));
         });
 
-        act(() => view.result.current.sheetRef(null));
+        view.rerender({ isOpen: false });
+        expect(view.result.current.dragY).toBe(300);
+
+        view.rerender({ isOpen: true });
         expect(view.result.current.dragY).toBe(0);
+    });
+
+    it('survives the ref being detached and reattached mid-drag', () => {
+        const { view } = setup();
+        const sheet = document.createElement('div');
+        document.body.appendChild(sheet);
+        act(() => view.result.current.sheetRef(sheet));
+
+        act(() => {
+            view.result.current.dragHandlers.onPointerDown(pointer(sheet, 100));
+            view.result.current.dragHandlers.onPointerMove(pointer(sheet, 200));
+        });
+        expect(view.result.current.dragY).toBe(100);
+
+        // Ark composes a new ref on every render, so React detaches and
+        // reattaches on each of them. Reacting to that null reset the offset on
+        // every pointermove and the sheet never moved at all.
+        act(() => {
+            view.result.current.sheetRef(null);
+            view.result.current.sheetRef(sheet);
+        });
+        expect(view.result.current.dragY).toBe(100);
     });
 });
 

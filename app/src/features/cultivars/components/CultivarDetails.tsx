@@ -117,6 +117,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
 
     const { dragY, isDragging, sheetRef, dragHandlers } = useSheetDragDismiss({
         scrollRef: bodyRef,
+        isOpen,
         onDismiss: () => onOpenChange(false),
     });
 
