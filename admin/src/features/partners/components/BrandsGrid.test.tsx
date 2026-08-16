@@ -185,13 +185,16 @@ describe('BrandsGrid flow', () => {
         serverBrands = [
             brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111', active_sessions: 3 }),
             brand({ id: 'brand-2', partner_id: 'partner-1', name: 'Ponto Alto', code: '2222', active_sessions: 0 }),
+            brand({ id: 'brand-3', partner_id: 'partner-1', name: 'Casa da Roça', code: '3333', active_sessions: 1 }),
         ]
 
         await loginAndGoToBrands()
 
         await screen.findByText('Nova Safra')
-        expect(screen.getByLabelText('3 sessões ativas')).toBeInTheDocument()
-        expect(screen.getByLabelText('0 sessões ativas')).toBeInTheDocument()
+        expect(screen.getByText('3 sessões ativas')).toBeInTheDocument()
+        expect(screen.getByText('0 sessões ativas')).toBeInTheDocument()
+        // Singular, not "1 sessões ativas".
+        expect(screen.getByText('1 sessão ativa')).toBeInTheDocument()
     })
 
     it('filters the grid by partner name via search', async () => {

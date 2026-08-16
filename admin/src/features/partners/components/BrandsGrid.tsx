@@ -264,17 +264,19 @@ export function BrandsGrid() {
                                                             {brand.code}
                                                         </Text>
 
-                                                        <HStack
-                                                            gap={1}
-                                                            aria-label={t('brands.activeSessionsAria', { count: brand.active_sessions })}
-                                                        >
+                                                        {/* A bare dot and a number read as neither logins
+                                                            nor sessions, so the row says which it is. */}
+                                                        <HStack gap={1}>
                                                             <Box
                                                                 boxSize="2"
                                                                 borderRadius="indicator"
+                                                                flexShrink={0}
                                                                 bg={brand.active_sessions > 0 ? "primary" : "border"}
                                                             />
-                                                            <Text textStyle="label" color="muted">
-                                                                {brand.active_sessions}
+                                                            <Text textStyle="label" color="muted" lineClamp={1}>
+                                                                {brand.active_sessions === 1
+                                                                    ? t('brands.activeSessionsOne')
+                                                                    : t('brands.activeSessions', { count: brand.active_sessions })}
                                                             </Text>
                                                         </HStack>
 

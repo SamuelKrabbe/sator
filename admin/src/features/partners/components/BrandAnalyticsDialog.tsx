@@ -96,9 +96,17 @@ export function BrandAnalyticsDialog({ brand, onClose }: Props) {
                                                 {locationOf(row)}
                                             </Text>
                                         </Box>
-                                        <Text textStyle="metric" color="text" flexShrink={0}>
-                                            {row.event_count}
-                                        </Text>
+                                        {/* The table's column header carries this
+                                            meaning at wider widths; stacked, the
+                                            number has to name itself. */}
+                                        <Box textAlign="end" flexShrink={0}>
+                                            <Text textStyle="metric" color="text">
+                                                {row.event_count}
+                                            </Text>
+                                            <Text textStyle="label" color="muted">
+                                                {t('brandAnalytics.count')}
+                                            </Text>
+                                        </Box>
                                     </Flex>
                                 ))}
                             </Stack>

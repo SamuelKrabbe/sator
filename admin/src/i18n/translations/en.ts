@@ -363,7 +363,8 @@ export const en = {
     allPartnersOption: 'All partners',
     brsBadge: 'BRS',
     defaultBrsBadge: 'Default BRS',
-    activeSessionsAria: '{{count}} active sessions',
+    activeSessions: '{{count}} active sessions',
+    activeSessionsOne: '1 active session',
   },
   users: {
     inviteButton: 'Invite user',
