@@ -344,6 +344,17 @@ export const en = {
     saveButton: 'Save',
     addConfirmButton: 'Add',
   },
+  brandAnalytics: {
+    cityApproximate: 'Location is approximate, derived from the IP address.',
+    browser: 'Browser',
+    os: 'System',
+    device: 'Device',
+    location: 'Location',
+    count: 'Logins',
+    empty: 'No logins recorded yet.',
+    loadError: "Couldn't load this brand's logins.",
+    openAria: 'View brand logins',
+  },
   brands: {
     searchPlaceholder: 'Search brand or partner...',
     emptyState: 'No brands found.',

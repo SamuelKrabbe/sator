@@ -12,7 +12,7 @@ import {
     HStack,
     Separator,
 } from "@chakra-ui/react";
-import { MdDeleteOutline, MdEdit, MdHideImage, MdStraighten, MdAdd, MdList, MdSearch, MdFilterList } from "react-icons/md";
+import { MdDeleteOutline, MdEdit, MdHideImage, MdStraighten, MdAdd, MdList, MdSearch, MdFilterList, MdOutlineInsights } from "react-icons/md";
 import { EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
@@ -21,6 +21,7 @@ import {
     type PartnerBrandSubmitData,
     usePartners,
     PartnerBrandFormDialog,
+    BrandAnalyticsDialog,
 } from "@/features/partners";
 import { useImageURLs } from "@/features/images";
 import { useLanguage } from "@/i18n";
@@ -65,6 +66,7 @@ export function BrandsGrid() {
     const [page, setPage] = useState(1);
     const [formOpen, setFormOpen] = useState(false);
     const [editingBrand, setEditingBrand] = useState<PartnerBrand | null>(null);
+    const [analyticsBrand, setAnalyticsBrand] = useState<PartnerBrand | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
     const partnerFilter = searchParams.get("partner") ?? "";
@@ -333,6 +335,16 @@ export function BrandsGrid() {
 
                                                         <IconButton
                                                             size="xs" variant="ghost" color="muted"
+                                                            borderRadius="control" aria-label={t('brandAnalytics.openAria')}
+                                                            flex="1"
+                                                            _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
+                                                            onClick={() => setAnalyticsBrand(brand)}
+                                                        >
+                                                            <MdOutlineInsights />
+                                                        </IconButton>
+
+                                                        <IconButton
+                                                            size="xs" variant="ghost" color="muted"
                                                             borderRadius="control" aria-label={t('partnersBrandsDialog.editAria')}
                                                             flex="1"
                                                             _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
@@ -389,6 +401,8 @@ export function BrandsGrid() {
                 onSuggestCode={suggestBrandCode}
                 onGetDefaultBrsBrandInfo={getDefaultBrsBrandInfo}
             />
+
+            <BrandAnalyticsDialog brand={analyticsBrand} onClose={() => setAnalyticsBrand(null)} />
         </>
     );
 }

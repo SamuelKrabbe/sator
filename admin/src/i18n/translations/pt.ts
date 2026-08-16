@@ -342,6 +342,17 @@ export const pt = {
     saveButton: 'Salvar',
     addConfirmButton: 'Adicionar',
   },
+  brandAnalytics: {
+    cityApproximate: 'A localização é aproximada, derivada do endereço IP.',
+    browser: 'Navegador',
+    os: 'Sistema',
+    device: 'Dispositivo',
+    location: 'Localização',
+    count: 'Acessos',
+    empty: 'Nenhum acesso registrado.',
+    loadError: 'Não foi possível carregar os acessos desta marca.',
+    openAria: 'Ver acessos da marca',
+  },
   brands: {
     searchPlaceholder: 'Buscar marca ou parceiro...',
     emptyState: 'Nenhuma marca encontrada.',
