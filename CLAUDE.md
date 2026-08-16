@@ -57,6 +57,11 @@ never hand-edit `internal/db/sqlc/`.
 - Images (partner/brand/user only) go through `internal/image` (S3-compatible,
   R2/MinIO), triggered by the owning domain's service. No public URL — fetch via
   `GET /images/{id}/url`.
+- The image runs as `appuser` in a root-owned `/app`, so anything that writes to
+  disk (`internal/geoip`'s database download) needs its directory created and
+  chowned in the `Dockerfile`, or it fails silently at startup.
+- Changing a brand's `code` revokes that brand's refresh tokens in the same tx —
+  the code is its only credential. Live access tokens still run out their expiry.
 - `internal/cultivar/species.go` holds the 19 accepted binomials.
   **`species_genus` is a trade name, not the binomial's first word** — it diverges
   for Urochloa/Brachiaria and Megathyrsus/Panicum. Never parse the binomial; read
@@ -100,6 +105,8 @@ barrel `index.ts`.
   unauthenticated on `/sign-in`.
 - Service workers use `registerType: 'prompt'` + `injectRegister: null` through
   each app's `src/lib/pwa.ts`; `autoUpdate` needed two refreshes to show a deploy.
+  **Reload only once the new worker reports `activated`** — a timed reload comes
+  back on the old precache and re-offers the same update forever.
 - i18n is Portuguese-first: `src/i18n/translations/{pt,en,es}.ts`, all three need
   the key. `app/src/test/utils.tsx`'s `render` does **not** wrap in
   `LanguageProvider` — its assertions match pt only because the default `t` is
@@ -139,7 +146,14 @@ and `theme.test.ts`.
   2026-08-15 — it caught ten `admin/` dialogs at once, so check any new one.
 - **Ark portals dialog content a commit *after* `open` flips**, so an effect keyed
   on `open` finds a `useRef` still null and never reruns. Measure portalled content
-  with a state-backed callback ref — `PdfPreviewDialog.tsx`.
+  — and attach non-passive listeners to it — with a state-backed callback ref
+  (`PdfPreviewDialog.tsx`, `useSheetDragDismiss.ts`). **That callback ref must
+  ignore the `null`:** Ark composes a new ref every render, so React detaches and
+  reattaches constantly, and treating a detach as an unmount reset drag state on
+  every pointermove.
+- Touch gestures the browser may also want (drag-to-dismiss) need `touch-action`
+  set on the drag zone *and* a non-passive `touchmove`; `touch-action` latches at
+  gesture start, and React attaches `touchmove` passively.
 - A dismissable layer opened in the same tick another closes is dismissed before
   it paints — both sit on Ark's stack.
 - `Popover.Trigger asChild` clones its child and passes id/ref/onClick as props; a

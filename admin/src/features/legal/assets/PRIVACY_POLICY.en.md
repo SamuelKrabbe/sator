@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** July 23, 2026
+**Last updated:** August 16, 2026
 
 ## 1. Introduction
 
@@ -75,10 +75,20 @@ To ensure the system functions properly and to increase its security, informatio
 * Device language;
 * Operating system;
 * Browser used;
+* Device type (mobile, tablet, or desktop);
+* Timezone reported by the browser;
 * Date and time of access;
 * Technical information required for error diagnosis;
 * Authentication and session logs;
 * Cookies or equivalent technologies, when applicable.
+
+### 4.1 Login records
+
+Every sign-in to the Sator app produces a record containing the IP address, the approximate location derived from it, the browser, the operating system, the device type, the timezone reported by the browser, and the date and time of access, associated with the brand whose access code was used.
+
+These records are retained historically — not only for the duration of the session — and used to produce aggregate usage statistics per brand (for example, the share of sign-ins from mobile devices or from a given region), under the statistical usage analysis purpose set out in section 5.
+
+The approximate location is resolved on the Controller's own server from a previously downloaded MaxMind GeoLite2 database. No user data is sent to MaxMind for this lookup.
 
 New technical data may be collected in the future to improve the performance, security, and user experience of the system.
 
@@ -111,9 +121,10 @@ Data may be processed by service providers necessary for the platform's operatio
 The system may currently use services such as:
 
 * Railway (hosting and database);
-* Vercel (application hosting and aggregated, anonymous usage metrics, via Vercel Analytics);
+* Vercel (application hosting and, in the Sator app, aggregated anonymous usage metrics, via Vercel Analytics);
 * Cloudflare R2 (storage of authorized logos and images, S3-compatible);
-* An email (SMTP) provider contracted by the Controller (delivery of access invites and feedback/support messages).
+* Resend (delivery of access invites and feedback/support messages by email);
+* MaxMind (supplier of the GeoLite2 database used for approximate location; the lookup runs locally and no user data is transmitted to MaxMind).
 
 These providers receive only the information necessary to perform their respective services.
 

@@ -1,6 +1,6 @@
 # Política de Privacidade
 
-**Última atualização:** 23 de julho de 2026
+**Última atualização:** 16 de agosto de 2026
 
 ## 1. Apresentação
 
@@ -75,10 +75,20 @@ Para garantir o funcionamento adequado do sistema e aumentar sua segurança, pod
 * Idioma do dispositivo;
 * Sistema operacional;
 * Navegador utilizado;
+* Tipo de dispositivo (celular, tablet ou computador);
+* Fuso horário informado pelo navegador;
 * Data e horário de acesso;
 * Informações técnicas necessárias para diagnóstico de erros;
 * Registros de autenticação e sessões;
 * Cookies ou tecnologias equivalentes, quando aplicável.
+
+### 4.1 Registros de acesso
+
+Cada entrada no aplicativo Sator gera um registro contendo o endereço IP, a localização aproximada dele derivada, o navegador, o sistema operacional, o tipo de dispositivo, o fuso horário informado pelo navegador e a data e horário do acesso, associado à marca cujo código de acesso foi utilizado.
+
+Esses registros são conservados de forma histórica — e não apenas durante a sessão — e utilizados para produzir estatísticas agregadas de utilização por marca (por exemplo, a proporção de acessos por celular ou por região), conforme a finalidade de análise estatística prevista na seção 5.
+
+A localização aproximada é obtida no próprio servidor do Controlador, a partir de uma base de dados MaxMind GeoLite2 baixada previamente. Nenhum dado de usuário é enviado à MaxMind para essa consulta.
 
 Novos dados técnicos poderão ser coletados futuramente para melhorar o desempenho, a segurança e a experiência de uso do sistema.
 
@@ -111,9 +121,10 @@ Os dados poderão ser processados por prestadores de serviços necessários ao f
 Atualmente, o sistema poderá utilizar serviços como:
 
 * Railway (hospedagem e banco de dados);
-* Vercel (hospedagem da aplicação e métricas agregadas e anônimas de uso, por meio do Vercel Analytics);
+* Vercel (hospedagem da aplicação e, no aplicativo Sator, métricas agregadas e anônimas de uso, por meio do Vercel Analytics);
 * Cloudflare R2 (armazenamento de logotipos e imagens autorizadas, compatível com o protocolo S3);
-* Provedor de e-mail (SMTP) contratado pelo Controlador (envio de convites de acesso e de mensagens de feedback/suporte).
+* Resend (envio de convites de acesso e de mensagens de feedback/suporte por e-mail);
+* MaxMind (fornecimento da base de dados GeoLite2 utilizada para localização aproximada; a consulta ocorre localmente e nenhum dado de usuário é transmitido à MaxMind).
 
 Esses fornecedores recebem apenas as informações necessárias para a prestação de seus respectivos serviços.
 

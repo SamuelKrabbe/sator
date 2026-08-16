@@ -501,6 +501,74 @@ ever spoken to the real DeepL API. Every test fakes the `Translator`, and the
 integration test added to `internal/server` is build-tagged `integration` like
 the rest. See the deployment ordering note under Open debt before pushing.
 
+## Landed: login telemetry, 2026-08-16
+
+`plans/2026-08-01-login-analytics.md`, Tasks 1-10, one commit per task.
+
+Every `partner_brand` login writes a `login_analytics_events` row: IP,
+approximate geo, browser, OS, device type and the browser's timezone (sent by
+`app/` on the login request). Recording is best-effort and post-commit — a
+failure there must never fail a login that already succeeded. `admin/`'s brands
+grid shows a labelled active-session count per brand and opens a breakdown
+dialog; below `sm` the five-column table becomes stacked rows, which a Chromium
+gate at 390 caught.
+
+Geo comes from `internal/geoip`: a MaxMind GeoLite2 database downloaded at
+startup and refreshed weekly, read locally with `geoip2-golang/v2`. Private,
+loopback and CGNAT addresses short-circuit to empty rather than erroring, so
+behind a proxy `TRUST_PROXY_HEADERS=true` is what makes any of it resolve.
+
+Three things the plan got wrong and the tree settled: sqlc emits `*string`, not
+`pgtype.Text`; `geoip2-golang/v2` takes `netip.Addr` and a `Names` struct, not
+v1's `net.IP` and map; and four `NewPartnerAuthService` call sites in
+`handler_test.go` the plan never listed.
+
+Task 11 (legal) is done as a content update, **not** as the per-app split the
+plan describes: the privacy policy's automatic-collection section now lists
+device type and timezone, a new §4.1 states that login records are retained
+historically for aggregate per-brand statistics and that geo is resolved locally
+from a downloaded MaxMind database, the vendor list names Resend and MaxMind and
+scopes Vercel Analytics to `app/`, and `LEGAL_VERSION` is `2026-08-16` in both
+apps. Splitting each document per app is still open.
+
+## Landed: real-device fixes, 2026-08-16
+
+All from Samuel's own phone, and all invisible to DevTools device emulation:
+
+- **Pull-to-refresh ate the sheet drag.** `overscroll-behavior-y: none` on
+  `html, body` in `app/`'s theme.
+- **The sheet only dragged from its header.** The non-passive `touchmove` that
+  holds the gesture hung off a plain `useRef` on portalled `Drawer.Content`, so
+  the effect ran once against `null` and never again — no listener, and the
+  browser won every gesture over the body. State-backed callback ref now. The
+  header worked only because `touch-action: none` there needs no `preventDefault`.
+- **Releasing into a dismissal zeroed the drag offset first**, snapping the sheet
+  back to full height for a frame before the close animation. The offset is held
+  until the sheet unmounts.
+- **The update button reloaded on a 3s timer** regardless of the worker. When the
+  handover missed that window the page came back on the old precache, found the
+  same build waiting and re-offered it — a loop that looked like an update and
+  changed nothing until the cache was cleared by hand. It now waits for
+  `installed`, posts `SKIP_WAITING`, and reloads only on `activated`; a failed
+  handover keeps the prompt instead of faking a refresh. Verified end to end in
+  Chromium against a real generated worker and a published second build.
+- **The sheet closed but never followed the finger.** Not a CSS or transform
+  problem, as first assumed: Ark hands `Drawer.Content` a freshly composed ref
+  on every render, React detaches and reattaches it, and the callback ref
+  treated that `null` as an unmount and reset `dragY` — once per pointermove.
+  The ref now ignores `null`, and the held-open offset is cleared on the
+  reopening edge instead, adjusted during render rather than in an effect.
+  Measured in Chromium through a throwaway harness: `rectTop` 16 → 36 → 76 →
+  136 tracking the pointer 1:1, transform on `Drawer.Content` and on an inner
+  wrapper both work, so no structural change was needed.
+- **Geo resolved to nothing on Railway** — not the proxy header. The image runs
+  as `appuser` in a root-owned `/app`, so the startup download died on
+  `mkdir geoip: permission denied`. The `Dockerfile` creates and chowns the
+  directory; verified by probing the built image.
+- **Changing a brand's code did not sign anyone out.** `UpdatePartnerBrand` now
+  deletes that brand's refresh tokens in the same transaction when the code
+  actually changes, covered by integration tests against real Postgres.
+
 ## Before handoff: document the whole system
 
 Samuel intends to **sell the system and hand it off** once the program is
@@ -557,9 +625,9 @@ thing that would invalidate a finished document wholesale.
 
 ## Parked, do not execute without asking
 
-`plans/2026-08-01-login-analytics.md` — plan and spec exist, reviewed,
-intentionally not queued. (`plans/2026-08-01-cultivar-details-i18n.md` was also
-parked here and has since been executed in full — see the landed section above.)
+Nothing is parked. (`plans/2026-08-01-login-analytics.md` and
+`plans/2026-08-01-cultivar-details-i18n.md` were both parked here and have since
+been executed — see the landed sections above.)
 
 ## Open debt
 
@@ -598,8 +666,18 @@ Postgres before this branch is trusted:
   `waitFor`. They are wrapped now. Three consecutive full-suite runs on
   2026-08-15 were green, which is consistent with the fix but not proof on its
   own for a 1-in-3 flake — the argument is the missing wait, not the runs.
-- The PWA update toast has only been exercised in a browser, not against two
-  real deploys in sequence.
+- The PWA update flow is now proven in Chromium against a real generated worker
+  and a second published build, but still not against two real Railway deploys
+  in sequence, and not on the phone that first showed the loop.
+- **The sheet drag has not been retested on a real phone since the callback-ref
+  fix.** Neither DevTools emulation nor CDP-synthesized touch contends for a
+  gesture, so nothing local can stand in for that check.
+- `dev-sator-api` needs `TRUST_PROXY_HEADERS=true` and the MaxMind credentials
+  set, and its GeoIP database lives in the container filesystem — every deploy
+  re-downloads ~60MB against MaxMind's 30/day free-tier limit. A Railway volume
+  would fix that; a crash-looping service would burn the quota first.
+- A brand whose code changed keeps its already-issued access token until it
+  expires, so the sign-out lands at the next refresh, not instantly.
 - P4.5's browser pass covered `admin/` fully in both Firefox and Chromium
   (1440x900 light and dark, 390x800, fill axis confirmed on both nav
   variants, no empty or oversized `svg`) but

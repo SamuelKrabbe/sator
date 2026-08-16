@@ -1,6 +1,6 @@
 # Política de Privacidad
 
-**Última actualización:** 23 de julio de 2026
+**Última actualización:** 16 de agosto de 2026
 
 ## 1. Presentación
 
@@ -75,10 +75,20 @@ Para garantizar el correcto funcionamiento del sistema y aumentar su seguridad, 
 * Idioma del dispositivo;
 * Sistema operativo;
 * Navegador utilizado;
+* Tipo de dispositivo (teléfono, tableta u ordenador);
+* Zona horaria informada por el navegador;
 * Fecha y hora de acceso;
 * Información técnica necesaria para el diagnóstico de errores;
 * Registros de autenticación y sesiones;
 * Cookies o tecnologías equivalentes, cuando corresponda.
+
+### 4.1 Registros de acceso
+
+Cada inicio de sesión en la aplicación Sator genera un registro con la dirección IP, la ubicación aproximada derivada de ella, el navegador, el sistema operativo, el tipo de dispositivo, la zona horaria informada por el navegador y la fecha y hora del acceso, asociado a la marca cuyo código de acceso se utilizó.
+
+Estos registros se conservan de forma histórica —y no solo durante la sesión— y se utilizan para producir estadísticas agregadas de uso por marca (por ejemplo, la proporción de accesos desde teléfonos o desde una región determinada), conforme a la finalidad de análisis estadístico prevista en la sección 5.
+
+La ubicación aproximada se resuelve en el propio servidor del Responsable a partir de una base de datos MaxMind GeoLite2 descargada previamente. Ningún dato de usuario se envía a MaxMind para esa consulta.
 
 En el futuro podrán recopilarse nuevos datos técnicos para mejorar el rendimiento, la seguridad y la experiencia de uso del sistema.
 
@@ -111,9 +121,10 @@ Los datos podrán ser procesados por proveedores de servicios necesarios para el
 Actualmente, el sistema podrá utilizar servicios como:
 
 * Railway (alojamiento y base de datos);
-* Vercel (alojamiento de la aplicación y métricas de uso agregadas y anónimas, mediante Vercel Analytics);
+* Vercel (alojamiento de la aplicación y, en la aplicación Sator, métricas de uso agregadas y anónimas, mediante Vercel Analytics);
 * Cloudflare R2 (almacenamiento de logotipos e imágenes autorizadas, compatible con el protocolo S3);
-* Proveedor de correo electrónico (SMTP) contratado por el Responsable (envío de invitaciones de acceso y de mensajes de feedback/soporte).
+* Resend (envío de invitaciones de acceso y de mensajes de feedback/soporte por correo electrónico);
+* MaxMind (proveedor de la base de datos GeoLite2 utilizada para la ubicación aproximada; la consulta se realiza localmente y ningún dato de usuario se transmite a MaxMind).
 
 Estos proveedores reciben únicamente la información necesaria para la prestación de sus respectivos servicios.
 
