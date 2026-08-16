@@ -35,9 +35,7 @@ type Server struct {
 	// created in MapHandlers and released on shutdown.
 	geo *geoip.Updater
 
-	// storage overrides the real S3-compatible provider MapHandlers would
-	// otherwise construct from cfg. Nil in production; tests set it before
-	// calling MapHandlers to avoid touching real object storage.
+	// Nil in production; tests set it before MapHandlers to avoid real object storage.
 	storage image.StorageProvider
 }
 

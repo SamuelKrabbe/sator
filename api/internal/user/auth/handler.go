@@ -31,9 +31,8 @@ func (h *UserAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// X-Forwarded-For is attacker-controlled unless a trusted proxy
-	// overwrites it before the request reaches us — see the same guard in
-	// partner_brands/auth/handler.go.
+	// X-Forwarded-For is attacker-controlled unless a trusted proxy overwrites it —
+	// same guard as partner_brands/auth/handler.go.
 	clientIP, _, _ := net.SplitHostPort(r.RemoteAddr)
 	if h.trustProxy {
 		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
@@ -107,11 +106,8 @@ func (h *UserAuthHandler) ForgotPassword(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
-	// Always responds 202 regardless of whether the email matched an
-	// account — RequestPasswordReset itself returns nil for an unknown
-	// email specifically so this handler can't tell the two cases apart.
-	// Rate-limit and appURL-allowlist failures are real caller-facing
-	// errors, not enumeration risks, so those still surface normally.
+	// 202 either way: RequestPasswordReset returns nil for an unknown email so this
+	// cannot tell the cases apart. Rate-limit and allowlist errors still surface.
 	if err := h.s.RequestPasswordReset(r.Context(), req.Email, req.AppURL, req.Lang, clientIP); err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return

@@ -12,8 +12,7 @@ type loginAttempt struct {
 	expiresAt time.Time
 }
 
-// RateLimiter is a lightweight in-memory, per-key login attempt limiter
-// shared by the staff and partner-brand auth systems.
+// In-memory per-key login limiter, shared by the staff and brand auth systems.
 type RateLimiter struct {
 	mut       sync.Mutex
 	attempts  map[string]loginAttempt
@@ -59,10 +58,8 @@ func (rl *RateLimiter) Reset(key string) {
 	delete(rl.attempts, key)
 }
 
-// sweepLocked drops expired entries at most once per window, amortizing the
-// cost of a full map scan across many Allow calls instead of letting the
-// map grow unbounded for the life of the process (every distinct key ever
-// seen — e.g. client IP — used to leave a permanent entry).
+// Sweeps at most once per window: without it every distinct key ever seen left a
+// permanent entry for the life of the process.
 func (rl *RateLimiter) sweepLocked(now time.Time) {
 	if now.Sub(rl.lastSweep) < rl.window {
 		return

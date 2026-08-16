@@ -10,9 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// fakePartnerQuerier implements sqlc.Querier via a nil embed (unimplemented
-// methods panic loudly if hit) and overrides only the read paths
-// PartnerService's read methods use.
+// Nil embed: any unstubbed method panics loudly. Only the read paths are stubbed.
 type fakePartnerQuerier struct {
 	sqlc.Querier
 	byID map[uuid.UUID]sqlc.GetPartnerByIDRow

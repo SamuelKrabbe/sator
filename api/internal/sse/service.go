@@ -13,15 +13,8 @@ import (
 	partnerauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands/auth"
 )
 
-// Entities a partner-brand session may observe over SSE — kept in sync with
-// the routes.go `protected` comment: brand sessions only need cultivar,
-// partner, and their own brand's standards read access, never staff/user or
-// partner-brand-management events. brand_standards is safe here even though
-// Broadcast() doesn't scope by brand id: a brand session already has full
-// read access to its own standards via GET /standards (brandOnly), the event
-// payload carries no standard/brand data (just id/type/entity/created_by/
-// created_at), and the frontend only uses the event as a signal to refetch
-// its own already-authorized data — same reasoning as cultivars/partners.
+// What a brand session may observe. Events carry no payload beyond ids, so these
+// are only refetch signals for data the session can already read.
 var brandVisibleEntities = map[string]bool{
 	"cultivars":        true,
 	"cultivar_details": true,
@@ -76,7 +69,6 @@ func (s *EventService) RegisterClient(
 	ctx := r.Context()
 	var lastSentID int64
 
-	// CATCH-UP PHASE
 	if lastEventID != "" {
 		if id, err := strconv.ParseInt(lastEventID, 10, 64); err == nil {
 			lastSentID = id
@@ -87,7 +79,6 @@ func (s *EventService) RegisterClient(
 	heartbeat := time.NewTicker(30 * time.Second)
 	defer heartbeat.Stop()
 
-	// LIVE PHASE
 	for {
 		select {
 		case <-s.shutdownCtx.Done():
@@ -102,8 +93,7 @@ func (s *EventService) RegisterClient(
 				return
 			}
 
-			// Deduplication guard: Prevent sending a live event that was
-			// already sent during the catch-up phase query above.
+			// Skip what the catch-up query above already sent.
 			if lastSentID > 0 && e.ID <= lastSentID {
 				continue
 			}
@@ -124,11 +114,8 @@ func (s *EventService) RegisterClient(
 	}
 }
 
-// isVisibleTo reports whether a session of the given subject type may see an
-// event on the given entity. Staff sessions see everything; brand sessions
-// are restricted to brandVisibleEntities (see routes.go's `protected` comment
-// for why: a brand session is reachable with a guessed 4-digit code and must
-// never observe staff/user-management or partner-brand-management activity).
+// Staff see everything; a brand session is reachable with a guessed 4-digit code,
+// so it never observes user or brand-management activity.
 func isVisibleTo(subjectType, entity string) bool {
 	if subjectType == partnerauth.SubjectType {
 		return brandVisibleEntities[entity]
@@ -151,7 +138,7 @@ func (s *EventService) Broadcast(e sqlc.Event) {
 		select {
 		case ch <- e:
 		default:
-			// Drop event if client buffer is full, preventing server lockups
+			// Drop rather than block: a stalled client must not lock the server.
 		}
 	}
 }

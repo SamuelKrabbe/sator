@@ -10,11 +10,8 @@ type NumericRangeResponse struct {
 	Upper string `json:"upper"`
 }
 
-// LocalizedText is the response shape of a staff-entered free-text field:
-// every locale the apps render, plus the one the staff member actually typed
-// so the admin edit form can reload the original words. Requests stay a plain
-// *string — the admin sends one string in one language and the backend decides
-// where it lands, so per-locale input can never bypass detection.
+// Response carries every locale plus the one the staff member typed, so the edit
+// form reloads the original words. Requests stay one plain string, never per-locale.
 type LocalizedText struct {
 	PT         string `json:"pt"`
 	EN         string `json:"en"`
@@ -30,10 +27,8 @@ type CultivarResponse struct {
 	CreatedAt string `json:"created_at"`
 	UpdatedAt string `json:"updated_at"`
 	IsBrs     bool   `json:"is_brs"`
-	// Species is the stored binomial; the other two are resolved from
-	// SpeciesList at map time and never stored, so app/ can render the grouped
-	// select from the cultivar payload it already caches offline, with no
-	// second request and no DB_VERSION bump.
+	// Only the binomial is stored; genus and label resolve at map time, so app/ renders
+	// the grouped select from its offline cache with no extra request.
 	Species      *string `json:"species"`
 	SpeciesGenus *string `json:"species_genus"`
 	SpeciesLabel *string `json:"species_label"`

@@ -328,16 +328,11 @@ func FromListWithDetailsRow(row sqlc.ListCultivarsWithDetailsRow) CultivarWithDe
 	return model
 }
 
-// defaultSourceLang is what the source-lang columns carry when a field has
-// never been set: they are NOT NULL with a CHECK IN ('pt', 'en', 'es'), so
-// "" is not a legal stand-in for "unknown", and pt is the project's domain
-// language and the column default in migration 00021.
+// The column is NOT NULL with a CHECK, so "" cannot stand for unknown; pt is the
+// domain language and the column default.
 const defaultSourceLang = string(translation.LangPT)
 
-// insertLocaleColumns maps one localized field onto the INSERT parameters.
-// The insert has no "leave unchanged" case, so an empty locale is simply
-// NULL — but the source-lang column is NOT NULL, so it always carries a
-// legal locale.
+// An insert has no unchanged case: empty locales are NULL, source-lang never is.
 func insertLocaleColumns(l *translation.Localized) (pt, en, es *string, sourceLang string) {
 	if l == nil {
 		return nil, nil, nil, defaultSourceLang
@@ -345,13 +340,7 @@ func insertLocaleColumns(l *translation.Localized) (pt, en, es *string, sourceLa
 	return emptyToNil(l.PT), emptyToNil(l.EN), emptyToNil(l.ES), langOrDefault(l.SourceLang)
 }
 
-// updateLocaleColumns maps one localized field onto the UPDATE parameters,
-// where every column is COALESCE($n, col): nil is SQL NULL and leaves the
-// column alone, a non-nil empty string writes ” and clears it. So an absent
-// request field (l == nil) must stay nil, and an emptied one (l non-nil, all
-// locales empty) must produce non-nil empty strings. Collapsing the two is a
-// defect either way — to nil, clearing silently does nothing; to "", any
-// partial update wipes the field.
+// Every column is COALESCE($n, col): nil leaves it alone, empty strings clear it.
 func updateLocaleColumns(l *translation.Localized) (pt, en, es, sourceLang *string) {
 	if l == nil {
 		return nil, nil, nil, nil
@@ -376,10 +365,8 @@ func langOrDefault(l translation.Lang) string {
 	}
 }
 
-// localizedFromColumns rebuilds a localized field from its four columns.
-// It never returns nil: on the read path there is no "absent" case, and the
-// response always carries the object so the frontends can fall back to
-// source_lang without a null check.
+// Never nil: the read path has no absent case, so frontends can read source_lang
+// without a null check.
 func localizedFromColumns(pt, en, es, sourceLang *string) *translation.Localized {
 	out := &translation.Localized{SourceLang: translation.LangPT}
 	if pt != nil {

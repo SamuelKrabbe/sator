@@ -14,10 +14,8 @@ func int32p(v int32) *int32 { return &v }
 
 func strp(v string) *string { return &v }
 
-// fakeTranslator mirrors the shape of internal/translation's own test fake;
-// it is duplicated rather than exported because a package's test helpers are
-// not importable and exporting one would put test-only code in the shipped
-// API surface.
+// Duplicated from translation's own fake: test helpers are not importable, and
+// exporting one would put test-only code in the shipped API.
 type fakeTranslator struct {
 	detected translation.Lang
 	out      map[translation.Lang]string
@@ -33,11 +31,8 @@ func (f *fakeTranslator) Translate(ctx context.Context, text string, target tran
 	return f.out[target], f.detected, nil
 }
 
-// CreateCultivar and UpdateCultivar both route through validateSpecies before
-// touching the db, so it's tested directly rather than through the full
-// transactional create/update path — this codebase has no fake pgx.Tx/DB
-// harness, and building one just for this check would be new test
-// infrastructure the rest of the package doesn't use.
+// Tested directly: both writers route through it before touching the db, and there
+// is no fake pgx.Tx harness in this codebase.
 func TestValidateSpecies(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -64,14 +59,8 @@ func TestValidateSpecies(t *testing.T) {
 	}
 }
 
-// pgx sends a non-nil *string as the literal value, not SQL NULL, so the
-// pointer validateSpecies hands back to its callers is what actually reaches
-// sqlc.Create/UpdateCultivarParams.Species. This is the coverage that was
-// missing: TestValidateSpecies above only checked the error, never the
-// pointer, so an empty string flattening to nil (clearing the column) versus
-// surviving as &"" (persisting a literal empty string, and on update,
-// surviving UpdateCultivar's `COALESCE($5, species)` as a no-op instead of
-// clearing) was untested and shipped wrong.
+// The returned pointer is what reaches sqlc, and pgx writes a non-nil one as a
+// literal — an unflattened "" persists instead of clearing the column.
 func TestValidateSpecies_NormalizesEmptyStringToNil(t *testing.T) {
 	got, err := validateSpecies(strp(""))
 	if err != nil {
@@ -172,12 +161,8 @@ func TestValidateAllIndicators_AllValid(t *testing.T) {
 	}
 }
 
-// localizeDetails runs before s.db.Begin, so it is the only part of the
-// details write path a unit test can reach: everything past Begin builds its
-// querier with sqlc.New(tx) inside the method, and this codebase has no fake
-// querier or pgx-tx harness. These cases assert the localization contract
-// only — "no row was written" and "no event was broadcast" would need the
-// integration harness against a real Postgres.
+// The only part of the details write path a unit test reaches; anything past Begin
+// needs the integration harness. These assert localization only.
 func TestLocalizeDetails_FillsEveryLocaleFromTheDetectedSource(t *testing.T) {
 	f := &fakeTranslator{
 		detected: translation.LangPT,

@@ -4,10 +4,8 @@ type Species struct {
 	// Stored in cultivars.species. The accepted binomial, so the data does not
 	// rot as taxonomy settles. Never shown to a user.
 	Value string `json:"value"`
-	// Displayed. Brazilian agro and the seed bag still say Brachiaria and
-	// Panicum, so this is stated per entry rather than taken from Value's first
-	// word — for the two renamed genera they differ, and a group header reading
-	// "Urochloa" is a name no customer recognises.
+	// Stated per entry, not parsed from the binomial: the seed bag still says
+	// Brachiaria and Panicum, and a header reading "Urochloa" recognises nobody.
 	Genus string `json:"genus"`
 	Label string `json:"label"`
 }

@@ -49,9 +49,7 @@ type StandardWithPmsModel struct {
 	Pms  map[uuid.UUID]float64
 }
 
-// StandardWithBrandModel is the cross-brand listing shape used by the admin
-// create-dialog's copy/share source picker, which needs to show every
-// standard alongside its owning brand rather than one brand at a time.
+// Cross-brand shape for the admin source picker: each standard with its owner.
 type StandardWithBrandModel struct {
 	ID             uuid.UUID
 	PartnerBrandID uuid.UUID

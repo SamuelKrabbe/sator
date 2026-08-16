@@ -11,10 +11,7 @@ import (
 
 const resendAPIURL = "https://api.resend.com/emails"
 
-// ResendSender sends mail via the Resend HTTPS API (https://resend.com)
-// instead of dialing SMTP directly. Some hosts (e.g. Railway's free/hobby
-// tiers) block outbound SMTP entirely; Resend's API works over plain HTTPS,
-// which isn't blocked.
+// HTTPS rather than SMTP: some hosts block outbound SMTP entirely.
 type ResendSender struct {
 	apiKey     string
 	httpClient *http.Client

@@ -24,9 +24,8 @@ func NewRecorder(q sqlc.Querier, geo GeoLookuper, logger *slog.Logger) *Recorder
 	return &Recorder{q: q, geo: geo, logger: logger}
 }
 
-// RecordLogin captures one login_analytics_events row. Best-effort by
-// design: called after a login has already succeeded, so a failure here
-// must never propagate back as a login failure — it's logged and dropped.
+// Best-effort: it runs after the login already succeeded, so a failure here is
+// logged and dropped, never returned.
 func (r *Recorder) RecordLogin(ctx context.Context, subjectID uuid.UUID, subjectType, ip, userAgent, clientTimezone string) {
 	city, state, country, err := r.geo.Lookup(ip)
 	if err != nil {
@@ -34,9 +33,8 @@ func (r *Recorder) RecordLogin(ctx context.Context, subjectID uuid.UUID, subject
 		city, state, country = "", "", ""
 	}
 
-	// Empty geo is the normal outcome for a LAN, carrier-NAT or proxy-internal
-	// address as well as for a missing database, and the row itself can't tell
-	// those apart later — so record which IP produced nothing.
+	// Empty geo is normal for LAN, carrier-NAT and proxy addresses, and the row cannot
+	// tell those from a missing database — so log which IP produced nothing.
 	if city == "" && state == "" && country == "" {
 		r.logger.Debug("loginanalytics: no geo resolved for client IP", "ip", ip)
 	}

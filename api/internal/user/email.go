@@ -30,10 +30,8 @@ func NewEmailService(cfg *config.Config) *EmailService {
 	}
 }
 
-// renderEmailHTML is the shared shell for every admin-triggered transactional
-// email (invite, password reset): a heading, a body paragraph, a single CTA
-// button, and a small-print footer. Extracted so the two flows don't each
-// hand-duplicate the same markup across three languages.
+// Shared shell for invite and password-reset mail, so neither flow duplicates the
+// same markup across three languages.
 func renderEmailHTML(heading, body, buttonLabel, buttonURL, footer string) string {
 	return fmt.Sprintf(`
 	<!DOCTYPE html>
@@ -52,9 +50,8 @@ func renderEmailHTML(heading, body, buttonLabel, buttonURL, footer string) strin
 }
 
 func (e *EmailService) SendInvite(toEmail, inviteToken string, inviteExpiryHours int64, appURL, lang string) error {
-	// Without a Resend API key/from-address there's nothing to send with —
-	// every invite would otherwise fail at the API call, e.g. in any local
-	// or test environment that doesn't set these.
+	// No key or sender means nothing to send with, which is the normal local and test
+	// environment — fail early rather than at the API call.
 	if e.apiKey == "" || e.fromAddr == "" {
 		fmt.Printf("warn: skipping invite email to %s: RESEND_API_KEY/EMAIL_FROM not configured\n", toEmail)
 		return nil

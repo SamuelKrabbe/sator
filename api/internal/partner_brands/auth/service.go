@@ -19,9 +19,7 @@ const (
 	RefreshCookieName = "brand_refresh_token"
 )
 
-// analyticsRecorder is the subset of *loginanalytics.Recorder this package
-// needs. *loginanalytics.Recorder satisfies it, so routes.go can pass one
-// in directly — this interface exists purely so tests can substitute a spy.
+// The subset of loginanalytics.Recorder used here; exists so tests can spy.
 type analyticsRecorder interface {
 	RecordLogin(ctx context.Context, subjectID uuid.UUID, subjectType, ip, userAgent, clientTimezone string)
 }
@@ -47,10 +45,8 @@ func NewPartnerAuthService(
 		cfg:      cfg,
 		recorder: recorder,
 		rl:       genericauth.NewRateLimiter(5, 15*time.Minute), // 5 attempts per 15 minutes, per IP
-		// Backstop for a spoofed/rotating client IP (see handler.go): caps
-		// total login attempts across ALL brand codes regardless of the
-		// claimed source IP, since the 10,000-value 4-digit code space is
-		// brute-forceable in seconds without one.
+		// Global cap behind the per-IP one: the 4-digit code space is 10,000 wide and
+		// falls in seconds to an attacker rotating their claimed IP.
 		global: genericauth.NewRateLimiter(50, 15*time.Minute),
 	}
 }

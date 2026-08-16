@@ -6,11 +6,8 @@ import (
 	"testing"
 )
 
-// Go 1.22's ServeMux prefers the more specific pattern regardless of
-// registration order, so the literal "/cultivars/species" must win over
-// "/cultivars/{id}". Registered here in the order most likely to expose a
-// regression ({id} first) so a future mux change can't silently make the
-// species route fall through to "invalid id format".
+// ServeMux prefers the more specific pattern, so /cultivars/species must beat
+// /cultivars/{id}; registered {id} first so a regression shows up here.
 func TestListSpeciesRouteBeatsCultivarByIDPattern(t *testing.T) {
 	h := NewCultivarHandler(nil)
 

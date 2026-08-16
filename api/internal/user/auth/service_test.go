@@ -16,15 +16,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// fakeUserQuerier implements sqlc.Querier via a nil embed (unimplemented
-// methods panic loudly if a test path hits them) and overrides only what
-// RequestPasswordReset/ResetPassword need — same pattern as
-// internal/partner_brands/auth/service_test.go's fakeBrandQuerier.
-//
-// RequestPasswordReset now fires SetUserResetToken from a background
-// goroutine (see service.go), so setResetCalls is written concurrently with
-// test reads — mu guards it (and resetPwCalls, for consistency, even though
-// ResetPassword is still synchronous).
+// Nil embed: any unstubbed method panics loudly. mu guards setResetCalls because
+// RequestPasswordReset writes it from a background goroutine.
 type fakeUserQuerier struct {
 	sqlc.Querier
 	byEmail      map[string]sqlc.GetUserByEmailRow
@@ -71,10 +64,8 @@ func (f *fakeUserQuerier) ResetUserPassword(_ context.Context, arg sqlc.ResetUse
 	return arg.ID, nil
 }
 
-// waitForSetResetCalls polls the fake querier until it has recorded n
-// SetUserResetToken calls (RequestPasswordReset dispatches that write from a
-// goroutine, so it's not observable immediately after the call returns) or
-// fails the test if that doesn't happen within a firm timeout.
+// The write is dispatched from a goroutine, so it is not observable the instant
+// RequestPasswordReset returns.
 func waitForSetResetCalls(t *testing.T, q *fakeUserQuerier, n int) []sqlc.SetUserResetTokenParams {
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
@@ -178,10 +169,8 @@ func TestRequestPasswordReset_KnownEmailSetsTokenWithOneHourExpiry(t *testing.T)
 	if err != nil {
 		t.Fatalf("expected nil, got %v", err)
 	}
-	// The DB write happens in a background goroutine (see service.go), so
-	// it may not have landed the instant RequestPasswordReset returns —
-	// wait for it before reading, and take "after" once it has, since the
-	// expiry is computed inside that goroutine rather than before it starts.
+	// Take "after" once the goroutine has landed: the expiry is computed inside it,
+	// not before it starts.
 	calls := waitForSetResetCalls(t, q, 1)
 	after := time.Now()
 	if len(calls) != 1 {

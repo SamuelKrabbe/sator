@@ -79,12 +79,8 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	feedbackHandler := feedback.NewFeedbackHandler(feedbackService)
 
 	requireAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName, partnerauth.AuthCookieName)
-	// staffOnly/brandOnly must resolve claims from their own cookie only. Cookies
-	// are scoped to the API host, not the frontend origin, so a browser holding
-	// both a staff (admin/) and brand (app/) session against the same API would
-	// otherwise always resolve to whichever cookie requireAuth checks first,
-	// tripping RequireSubjectType below with a 403 for the other, still-valid
-	// session.
+	// One cookie each: a browser holding both sessions against the same API host
+	// would otherwise resolve to whichever cookie requireAuth checks first.
 	requireStaffAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName)
 	requireBrandAuth := auth.RequireAuth(partnerGenericAuth, partnerauth.AuthCookieName)
 	requireStaff := auth.RequireSubjectType(userauth.SubjectType)
@@ -92,23 +88,10 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	csrfProtect := auth.CSRFProtect(s.cfg.AllowedOrigins)
 	cors := auth.CorsMiddleware(s.cfg.AllowedOrigins)
 
-	// CSRF check runs before auth: cheap Origin check first.
-	//
-	// `protected` allows any authenticated subject (staff or partner-brand
-	// session) — used only for the handful of routes the customer app's
-	// brand session actually needs (SSE, read-only cultivar/partner/image
-	// lookups). `staffOnly`/`brandOnly` additionally require the token's
-	// subject_type to match: both auth systems sign with the same JWT
-	// secret, so without this a brand session (obtainable with a guessed
-	// 4-digit code) could otherwise call any admin-only route. Session ops
-	// (/auth/me, /auth/logout, /auth/brand/logout) are also subject-scoped
-	// rather than `protected`: dev deploys of app/ and admin/ share one API
-	// host, so a leftover brand cookie in the browser must not let the
-	// admin app authenticate as, or silently no-op-logout, a brand session
-	// (and vice versa) — see handleSessionLogout, which only clears the
-	// cookie pair matching its own subject type.
 	requireActivePartner := auth.RequireActivePartner(s.queries)
 
+	// Both auth systems sign with one JWT secret, so subject_type is what keeps a
+	// brand session off admin routes — README, "Two auth systems, one secret".
 	protected := func(h http.HandlerFunc) http.Handler {
 		return csrfProtect(requireAuth(requireActivePartner(h)))
 	}
@@ -116,8 +99,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	brandOnly := func(h http.HandlerFunc) http.Handler {
 		return csrfProtect(requireBrandAuth(requireBrand(requireActivePartner(h))))
 	}
-	// Sign-out must stay reachable for a deactivated brand, or its refresh token
-	// is never revoked and the user can't clear their own session.
+	// Sign-out stays reachable for a deactivated brand, or its refresh token lives on.
 	brandOnlyNoActiveCheck := func(h http.HandlerFunc) http.Handler {
 		return csrfProtect(requireBrandAuth(requireBrand(h)))
 	}
@@ -131,9 +113,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	s.router.HandleFunc("POST "+api+"/auth/forgot-password", userAuthHandler.ForgotPassword)
 	s.router.HandleFunc("POST "+api+"/auth/reset-password", userAuthHandler.ResetPassword)
 
-	// Session Refresh (one endpoint per auth system — each reads only its
-	// own refresh cookie, so it can't be confused by the other system's
-	// cookie sitting in the same browser)
+	// One endpoint per auth system; each reads only its own refresh cookie.
 	s.router.HandleFunc("POST "+api+"/auth/refresh", s.handleSessionRefresh(userGenericAuth, userauth.RefreshCookieName, userauth.AuthCookieName, nil))
 	s.router.HandleFunc("POST "+api+"/auth/brand/refresh", s.handleSessionRefresh(partnerGenericAuth, partnerauth.RefreshCookieName, partnerauth.AuthCookieName, func(ctx context.Context, subjectID string) error {
 		brandID, err := uuid.Parse(subjectID)
@@ -154,12 +134,9 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	handle("GET  "+api+"/events", protected(eventHandler.ServeEvents))
 
-	// Feedback (any authenticated subject, incl. brand sessions in the
-	// customer app; no SSE broadcast — only the submitter cares)
+	// No SSE broadcast: only the submitter cares.
 	handle("POST "+api+"/feedback", protected(feedbackHandler.CreateFeedback))
 
-	// Cultivars (read: any authenticated subject, incl. brand sessions in
-	// the customer app; writes: staff only)
 	handle("GET    "+api+"/cultivars", protected(cultivarHandler.ListCultivars))
 	handle("GET    "+api+"/cultivars/species", protected(cultivarHandler.ListSpecies))
 	handle("GET    "+api+"/cultivars/detailed", protected(cultivarHandler.ListCultivarsWithDetails))
@@ -169,21 +146,18 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("PATCH  "+api+"/cultivars/{id}", staffOnly(cultivarHandler.UpdateCultivar))
 	handle("DELETE "+api+"/cultivars/{id}", staffOnly(cultivarHandler.DeleteCultivar))
 
-	// Cultivar Details (Managed by unified cultivarHandler)
 	handle("GET    "+api+"/cultivars/{id}/details", protected(cultivarHandler.GetCultivarDetailsByCultivarID))
 	handle("POST   "+api+"/cultivars/{id}/details", staffOnly(cultivarHandler.CreateCultivarDetails))
 	handle("PATCH  "+api+"/cultivars/{id}/details", staffOnly(cultivarHandler.UpdateCultivarDetails))
 	handle("DELETE "+api+"/cultivars/{id}/details", staffOnly(cultivarHandler.DeleteCultivarDetails))
 
-	// Partners (read: any authenticated subject; writes: staff only)
 	handle("GET    "+api+"/partners", protected(partnerHandler.ListPartners))
 	handle("GET    "+api+"/partners/{id}", protected(partnerHandler.GetPartnerByID))
 	handle("POST   "+api+"/partners", staffOnly(partnerHandler.CreatePartner))
 	handle("PATCH  "+api+"/partners/{id}", staffOnly(partnerHandler.UpdatePartner))
 	handle("DELETE "+api+"/partners/{id}", staffOnly(partnerHandler.DeletePartner))
 
-	// Partner Brands Operations (admin-only management; a brand session
-	// must never be able to list/edit sibling brands or codes)
+	// Staff-only: a brand must never list or edit sibling brands, or their codes.
 	handle("GET    "+api+"/partnerbrands", staffOnly(partnerBrandsHandler.ListAllPartnerBrands))
 	handle("GET    "+api+"/partners/{id}/brands", staffOnly(partnerBrandsHandler.ListPartnerBrandsByPartnerID))
 	handle("POST   "+api+"/partners/{id}/brands", staffOnly(partnerBrandsHandler.CreatePartnerBrand))
@@ -194,19 +168,13 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("DELETE "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.DeletePartnerBrand))
 	handle("GET    "+api+"/partnerbrands/{id}/login-analytics", staffOnly(partnerBrandsHandler.GetLoginAnalyticsBreakdown))
 
-	// BRS watermark resolution (brand-scoped: the brand comes from the
-	// session, not a path parameter, so a brand can only ever resolve its
-	// own report's watermark)
+	// Brand comes from the session, so a brand only ever resolves its own watermark.
 	handle("GET    "+api+"/brs-brand", brandOnly(partnerBrandsHandler.GetBrsBrand))
 
-	// Standards (staff-managed, per partner brand)
 	handle("GET    "+api+"/partner-brands/{id}/standards", staffOnly(standardHandler.ListForBrand))
 	handle("POST   "+api+"/partner-brands/{id}/standards", staffOnly(standardHandler.Create))
-	// Cross-brand listing for the admin create-dialog's copy/share source
-	// picker. Two path segments vs. three for the {id} route above, so
-	// net/http's ServeMux (which prefers the more specific literal segment
-	// and never confuses patterns of different lengths) can't conflate this
-	// with a brand id literally named "standards".
+	// Two path segments against three above, so ServeMux cannot read "standards"
+	// as a brand id.
 	handle("GET    "+api+"/partner-brands/standards", staffOnly(standardHandler.ListAll))
 	handle("PATCH  "+api+"/standards/{id}", staffOnly(standardHandler.Update))
 	handle("DELETE "+api+"/standards/{id}", staffOnly(standardHandler.Delete))
@@ -214,14 +182,11 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("PUT    "+api+"/standards/{id}/pms/{cultivarId}", staffOnly(standardHandler.SetPms))
 	handle("DELETE "+api+"/standards/{id}/pms/{cultivarId}", staffOnly(standardHandler.ClearPms))
 
-	// Standards for the logged-in brand session (customer app): the brand
-	// comes from the session, not a path parameter, so a brand can only
-	// ever see its own standards.
+	// Brand comes from the session, so a brand only ever sees its own standards.
 	handle("GET    "+api+"/standards", brandOnly(standardHandler.ListForSession))
 	handle("GET    "+api+"/standards/brs", brandOnly(standardHandler.ListBrsForSession))
 
-	// User Management Operations (admin-only; ListUsers doubles as an email
-	// lookup and would otherwise let a brand session enumerate staff emails)
+	// Staff-only: ListUsers doubles as an email lookup on staff accounts.
 	handle("GET    "+api+"/users", staffOnly(userHandler.ListUsers))
 	handle("POST   "+api+"/users", staffOnly(userHandler.CreateUser))
 	handle("PATCH  "+api+"/users/{id}", staffOnly(userHandler.UpdateUser))
@@ -270,12 +235,8 @@ func (s *Server) handleSessionRefresh(
 				return
 			}
 			if err := checkSubject(r.Context(), claims.SubjectID); err != nil {
-				// cookie.Value's row is already gone by this point (RefreshAccessToken
-				// deletes-then-mints), so a single-token revoke would be a no-op against
-				// it — it's newRefreshToken, minted just above, that's still live. Revoke
-				// every token for this subject, not just that one: deactivating a partner
-				// must end its access on every device, not just whichever one happened to
-				// hit this endpoint first.
+				// Revoke all, not cookie.Value: its row is already gone (delete-then-mint),
+				// and deactivation must end access on every device.
 				_ = genericAuth.RevokeAllRefreshTokensBySubject(r.Context(), claims.SubjectID, claims.SubjectType)
 				helpers.WriteErrorCode(w, http.StatusForbidden, myerrors.ErrPartnerInactive, auth.CodePartnerInactive)
 				return
@@ -361,9 +322,6 @@ func (s *Server) handleSessionMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// is_superuser comes straight off the row: it's a plain column now, not
-	// a singleton looked up separately, so there's no staleness risk to
-	// reason about here the way the old owner_id join had.
 	helpers.WriteJSON(
 		w,
 		http.StatusOK,

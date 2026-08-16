@@ -176,9 +176,7 @@ func (h *PartnerBrandHandler) ListPartnerBrandsByPartnerID(w http.ResponseWriter
 	helpers.WriteJSON(w, http.StatusOK, ToResponses(brands))
 }
 
-// ListAllPartnerBrands returns every brand across every partner for the
-// admin Brands page's global grid (staff-only — see
-// PartnerBrandService.ListAllPartnerBrands).
+// Every brand across every partner, for the admin Brands grid. Staff-only.
 func (h *PartnerBrandHandler) ListAllPartnerBrands(w http.ResponseWriter, r *http.Request) {
 	brands, err := h.s.ListAllPartnerBrands(r.Context())
 	if err != nil {
@@ -216,9 +214,8 @@ func (h *PartnerBrandHandler) GetPartnerBrandByCode(w http.ResponseWriter, r *ht
 	helpers.WriteJSON(w, http.StatusOK, ToResponse(brand))
 }
 
-// GetBrsBrand resolves which brand's logos watermark a BRS (EMBRAPA-restricted)
-// cultivar report for the calling brand session: itself if licensed to sell
-// BRS, otherwise the configured default brand.
+// Whose logos watermark a BRS report for this session: itself when licensed to
+// sell BRS, otherwise the configured default.
 func (h *PartnerBrandHandler) GetBrsBrand(w http.ResponseWriter, r *http.Request) {
 	brandID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
@@ -233,9 +230,7 @@ func (h *PartnerBrandHandler) GetBrsBrand(w http.ResponseWriter, r *http.Request
 	helpers.WriteJSON(w, http.StatusOK, ToBrsBrandResponse(brand))
 }
 
-// GetDefaultBrsBrandInfo tells staff which brand currently holds
-// is_default_brs_brand, so the admin edit form can warn that flipping the
-// toggle for a different brand will take the title away from this one.
+// Lets the admin form warn that flipping the toggle strips the current holder.
 func (h *PartnerBrandHandler) GetDefaultBrsBrandInfo(w http.ResponseWriter, r *http.Request) {
 	brand, err := h.s.GetDefaultBrsBrandInfo(r.Context())
 	if err != nil {

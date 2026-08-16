@@ -125,9 +125,7 @@ func FromListRows(rows []sqlc.ListPartnerBrandsByPartnerIDRow) []PartnerBrandMod
 	return models
 }
 
-// FromListAllRows handles ListPartnerBrands' joined rows (the cross-partner
-// list, as opposed to FromListRows' per-partner ListPartnerBrandsByPartnerID
-// rows — same fields, different generated row type).
+// The cross-partner list: same fields as FromListRows, different generated row type.
 func FromListAllRows(rows []sqlc.ListPartnerBrandsRow) []PartnerBrandModel {
 	models := make([]PartnerBrandModel, len(rows))
 	for i, row := range rows {

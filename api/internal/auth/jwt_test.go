@@ -70,12 +70,8 @@ func TestValidateAccessToken_TamperedPayload(t *testing.T) {
 		t.Fatalf("GenerateAccessToken: %v", err)
 	}
 
-	// Flip a character in the middle of the payload segment (header.PAYLOAD.sig).
-	// Flipping the very last character of the whole token isn't reliable: the
-	// final base64url symbol of an HS256 signature only carries 4 significant
-	// bits, so some replacement characters decode to the identical signature
-	// bytes and the tamper goes undetected — a base64 boundary quirk, not a
-	// bug in ValidateAccessToken.
+	// Flip mid-payload, not the last character: the final base64url symbol carries only
+	// 4 significant bits, so some substitutions decode identically.
 	parts := strings.Split(tok, ".")
 	if len(parts) != 3 {
 		t.Fatalf("expected a 3-part JWT, got %d parts", len(parts))
@@ -101,9 +97,7 @@ func TestValidateAccessToken_TamperedPayload(t *testing.T) {
 func TestValidateAccessToken_RejectsNonHMACAlg(t *testing.T) {
 	s := testAuthService(time.Hour)
 
-	// Forge a token claiming "none" alg — ValidateAccessToken's keyfunc
-	// must reject any non-HMAC signing method before ever checking a
-	// signature.
+	// The keyfunc must reject a non-HMAC alg before it ever checks a signature.
 	claims := Claims{
 		SubjectID:        "u1",
 		SubjectType:      "user",

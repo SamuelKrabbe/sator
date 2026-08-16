@@ -13,9 +13,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// Regression test for the bug where an omitted "source" field (which
-// decodes CreateStandardRequest.Source to "", not SourceEmpty's "empty")
-// made every plain-create request fail with ErrInvalidStandardSource.
+// Guards the bug where an omitted "source" decoded to "" and failed every create.
 func TestDefaultSourceMode(t *testing.T) {
 	tests := []struct {
 		name string
@@ -46,10 +44,8 @@ func (f fakeBrsResolver) ResolveBrsBrandIDForSession(ctx context.Context, brandI
 	return f.id, f.err
 }
 
-// fakeBrsStandardsQuerier implements sqlc.Querier via a nil embed (any
-// unimplemented method panics loudly if a test path hits it) and overrides
-// only ListStandardsWithPmsByBrand, keyed by brand id so the test can prove
-// which brand's standards the handler actually fetched.
+// Nil embed: any unstubbed method panics loudly. Keyed by brand id, so the test can
+// prove which brand's standards the handler fetched.
 type fakeBrsStandardsQuerier struct {
 	sqlc.Querier
 	byBrand map[uuid.UUID][]sqlc.ListStandardsWithPmsByBrandRow
@@ -84,9 +80,8 @@ func TestListBrsForSession(t *testing.T) {
 			wantStandardID: sessionStandardID,
 		},
 		{
-			// The unlicensed-falls-back-to-default case: the resolved id
-			// differs from the session id, so this proves the handler lists
-			// for the resolved brand, not the session's own.
+			// Resolved id differs from the session id, proving the handler lists for the
+			// resolved brand.
 			name:           "resolver falls back to a different brand",
 			resolver:       fakeBrsResolver{id: otherBrandID},
 			wantStatus:     http.StatusOK,

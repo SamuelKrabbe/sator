@@ -13,10 +13,8 @@ const (
 	LangES Lang = "es"
 )
 
-// Localized holds one piece of staff-entered text in every locale the apps
-// render, plus which one the staff member actually typed — the admin edit
-// form reloads that one so editing round-trips through the original words
-// rather than a translation of them.
+// Carries which locale the staff member typed, so the edit form reloads the
+// original words rather than a translation of them.
 type Localized struct {
 	PT         string
 	EN         string
@@ -39,12 +37,8 @@ func (l *Localized) set(lang Lang, text string) {
 	}
 }
 
-// Localize fills every locale for one field. The first call doubles as
-// language detection — DeepL reports the source language on the same
-// response as the translation, so no separate detection request is needed.
-// A source language this app has no column for is parked in PT by
-// convention (the project's domain language); its EN/ES translations are
-// still correct, since DeepL translates from any of its supported sources.
+// The first call doubles as detection: DeepL reports the source language with the
+// translation. Unsupported sources are parked under PT, translations still valid.
 func Localize(ctx context.Context, t Translator, text string) (Localized, error) {
 	if text == "" {
 		return Localized{SourceLang: LangPT}, nil

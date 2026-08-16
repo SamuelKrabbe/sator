@@ -36,9 +36,8 @@ func TestLookup_PrivateIPReturnsEmptyNotError(t *testing.T) {
 	}
 }
 
-// Carrier-grade NAT is the shape real mobile traffic arrives in; looking it
-// up returns the carrier's hub, not the user, so it must short-circuit like
-// a private address rather than produce a confident wrong answer.
+// Carrier NAT resolves to the carrier's hub, not the user, so it must short-circuit
+// like a private address.
 func TestLookup_CGNATAddressReturnsEmpty(t *testing.T) {
 	u, err := newUpdaterFromFile("testdata/test-city.mmdb")
 	if err != nil {

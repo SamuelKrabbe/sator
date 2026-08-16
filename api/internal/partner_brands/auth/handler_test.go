@@ -29,11 +29,8 @@ func bodyError(t *testing.T, rec *httptest.ResponseRecorder) string {
 	return resp.Error
 }
 
-// Regression test for finding 5: when TrustProxyHeaders is off (the
-// default), X-Forwarded-For must be ignored for rate limiting — otherwise
-// rotating that attacker-controlled header on every request resets the
-// per-IP login budget and the 10,000-value 4-digit code space becomes
-// brute-forceable.
+// With TrustProxyHeaders off, X-Forwarded-For must be ignored, or rotating it
+// resets the per-IP budget and the 4-digit code space falls.
 func TestPartnerAuthHandler_Login_IgnoresSpoofedXFFByDefault(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{}}
 	svc := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
@@ -72,9 +69,7 @@ func TestPartnerAuthHandler_Login_TrustsXFFWhenEnabled(t *testing.T) {
 		lastStatus = rec.Code
 	}
 
-	// With trustProxy on, each request is attributed to a distinct IP, so
-	// the per-IP limiter never trips; the failure is the code lookup (400),
-	// not the rate limiter (429).
+	// Distinct IPs never trip the limiter, so the expected failure is the code lookup.
 	if lastStatus == http.StatusTooManyRequests {
 		t.Fatalf("expected rotating trusted X-Forwarded-For values to bypass the per-IP limiter, got 429")
 	}

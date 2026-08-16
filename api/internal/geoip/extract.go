@@ -10,10 +10,8 @@ import (
 	"strings"
 )
 
-// extractMmdbToPath reads a MaxMind .tar.gz stream, finds the single .mmdb
-// file inside it (MaxMind ships it nested in a dated directory), and writes
-// it atomically to destPath (write to a temp file, then rename — so a
-// concurrent Lookup never sees a partially-written database).
+// MaxMind nests the .mmdb in a dated directory. Written via temp file and rename,
+// so a concurrent Lookup never sees a half-written database.
 func extractMmdbToPath(r io.Reader, destPath string) error {
 	gz, err := gzip.NewReader(r)
 	if err != nil {

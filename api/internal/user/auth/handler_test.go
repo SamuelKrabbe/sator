@@ -12,11 +12,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// forgotPasswordBody builds a request body that passes ParseJSON's
-// struct-tag validation (email format, httpurl format) — AppURL must still
-// separately match config.AllowedInviteOrigins (testConfig() allows
-// https://admin.example.com), which is what actually distinguishes a
-// registered/unregistered email from a rejected origin.
+// Passes struct-tag validation, so what the test actually varies is the email and
+// the appURL's membership in AllowedInviteOrigins.
 func forgotPasswordBody(email string) *strings.Reader {
 	b, _ := json.Marshal(ForgotPasswordRequest{
 		Email:  email,
@@ -38,10 +35,8 @@ func bodyError(t *testing.T, rec *httptest.ResponseRecorder) string {
 	return resp.Error
 }
 
-// TestForgotPasswordHandler_UnregisteredAndRegisteredEmailsRespondIdentically
-// is the core enumeration-safety contract for this handler: an attacker
-// probing the endpoint must not be able to tell, from the HTTP response
-// alone, whether a given email has an account.
+// The enumeration contract: the response alone must not reveal whether an email
+// has an account.
 func TestForgotPasswordHandler_UnregisteredAndRegisteredEmailsRespondIdentically(t *testing.T) {
 	q := &fakeUserQuerier{byEmail: map[string]sqlc.GetUserByEmailRow{
 		"owner@example.com": {ID: uuid.New(), Email: "owner@example.com"},

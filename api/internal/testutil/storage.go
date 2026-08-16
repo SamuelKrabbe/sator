@@ -9,9 +9,7 @@ import (
 	"time"
 )
 
-// MemoryStorage is an in-memory image.StorageProvider stand-in, so
-// integration tests exercise the full upload/delete/presign contract
-// without real R2/S3 credentials.
+// In-memory provider so integration tests exercise upload/delete/presign without R2.
 type MemoryStorage struct {
 	mu      sync.Mutex
 	objects map[string][]byte

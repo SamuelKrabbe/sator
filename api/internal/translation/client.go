@@ -11,15 +11,10 @@ import (
 	"time"
 )
 
-// defaultBaseURL is DeepL's free-tier endpoint. Free-tier keys (suffixed
-// ":fx") are only valid against api-free.deepl.com; paid keys only against
-// api.deepl.com. Sending either to the wrong host returns 403, so the base
-// URL is real configuration (api/config/config.go's DeepLBaseURL), not just
-// a test seam — this default only covers a missing env var.
+// Key tier decides the host: ":fx" keys only reach api-free, paid keys only api.
+// Crossed, DeepL returns 403 — this default only covers a missing env var.
 const defaultBaseURL = "https://api-free.deepl.com"
 
-// DeepLClient translates text via the DeepL HTTPS API
-// (https://www.deepl.com/pro-api).
 type DeepLClient struct {
 	apiKey     string
 	httpClient *http.Client
@@ -37,12 +32,8 @@ func NewDeepLClient(apiKey, baseURL string, timeout time.Duration) *DeepLClient 
 	}
 }
 
-// deepLTarget maps this app's Lang to DeepL target codes.
-//
-// DeepL treats a bare "PT" target as European Portuguese; this project is
-// Brazilian Portuguese throughout, so the target must be PT-BR. Detection
-// returns the generic codes, which is why the reverse map (deepLSource) is
-// separate.
+// A bare PT target is European Portuguese; this project is pt-BR throughout.
+// Detection still returns generic codes, hence the separate deepLSource.
 func deepLTarget(l Lang) string {
 	switch l {
 	case LangEN:
@@ -54,9 +45,7 @@ func deepLTarget(l Lang) string {
 	}
 }
 
-// deepLSource maps a DeepL detected_source_language code back to this
-// app's Lang. Codes this app has no column for (e.g. "FR") pass through
-// unchanged; Localize is responsible for parking those under PT.
+// Codes with no column here pass through; Localize parks them under PT.
 func deepLSource(code string) Lang {
 	switch {
 	case strings.HasPrefix(code, "PT"):

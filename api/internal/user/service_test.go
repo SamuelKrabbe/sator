@@ -10,9 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// fakeQuerier implements sqlc.Querier via a nil embed (unimplemented
-// methods panic loudly if a test path hits them) and overrides only the
-// read paths UserService's read methods use.
+// Nil embed: any unstubbed method panics loudly. Only the read paths are stubbed.
 type fakeQuerier struct {
 	sqlc.Querier
 	byID    map[uuid.UUID]sqlc.GetUserByIDRow

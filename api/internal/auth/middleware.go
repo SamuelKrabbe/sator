@@ -13,11 +13,8 @@ type contextKey string
 
 const ClaimsKey contextKey = "claims"
 
-// RequireAuth validates the access token found in the first of cookieNames
-// present on the request. Staff and brand sessions use different cookie
-// names (see userauth/partnerauth AuthCookieName) precisely so that a staff
-// session in one app and a brand session in another, open in the same
-// browser against the same API host, never overwrite each other's cookie.
+// Reads the first cookie name present. Staff and brand sessions use different
+// names so one browser can hold both against the same API host.
 func RequireAuth(authService *AuthService, cookieNames ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -108,12 +105,8 @@ func CSRFProtect(allowedOrigins []string) func(http.Handler) http.Handler {
 	}
 }
 
-// RequireSubjectType restricts a route to sessions whose token subject_type
-// is one of the given values. Must run after RequireAuth, which is what
-// puts Claims in the request context. Both staff (user) and partner-brand
-// sessions are signed with the same JWT secret (they share the generic
-// auth.AuthService), so without this check a brand session obtained with a
-// guessed 4-digit code could call any staff-only route.
+// Runs after RequireAuth. Both systems sign with one JWT secret, so this is what
+// keeps a guessed 4-digit brand code off staff routes.
 func RequireSubjectType(types ...string) func(http.Handler) http.Handler {
 	allowed := make(map[string]bool, len(types))
 	for _, t := range types {

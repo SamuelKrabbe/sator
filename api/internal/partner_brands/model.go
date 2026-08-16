@@ -16,25 +16,21 @@ type PartnerBrandModel struct {
 	Code              string                   `json:"code"`
 	CanSellBrs        bool                     `json:"can_sell_brs"`
 	IsDefaultBrsBrand bool                     `json:"is_default_brs_brand"`
-	// ActiveSessions counts this brand's unexpired refresh tokens — the
-	// codebase's own session record. Populated by the list queries only;
-	// single-brand reads leave it zero.
+	// Unexpired refresh tokens, this codebase's session record. List queries only.
 	ActiveSessions int       `json:"active_sessions"`
 	CreatedAt      time.Time `json:"created_at"`
 	UpdatedAt      time.Time `json:"updated_at"`
 }
 
-// DefaultBrsBrandInfoModel is the minimal identity of whichever brand
-// currently holds is_default_brs_brand, surfaced to staff so the admin UI
-// can show which brand a checkbox toggle would take the title away from.
+// Who holds is_default_brs_brand, so the admin UI can name the brand a toggle
+// would strip it from.
 type DefaultBrsBrandInfoModel struct {
 	ID   uuid.UUID `json:"id"`
 	Name string    `json:"name"`
 }
 
-// BrsBrandModel is the brand whose logos watermark a BRS (EMBRAPA-restricted)
-// cultivar report: either the requesting session's own brand, when licensed
-// to sell BRS, or the single designated default brand otherwise.
+// Whose logos watermark a BRS report: the session's brand when licensed, else the
+// single designated default.
 type BrsBrandModel struct {
 	ID                 uuid.UUID `json:"id"`
 	Name               string    `json:"name"`
@@ -42,9 +38,7 @@ type BrsBrandModel struct {
 	BrandLogoImageID   uuid.UUID `json:"brand_logo_image_id"`
 }
 
-// LoginAnalyticsBreakdownModel is one aggregated bucket of a brand's login
-// history: a distinct browser/OS/device/location combination and how many
-// logins fell into it.
+// One browser/OS/device/location bucket of a brand's login history, and its count.
 type LoginAnalyticsBreakdownModel struct {
 	Browser    string
 	Os         string

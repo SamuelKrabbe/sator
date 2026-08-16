@@ -7,11 +7,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// UpdateCultivarDetails keeps COALESCE($n, col) on every i18n column, so the
-// pointer the mapper produces is the whole clearing contract: SQL NULL leaves
-// the column alone, a non-nil empty string writes an empty value. Collapsing both request
-// shapes to NULL is the bug clearing has today; collapsing both to "" would
-// wipe the field on any partial update.
+// Every i18n column is COALESCE($n, col), so the mapper's pointer is the whole
+// clearing contract: NULL leaves the column, a non-nil empty string clears it.
 func TestToDetailsUpdateParams_AbsentFieldPassesNull(t *testing.T) {
 	params := ToDetailsUpdateParams(CultivarDetailsModel{})
 
@@ -73,9 +70,8 @@ func TestToDetailsUpdateParams_PopulatedFieldPassesEveryLocale(t *testing.T) {
 	}
 }
 
-// The insert has no "unchanged" case, so an absent field is simply NULL — but
-// the source-lang columns are NOT NULL with a CHECK, so they must carry a
-// valid locale even then.
+// An absent field inserts NULL, but the NOT NULL source-lang columns still need a
+// legal locale.
 func TestToDetailsCreateParams_AbsentFieldIsNullWithAValidSourceLang(t *testing.T) {
 	params := ToDetailsCreateParams(CultivarDetailsModel{})
 

@@ -41,10 +41,8 @@ func solidJPEG(t *testing.T, width, height int) []byte {
 	return buf.Bytes()
 }
 
-// hugePNG builds a real oversized PNG so the maxSourceDim guard can be
-// tested without a multi-gigabyte fixture. Hand-writing an inflated IHDR
-// would be error-prone; a solid color at dim×8 still compresses to a few KB,
-// keeping the test fast.
+// A real oversized PNG, so the guard is tested without a huge fixture: a solid
+// colour at dim x 8 still compresses to a few KB.
 func hugePNG(t *testing.T, dim int) []byte {
 	t.Helper()
 	return solidPNG(t, dim, 8)

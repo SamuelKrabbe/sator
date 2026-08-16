@@ -17,10 +17,7 @@ type fakeTokenRow struct {
 	expiresAt   time.Time
 }
 
-// fakeStore is a minimal in-memory TokenStore + SubjectResolver, standing
-// in for the real sqlc-backed Store (internal/user/auth, internal/
-// partner_brands/auth) so refresh rotation logic can be tested without a
-// database.
+// In-memory stand-in for the sqlc-backed store, so rotation is testable without a DB.
 type fakeStore struct {
 	rows           map[string]fakeTokenRow
 	resolveErr     error

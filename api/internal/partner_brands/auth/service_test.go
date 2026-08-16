@@ -15,9 +15,7 @@ import (
 // (RateLimiter itself is unit-tested in internal/auth/ratelimit_test.go,
 // since it's now shared with the staff auth system.)
 
-// fakeBrandQuerier implements sqlc.Querier via a nil embed (unimplemented
-// methods panic loudly if a test path hits them) and overrides only what
-// Login needs.
+// Nil embed: any unstubbed method panics loudly. Only Login's reads are stubbed.
 type fakeBrandQuerier struct {
 	sqlc.Querier
 	byCode map[string]sqlc.GetPartnerBrandByCodeRow
@@ -31,10 +29,7 @@ func (f *fakeBrandQuerier) GetPartnerBrandByCode(_ context.Context, code string)
 	return row, nil
 }
 
-// fakeTokenStore is a minimal no-op genericauth.TokenStore, just enough for
-// AuthService.GenerateRefreshToken (called on a successful brand login) to
-// not nil-panic. Resolution (ResolveSubject) is never exercised from Login,
-// so it's left unimplemented (nil resolver).
+// Enough for GenerateRefreshToken not to nil-panic; Login never resolves a subject.
 type fakeTokenStore struct{}
 
 func (fakeTokenStore) CreateRefreshToken(context.Context, string, string, string, time.Time) error {
@@ -92,10 +87,8 @@ func TestLogin_PerIPRateLimitTripsAfterFiveAttempts(t *testing.T) {
 }
 
 func TestLogin_GlobalRateLimitBackstopAcrossDifferentIPs(t *testing.T) {
-	// Regression test for finding 5: X-Forwarded-For is attacker-controlled,
-	// so a rotating IP alone must not grant unlimited attempts against the
-	// 10,000-value 4-digit brand code space. The global counter is the
-	// backstop that catches this regardless of per-IP budgets.
+	// A rotating X-Forwarded-For must not buy unlimited attempts at the 4-digit code
+	// space; the global counter is the backstop.
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
@@ -124,9 +117,7 @@ func TestLogin_SuccessResetsPerIPCounterButNotGlobal(t *testing.T) {
 			t.Fatalf("warm-up attempt %d: expected ErrInvalidBrandCode, got %v", i+1, err)
 		}
 	}
-	// Succeeding must not require store/resolver interaction beyond token
-	// generation, which needs a real (nil-safe for this path) store — use
-	// the real brand code this time.
+	// A success needs only token generation from the store, so use the real code here.
 	_, _, _, err := s.Login(context.Background(), "1234", ip, "test-agent/1.0", "")
 	if err != nil {
 		t.Fatalf("expected successful login on valid code, got %v", err)

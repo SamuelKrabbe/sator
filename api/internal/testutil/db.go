@@ -1,8 +1,5 @@
-// Package testutil provides shared plumbing for integration tests
-// (build tag "integration"): a real Postgres connection, migrations, and
-// per-test table truncation. It intentionally does NOT go through
-// config.LoadConfig — that fails startup when JWT_SECRET is unset/short,
-// which has nothing to do with whether a test database is reachable.
+// Package testutil is the integration harness: real Postgres, migrations, per-test
+// truncation. It skips config.LoadConfig, which fails on an unset JWT_SECRET.
 package testutil
 
 import (
@@ -28,10 +25,8 @@ func migrationsDir() string {
 	return filepath.Join(filepath.Dir(file), "..", "db", "migrations")
 }
 
-// loadRepoEnv finds the api/ module root (by walking up to its go.mod) and
-// loads its .env there, mirroring what config.LoadConfig does when the
-// process's working directory is the module root — which it isn't during
-// `go test`, since each package runs with its own directory as cwd.
+// go test runs each package in its own directory, so the module root's .env has to
+// be found by walking up to go.mod.
 func loadRepoEnv() {
 	dir, err := os.Getwd()
 	if err != nil {
@@ -57,10 +52,8 @@ func getenvOr(key, fallback string) string {
 	return fallback
 }
 
-// testDSN builds the integration test database's connection string.
-// TEST_DATABASE_URL wins if set; otherwise it's derived from the same
-// POSTGRES_* variables the server itself uses, with "_test" appended to
-// the database name so this never touches the dev database.
+// TEST_DATABASE_URL wins; otherwise the POSTGRES_* variables with "_test" appended,
+// so this can never touch the dev database.
 func testDSN() string {
 	if v := os.Getenv("TEST_DATABASE_URL"); v != "" {
 		return v
@@ -103,10 +96,8 @@ var tablesToTruncate = []string{
 	"users",
 }
 
-// Setup connects to the integration test database, applies migrations, and
-// truncates every table so each test starts from a clean slate. It skips
-// (not fails) the calling test when the database is unreachable, so the
-// default `go test ./...` stays green in environments without Postgres.
+// Skips rather than fails when Postgres is unreachable, so plain go test ./... stays
+// green without a database.
 func Setup(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	dsn := testDSN()

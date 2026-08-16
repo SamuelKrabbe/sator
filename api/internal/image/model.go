@@ -17,11 +17,8 @@ type ImageModel struct {
 	CreatedAt  time.Time
 }
 
-// ImageSummaryModel is the compact shape other domains (partner logo, brand
-// logo, user avatar) embed when they LEFT JOIN images — no ID or CreatedAt,
-// since those live on the owning row. Fields are pointers because the join
-// is optional (the owning row's *_image_id can be null, or the image can be
-// missing on an otherwise-required FK).
+// What other domains embed when they LEFT JOIN images. Pointers because the join is
+// optional: the id can be null, or dangle on an otherwise-required FK.
 type ImageSummaryModel struct {
 	StorageKey string
 	MimeType   string

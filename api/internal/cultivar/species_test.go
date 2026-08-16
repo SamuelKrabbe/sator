@@ -36,10 +36,8 @@ func TestSpeciesListIsWellFormed(t *testing.T) {
 }
 
 func TestRenamedGeneraDisplayTheTradeName(t *testing.T) {
-	// Brazilian agro says Brachiaria and Panicum; the taxonomy says Urochloa
-	// and Megathyrsus. Storing the accepted name and displaying the trade name
-	// is the whole reconciliation — if these two flip, every group header in
-	// app/'s cultivar select shows a name no customer recognises.
+	// Store the accepted name, display the trade name. Flipped, every group header in
+	// app/'s select shows a name no customer recognises.
 	want := map[string]string{
 		"Urochloa brizantha":  "Brachiaria",
 		"Urochloa decumbens":  "Brachiaria",

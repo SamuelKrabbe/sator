@@ -8,9 +8,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// fakeBrandQuerier implements sqlc.Querier via a nil embed (unimplemented
-// methods panic loudly if hit) and overrides only the read path
-// ListAllPartnerBrands uses.
+// Nil embed: any unstubbed method panics loudly. Only ListAllPartnerBrands is stubbed.
 type fakeBrandQuerier struct {
 	sqlc.Querier
 	list      []sqlc.ListPartnerBrandsRow

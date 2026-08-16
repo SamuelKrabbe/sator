@@ -1,7 +1,5 @@
-// Package emailtext holds per-language copy for the admin-triggered
-// transactional emails (invite, password reset). Mirrors the shape of
-// admin/src/i18n's dictionaries[language] lookup: a fixed set of known
-// language codes, defaulting to Portuguese on anything else.
+// Package emailtext holds per-language copy for invite and password-reset email.
+// Mirrors admin/src/i18n's lookup: known codes only, anything else falls back to pt.
 package emailtext
 
 type InviteText struct {

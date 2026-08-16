@@ -25,8 +25,7 @@ func runMigrations(cfg *config.Config, logger *slog.Logger) {
 	logger.Info("migrations applied successfully")
 }
 
-// runMigrateStatus exits 0 when the database is up to date and 1 when
-// migrations are pending, so shell callers can branch on it directly.
+// Exits 0 when up to date, 1 when migrations are pending, so shell can branch.
 func runMigrateStatus(cfg *config.Config, logger *slog.Logger) {
 	pending, err := db.PendingMigrations(cfg)
 	if err != nil {
@@ -40,11 +39,8 @@ func runMigrateStatus(cfg *config.Config, logger *slog.Logger) {
 	fmt.Println("up to date")
 }
 
-// runSyncCORS is a one-off operator command, not part of normal server
-// startup: it needs an R2 token with "Admin Read & Write" permission to
-// write the bucket's CORS policy, one tier above the "Object Read & Write"
-// scope the running server uses day to day. Swap in an elevated
-// STORAGE_ACCESS_KEY/STORAGE_SECRET_KEY just for this invocation.
+// Operator command: needs an R2 "Admin Read & Write" token, one tier above the
+// server's own scope. README, "Operator commands".
 func runSyncCORS(cfg *config.Config, logger *slog.Logger) {
 	ctx := context.Background()
 
@@ -61,21 +57,14 @@ func runSyncCORS(cfg *config.Config, logger *slog.Logger) {
 	logger.Info("object storage CORS policy synced successfully", "allowed_origins", cfg.AllowedOrigins)
 }
 
-// backfillField is one localized text field on cultivar_details: the pre-i18n
-// columns were growth_form and usage, both renamed to their _pt suffix by
-// migration 00021.
+// The pre-i18n columns growth_form and usage gained their _pt suffix in 00021.
 type backfillField struct {
 	rowID      uuid.UUID
 	name       string // "growth_form" or "usage"
 	sourceText string
 }
 
-// fieldsNeedingBackfill inspects one already-fetched row and returns the
-// fields whose pt source is non-empty and whose en or es translation is
-// still null. It is the same idempotence filter as the SQL query
-// (ListCultivarDetailsNeedingTranslationBackfill), applied per field rather
-// than per row, because a row can match the query on one field while the
-// other field is already fully translated.
+// Per-field filter: a row can match the query on one field and not the other.
 func fieldsNeedingBackfill(row sqlc.CultivarDetail) []backfillField {
 	var out []backfillField
 	if row.GrowthFormPt != nil && *row.GrowthFormPt != "" && (row.GrowthFormEn == nil || row.GrowthFormEs == nil) {
@@ -87,10 +76,7 @@ func fieldsNeedingBackfill(row sqlc.CultivarDetail) []backfillField {
 	return out
 }
 
-// backfillWriteParams turns one field's translation result into the params
-// for BackfillCultivarDetailsTranslations. Only the target field's four
-// columns are set; the other field's params stay nil, and the query's
-// COALESCE(nil, col) leaves that field's existing columns untouched.
+// Only the target field's columns are set; nil params hit COALESCE and survive.
 func backfillWriteParams(f backfillField, loc translation.Localized) sqlc.BackfillCultivarDetailsTranslationsParams {
 	pt, en, es, sourceLang := loc.PT, loc.EN, loc.ES, string(loc.SourceLang)
 	params := sqlc.BackfillCultivarDetailsTranslationsParams{ID: f.rowID}
@@ -109,8 +95,6 @@ func backfillWriteParams(f backfillField, loc translation.Localized) sqlc.Backfi
 	return params
 }
 
-// rowOutcome is what the summary counts, one per row fetched by
-// ListCultivarDetailsNeedingTranslationBackfill.
 type rowOutcome int
 
 const (
@@ -119,15 +103,8 @@ const (
 	rowFailed
 )
 
-// classifyRowOutcome turns "how many fields did this row need" and "how many
-// of those failed" into the row's outcome. A row the query matched but that
-// turns out to need no field (defensive: another run already closed the gap
-// between the select and this row being processed) counts as skipped rather
-// than processed, since nothing was written for it. Any field failure fails
-// the whole row even if a sibling field on the same row succeeded and was
-// written — that write already happened and is not undone; the row is
-// counted failed so the run's summary flags it for attention, and the next
-// run's idempotence filter only re-attempts the field that actually failed.
+// One failed field fails the row; the sibling's write stands and the next run
+// retries only what failed. README, "Translation backfill".
 func classifyRowOutcome(fieldsNeeded, fieldsFailed int) rowOutcome {
 	if fieldsNeeded == 0 {
 		return rowSkipped
@@ -144,8 +121,6 @@ type backfillSummary struct {
 	Failed    int
 }
 
-// summarizeBackfill tallies a run's row outcomes. Pure and testable without
-// touching a database or DeepL.
 func summarizeBackfill(outcomes []rowOutcome) backfillSummary {
 	var s backfillSummary
 	for _, o := range outcomes {
@@ -161,32 +136,14 @@ func summarizeBackfill(outcomes []rowOutcome) backfillSummary {
 	return s
 }
 
-// runBackfillTranslations is a one-off operator command, run as a Railway
-// Pre-deploy Command alongside migrate: it translates cultivar_details rows
-// that existed before this feature and only ever had *_pt text. It always
-// exits 0 once the database connection (and the initial listing query, which
-// signals a schema-level problem rather than a translation one) succeed — a
-// DeepL outage, a quota exhaustion, or one bad row must never abort a
-// deploy, because a non-zero exit from a Pre-deploy Command does exactly
-// that. Per-row failures are logged and counted, and the idempotence filter
-// (fieldsNeedingBackfill / ListCultivarDetailsNeedingTranslationBackfill)
-// leaves failed rows' target columns null, so the next deploy's run retries
-// exactly those rows. Do not "fix" this into os.Exit(1) on translation or
-// per-row write errors.
-//
-// This lives in main.go, not a sibling file, because both api/Dockerfile
-// and ./run build/run cmd/api as the single file ./cmd/api/main.go (not the
-// ./cmd/api package) — a sibling file's functions would compile under
-// `go build ./...` but not under that literal single-file target, and would
-// silently never reach the deployed binary.
+// Never exit non-zero on a translation or row failure, and never move this out of
+// main.go. Both rules and their reasons: README, "Translation backfill".
 func runBackfillTranslations(cfg *config.Config, logger *slog.Logger, args []string) {
 	fs := flag.NewFlagSet("backfill-translations", flag.ExitOnError)
 	dryRun := fs.Bool("dry-run", false, "log the planned writes without writing")
 	fs.Parse(args)
 
-	// A missing key means DeepL cannot be called at all; warn and exit 0
-	// rather than fail the deploy for the same reason as any other
-	// translation-layer problem.
+	// No key is a translation-layer problem like any other: warn, exit 0.
 	if cfg.DeepLAPIKey == "" {
 		logger.Warn("DEEPL_API_KEY not set, skipping translation backfill")
 		return

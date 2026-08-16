@@ -14,9 +14,8 @@ import (
 // it silently breaks that branch — the two literals are separately maintained.
 const CodePartnerInactive = "partner_inactive"
 
-// Kept out of RequireAuth deliberately: RequireAuth is cookie-generic, shared by
-// both auth systems, and has no DB access. Composing instead of widening keeps
-// the staff path free of a query it can never need.
+// Composed rather than folded into RequireAuth, which is cookie-generic and has no
+// DB access — the staff path never needs this query.
 func RequireActivePartner(q sqlc.Querier) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

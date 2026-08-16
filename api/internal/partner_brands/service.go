@@ -63,9 +63,8 @@ func (s *PartnerBrandService) CreatePartnerBrand(
 
 	qtx := sqlc.New(tx)
 
-	// The partial unique index allows at most one default BRS brand, so
-	// granting it to a brand being created still has to strip whoever holds
-	// it first, inside the same transaction as the insert.
+	// Only one brand may hold the default, so granting it strips the holder first,
+	// inside the insert's transaction.
 	if req.IsDefaultBrsBrand {
 		if err := qtx.ClearDefaultBrsBrand(ctx); err != nil {
 			_ = s.img.DeleteImage(ctx, imgModel.ID)
@@ -117,9 +116,8 @@ func (s *PartnerBrandService) CreatePartnerBrand(
 	return brand, nil
 }
 
-// codeChanged reports whether an update request actually replaces the brand's
-// login code. A request that omits the field, or resends the code unchanged,
-// must not cost the brand its live sessions.
+// A request that omits the code, or resends it unchanged, must not cost the
+// brand its live sessions.
 func codeChanged(existing string, requested *string) bool {
 	return requested != nil && *requested != existing
 }
@@ -178,11 +176,8 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 		code = *req.Code
 	}
 
-	// UpdatePartnerBrandParams' CanSellBrs/IsDefaultBrsBrand are plain bools,
-	// not pointers, so COALESCE can't tell "unset" from "explicitly false" —
-	// every partial update must carry the existing value forward unless the
-	// request actually touches the field, or an unrelated name/code/logo
-	// edit would silently strip the brand's BRS license and default status.
+	// These params are plain bools, so COALESCE cannot tell unset from false: carry
+	// the existing value or an unrelated name edit strips the brand's BRS license.
 	canSellBrs := existingBrand.CanSellBrs
 	if req.CanSellBrs != nil {
 		canSellBrs = *req.CanSellBrs
@@ -193,11 +188,8 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 		isDefaultBrsBrand = *req.IsDefaultBrsBrand
 	}
 
-	// The partial unique index allows at most one default BRS brand, so
-	// handing the title to this brand requires stripping it from whoever
-	// holds it first, inside the same transaction as the update that grants
-	// it — otherwise the index rejects the write and an admin has to unset
-	// the old holder by hand before retrying.
+	// Strip the current holder in the same transaction, or the index rejects the
+	// write and an admin has to unset the old holder by hand.
 	if req.IsDefaultBrsBrand != nil && *req.IsDefaultBrsBrand {
 		if err := qtx.ClearDefaultBrsBrand(ctx); err != nil {
 			if newImgModel != nil {
@@ -228,12 +220,8 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 		return PartnerBrandModel{}, fmt.Errorf("updating partner brand: %w", err)
 	}
 
-	// The code is the brand's only credential, so changing it has to end the
-	// sessions it opened — otherwise everyone who ever logged in with the old
-	// code stays signed in indefinitely, which is the opposite of what an
-	// admin rotating a leaked code is asking for. Access tokens already issued
-	// are self-contained and live out their (short) expiry; the refresh tokens
-	// that would renew them are gone, so the session dies with them.
+	// The code is the brand's only credential, so rotating it kills the refresh
+	// tokens; issued access tokens live out their short expiry.
 	if codeChanged(existingBrand.Code, req.Code) {
 		if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
 			SubjectID:   brandID,
@@ -318,7 +306,7 @@ func (s *PartnerBrandService) DeletePartnerBrand(
 
 	s.e.Broadcast(event)
 
-	// Delete file resource safely. Deduplication engine checks automatically if shared.
+	// The dedup engine checks for other owners before the file is really removed.
 	_ = s.img.DeleteImage(ctx, brand.LogoImageID)
 
 	return nil
@@ -332,9 +320,7 @@ func (s *PartnerBrandService) ListPartnerBrandsByPartnerID(ctx context.Context, 
 	return FromListRows(dbBrands), nil
 }
 
-// ListAllPartnerBrands returns every brand across every partner, for the
-// admin Brands page's global grid (staff-only — see
-// PartnerBrandHandler.ListAllPartnerBrands).
+// Every brand across every partner, for the admin Brands grid. Staff-only.
 func (s *PartnerBrandService) ListAllPartnerBrands(ctx context.Context) ([]PartnerBrandModel, error) {
 	dbBrands, err := s.q.ListPartnerBrands(ctx)
 	if err != nil {
@@ -375,9 +361,7 @@ const (
 	maxAttempts    = 20
 )
 
-// brsCandidate is the pure-data shape resolveBrsBrand reasons over, decoupled
-// from the sqlc row types so the resolution rule can be unit-tested without a
-// database.
+// Decoupled from the sqlc rows so the resolution rule is unit-testable.
 type brsCandidate struct {
 	ID                 uuid.UUID
 	Name               string
@@ -386,12 +370,8 @@ type brsCandidate struct {
 	BrandLogoImageID   uuid.UUID
 }
 
-// resolveBrsBrand decides whose logos watermark a BRS (EMBRAPA-restricted)
-// cultivar report. The session's own brand wins when it is licensed to sell
-// BRS; otherwise the single designated default carries the report. Returning
-// an error rather than the session brand is deliberate — an unlicensed
-// watermark on a BRS report is the exact failure this feature exists to
-// prevent.
+// Whose logos watermark a BRS report: the session's brand when licensed, else the
+// default. It errors rather than fall back — an unlicensed watermark is the bug.
 func resolveBrsBrand(session brsCandidate, fallback *brsCandidate) (brsCandidate, error) {
 	if session.CanSellBrs {
 		return session, nil
@@ -402,9 +382,6 @@ func resolveBrsBrand(session brsCandidate, fallback *brsCandidate) (brsCandidate
 	return *fallback, nil
 }
 
-// ResolveBrsBrandForSession loads the requesting brand and the configured
-// default BRS brand, then delegates to resolveBrsBrand to pick whose logos
-// watermark a BRS cultivar report.
 func (s *PartnerBrandService) ResolveBrsBrandForSession(
 	ctx context.Context,
 	brandID uuid.UUID,
@@ -453,10 +430,7 @@ func (s *PartnerBrandService) ResolveBrsBrandForSession(
 	}, nil
 }
 
-// ResolveBrsBrandIDForSession is ResolveBrsBrandForSession narrowed to just
-// the brand id, so consumers that only need "whose data applies to a BRS
-// report" (e.g. the standards handler) can depend on a one-method interface
-// instead of importing this package's models.
+// Narrowed to the id so callers can depend on a one-method interface.
 func (s *PartnerBrandService) ResolveBrsBrandIDForSession(ctx context.Context, brandID uuid.UUID) (uuid.UUID, error) {
 	brand, err := s.ResolveBrsBrandForSession(ctx, brandID)
 	if err != nil {
@@ -465,10 +439,8 @@ func (s *PartnerBrandService) ResolveBrsBrandIDForSession(ctx context.Context, b
 	return brand.ID, nil
 }
 
-// GetDefaultBrsBrandInfo returns the identity of whichever brand currently
-// holds is_default_brs_brand, for the staff-only admin UI to show which
-// brand a toggle would strip the title from. Returns ErrNoBrsBrandConfigured
-// when no brand currently holds it.
+// Names the brand a toggle would strip the default from; ErrNoBrsBrandConfigured
+// when nobody holds it.
 func (s *PartnerBrandService) GetDefaultBrsBrandInfo(ctx context.Context) (DefaultBrsBrandInfoModel, error) {
 	row, err := s.q.GetDefaultBrsBrand(ctx)
 	if err != nil {

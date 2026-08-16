@@ -38,10 +38,8 @@ func NewEmailService(cfg *config.Config) *EmailService {
 	}
 }
 
-// SendFeedback emails the support address. Unlike user.EmailService.SendInvite,
-// a missing Resend/support configuration is treated as a failure (not a silent
-// no-op): the caller has an offline queue-and-retry fallback that depends on
-// knowing delivery didn't happen.
+// Missing configuration is a failure here, not a silent no-op like SendInvite: the
+// caller's offline queue depends on knowing delivery did not happen.
 func (e *EmailService) SendFeedback(category Category, message, reporter string) error {
 	if e.apiKey == "" || e.fromAddr == "" || e.supportAddr == "" {
 		return fmt.Errorf("RESEND_API_KEY/EMAIL_FROM/SUPPORT_EMAIL not configured")

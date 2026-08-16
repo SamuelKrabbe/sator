@@ -59,13 +59,8 @@ func FromDBList(rows []sqlc.Image) []ImageModel {
 	return models
 }
 
-// SummaryFromJoinFields builds an *ImageSummaryModel from a LEFT JOIN images
-// block. Every domain that joins images (partner logo, brand logo, user
-// avatar) aliases the same five columns (storage_key/mime_type/width/height/
-// hash) with a domain-specific prefix — pass them in already unwrapped from
-// whatever the sqlc row calls them. Returns nil if the join found no image
-// (storage_key is null/empty), which is the "logo/avatar not set or FK
-// dangling" case.
+// Pass the five joined columns already unwrapped; every domain aliases them with
+// its own prefix. Nil means no image: unset, or a dangling FK.
 func SummaryFromJoinFields(
 	storageKey, mimeType *string,
 	width, height *int32,

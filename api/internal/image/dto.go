@@ -20,8 +20,7 @@ type ImageResponse struct {
 	CreatedAt  string `json:"created_at"`
 }
 
-// ImageSummaryResponse is what partner/partner_brands/user embed for their
-// logo_image/avatar_image fields — import this instead of redeclaring it.
+// Embedded by partner, brand and user responses — import it, don't redeclare it.
 type ImageSummaryResponse struct {
 	StorageKey string  `json:"storage_key"`
 	MimeType   string  `json:"mime_type"`
@@ -30,16 +29,13 @@ type ImageSummaryResponse struct {
 	Hash       *string `json:"hash,omitempty"`
 }
 
-// ImageURLResponse is returned by GET /images/{id}/url — a short-lived
-// presigned download URL for a private storage object.
+// A short-lived presigned GET for a private object.
 type ImageURLResponse struct {
 	URL       string `json:"url"`
 	ExpiresAt string `json:"expires_at"`
 }
 
-// BatchImageURLRequest is the body for POST /images/batch-urls — resolving
-// many image IDs to presigned URLs in one round trip, instead of one request
-// per image (e.g. every logo in a partner grid).
+// Resolves many ids in one round trip, instead of one request per grid logo.
 type BatchImageURLRequest struct {
 	IDs []uuid.UUID `json:"ids" validate:"required,min=1,max=200"`
 }

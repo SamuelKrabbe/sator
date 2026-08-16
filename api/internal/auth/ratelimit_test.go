@@ -81,9 +81,8 @@ func TestRateLimiter_SweepEvictsExpiredEntries(t *testing.T) {
 	}
 }
 
-// A parallel flood against a single key must not let the attacker squeeze
-// out more than maxTries successes — the whole point of the limiter. Run
-// with -race to also catch any lost-update bug in the lock/read/write path.
+// A parallel flood on one key must not exceed maxTries. Run with -race to catch a
+// lost update in the lock/read/write path.
 func TestRateLimiter_ConcurrentFloodOnSameKeyNeverExceedsMaxTries(t *testing.T) {
 	const maxTries = 5
 	const attackers = 200
@@ -108,9 +107,8 @@ func TestRateLimiter_ConcurrentFloodOnSameKeyNeverExceedsMaxTries(t *testing.T) 
 	}
 }
 
-// Same flood spread across many distinct keys (e.g. a botnet rotating source
-// IPs): every key gets its own independent budget, so total successes should
-// be attackers*maxTries, not throttled by cross-key contention on the lock.
+// Distinct keys get independent budgets, so a rotating-IP flood scales linearly
+// rather than contending on the lock.
 func TestRateLimiter_ConcurrentFloodAcrossManyKeysEachGetsOwnBudget(t *testing.T) {
 	const maxTries = 3
 	const keys = 100
@@ -151,12 +149,8 @@ func TestRateLimiter_ZeroMaxTriesBlocksImmediately(t *testing.T) {
 	}
 }
 
-// White-box: sweepLocked must only evict entries whose own expiresAt has
-// passed, regardless of why the sweep itself was triggered. Driven directly
-// against fabricated state instead of real sleeps, since the sweep-trigger
-// interval and a freshly-created entry's expiry are both `window` apart and
-// would otherwise coincide almost exactly, making a real-time version of
-// this test flaky.
+// Driven against fabricated state: the sweep interval and a fresh entry's expiry
+// are both one window, so a real-time version of this test would be flaky.
 func TestRateLimiter_SweepOnlyEvictsExpiredEntries(t *testing.T) {
 	rl := NewRateLimiter(1, time.Minute)
 	now := time.Now()
@@ -178,9 +172,8 @@ func TestRateLimiter_SweepOnlyEvictsExpiredEntries(t *testing.T) {
 	}
 }
 
-// Repeated Reset+Allow cycles on the same key from concurrent goroutines
-// must never panic or corrupt the map (race detector catches lock bugs);
-// functionally every observed error must be either nil or ErrRateLimitExceeded.
+// Concurrent Reset+Allow must never panic or corrupt the map; every observed error
+// is nil or ErrRateLimitExceeded.
 func TestRateLimiter_ConcurrentResetAndAllowDoNotCorruptState(t *testing.T) {
 	rl := NewRateLimiter(2, time.Minute)
 

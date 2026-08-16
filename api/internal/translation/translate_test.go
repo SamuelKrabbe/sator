@@ -55,11 +55,8 @@ func TestLocalizeKeepsSpanishSourceVerbatim(t *testing.T) {
 }
 
 func TestLocalizeKeepsEnglishSourceVerbatim(t *testing.T) {
-	// The fake's LangEN entry is a deliberately different string from the
-	// input — Localize's first call is EN->EN when the source is English,
-	// and that echoed result must be discarded in favor of the staff
-	// member's own words. If the discard guard regressed, got.EN would end
-	// up as "Bunch grass (echo)" instead of the verbatim input.
+	// The fake echoes a different EN string, so a regressed discard guard shows up as
+	// the echo replacing the staff member's own words.
 	f := &fakeTranslator{detected: LangEN, out: map[Lang]string{LangEN: "Bunch grass (echo)", LangPT: "Touceira", LangES: "Pasto en macolla"}}
 
 	got, err := Localize(context.Background(), f, "Bunch grass")

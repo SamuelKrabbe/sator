@@ -67,9 +67,7 @@ func ParseJSON(r *http.Request, v any) error {
 	return validate.Struct(v)
 }
 
-// ValidateStruct runs the same `validate` struct-tag rules ParseJSON uses,
-// for request DTOs that are hand-built from multipart form values instead of
-// decoded straight from a JSON body.
+// Same struct-tag rules as ParseJSON, for DTOs hand-built from multipart values.
 func ValidateStruct(v any) error {
 	return validate.Struct(v)
 }

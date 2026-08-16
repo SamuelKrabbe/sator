@@ -73,19 +73,8 @@ var (
 
 	ErrFeedbackDeliveryFailed = errors.New("failed to deliver feedback email")
 
-	// Saving cultivar detail text now depends on DeepL, so an upstream outage
-	// fails the save. 502 says that accurately — the failure is upstream, not a
-	// bug in this service — and matches ErrFeedbackDeliveryFailed's treatment
-	// of Resend.
-	//
-	// It buys the client nothing beyond the status, though: helpers.WriteError
-	// masks every status >= 500, and 502 is one, so the message below is
-	// replaced with "internal server error" and any code is blanked before the
-	// response is written. A frontend therefore cannot branch on a
-	// machine-readable code for this error the way the project's other domain
-	// errors allow; the 502 itself is the only signal that survives. Anything
-	// richer would mean narrowing that mask, which governs every 5xx in this
-	// API and is not this error's decision to make.
+	// 502 is honest (the failure is upstream) but helpers.WriteError masks every 5xx,
+	// so no machine-readable code reaches the client — the status is the only signal.
 	ErrTranslationFailed = errors.New("failed to translate cultivar text")
 
 	ErrStandardNotFound        = errors.New("standard not found")
@@ -99,7 +88,7 @@ var (
 
 func HTTPStatus(err error) int {
 	switch {
-	// 400 Bad Request: Client syntax, malformed data, or missing required fields
+	// 400: malformed data or missing required fields.
 	case errors.Is(err, ErrCultivarNameRequired),
 		errors.Is(err, ErrCultivarIDRequired),
 		errors.Is(err, ErrIndicatorOutOfRange),
@@ -130,7 +119,7 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrPmsNotPositive):
 		return http.StatusBadRequest
 
-	// 401 Unauthorized: Authentication failures
+	// 401: authentication failures.
 	case errors.Is(err, ErrUnauthenticated),
 		errors.Is(err, ErrInvalidToken),
 		errors.Is(err, ErrInvalidInviteToken),
@@ -142,13 +131,13 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrSubjectTypeMismatch):
 		return http.StatusUnauthorized
 
-	// 403 Forbidden: Authorization / permission failures
+	// 403: authorization failures.
 	case errors.Is(err, ErrForbidden),
 		errors.Is(err, ErrPartnerInactive),
 		errors.Is(err, ErrCannotRemoveSuperuser):
 		return http.StatusForbidden
 
-	// 404 Not Found: Requested resource does not exist
+	// 404: resource does not exist.
 	case errors.Is(err, ErrCultivarNotFound),
 		errors.Is(err, ErrCultivarDetailsNotFound),
 		errors.Is(err, ErrPartnerNotFound),
@@ -160,7 +149,7 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrSourceStandardNotFound):
 		return http.StatusNotFound
 
-	// 409 Conflict: Resource state conflicts (e.g., uniqueness constraints)
+	// 409: state conflicts, mostly uniqueness constraints.
 	case errors.Is(err, ErrBrandCodeUnavailable),
 		errors.Is(err, ErrCultivarNameUnavailable),
 		errors.Is(err, ErrCultivarExists),
@@ -172,17 +161,17 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrStandardNameUnavailable):
 		return http.StatusConflict
 
-	// 429 Too Many Requests: rate limiter tripped
+	// 429: rate limiter tripped.
 	case errors.Is(err, ErrRateLimitExceeded),
 		errors.Is(err, ErrPasswordResetRateLimitExceeded):
 		return http.StatusTooManyRequests
 
-	// 502 Bad Gateway: an upstream dependency (e.g. Resend, DeepL) failed
+	// 502: an upstream dependency failed (Resend, DeepL).
 	case errors.Is(err, ErrFeedbackDeliveryFailed),
 		errors.Is(err, ErrTranslationFailed):
 		return http.StatusBadGateway
 
-	// 500 Internal Server Error: Catch-all for database errors, bugs, or unhandled states
+	// 500: database errors, bugs, anything unmapped.
 	default:
 		return http.StatusInternalServerError
 	}

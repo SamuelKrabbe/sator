@@ -26,11 +26,8 @@ type CultivarModel struct {
 type CultivarDetailsModel struct {
 	ID         uuid.UUID
 	CultivarID uuid.UUID
-	// GrowthFormInput and UsageInput are the single-language strings the staff
-	// member typed, exactly as the request carried them. nil means the request
-	// left the field out (leave the columns alone); a non-nil empty string
-	// means the field was emptied (clear the columns). localizeDetails turns
-	// them into GrowthForm and Usage, which is what the DB mappers read.
+	// What the staff member typed. nil leaves the columns alone, a non-nil empty string
+	// clears them; localizeDetails turns these into the fields the mappers read.
 	GrowthFormInput             *string
 	UsageInput                  *string
 	GrowthForm                  *translation.Localized

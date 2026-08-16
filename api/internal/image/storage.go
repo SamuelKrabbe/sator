@@ -14,21 +14,19 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
-// StorageProvider abstracts away specific vendor implementations.
 type StorageProvider interface {
 	Upload(ctx context.Context, key string, body io.Reader, size int64, mimeType string) error
 	Delete(ctx context.Context, key string) error
 	PresignDownloadURL(ctx context.Context, key string, expires time.Duration) (string, error)
 }
 
-// S3CompatibleProvider handles any storage engine using the S3 API standard (R2, AWS, MinIO, etc.)
+// Any S3-protocol engine: R2, AWS, MinIO.
 type S3CompatibleProvider struct {
 	client  *s3.Client
 	presign *s3.PresignClient
 	bucket  string
 }
 
-// NewS3CompatibleProvider initializes a generic S3-protocol storage driver
 func NewS3CompatibleProvider(ctx context.Context, cfg *config.Config) (*S3CompatibleProvider, error) {
 	if cfg.StorageEndpoint == "" || cfg.StorageAccessKey == "" || cfg.StorageSecretKey == "" || cfg.StorageBucket == "" {
 		return nil, fmt.Errorf("missing critical object storage configurations")
@@ -55,7 +53,7 @@ func NewS3CompatibleProvider(ctx context.Context, cfg *config.Config) (*S3Compat
 
 	s3Client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
 		o.BaseEndpoint = aws.String(cfg.StorageEndpoint)
-		// Crucial for alternative S3 providers like minio/R2 to avoid subdomain routing issues
+		// Path-style routing, or R2 and MinIO break on subdomain routing.
 		o.UsePathStyle = false
 	})
 
@@ -91,14 +89,8 @@ func (s *S3CompatibleProvider) Delete(ctx context.Context, key string) error {
 	return nil
 }
 
-// EnsureCORS syncs the bucket's CORS policy with the given allowed origins,
-// so browsers can fetch() presigned GET URLs directly (needed to embed logos
-// as PDF watermarks — an <img> tag doesn't need CORS, but reading the bytes
-// via fetch()+blob() does). Bucket-level config changes require an R2 token
-// with "Admin Read & Write" permission, one tier above the "Object Read &
-// Write" scope the running server uses — so this is NOT called from the
-// server's normal startup path. Run it manually via the `sync-cors` CLI
-// command (cmd/api/main.go) with a temporarily elevated token instead.
+// Presigned GETs are read with fetch()+blob() for PDF watermarks, which needs CORS.
+// Bucket config needs an elevated token, so run it via sync-cors, never at startup.
 func (s *S3CompatibleProvider) EnsureCORS(ctx context.Context, allowedOrigins []string) error {
 	if len(allowedOrigins) == 0 {
 		return nil

@@ -30,7 +30,7 @@ func (s *ImageService) UploadAndSave(
 		return ImageModel{}, err
 	}
 
-	// Deduplication check: If hash exists, return existing DB record
+	// A known hash reuses the existing row instead of uploading again.
 	existing, err := s.q.GetImageByHash(ctx, processed.Hash)
 	if err == nil {
 		return FromDB(existing), nil
@@ -50,10 +50,10 @@ func (s *ImageService) UploadAndSave(
 		Hash:       processed.Hash,
 	})
 	if err != nil {
-		// Rollback cloud upload if DB insertion fails
+		// Drop the uploaded object if the row never lands, or it is orphaned.
 		_ = s.storage.Delete(ctx, storageKey)
 
-		// Safeguard: If another thread inserted this hash just now, return that record instead of failing
+		// A racing insert of the same hash wins; take its row rather than failing.
 		if helpers.IsUniqueViolation(err) {
 			existing, getErr := s.q.GetImageByHash(ctx, processed.Hash)
 			if getErr == nil {
@@ -66,8 +66,6 @@ func (s *ImageService) UploadAndSave(
 	return FromDB(dbImage), nil
 }
 
-// PresignDownloadURL resolves an image ID to a short-lived presigned GET URL
-// for its private storage object, so the browser can render it directly.
 func (s *ImageService) PresignDownloadURL(
 	ctx context.Context,
 	id uuid.UUID,
@@ -86,11 +84,8 @@ func (s *ImageService) PresignDownloadURL(
 	return url, time.Now().Add(expires), nil
 }
 
-// PresignDownloadURLs resolves many image IDs to presigned URLs in one call
-// instead of one round trip per image (e.g. every logo in a partner grid).
-// An ID that can't be resolved (missing image, storage failure) is simply
-// left out of the result rather than failing the whole batch — callers
-// rendering a list only care about the images that DO resolve.
+// Unresolvable ids are omitted rather than failing the batch: a grid only cares
+// about the logos that do resolve.
 func (s *ImageService) PresignDownloadURLs(
 	ctx context.Context,
 	ids []uuid.UUID,
@@ -126,7 +121,7 @@ func (s *ImageService) DeleteImage(ctx context.Context, id uuid.UUID) error {
 	}
 
 	if err := s.storage.Delete(ctx, img.StorageKey); err != nil {
-		// The DB row is gone, but the file was orphaned in cloud storage.
+		// The row is gone; the file is now orphaned in storage.
 		fmt.Printf("WARNING: failed to delete storage key %s: %v\n", img.StorageKey, err)
 	}
 

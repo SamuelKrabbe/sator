@@ -19,9 +19,8 @@ import (
 
 const SubjectType = "user"
 
-// Distinct from the partner-brand cookie names so a staff (admin app) session
-// and a brand (customer app) session in the same browser never overwrite
-// each other's cookie, even though both apps talk to the same API host in dev.
+// Distinct from the brand cookie names: both apps talk to one API host in dev,
+// so shared names would overwrite each other.
 const (
 	AuthCookieName    = "user_auth_token"
 	RefreshCookieName = "user_refresh_token"
@@ -56,11 +55,8 @@ func (s *UserAuthService) resolveAppURL(appURL string) (string, error) {
 	return "", myerrors.ErrInviteOriginNotAllowed
 }
 
-// Register creates a user directly from an email/password pair with no
-// invite token. There is no HTTP route for it — the only caller is
-// system.SystemService.InitializeSystem, which uses it once at boot to
-// create the initial superuser from SUPERUSER_EMAIL/SUPERUSER_PASSWORD.
-// Public self-registration is out of scope for this app.
+// No HTTP route: InitializeSystem calls this once at boot for the superuser.
+// Public self-registration is out of scope.
 func (s *UserAuthService) Register(ctx context.Context, email, password string) (AuthUserModel, error) {
 	if email == "" {
 		return AuthUserModel{}, myerrors.ErrEmailRequired
@@ -191,24 +187,16 @@ func (s *UserAuthService) RequestPasswordReset(
 
 	dbUser, err := s.q.GetUserByEmail(ctx, email)
 	if err != nil {
-		// Unknown email: return nil, not an error — the handler always
-		// responds 202 either way, so a differing error path here would
-		// leak whether the address has an account. Only log for genuine
-		// failures (e.g. a DB outage), not the expected "not found" case.
+		// Unknown email returns nil, not an error: the handler answers 202 either way,
+		// so a second error path would leak whether the address has an account.
 		if !errors.Is(err, pgx.ErrNoRows) {
 			fmt.Printf("warn: failed to look up user by email %s: %v\n", email, err)
 		}
 		return nil
 	}
 
-	// Token generation, the DB write, and the outbound email are all done
-	// in the background: doing them synchronously would make a known email
-	// measurably slower to respond to than an unknown one (a DB write plus
-	// a Resend HTTP round-trip vs. an almost-immediate return above),
-	// defeating the identical-response enumeration defense via a timing
-	// side-channel. ctx is the request's context and is cancelled the
-	// instant the handler returns 202, so the goroutine gets its own
-	// background context instead.
+	// Backgrounded so a known email is not measurably slower than an unknown one,
+	// which would leak the same fact by timing. ctx dies with the 202.
 	go s.sendPasswordResetAsync(dbUser.ID, email, resolvedAppURL, lang)
 
 	return nil

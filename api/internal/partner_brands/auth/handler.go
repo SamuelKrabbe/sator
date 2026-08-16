@@ -28,10 +28,8 @@ func (h *PartnerAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// X-Forwarded-For is attacker-controlled unless a trusted proxy
-	// overwrites it before the request reaches us, so it's only honored
-	// when explicitly enabled — otherwise the per-IP login rate limit is
-	// trivially reset by sending a new value on every request.
+	// X-Forwarded-For is attacker-controlled unless a trusted proxy overwrites it, so
+	// honoring it unconditionally would make the per-IP limit resettable at will.
 	clientIP, _, _ := net.SplitHostPort(r.RemoteAddr)
 	if h.trustProxy {
 		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {

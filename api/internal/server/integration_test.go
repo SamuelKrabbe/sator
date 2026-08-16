@@ -38,9 +38,8 @@ func newTestEnv(t *testing.T) *testEnv {
 	t.Helper()
 	pool := testutil.Setup(t)
 
-	// Saving cultivar detail text calls DeepL, so the harness points the
-	// client at a local stub. Without this the suite would hit the real API
-	// with whatever key the environment happens to carry.
+	// Point the client at a local stub, or the suite hits the real API with whatever
+	// key the environment carries.
 	deepl := newFakeDeepL(t)
 
 	cfg := &config.Config{
@@ -83,9 +82,8 @@ func newTestEnv(t *testing.T) *testEnv {
 	}
 }
 
-// newFakeDeepL stands in for the DeepL API and returns its base URL. It
-// reports every source as Portuguese and prefixes the target code onto the
-// text, so an assertion can tell the three locale columns apart.
+// Reports every source as Portuguese and prefixes the target code, so assertions
+// can tell the three locale columns apart.
 func newFakeDeepL(t *testing.T) string {
 	t.Helper()
 
@@ -109,9 +107,7 @@ func newFakeDeepL(t *testing.T) string {
 	return srv.URL
 }
 
-// trimMajor turns "vX" already computed by apiVersion into just that
-// segment -- apiVersion() already returns "vX", kept as a no-op passthrough
-// for readability at call sites.
+// No-op passthrough: apiVersion already returns "vX". Kept for call-site clarity.
 func trimMajor(v string) string { return v }
 
 // newClient returns a fresh cookie-jar'd client sharing the same server
@@ -176,9 +172,7 @@ func (e *testEnv) doJSON(t *testing.T, client *http.Client, method, path string,
 	return e.do(t, client, method, path, reader, "application/json")
 }
 
-// multipartBody builds a multipart/form-data body from string fields plus
-// one optional file field, mirroring what every logo/avatar upload endpoint
-// expects (helpers.ParseMultipartForm on the server side).
+// Mirrors what every logo/avatar endpoint expects on the server side.
 func multipartBody(t *testing.T, fields map[string]string, fileField, fileName string, fileContent []byte) (io.Reader, string) {
 	t.Helper()
 	var buf bytes.Buffer
@@ -246,9 +240,8 @@ func (e *testEnv) loginBrand(t *testing.T, code string) *http.Client {
 	return client
 }
 
-// inviteTokenFor reads a user's raw invite token directly from the DB --
-// the API never exposes it (it's only delivered via the invite email,
-// which is skipped in tests since RESEND_API_KEY is unset).
+// Read from the DB because the API never exposes it: it ships only in the invite
+// email, which tests skip.
 func (e *testEnv) inviteTokenFor(t *testing.T, email string) string {
 	t.Helper()
 	var token string
@@ -428,11 +421,8 @@ func TestAuth_BrandLoginAndMe(t *testing.T) {
 		t.Fatalf("expected brand identity %s, got %s", brand.ID, me.ID)
 	}
 
-	// A brand cookie must not authenticate against the staff-only /auth/me,
-	// and vice versa: dev deploys of app/ and admin/ share one API host, so
-	// a leftover cookie from the other app must not be accepted as a valid
-	// session (this previously let admin/ silently "log in" as a stray
-	// brand session left over from app/).
+	// Dev deploys share one API host, so a leftover cookie from the other app must not
+	// authenticate here — admin/ once "logged in" as a stray brand session.
 	resp, _ = e.doJSON(t, brandClient, http.MethodGet, "/auth/me", nil)
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected 403 for brand cookie on staff /auth/me, got %d", resp.StatusCode)
@@ -816,10 +806,8 @@ func TestUsers_CannotPromotePendingUser(t *testing.T) {
 		ID string `json:"id"`
 	}](t, body.Data)
 
-	// The invite was never accepted, so the user has no usable account yet
-	// (InviteToken is still set) — promoting it would let a real superuser
-	// self-demote or self-delete while the sole "superuser" is a login
-	// nobody can actually use.
+	// An unaccepted invite is not a usable account: promoting one would let a real
+	// superuser step down while the only remaining one cannot log in.
 	resp, _ = e.doJSON(t, owner, http.MethodPatch, "/users/"+created.ID+"/promote", nil)
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("expected 404 promoting a pending user, got %d", resp.StatusCode)
@@ -837,9 +825,7 @@ func TestSecurity_PeerCannotDemoteOrDeleteSuperuser(t *testing.T) {
 		t.Fatalf("promote failed: %d %s", resp.StatusCode, body.Error)
 	}
 
-	// owner and staffID are now both superusers — a peer superuser can't
-	// demote or delete another superuser, only that superuser can step
-	// themselves down.
+	// A peer superuser cannot demote or delete another; only self step-down.
 	resp, _ = e.doJSON(t, owner, http.MethodPatch, "/users/"+staffID+"/demote", nil)
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected 403 for a peer demoting another superuser, got %d", resp.StatusCode)
@@ -896,13 +882,8 @@ func TestSecurity_BrandTokenRejectedOnStaffRoutes(t *testing.T) {
 	}
 }
 
-// Regression test for a real bug: the admin app and the customer app both
-// talk to the same API host in local dev, on the same browser cookie jar
-// (browsers don't scope cookies by port). Before staff/brand sessions used
-// distinct cookie names, logging into the brand app in one tab silently
-// overwrote the shared auth_token/refresh_token cookie the staff app
-// (admin) was relying on in another tab, turning every subsequent admin
-// write into a 403.
+// Browsers do not scope cookies by port, so before staff and brand sessions used
+// distinct names, logging into one app 403'd every write in the other.
 func TestSecurity_StaffAndBrandSessionsDoNotCollideInSameCookieJar(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -935,12 +916,8 @@ func TestSecurity_StaffAndBrandSessionsDoNotCollideInSameCookieJar(t *testing.T)
 		t.Fatalf("expected /auth/me to still report the staff identity, got %+v", me)
 	}
 
-	// The brand session, sharing the same jar, must resolve to the brand
-	// cookie rather than the staff one it sits alongside — this is the
-	// direction that regressed: brandOnly resolved auth from whichever
-	// cookie a single shared RequireAuth instance checked first, so a
-	// leftover staff cookie made every brand-scoped call 403 even though
-	// the brand session itself was perfectly valid.
+	// The direction that regressed: a shared RequireAuth resolved whichever cookie it
+	// checked first, so a leftover staff cookie 403'd a valid brand session.
 	resp, body = e.doJSON(t, owner, http.MethodGet, "/auth/brand/me", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200 for brand session on GET /auth/brand/me despite a staff cookie in the same jar, got %d: %s", resp.StatusCode, body.Error)
@@ -978,11 +955,8 @@ func TestSecurity_UserCannotUpdateAnotherUser(t *testing.T) {
 	}
 }
 
-// A superuser has no admin-override carve-out on profile edits: the design
-// spec's "Edit a user's profile: self only, no exceptions" applies even to
-// the actor who invited everyone and can promote/demote/delete others. This
-// is the one row where accidentally restoring the old owner-can-edit-anyone
-// behavior would otherwise pass CI silently.
+// Profile edits are self-only even for the superuser who invited everyone. Restoring
+// owner-can-edit-anyone would otherwise pass CI silently.
 func TestSecurity_SuperuserCannotUpdateAnotherUser(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1083,9 +1057,7 @@ func (e *testEnv) listStandardsForBrand(t *testing.T, owner *http.Client, brandI
 	return mustField[[]createdStandard](t, body.Data)
 }
 
-// findStandard locates a standard by id in a brand's standards list, failing
-// the test loudly rather than returning a zero value the caller might not
-// notice is meaningless.
+// Fails the test loudly rather than returning a zero value that reads as real.
 func findStandard(t *testing.T, list []createdStandard, id string) createdStandard {
 	t.Helper()
 	for _, s := range list {
@@ -1154,10 +1126,8 @@ type sessionStandard struct {
 	Pms  map[string]float64 `json:"pms"`
 }
 
-// TestStandard_ShareLinksCopyDiverges covers scenario 1: a share-sourced
-// standard tracks its source's pms_set live, while a copy-sourced one is
-// forked onto its own pms_set at creation time and stops following later
-// edits to the source.
+// Scenario 1: a shared standard tracks its source's pms_set live, a copied one forks
+// at creation and stops following later edits.
 func TestStandard_ShareLinksCopyDiverges(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1189,9 +1159,7 @@ func TestStandard_ShareLinksCopyDiverges(t *testing.T) {
 	requirePms(t, e.getPms(t, owner, c.ID, cultivarID), 3.0)
 }
 
-// TestStandard_RenameIsPrivate covers scenario 2: renaming a shared standard
-// only changes its own name, never the sharing sibling's, and the sharing
-// relationship itself survives the rename on both sides.
+// Scenario 2: a rename touches only its own name, and sharing survives it.
 func TestStandard_RenameIsPrivate(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1227,10 +1195,8 @@ func TestStandard_RenameIsPrivate(t *testing.T) {
 	}
 }
 
-// TestStandard_DetachForks covers scenario 3: detaching a shared standard
-// forks it onto a brand-new pms_set (copying current values), clears
-// shared_with on both former siblings, and subsequent edits to the other
-// side no longer reach the detached standard.
+// Scenario 3: detaching forks onto a new pms_set with current values and clears
+// shared_with on both former siblings.
 func TestStandard_DetachForks(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1270,9 +1236,7 @@ func TestStandard_DetachForks(t *testing.T) {
 	requirePms(t, e.getPms(t, owner, b.ID, cultivarID), 1.5)
 }
 
-// TestStandard_DetachOnUnsharedIsNoop covers scenario 4: detaching a
-// standard that was never shared must not fork it onto a new (empty)
-// pms_set -- its recorded values must still be there afterward.
+// Scenario 4: detaching a never-shared standard must not fork it onto an empty set.
 func TestStandard_DetachOnUnsharedIsNoop(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1320,10 +1284,8 @@ func TestStandard_DuplicateNameConflictsPerBrandOnly(t *testing.T) {
 	}
 }
 
-// TestStandard_DeleteKeepsSharedSetAlive covers scenario 6: deleting one
-// side of a shared pair must not touch the shared pms_set the surviving
-// side still needs -- the service only drops the set when the deleted
-// standard was the last one pointing at it.
+// Scenario 6: the shared pms_set is dropped only with the last standard pointing
+// at it, so the surviving side keeps its values.
 func TestStandard_DeleteKeepsSharedSetAlive(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1348,11 +1310,8 @@ func TestStandard_DeleteKeepsSharedSetAlive(t *testing.T) {
 	requirePms(t, e.getPms(t, owner, b.ID, cultivarID), 6.6)
 }
 
-// TestStandard_DeletePartnerBrandLeavesOthersWorking covers scenario 7:
-// deleting a partner brand cascades (ON DELETE CASCADE on
-// brand_standards.partner_brand_id) straight through the DB, bypassing the
-// standard service's own orphan-pms_set cleanup -- another brand still
-// pointing at the same shared pms_set must keep working afterward.
+// Scenario 7: deleting a brand cascades in the DB, bypassing the service's orphan
+// cleanup — another brand on the same shared set must keep working.
 func TestStandard_DeletePartnerBrandLeavesOthersWorking(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1377,10 +1336,7 @@ func TestStandard_DeletePartnerBrandLeavesOthersWorking(t *testing.T) {
 	requirePms(t, e.getPms(t, owner, b.ID, cultivarID), 7.7)
 }
 
-// TestStandard_ListForSessionIsBrandScoped covers scenario 8: the
-// brand-session GET /standards endpoint resolves its brand from the
-// authenticated session, never a URL parameter, and must return only that
-// brand's own standards.
+// Scenario 8: GET /standards resolves its brand from the session, never a URL.
 func TestStandard_ListForSessionIsBrandScoped(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1404,9 +1360,8 @@ func TestStandard_ListForSessionIsBrandScoped(t *testing.T) {
 	}
 }
 
-// setBrandBrsFlags is a small wrapper over the multipart brand-update
-// endpoint for the two BRS-only fields, mirroring how the handler expects
-// them (form-encoded "true"/"false", not JSON booleans).
+// Wraps the multipart update for the two BRS flags, form-encoded as the handler
+// expects rather than JSON booleans.
 func (e *testEnv) setBrandBrsFlags(t *testing.T, owner *http.Client, brandID string, fields map[string]string) {
 	t.Helper()
 	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/partnerbrands/"+brandID, fields, "", "", nil)
@@ -1521,9 +1476,8 @@ func TestBrs_CheckConstraintRejectsUnlicensedDefault(t *testing.T) {
 	p := e.createPartner(t, owner, "Unlicensed Co", "unlicensed-co")
 	brand := e.createBrand(t, owner, p.ID, "Unlicensed Brand", "3007")
 
-	// brand still has can_sell_brs=false (default) -- the check constraint
-	// must reject handing it the default title, and the handler must
-	// surface that as a 4xx, not a generic 500.
+	// The check constraint must reject the default title here, and the handler must
+	// surface that as a 4xx rather than a 500.
 	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/partnerbrands/"+brand.ID,
 		map[string]string{"is_default_brs_brand": "true"}, "", "", nil)
 	if resp.StatusCode < 400 || resp.StatusCode >= 500 {
@@ -1583,9 +1537,8 @@ func (e *testEnv) setPartnerActive(t *testing.T, owner *http.Client, partnerID s
 	}
 }
 
-// TestSecurity_DeactivatedPartnerBrandRejectedOnRequest covers layer 1: a
-// live brand session must stop working immediately once its partner is
-// deactivated, not just at its next login.
+// Layer 1: a live brand session stops working the moment its partner is
+// deactivated, not at its next login.
 func TestSecurity_DeactivatedPartnerBrandRejectedOnRequest(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1615,14 +1568,8 @@ func TestSecurity_DeactivatedPartnerBrandRejectedOnRequest(t *testing.T) {
 	}
 }
 
-// TestSecurity_DeactivatedPartnerBrandRejectedOnRefresh covers layer 2: the
-// refresh endpoint must consult the partner too, not just mint a fresh
-// access token off a still-valid refresh token. The replay below shows the
-// session is unusable after rejection, which rotation alone (the presented
-// token is deleted the moment RefreshAccessToken runs) would already
-// guarantee for this one token -- it does not by itself prove the rejection
-// path revoked every other still-live refresh token for the brand. That
-// broader revoke is exercised by TestSecurity_DeactivatedPartnerBrandRevokesAllSessions.
+// Layer 2: refresh consults the partner rather than minting off a valid refresh
+// token. The subject-wide revoke is proven separately, below.
 func TestSecurity_DeactivatedPartnerBrandRejectedOnRefresh(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1642,9 +1589,7 @@ func TestSecurity_DeactivatedPartnerBrandRejectedOnRefresh(t *testing.T) {
 		t.Fatalf("expected code %q, got %q (error: %s)", "partner_inactive", body.Code, body.Error)
 	}
 
-	// Reactivating the partner must not let the same (rotated-away) refresh
-	// token resurrect the session; a fresh login (new refresh token) is
-	// required instead.
+	// Reactivation must not resurrect a rotated-away token; a fresh login is required.
 	e.setPartnerActive(t, owner, p.ID, true)
 	resp, _ = e.doJSON(t, brandClient, http.MethodPost, "/auth/brand/refresh", nil)
 	if resp.StatusCode != http.StatusUnauthorized {
@@ -1652,13 +1597,8 @@ func TestSecurity_DeactivatedPartnerBrandRejectedOnRefresh(t *testing.T) {
 	}
 }
 
-// TestSecurity_DeactivatedPartnerBrandRevokesAllSessions proves the batch
-// revoke: a rejected refresh on ONE device must kill every other still-live
-// refresh token for the same brand, not just the one presented. Rotation
-// alone (RefreshAccessToken deletes the presented token before minting its
-// replacement) cannot explain this -- deviceB's token is never presented to
-// the endpoint that rejects deviceA, so its death can only come from
-// RevokeAllRefreshTokensBySubject.
+// One rejected refresh must kill every other live token for the brand. Rotation
+// cannot explain deviceB's death — it was never presented here.
 func TestSecurity_DeactivatedPartnerBrandRevokesAllSessions(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1678,18 +1618,15 @@ func TestSecurity_DeactivatedPartnerBrandRevokesAllSessions(t *testing.T) {
 
 	e.setPartnerActive(t, owner, p.ID, true)
 
-	// deviceB's refresh token was never presented to the endpoint that just
-	// rejected deviceA -- if it's still dead here, only the subject-wide
-	// revoke can be responsible.
+	// deviceB was never presented here, so only the subject-wide revoke can have
+	// killed it.
 	resp, _ = e.doJSON(t, deviceB, http.MethodPost, "/auth/brand/refresh", nil)
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("expected 401 for deviceB's untouched refresh token after deviceA's rejection revoked the whole subject, got %d", resp.StatusCode)
 	}
 }
 
-// TestSecurity_StaffRefreshUnaffectedByPartnerActiveCheck guards against the
-// refresh check accidentally applying to staff sessions, which have no
-// partner to look up in the first place.
+// Staff sessions have no partner to look up, so the check must not apply to them.
 func TestSecurity_StaffRefreshUnaffectedByPartnerActiveCheck(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)

@@ -41,10 +41,8 @@ func (s *FeedbackService) Submit(
 	return nil
 }
 
-// resolveReporter turns the JWT subject into a human-readable line for the
-// support email. Subject type determines which table to look in: partner
-// brands sign in with a code/PIN, not an email, so there's no address to
-// show for them — the brand name+code is what support can act on instead.
+// Brands sign in with a code, not an email, so there is no address to show —
+// the name and code is what support can act on.
 func (s *FeedbackService) resolveReporter(ctx context.Context, subjectID uuid.UUID, subjectType string) (string, error) {
 	switch subjectType {
 	case userauth.SubjectType:

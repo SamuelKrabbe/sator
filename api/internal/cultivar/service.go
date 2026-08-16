@@ -251,13 +251,8 @@ func (s *CultivarService) GetCultivarWithDetailsByID(
 	return FromWithDetailsRow(dbRow), nil
 }
 
-// nil means unchanged (update) or absent (create); an explicit empty string
-// clears the field. Only a non-empty value is checked against SpeciesList.
-// Returns the normalized pointer alongside the error so both call sites pass
-// the same thing to sqlc: "" is flattened to nil here, because pgx sends a
-// non-nil *string as the literal value, not SQL NULL -- an unnormalized ""
-// would persist as a stored empty string on create, and as a no-op survive
-// UpdateCultivar's `COALESCE($5, species)` instead of clearing the column.
+// Flattens "" to nil: pgx sends a non-nil *string as a literal, so an empty one
+// would persist on create and no-op against UpdateCultivar's COALESCE.
 func validateSpecies(species *string) (*string, error) {
 	if species == nil {
 		return nil, nil
@@ -298,15 +293,8 @@ func validateAllIndicators(m CultivarDetailsModel) error {
 	return nil
 }
 
-// localizeDetails fills every locale for both free-text fields before the
-// transaction opens. Split out of the service so it is testable without a
-// database — everything past s.db.Begin builds its querier with sqlc.New(tx)
-// inside the method, and this codebase has no fake querier or pgx-tx harness.
-//
-// A nil input pointer stays a nil Localized: the request left the field out,
-// and the update must pass SQL NULL so COALESCE leaves the columns alone. A
-// non-nil empty string yields a non-nil all-empty Localized, which clears
-// them. translation.Localize makes no network call for empty text.
+// Runs before the transaction and is split out to be testable without a database.
+// A nil field stays nil so COALESCE skips it; a non-nil empty string clears it.
 func localizeDetails(
 	ctx context.Context,
 	tr translation.Translator,
@@ -343,9 +331,8 @@ func (s *CultivarService) CreateCultivarDetails(
 		return CultivarDetailsModel{}, err
 	}
 
-	// Before the transaction, never inside it: this is an external HTTP call
-	// and a pgx transaction held open across it would pin a pool connection
-	// for the round-trip's duration.
+	// Before the transaction, never inside: an open tx across this HTTP call pins a
+	// pool connection for the whole round-trip.
 	m, err := localizeDetails(ctx, s.tr, m)
 	if err != nil {
 		return CultivarDetailsModel{}, err
@@ -394,8 +381,7 @@ func (s *CultivarService) UpdateCultivarDetails(
 		return CultivarDetailsModel{}, err
 	}
 
-	// See CreateCultivarDetails: the DeepL round-trip must finish before the
-	// transaction opens.
+	// The DeepL round-trip must finish before the transaction opens.
 	m, err := localizeDetails(ctx, s.tr, m)
 	if err != nil {
 		return CultivarDetailsModel{}, err

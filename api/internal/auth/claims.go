@@ -7,9 +7,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// Declared here, not in internal/partner_brands/auth, because that package
-// already imports internal/auth — importing back would be a cycle. Middleware
-// in this package (RequireActivePartner) needs to compare against it too.
+// Lives here because partner_brands/auth already imports this package, and
+// RequireActivePartner needs to compare against it too.
 const PartnerBrandSubjectType = "partner_brand"
 
 type Claims struct {

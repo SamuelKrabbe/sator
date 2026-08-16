@@ -40,11 +40,8 @@ func NewUserService(
 	return &UserService{db: db, q: q, e: e, m: m, img: img, cfg: cfg}
 }
 
-// resolveInviteAppURL validates the caller-supplied appURL against the
-// configured allowlist (exact scheme+host match, same convention as
-// AllowedOrigins for CORS/CSRF). Rejected rather than silently ignored, so a
-// misconfigured allowlist surfaces immediately instead of quietly mailing
-// the wrong domain.
+// Rejected rather than ignored, so a misconfigured allowlist surfaces instead of
+// quietly mailing the wrong domain.
 func (s *UserService) resolveInviteAppURL(appURL string) (string, error) {
 	for _, allowed := range s.cfg.AllowedInviteOrigins {
 		if allowed == appURL {
@@ -153,9 +150,7 @@ func (s *UserService) UpdateUser(
 		return UserModel{}, fmt.Errorf("getting user: %w", err)
 	}
 
-	// Authorization: strictly self-service, no exceptions. Password/email
-	// recovery for someone else goes through the forgot-password flow, not
-	// an admin override.
+	// Strictly self-service: recovery for someone else goes through forgot-password.
 	if actorID != id {
 		if newImgModel != nil {
 			_ = s.img.DeleteImage(ctx, newImgModel.ID)
@@ -218,7 +213,7 @@ func (s *UserService) UpdateUser(
 		return UserModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
 
-	// Trigger automated cleanup of obsolete avatar file if replaced or removed
+	// Clean up the old avatar file once it is replaced or removed.
 	if oldAvatarID != nil && (removeAvatar || (avatarFile != nil && (newImgModel == nil || *oldAvatarID != newImgModel.ID))) {
 		_ = s.img.DeleteImage(ctx, *oldAvatarID)
 	}
@@ -255,7 +250,7 @@ func (s *UserService) DeleteUser(
 
 	qtx := sqlc.New(tx)
 
-	// Capture user record to check if an avatar exists before attempting deletion
+	// Read the row before deleting it, to know whether an avatar needs cleanup.
 	user, err := qtx.GetUserByID(ctx, userID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -300,8 +295,7 @@ func (s *UserService) DeleteUser(
 
 	s.e.Broadcast(event)
 
-	// Automatic Cleanup: Remove user avatar from storage if they had one.
-	// Deduplication engine checks automatically if another entity shares this image.
+	// The dedup engine checks for other owners before the file is really removed.
 	if user.AvatarImageID != nil {
 		_ = s.img.DeleteImage(ctx, *user.AvatarImageID)
 	}
@@ -309,8 +303,7 @@ func (s *UserService) DeleteUser(
 	return nil
 }
 
-// PromoteUser grants superuser status to a plain user. Any superuser may
-// call this on anyone who isn't already a superuser.
+// Any superuser may promote anyone who is not already one.
 func (s *UserService) PromoteUser(ctx context.Context, actorID, targetID uuid.UUID) (UserModel, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -360,9 +353,7 @@ func (s *UserService) PromoteUser(ctx context.Context, actorID, targetID uuid.UU
 	return FromCreateOrUpdateRow(dbUser), nil
 }
 
-// DemoteUser strips superuser status. Self only — a superuser can step
-// themselves down, but can't touch another superuser's status. Blocked if
-// the actor is the only remaining superuser.
+// Self only, and blocked for the last remaining superuser.
 func (s *UserService) DemoteUser(ctx context.Context, actorID, targetID uuid.UUID) (UserModel, error) {
 	if actorID != targetID {
 		return UserModel{}, myerrors.ErrForbidden
@@ -490,9 +481,8 @@ func (s *UserService) finishInviteFlow(
 		return UserModel{}, false, fmt.Errorf("committing transaction: %w", err)
 	}
 
-	// The user row is already committed at this point, so a failed send
-	// can't roll back the invite — surface it to the caller instead of
-	// only logging, so the admin UI can tell the operator to resend it.
+	// The row is already committed, so a failed send cannot roll it back: surface it
+	// so the admin UI can offer a resend.
 	emailSent := true
 	if emailErr := s.m.SendInvite(email, tokenStr, inviteExpiryInHours, appURL, lang); emailErr != nil {
 		fmt.Printf("warn: failed to send invite email to %s: %v\n", email, emailErr)

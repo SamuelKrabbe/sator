@@ -22,13 +22,10 @@ type UserInviteResponse struct {
 
 type UserCreateRequest struct {
 	Email string `json:"email"`
-	// AppURL is the caller's own origin (e.g. https://admin.example.com.br),
-	// used to build the invite link instead of a hardcoded server-side URL.
-	// Must match an entry in config.AllowedInviteOrigins.
+	// The caller's own origin, used to build the invite link instead of a hardcoded
+	// one. Must match an entry in config.AllowedInviteOrigins.
 	AppURL string `json:"appURL" validate:"required,httpurl"`
-	// Lang is the admin caller's active UI language (pt/en/es), used to pick
-	// the invite email's copy. Optional — emailtext.Invite defaults to "pt"
-	// on empty/unrecognized values.
+	// Picks the invite email's copy; emailtext falls back to pt when empty.
 	Lang string `json:"lang"`
 }
 

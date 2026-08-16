@@ -10,10 +10,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// BrsBrandResolver reports which brand's data applies to a BRS cultivar for
-// the calling session — its own brand when licensed, otherwise the
-// configured default. Declared here as a one-method interface so this
-// package does not depend on partner_brands.
+// One-method interface declared here so this package need not import partner_brands.
 type BrsBrandResolver interface {
 	ResolveBrsBrandIDForSession(ctx context.Context, brandID uuid.UUID) (uuid.UUID, error)
 }
@@ -27,12 +24,8 @@ func NewStandardHandler(service *StandardService, brs BrsBrandResolver) *Standar
 	return &StandardHandler{service: service, brs: brs}
 }
 
-// defaultSourceMode maps an omitted/empty "source" request field to
-// SourceEmpty. A JSON body that leaves out "source" (the plain-create case)
-// decodes CreateStandardRequest.Source to "", which is not the same string
-// as SourceEmpty ("empty") — left uncorrected, validateCreateSource's
-// switch has no "" case and falls through to its default, rejecting every
-// plain create with ErrInvalidStandardSource.
+// A body without "source" decodes to "", which validateCreateSource has no case
+// for — left uncorrected it rejects every plain create.
 func defaultSourceMode(raw string) SourceMode {
 	if raw == "" {
 		return SourceEmpty
@@ -40,9 +33,7 @@ func defaultSourceMode(raw string) SourceMode {
 	return SourceMode(raw)
 }
 
-// cultivarIDFromPath mirrors helpers.ParseUUID, which only ever reads the
-// "id" path value; standard/pms routes additionally carry a "cultivarId"
-// segment that needs the same required/valid-UUID handling.
+// helpers.ParseUUID only ever reads "id"; pms routes also carry "cultivarId".
 func cultivarIDFromPath(r *http.Request) (uuid.UUID, error) {
 	idStr := r.PathValue("cultivarId")
 	if idStr == "" {
@@ -107,9 +98,7 @@ func (h *StandardHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Reflect real sharing state: source=share points the new standard's
-	// PmsSetID at an existing, already-shared set from the instant of
-	// creation, so the response must not assume an empty SharedWith.
+	// source=share points at an already-shared set, so SharedWith is not empty here.
 	shared, err := h.service.ListSharingBrandsForStandard(r.Context(), created.PmsSetID, created.ID)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
@@ -146,10 +135,7 @@ func (h *StandardHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Reflect real sharing state: a rename and/or a no-op detach (already
-	// unshared, or still the sole standard on its set) leaves any existing
-	// sharing relationship untouched, so the response must not assume an
-	// empty SharedWith.
+	// A rename or a no-op detach leaves sharing intact, so SharedWith is not empty.
 	shared, err := h.service.ListSharingBrandsForStandard(r.Context(), updated.PmsSetID, updated.ID)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
@@ -253,9 +239,7 @@ func (h *StandardHandler) ClearPms(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ListAll returns every brand's standards for the admin create-dialog's
-// copy/share source picker (staff-only, cross-brand — see
-// StandardService.ListAllStandards).
+// Cross-brand source picker for the admin create dialog. Staff-only.
 func (h *StandardHandler) ListAll(w http.ResponseWriter, r *http.Request) {
 	standards, err := h.service.ListAllStandards(r.Context())
 	if err != nil {
@@ -267,8 +251,8 @@ func (h *StandardHandler) ListAll(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *StandardHandler) ListForSession(w http.ResponseWriter, r *http.Request) {
-	// The brand comes from the authenticated session, never the URL: a brand
-	// must not be able to read another brand's standards by guessing an id.
+	// Brand comes from the session, never the URL, or a guessed id reads another
+	// brand's standards.
 	brandID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
@@ -284,11 +268,8 @@ func (h *StandardHandler) ListForSession(w http.ResponseWriter, r *http.Request)
 	helpers.WriteJSON(w, http.StatusOK, ToStandardWithPmsResponses(standards))
 }
 
-// ListBrsForSession returns the standards that apply when the session is
-// calculating with a BRS cultivar: its own when it is licensed to sell BRS,
-// otherwise the default BRS brand's. Same resolution as the report
-// watermark, so the standards and the logo can never disagree about which
-// brand is carrying the cultivar.
+// Same resolution as the report watermark, so standards and logo can never
+// disagree about which brand carries the cultivar.
 func (h *StandardHandler) ListBrsForSession(w http.ResponseWriter, r *http.Request) {
 	brandID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {

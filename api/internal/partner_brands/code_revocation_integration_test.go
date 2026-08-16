@@ -132,9 +132,8 @@ func TestUpdatePartnerBrand_UnrelatedEditKeepsSessions(t *testing.T) {
 func TestUpdatePartnerBrand_ResendingSameCodeKeepsSessions(t *testing.T) {
 	f := setupRevocation(t)
 
-	// The admin form posts every field, so an unchanged code arrives on
-	// every save — treating that as a rotation would sign the brand out on
-	// each edit.
+	// The admin form posts every field, so an unchanged code arrives on each save —
+	// treating that as a rotation would sign the brand out on every edit.
 	if _, err := f.svc.UpdatePartnerBrand(
 		context.Background(), f.actorID, f.brandID,
 		PartnerBrandUpdateRequest{Code: ptr("1111")}, nil,

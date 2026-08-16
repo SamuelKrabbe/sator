@@ -11,9 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// fakeStandardQuerier implements sqlc.Querier via a nil embed (any
-// unimplemented method panics loudly if a test path hits it) and overrides
-// only ListSharingBrands, which is all ListSharingBrandsForStandard needs.
+// Nil embed: any unstubbed method panics loudly. Only ListSharingBrands is stubbed.
 type fakeStandardQuerier struct {
 	sqlc.Querier
 	sharing []sqlc.ListSharingBrandsRow
@@ -98,10 +96,7 @@ func TestNumericToFloat_InvalidIsNil(t *testing.T) {
 	}
 }
 
-// Regression test for the bug where Create/Update handler responses always
-// reported shared_with as empty, regardless of the standard's actual
-// sharing state. ListSharingBrandsForStandard is the query path both
-// handlers now call to build an accurate SharedWith list.
+// Guards the bug where create/update always reported shared_with as empty.
 func TestListSharingBrandsForStandard(t *testing.T) {
 	otherBrandID := uuid.New()
 	q := &fakeStandardQuerier{sharing: []sqlc.ListSharingBrandsRow{

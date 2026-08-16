@@ -259,15 +259,8 @@ func (s *StandardService) DeleteStandard(ctx context.Context, standardID, actorI
 	return nil
 }
 
-// ListSharingBrandsForStandard returns the other brands whose standards
-// currently point at the same pms_set_id as (pmsSetID, standardID) —
-// "sharing" a standard means two brand_standards rows point at one
-// pms_set_id. Exported so handlers can attach accurate sharing state to a
-// create/update response instead of assuming a freshly built model has
-// none: CreateStandard(source=share) points the new standard's PmsSetID at
-// an existing, already-shared set from the moment it's created, and
-// UpdateStandard (rename and/or detach=false) leaves an existing sharing
-// relationship untouched either way.
+// Sharing means two brand_standards rows pointing at one pms_set_id. Exported so
+// create/update responses carry real sharing state instead of assuming none.
 func (s *StandardService) ListSharingBrandsForStandard(
 	ctx context.Context,
 	pmsSetID, standardID uuid.UUID,
@@ -434,9 +427,7 @@ func (s *StandardService) ClearPmsValue(
 	return nil
 }
 
-// ListAllStandards returns every brand's standards in one call for the admin
-// create-dialog's copy/share source picker, which needs a cross-brand list
-// rather than the per-brand ListStandardsForBrand.
+// Cross-brand list for the admin create-dialog's source picker.
 func (s *StandardService) ListAllStandards(ctx context.Context) ([]StandardWithBrandModel, error) {
 	rows, err := s.q.ListAllBrandStandards(ctx)
 	if err != nil {

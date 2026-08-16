@@ -44,34 +44,24 @@ type Config struct {
 	LogLevel              string
 	AllowUserRegistration bool
 
-	// TrustProxyHeaders enables reading the client IP from X-Forwarded-For
-	// (e.g. the brand-login rate limiter). Only safe when the app sits
-	// behind a proxy that overwrites/strips that header from client input
-	// (Cloudflare, a well-configured LB) — otherwise any caller can spoof
-	// it to reset their own rate-limit budget.
+	// Only safe behind a proxy that overwrites X-Forwarded-For; otherwise any caller
+	// spoofs it and resets their own rate-limit budget.
 	TrustProxyHeaders bool
 
-	// Email is sent via the Resend HTTPS API rather than raw SMTP — some
-	// hosts (e.g. Railway's free/hobby tiers) block outbound SMTP entirely,
-	// while HTTPS is never blocked.
+	// Resend over HTTPS, not SMTP: some hosts block outbound SMTP entirely.
 	ResendAPIKey string
 	EmailTimeout time.Duration
 	EmailFrom    string
 	SupportEmail string
 
-	// DeepL translates staff-entered cultivar text into the app's other
-	// locales at save time. The host is configurable because the key decides
-	// it: free-tier keys end in ":fx" and are only valid against
-	// api-free.deepl.com, paid keys only against api.deepl.com. Sending
-	// either to the wrong host returns 403.
+	// Host is configurable because the key decides it: ":fx" keys only reach
+	// api-free.deepl.com, paid keys only api.deepl.com, crossed returns 403.
 	DeepLAPIKey        string
 	DeepLBaseURL       string
 	TranslationTimeout time.Duration
 
-	// AllowedInviteOrigins is the set of frontend origins (scheme+host, e.g.
-	// "https://admin.example.com.br") a caller may supply as their own
-	// appURL when creating a user invite. Required on every request, exact-
-	// match only, same convention as AllowedOrigins (CORS/CSRF).
+	// Origins a caller may supply as its own invite appURL. Exact scheme+host match,
+	// same convention as AllowedOrigins.
 	AllowedInviteOrigins []string
 
 	SuperuserEmail    string
@@ -85,10 +75,7 @@ type Config struct {
 
 	ImagePresignExpiry time.Duration
 
-	// MaxMindAccountID/MaxMindLicenseKey authenticate the GeoLite2 database
-	// download that backs login-analytics geo lookup. Both empty (the
-	// default) means geo lookup degrades to "unavailable" rather than
-	// failing startup — e.g. local dev without MaxMind credentials.
+	// Both empty degrades geo lookup to unavailable rather than failing startup.
 	MaxMindAccountID  string
 	MaxMindLicenseKey string
 	GeoIPDBPath       string
@@ -222,9 +209,8 @@ func LoadConfig() *Config {
 		GeoIPDBPath:       parseString("GEOIP_DB_PATH", "./geoip/GeoLite2-City.mmdb"),
 	}
 
-	// An empty or short secret makes every access/refresh token trivially
-	// forgeable via HMAC (see internal/auth/jwt.go), so this fails startup
-	// rather than silently running an unauthenticated API.
+	// A short secret makes every token forgeable, so fail startup rather than run an
+	// effectively unauthenticated API.
 	if len(cfg.JWTSecret) < minJWTSecretBytes {
 		log.Fatalf(
 			"JWT_SECRET is missing or too short (%d bytes); must be at least %d bytes",
