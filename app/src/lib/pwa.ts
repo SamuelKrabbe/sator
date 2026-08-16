@@ -2,22 +2,46 @@ const SW_URL = '/sw.js'
 // A field device can stay on one open tab for a whole day; without a poll the
 // only update check is a cold navigation.
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
-// How long to wait for the new worker to take over before reloading anyway.
-// Android freezes a backgrounded PWA and can drop the worker the prompt was
-// raised against, which left the update button doing nothing at all.
-const ACTIVATION_TIMEOUT_MS = 3000
+// How long to wait for the new worker to take over. Generous on purpose: a
+// phone on mobile data can still be precaching megabytes when the button is
+// pressed, and reloading before the worker activates just serves the old
+// build again — which looked like an update that silently did nothing.
+const ACTIVATION_TIMEOUT_MS = 15000
 
 export type ActivateUpdate = () => void
 
+/** Resolves once the worker reaches `state`, or immediately if it is past it. */
+function reaches(worker: ServiceWorker, state: ServiceWorkerState): Promise<void> {
+    const order: ServiceWorkerState[] = ['parsed', 'installing', 'installed', 'activating', 'activated', 'redundant']
+    if (order.indexOf(worker.state) >= order.indexOf(state)) return Promise.resolve()
+
+    return new Promise((resolve) => {
+        const onChange = () => {
+            if (order.indexOf(worker.state) < order.indexOf(state)) return
+            worker.removeEventListener('statechange', onChange)
+            resolve()
+        }
+        worker.addEventListener('statechange', onChange)
+    })
+}
+
+function after(ms: number): Promise<'timeout'> {
+    return new Promise((resolve) => window.setTimeout(() => resolve('timeout'), ms))
+}
+
 /**
- * Tells whichever worker is currently waiting to take over, then falls back to
- * reloading if it never does.
+ * Hands over to the waiting worker, and reloads only once it has actually
+ * taken over.
  *
  * The registration is looked up again at click time rather than captured when
  * the prompt was raised: on Android the app is frozen while backgrounded, and
  * the worker the prompt was raised against can be gone by the time the button
- * is pressed — posting to it then silently does nothing, which is exactly how
- * this failed on a real phone while working on desktop.
+ * is pressed.
+ *
+ * Reloading on a timer instead of on activation is what made this look like it
+ * worked while doing nothing: the page came back on the old worker's precache,
+ * found the same build still waiting, and offered the update again — forever.
+ * A failed handover now leaves the prompt up rather than faking a refresh.
  */
 async function activateWaitingWorker(reload: () => void): Promise<void> {
     try {
@@ -29,30 +53,34 @@ async function activateWaitingWorker(reload: () => void): Promise<void> {
 
         // A frozen tab can miss the updatefound that would have surfaced a
         // newer worker, so ask once before giving up on finding one.
-        if (!registration.waiting) {
+        if (!registration.waiting && !registration.installing) {
             await registration.update()
         }
 
-        const waiting = registration.waiting ?? registration.installing
-        if (!waiting) {
+        const worker = registration.waiting ?? registration.installing
+        if (!worker) {
             reload()
             return
         }
 
-        if (waiting.state === 'installed') {
-            waiting.postMessage({ type: 'SKIP_WAITING' })
-        } else {
-            // Still installing: it cannot skip waiting yet, so ask as soon as
-            // it can.
-            waiting.addEventListener('statechange', () => {
-                if (waiting.state === 'installed') waiting.postMessage({ type: 'SKIP_WAITING' })
-            })
+        // A worker still precaching cannot skip waiting yet.
+        const installed = await Promise.race([reaches(worker, 'installed'), after(ACTIVATION_TIMEOUT_MS)])
+        if (installed === 'timeout') {
+            console.error('Service worker did not finish installing; keeping the update prompt')
+            return
         }
 
-        // controllerchange normally reloads. If the worker never takes over,
-        // the user pressed a button that did nothing — reload regardless, so
-        // the next navigation at least picks up the new build.
-        window.setTimeout(reload, ACTIVATION_TIMEOUT_MS)
+        worker.postMessage({ type: 'SKIP_WAITING' })
+
+        const activated = await Promise.race([reaches(worker, 'activated'), after(ACTIVATION_TIMEOUT_MS)])
+        if (activated === 'timeout') {
+            console.error('Service worker never activated; keeping the update prompt')
+            return
+        }
+
+        // controllerchange normally gets here first; this covers the case
+        // where the page was never controlled to begin with.
+        reload()
     } catch (error) {
         console.error('Service worker activation failed', error)
         reload()

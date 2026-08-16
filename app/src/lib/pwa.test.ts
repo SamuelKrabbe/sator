@@ -11,10 +11,26 @@ interface FakeWorker {
     state: string
     postMessage: ReturnType<typeof vi.fn>
     addEventListener: ReturnType<typeof vi.fn>
+    removeEventListener: ReturnType<typeof vi.fn>
+    /** Drives the worker through its lifecycle the way the browser would. */
+    advance: (state: string) => void
 }
 
 function worker(state = 'installed'): FakeWorker {
-    return { state, postMessage: vi.fn(), addEventListener: vi.fn() }
+    const listeners: Array<() => void> = []
+    const w: FakeWorker = {
+        state,
+        postMessage: vi.fn(),
+        addEventListener: vi.fn((_: string, fn: () => void) => listeners.push(fn)),
+        removeEventListener: vi.fn(),
+        advance: (next: string) => {
+            w.state = next
+            listeners.forEach((fn) => fn())
+        },
+    }
+    // The real worker activates when it is told to skip waiting.
+    w.postMessage.mockImplementation(() => w.advance('activated'))
+    return w
 }
 
 let registration: {
@@ -67,6 +83,18 @@ async function prompt(): Promise<() => void> {
     return activate!
 }
 
+// The prompt only fires for a worker already waiting, so an installing-worker
+// case has to reach activateWaitingWorker through a registration that reports
+// one waiting at prompt time and an installing one at click time.
+async function promptFromInstalling(installing: FakeWorker): Promise<() => void> {
+    const waitingAtPromptTime = worker()
+    registration.waiting = waitingAtPromptTime
+    const activate = await prompt()
+    registration.waiting = null
+    registration.installing = installing
+    return activate
+}
+
 describe('registerServiceWorker', () => {
     it('offers the update when a build is waiting behind a live controller', async () => {
         await expect(prompt()).resolves.toBeTypeOf('function')
@@ -106,18 +134,46 @@ describe('registerServiceWorker', () => {
         expect(registration.update).toHaveBeenCalled()
     })
 
-    it('reloads anyway when the worker never takes over', async () => {
+    it('reloads once the worker has actually taken over', async () => {
         const activate = await prompt()
+
+        activate()
+        await vi.waitFor(() => {
+            if (reload.mock.calls.length === 0) throw new Error('not reloaded yet')
+        })
+        expect(registration.waiting!.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+    })
+
+    it('keeps the prompt up instead of faking a refresh when the worker never activates', async () => {
+        const activate = await prompt()
+        // A worker that ignores SKIP_WAITING: reloading here would come back on
+        // the old precache and offer the same update again, forever.
+        registration.waiting!.postMessage.mockImplementation(() => { })
 
         activate()
         await vi.waitFor(() => {
             if (registration.waiting!.postMessage.mock.calls.length === 0) throw new Error('not posted yet')
         })
-        expect(reload).not.toHaveBeenCalled()
 
-        // Without this the button is a no-op from the user's point of view.
-        await vi.advanceTimersByTimeAsync(3000)
-        expect(reload).toHaveBeenCalled()
+        await vi.advanceTimersByTimeAsync(20000)
+        expect(reload).not.toHaveBeenCalled()
+    })
+
+    it('waits for a worker that is still precaching before telling it to take over', async () => {
+        registration.waiting = null
+        const installing = worker('installing')
+        registration.installing = installing
+
+        const activate = await promptFromInstalling(installing)
+
+        activate()
+        await vi.advanceTimersByTimeAsync(1000)
+        expect(installing.postMessage).not.toHaveBeenCalled()
+
+        installing.advance('installed')
+        await vi.waitFor(() => {
+            if (installing.postMessage.mock.calls.length === 0) throw new Error('not posted yet')
+        })
     })
 
     it('reloads when there is no registration left to talk to', async () => {
