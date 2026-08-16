@@ -41,3 +41,6 @@ Thumbs.db
 
 # Chromium gate screenshots, reviewed then discarded
 .gates/
+
+# Downloaded MaxMind GeoLite2 database (~60MB, refetched weekly at runtime)
+api/geoip/

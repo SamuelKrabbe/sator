@@ -84,6 +84,14 @@ type Config struct {
 	StorageRegion    string
 
 	ImagePresignExpiry time.Duration
+
+	// MaxMindAccountID/MaxMindLicenseKey authenticate the GeoLite2 database
+	// download that backs login-analytics geo lookup. Both empty (the
+	// default) means geo lookup degrades to "unavailable" rather than
+	// failing startup — e.g. local dev without MaxMind credentials.
+	MaxMindAccountID  string
+	MaxMindLicenseKey string
+	GeoIPDBPath       string
 }
 
 func LoadConfig() *Config {
@@ -208,6 +216,10 @@ func LoadConfig() *Config {
 		StorageRegion:    parseString("STORAGE_REGION", "auto"),
 
 		ImagePresignExpiry: parseDuration("IMAGE_PRESIGN_EXPIRY", 15*time.Minute),
+
+		MaxMindAccountID:  os.Getenv("MAXMIND_ACCOUNT_ID"),
+		MaxMindLicenseKey: os.Getenv("MAXMIND_LICENSE_KEY"),
+		GeoIPDBPath:       parseString("GEOIP_DB_PATH", "./geoip/GeoLite2-City.mmdb"),
 	}
 
 	// An empty or short secret makes every access/refresh token trivially
