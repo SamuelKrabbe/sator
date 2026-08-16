@@ -18,11 +18,6 @@ export interface LocalizedText {
 
 export type GrowthCycleEnum = "perene" | "anual";
 
-export const GROWTH_CYCLE_LABELS: Record<GrowthCycleEnum, string> = {
-  perene: "Perene",
-  anual: "Anual",
-};
-
 export interface CultivarResponse {
   id: string;
   name: string;
@@ -135,12 +130,17 @@ export function sourceLanguageText(value: LocalizedText | string | null | undefi
   return value[value.source_lang] ?? null;
 }
 
-// Read-only, Portuguese-first surface: show the pt variant, falling back to
-// the source language for a row still mid-backfill (pt not yet filled in).
-export function viewerLanguageText(value: LocalizedText | string | null | undefined): string | null {
+// Read-only surface: the staff member reads it in the language they picked for
+// the admin UI, falling back to the source language for a row still
+// mid-backfill (that locale not yet filled in). A bare string is a record
+// written before this feature existed — always Portuguese.
+export function viewerLanguageText(
+  value: LocalizedText | string | null | undefined,
+  language: Language,
+): string | null {
   if (!value) return null;
   if (typeof value === "string") return value;
-  return value.pt || value[value.source_lang] || null;
+  return value[language] || value[value.source_lang] || null;
 }
 
 export function detailsToForm(d: CultivarDetailsResponse | null | undefined): CultivarDetailsRequest {
