@@ -55,11 +55,16 @@ func WriteErrorCode(w http.ResponseWriter, status int, err error, code string) {
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
+// Caps a JSON request body. The largest legitimate one is a 200-id batch
+// presign (~8KB); this leaves generous headroom and stops an unbounded body
+// from being read fully into memory before validation rejects it.
+const MaxJSONBodyBytes = 1 << 20 // 1MB
+
 func ParseJSON(r *http.Request, v any) error {
 	if r.Body == nil {
 		return fmt.Errorf("missing request body")
 	}
-	dec := json.NewDecoder(r.Body)
+	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, MaxJSONBodyBytes))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
 		return err

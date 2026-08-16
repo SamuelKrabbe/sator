@@ -66,6 +66,14 @@ func TestParseJSON_MalformedJSON(t *testing.T) {
 	}
 }
 
+func TestParseJSON_RejectsOversizedBody(t *testing.T) {
+	body := `{"name":"` + strings.Repeat("A", MaxJSONBodyBytes+1) + `"}`
+	var p testPayload
+	if err := ParseJSON(newJSONRequest(body), &p); err == nil {
+		t.Fatal("expected an error for a body over the size cap, got nil")
+	}
+}
+
 func TestValidateStruct(t *testing.T) {
 	if err := ValidateStruct(&testPayload{Name: "ok"}); err != nil {
 		t.Fatalf("expected valid struct to pass, got %v", err)
