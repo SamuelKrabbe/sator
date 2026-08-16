@@ -34,7 +34,10 @@ export async function withRefresh(fn: () => Promise<Response>): Promise<Response
 }
 
 export async function login(payload: LoginPayload): Promise<AuthBrandResponse | null> {
-  const res = await jsonFetch(`${ENDPOINT}/brand/login`, "POST", payload);
+  // Sent so staff can sanity-check the approximate, IP-derived location the
+  // backend stores against it. Free and prompt-free, unlike geolocation.
+  const body = { ...payload, client_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+  const res = await jsonFetch(`${ENDPOINT}/brand/login`, "POST", body);
   return parseResponse<AuthBrandResponse>(res, "Failed to login");
 }
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { logout } from './auth'
+import { login, logout } from './auth'
 
 describe('logout', () => {
     let fetchMock: ReturnType<typeof vi.fn>
@@ -40,5 +40,31 @@ describe('logout', () => {
         // here silently aborts clearing local state and navigating away,
         // which is exactly what "logout doesn't work" looks like to a user.
         await expect(logout()).resolves.toBeUndefined()
+    })
+})
+
+describe('login', () => {
+    let fetchMock: ReturnType<typeof vi.fn>
+
+    beforeEach(() => {
+        fetchMock = vi.fn()
+        vi.stubGlobal('fetch', fetchMock)
+    })
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it('sends the browser timezone in the login request body', async () => {
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 200 }))
+
+        await login({ code: '1234' })
+
+        const [, options] = fetchMock.mock.calls[0]
+        const body = JSON.parse(String((options as RequestInit).body))
+        expect(body.code).toBe('1234')
+        // Cross-checks the IP-derived location the backend records; it is the
+        // one field the client has to supply, since the server cannot infer it.
+        expect(body.client_timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone)
     })
 })
