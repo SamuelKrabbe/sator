@@ -54,13 +54,8 @@ async function getImageDimensions(dataUrl: string): Promise<{ width: number; hei
   })
 }
 
-// Bakes opacity into the pixel alpha channel instead of using jsPDF's
-// ExtGState opacity (doc.GState/setGState). Some lightweight PDF renderers —
-// notably WhatsApp's own attachment-preview thumbnailer — don't honor the
-// PDF transparency-group opacity and paint the image as an opaque, glitchy
-// block, even though full viewers (Chrome, Adobe Reader) render it correctly.
-// A PNG alpha channel (image soft mask) is a far more universally supported
-// PDF feature, so this sidesteps the compatibility bug entirely.
+// Alpha baked into the pixels rather than ExtGState opacity: some renderers,
+// WhatsApp's preview among them, paint the transparency group as an opaque block.
 async function loadImageWithOpacity(
   dataUrl: string,
   opacity: number
@@ -89,9 +84,8 @@ async function loadImageWithOpacity(
 }
 
 
-// Every report in this app wears the same chrome — header band, client box,
-// watermark pair, partner footer. It lives here so the comparison report and
-// the single-calculation report cannot drift apart.
+// One chrome for every report, so the comparison and single-calculation reports
+// cannot drift apart.
 export const PDF_COLORS = {
   primary: [198, 232, 208] as [number, number, number],
   primaryDark: [156, 203, 171] as [number, number, number],
@@ -250,9 +244,8 @@ const totalWatermarkH = (
   watermarks.length * WATERMARK_TARGET_HEIGHT + (watermarks.length - 1) * WATERMARK_SPACING
 )
 
-// Every image is decoded once and then stamped on each page: a two-page
-// comparison would otherwise pay for the fetch, the alpha bake and the
-// embedded copy twice.
+// Decoded once and stamped per page: a two-page report would otherwise pay for the
+// fetch and alpha bake twice.
 const stamps: { dataUrl: string; width: number; height: number }[] = []
 
 for (const wm of watermarks) {
@@ -317,9 +310,8 @@ try {
   console.warn('Could not load Basso logo:', e)
 }
 
-// Watermark and footer are what make a page recognisable as ours, so every
-// page carries them — a comparison report spills onto a second page, and
-// drawing only on whichever page happened to be current left page one bare.
+// Every page carries them: a comparison spills onto a second page, and drawing
+// only on the current one left page one bare.
 const pageCount = doc.getNumberOfPages()
 
 for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {

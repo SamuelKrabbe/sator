@@ -14,23 +14,15 @@ import {
 } from '@/features/calculator'
 import type { StandardWithPms } from '@/features/standards'
 
-// By path, not through the feature barrel: eager code imports the barrel, so
-// resolving through it meant the dialog was already in the entry chunk and
-// this lazy() deferred nothing.
+// By path: eager code imports the barrel, so resolving through it left the dialog
+// in the entry chunk and this lazy() deferred nothing.
 const GeneratePdfDialog = lazy(() =>
   import("./GeneratePDFDialog")
   .then(module => ({ default: module.GeneratePdfDialog }))
 );
 
-// Chakra's Box already declares a `transition` style prop (CSS string) that
-// collides with framer's `transition` prop (a spring/tween config object) —
-// motion.create(Box) fails to typecheck with both in scope. A plain
-// motion.div wrapper avoids the collision; the layout props that used to
-// live on the animated element move to a plain Box child instead.
-//
-// Spec 5.3: mobile rises+fades on the expressive spatial spring; the sticky
-// desktop column only fades (no layout shift, no scroll) on the standard
-// effects spring — two different springs, not one reused for both.
+// motion.create(Box) collides with Chakra's own transition prop, so a motion.div
+// wraps it. Mobile rises on the spatial spring, desktop only fades.
 const toTransition = (spring: { stiffness: number; damping: number; mass: number }) => ({
   type: 'spring' as const,
   stiffness: spring.stiffness,
@@ -84,8 +76,7 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
         totalInvestment: areaHa * investmentPerHaRaw,
     } : null
 
-    // The namesake value: pure viable seeds per unit is what the comparison
-    // feature argues from, not the investment total — exactly one metric
+    // Pure viable seeds per unit is what the comparison argues from — one metric
     // headline per screen.
     const headlineValue = isThrow ? result.pureAndViableSeedsPerM2 : result.pureAndViableSeedsPerLinearM
 

@@ -11,9 +11,8 @@ export const NAV_BAR_TOTAL_HEIGHT = `calc(${NAV_BAR_HEIGHT} + env(safe-area-inse
 export const NAV_RAIL_WIDTH = "80px";
 export const NAV_DRAWER_WIDTH = "360px";
 
-// Header height at base and md+ breakpoints. Shared by Header (which owns
-// the height) and the rail/drawer (which stick
-// right below it) so the two can't drift apart again.
+// Shared by the Header that owns the height and the rail/drawer that stick below
+// it, so the two cannot drift apart again.
 export const HEADER_HEIGHT = { base: "60px", md: "72px" };
 
 // The header reserves the top inset via padding, so anything sticking to its

@@ -1,8 +1,5 @@
-// Route components and on-demand dialogs are deliberately absent from this
-// barrel: eager code imports it, so a re-export here puts them back in the
-// entry chunk and their lazy() boundaries yield no chunk at all. The
-// ClientData re-export below is type-only, which the build erases, so it
-// costs nothing.
+// Lazy routes and dialogs stay out of this barrel: eager code imports it, so a
+// re-export puts them back in the entry chunk. The type-only export is erased.
 export type { ClientData } from './GeneratePDFDialog';
 
 export * from './ComparisonCard';

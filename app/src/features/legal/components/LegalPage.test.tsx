@@ -12,9 +12,8 @@ function renderAt(route: string) {
 
 it('shows an ErrorState, not an improvised heading, for an unknown document', () => {
     const { container } = renderAt('/legal/does-not-exist')
-    // Both the old Heading branch and ErrorState show the same copy, so the
-    // copy alone can't tell them apart — the icon ErrorState renders is
-    // what's actually distinctive (the old branch has none before the title).
+    // Both branches show the same copy, so the icon is what actually distinguishes
+    // ErrorState from the old heading.
     expect(container.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument()
     expect(screen.getByText('Documento não encontrado')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Voltar' })).toBeInTheDocument()

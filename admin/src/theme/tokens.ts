@@ -1,9 +1,5 @@
-// Primitive scales. Byte-identical across app/ and admin/ and guarded in CI —
-// edit one copy and cp it across, never hand-edit both.
-//
-// Chakra's own spacing, radii, fontSizes and zIndex scales are deliberately
-// not redeclared: M3's 4dp grid with 8dp rhythm is already Chakra's scale, so
-// inheriting defaultConfig is the M3-correct choice rather than a shortcut.
+// Primitive scales. Byte-identical across app/ and admin/ and CI-guarded — copy,
+// never hand-edit both. Chakra's spacing, radii and zIndex are already M3's grid.
 
 // Equal to Chakra's defaults. Declared so later phases can point at a named
 // set instead of an implicit one.
@@ -17,11 +13,8 @@ export const breakpoints = {
 
 export const tokens = {
   colors: {
-    // Built in OKLCH at a fixed hue of 150, with evenly spaced perceptual
-    // lightness and chroma peaking at 500 where the colour is decorative
-    // rather than at the step that has to carry text. The ramp it replaced
-    // drifted 155 -> 160 -> 144 in hue and stepped 5.3 at the light end
-    // against 13.5 at the dark end.
+    // OKLCH at hue 150, evenly spaced lightness, chroma peaking at 500 where colour is
+    // decorative rather than carrying text.
     pasture: {
       50: { value: "#EAF8EC" },
       100: { value: "#CAECCF" },
@@ -35,11 +28,8 @@ export const tokens = {
       900: { value: "#0C2D15" },
     },
 
-    // Overrides Chakra's inherited default, which is Zinc at OKLCH hue 286 —
-    // blue-violet, 136 degrees from the accent, giving every surface and the
-    // whole of dark mode a cool cast. These hold Zinc's exact lightness values
-    // and change only hue and chroma, so every contrast relationship measured
-    // in P2 is preserved to within 0.05.
+    // Overrides Chakra's Zinc (hue 286, blue-violet under a green accent). Holds Zinc's
+    // lightness exactly, so measured contrast is preserved to within 0.05.
     gray: {
       50: { value: "#F9FAF9" },
       100: { value: "#F2F5F3" },
@@ -119,10 +109,8 @@ export const tokens = {
     touch: { value: "44px" },
   },
 
-  // Named by role, not by t-shirt size, so they cannot collide with Chakra's
-  // scale — 32 call sites still resolve borderRadius="md" and must keep doing
-  // so until P5 migrates them one at a time. 14px is deliberately not a
-  // framework default.
+  // Named by role so they cannot collide with Chakra's scale, which 32 call sites
+  // still resolve. 14px is deliberately not a framework default.
   radii: {
     control: { value: "8px" },
     surface: { value: "14px" },
@@ -153,10 +141,8 @@ export const tokens = {
   },
 }
 
-// Sator's seven type roles. M3's fifteen-style scale was replaced rather than
-// subset: its values are tuned for Roboto and its 400-weight display sizes read
-// thin in Inter. A screen uses at most four of these — more is a hierarchy
-// failure, not richness.
+// Seven roles, replacing M3's fifteen: those are tuned for Roboto and read thin in
+// Inter. Four on a screen is the ceiling before hierarchy fails.
 export const textStyles = {
   pageTitle: {
     value: { fontSize: "1.875rem", lineHeight: "2.25rem", fontWeight: "700", letterSpacing: "-0.02em" },

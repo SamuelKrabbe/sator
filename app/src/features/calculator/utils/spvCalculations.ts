@@ -19,13 +19,8 @@ export function getPMS(
   return recorded
 }
 
-// Whether the PMS field is user-editable for the current
-// (cultivarStandard, cultivar) pair — the explicit "Other" option, or a real
-// standard with no recorded PMS for the selected cultivar. Computed fresh
-// from form/cultivar/standards every call (not read off form.customPMS's
-// null-ness) so it stays correct across cultivar changes too, not just
-// standard changes — see SPVCalculator.tsx's handleChange('cultivarName', ...),
-// which (correctly) never touches customPMS itself.
+// Editable for the explicit "Other" option or a standard with no recorded PMS.
+// Computed from form and standards, so a cultivar change stays correct.
 export function isCustomStandard(
   form: Pick<FormState, 'cultivarStandard'>,
   cultivar: CultivarResponse | undefined,
@@ -48,10 +43,8 @@ export interface RawResult {
   pms: number
 }
 
-// Split out of calculateResults so the comparison derives its metrics from the
-// same arithmetic instead of re-implementing it, and so nothing is rounded
-// before a view formats it. Callers supply the PMS: getPMS needs the standards
-// list, which a stored comparison snapshot does not carry.
+// Shared with the comparison so the arithmetic exists once and nothing rounds
+// before a view formats it. Callers pass the PMS: a snapshot carries no standards.
 export function computeRawResults(form: FormState, pms: number): RawResult {
   const viability = parsePercentage(form.viability)
   const germination = parsePercentage(form.germination)
@@ -126,11 +119,8 @@ export function isFormValid(
 
   if (!commonFieldsValid) return false;
 
-  // Whether the PMS field requires a typed value is derived fresh from
-  // (form, cultivar, standards) via isCustomStandard — not from
-  // form.customPMS's null-ness, which is only ever synchronized on standard
-  // changes (handleStandardChange) and goes stale the moment the cultivar
-  // changes.
+  // Derived from form, cultivar and standards, not from customPMS's null-ness, which
+  // only resynchronizes on a standard change.
   if (isCustomStandard(form, cultivar, standards) && !!validatePositive(form.customPMS ?? '')) {
     return false;
   }

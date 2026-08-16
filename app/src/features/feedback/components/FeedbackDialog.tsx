@@ -60,10 +60,8 @@ export function FeedbackDialog(props: { open: boolean; onOpenChange: (open: bool
                         closable: true,
                     });
                 } catch (err) {
-                    // fetch rejects with a TypeError on network failure (before any
-                    // HTTP response), distinct from the plain Error parseResponse
-                    // throws for a server-returned error - only the former should
-                    // be queued for retry, the latter would just fail again.
+                    // Only a network TypeError is worth queueing; a server-returned error would just
+                    // fail again.
                     if (err instanceof TypeError) {
                         await enqueueFeedback(payload);
                         toaster.create({

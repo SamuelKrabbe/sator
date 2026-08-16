@@ -37,10 +37,8 @@ function CopyButton({ text }: { text: string }) {
     );
 }
 
-// Sator's four-role budget for this screen: pageTitle, sectionTitle,
-// cardTitle, body. h3/h4 collapse onto cardTitle, and bodySm is dropped
-// entirely — table cells, code text and the code-language caption all read
-// as body instead, so the whole viewer never introduces a fifth role.
+// Four roles for this screen: h3/h4 collapse onto cardTitle and bodySm is dropped,
+// so the viewer never introduces a fifth.
 const components: Components = {
     h1: ({ children }) => (
         <Heading as="h1" textStyle="pageTitle" mt={{ base: 6, md: 8 }} mb={{ base: 3, md: 4 }}>
@@ -178,10 +176,8 @@ interface MarkdownViewerProps {
     children: string;
 }
 
-// The screen owns its title — LegalPage renders it as the page heading, in the
-// app's own language, in the same place every other screen puts one. The .md
-// keeps its h1 because those files are also read standalone, so it is dropped
-// here rather than deleted from the source.
+// The screen owns the title, in the app's language. The .md keeps its h1 because
+// those files are also read standalone, so it is dropped here instead.
 const LEADING_TITLE = /^#[^\S\n]+[^\n]*\n+/;
 
 export const MarkdownViewer = memo(function MarkdownViewer({

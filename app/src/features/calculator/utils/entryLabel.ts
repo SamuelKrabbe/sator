@@ -3,9 +3,8 @@ import type { ComparisonEntry } from '@/features/calculator'
 
 type Translate = (key: DictKey, params?: Record<string, string | number>) => string
 
-// Two entries of the same cultivar under different padrões are a normal
-// comparison, and they read identically without the standard — so every
-// surface that names an entry names both parts.
+// Two entries of one cultivar under different padroes read identically without the
+// standard, so every surface names both.
 export function entryLabel(entry: ComparisonEntry, t: Translate): string {
   const name = entry.cultivarName || '—'
   const standard = entry.standardName || t('calculator.standardOther')

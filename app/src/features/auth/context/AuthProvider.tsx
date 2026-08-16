@@ -28,20 +28,12 @@ function getCachedBrand(): AuthBrandResponse | null {
     }
 }
 
-// Same class of stale-session-data bug as the IndexedDB standards store
-// cleared below: useSpvCalculator persists the last-selected form (including
-// cultivarStandard, a standard id only meaningful within the brand session
-// that fetched it) to sessionStorage under this key so it survives Android's
-// aggressive tab reloads. Not imported from features/calculator to avoid a
-// cross-feature dependency for one field — this is a self-contained mirror
-// of its FORM_STORAGE_KEY.
+// The persisted form holds a cultivarStandard id, meaningful only inside the brand
+// session that fetched it. Mirrored here to avoid a cross-feature import.
 const CALCULATOR_FORM_STORAGE_KEY = "spv-calculator-form";
 
-// Same rationale as CALCULATOR_FORM_STORAGE_KEY above: each comparison entry
-// embeds a cultivarStandard id plus resolved cultivar/standard display names
-// scoped to the brand session that built them, so a leftover entry would
-// leak into the next brand's /comparison page. Mirrors useSpvCalculator's
-// COMPARISONS_STORAGE_KEY.
+// Comparison entries embed brand-scoped ids and names, so a leftover would leak
+// into the next brand's comparison page.
 const CALCULATOR_COMPARISONS_STORAGE_KEY = "spv-calculator-comparisons";
 
 function clearCultivarStandardFromSession(): void {
@@ -81,9 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setPartner(data); // Update live state with fresh server data
             }
         } catch (err) {
-            // A deactivated partner's brand loses access everywhere, so the
-            // re-sync this catch already ran on every `partners` SSE event
-            // doubles as the deactivation check — no new endpoint needed.
+            // The re-sync this catch already runs doubles as the deactivation check.
             if (err instanceof ApiError && err.code === "partner_inactive") {
                 clearSession("partner_inactive");
                 return;
@@ -94,8 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         if (!brand?.partner_id) {
-            // Clearing derived state when the brand loses its partner, not syncing
-            // from an external system — same shape allowed elsewhere (e.g. admin's providers).
+            // Clearing derived state, not syncing an external system.
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setPartner(null);
             return;
@@ -119,8 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         if (!lastEvent || lastEvent.entity !== "partners") return;
         if (!brand?.partner_id) return;
-        // Reacting to an external system (SSE) update — setState happens
-        // asynchronously inside syncPartnerToDB after the network call resolves.
+        // Reacting to SSE; the setState happens after the fetch resolves.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         void syncPartnerToDB(brand.partner_id);
     }, [lastEvent, brand?.partner_id, syncPartnerToDB]);

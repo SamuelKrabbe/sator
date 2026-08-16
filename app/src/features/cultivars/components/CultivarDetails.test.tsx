@@ -55,11 +55,8 @@ beforeEach(() => {
 })
 
 describe('CultivarDetails', () => {
-    // The provider reuses isLoading/error for both the cultivar list and the
-    // per-cultivar details fetch (CultivarsProvider.tsx:125-147) — this proves
-    // the drawer surfaces a failed details fetch instead of silently falling
-    // through to the generic "no details" copy, which is what it did before
-    // the split moved this branch onto ErrorState.
+    // The provider shares isLoading and error between list and details, so this pins
+    // that a failed details fetch surfaces instead of reading as "no details".
     it('shows an ErrorState when the details fetch failed, not the raw error text', () => {
         renderDetailsWith({ details: null, isLoading: false, error: new Error('boom') })
 
@@ -76,9 +73,8 @@ describe('CultivarDetails', () => {
         expect(screen.getByRole('status', { name: 'Carregando…' })).toBeInTheDocument()
     })
 
-    // Smoke-checks the split: CultivarDetails now imports the canvas-drawing
-    // logic from exportCultivarSpecsImage.ts rather than defining it inline,
-    // so this proves that wiring renders the full specs view without error.
+    // Smoke-checks the split: the specs view still renders with the canvas logic
+    // imported rather than inline.
     it('renders the full specs view for a loaded cultivar', () => {
         renderDetailsWith({
             details: {

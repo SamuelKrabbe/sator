@@ -24,19 +24,13 @@ interface Options {
     onDismiss: () => void;
 }
 
-/**
- * Drag-to-dismiss for a bottom sheet. A downward drag that starts while the
- * body is already scrolled to the top stops being a scroll and starts moving
- * the sheet; releasing past a distance or velocity threshold closes it, and
- * anything short of that springs back.
- */
+// Drag-to-dismiss for a bottom sheet: a downward drag from a top-scrolled body
+// moves it, and a release past distance or velocity closes it.
 export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
     const [dragY, setDragY] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
-    // State, not a ref: Ark portals the sheet a commit after it opens, so an
-    // effect reading a plain useRef finds null and never runs again — which
-    // left the touch listeners below unattached and the drag losing every
-    // gesture that started over the scrollable body.
+    // State, not a ref: Ark portals the sheet a commit after it opens, so an effect
+    // reading a useRef finds null and never reruns.
     const [sheetNode, setSheetNode] = useState<HTMLElement | null>(null);
 
     // Gesture bookkeeping is refs, not state: it changes every pointermove and
@@ -56,17 +50,14 @@ export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
         setDragY(0);
     }, []);
 
-    // Ark hands the sheet a freshly composed ref on every render, so React
-    // detaches and reattaches it constantly — reacting to the null would have
-    // torn the touch listeners off mid-gesture. Only a real new node counts;
-    // listeners on the old one die with it.
+    // Ark composes a new ref every render, so only a real node counts — reacting to
+    // the null tore the listeners off mid-gesture.
     const setSheetRef = useCallback((node: HTMLElement | null) => {
         if (node) setSheetNode((current) => (current === node ? current : node));
     }, []);
 
-    // Clearing the offset on release would undo the frozen position mid-close,
-    // so it survives until the sheet comes back — adjusted during render rather
-    // than in an effect, which would paint the stale offset for a frame first.
+    // The offset survives until the sheet returns, adjusted in render: an effect would
+    // paint the stale value for a frame first.
     const [wasOpen, setWasOpen] = useState(isOpen);
     if (wasOpen !== isOpen) {
         setWasOpen(isOpen);
@@ -83,9 +74,8 @@ export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
         // below would cost them focus.
         if ((e.target as HTMLElement).closest?.(INTERACTIVE)) return;
 
-        // Without this a drag selects the text it passes over, and the next
-        // press on that selection starts a native drag — which makes the
-        // browser fire pointercancel and the sheet stops responding at all.
+        // Otherwise the drag selects text, and pressing that selection starts a native
+        // drag, which fires pointercancel and kills the sheet.
         if (e.pointerType === 'mouse') {
             e.preventDefault();
             window.getSelection?.()?.removeAllRanges();
@@ -114,11 +104,8 @@ export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
             }
             dragging.current = true;
             setIsDragging(true);
-            // Capture only for mouse. Capturing a touch pointer while the
-            // browser is still deciding who owns the gesture makes Android
-            // resolve it against us and fire pointercancel — the sheet moved a
-            // few pixels and snapped back. A touch pointer stays on its target
-            // for the life of the gesture anyway.
+            // Mouse only: capturing a touch pointer mid-negotiation makes Android fire
+            // pointercancel. A touch pointer stays on its target anyway.
             if (e.pointerType === 'mouse') {
                 e.currentTarget.setPointerCapture?.(e.pointerId);
             }
@@ -145,9 +132,8 @@ export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
             return;
         }
 
-        // Hold the sheet where the finger left it and let the close animation
-        // carry on from there. Zeroing dragY first snapped it back up to full
-        // height for a frame before it closed.
+        // Hold where the finger left it: zeroing dragY snapped the sheet back to full
+        // height for a frame before closing.
         active.current = false;
         dragging.current = false;
         velocity.current = 0;
@@ -155,15 +141,8 @@ export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
         onDismiss();
     }, [onDismiss, reset]);
 
-    // React attaches touchmove passively, so a preventDefault inside a React
-    // handler is a no-op and the browser claims the gesture — for overscroll,
-    // or on Android for pull-to-refresh — and cancels the pointer. A
-    // non-passive listener is the only way to hold onto the drag on touch.
-    //
-    // It has to claim the gesture on the *first* move, before the slop
-    // threshold that starts the visible drag: the browser decides who owns a
-    // touch gesture from its opening move, and every later touchmove arrives
-    // with cancelable already false.
+    // React attaches touchmove passively, so preventDefault needs a non-passive
+    // listener, claimed on the first move before cancelable goes false.
     useEffect(() => {
         const el = sheetNode;
         if (!el) return;

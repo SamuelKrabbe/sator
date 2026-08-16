@@ -91,10 +91,8 @@ describe('getBrsBrand', () => {
     })
 
     it('returns null when the cached brand belongs to a different session (never falls back cross-session)', async () => {
-        // Cache holds brand-2's session data (e.g. left behind by a previous
-        // login on this device); brand-1 is now signing in and hits a
-        // transient fetch failure. The stale, unrelated brand-2 cache must
-        // never surface as brand-1's fallback.
+        // A previous brand's cached data must never surface as this brand's offline
+        // fallback.
         await seedCache({ ...BRAND, sessionBrandId: 'brand-2' })
         fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
 

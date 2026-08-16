@@ -171,9 +171,7 @@ describe('projectOverArea', () => {
 
 describe('breakEvenPricePerKg', () => {
   it('prices the losing side down to a tie on cost per thousand plants', () => {
-    // a: R$ 120/ha over 400 000 plants → R$ 0,30 per 1 000.
-    // b: R$ 120/ha over 200 000 plants → R$ 0,60, so b has ground to make up:
-    // it must reach R$ 0,30 × 200 = R$ 60/ha, i.e. R$ 15/kg over 4 kg.
+    // a is R$ 0,30 per 1 000 plants; b is R$ 0,60, so b must reach R$ 60/ha to draw.
     const a = entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' })
     const b = entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30', germination: '50' })
     const be = breakEvenPricePerKg(a, b)!

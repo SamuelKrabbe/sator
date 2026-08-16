@@ -20,9 +20,8 @@ export interface BuiltPdf {
   shareText: string
 }
 
-// Bundled static logos used when a presigned partner/brand logo URL fails to
-// load. Only appropriate when an approximate watermark is harmless — see
-// WatermarkFallbacks docs for the BRS case where it is not.
+// Bundled fallbacks, only where an approximate watermark is harmless — never for
+// the BRS case.
 export const BUNDLED_WATERMARK_FALLBACKS: WatermarkFallbacks = {
   partnerLogo: '/logos/mhm/mhm_160.png',
   partnerBrandLogo: '/logos/basso/basso_160.png',

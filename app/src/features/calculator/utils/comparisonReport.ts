@@ -6,9 +6,8 @@ import { entryLabel } from './entryLabel'
 type Translate = (key: DictKey, params?: Record<string, string | number>) => string
 type FormatIndicator = (key: IndicatorKey, value: number) => string
 
-// One template per sentence with interpolated numbers. A sentence assembled
-// from concatenated fragments does not survive translation into Spanish or
-// English, where the clause order differs.
+// One template per sentence: fragments concatenated in Portuguese clause order do
+// not survive translation.
 export function buildComparisonReport(
   metrics: ComparisonMetrics,
   a: ComparisonEntry,

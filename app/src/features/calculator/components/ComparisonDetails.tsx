@@ -10,9 +10,8 @@ interface ComparisonDetailsProps {
     defaultOpen?: boolean
 }
 
-// A disclosure, not a select: the two calculations must stay simultaneous —
-// the screen exists to hold them side by side — while costing no vertical
-// space above the verdict until someone asks for the inputs.
+// A disclosure, not a select: both calculations must stay on screen at once, while
+// costing no height above the verdict.
 export function ComparisonDetails({ entries, onRemove, defaultOpen = false }: ComparisonDetailsProps) {
     const { t } = useLanguage()
 

@@ -42,10 +42,8 @@ export const emptyRange = (): NumericRange => ({
   upper: null,
 });
 
-// A row can be mid-backfill, with the viewer's locale not yet filled in;
-// showing the original language beats showing an empty field. A bare string
-// is a record cached in IndexedDB before this feature existed — always
-// Portuguese, per the convention those rows were written under.
+// A mid-backfill row shows its original language rather than an empty field. A bare
+// string is a pre-i18n cached record, always Portuguese.
 export function localizedText(
   value: LocalizedText | string | null | undefined,
   language: Language,

@@ -1,6 +1,5 @@
-// No './components' re-export: CultivarList and CultivarDetails are loaded
-// lazily, and eager code imports this barrel — re-exporting them here put
-// them back in the entry chunk and the lazy() boundaries yielded no chunks.
+// Lazy components stay out of this barrel: eager code imports it, so a re-export
+// puts them back in the entry chunk and the split yields no chunk.
 export * from './api';
 export * from './context';
 export * from './data';

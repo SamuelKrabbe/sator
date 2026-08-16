@@ -1,13 +1,5 @@
-// M3 colour roles, working subset. Byte-identical across app/ and admin/ and
-// guarded in CI — edit one copy and cp it across, never hand-edit both.
-//
-// Skipped from the full M3 role graph: tertiary (no second brand colour to
-// seed it), inverseSurface, scrim, and generated tonal palettes (a ramp
-// generated from the pasture seed is not guaranteed to match the shipped
-// brand green).
-//
-// Every on* pairing below was measured against WCAG 2.2 AA. The plan that
-// introduced this file carries the full ratio table.
+// M3 roles, working subset. Byte-identical across both apps and CI-guarded — copy,
+// never hand-edit both. Every on* pairing was measured against WCAG 2.2 AA.
 
 export const semanticTokens = {
   colors: {
@@ -33,11 +25,8 @@ export const semanticTokens = {
     onLogoPlate: { value: { _light: "{colors.gray.200}", _dark: "{colors.gray.400}" } },
 
     text: { value: { _light: "{colors.gray.800}", _dark: "{colors.gray.100}" } },
-    // gray.500 clears AA on bg but not on the tonal levels (3.81:1 on
-    // surfaceContainer.high, 3.27:1 on .highest), and app/ is read outdoors.
-    // Dark had the same defect one level down: gray.400 measures 3.01:1 on
-    // surfaceContainer.highest, which passed only because the pair was checked
-    // as `outline` (3:1 floor) and never as text. gray.300 measures 5.21:1.
+    // gray.500 clears AA on bg but not the tonal levels (3.81:1, 3.27:1), and app/ is
+    // read outdoors. Dark had the same defect one level down. gray.300 is 5.21:1.
     muted: { value: { _light: "{colors.gray.600}", _dark: "{colors.gray.300}" } },
 
     // Decorative dividers. Not required to clear 3:1.
@@ -60,10 +49,8 @@ export const semanticTokens = {
     primaryContainer: { value: { _light: "{colors.pasture.100}", _dark: "{colors.pasture.800}" } },
     onPrimaryContainer: { value: { _light: "{colors.pasture.900}", _dark: "{colors.pasture.100}" } },
 
-    // M3's navigation indicator role. Identical to primaryContainer on purpose:
-    // the brand has one hue, and a distinct secondary would be an invented
-    // brand colour — the same reason this file skips tertiary. Separate roles
-    // so either can move alone.
+    // Identical to primaryContainer on purpose — one brand hue — but kept separate so
+    // either can move alone.
     secondaryContainer: { value: { _light: "{colors.pasture.100}", _dark: "{colors.pasture.800}" } },
     onSecondaryContainer: { value: { _light: "{colors.pasture.900}", _dark: "{colors.pasture.100}" } },
 
@@ -87,9 +74,8 @@ export const semanticTokens = {
     dangerContainer: { value: { _light: "{colors.danger.100}", _dark: "{colors.danger.800}" } },
     onDangerContainer: { value: { _light: "{colors.danger.900}", _dark: "{colors.danger.100}" } },
 
-    // A fill role, not a text role: only .800 and .900 clear 4.5:1 on white,
-    // and both read rust rather than yellow. Warning-coloured *text* goes on
-    // warningContainer via onWarningContainer.
+    // A fill role: only .800 and .900 clear 4.5:1, and both read rust. Warning text
+    // goes on warningContainer instead.
     warning: {
       DEFAULT: { value: { _light: "{colors.warning.500}", _dark: "{colors.warning.400}" } },
       hover: { value: { _light: "{colors.warning.600}", _dark: "{colors.warning.300}" } },
@@ -114,9 +100,7 @@ export const semanticTokens = {
     dangerHover: { value: { _light: "{colors.danger.700}", _dark: "{colors.danger.300}" } },
   },
 
-  // Named by role, not by number. Reserved for genuinely floating surfaces —
-  // cards use tonal elevation (surfaceContainer plus a hairline), never a
-  // shadow, and overlays use translucency plus backdrop blur.
+  // Floating surfaces only: cards use tonal elevation, overlays translucency.
   shadows: {
     popover: {
       value: {

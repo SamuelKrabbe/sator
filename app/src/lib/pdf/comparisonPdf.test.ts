@@ -1,9 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { ComparisonEntry } from '@/features/calculator'
 
-// The document's chrome reaches for fetch, Image and canvas, none of which
-// mean anything under jsdom. What this file is about is the parts that are
-// hand-assembled prose: the filename, the share text, and the refusal.
+// The chrome needs canvas, which jsdom lacks; what is testable is the assembled
+// prose — filename, share text and refusal.
 const { drawWatermarksAndFooter } = vi.hoisted(() => ({
   drawWatermarksAndFooter: vi.fn(async () => true),
 }))

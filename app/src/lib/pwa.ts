@@ -2,10 +2,8 @@ const SW_URL = '/sw.js'
 // A field device can stay on one open tab for a whole day; without a poll the
 // only update check is a cold navigation.
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
-// How long to wait for the new worker to take over. Generous on purpose: a
-// phone on mobile data can still be precaching megabytes when the button is
-// pressed, and reloading before the worker activates just serves the old
-// build again — which looked like an update that silently did nothing.
+// Generous on purpose: a phone on mobile data may still be precaching, and
+// reloading early just serves the old build again.
 const ACTIVATION_TIMEOUT_MS = 15000
 
 export type ActivateUpdate = () => void
@@ -29,20 +27,8 @@ function after(ms: number): Promise<'timeout'> {
     return new Promise((resolve) => window.setTimeout(() => resolve('timeout'), ms))
 }
 
-/**
- * Hands over to the waiting worker, and reloads only once it has actually
- * taken over.
- *
- * The registration is looked up again at click time rather than captured when
- * the prompt was raised: on Android the app is frozen while backgrounded, and
- * the worker the prompt was raised against can be gone by the time the button
- * is pressed.
- *
- * Reloading on a timer instead of on activation is what made this look like it
- * worked while doing nothing: the page came back on the old worker's precache,
- * found the same build still waiting, and offered the update again — forever.
- * A failed handover now leaves the prompt up rather than faking a refresh.
- */
+// Reloads only once the new worker has taken over: a timed reload came back on
+// the old precache and re-offered the same update forever.
 async function activateWaitingWorker(reload: () => void): Promise<void> {
     try {
         const registration = await navigator.serviceWorker.getRegistration('/')
@@ -87,16 +73,8 @@ async function activateWaitingWorker(reload: () => void): Promise<void> {
     }
 }
 
-/**
- * Registers the Workbox service worker and reports a waiting one.
- *
- * The worker deliberately does not skip waiting on its own: taking over
- * mid-session swaps the precache under a page whose lazy chunks are already
- * resolved to the old hashes. It waits until `activate` is called, then the
- * `controllerchange` reload brings the whole page up on the new build.
- *
- * Returns a cleanup function; no-ops where service workers are unavailable.
- */
+// The worker never skips waiting on its own: taking over mid-session swaps the
+// precache under a page whose lazy chunks resolve to the old hashes.
 export function registerServiceWorker(onUpdateReady: (activate: ActivateUpdate) => void): () => void {
     if (!('serviceWorker' in navigator)) return () => { }
     // The dev server serves no /sw.js, so registering there only logs a 404.
@@ -123,9 +101,7 @@ export function registerServiceWorker(onUpdateReady: (activate: ActivateUpdate) 
             if (disposed) return
 
             const notifyIfWaiting = () => {
-                // No controller means this is the very first install — there is
-                // no old build on screen to replace, so there is nothing to
-                // prompt about.
+                // No controller means a first install: nothing on screen to replace.
                 if (registration.waiting && navigator.serviceWorker.controller) {
                     onUpdateReady(() => void activateWaitingWorker(reloadOnce))
                 }

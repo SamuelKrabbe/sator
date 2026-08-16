@@ -9,10 +9,7 @@ import {
   deleteAllStandards,
 } from "@/features/standards";
 
-// Mirrors CultivarsProvider's cache-first-then-sync shape: render whatever is
-// cached immediately, then silently reconcile with the network in the
-// background so stale offline data self-heals as soon as connectivity (or a
-// fresher SSE-triggered fetch) allows.
+// Cache-first, then reconcile in the background, so stale offline data self-heals.
 export function useStandards() {
   const { brand } = useAuth();
   const sessionBrandId = brand?.id ?? "";
@@ -21,11 +18,8 @@ export function useStandards() {
   const [error, setError] = useState<Error | string | null>(null);
   const { lastEvent } = useEvents();
 
-  // PURE BACKGROUND SYNC: Fetches standards and dumps to IndexedDB. Stamps
-  // every row with the current session's brand id (getAllStandards rejects a
-  // stamp mismatch as a cache miss) and — unlike a bare console.error — also
-  // surfaces the failure via `error` so a caller can't mistake a failed sync
-  // for a successful, merely-empty one.
+  // Stamps every row with the session brand, and surfaces a failed sync through
+  // error so a caller cannot read it as a successful empty one.
   const syncStandardsToIndexedDB = useCallback(async () => {
     try {
       const data = await getStandards();
@@ -40,9 +34,8 @@ export function useStandards() {
     }
   }, [sessionBrandId]);
 
-  // Reports whether it was served from IndexedDB. On a miss it has already
-  // fetched fresh data, and the caller uses that to skip a background sync
-  // that would hit the same endpoint a second time.
+  // Reports a cache hit so the caller can skip a background sync that would hit the
+  // same endpoint twice.
   const loadStandardsFromCache = useCallback(async (): Promise<boolean> => {
     try {
       const cached = await getAllStandards(sessionBrandId);

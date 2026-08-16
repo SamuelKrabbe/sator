@@ -22,9 +22,8 @@ export function NavigationBar({ items, activePath }: NavigationVariantProps) {
       left="0"
       right="0"
       height={NAV_BAR_HEIGHT}
-      // Fixed elements ignore ancestor padding, so the bar carries the bottom
-      // inset itself; content-box so the inset adds to the 80px instead of
-      // eating into it under the global border-box rule.
+      // Fixed elements ignore ancestor padding, so the bar carries the inset itself;
+      // content-box keeps it adding to the height rather than eating into it.
       pb="env(safe-area-inset-bottom)"
       boxSizing="content-box"
       bg="surfaceContainer"

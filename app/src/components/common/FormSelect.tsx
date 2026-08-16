@@ -50,9 +50,8 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
         items: flatOptions,
     });
 
-    // Fills the trigger back in with the keyboard-only flow focusNextField
-    // exists for, once its options land — but only if focus is still there,
-    // so this can never steal focus from wherever the user has moved on to.
+    // Refills the trigger for the keyboard flow, but only while focus is still there,
+    // so it can never steal focus from where the user moved on to.
     const wasLoading = useRef(loading);
     useEffect(() => {
         const justFinished = wasLoading.current && !loading;
@@ -112,9 +111,8 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                         borderColor="border"
                         boxShadow="popover"
                         bg="surface"
-                        // No top padding: the sticky genus band pins to the
-                        // scrollport top, and any padding above it is a gap
-                        // scrolled options reappear in.
+                        // No top padding: the sticky genus band pins to the scrollport, and padding above
+                        // it is a gap options reappear in.
                         pt={0}
                         pb={1}
                         px={1}
@@ -131,27 +129,19 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                                     <Select.ItemGroupLabel
                                         textStyle="label"
                                         color="muted"
-                                        // The lowest tonal step, not the menu's
-                                        // own fill: enough tint to find a genus
-                                        // at a glance, not so much that the
-                                        // band outweighs the options. Has to
-                                        // stay opaque — it is what options
-                                        // scroll behind.
+                                        // The lowest tonal step: enough tint to find a genus at a glance. Must stay
+                                        // opaque — options scroll behind it.
                                         bg="surfaceContainer.low"
                                         borderBottomWidth="1px"
                                         borderColor="border"
                                         textTransform="uppercase"
-                                        // mx cancels the menu's own inset so the
-                                        // divider runs edge to edge while the
-                                        // label still aligns with option text.
+                                        // mx cancels the menu's inset so the divider runs edge to edge.
                                         mx={-1}
                                         px={3}
                                         py={2}
                                         position="sticky"
                                         top={0}
-                                        // Items are explicitly stacked below so
-                                        // a scrolled option cannot show through
-                                        // the sticky band.
+                                        // Stacked below so a scrolled option cannot show through the sticky band.
                                         zIndex={2}
                                     >
                                         {group.label}

@@ -1,5 +1,4 @@
-// Per-app on purpose, and deliberately NOT in tokens.ts: that file is
-// CI-guarded byte-identical across the two apps and these values differ.
+// Per-app on purpose: tokens.ts is byte-identical across both apps and these differ.
 // app/ is used one-handed, outdoors, on a phone.
 export const density = {
   control: '48px',

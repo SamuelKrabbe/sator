@@ -35,10 +35,8 @@ describe('logout', () => {
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
 
-        // A logout call whose session is already gone must still resolve —
-        // the caller (AuthProvider.handleLogout) has no catch, so a throw
-        // here silently aborts clearing local state and navigating away,
-        // which is exactly what "logout doesn't work" looks like to a user.
+        // handleLogout has no catch, so a throw here aborts clearing local state — which
+        // is exactly what "logout doesn't work" looks like.
         await expect(logout()).resolves.toBeUndefined()
     })
 })

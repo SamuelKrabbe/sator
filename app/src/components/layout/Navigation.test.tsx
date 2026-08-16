@@ -6,9 +6,8 @@ import { Navigation } from './Navigation'
 import { system } from '@/theme'
 
 describe('Navigation', () => {
-  // src/test/setup.ts stubs matchMedia to matches:false, so
-  // useBreakpointValue resolves to the base entry — the bar. This asserts the
-  // selection is real: exactly one nav landmark, never three hidden by CSS.
+  // matchMedia is stubbed to no-match, so this asserts one real nav landmark rather
+  // than three hidden by CSS.
   it('renders exactly one navigation landmark', () => {
     render(
       <ChakraProvider value={system}>

@@ -20,11 +20,8 @@ import {
   validatePositive
 } from '@/features/calculator'
 
-// motion.create(Button) fails to typecheck — Chakra's Button already declares
-// a `transition` style prop (CSS string) that collides with framer's
-// `transition` prop (a spring/tween config object). A plain motion.div
-// wrapper sidesteps the collision and gets the same tap-scale effect, since
-// pointerdown on the child bubbles to it.
+// motion.create(Button) collides with Chakra's own transition prop; a motion.div
+// wrapper gets the same tap effect, since pointerdown bubbles.
 const pressSpring = springs.standard.spatial.fast
 const pressTransition = {
   type: 'spring' as const,
@@ -46,23 +43,15 @@ export function SPVCalculator() {
     const { form, result, standards, standardsLoading, standardsError, setForm, setResult, calculate, addToComparison, clearForm, isInline, isComparisonFull } = useSPVCalculator();
     const { cultivarGroups, cultivars } = useCultivars();
     const resultRef = useRef<HTMLDivElement | null>(null)
-    // Set by handleCalculate, consumed by the effect below — scrolling only
-    // follows a user-triggered calculation, never the initial mount when a
-    // result is restored from sessionStorage.
+    // Only a user-triggered calculation scrolls, never a result restored from session.
     const shouldScrollRef = useRef(false)
-    // main.tsx's MotionConfig reducedMotion="user" already collapses the
-    // result's entrance spring; scrollIntoView is imperative DOM, outside
-    // that library's reach, so it needs the same signal read directly.
+    // MotionConfig already collapses the spring, but scrollIntoView is imperative DOM
+    // outside its reach and needs the same signal.
     const prefersReducedMotion = useReducedMotion()
 
     const selectedCultivar = cultivars.find(c => c.name === form.cultivarName)
-    // Editable whenever there's nothing recorded to fall back to — either the
-    // explicit "Other" option, or a real standard with no PMS on file for the
-    // selected cultivar (previously this threw "PMS inválido" instead of
-    // letting the user type one in). Recomputed fresh every render from
-    // (form, selectedCultivar, standards) — NOT read off form.customPMS's
-    // null-ness — so it stays correct when the cultivar changes, not just
-    // the standard.
+    // Editable when nothing is recorded to fall back on. Recomputed from form and
+    // standards, not from customPMS's null-ness, so a cultivar change stays correct.
     const isCustom = isCustomStandard(form, selectedCultivar, standards)
     const knownStandardPMS = !isCustom && selectedCultivar
         ? formatValue(getPMS(selectedCultivar, form, standards), locale, ' g')
@@ -71,12 +60,8 @@ export function SPVCalculator() {
 
     const handleChange = (key: keyof FormState, value: string) => {
         let nextForm = { ...form, [key]: value }
-        // The standard option list is scoped to is_brs (own-brand standards vs
-        // BRS-resolved ones — see useSPVCalculator) and swaps wholesale on a
-        // cultivar change, unlike before this feature when it was invariant.
-        // A retained cultivarStandard id can point at nothing in the new list,
-        // which isCustomStandard silently reads as "Other" with no customPMS —
-        // same hazard class as AuthProvider's clearCultivarStandardFromSession.
+        // The option list swaps wholesale on a cultivar change, so a retained id can point
+        // at nothing — which reads as "Other" with no PMS.
         if (key === 'cultivarName') {
             const prevIsBrs = selectedCultivar?.is_brs ?? false
             const nextIsBrs = cultivars.find(c => c.name === value)?.is_brs ?? false
@@ -122,9 +107,8 @@ export function SPVCalculator() {
         if (newResult) shouldScrollRef.current = true
     }
 
-    // Fires on the same commit as SPVResult's entrance animation — the rAF
-    // starts the scroll on the same frame the entrance spring begins,
-    // instead of a fixed timeout racing (or lagging) the animation.
+    // rAF starts the scroll on the frame the entrance spring begins, rather than a
+    // timeout racing it.
     useEffect(() => {
         if (!result || !shouldScrollRef.current) return
         shouldScrollRef.current = false
@@ -157,10 +141,8 @@ export function SPVCalculator() {
         >
             <Box
                 minW={0}
-                // A card earns a border only when it has a visible peer — on
-                // mobile the screen edge is the boundary, and once a result
-                // exists on lg the form recedes (surface, no border) so the
-                // result reads as the point (spec 5.3).
+                // A card earns a border only against a visible peer: on mobile the screen edge is
+                // the boundary, and on lg the form recedes so the result reads as the point.
                 bg={{ base: 'transparent', lg: result ? 'surfaceContainer.low' : 'transparent' }}
                 borderRadius={{ lg: 'surface' }}
                 p={{ base: 0, lg: result ? 6 : 0 }}

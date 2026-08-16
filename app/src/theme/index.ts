@@ -11,17 +11,13 @@ const config = defineConfig({
       backgroundColor: "bg",
       color: "text",
       fontFamily: "body",
-      // Chrome on Android claims any downward drag at the top of the page for
-      // pull-to-refresh — including the one that drags a bottom sheet closed,
-      // which lost the gesture to a reload spinner on a real device. Device
-      // emulation in DevTools never reproduces it. An installed PWA has no use
-      // for a browser reload gesture anyway.
+      // Chrome on Android claims a downward drag at the top for pull-to-refresh, which
+      // stole the sheet-close gesture on a real device. DevTools never reproduces it.
       overscrollBehaviorY: "none",
     },
     "#root": {
-      // Horizontal gutters belong to each route's own Container — applying
-      // them here too double-padded every screen. The insets stay: they are
-      // the landscape-notch guard.
+      // Gutters belong to each route's Container; here they double-padded every screen.
+      // The insets stay — they guard the landscape notch.
       paddingLeft: "env(safe-area-inset-left)",
       paddingRight: "env(safe-area-inset-right)",
     },
@@ -37,12 +33,8 @@ const config = defineConfig({
       outlineColor: "primary",
       outlineOffset: "2px",
     },
-    // Collapsed rather than cancelled: a zeroed-out animation still fires
-    // animationend, which Chakra's dialog and drawer wait on to unmount.
-    // animation: none would leave them open forever.
-    //
-    // The @media sits inside the selector rather than wrapping it: only the
-    // outer key of globalCss is typed as a free-form selector.
+    // Collapsed, not cancelled: dialogs wait on animationend to unmount, so
+    // animation: none leaves them open forever.
     "*, *::before, *::after": {
       "@media (prefers-reduced-motion: reduce)": {
         animationDuration: "0.01ms !important",

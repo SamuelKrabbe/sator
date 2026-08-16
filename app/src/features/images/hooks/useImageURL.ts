@@ -92,9 +92,7 @@ export function useImageURL(imageId: string | null | undefined): { url: string |
   return { url, isLoading };
 }
 
-// List-view counterpart to useImageURL: resolves every id in one batched
-// request and returns whatever's currently cached, keyed by id. Ids that
-// haven't resolved yet (or have no image) are simply absent from the map.
+// Batched list counterpart: unresolved ids are simply absent from the map.
 export function useImageURLs(imageIds: (string | null | undefined)[]): Record<string, string> {
   const ids = Array.from(new Set(imageIds.filter((id): id is string => !!id))).sort();
   const idsKey = ids.join(",");

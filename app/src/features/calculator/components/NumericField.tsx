@@ -13,11 +13,8 @@ interface NumericFieldProps {
     validate?: FieldValidator
     unit?: string
     unitPosition?: 'prefix' | 'suffix'
-    /**
-     * 'advance' (default) moves focus to the next field.
-     * 'submit' leaves Enter's default behavior alone (submits the enclosing form) — for the last field in a form.
-     * 'blur' closes the keyboard instead — for fields with no enclosing form (e.g. the area-specific input).
-     */
+    // advance moves focus, submit leaves Enter alone for a form's last field, and blur
+    // closes the keyboard where there is no enclosing form.
     onEnter?: 'advance' | 'submit' | 'blur'
     testId?: string
 }

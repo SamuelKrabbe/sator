@@ -44,9 +44,7 @@ async function readCache(): Promise<CachedBrsStandard[]> {
     })
 }
 
-// IndexedDB's getAll() returns rows ordered by keyPath, not insertion order —
-// sort before comparing so these assertions don't depend on that incidental
-// ordering.
+// getAll orders by keyPath, so sort before comparing.
 function byId<T extends { id: string }>(items: T[]): T[] {
     return [...items].sort((a, b) => a.id.localeCompare(b.id))
 }
@@ -82,10 +80,7 @@ describe('getBrsStandards', () => {
     })
 
     it('returns [] on a network failure when the cached sessionBrandId belongs to a different brand', async () => {
-        // Cache holds brand-2's standards (e.g. left behind by a previous
-        // login on this device); brand-1 is now signing in and hits a
-        // transient fetch failure. The stale, unrelated brand's cache must
-        // never surface as brand-1's fallback.
+        // A previous brand's cache must never surface as this brand's offline fallback.
         await seedCache(STANDARDS.map((s) => ({ ...s, sessionBrandId: 'brand-2' })))
         fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
 

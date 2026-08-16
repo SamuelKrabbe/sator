@@ -5,10 +5,8 @@ import { slotRecipes } from './recipes'
 // file is diffed byte-identical against admin/'s copy in CI.
 import bootHtml from '../../index.html?raw'
 
-// Chakra kebab-cases a token path into its CSS variable, so `onPrimary`
-// becomes --chakra-colors-on-primary. An unresolved token does NOT throw —
-// system.css() passes the name through as a raw string — so every assertion
-// here compares against the var() form. A raw name means the token is missing.
+// An unresolved token does not throw — css() passes the name through — so every
+// assertion compares the var() form. A raw name means the token is missing.
 const colorVar = (role: string) =>
   `var(--chakra-colors-${role.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/\./g, '-').toLowerCase()})`
 
@@ -34,9 +32,8 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-// OKLCH rather than HSL: HSL lightness is not perceptual, so evenly spaced HSL
-// steps still read as an uneven ramp. This is what lets a ramp be asserted as
-// a ramp instead of as ten unrelated hex values.
+// OKLCH because HSL lightness is not perceptual: evenly spaced HSL steps still
+// read as an uneven ramp.
 const oklch = (hex: string) => {
   const m = hex.replace('#', '').match(/.{2}/g)
   if (!m) throw new Error(`not a hex colour: ${hex}`)
@@ -55,14 +52,8 @@ const oklch = (hex: string) => {
 
 describe('theme system', () => {
   it('resolves the primary role to the pasture step that clears the outdoor floor', () => {
-    // app/ is read in direct sunlight, so light-mode text targets 7:1, not
-    // AA's 4.5. pasture.600 measures 4.77:1; .700 is 7.25:1.
-    // The ramp step has to be pinned directly: --chakra-colors-primary is the
-    // same variable either way, so the css() form cannot tell the two apart.
-    //
-    // Only the conditions are asserted. `primary.value` holds whichever branch
-    // Chakra's flattening happened to keep — 3.33 kept _dark, 3.36 keeps
-    // _light — which is an internal, not a fact about this theme.
+    // Read in sunlight, so light text targets 7:1, not AA's 4.5. Pin the ramp step:
+    // both branches resolve to the same variable, so css() cannot tell them apart.
     const primary = system.tokens.getByName('colors.primary')
     expect(conditionsOf(primary)).toEqual({
       _light: '{colors.pasture.700}',
@@ -80,10 +71,8 @@ describe('theme system', () => {
   })
 
   it('keeps each flat alias on the same variable as its nested token', () => {
-    // They kebab-case to the same CSS variable, so they cannot be allowed to
-    // hold different values — only one declaration would survive. Comparing
-    // css() output is vacuous: it returns the variable name, which is identical
-    // by construction even when the two tokens hold different colours.
+    // Same CSS variable, so differing values would silently drop one declaration.
+    // Comparing css() is vacuous — it returns the identical variable name.
     for (const [flat, nested] of [
       ['colors.primaryHover', 'colors.primary.hover'],
       ['colors.dangerHover', 'colors.danger.hover'],
@@ -116,9 +105,7 @@ describe('theme system', () => {
   })
 
   it('pins the secondary container to the pasture ramp and clears AA both ways', () => {
-    // M3 names the navigation indicator's fill secondaryContainer. Sator has
-    // one brand hue, so it resolves to the same ramp steps as primaryContainer
-    // — the same precedent success/primary already set in semantic.ts.
+    // One brand hue, so secondaryContainer resolves to primaryContainer's steps.
     const container = system.tokens.getByName('colors.secondaryContainer')
     expect(conditionsOf(container)).toEqual({
       _light: '{colors.pasture.100}',
@@ -158,9 +145,8 @@ describe('theme system', () => {
   })
 
   it('resolves outline against every surfaceContainer level, not just bg', () => {
-    // The outline role shipped too light because it was measured against one
-    // background only. Every level of the ladder it can sit on has to exist
-    // alongside it, or a later contrast audit silently skips the missing pair.
+    // outline shipped too light, measured against one background only: every level it
+    // can sit on must exist here or an audit skips the pair.
     expect(system.css({ color: 'outline' })).toEqual({ color: 'var(--chakra-colors-outline)' })
     for (const level of ['lowest', 'low', 'DEFAULT', 'high', 'highest']) {
       const path = level === 'DEFAULT' ? 'surfaceContainer' : `surfaceContainer.${level}`
@@ -185,9 +171,7 @@ describe('theme system', () => {
   })
 
   it('resolves the off-scale weight roles through the named fontWeight tokens', () => {
-    // sectionTitle, label and metric point at fontWeights.section/label/metric
-    // by name rather than repeating the literal — this is what proves the
-    // token is actually wired to a consumer instead of sitting orphaned.
+    // Referenced by name, not literal, which is what proves the token has a consumer.
     expect((system.css({ textStyle: 'sectionTitle' }) as Record<string, string>).fontWeight)
       .toBe('var(--chakra-font-weights-section)')
     expect((system.css({ textStyle: 'label' }) as Record<string, string>).fontWeight)
@@ -224,9 +208,7 @@ describe('theme system', () => {
   })
 
   it('keeps light muted legible on every tonal surface it can sit on', () => {
-    // gray.500 measured 3.81:1 on surfaceContainer.high and 3.27:1 on .highest.
-    // Inert until something rendered on the tonal levels — which the visual
-    // direction now does everywhere.
+    // gray.500 measured 3.81:1 on surfaceContainer.high, 3.27:1 on .highest.
     const muted = system.token('colors.gray.600') as string
     expect(muted).toMatch(/^#/)
     for (const step of ['white', 'gray.50', 'gray.100', 'gray.200', 'gray.300']) {
@@ -236,9 +218,8 @@ describe('theme system', () => {
   })
 
   it('keeps dark muted legible on every tonal surface it can sit on', () => {
-    // gray.400 measured 3.01:1 on surfaceContainer.highest (gray.600). That
-    // pair was only ever checked as `outline`, where the floor is 3:1 and it
-    // passed by 0.01 — as text the floor is 4.5 and it did not.
+    // gray.400 measured 3.01:1 on .highest: fine as outline at a 3:1 floor, and that
+    // is the only way it was ever checked. As text the floor is 4.5.
     const muted = system.token('colors.gray.300') as string
     for (const step of ['gray.900', 'gray.800', 'gray.700', 'gray.600']) {
       const surface = system.token(`colors.${step}`) as string
@@ -255,11 +236,8 @@ describe('theme system', () => {
   })
 
   it('declares its own neutral ramp rather than inheriting Chakra\'s Zinc', () => {
-    // Chakra's default gray is Zinc at OKLCH hue 286 — blue-violet under a
-    // green accent. Sator's is hue 150, holding Zinc's exact lightness so no
-    // contrast relationship measured in P2 shifts. Asserted by value: an
-    // override that silently failed to merge would still resolve to *a*
-    // colour, just the wrong one.
+    // Chakra's gray is Zinc at hue 286; Sator's is 150 at Zinc's lightness. Asserted
+    // by value: a merge that silently failed still resolves to a colour.
     expect(system.token('colors.gray.600')).toBe('#4E554F')
     expect(system.token('colors.gray.900')).toBe('#151A16')
   })
@@ -273,10 +251,8 @@ describe('theme system', () => {
   })
 
   it('holds one hue across the pasture ramp', () => {
-    // The shipped ramp drifted 155 -> 160 -> 144 and its lightness steps ran
-    // 5.3 at the light end against 13.5 at the dark end, so "one step darker"
-    // was not a predictable move. Both are asserted because either alone can
-    // regress while the other holds.
+    // The old ramp drifted 155-160-144 in hue and stepped 5.3 against 13.5. Either can
+    // regress without the other, so both are asserted.
     const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]
     const ramp = steps.map((s) => system.token(`colors.pasture.${s}`) as string)
     const hues = ramp.map((hex) => oklch(hex).h)
@@ -285,15 +261,13 @@ describe('theme system', () => {
     const lightnesses = ramp.map((hex) => oklch(hex).L)
     const deltas = lightnesses.slice(1).map((l, i) => lightnesses[i] - l)
     for (const d of deltas) expect(d).toBeGreaterThan(0)
-    // Evenness expressed as a ratio rather than absolute bounds, so the
-    // assertion survives a deliberate retune of the whole ramp. The old ramp
-    // ran 2.55x between its smallest and largest step; this one is under 1.8x.
+    // A ratio, not absolute bounds, so a deliberate retune survives. Old ramp 2.55x,
+    // this one under 1.8x.
     expect(Math.max(...deltas) / Math.min(...deltas)).toBeLessThan(2)
   })
 
-  // `brand` is a domain entity here — partners own brands — so a brandPlate
-  // role would name only half of what this plate carries: the footer plates
-  // partner artwork, the grids plate both.
+  // brand is a domain entity here (partners own brands), so brandPlate would name
+  // only half of what the plate carries.
   it('names the plate for the artwork it carries, partner or brand', () => {
     expect(system.tokens.getByName('colors.logoPlate')).toBeDefined()
     expect(system.tokens.getByName('colors.onLogoPlate')).toBeDefined()
@@ -310,35 +284,21 @@ describe('theme system', () => {
   })
 
   it('never leaves the blurred backdrop above its own positioner', () => {
-    // zag's syncZIndex copies the content's computed z-index onto the
-    // backdrop's --z-index on open. A positioner pinned to a lower token than
-    // the content therefore ends up *under* the backdrop, and the backdrop's
-    // blur(4px) lands on the panel it is supposed to be behind. Equal values
-    // are correct: DOM order then puts the positioner on top.
+    // zag copies content's z-index onto the backdrop, so a lower positioner ends up
+    // under it and the blur lands on the panel. Equal is correct; DOM order decides.
     for (const role of ['drawer', 'dialog'] as const) {
       const base = system.getSlotRecipe(role).base as Record<string, Record<string, unknown>>
       expect(base.backdrop.backdropFilter).toBe('blur(4px)')
       expect(base.positioner.zIndex).toBe(base.content.zIndex)
     }
-    // The drawer half above cannot fail on its own: Chakra's own drawer
-    // recipe already sets both slots to the literal "modal" token, so the
-    // equality holds whether or not Sator's recipe touches zIndex at all.
-    // Re-introducing `positioner: { zIndex: "modal" }` here would be inert —
-    // it would still equal content's default and the check above would
-    // still pass — so the only way to actually catch that regression is to
-    // assert directly against Sator's own recipe source, where the comment
-    // above says positioner's zIndex is deliberately left unset.
+    // Chakra's own recipe already equalises the drawer slots, so only asserting
+    // against Sator's recipe source can catch a reintroduced positioner zIndex.
     expect((slotRecipes.drawer.base as Record<string, unknown>).positioner).toBeUndefined()
   })
 
   it('collapses motion under prefers-reduced-motion without cancelling it', () => {
-    // The system object exposes globalCss through getGlobalCss(), not as a
-    // property — a plain `system.globalCss` read is undefined. Chakra wraps the
-    // whole thing in `@layer base` and prefixes each selector with `&`.
-    //
-    // Asserted as object shape rather than a substring of the serialised form:
-    // a substring match cannot tell a media query that correctly wraps the
-    // universal selector from one whose nesting broke and matches nothing.
+    // globalCss is only reachable via getGlobalCss(). Asserted as object shape: a
+    // substring cannot tell correct nesting from a query that matches nothing.
     type Css = Record<string, unknown>
     const base = (system.getGlobalCss() as Css)['@layer base'] as Css
     const universal = base['&*, &*::before, &*::after'] as Css
@@ -402,9 +362,8 @@ describe('theme system', () => {
   })
 
   it('rings focus-visible only, never plain focus', () => {
-    // A mouse click leaving a ring is the usual way this goes wrong, so the
-    // absence of a bare :focus rule is asserted, not just the presence of the
-    // :focus-visible one.
+    // A ring on mouse click is the usual regression, so the absence of a bare :focus
+    // rule is asserted too.
     type Css = Record<string, unknown>
     const base = (system.getGlobalCss() as Css)['@layer base'] as Css
     const ring = base['&*:focus-visible'] as Record<string, string>
@@ -417,9 +376,8 @@ describe('theme system', () => {
   })
 
   it("keeps index.html's boot styles inside a cascade layer", () => {
-    // Unlayered CSS outranks every layer, so an unwrapped `body { background }`
-    // here beat @layer base and froze the page background at whatever data-boot
-    // said on load — the theme toggle then repainted only part of the screen.
+    // Unlayered CSS outranks every layer: an unwrapped body background froze the page
+    // at its load-time data-boot value.
     const style = bootHtml.slice(bootHtml.indexOf('<style>'), bootHtml.indexOf('</style>'))
     expect(style).toContain('@layer boot {')
     const rules = style.slice(style.indexOf('@layer boot {'))

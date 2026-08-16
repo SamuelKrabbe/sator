@@ -10,12 +10,8 @@ const { removeComparison, clearComparisons, useComparisonsMock } = vi.hoisted(()
     useComparisonsMock: vi.fn(),
 }))
 
-// Mocking the whole '@/features/calculator' barrel via importOriginal()
-// deadlocks here: ComparisonPage.tsx itself re-imports from that same
-// barrel, so the original-module reload triggered by importOriginal()
-// recurses back into the very module currently being mocked and resolves
-// to the unmocked useComparisons. Importing the pieces directly
-// (bypassing the barrel) sidesteps the cycle.
+// importOriginal on the barrel deadlocks: the component re-imports the same barrel
+// and recurses into the module being mocked. Import the pieces directly.
 vi.mock('@/features/calculator', async () => {
     const { ComparisonCard } = await import('./ComparisonCard')
     const metrics = await import('../utils/comparisonMetrics')

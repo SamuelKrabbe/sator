@@ -46,9 +46,8 @@ export async function logout(): Promise<void> {
     const res = await withRefresh(() => jsonFetch(`${ENDPOINT}/brand/logout`, "POST"));
     await parseResponse<void>(res, "Failed to logout");
   } catch (e) {
-    // The access token was expired and the refresh token is gone too — the
-    // session is already dead server-side, which is exactly the end state
-    // logout wants. Only a genuinely unexpected failure should propagate.
+    // A dead session is the end state logout wants, so only unexpected failures
+    // propagate.
     if (e instanceof SessionExpiredError) return;
     throw e;
   }

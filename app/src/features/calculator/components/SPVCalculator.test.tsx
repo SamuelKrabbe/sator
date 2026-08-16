@@ -6,11 +6,8 @@ import { calculateResults, type FormState } from '@/features/calculator'
 import { formatCurrency, toDisplayFormat } from '@/utils/formatting'
 import { act, screen, userEvent, waitFor, loginAs, acceptLegalTerms } from '@/test/utils'
 
-// jsdom implements none of these DOM APIs, which Chakra's zag-js-backed
-// Select (floating-ui positioning + pointer-capture handling) touches when
-// opening/closing. Left out of the shared test/setup.ts on purpose — only
-// this file's real <Select> interaction needs them, and setup.ts is
-// deliberately left alone per the shared-infra contract.
+// jsdom lacks the DOM APIs zag's Select touches. Kept here, not in setup.ts: only
+// this file drives a real Select.
 if (typeof Element.prototype.scrollIntoView !== 'function') {
     Element.prototype.scrollIntoView = vi.fn()
 }
@@ -70,32 +67,24 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     login: loginMock,
 }))
 
-// Footer (always rendered in the authenticated Layout) calls usePartners(),
-// which calls getPartners() on mount — must be mocked alongside
-// getPartnerByID or every authenticated render throws.
+// The Footer calls getPartners on mount, so every authenticated render needs it.
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
     getPartners: getPartnersMock,
 }))
 
-// CultivarsProvider bootstraps unconditionally on mount for every render, so
-// these must always be mocked or the provider's background sync throws
-// against a real (unmocked) fetch.
+// CultivarsProvider bootstraps on every mount, so its sync needs a mock.
 vi.mock('@/features/cultivars/api', () => ({
     getCultivars: getCultivarsMock,
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
 }))
 
-// useStandards() bootstraps unconditionally on mount too (SPVCalculator's
-// standard dropdown is now data-driven from it) — same requirement as
-// cultivars above, or its background sync throws against a real fetch.
+// useStandards bootstraps on every mount too.
 vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
 }))
 
-// useSPVCalculator fetches BRS standards whenever the selected cultivar is
-// is_brs — must be mocked alongside getStandards or the BRS-cultivar test
-// below throws against a real (unmocked) fetch.
+// BRS standards are fetched whenever the selected cultivar is is_brs.
 vi.mock('@/features/standards/brsApi', () => ({
     getBrsStandards: getBrsStandardsMock,
 }))
@@ -147,10 +136,7 @@ beforeEach(() => {
     getBrsStandardsMock.mockResolvedValue([])
 })
 
-// Shared by the two Task 6 tests below, which both need a calculated result
-// on screen before they can exercise "Add to comparison"/"Clear form" — the
-// exact login+select+type+submit sequence the first test in this file
-// performs inline. Factored out here rather than duplicated a third time.
+// Both comparison tests need a calculated result on screen first.
 async function loginFillAndCalculate(user: ReturnType<typeof userEvent.setup>) {
     acceptLegalTerms()
     loginMock.mockResolvedValue(brand())
@@ -197,9 +183,7 @@ describe('SPVCalculator flow', () => {
         expect(emphasised).toHaveLength(1)
     })
 
-    // Heaviest interaction in the suite (3 real Select open/select cycles +
-    // char-by-char typing into 5 inputs) — default 5000ms testTimeout is too
-    // tight under slower/noisier CI runners.
+    // Heaviest interaction in the suite; 5000ms is too tight on a slow runner.
     it('calculates and displays SPV results for a filled-in form', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -251,9 +235,7 @@ describe('SPVCalculator flow', () => {
 
         await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
 
-        // Derive the expected result from the real calculation utility using
-        // the exact same fixture rather than hand-computing/duplicating the
-        // math here, so the assertion can't silently drift from the formula.
+        // Derived from the real utility so the assertion cannot drift from the formula.
         const expected = calculateResults(form, cultivar(), standards())
 
         await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
@@ -269,17 +251,13 @@ describe('SPVCalculator flow', () => {
             screen.getByText(formatCurrency(expected.investmentPerHectare, 'pt')),
         ).toBeInTheDocument()
 
-        // Explicitly out of scope: clicking "Generate Report" — jsPDF/canvas
-        // rendering isn't meaningfully assertable under jsdom. Just confirm the
-        // (lazy-loaded) trigger showed up alongside the results.
+        // Generating the PDF is out of scope under jsdom; only the trigger is asserted.
         await waitFor(() =>
             expect(screen.getAllByRole('button', { name: 'Gerar Relatório' })).toHaveLength(1),
         )
     }, 15000)
 
-    // Reproduces the reported bug: pressing Enter in the last field
-    // (pricePerKg) should submit the form via native implicit submission,
-    // same as clicking "Calculate results".
+    // Enter in the last field must submit natively, like clicking Calculate.
     it('calculates when Enter is pressed in the last field', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -313,15 +291,8 @@ describe('SPVCalculator flow', () => {
         await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
     }, 15000)
 
-    // Regression for the Task 11 review finding: form.customPMS's null-ness
-    // used to gate both the editable/read-only render switch AND
-    // isFormValid, but it's only resynchronized inside handleStandardChange
-    // (a standard change), never on a cultivar change. Picking a standard
-    // with a recorded PMS, then switching the cultivar to one with no
-    // record for that same standard, used to leave customPMS === null while
-    // the UI correctly rendered an empty editable field — so Calculate
-    // would sail past isFormValid and crash inside calculateResults with
-    // "PMS inválido". This drives that exact sequence through the real UI.
+    // Guards the crash where a cultivar change left customPMS null while the field
+    // rendered empty, so Calculate sailed past validation.
     it('requires a typed PMS after switching to a cultivar with no recorded value for the selected standard', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -363,10 +334,7 @@ describe('SPVCalculator flow', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: cultivarB.name }))
 
-        // Same auto-advance as any other select pick: reopens the standard
-        // select shortly after (FormSelect's advanceOnSelect). Podium stays
-        // selected — just close it deterministically instead of racing its
-        // ~100ms delayed re-open against the typing below.
+        // Close it deterministically rather than racing FormSelect's delayed re-open.
         await waitFor(() => expect(screen.getByRole('option', { name: 'Podium' })).toBeInTheDocument())
         await user.keyboard('{Escape}')
 
@@ -391,9 +359,7 @@ describe('SPVCalculator flow', () => {
 
         await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
 
-        // Must not crash (an uncaught throw from calculateResults would
-        // fail this test) and must not produce a result — the form is
-        // correctly rejected until a PMS value is typed in.
+        // Must neither crash nor produce a result: the form is rejected until a PMS is typed.
         await waitFor(() =>
             expect(screen.getByText('Preencha todos os campos para calcular o resultado.')).toBeInTheDocument(),
         )
@@ -421,9 +387,7 @@ describe('SPVCalculator flow', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: cultivar().name }))
 
-        // Picking a cultivar advances focus to the standard select — it
-        // should also *open* on its own; the user shouldn't have to click it
-        // again to see "Podium"/"Golden"/"Other".
+        // Picking a cultivar should open the standard select, not just focus it.
         await waitFor(() => expect(screen.getByRole('option', { name: 'Podium' })).toBeInTheDocument())
     }, 15000)
 
@@ -468,13 +432,8 @@ describe('SPVCalculator flow', () => {
         expect(screen.queryByRole('option', { name: 'Revestida' })).not.toBeInTheDocument()
     }, 15000)
 
-    // Regression for final-review Finding #3: the standard option list swaps
-    // wholesale on a BRS<->non-BRS cultivar switch (see the test above), but
-    // handleChange('cultivarName', ...) used to leave a retained
-    // cultivarStandard id pointing at nothing in the new list. isCustomStandard
-    // then silently read that as "Other" and rendered an empty editable
-    // custom-PMS field instead of forcing the user back through a fresh
-    // selection.
+    // Guards the retained standard id that pointed at nothing after a BRS switch and
+    // silently read as "Other".
     it('clears the retained standard selection when switching between a BRS and non-BRS cultivar', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -518,9 +477,7 @@ describe('SPVCalculator flow', () => {
         await waitFor(() => expect(screen.getByRole('option', { name: 'Podium' })).toBeInTheDocument())
         await user.keyboard('{Escape}')
 
-        // A cleared selection renders the known-PMS branch (cultivarStandard
-        // === '' short-circuits isCustomStandard to false), not a stale
-        // custom-PMS field carrying an id that no longer resolves to anything.
+        // A cleared selection renders the known-PMS branch, not a stale custom field.
         expect(screen.queryByTestId('custom-pms-input')).not.toBeInTheDocument()
         expect(await screen.findByTestId('known-pms-input')).toBeInTheDocument()
     }, 15000)
@@ -546,12 +503,8 @@ describe('SPVCalculator flow', () => {
         expect(screen.queryByDisplayValue(cultivar().name)).not.toBeInTheDocument()
     }, 15000)
 
-    // Regression for the reported bug: focusNextField resolves "next field"
-    // from the live DOM 100ms after a value is picked. The standard select
-    // used to be swapped for a Skeleton (a plain div, absent from
-    // FOCUSABLE_SELECTOR) while its BRS-resolved options loaded, so
-    // index+1 resolved past it to the method select and clicked it open.
-    // The fix keeps the standard trigger mounted and focusable throughout.
+    // Guards the skeleton that replaced the standard trigger mid-load, so the delayed
+    // focus advance skipped past it and opened the method select.
     it('keeps the standard select in the focus chain while its BRS-resolved options load', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -608,9 +561,7 @@ describe('SPVCalculator flow', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: brsCultivar.name }))
 
-        // focusNextField's delayed advance (100ms) has long since run by now —
-        // the method select must still be closed, not popped open by a
-        // .click() that landed on it instead of the (still-loading) standard.
+        // The delayed advance has run by now; the method select must still be closed.
         await act(() => new Promise((r) => setTimeout(r, 150)))
         const method = screen.getByRole('combobox', { name: 'Método de plantio' })
         expect(method).toHaveAttribute('aria-expanded', 'false')

@@ -20,10 +20,8 @@ async function cacheBrsStandards(standards: StandardWithPms[], sessionBrandId: s
   });
 }
 
-// Same rationale as features/standards/storage.ts's deleteAllStandards:
-// resolved BRS standards (standard names plus per-cultivar PMS tables) are
-// only meaningful within the brand session that fetched them, so logout
-// clears this store the same way it clears the plain `standards` one.
+// Resolved BRS standards mean nothing outside the session that fetched them, so
+// logout clears this store like the plain one.
 export async function deleteAllBrsStandards(): Promise<void> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
@@ -34,9 +32,7 @@ export async function deleteAllBrsStandards(): Promise<void> {
   });
 }
 
-// A cache written by a different session's brand is exactly as good as no
-// cache at all — never let stale, unrelated-brand data surface here (same
-// pattern as features/brs/api.ts's getCachedBrsBrand).
+// Another brand's cache is no cache at all — treat the mismatch as a miss.
 async function getCachedBrsStandards(sessionBrandId: string): Promise<StandardWithPms[]> {
   const db = await openDB();
   const cached = await new Promise<CachedBrsStandard[]>((resolve, reject) => {
@@ -51,11 +47,8 @@ async function getCachedBrsStandards(sessionBrandId: string): Promise<StandardWi
   return cached.map((s) => ({ id: s.id, name: s.name, pms: s.pms }));
 }
 
-// Network-first, unlike the cache-first useStandards(): the resolved BRS
-// brand depends on a can_sell_brs flag whose changes broadcast on the
-// partner_brands SSE entity, not brand_standards — a cached copy could
-// therefore be resolved under a license the brand no longer holds. The
-// cache is an offline fallback only.
+// Network-first: the resolved brand depends on can_sell_brs, so a cached copy may
+// be resolved under a licence the brand no longer holds.
 export async function getBrsStandards(sessionBrandId: string): Promise<StandardWithPms[]> {
   let res: Response;
   try {

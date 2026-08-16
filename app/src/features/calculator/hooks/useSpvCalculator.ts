@@ -26,10 +26,8 @@ export const emptyForm: FormState = {
   pricePerKg: '',
 };
 
-// Android aggressively discards backgrounded tabs/PWAs to reclaim memory,
-// which reloads the page and wipes plain useState — sessionStorage survives
-// that reload (and is restored on tab-restore) while still clearing once the
-// tab is actually closed.
+// Android discards backgrounded PWAs, which reloads and wipes useState;
+// sessionStorage survives that but still clears when the tab closes.
 const FORM_STORAGE_KEY = 'spv-calculator-form';
 const RESULT_STORAGE_KEY = 'spv-calculator-result';
 
@@ -42,11 +40,8 @@ function readFromStorage<T>(key: string, fallback: T): T {
   }
 }
 
-// Called here, and only here: useStandards() runs its own IndexedDB
-// bootstrap effect and SSE listener on every call site, so mounting it a
-// second time (e.g. directly inside GeneratePdfDialog too) would duplicate
-// network fetches and IndexedDB write cycles. The resulting `standards` are
-// threaded down as a prop to whatever else needs them instead.
+// Called here and only here: useStandards runs its own IndexedDB bootstrap and SSE
+// listener per call site. Thread the result down as a prop.
 export function useSPVCalculator() {
   const { cultivars } = useCultivars();
   const { standards } = useStandards();
@@ -63,9 +58,7 @@ export function useSPVCalculator() {
   const [brsStandardsError, setBrsStandardsError] = useState<Error | string | null>(null);
   const { lastEvent } = useEvents();
 
-  // Bumped on every new fetch so a response that resolves after a newer one
-  // was already kicked off (stale cultivar/brand, or an SSE-triggered
-  // refetch racing the mount fetch) can't clobber fresher state.
+  // Bumped per fetch so a late response cannot clobber fresher state.
   const brsRequestIdRef = useRef(0);
 
   const fetchBrsStandards = useCallback(() => {
@@ -88,20 +81,13 @@ export function useSPVCalculator() {
   }, [sessionBrandId]);
 
   useEffect(() => {
-    // Reacting to an external system (network fetch), same shape allowed
-    // elsewhere (e.g. AuthProvider's partner sync) — setBrsStandardsLoading
-    // happens synchronously inside fetchBrsStandards before the network call
-    // resolves.
+    // Reacting to a network fetch; the loading flag is set synchronously before it.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (isBrsCultivar) void fetchBrsStandards();
   }, [isBrsCultivar, fetchBrsStandards]);
 
-  // getBrsStandards is deliberately network-first (see brsApi.ts) specifically
-  // because a can_sell_brs revocation must never keep serving a cached/stale
-  // resolved brand's standards — but React state doesn't know a licence
-  // changed mid-session unless told. can_sell_brs flips broadcast on the
-  // partner_brands SSE entity (not brand_standards, which wouldn't fire for
-  // this at all), so that's what triggers the refetch here.
+  // can_sell_brs flips arrive on the partner_brands entity, not brand_standards, so
+  // that is what must trigger the refetch here.
   useEffect(() => {
     if (!isBrsCultivar) return;
     if (!lastEvent || lastEvent.entity !== 'partner_brands') return;
@@ -151,9 +137,7 @@ export function useSPVCalculator() {
       standardName: standard?.name ?? '',
       form,
       result,
-      // Omitted rather than stored empty, so a blank calculator field doesn't
-      // become a junk value later mistaken for "the user typed nothing here
-      // on purpose."
+      // Omitted rather than stored empty, so a blank field is never mistaken for a value.
       ...(areaInput ? { areaHa: areaInput } : {}),
     });
     // A refused add must not cost the user the calculation they just ran.

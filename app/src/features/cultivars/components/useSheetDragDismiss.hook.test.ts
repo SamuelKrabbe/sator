@@ -3,11 +3,8 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useSheetDragDismiss } from './useSheetDragDismiss';
 
-/**
- * The sheet is portalled, so its element exists a commit after the hook first
- * runs — these cover what that timing broke, plus what a dismissing release
- * must leave on screen.
- */
+// The sheet is portalled, so its element exists a commit after the hook runs —
+// these cover what that timing broke.
 
 function setup() {
     const scrollRef = createRef<HTMLElement>() as { current: HTMLElement | null };
@@ -116,9 +113,8 @@ describe('useSheetDragDismiss', () => {
         });
         expect(view.result.current.dragY).toBe(100);
 
-        // Ark composes a new ref on every render, so React detaches and
-        // reattaches on each of them. Reacting to that null reset the offset on
-        // every pointermove and the sheet never moved at all.
+        // Ark composes a new ref every render, so reacting to the detach reset the offset
+        // on every pointermove and the sheet never moved.
         act(() => {
             view.result.current.sheetRef(null);
             view.result.current.sheetRef(sheet);

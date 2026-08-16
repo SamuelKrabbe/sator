@@ -55,10 +55,8 @@ function renderPanel(props: Partial<React.ComponentProps<typeof AccountPanel>> =
   )
 }
 
-// Chakra's `_dark` styles only activate under an actual dark theme context
-// (the `.dark` class next-themes puts on <html>) — a bare ChakraProvider
-// never triggers them, so this asserts against a forced-dark tree rather
-// than the plain one renderPanel uses everywhere else.
+// _dark needs a real dark context, which a bare ChakraProvider never gives — hence
+// the forced-dark tree.
 function renderPanelDark(props: Partial<React.ComponentProps<typeof AccountPanel>> = {}) {
   return render(
     <Provider forcedTheme="dark">
@@ -94,9 +92,7 @@ describe('AccountPanel', () => {
     setThemePreference.mockClear()
     vi.mocked(toaster.create).mockClear()
     useImageURLMock.mockReturnValue({ url: null })
-    // The language pane test below persists 'en' via the real LanguageProvider;
-    // without clearing it, every later test in this file inherits English
-    // from localStorage instead of the pt-BR the rest of this file asserts.
+    // The language test persists 'en', which every later test would otherwise inherit.
     window.localStorage.removeItem(LANGUAGE_STORAGE_KEY)
   })
 
@@ -163,9 +159,7 @@ describe('AccountPanel', () => {
   })
 
   it('selects a language and returns to the root pane', async () => {
-    // setLanguage comes from the real LanguageProvider, not a mock (unlike
-    // theme's setThemePreference above) — asserted through its one
-    // observable side effect, the persisted language, rather than a spy.
+    // setLanguage is real, not a spy, so it is asserted through the persisted language.
     const onPaneChange = vi.fn()
     renderPanel({ pane: 'language', onPaneChange })
     await userEvent.click(screen.getByRole('radio', { name: 'English' }))

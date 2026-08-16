@@ -3,19 +3,15 @@ import { renderHook, act, waitFor } from '@testing-library/react'
 import type { SSEEvent } from '@/features/events'
 import { useSPVCalculator } from './useSpvCalculator'
 
-// eventsState is mutated directly by tests (not via React state) to simulate
-// a new SSE event landing between renders — mocking useEvents() to read off
-// it means a plain rerender() picks up the new value, same as the real
-// EventsProvider updating context and triggering a re-render.
+// Mutated directly so a plain rerender picks up a new SSE event, as the real
+// provider would.
 const { eventsState, getBrsStandardsMock } = vi.hoisted(() => ({
   eventsState: { lastEvent: null as SSEEvent | null },
   getBrsStandardsMock: vi.fn(),
 }))
 
-// useSPVCalculator calls useCultivars() and useStandards(), which fetch and
-// touch IndexedDB — stub both so this test covers only comparison bookkeeping.
-// A BRS cultivar is included alongside the plain one so the BRS-standards
-// tests below can select into/out of it.
+// Both hooks fetch and touch IndexedDB, so they are stubbed; a BRS cultivar is
+// included for the tests below.
 vi.mock('@/features/cultivars', () => ({
   useCultivars: () => ({
     cultivars: [
@@ -35,10 +31,8 @@ vi.mock('@/features/events', () => ({
 
 type Hook = ReturnType<typeof useSPVCalculator>
 
-// Fills the form, calculates, and adds it to comparisons — the sequence every
-// test needs at least once to get a comparison entry to assert against.
-// `pricePerKg` is overridable so tests that add two entries can tell them
-// apart.
+// The sequence every test needs to get an entry to assert against; pricePerKg is
+// overridable so two entries stay distinguishable.
 function addEntry(result: { current: Hook }, pricePerKg = '30', areaInput = '') {
   act(() => {
     result.current.setForm({
@@ -138,12 +132,8 @@ describe('useSPVCalculator BRS standards', () => {
     getBrsStandardsMock.mockReset()
   })
 
-  // Finding #1 regression: brsStandards used to be fetched once per
-  // false->true transition and then held in state indefinitely, with no way
-  // to notice a mid-session can_sell_brs flip. Reverting the partner_brands
-  // SSE effect (both new useEffect blocks in useSpvCalculator.ts) makes this
-  // fail: getBrsStandardsMock is called only once and `standards` stays on
-  // the stale ('Podium') value forever.
+  // Guards the stale licence: without the partner_brands SSE effect the fetch runs
+  // once and the standards never notice a mid-session can_sell_brs flip.
   it('refetches BRS standards when a partner_brands SSE event arrives', async () => {
     getBrsStandardsMock.mockResolvedValue([{ id: 'podium', name: 'Podium', pms: {} }])
     const { result, rerender } = renderHook(() => useSPVCalculator())
@@ -174,11 +164,8 @@ describe('useSPVCalculator BRS standards', () => {
     expect(getBrsStandardsMock).toHaveBeenCalledTimes(1)
   })
 
-  // Finding #2 regression: the hook used to collapse a failed fetch straight
-  // to `standards: []`, indistinguishable from a genuinely empty (no BRS
-  // brand configured) response. Reverting the loading/error state in
-  // useSpvCalculator.ts's fetchBrsStandards makes standardsError stay null
-  // here, failing this assertion.
+  // Guards a failed fetch collapsing to an empty list, indistinguishable from a
+  // genuinely unconfigured BRS brand.
   it('surfaces a failed fetch as an error, not an indistinguishable empty list', async () => {
     let rejectFetch!: (e: unknown) => void
     getBrsStandardsMock.mockImplementation(

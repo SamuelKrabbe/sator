@@ -6,9 +6,8 @@ import type { BrsBrand } from "./types";
 const ENDPOINT = `${API_BASE}/brs-brand`;
 const STORE = "brs_brand";
 
-// Not exported: the cache also records which session's brand fetched it, so
-// a fallback read can refuse a different session's stale data. Callers of
-// getBrsBrand only ever see the plain BrsBrand shape.
+// Not exported: the cache also records the fetching brand so a fallback read can
+// refuse another session's data.
 type CachedBrsBrand = BrsBrand & { sessionBrandId: string };
 
 async function cacheBrsBrand(brand: BrsBrand, sessionBrandId: string): Promise<void> {
@@ -44,10 +43,8 @@ async function getCachedBrsBrand(sessionBrandId: string): Promise<BrsBrand | nul
   };
 }
 
-// Protected. Returns null on 404 ("no BRS brand configured yet"), which the
-// UI renders as a state rather than treating as an error. On network failure
-// (e.g. offline), falls back to whatever brand is cached from the last
-// successful fetch made by this same session's brand.
+// 404 means no BRS brand configured, which the UI renders as a state. Offline falls
+// back to this session's own cached brand.
 export async function getBrsBrand(sessionBrandId: string): Promise<BrsBrand | null> {
   let res: Response;
   try {

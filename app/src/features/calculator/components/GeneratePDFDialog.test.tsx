@@ -9,10 +9,7 @@ import { LanguageProvider } from '@/i18n'
 import { render, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
 import { GeneratePdfDialog } from './GeneratePDFDialog'
 
-// jsdom implements none of these DOM APIs, which Chakra's zag-js-backed
-// Select (floating-ui positioning + pointer-capture handling) touches when
-// opening/closing. Mirrors SPVCalculator.test.tsx's setup — see that file's
-// comment for why this can't live in the shared test/setup.ts.
+// jsdom lacks the DOM APIs zag's Select touches; mirrors SPVCalculator.test.tsx.
 if (typeof Element.prototype.scrollIntoView !== 'function') {
     Element.prototype.scrollIntoView = vi.fn()
 }
@@ -80,32 +77,24 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     login: loginMock,
 }))
 
-// Footer (always rendered in the authenticated Layout) calls usePartners(),
-// which calls getPartners() on mount — must be mocked alongside
-// getPartnerByID or every authenticated render throws.
+// The Footer calls getPartners on mount, so every authenticated render needs it.
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
     getPartners: getPartnersMock,
 }))
 
-// CultivarsProvider bootstraps unconditionally on mount for every render, so
-// these must always be mocked or the provider's background sync throws
-// against a real (unmocked) fetch.
+// CultivarsProvider bootstraps on every mount, so its sync needs a mock.
 vi.mock('@/features/cultivars/api', () => ({
     getCultivars: getCultivarsMock,
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
 }))
 
-// useStandards() bootstraps unconditionally on mount too (SPVCalculator's
-// standard dropdown is now data-driven from it) — same requirement as
-// cultivars above, or its background sync throws against a real fetch.
+// useStandards bootstraps on every mount too.
 vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
 }))
 
-// useSPVCalculator fetches BRS standards whenever the selected cultivar is
-// is_brs (true for this file's default cultivar fixture) — must be mocked
-// alongside getStandards or the real (unmocked) fetch throws.
+// BRS standards are fetched whenever the selected cultivar is is_brs.
 vi.mock('@/features/standards/brsApi', () => ({
     getBrsStandards: getBrsStandardsMock,
 }))
@@ -119,12 +108,8 @@ vi.mock('@/features/images/api', () => ({
     getImageURLs: vi.fn(),
 }))
 
-// handleGenerate/handleShare/handleDownload each dynamically `import("@/lib/pdf")`
-// — building a real jsPDF document (fonts, autotable, watermark image fetches)
-// isn't meaningfully exercisable under jsdom (see SPVCalculator.test.tsx's
-// "Explicitly out of scope" note), so this replaces the whole module with a
-// controllable stub. resolveWatermark is reimplemented (not the real one)
-// because it's pure and trivial, keeping this mock fully self-contained.
+// A real jsPDF document is not exercisable under jsdom, so the module is stubbed;
+// resolveWatermark is reimplemented because it is pure and trivial.
 vi.mock('@/lib/pdf', () => ({
     buildPdfDocument: buildPdfDocumentMock,
     shareOrDownloadPdf: vi.fn(),
@@ -139,10 +124,7 @@ vi.mock('@/lib/pdf', () => ({
     BUNDLED_WATERMARK_FALLBACKS: { partnerLogo: null, partnerBrandLogo: null },
 }))
 
-// downloadFile is a plain static import in GeneratePDFDialog.tsx (not dynamic
-// like @/lib/pdf above) — stubbed the same way so handleDownload's success/
-// failure path is controllable without touching the DOM anchor-click/Blob-URL
-// machinery it normally drives.
+// Static import, so it is stubbed separately from the dynamic pdf module.
 vi.mock('@/lib/share', () => ({
     downloadFile: downloadFileMock,
 }))
@@ -202,21 +184,14 @@ beforeEach(() => {
     getPartnerByIDMock.mockResolvedValue(null)
     getPartnersMock.mockResolvedValue([])
     getStandardsMock.mockResolvedValue(standards())
-    // Fixture cultivar is_brs: true, so the dropdown is driven by this, not
-    // getStandardsMock — same set as `standards()` so existing 'Podium'
-    // selections below keep working unchanged.
+    // The fixture cultivar is is_brs, so this drives the dropdown, not getStandardsMock.
     getBrsStandardsMock.mockResolvedValue(standards())
     buildPdfDocumentMock.mockResolvedValue(builtPdf())
     downloadFileMock.mockImplementation(() => {})
 })
 
-/**
- * A non-BRS form, deliberately not routed through the BRS cultivar/brand
- * resolution flow above (irrelevant to the delivery-callback behavior under
- * test here). cultivarStandard: 'other' makes isCustomStandard() return true
- * unconditionally, so isFormValid() only needs customPMS filled in — it never
- * has to resolve a real cultivar/standard record.
- */
+// A non-BRS form: cultivarStandard 'other' forces isCustomStandard true, so
+// validity needs only customPMS and never resolves a real record.
 function nonBrsFormState(): FormState {
     return {
         cultivarName: 'Any Cultivar',
@@ -245,9 +220,7 @@ function spvResult(): Result {
 
 function builtPdf(): BuiltPdf {
     return {
-        // Only `.output()` is ever called on this (by handleGenerate's preview
-        // and handleDownload) — a minimal stand-in is enough since jsPDF
-        // itself is out of scope here (see the @/lib/pdf mock above).
+        // Only .output() is called on it; jsPDF itself is out of scope here.
         doc: { output: vi.fn(() => new Blob(['fake'], { type: 'application/pdf' })) } as unknown as BuiltPdf['doc'],
         filename: 'test.pdf',
         shareTitle: 'Test title',
@@ -255,15 +228,8 @@ function builtPdf(): BuiltPdf {
     }
 }
 
-/**
- * Renders GeneratePdfDialog directly (not through the full app, unlike
- * openGeneratePdfDialogForBrsCultivar above) — onPdfDelivered is a prop only
- * this component exposes, and there's no way to inject a test spy for it
- * through SPVCalculator/SPVResult's real rendering path, which wires it to
- * form-clearing state, not a caller-supplied callback. useAuth()/useCultivars()
- * both fall back to safe empty defaults with no provider mounted, and this
- * form deliberately never needs a real BRS/cultivar/brand resolution.
- */
+// Rendered directly: onPdfDelivered is a prop no real parent exposes to a spy.
+// The hooks fall back to safe defaults with no provider mounted.
 function renderGeneratePdfDialog(onPdfDelivered: () => void) {
     return render(
         <LanguageProvider>
@@ -315,13 +281,8 @@ describe('GeneratePdfDialog onPdfDelivered', () => {
     })
 })
 
-/**
- * Drives the real calculator flow far enough to open the PDF dialog with a
- * BRS cultivar selected: the "Generate report" trigger only renders once a
- * result has been calculated (see SPVResult.tsx), and its own disabled state
- * is gated by the parent having a computed result — so there's no shortcut
- * past a real calculation to reach the dialog under test.
- */
+// The trigger only renders once a result exists, so there is no shortcut past a
+// real calculation to reach this dialog.
 async function openGeneratePdfDialogForBrsCultivar() {
     acceptLegalTerms()
     loginMock.mockResolvedValue(brand())
@@ -367,9 +328,7 @@ async function openGeneratePdfDialogForBrsCultivar() {
 }
 
 describe('GeneratePdfDialog BRS pre-flight resolution', () => {
-    // Heaviest interaction in the suite (3 real Select open/select cycles +
-    // char-by-char typing into 5 inputs, per test) — default 5000ms
-    // testTimeout is too tight under slower/noisier CI runners.
+    // Heaviest interaction in the suite; 5000ms is too tight on a slow runner.
     it('shows the licensed brand and enables Generate when the brand and both logos resolve', async () => {
         getBrsBrandMock.mockResolvedValue(BRS_BRAND)
         getImageURLMock.mockResolvedValue(resolvedImageURL())
@@ -429,11 +388,8 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
         expect(generateButton).toBeDisabled()
     }, 15000)
 
-    // The licensed brand's *partner* logo is deliberately never fetched: a BRS
-    // report carries the logged-in user's own partner mark, so requiring that
-    // image would let an unrelated brand's broken logo block generation. The
-    // reject stub proves a failure of it is harmless; the call assertion is what
-    // actually fails if the removed fetch is ever reintroduced.
+    // The licensed brand's partner logo is never fetched: a BRS report carries the
+    // user's own mark, so an unrelated brand's broken logo cannot block generation.
     it("never fetches the licensed brand's partner logo, so its failure cannot block Generate", async () => {
         getBrsBrandMock.mockResolvedValue(BRS_BRAND)
         getImageURLMock.mockImplementation((id: string) =>

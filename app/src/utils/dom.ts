@@ -7,19 +7,11 @@ export function focusAndScrollIntoView(el: HTMLElement): void {
   }, 300)
 }
 
-// Read-only inputs (e.g. a computed/display-only value) are skipped — they
-// aren't meant to be filled in, so they shouldn't sit in the advance chain.
-// Buttons are included so a Select's trigger (type="button", not "submit")
-// can find its own position in the chain, not just the final submit button.
-// aria-hidden is excluded too — Chakra's <Select.HiddenSelect> renders an
-// invisible native <select aria-hidden="true"> right next to every visible
-// trigger for form semantics, and it would otherwise be mistaken for "the
-// next field" (focus lands on it invisibly and the chain dead-ends there).
+// Read-only fields are not meant to be filled, buttons are included so a Select
+// trigger finds its place, and Chakra's hidden native select must never win focus.
 const FOCUSABLE_SELECTOR = 'input:not([disabled]):not([readonly]):not([aria-hidden="true"]), select:not([disabled]):not([aria-hidden="true"]), button:not([disabled]):not([aria-hidden="true"])'
 
-// Shared by every "advance to the next field" interaction (Enter on an
-// input, selecting a value in a FormSelect) so the field order only has to
-// be inferred from the DOM once.
+// Shared by every advance-to-next-field path, so DOM order is inferred once.
 export function focusNextField(current: HTMLElement, delay = 0): void {
   const formElement = current.closest('form')
   if (!formElement) return
@@ -30,9 +22,7 @@ export function focusNextField(current: HTMLElement, delay = 0): void {
     const next = focusable[currentIndex + 1]
     if (currentIndex > -1 && next) {
       focusAndScrollIntoView(next)
-      // A Select's trigger button only tracks "focused" on focus() — its
-      // listbox state machine only opens on an actual click event, so
-      // advancing focus alone leaves it closed and the user has to click anyway.
+      // A Select opens on a real click, so focus alone leaves it closed.
       if (next instanceof HTMLButtonElement && next.getAttribute('role') === 'combobox') {
         next.click()
       }

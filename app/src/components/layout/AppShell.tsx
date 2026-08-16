@@ -20,9 +20,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           // Without minW a wide table or a long unbroken string pushes this
           // flex item past the viewport instead of scrolling inside it.
           minW={0}
-          // The bar variant's clearance lives on Footer itself, so its
-          // background reaches the fixed bar with no gap. The rail and
-          // drawer have no fixed bar, so this column keeps their spacing.
+          // The bar variant's clearance lives on Footer so its background reaches the bar;
+          // rail and drawer keep their spacing here.
           pb={variant === 'bar' ? undefined : 7}
         >
           {/* Page content otherwise ends flush against the footer's top

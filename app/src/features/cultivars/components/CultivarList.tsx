@@ -8,9 +8,8 @@ import { type StandardWithPms, useStandards } from '@/features/standards'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common'
 import { density } from '@/theme/density'
 
-// By path, not through the feature barrel: the barrel is in the main bundle,
-// so importing it here resolved to code already loaded and the split never
-// happened.
+// By path: the barrel is in the main bundle, so importing it here resolved to code
+// already loaded and the split never happened.
 const importCultivarDetails = () =>
   import('./CultivarDetails')
   .then(module => ({ default: module.CultivarDetails }));
@@ -84,16 +83,13 @@ export function CultivarList() {
 interface CultivarCardProps {
     cultivar: CultivarResponse
     standards: StandardWithPms[]
-    // The id goes up rather than a pre-bound closure coming down: a per-card
-    // arrow prop is a new identity on every render, which defeats the memo
-    // below and re-rendered the whole grid three times per drawer open.
+    // The id goes up instead of a bound closure coming down: a per-card arrow prop is a
+    // new identity every render and defeats the memo.
     onSelect: (cultivarId: string) => void
 }
 
-// Standard names are user data, never routed through i18n/t() — see
-// docs/superpowers/plans/2026-07-26-brand-standards.md's Global Constraints.
-// A standard with no recorded PMS for this cultivar is a valid, expected
-// state (mirrors the calculator's empty/editable PMS field for the same case).
+// Standard names are user data, never routed through t(). A standard with no PMS
+// for this cultivar is a valid state.
 function formatStandardPms(value: number | undefined, locale: string): string {
     if (value === undefined) return '—'
     return toDisplayFormat(String(value), locale, 1, 1)

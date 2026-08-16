@@ -12,9 +12,8 @@ export interface ResolvedWatermark {
     watermarkFallbacks: WatermarkFallbacks;
 }
 
-// `calculator.brsUnavailable` ("no licensed brand configured") only actually
-// matches one of the three ways BRS resolution can fail — this maps each to
-// its own copy so the message the user sees always names the real cause.
+// One message per failure mode: the generic copy names only one of the three ways
+// BRS resolution can fail.
 export function brsErrorMessageKey(
     error: BrsError
 ): 'calculator.brsUnavailable' | 'calculator.brsLogoUnavailable' | 'common.sessionExpiredToast' {
@@ -23,10 +22,8 @@ export function brsErrorMessageKey(
     return 'calculator.brsUnavailable';
 }
 
-/**
- * Resolves the logos a generated PDF is watermarked with. Shared by every
- * report surface: the rules are compliance rules, not per-screen choices.
- */
+// Resolves a report's watermark logos. Shared by every report surface — these are
+// compliance rules, not per-screen choices.
 export function usePdfWatermark(isBrs: boolean) {
     const { brand } = useAuth();
 
@@ -35,10 +32,8 @@ export function usePdfWatermark(isBrs: boolean) {
     const [brsError, setBrsError] = useState<BrsError>(null);
     const [isBrsLoading, setIsBrsLoading] = useState(false);
 
-    // Pre-flight resolution of the licensed BRS brand: this must be known
-    // before the user clicks Generate, so the button's disabled state and
-    // the warning shown below are correct from the moment a BRS cultivar is
-    // selected, not only after a failed generation attempt.
+    // Resolved before Generate is clicked, so the disabled state and warning are right
+    // from the moment a BRS cultivar is selected.
     useEffect(() => {
         if (!isBrs) {
             setBrsBrand(null);
@@ -104,9 +99,8 @@ export function usePdfWatermark(isBrs: boolean) {
 
     const brsUnavailable = isBrs && !isBrsLoading && !brsWatermarkData;
 
-    // Callers must have refused generation while `brsUnavailable` is true;
-    // resolveWatermark only returns null in exactly that combination, which
-    // is why the non-null assertion below holds.
+    // resolveWatermark returns null only when callers should already have refused,
+    // which is what makes the assertion below safe.
     const resolveForGeneration = async (): Promise<ResolvedWatermark> => {
         const { resolveWatermark, BUNDLED_WATERMARK_FALLBACKS } = await import("@/lib/pdf");
 
@@ -138,12 +132,8 @@ export function usePdfWatermark(isBrs: boolean) {
         return {
             watermarkData: resolveWatermark(isBrs, sessionWatermark, brsWatermarkData)!,
             watermarkFallbacks: isBrs
-                // The licensed brand logo has no fallback on purpose: an
-                // approximate brand mark on a BRS report is the exact
-                // compliance failure this feature exists to prevent, so
-                // generation aborts instead. The partner logo is the user's
-                // own either way, so it degrades to the bundled art like any
-                // other report.
+                // No fallback for the licensed logo: an approximate brand mark on a BRS report is
+                // the compliance failure this exists to prevent, so generation aborts.
                 ? { partnerLogo: BUNDLED_WATERMARK_FALLBACKS.partnerLogo, partnerBrandLogo: null }
                 : BUNDLED_WATERMARK_FALLBACKS,
         };

@@ -68,12 +68,8 @@ function baseForm(): FormState {
 }
 
 describe('isFormValid', () => {
-  // Regression for the Task 11 review finding: customPMS's null-ness used
-  // to be the validity signal, but it's only synchronized on standard
-  // changes (handleStandardChange), not cultivar changes — so switching
-  // cultivar into a standard/cultivar pair with no recorded PMS left
-  // customPMS === null and isFormValid wrongly returned true, which then
-  // crashed calculateResults with "PMS inválido".
+  // Guards the crash where customPMS stayed null across a cultivar change and
+  // validity wrongly passed.
   it('is false after switching to a cultivar with no recorded PMS, while customPMS is still null', () => {
     const form = baseForm();
     expect(form.customPMS).toBeNull();
@@ -85,18 +81,14 @@ describe('isFormValid', () => {
     expect(isFormValid(form, otherCultivar, standards)).toBe(true);
   });
 
-  // Inverse direction: switching to a cultivar that DOES have a recorded
-  // PMS must not require a stale typed customPMS value left over from a
-  // previous custom-standard selection.
+  // The inverse: a cultivar with a recorded PMS must not require a stale typed value.
   it('is true for a cultivar with a recorded PMS even if customPMS is a stale non-null value', () => {
     const form = { ...baseForm(), customPMS: '' };
     expect(isFormValid(form, cultivar, standards)).toBe(true);
   });
 });
 
-// PMS 10 g, viability 100%, germination 100%, 10 kg/ha ⇒ PVS/m² is purity
-// as a percentage: 40,4% purity means 40.4 PVS/m². The old Math.round
-// reported 40 and threw the .4 away.
+// 40,4% purity is 40.4 PVS/m2; the old Math.round reported 40 and lost the .4.
 const fractionalForm = {
   cultivarStandard: 'other',
   customPMS: '10',

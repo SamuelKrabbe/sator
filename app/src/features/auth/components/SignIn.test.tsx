@@ -6,12 +6,8 @@ import { openDB } from '@/lib/db'
 import { screen, userEvent, waitFor, render, renderApp, loginAs, acceptLegalTerms } from '@/test/utils'
 import { SignIn } from './SignIn'
 
-// The real toaster (createToaster is a module-level singleton) fires a
-// duration-based toast on every loginAs() in this file, whose auto-dismiss
-// timer can outlive the test that created it and surface as an act()
-// warning on a later, unrelated test. None of these tests assert on toast
-// content, so replace it with an inert stub rather than trying to flush its
-// internal timers.
+// The toaster is a module singleton whose auto-dismiss timer outlives the test
+// that raised it. Nothing here asserts on toasts, so stub it inert.
 vi.mock('@/components/ui/toaster', () => ({
     Toaster: () => null,
 }))
@@ -88,25 +84,19 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     logout: logoutMock,
 }))
 
-// Footer (always rendered in the authenticated Layout) calls usePartners(),
-// which calls getPartners() on mount — must be mocked alongside
-// getPartnerByID or every authenticated render throws.
+// The Footer calls getPartners on mount, so every authenticated render needs it.
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
     getPartners: getPartnersMock,
 }))
 
-// CultivarsProvider bootstraps unconditionally on mount for every render, sign-in
-// page included, so these must always be mocked or the provider's background
-// sync throws against a real (unmocked) fetch.
+// CultivarsProvider bootstraps on every mount, sign-in included.
 vi.mock('@/features/cultivars/api', () => ({
     getCultivars: getCultivarsMock,
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
 }))
 
-// The calculator (the "/" landing route once authenticated) bootstraps
-// standards unconditionally on mount too — same requirement as cultivars
-// above, or its background sync throws against a real fetch.
+// The landing route bootstraps standards on mount too.
 vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
 }))
@@ -114,9 +104,7 @@ vi.mock('@/features/standards/api', () => ({
 function brand(): AuthBrandResponse {
     return {
         id: 'brand-1',
-        // Empty partner_id keeps AuthProvider's partner-sync effect a no-op
-        // (it early-returns on a falsy partner_id), so this test doesn't also
-        // need to mock getPartnerByID's resolved value.
+        // An empty partner_id early-returns the partner sync, so no second mock is needed.
         partner_id: '',
         logo_image_id: '',
         name: 'Test Brand',
@@ -183,9 +171,8 @@ describe('SignIn flow', () => {
         await loginAs('ABCD')
         const user = userEvent.setup()
 
-        // Layout (header included) mounts a beat after loginAs's own wait
-        // condition (pin cells gone) is satisfied, so the account trigger
-        // needs its own wait rather than an immediate getByRole.
+        // The layout mounts a beat after loginAs's wait condition, so the trigger needs
+        // its own wait.
         const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Conta' }))
         await user.click(accountTrigger)
         await user.click(await screen.findByRole('button', { name: 'Sair' }))
@@ -194,9 +181,8 @@ describe('SignIn flow', () => {
         await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(4))
     })
 
-    // Regression for the final-review Finding 1 fix: on a shared device, a
-    // second brand logging in after this one must never see this brand's
-    // cached standards or its last-picked cultivarStandard selection.
+    // On a shared device the next brand must not see this one's cached standards or
+    // its last-picked selection.
     it('logout clears the cached standards store and the persisted cultivarStandard selection', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -234,13 +220,8 @@ describe('SignIn flow', () => {
         expect(persistedForm.cultivarName).toBe('BRS Piatã')
     })
 
-    // Regression for the final fix-report Finding #4: brs_standards holds the
-    // same class of session-scoped data as the plain standards store above
-    // (standard names plus per-cultivar PMS tables), but was left uncleared
-    // on logout. Not a live leak today — getCachedBrsStandards already
-    // refuses a sessionBrandId mismatch — but should be cleared for the same
-    // reason the plain store is: this data means nothing outside the brand
-    // session that fetched it.
+    // brs_standards is session-scoped like the plain store and must be cleared on
+    // logout for the same reason, even though a brand-id mismatch already guards reads.
     it('logout clears the cached BRS standards store', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -266,11 +247,8 @@ describe('SignIn flow', () => {
         })
     })
 
-    // Regression for the final-review Finding 1 fix: comparison entries also
-    // carry a cultivarStandard id and resolved names scoped to the brand
-    // session that built them (spec's non-goals explicitly rule out
-    // comparing calculations across brands/sessions), so they must not
-    // survive into the next brand's session either.
+    // Comparison entries carry brand-scoped ids and names, so they must not survive
+    // into the next brand's session.
     it('logout clears the persisted comparisons', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())

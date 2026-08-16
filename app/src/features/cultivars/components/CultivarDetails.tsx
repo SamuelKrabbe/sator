@@ -30,9 +30,7 @@ interface CultivarDetailsProps {
     onOpenChange: (open: boolean) => void;
 }
 
-// Semantic role names, not hexes — resolved by Chakra like any other
-// color/bg prop. Each level also names its container pair, so the badge is
-// tinted from the same role as the dots it labels.
+// Role names, not hexes, so the badge is tinted from the same role as its dots.
 const getIndicatorLevelKey = (
     value: number | null | undefined
 ): { key: DictKey; color: string; badgeBg: string; badgeFg: string } => {
@@ -204,9 +202,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         {...dragHandlers}
                         style={{
                             transform: dragY ? `translate3d(0, ${dragY}px, 0)` : undefined,
-                            // The sheet tracks the finger with no transition — one
-                            // here would make it lag — and only eases on release,
-                            // decelerating into its resting position.
+                            // No transition while dragging or the sheet lags the finger; it eases on release.
                             transition: isDragging
                                 ? 'none'
                                 : 'transform var(--chakra-durations-standard) var(--chakra-easings-m3EmphasizedDecelerate)',
@@ -237,9 +233,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         {/* The rule under the title earns its place only once
                             content scrolls beneath it — M3's on-scroll app bar. */}
                         <Drawer.Header
-                            // Part of the drag zone: the title area is the
-                            // natural place to pull a sheet from, and nothing
-                            // here scrolls.
+                            // Part of the drag zone: nothing here scrolls, and it is the natural grab point.
                             touchAction="none"
                             pt={2}
                             pb={6}
@@ -283,10 +277,8 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                             p={0}
                             bg="surface"
                             overflowY="auto"
-                            // Keeps a drag that starts at the top from bouncing the
-                            // page behind the sheet instead of moving the sheet,
-                            // and limits what the browser may claim here to a
-                            // vertical pan.
+                            // Keeps a top-edge drag from bouncing the page behind the sheet, and limits the
+                            // browser to a vertical pan.
                             overscrollBehavior="contain"
                             touchAction="pan-y"
                             onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 0)}

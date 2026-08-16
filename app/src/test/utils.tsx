@@ -33,12 +33,8 @@ export function acceptLegalTerms() {
     )
 }
 
-/**
- * Renders the full app provider tree (mirrors main.tsx) around <App/>, with
- * MemoryRouter instead of BrowserRouter and a static EventsContext value
- * instead of the real EventsProvider (which opens a real EventSource — not
- * available in jsdom).
- */
+// The full provider tree from main.tsx, with MemoryRouter and a static events
+// context — the real one opens an EventSource jsdom does not have.
 export function renderApp(initialRoute: string | { pathname: string; state?: unknown } = '/') {
     return renderWithProvider(
         <MemoryRouter initialEntries={[initialRoute]}>
@@ -55,19 +51,14 @@ export function renderApp(initialRoute: string | { pathname: string; state?: unk
     )
 }
 
-/**
- * Drives the real SignIn form (4-cell PIN input, auto-submits once all 4
- * chars are filled) rather than hand-writing AuthProvider's internal
- * localStorage cache key, so tests can't drift out of sync with its format.
- * Caller must mock `login` and `getPartnerByID` before calling this.
- */
+// Drives the real sign-in form rather than hand-writing the cache key, so tests
+// cannot drift from its format. Mock login and getPartnerByID first.
 export async function loginAs(code: string = 'ABCD') {
     const user = userEvent.setup()
     renderApp('/sign-in')
 
-    // Zag's PinInput auto-advance-on-type is unreliable under jsdom (typing
-    // the whole code into the first cell drops characters), so each cell is
-    // explicitly clicked then typed into one character at a time.
+    // Zag's auto-advance drops characters under jsdom, so each cell is clicked and
+    // typed into individually.
     const cells = screen.getAllByRole('textbox') as HTMLInputElement[]
     for (let i = 0; i < 4; i++) {
         await user.click(cells[i])

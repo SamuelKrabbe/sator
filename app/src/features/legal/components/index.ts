@@ -1,4 +1,3 @@
-// Route components loaded lazily by App.tsx are deliberately absent from
-// this barrel: eager code imports the barrel, so a re-export here puts them
-// back in the entry chunk and the lazy() boundary yields no chunk at all.
+// Lazy routes stay out of this barrel: eager code imports it, so a re-export puts
+// them back in the entry chunk and the split yields no chunk.
 export * from "./AcceptTerms";

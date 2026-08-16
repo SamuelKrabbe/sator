@@ -8,15 +8,8 @@ import { SPVCalculator } from "@/features/calculator"
 import { ComparisonPage } from "@/features/calculator/components/ComparisonPage"
 import { CultivarList } from "@/features/cultivars/components/CultivarList"
 
-// Only LegalPage is lazy, and only because it carries the markdown pipeline
-// (react-markdown + remark-gfm, 12.7 KB gzip) that every other screen would
-// otherwise pay for. The other three routes measured ~4 KB gzip between them
-// — not worth a Suspense edge that can fail to resolve when a client running
-// a stale index.html asks for a chunk hash a deploy has replaced.
-//
-// They are still imported by path rather than through their feature barrels:
-// the barrels no longer re-export them, which is what keeps this file free to
-// change its mind about any of them later.
+// Only LegalPage is lazy: it carries the markdown pipeline every other screen would
+// otherwise pay for. By path, since the barrels no longer re-export these.
 const LegalPage = lazy(() =>
     import("@/features/legal/components/LegalPage").then(m => ({ default: m.LegalPage })))
 

@@ -1,12 +1,5 @@
-// Split out of CultivarDetails.tsx: this is the one self-contained unit in
-// that file (draws a standalone PNG, no JSX, no component state) and the one
-// that hand-duplicates palette hexes — isolating it keeps that duplication in
-// a single, narrowly-scoped place instead of buried in a 300-line component.
-//
-// The hexes below MUST stay byte-identical to src/theme/tokens.ts (gray.100/
-// 300/800) — this file paints before Chakra's token system is available, so
-// it can't read the tokens directly. See CLAUDE.md's app/admin token-parity
-// rule.
+// The hexes here MUST stay byte-identical to theme/tokens.ts: this paints before
+// Chakra's tokens exist, so it cannot read them.
 
 export interface CultivarSpecsImageParams {
   specsElement: HTMLElement

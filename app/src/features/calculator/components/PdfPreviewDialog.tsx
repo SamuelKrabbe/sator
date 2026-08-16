@@ -35,10 +35,8 @@ export function PdfPreviewDialog({
     const [renderWidth, setRenderWidth] = useState(0);
     const docRef = useRef<PDFDocumentProxy | null>(null);
     const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
-    // A state-backed callback ref, not useRef: Ark portals the dialog's
-    // content a commit after `open` flips, so an effect keyed on `open` finds
-    // containerRef.current still null and never runs again. Nothing measured
-    // the container, and resizing did nothing at all.
+    // State-backed callback ref: Ark portals the content a commit after open flips, so
+    // an effect keyed on open finds the ref still null and never reruns.
     const [container, setContainer] = useState<HTMLDivElement | null>(null);
 
     useEffect(() => {
@@ -64,10 +62,8 @@ export function PdfPreviewDialog({
 
                 const doc = await pdfjsLib.getDocument(blobUrl).promise;
                 if (cancelled) {
-                    // The dialog closed or blobUrl changed while this doc was
-                    // in flight. The cleanup below already ran (and found
-                    // docRef.current still null), so nothing else will ever
-                    // destroy this proxy unless we do it here.
+                    // The cleanup already ran and found nothing, so this proxy leaks unless destroyed
+                    // here.
                     doc.destroy();
                     return;
                 }
@@ -88,10 +84,8 @@ export function PdfPreviewDialog({
         };
     }, [open, blobUrl]);
 
-    // The viewer fills the screen, so a rotated phone changes the width the
-    // pages were rasterized for. A canvas cannot be re-scaled without being
-    // redrawn, hence the re-render; sub-32px changes (scrollbar, chrome) are
-    // not worth the work.
+    // A rotation changes the width pages were rasterized for, and a canvas cannot
+    // rescale without redrawing. Sub-32px changes are not worth it.
     useEffect(() => {
         if (!open || !container || typeof ResizeObserver === 'undefined') return;
 
@@ -111,11 +105,8 @@ export function PdfPreviewDialog({
 
         let cancelled = false;
         const doc = docRef.current;
-        // A render already painting keeps painting after its effect is torn
-        // down: setting `cancelled` only stops the *loop*. A re-render then
-        // resizes the same canvas underneath it — which clears it — and the
-        // two tasks interleave, leaving pages half-painted. Only the task
-        // itself can be stopped.
+        // A painting task keeps going after teardown, and a resize clears the canvas under
+        // it — half-painted pages. Only the task itself can be stopped.
         let activeRender: { cancel: () => void } | null = null;
 
         (async () => {
@@ -194,10 +185,8 @@ export function PdfPreviewDialog({
                             carries its word, so only the download stays a bare
                             glyph — the one action a reader can guess. */}
                         <Dialog.Header
-                            // M3's top app bar is flat over an unscrolled page
-                            // and tints itself once content passes under it, so
-                            // the bar separates from the document only when
-                            // there is something to separate from.
+                            // M3's app bar tints only once content passes under it, so it separates from the
+                            // document only when there is something to separate from.
                             bg={isScrolled ? 'surfaceContainer' : 'transparent'}
                             borderBottomWidth={isScrolled ? '1px' : '0'}
                             borderColor="border"

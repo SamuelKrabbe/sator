@@ -19,10 +19,8 @@ declare const __APP_NAME__: string
 
 const WINNER_FILL: [number, number, number] = [222, 243, 229]
 
-/**
- * The comparison as a document: the same argument the screen makes, in the
- * order it makes it — verdict, indicators, prose, then the inputs behind it.
- */
+// The same argument the screen makes, in the same order: verdict, indicators,
+// prose, then the inputs behind it.
 export async function buildComparisonPdf(
   a: ComparisonEntry,
   b: ComparisonEntry,

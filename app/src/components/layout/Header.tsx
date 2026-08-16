@@ -33,11 +33,8 @@ function AccountTrigger() {
                 boxSize="36px"
                 borderRadius="full"
                 overflow="hidden"
-                // Same constraint the footer documents: brand artwork is dark
-                // ink meant for light backgrounds, so on secondaryContainer it
-                // vanishes in dark mode. A logo gets a fixed light plate (with
-                // a hairline so it doesn't float in light mode); initials and
-                // the fallback icon keep the tonal chip.
+                // Brand artwork is dark ink for light backgrounds, so a logo gets a fixed light
+                // plate; initials and the fallback icon keep the tonal chip.
                 bg={brandLogoUrl ? 'logoPlate' : 'secondaryContainer'}
                 color="onSecondaryContainer"
                 borderWidth={brandLogoUrl ? '1px' : undefined}
@@ -72,9 +69,8 @@ export function Header() {
             bg="surface"
             px={{ base: 3, md: 6 }}
             gap={2}
-            // Sticky pins to the viewport, so the top inset has to live here —
-            // on an ancestor it only offsets the initial position and the
-            // header slides under the status bar as soon as the page scrolls.
+            // Sticky pins to the viewport, so the inset must live here — on an ancestor the
+            // header slides under the status bar once the page scrolls.
             pt="env(safe-area-inset-top)"
             h={HEADER_HEIGHT}
             boxSizing="content-box"

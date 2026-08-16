@@ -8,9 +8,8 @@ import { useColorMode } from "./use-color-mode"
 
 export type ColorModeProviderProps = ThemeProviderProps
 
-// The mobile status bar is painted from <meta name="theme-color">, which is
-// static HTML and cannot know about the in-app theme toggle — so it stayed
-// white behind a dark app. These match the Header's `surface` background.
+// The status bar reads a static meta tag that cannot know about the in-app toggle.
+// These match the Header's surface background.
 const THEME_COLOR = { light: "#FFFFFF", dark: "#232924" } as const
 
 function ThemeColorMeta() {

@@ -7,9 +7,8 @@ interface ComparisonSubjectsProps {
     onRemove: (id: string) => void
 }
 
-// No A/B letters: nothing below ever referred back to them — verdict, table
-// and report all argue by cultivar name — so the label only stole width from
-// the name on a phone.
+// No A/B letters: everything below argues by cultivar name, so they only stole
+// width on a phone.
 export function ComparisonSubjects({ entries, onRemove }: ComparisonSubjectsProps) {
     const { t } = useLanguage()
 

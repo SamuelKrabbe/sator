@@ -52,9 +52,8 @@ vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
 }))
 
-// Wraps the real (IndexedDB-backed) deleteAllStandards/deleteAllBrsStandards in a
-// spy so the forced-sign-out path can assert they ran, without losing the actual
-// cache-clearing behaviour other tests in this suite rely on.
+// Spies on the real cache clearing rather than replacing it, so other tests keep
+// the behaviour.
 vi.mock('@/features/standards', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/features/standards')>()
     return {

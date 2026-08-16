@@ -1,11 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerServiceWorker } from './pwa'
 
-/**
- * The update button posts to whichever worker is waiting *now*. These tests
- * cover the case that broke on a real Android phone: the worker captured when
- * the prompt was raised is gone by the time the button is pressed.
- */
+// Covers what broke on a real phone: the worker captured when the prompt was
+// raised is gone by the time the button is pressed.
 
 interface FakeWorker {
     state: string
@@ -83,9 +80,8 @@ async function prompt(): Promise<() => void> {
     return activate!
 }
 
-// The prompt only fires for a worker already waiting, so an installing-worker
-// case has to reach activateWaitingWorker through a registration that reports
-// one waiting at prompt time and an installing one at click time.
+// One waiting at prompt time, one installing at click time — the only way to reach
+// the installing branch.
 async function promptFromInstalling(installing: FakeWorker): Promise<() => void> {
     const waitingAtPromptTime = worker()
     registration.waiting = waitingAtPromptTime
@@ -103,10 +99,8 @@ describe('registerServiceWorker', () => {
     it('posts to the worker waiting at click time, not the one captured at prompt time', async () => {
         const activate = await prompt()
 
-        // Android freezing a backgrounded PWA can leave the whole registration
-        // captured at prompt time detached: posting through it reaches nothing.
-        // A fresh lookup is the only way to find the worker that is really
-        // waiting, so the stale object keeps a worker that must never be used.
+        // A frozen PWA can detach the whole captured registration, so the stale object
+        // keeps a worker that must never be used.
         const stale = registration.waiting!
         const fresh = worker()
         ;(navigator.serviceWorker.getRegistration as ReturnType<typeof vi.fn>).mockResolvedValue({

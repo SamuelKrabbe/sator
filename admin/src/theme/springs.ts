@@ -1,10 +1,5 @@
-// M3 motion, exact values from androidx.compose.material3
-// ExpressiveMotionTokens.kt / StandardMotionTokens.kt. Expressive is the
-// default; Standard is available for utilitarian surfaces.
-//
-// The *values* ship here as typed data with no dependency. The animation
-// library that consumes them arrives in P3, alongside the first animated
-// surface to verify it against.
+// Exact values from androidx.compose.material3's motion tokens. Expressive is the
+// default; Standard is there for utilitarian surfaces.
 
 export interface Spring {
   dampingRatio: number

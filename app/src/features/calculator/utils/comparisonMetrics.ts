@@ -35,9 +35,8 @@ export interface ComparisonMetrics {
   methodsDiffer: boolean
 }
 
-// The indicators a verdict is decided on: how much stand the hectare gets and
-// what that stand costs. The advantage rows restate the same two numbers and
-// would double-count, so they take no part in the tally.
+// The verdict rests on stand per hectare and its cost. Advantage rows restate the
+// same two numbers, so they stay out of the tally.
 const VERDICT_KEYS: IndicatorKey[] = ['plantsPerHectare', 'costPerThousandPlants', 'efficiencyIndex']
 
 const usable = (n: number) => Number.isFinite(n) && n > 0
@@ -60,9 +59,8 @@ function indicator(key: IndicatorKey, a: number, b: number, higherIsBetter: bool
   }
 }
 
-// A stored snapshot predates any field added since it was written, and a
-// corrupt one must not throw inside a render — an unusable PMS yields NaN
-// figures, which every indicator then reports as "no winner".
+// A stored snapshot can predate a field and must not throw in render: an unusable
+// PMS yields NaN, which every indicator reports as no winner.
 function rawOf(entry: ComparisonEntry): RawResult {
   const pms = parseNumber(entry.result?.pms ?? '')
   if (!usable(pms)) {
@@ -103,9 +101,8 @@ export function computeComparisonMetrics(a: ComparisonEntry, b: ComparisonEntry)
     indicator('plantsAdvantage', rawA.establishedPlantsPerM2, rawB.establishedPlantsPerM2, true),
   ]
 
-  // The per-m² figures never read plantationLineSpacing, so broadcast and
-  // inline stay comparable there. The per-linear-metre ones are meaningless
-  // across methods, so they exist only when both sides are inline.
+  // Per-m2 figures ignore line spacing, so methods stay comparable; per-metre ones
+  // exist only when both sides are inline.
   const bothInline = a.form?.plantationMethod === 'inline' && b.form?.plantationMethod === 'inline'
   if (bothInline) {
     indicators.push(
@@ -136,9 +133,8 @@ export interface AreaProjection {
   morePlantsSide: Winner
 }
 
-// Percentages do not close a sale; money on the buyer's own farm does. Both
-// figures are the per-hectare deltas already in `indicators`, multiplied — no
-// second code path, so the projection can never disagree with the table.
+// Money on the buyer's farm, not percentages. Multiplied from the same deltas, so
+// the projection cannot disagree with the table.
 export function projectOverArea(metrics: ComparisonMetrics, areaHa: number): AreaProjection | null {
   if (!usable(areaHa)) return null
 

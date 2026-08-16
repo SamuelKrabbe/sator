@@ -1,7 +1,5 @@
-// Extends Error so every existing `catch (err) { err instanceof Error }` site
-// keeps working unchanged; the extra fields are additive.
-// Parameter-property shorthand (readonly status: number) is disallowed
-// under this project's erasableSyntaxOnly tsconfig, hence explicit fields.
+// Extends Error so existing instanceof checks keep working; explicit fields
+// because erasableSyntaxOnly disallows parameter properties.
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;

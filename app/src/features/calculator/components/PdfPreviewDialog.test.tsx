@@ -34,9 +34,8 @@ function makeFakeDoc(numPages: number) {
 
 const noop = () => {}
 
-// jsdom ships no ResizeObserver, and the dialog now re-rasterizes its pages
-// when the container width changes — a phone rotated inside the full-screen
-// viewer is the case that matters.
+// jsdom has no ResizeObserver, and the case that matters is a phone rotated inside
+// the full-screen viewer.
 class ResizeObserverStub {
     static instances: ResizeObserverStub[] = []
     callback: ResizeObserverCallback
@@ -76,18 +75,8 @@ describe('PdfPreviewDialog', () => {
         expect(document.querySelectorAll('canvas')).toHaveLength(0)
         expect(screen.queryByText(/não consegue exibir o pdf aqui/i)).not.toBeInTheDocument()
 
-        // Settle the pending load before this test ends. RTL's automatic
-        // afterEach unmount runs the effect's cleanup (cancelled = true), but
-        // if `load.promise` is left forever-pending, the component's async
-        // loader IIFE stays suspended on it and keeps existing past unmount
-        // instead of running to completion. Per the instrumented trace in
-        // task-2-debug-findings.md, that leftover suspended invocation
-        // coincides with the *next* test's own `await import('pdfjs-dist')`
-        // occasionally missing the vi.mock interception and loading the real
-        // module (which throws under jsdom). Resolving here and waiting for
-        // the resulting canvas forces both of this component's effects to
-        // run to completion while this test is still in control, so nothing
-        // is left running across the test boundary.
+        // Settle the pending load here: a suspended loader outlives unmount and its stray
+        // import can miss the next test's mock and load the real module.
         load.resolve(makeFakeDoc(1))
         await waitFor(() => expect(document.querySelectorAll('canvas')).toHaveLength(1))
     })
@@ -108,12 +97,8 @@ describe('PdfPreviewDialog', () => {
 
         load.resolve(makeFakeDoc(2))
 
-        // Canvases are mounted (but kept hidden behind a display:none
-        // wrapper) as soon as pageCount is known, before status ever reaches
-        // 'ready' — so asserting length alone doesn't prove the component
-        // ever left the loading state. toBeVisible() also walks ancestor
-        // styles, so it fails for as long as the wrapper stays display:none,
-        // which is only lifted by the ready-state setStatus('ready') call.
+        // Canvases mount before status is ready, so only toBeVisible — which walks the
+        // display:none wrapper — proves the loading state was left.
         await waitFor(() => {
             const canvases = document.querySelectorAll('canvas')
             expect(canvases).toHaveLength(2)
@@ -223,12 +208,8 @@ describe('PdfPreviewDialog', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
         expect(onCancel).toHaveBeenCalledOnce()
 
-        // Same reason as the first test above: onCancel here is just a spy
-        // (it doesn't flip the `open` prop), so the component is still
-        // mounted and its loader effect still suspended on `load.promise`.
-        // Leaving it forever-pending would strand that effect past this
-        // test's end and risk the same leaked-import race the isolation fix
-        // above addresses. Settle it and wait for a stable end state first.
+        // onCancel is only a spy, so the component stays mounted with its loader
+        // suspended — settle it before the test ends.
         load.resolve(makeFakeDoc(1))
         await waitFor(() => expect(document.querySelectorAll('canvas')).toHaveLength(1))
     })

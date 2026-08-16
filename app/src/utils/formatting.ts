@@ -1,9 +1,6 @@
 import { LOCALE_BY_LANGUAGE, type Language } from "@/i18n"
 import { parseNumber } from "@/utils/numbers"
 
-/**
- * 1234.56 → "1.234,56"
- */
 export function toLocaleFormat(value: number, locale: string, minDecimals = 0, maxDecimals = 3): string {
   return new Intl.NumberFormat(locale, {
     minimumFractionDigits: minDecimals,

@@ -11,10 +11,8 @@ vi.mock('@/features/images', () => ({ useImageURL: () => ({ url: null }) }))
 vi.mock('@/features/auth', () => ({ useAuth: () => ({ brand: { name: 'Boa Vista', logo_image_id: null } }) }))
 
 describe('Header', () => {
-  // No LanguageProvider here, matching NavigationBar/Rail/Drawer's tests:
-  // LanguageProvider's detectLanguage() reads navigator.language, which
-  // jsdom defaults to en-US, making the assertions below environment-
-  // dependent. useLanguage()'s context default is hardcoded to pt.
+  // No LanguageProvider: detectLanguage reads jsdom's en-US, while the context
+  // default is pt.
   it('renders exactly one trailing control, the account trigger', () => {
     render(
       <ChakraProvider value={defaultSystem}>

@@ -55,9 +55,8 @@ export function Footer() {
             borderTop="1px solid"
             borderColor="border"
             mt="auto"
-            // Only the bar variant has a fixed nav bar underneath, so only it
-            // needs the footer's own background to run down to clear it —
-            // otherwise the page bg shows between the footer and the bar.
+            // Only the bar variant has a fixed bar under it, so only its footer background has
+            // to run down to meet it.
             pb={variant === 'bar' ? `calc(${NAV_BAR_TOTAL_HEIGHT} + 1rem)` : 6}
             pt={{ base: 6, md: 8 }}
         >

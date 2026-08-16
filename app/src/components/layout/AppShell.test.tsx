@@ -11,9 +11,8 @@ import { system } from '@/theme'
 
 describe('AppShell', () => {
   it('renders each landmark exactly once', () => {
-    // Header pulls in FeedbackDialog and Footer calls usePartners, which calls
-    // useEvents — so the real providers have to be here. Stubbing either one
-    // would make this test prove nothing about composition.
+    // Real providers, not stubs: stubbing either would leave this proving nothing
+    // about composition.
     render(
       <ChakraProvider value={system}>
         <MemoryRouter>

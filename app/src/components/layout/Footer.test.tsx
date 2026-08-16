@@ -68,9 +68,8 @@ describe('Footer partner logos', () => {
 })
 
 describe('Footer bottom padding', () => {
-    // The bar variant is the only one with a fixed nav bar underneath the
-    // footer, so it's the only one whose bottom padding has to clear it —
-    // asserted by the safe-area calc, not the pixel value the theme owns.
+    // Only the bar variant has a fixed bar to clear, asserted by the safe-area calc
+    // rather than the theme's pixel value.
     it('clears the fixed nav bar in the bar variant', () => {
         usePartnersMock.mockReturnValue({ partners: [] })
         useNavigationVariantMock.mockReturnValue('bar')

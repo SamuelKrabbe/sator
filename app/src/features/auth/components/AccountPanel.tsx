@@ -168,10 +168,8 @@ function BrandIdentity() {
         justify="center"
         boxSize="72px"
         borderRadius="surface"
-        // Brand logo artwork is dark ink for light backgrounds and cannot be
-        // recoloured, so dark mode needs a light plate under it — same
-        // treatment and colour as the partner logos in Footer. The fallback
-        // icon has no such constraint, so it keeps the ordinary surface.
+        // Brand artwork is dark ink that cannot be recoloured, so dark mode needs a light
+        // plate. The fallback icon has no such constraint.
         bg={brandLogoUrl ? 'logoPlate' : 'surfaceContainer'}
         border="1px solid"
         borderColor="border"

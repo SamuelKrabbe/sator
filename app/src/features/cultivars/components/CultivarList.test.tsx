@@ -29,10 +29,8 @@ const {
     useStandardsMock: vi.fn(),
 }))
 
-// Transparent by default (forwards to the real hook, which still reads the
-// real CultivarsProvider/useStandards context) — only overridden per-test in
-// the new isolated-render cases below, so the full-flow tests above keep
-// exercising the real provider unchanged.
+// Transparent by default, overridden only in the isolated cases below, so the
+// full-flow tests keep exercising the real provider.
 vi.mock('@/features/cultivars', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/features/cultivars')>()
     useCultivarsMock.mockImplementation(actual.useCultivars)
@@ -45,9 +43,8 @@ vi.mock('@/features/standards', async (importOriginal) => {
     return { ...actual, useStandards: useStandardsMock }
 })
 
-// CultivarCard is the only caller of toDisplayFormat in the whole tree, so its
-// call count is a direct, timing-free measure of how many cards actually
-// re-rendered.
+// The only caller of toDisplayFormat, so its call count measures re-renders
+// without timing.
 vi.mock('@/utils/formatting', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/utils/formatting')>()
     toDisplayFormatSpy.mockImplementation(actual.toDisplayFormat)
@@ -59,25 +56,19 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     login: loginMock,
 }))
 
-// Footer (always rendered in the authenticated Layout) calls usePartners(),
-// which calls getPartners() on mount — must be mocked alongside
-// getPartnerByID or every authenticated render throws.
+// The Footer calls getPartners on mount, so every authenticated render needs it.
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
     getPartners: getPartnersMock,
 }))
 
-// CultivarsProvider bootstraps unconditionally on mount for every render, so
-// these must always be mocked or the provider's background sync throws
-// against a real (unmocked) fetch.
+// CultivarsProvider bootstraps on every mount, so its sync needs a mock.
 vi.mock('@/features/cultivars/api', () => ({
     getCultivars: getCultivarsMock,
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
 }))
 
-// The "/" landing route (the calculator) mounts briefly on the way to
-// wherever the test navigates, and its dropdown now bootstraps standards on
-// mount too — mock it or that background sync throws against a real fetch.
+// The landing route mounts on the way through and bootstraps standards too.
 vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
 }))
@@ -160,10 +151,8 @@ function cultivars(): CultivarWithDetailsResponse[] {
     ]
 }
 
-// Isolated render for the loading/empty/error branches: bypasses
-// CultivarsProvider/useStandards entirely (no login flow, no route) by
-// stubbing what the mocked hooks return, since those three states are
-// otherwise timing-dependent races inside the real provider's bootstrap.
+// Isolated render for loading, empty and error: inside the real provider those
+// three states are timing-dependent races.
 function renderListWith(overrides: Partial<ContextType<typeof CultivarsContext>>) {
     useCultivarsMock.mockReturnValue({
         cultivars: [],
@@ -203,9 +192,8 @@ beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
     const list = cultivars()
-    // getCultivars (the plain, detail-less list) feeds the initial cache-miss
-    // fallback in CultivarsProvider; getCultivarsWithDetails feeds the
-    // background sync that populates the details drawer's IndexedDB cache.
+    // The plain list feeds the cache-miss fallback; the detailed one feeds the
+    // background sync behind the details drawer.
     getCultivarsMock.mockResolvedValue(
         list.map((c) => ({
             id: c.id,
@@ -244,11 +232,8 @@ describe('CultivarList flow', () => {
         await user.click(screen.getByText(first.name))
 
         await waitFor(() => expect(screen.getByText('Detalhes completos do cultivar')).toBeInTheDocument())
-        // The subtitle is static drawer chrome and renders immediately, but the
-        // specs below it depend on the per-cultivar details fetch — under load
-        // that fetch can still be in flight a tick after the subtitle appears,
-        // so this assertion needs the same wait (pre-existing flake, ~1 run in
-        // 3 under full-suite load per docs/STATUS.md).
+        // The subtitle is static chrome, but the specs under it wait on the per-cultivar
+        // fetch — asserting them without a wait was a real flake.
         await waitFor(() => {
             expect(screen.getByText(first.details!.growth_form! as string)).toBeInTheDocument()
             expect(screen.getByText(first.details!.usage! as string)).toBeInTheDocument()
@@ -305,9 +290,8 @@ describe('CultivarList flow', () => {
         expect(firstCard).toBeTruthy()
         expect(secondCard).toBeTruthy()
 
-        // Standard names are user data, rendered verbatim — a real i18n key
-        // would never resolve to this exact string, so this also proves
-        // they aren't being routed through t().
+        // Standard names are user data rendered verbatim, so this also proves they are not
+        // routed through t().
         expect(within(firstCard).getByText('PMS Alpha ~xyzzy~')).toBeInTheDocument()
         expect(within(firstCard).getByText('PMS Beta ~plugh~')).toBeInTheDocument()
 
@@ -336,9 +320,8 @@ describe('CultivarList flow', () => {
         const [first] = cultivars()
         await waitFor(() => expect(screen.getByText(first.name)).toBeInTheDocument())
 
-        // Let useStandards' background sync land first: it replaces the
-        // standards array, which is a legitimate re-render and would otherwise
-        // be counted against the click.
+        // Let the background sync land first: it replaces the array, which is a legitimate
+        // re-render that would otherwise count against the click.
         await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
         toDisplayFormatSpy.mockClear()
 

@@ -36,10 +36,7 @@ describe('saveStandards / getAllStandards', () => {
         await expect(getAllStandards('brand-1')).resolves.toEqual([standard()])
     })
 
-    // Regression for the final-review Finding 1 fix: a shared-device cache
-    // written by a different session's brand must never surface as this
-    // brand's standards — treated exactly like an empty cache (cache miss),
-    // same as features/brs/api.ts's getCachedBrsBrand.
+    // Another brand's cache is treated exactly like an empty one.
     it('treats a cache written by a different session brand as a miss', async () => {
         await saveStandards([standard()], 'brand-1')
 

@@ -21,9 +21,8 @@ export function ComparisonPage() {
     const { comparisons, removeComparison, clearComparisons } = useComparisons()
 
     const [a, b] = comparisons
-    // A snapshot is frozen once added, so the entry objects only change
-    // identity when one is added or removed — exactly when the metrics and the
-    // report should recompute.
+    // Snapshots are frozen, so entry identity changes only on add or remove — exactly
+    // when the metrics should recompute.
     const metrics = useMemo(() => (a && b ? computeComparisonMetrics(a, b) : null), [a, b])
     const report = useMemo(
         () =>

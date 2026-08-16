@@ -108,15 +108,11 @@ describe('CultivarsProvider', () => {
         getStandardsMock.mockResolvedValue([])
     })
 
-    // Regression: the provider bootstrapped once on mount — while the user was
-    // still unauthenticated on /sign-in — and never retried once the session
-    // cookie landed, so the cultivar list stayed empty until a manual reload.
-    // A wrong implementation leaves the dropdown with no options at all.
+    // Guards the empty list: the provider bootstrapped while unauthenticated and never
+    // retried once the session cookie landed.
     it('issues no cultivar request until a brand exists, then loads once', async () => {
-        // The provider mounts above the router, so it used to fire an
-        // unauthenticated bootstrap on /sign-in, take a 401, and re-run once
-        // the brand landed — two round trips per resource for every cold
-        // start. The effect is now gated on the session brand id.
+        // Mounted above the router, it used to fire unauthenticated, take a 401 and rerun —
+        // two round trips per cold start. Now gated on the session brand.
         getCultivarsMock.mockResolvedValue([cultivar])
         getCultivarsWithDetailsMock.mockResolvedValue([{ ...cultivar, details: null }])
 

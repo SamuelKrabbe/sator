@@ -1,10 +1,7 @@
 declare const __APP_NAME__: string;
 
-// Namespaced by app identity (not just "db"): app/ and admin/ are separate
-// SPAs that both default to the same Vite dev port, so on localhost they can
-// share an origin — a shared name would let one app's DB_VERSION collide
-// with the other's and make indexedDB.open() throw a VersionError. Same
-// namespacing approach as AuthProvider's localStorage key.
+// Namespaced by app: app/ and admin/ share an origin on localhost, and a shared
+// name would collide their DB_VERSIONs into a VersionError.
 const DB_NAME = `${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}_db`;
 const DB_VERSION = 6;
 
@@ -55,11 +52,8 @@ export function openDB(): Promise<IDBDatabase> {
       dbPromise = null;
       reject(req.error);
     };
-    // Fires when an already-open connection (e.g. another tab on the
-    // previous DB_VERSION) doesn't close in response to `versionchange` —
-    // neither `onsuccess` nor `onerror` fires after this, so without an
-    // explicit handler `dbPromise` never settles and every `await openDB()`
-    // in the app hangs forever instead of surfacing an error.
+    // Without this, a blocked open settles neither way and every await openDB() hangs
+    // forever instead of erroring.
     req.onblocked = () => {
       dbPromise = null;
       reject(new Error('IndexedDB upgrade blocked by another open connection — close other tabs and reload.'));

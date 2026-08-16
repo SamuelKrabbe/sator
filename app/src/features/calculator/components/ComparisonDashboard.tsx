@@ -107,9 +107,8 @@ function IndicatorRow({
     )
 }
 
-// Only the winner is marked. Both entries can be Sator cultivars, so a red
-// "loser" cell would attack the catalogue; and the arrow plus the word carry
-// the signal where the tint cannot (colour blindness, grayscale print).
+// Only the winner is marked: both entries can be Sator cultivars, and the arrow
+// carries the signal where tint cannot.
 function IndicatorValue({
     name,
     value,

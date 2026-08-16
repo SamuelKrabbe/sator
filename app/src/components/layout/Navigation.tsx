@@ -10,20 +10,8 @@ import { NavigationDrawer } from './NavigationDrawer'
 
 export type NavigationVariant = 'bar' | 'rail' | 'drawer'
 
-// Selected in JS rather than by CSS display toggling: under CSS all three
-// variants sit in the DOM, jsdom applies no media queries, and a test would
-// match every link three times and pass at every viewport.
-//
-// ssr: false — Chakra's default (ssr: true) renders an SSR-safe guess on
-// first paint (every breakpoint up to and including `base` reported as
-// matching) and corrects it in a post-mount effect once real matchMedia
-// disagrees. Sator is a client-only SPA with no SSR pass to guess for, so
-// that guess-then-correct cycle is a pure extra render on every mount — and
-// under jsdom, where matchMedia always reports no match, the guess and the
-// correction disagree every time, forcing exactly the kind of variant
-// component re-render that made a captured nav link go stale mid-click in
-// SignIn.test.tsx. ssr: false reads the real matchMedia synchronously on the
-// first render instead, so there is nothing to correct afterwards.
+// Selected in JS: under a CSS toggle all three variants sit in the DOM and a test
+// matches every link three times. ssr:false avoids a guess-then-correct re-render.
 export function useNavigationVariant(): NavigationVariant {
   return useBreakpointValue<NavigationVariant>({ base: 'bar', md: 'rail', xl: 'drawer' }, { ssr: false }) ?? 'bar'
 }
