@@ -41,3 +41,16 @@ type BrsBrandModel struct {
 	PartnerLogoImageID uuid.UUID `json:"partner_logo_image_id"`
 	BrandLogoImageID   uuid.UUID `json:"brand_logo_image_id"`
 }
+
+// LoginAnalyticsBreakdownModel is one aggregated bucket of a brand's login
+// history: a distinct browser/OS/device/location combination and how many
+// logins fell into it.
+type LoginAnalyticsBreakdownModel struct {
+	Browser    string
+	Os         string
+	DeviceType string
+	GeoCountry string
+	GeoState   string
+	GeoCity    string
+	EventCount int
+}

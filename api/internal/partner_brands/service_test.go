@@ -13,12 +13,23 @@ import (
 // ListAllPartnerBrands uses.
 type fakeBrandQuerier struct {
 	sqlc.Querier
-	list []sqlc.ListPartnerBrandsRow
+	list      []sqlc.ListPartnerBrandsRow
+	breakdown []sqlc.GetLoginAnalyticsBreakdownRow
+	gotParams sqlc.GetLoginAnalyticsBreakdownParams
 }
 
 func (f *fakeBrandQuerier) ListPartnerBrands(_ context.Context) ([]sqlc.ListPartnerBrandsRow, error) {
 	return f.list, nil
 }
+
+func (f *fakeBrandQuerier) GetLoginAnalyticsBreakdown(
+	_ context.Context, params sqlc.GetLoginAnalyticsBreakdownParams,
+) ([]sqlc.GetLoginAnalyticsBreakdownRow, error) {
+	f.gotParams = params
+	return f.breakdown, nil
+}
+
+func ptr(s string) *string { return &s }
 
 func newTestBrandService(q *fakeBrandQuerier) *PartnerBrandService {
 	return NewPartnerBrandService(nil, q, nil, nil)
@@ -56,5 +67,48 @@ func TestListAllPartnerBrands(t *testing.T) {
 	}
 	if brands[1].PartnerID != partnerB || !brands[1].IsDefaultBrsBrand {
 		t.Fatalf("mismatch on second brand: %+v", brands[1])
+	}
+}
+
+func TestGetLoginAnalyticsBreakdown_ReturnsMappedRows(t *testing.T) {
+	brandID := uuid.New()
+	q := &fakeBrandQuerier{breakdown: []sqlc.GetLoginAnalyticsBreakdownRow{
+		{
+			Browser: ptr("Chrome"), Os: ptr("Android"), DeviceType: ptr("mobile"),
+			GeoCountry: ptr("Brazil"), GeoState: ptr("SP"), GeoCity: ptr("São Paulo"),
+			EventCount: 3,
+		},
+	}}
+	s := newTestBrandService(q)
+
+	got, err := s.GetLoginAnalyticsBreakdown(context.Background(), brandID)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if q.gotParams.SubjectID != brandID || q.gotParams.SubjectType != "partner_brand" {
+		t.Errorf("unexpected query params: %+v", q.gotParams)
+	}
+	if len(got) != 1 {
+		t.Fatalf("expected 1 row, got %d", len(got))
+	}
+	if got[0].Browser != "Chrome" || got[0].GeoCity != "São Paulo" || got[0].EventCount != 3 {
+		t.Errorf("unexpected result: %+v", got[0])
+	}
+}
+
+// NULL columns are the normal shape for a login whose geo lookup was
+// unavailable, so they must map to empty strings rather than panic.
+func TestGetLoginAnalyticsBreakdown_NullColumnsBecomeEmptyStrings(t *testing.T) {
+	q := &fakeBrandQuerier{breakdown: []sqlc.GetLoginAnalyticsBreakdownRow{
+		{Browser: ptr("Firefox"), EventCount: 1},
+	}}
+	s := newTestBrandService(q)
+
+	got, err := s.GetLoginAnalyticsBreakdown(context.Background(), uuid.New())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got[0].GeoCity != "" || got[0].Os != "" || got[0].DeviceType != "" {
+		t.Errorf("expected empty strings for NULL columns, got %+v", got[0])
 	}
 }

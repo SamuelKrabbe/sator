@@ -56,3 +56,13 @@ type DefaultBrsBrandInfoResponse struct {
 	ID   uuid.UUID `json:"id"`
 	Name string    `json:"name"`
 }
+
+type LoginAnalyticsBreakdownResponse struct {
+	Browser    string `json:"browser"`
+	Os         string `json:"os"`
+	DeviceType string `json:"device_type"`
+	GeoCountry string `json:"geo_country"`
+	GeoState   string `json:"geo_state"`
+	GeoCity    string `json:"geo_city"`
+	EventCount int    `json:"event_count"`
+}

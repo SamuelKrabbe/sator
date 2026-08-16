@@ -192,6 +192,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("GET    "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.GetPartnerBrandByID))
 	handle("PATCH  "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.UpdatePartnerBrand))
 	handle("DELETE "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.DeletePartnerBrand))
+	handle("GET    "+api+"/partnerbrands/{id}/login-analytics", staffOnly(partnerBrandsHandler.GetLoginAnalyticsBreakdown))
 
 	// BRS watermark resolution (brand-scoped: the brand comes from the
 	// session, not a path parameter, so a brand can only ever resolve its

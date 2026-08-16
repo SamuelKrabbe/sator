@@ -149,3 +149,44 @@ func FromListAllRows(rows []sqlc.ListPartnerBrandsRow) []PartnerBrandModel {
 	}
 	return models
 }
+
+// fromText flattens a nullable joined column to a plain string; a NULL geo
+// or user-agent column just means that login had nothing to record.
+func fromText(t *string) string {
+	if t == nil {
+		return ""
+	}
+	return *t
+}
+
+func FromLoginAnalyticsBreakdownRows(rows []sqlc.GetLoginAnalyticsBreakdownRow) []LoginAnalyticsBreakdownModel {
+	models := make([]LoginAnalyticsBreakdownModel, len(rows))
+	for i, row := range rows {
+		models[i] = LoginAnalyticsBreakdownModel{
+			Browser:    fromText(row.Browser),
+			Os:         fromText(row.Os),
+			DeviceType: fromText(row.DeviceType),
+			GeoCountry: fromText(row.GeoCountry),
+			GeoState:   fromText(row.GeoState),
+			GeoCity:    fromText(row.GeoCity),
+			EventCount: int(row.EventCount),
+		}
+	}
+	return models
+}
+
+func ToLoginAnalyticsBreakdownResponses(models []LoginAnalyticsBreakdownModel) []LoginAnalyticsBreakdownResponse {
+	responses := make([]LoginAnalyticsBreakdownResponse, len(models))
+	for i, m := range models {
+		responses[i] = LoginAnalyticsBreakdownResponse{
+			Browser:    m.Browser,
+			Os:         m.Os,
+			DeviceType: m.DeviceType,
+			GeoCountry: m.GeoCountry,
+			GeoState:   m.GeoState,
+			GeoCity:    m.GeoCity,
+			EventCount: m.EventCount,
+		}
+	}
+	return responses
+}

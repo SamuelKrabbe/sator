@@ -253,3 +253,17 @@ func (h *PartnerBrandHandler) SuggestPartnerBrandCode(w http.ResponseWriter, r *
 	}
 	helpers.WriteJSON(w, http.StatusOK, map[string]string{"code": code})
 }
+
+func (h *PartnerBrandHandler) GetLoginAnalyticsBreakdown(w http.ResponseWriter, r *http.Request) {
+	brandID, err := helpers.ParseUUID(r)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+	breakdown, err := h.s.GetLoginAnalyticsBreakdown(r.Context(), brandID)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+	helpers.WriteJSON(w, http.StatusOK, ToLoginAnalyticsBreakdownResponses(breakdown))
+}

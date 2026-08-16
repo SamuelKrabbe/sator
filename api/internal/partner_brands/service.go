@@ -7,6 +7,7 @@ import (
 	"io"
 	"math/rand/v2"
 
+	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
@@ -323,6 +324,17 @@ func (s *PartnerBrandService) GetPartnerBrandByID(ctx context.Context, brandID u
 		return PartnerBrandModel{}, fmt.Errorf("getting partner brand: %w", err)
 	}
 	return FromGetByIDRow(dbBrand), nil
+}
+
+func (s *PartnerBrandService) GetLoginAnalyticsBreakdown(ctx context.Context, brandID uuid.UUID) ([]LoginAnalyticsBreakdownModel, error) {
+	rows, err := s.q.GetLoginAnalyticsBreakdown(ctx, sqlc.GetLoginAnalyticsBreakdownParams{
+		SubjectID:   brandID,
+		SubjectType: genericauth.PartnerBrandSubjectType,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("getting login analytics breakdown: %w", err)
+	}
+	return FromLoginAnalyticsBreakdownRows(rows), nil
 }
 
 func (s *PartnerBrandService) GetPartnerBrandByCode(ctx context.Context, brandCode string) (PartnerBrandModel, error) {
