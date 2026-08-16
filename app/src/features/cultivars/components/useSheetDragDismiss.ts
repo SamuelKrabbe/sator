@@ -19,8 +19,6 @@ export function shouldDismiss(dragY: number, velocity: number, sheetHeight: numb
 interface Options {
     /** The sheet's scrollable body: the drag only takes over once it's at the top. */
     scrollRef: RefObject<HTMLElement | null>;
-    /** The sheet itself — needs a non-passive touchmove listener React can't attach. */
-    sheetRef: RefObject<HTMLElement | null>;
     onDismiss: () => void;
 }
 
@@ -30,9 +28,14 @@ interface Options {
  * the sheet; releasing past a distance or velocity threshold closes it, and
  * anything short of that springs back.
  */
-export function useSheetDragDismiss({ scrollRef, sheetRef, onDismiss }: Options) {
+export function useSheetDragDismiss({ scrollRef, onDismiss }: Options) {
     const [dragY, setDragY] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
+    // State, not a ref: Ark portals the sheet a commit after it opens, so an
+    // effect reading a plain useRef finds null and never runs again — which
+    // left the touch listeners below unattached and the drag losing every
+    // gesture that started over the scrollable body.
+    const [sheetNode, setSheetNode] = useState<HTMLElement | null>(null);
 
     // Gesture bookkeeping is refs, not state: it changes every pointermove and
     // must never schedule a render of its own.
@@ -49,6 +52,17 @@ export function useSheetDragDismiss({ scrollRef, sheetRef, onDismiss }: Options)
         velocity.current = 0;
         setIsDragging(false);
         setDragY(0);
+    }, []);
+
+    // Detaching means the closed sheet unmounted, which is the one moment it's
+    // safe to drop a held-open offset: clearing it on release would undo the
+    // frozen position mid-animation.
+    const setSheetRef = useCallback((node: HTMLElement | null) => {
+        setSheetNode(node);
+        if (!node) {
+            setDragY(0);
+            setIsDragging(false);
+        }
     }, []);
 
     const onPointerDown = useCallback((e: ReactPointerEvent<HTMLElement>) => {
@@ -114,8 +128,20 @@ export function useSheetDragDismiss({ scrollRef, sheetRef, onDismiss }: Options)
         }
         const height = e.currentTarget.getBoundingClientRect().height || window.innerHeight;
         const dismiss = shouldDismiss(Math.max(0, e.clientY - startY.current), velocity.current, height);
-        reset();
-        if (dismiss) onDismiss();
+
+        if (!dismiss) {
+            reset();
+            return;
+        }
+
+        // Hold the sheet where the finger left it and let the close animation
+        // carry on from there. Zeroing dragY first snapped it back up to full
+        // height for a frame before it closed.
+        active.current = false;
+        dragging.current = false;
+        velocity.current = 0;
+        setIsDragging(false);
+        onDismiss();
     }, [onDismiss, reset]);
 
     // React attaches touchmove passively, so a preventDefault inside a React
@@ -128,7 +154,7 @@ export function useSheetDragDismiss({ scrollRef, sheetRef, onDismiss }: Options)
     // touch gesture from its opening move, and every later touchmove arrives
     // with cancelable already false.
     useEffect(() => {
-        const el = sheetRef.current;
+        const el = sheetNode;
         if (!el) return;
 
         let touchStartY = 0;
@@ -153,11 +179,13 @@ export function useSheetDragDismiss({ scrollRef, sheetRef, onDismiss }: Options)
             el.removeEventListener('touchstart', onTouchStart);
             el.removeEventListener('touchmove', onTouchMove);
         };
-    }, [sheetRef, scrollRef]);
+    }, [sheetNode, scrollRef]);
 
     return {
         dragY,
         isDragging,
+        /** Attach to the sheet element itself, in place of a ref. */
+        sheetRef: setSheetRef,
         dragHandlers: {
             onPointerDown,
             onPointerMove,
