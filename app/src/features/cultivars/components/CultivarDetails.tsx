@@ -19,6 +19,7 @@ import { useLanguage, type DictKey } from '@/i18n';
 import { toaster, useColorMode } from '@/components/ui';
 import { ErrorState, LoadingState } from '@/components/common';
 import { shareOrDownloadFile, sanitizeForFilename } from '@/lib/share';
+import { useSheetDragDismiss } from './useSheetDragDismiss';
 import { buildCultivarSpecsImageBlob } from './exportCultivarSpecsImage';
 
 declare const __APP_NAME__: string
@@ -112,6 +113,14 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
     const [isExporting, setIsExporting] = useState(false);
     const [isScrolled, setIsScrolled] = useState(false);
     const specsRef = useRef<HTMLDivElement>(null);
+    const bodyRef = useRef<HTMLDivElement>(null);
+    const sheetRef = useRef<HTMLDivElement>(null);
+
+    const { dragY, isDragging, dragHandlers } = useSheetDragDismiss({
+        scrollRef: bodyRef,
+        sheetRef,
+        onDismiss: () => onOpenChange(false),
+    });
 
     useEffect(() => {
         setCultivarId(selectedCultivarId);
@@ -185,6 +194,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                 <Drawer.Backdrop />
                 <Drawer.Positioner>
                     <Drawer.Content
+                        ref={sheetRef}
                         mt="max(env(safe-area-inset-top), 16px)"
                         h="calc(100dvh - max(env(safe-area-inset-top), 16px))"
                         pb="env(safe-area-inset-bottom)"
@@ -192,6 +202,16 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         pr="env(safe-area-inset-right)"
                         borderTopRadius="sheet"
                         overflow="hidden"
+                        {...dragHandlers}
+                        style={{
+                            transform: dragY ? `translate3d(0, ${dragY}px, 0)` : undefined,
+                            // The sheet tracks the finger with no transition — one
+                            // here would make it lag — and only eases on release,
+                            // decelerating into its resting position.
+                            transition: isDragging
+                                ? 'none'
+                                : 'transform var(--chakra-durations-standard) var(--chakra-easings-m3EmphasizedDecelerate)',
+                        }}
                     >
                         {/* The strip of backdrop above the sheet is what makes it
                             read as a sheet and not a page, but on its own it is
@@ -242,9 +262,13 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         </Drawer.Header>
 
                         <Drawer.Body
+                            ref={bodyRef}
                             p={0}
                             bg="surface"
                             overflowY="auto"
+                            // Keeps a drag that starts at the top from bouncing the
+                            // page behind the sheet instead of moving the sheet.
+                            overscrollBehavior="contain"
                             onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 0)}
                         >
                             {isLoading ? (
