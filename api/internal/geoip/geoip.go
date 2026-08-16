@@ -46,8 +46,14 @@ func NewUpdater(cfg *config.Config, logger *slog.Logger) *Updater {
 		}
 	}
 
-	if r, err := geoip2.Open(cfg.GeoIPDBPath); err == nil {
+	// Whether geo resolves at all is decided once, here, and every later
+	// failure is a silent empty string — so say plainly which state we ended
+	// up in rather than leaving an operator to guess from blank columns.
+	if r, err := geoip2.Open(cfg.GeoIPDBPath); err != nil {
+		logger.Warn("geoip: database unavailable, geo lookup disabled", "path", cfg.GeoIPDBPath, "error", err)
+	} else {
 		u.reader = r
+		logger.Info("geoip: database loaded", "path", cfg.GeoIPDBPath, "build_epoch", r.Metadata().BuildEpoch)
 	}
 
 	go u.refreshLoop()

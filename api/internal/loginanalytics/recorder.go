@@ -34,6 +34,13 @@ func (r *Recorder) RecordLogin(ctx context.Context, subjectID uuid.UUID, subject
 		city, state, country = "", "", ""
 	}
 
+	// Empty geo is the normal outcome for a LAN, carrier-NAT or proxy-internal
+	// address as well as for a missing database, and the row itself can't tell
+	// those apart later — so record which IP produced nothing.
+	if city == "" && state == "" && country == "" {
+		r.logger.Debug("loginanalytics: no geo resolved for client IP", "ip", ip)
+	}
+
 	browser, os, deviceType := ParseUserAgent(userAgent)
 
 	err = r.q.InsertLoginAnalyticsEvent(ctx, sqlc.InsertLoginAnalyticsEventParams{
