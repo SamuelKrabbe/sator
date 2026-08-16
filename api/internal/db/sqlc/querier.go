@@ -22,6 +22,7 @@ type Querier interface {
 	CheckPartnerBrandCodeExists(ctx context.Context, code string) (bool, error)
 	ClearDefaultBrsBrand(ctx context.Context) error
 	CopyPmsSetValues(ctx context.Context, arg CopyPmsSetValuesParams) error
+	CountActivePartnerBrandSessions(ctx context.Context, subjectID uuid.UUID) (int64, error)
 	CountStandardsByPmsSet(ctx context.Context, pmsSetID uuid.UUID) (int64, error)
 	CountSuperusers(ctx context.Context) (int64, error)
 	CreateBrandStandard(ctx context.Context, arg CreateBrandStandardParams) (BrandStandard, error)
@@ -54,6 +55,7 @@ type Querier interface {
 	GetDefaultBrsBrand(ctx context.Context) (GetDefaultBrsBrandRow, error)
 	GetImageByHash(ctx context.Context, hash string) (Image, error)
 	GetImageByID(ctx context.Context, id uuid.UUID) (Image, error)
+	GetLoginAnalyticsBreakdown(ctx context.Context, arg GetLoginAnalyticsBreakdownParams) ([]GetLoginAnalyticsBreakdownRow, error)
 	GetPartnerActiveByBrandID(ctx context.Context, id uuid.UUID) (bool, error)
 	GetPartnerBrandByCode(ctx context.Context, code string) (GetPartnerBrandByCodeRow, error)
 	GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPartnerBrandByIDRow, error)
@@ -65,6 +67,7 @@ type Querier interface {
 	GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow, error)
 	GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UUID) (User, error)
 	GetUserByResetToken(ctx context.Context, resetToken *uuid.UUID) (User, error)
+	InsertLoginAnalyticsEvent(ctx context.Context, arg InsertLoginAnalyticsEventParams) error
 	ListAllBrandStandards(ctx context.Context) ([]ListAllBrandStandardsRow, error)
 	ListBrandStandardsByBrand(ctx context.Context, partnerBrandID uuid.UUID) ([]BrandStandard, error)
 	ListCultivarDetails(ctx context.Context) ([]CultivarDetail, error)

@@ -124,6 +124,21 @@ type Image struct {
 	CreatedAt  time.Time `json:"created_at"`
 }
 
+type LoginAnalyticsEvent struct {
+	ID             uuid.UUID `json:"id"`
+	SubjectID      uuid.UUID `json:"subject_id"`
+	SubjectType    string    `json:"subject_type"`
+	Ip             *string   `json:"ip"`
+	GeoCity        *string   `json:"geo_city"`
+	GeoState       *string   `json:"geo_state"`
+	GeoCountry     *string   `json:"geo_country"`
+	Browser        *string   `json:"browser"`
+	Os             *string   `json:"os"`
+	DeviceType     *string   `json:"device_type"`
+	ClientTimezone *string   `json:"client_timezone"`
+	CreatedAt      time.Time `json:"created_at"`
+}
+
 type Partner struct {
 	ID          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`

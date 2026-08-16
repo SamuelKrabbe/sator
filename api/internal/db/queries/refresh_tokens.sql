@@ -11,5 +11,9 @@ DELETE FROM refresh_tokens
 WHERE token_hash = $1;
 
 -- name: DeleteRefreshTokensBySubject :exec
-DELETE FROM refresh_tokens 
+DELETE FROM refresh_tokens
 WHERE subject_id = $1 AND subject_type = $2;
+
+-- name: CountActivePartnerBrandSessions :one
+SELECT COUNT(*) FROM refresh_tokens
+WHERE subject_id = $1 AND subject_type = 'partner_brand' AND expires_at > now();

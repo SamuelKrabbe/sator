@@ -12,6 +12,18 @@ import (
 	"github.com/google/uuid"
 )
 
+const countActivePartnerBrandSessions = `-- name: CountActivePartnerBrandSessions :one
+SELECT COUNT(*) FROM refresh_tokens
+WHERE subject_id = $1 AND subject_type = 'partner_brand' AND expires_at > now()
+`
+
+func (q *Queries) CountActivePartnerBrandSessions(ctx context.Context, subjectID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countActivePartnerBrandSessions, subjectID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createRefreshToken = `-- name: CreateRefreshToken :exec
 INSERT INTO refresh_tokens (subject_id, subject_type, token_hash, expires_at)
 VALUES ($1, $2, $3, $4)
@@ -45,7 +57,7 @@ func (q *Queries) DeleteRefreshTokenByHash(ctx context.Context, tokenHash string
 }
 
 const deleteRefreshTokensBySubject = `-- name: DeleteRefreshTokensBySubject :exec
-DELETE FROM refresh_tokens 
+DELETE FROM refresh_tokens
 WHERE subject_id = $1 AND subject_type = $2
 `
 
