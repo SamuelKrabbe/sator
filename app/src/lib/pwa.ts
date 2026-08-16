@@ -2,8 +2,62 @@ const SW_URL = '/sw.js'
 // A field device can stay on one open tab for a whole day; without a poll the
 // only update check is a cold navigation.
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
+// How long to wait for the new worker to take over before reloading anyway.
+// Android freezes a backgrounded PWA and can drop the worker the prompt was
+// raised against, which left the update button doing nothing at all.
+const ACTIVATION_TIMEOUT_MS = 3000
 
 export type ActivateUpdate = () => void
+
+/**
+ * Tells whichever worker is currently waiting to take over, then falls back to
+ * reloading if it never does.
+ *
+ * The registration is looked up again at click time rather than captured when
+ * the prompt was raised: on Android the app is frozen while backgrounded, and
+ * the worker the prompt was raised against can be gone by the time the button
+ * is pressed — posting to it then silently does nothing, which is exactly how
+ * this failed on a real phone while working on desktop.
+ */
+async function activateWaitingWorker(reload: () => void): Promise<void> {
+    try {
+        const registration = await navigator.serviceWorker.getRegistration('/')
+        if (!registration) {
+            reload()
+            return
+        }
+
+        // A frozen tab can miss the updatefound that would have surfaced a
+        // newer worker, so ask once before giving up on finding one.
+        if (!registration.waiting) {
+            await registration.update()
+        }
+
+        const waiting = registration.waiting ?? registration.installing
+        if (!waiting) {
+            reload()
+            return
+        }
+
+        if (waiting.state === 'installed') {
+            waiting.postMessage({ type: 'SKIP_WAITING' })
+        } else {
+            // Still installing: it cannot skip waiting yet, so ask as soon as
+            // it can.
+            waiting.addEventListener('statechange', () => {
+                if (waiting.state === 'installed') waiting.postMessage({ type: 'SKIP_WAITING' })
+            })
+        }
+
+        // controllerchange normally reloads. If the worker never takes over,
+        // the user pressed a button that did nothing — reload regardless, so
+        // the next navigation at least picks up the new build.
+        window.setTimeout(reload, ACTIVATION_TIMEOUT_MS)
+    } catch (error) {
+        console.error('Service worker activation failed', error)
+        reload()
+    }
+}
 
 /**
  * Registers the Workbox service worker and reports a waiting one.
@@ -45,7 +99,7 @@ export function registerServiceWorker(onUpdateReady: (activate: ActivateUpdate) 
                 // no old build on screen to replace, so there is nothing to
                 // prompt about.
                 if (registration.waiting && navigator.serviceWorker.controller) {
-                    onUpdateReady(() => registration.waiting?.postMessage({ type: 'SKIP_WAITING' }))
+                    onUpdateReady(() => void activateWaitingWorker(reloadOnce))
                 }
             }
 

@@ -113,18 +113,41 @@ export function useSheetDragDismiss({ scrollRef, sheetRef, onDismiss }: Options)
     }, [onDismiss, reset]);
 
     // React attaches touchmove passively, so a preventDefault inside a React
-    // handler is a no-op and the browser claims the gesture for overscroll
-    // mid-drag, cancelling the pointer. A non-passive listener is the only
-    // way to hold onto the drag on touch.
+    // handler is a no-op and the browser claims the gesture — for overscroll,
+    // or on Android for pull-to-refresh — and cancels the pointer. A
+    // non-passive listener is the only way to hold onto the drag on touch.
+    //
+    // It has to claim the gesture on the *first* move, before the slop
+    // threshold that starts the visible drag: the browser decides who owns a
+    // touch gesture from its opening move, and every later touchmove arrives
+    // with cancelable already false.
     useEffect(() => {
         const el = sheetRef.current;
         if (!el) return;
-        const onTouchMove = (e: TouchEvent) => {
-            if (dragging.current && e.cancelable) e.preventDefault();
+
+        let touchStartY = 0;
+
+        const onTouchStart = (e: TouchEvent) => {
+            touchStartY = e.touches[0]?.clientY ?? 0;
         };
+
+        const onTouchMove = (e: TouchEvent) => {
+            if (!e.cancelable) return;
+            if (dragging.current) {
+                e.preventDefault();
+                return;
+            }
+            const dy = (e.touches[0]?.clientY ?? 0) - touchStartY;
+            if (dy > 0 && (scrollRef.current?.scrollTop ?? 0) <= 0) e.preventDefault();
+        };
+
+        el.addEventListener('touchstart', onTouchStart, { passive: true });
         el.addEventListener('touchmove', onTouchMove, { passive: false });
-        return () => el.removeEventListener('touchmove', onTouchMove);
-    }, [sheetRef]);
+        return () => {
+            el.removeEventListener('touchstart', onTouchStart);
+            el.removeEventListener('touchmove', onTouchMove);
+        };
+    }, [sheetRef, scrollRef]);
 
     return {
         dragY,

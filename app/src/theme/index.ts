@@ -11,6 +11,12 @@ const config = defineConfig({
       backgroundColor: "bg",
       color: "text",
       fontFamily: "body",
+      // Chrome on Android claims any downward drag at the top of the page for
+      // pull-to-refresh — including the one that drags a bottom sheet closed,
+      // which lost the gesture to a reload spinner on a real device. Device
+      // emulation in DevTools never reproduces it. An installed PWA has no use
+      // for a browser reload gesture anyway.
+      overscrollBehaviorY: "none",
     },
     "#root": {
       // Horizontal gutters belong to each route's own Container — applying
