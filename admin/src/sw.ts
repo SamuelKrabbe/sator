@@ -1,0 +1,70 @@
+/// <reference lib="webworker" />
+import { CacheableResponsePlugin } from 'workbox-cacheable-response'
+import { ExpirationPlugin } from 'workbox-expiration'
+import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
+import type { PrecacheEntry } from 'workbox-precaching'
+import { NavigationRoute, registerRoute } from 'workbox-routing'
+import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies'
+
+declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | PrecacheEntry)[] }
+
+// The reason this worker is hand-written rather than generated: a worker Android
+// has stopped only restarts for `message` if the listener is attached at top level.
+self.addEventListener('message', (event) => {
+    const data = event.data as { type?: string } | null
+    if (data?.type === 'SKIP_WAITING') void self.skipWaiting()
+})
+
+// Deliberately no skipWaiting()/clientsClaim() at install: taking over mid-session
+// swaps the precache under a page whose lazy chunks resolve to the old hashes.
+precacheAndRoute(self.__WB_MANIFEST)
+cleanupOutdatedCaches()
+
+registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), { denylist: [/^\/api/] }))
+
+// With no base the app talks to its own origin through the dev proxy, so the
+// path prefix is the only thing left to match on.
+const apiBase = import.meta.env.VITE_API_BASE as string | undefined
+const apiPattern = apiBase
+    ? new RegExp(`^${new URL(apiBase).origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/`)
+    : /^https?:\/\/[^/]+\/api\//
+
+registerRoute(
+    apiPattern,
+    new NetworkFirst({
+        cacheName: 'api-cache',
+        networkTimeoutSeconds: 5,
+        plugins: [
+            new CacheableResponsePlugin({ statuses: [0, 200] }),
+            new ExpirationPlugin({ maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 }),
+        ],
+    }),
+    'GET',
+)
+
+registerRoute(
+    ({ request }) => request.destination === 'font',
+    new CacheFirst({
+        cacheName: 'fonts',
+        plugins: [new ExpirationPlugin({ maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 })],
+    }),
+    'GET',
+)
+
+registerRoute(
+    ({ request }) => request.destination === 'image',
+    new CacheFirst({
+        cacheName: 'images',
+        plugins: [new ExpirationPlugin({ maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 })],
+    }),
+    'GET',
+)
+
+registerRoute(
+    ({ request }) => request.destination === 'script' || request.destination === 'style',
+    new StaleWhileRevalidate({
+        cacheName: 'static-resources',
+        plugins: [new ExpirationPlugin({ maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 30 })],
+    }),
+    'GET',
+)

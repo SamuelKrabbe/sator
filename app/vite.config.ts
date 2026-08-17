@@ -12,10 +12,9 @@ import path from 'path'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
   const version = readFileSync(path.resolve(__dirname, './VERSION'), 'utf-8').trim()
-  const apiOrigin = env.VITE_API_BASE ? new URL(env.VITE_API_BASE).origin : undefined
-  // Which deploy a device is actually running: VERSION only changes at a bump,
-  // so it cannot tell a stale install from a current one.
-  const buildId = (process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now())).slice(0, 7)
+  // Which deploy a device is running; VERSION only moves at a bump. Base 36, not
+  // a sliced Date.now(), whose leading digits only change every ~2.8 hours.
+  const buildId = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? Date.now().toString(36)
 
   return {
     define: {
@@ -27,23 +26,17 @@ export default defineConfig(({ mode }) => {
       react(),
       tsconfigPaths(),
       VitePWA({
+        // Hand-written worker: generateSW's output registers its message listener
+        // inside an async module callback, which a stopped worker never reaches.
+        strategies: 'injectManifest',
+        srcDir: 'src',
+        filename: 'sw.ts',
         // The app registers the worker itself (src/lib/pwa.ts) and prompts
         // before activating it — an injected auto-registration would race that.
         registerType: 'prompt',
         injectRegister: null,
         manifest: false,
-        workbox: {
-          navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api/],
-          cleanupOutdatedCaches: true,
-          // A worker that claims and skips waiting mid-session swaps the
-          // precache under a page whose lazy chunks already resolved to the
-          // old hashes, and left a plain refresh showing the old build (the
-          // page had already been served by the outgoing worker). It now
-          // waits for the user's explicit "update".
-          clientsClaim: false,
-          skipWaiting: false,
-          offlineGoogleAnalytics: false,
+        injectManifest: {
           // Large enough for pdf.js's ~1.25MB worker. The PDF chunks are
           // deliberately precached rather than left to runtime caching:
           // generating a report is the app's core flow, and runtime caching
@@ -52,64 +45,6 @@ export default defineConfig(({ mode }) => {
           maximumFileSizeToCacheInBytes: 2000000,
 
           globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,woff2,json}'],
-
-          runtimeCaching: [
-            {
-              // Function urlPatterns are serialized via toString() into sw.js — closures
-              // over build-time vars like apiOrigin don't survive, so bake the value
-              // into a RegExp literal instead (regex source is self-contained).
-              urlPattern: apiOrigin
-                ? new RegExp(`^${apiOrigin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/`)
-                : /^https?:\/\/[^/]+\/api\//,
-              handler: 'NetworkFirst',
-              options: {
-                cacheName: 'api-cache',
-                networkTimeoutSeconds: 5,
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-                expiration: {
-                  maxEntries: 50,
-                  maxAgeSeconds: 60 * 60 * 24, // 1 day
-                },
-              },
-            },
-            {
-              urlPattern: ({ request }) => request.destination === 'font',
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'fonts',
-                expiration: {
-                  maxEntries: 20,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-              },
-            },
-            {
-              urlPattern: ({ request }) => request.destination === 'image',
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'images',
-                expiration: {
-                  maxEntries: 60,
-                  maxAgeSeconds: 60 * 60 * 24 * 30,
-                },
-              },
-            },
-            {
-              urlPattern: ({ request }) =>
-                request.destination === 'script' ||
-                request.destination === 'style',
-              handler: 'StaleWhileRevalidate',
-              options: {
-                cacheName: 'static-resources',
-                expiration: {
-                  maxEntries: 30,
-                  maxAgeSeconds: 60 * 60 * 24 * 30,
-                },
-              },
-            },
-          ],
         },
       }),
       visualizer({

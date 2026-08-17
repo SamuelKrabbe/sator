@@ -28,5 +28,7 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src"]
+  // sw.ts needs the WebWorker lib, which collides with DOM in one program.
+  "include": ["src"],
+  "exclude": ["src/sw.ts"]
 }
