@@ -23,18 +23,6 @@ describe('useComparisons', () => {
     sessionStorage.clear()
   })
 
-  it('clears every entry and persists the empty list', () => {
-    sessionStorage.setItem(KEY, JSON.stringify([entry('a'), entry('b')]))
-    const { result } = renderHook(() => useComparisons())
-    expect(result.current.comparisons).toHaveLength(2)
-
-    act(() => result.current.clearComparisons())
-
-    expect(result.current.comparisons).toEqual([])
-    // Asserted against storage as well as state: clearing only the in-memory
-    // list would repopulate on the next mount.
-    expect(stored()).toEqual([])
-  })
 
   it('adds and removes by id', () => {
     const { result } = renderHook(() => useComparisons())

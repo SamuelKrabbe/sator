@@ -154,7 +154,6 @@ export const es = {
     addButton: 'Agregar a la comparación',
     addedToast: 'Cálculo agregado a la comparación',
     removeLabel: 'Eliminar cálculo',
-    clearAll: 'Limpiar comparación',
     clearForm: 'Limpiar formulario',
     standardLabel: 'Estándar',
     limitReached: 'Solo se pueden comparar dos cálculos a la vez. Elimina uno antes de agregar otro.',

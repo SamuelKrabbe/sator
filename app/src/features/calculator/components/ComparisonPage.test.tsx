@@ -4,9 +4,8 @@ import { LanguageProvider } from '@/i18n'
 import { render, screen, userEvent } from '@/test/utils'
 import { ComparisonPage } from './ComparisonPage'
 
-const { removeComparison, clearComparisons, useComparisonsMock } = vi.hoisted(() => ({
+const { removeComparison, useComparisonsMock } = vi.hoisted(() => ({
     removeComparison: vi.fn(),
-    clearComparisons: vi.fn(),
     useComparisonsMock: vi.fn(),
 }))
 
@@ -75,7 +74,6 @@ beforeEach(() => {
     useComparisonsMock.mockReturnValue({
         comparisons: twoComparisons(),
         removeComparison,
-        clearComparisons,
     })
 })
 
@@ -91,7 +89,6 @@ describe('ComparisonPage with indistinguishable entries', () => {
         useComparisonsMock.mockReturnValue({
             comparisons: collidingPair(),
             removeComparison,
-            clearComparisons,
         })
     })
 
@@ -154,7 +151,6 @@ describe('ComparisonPage', () => {
         useComparisonsMock.mockReturnValue({
             comparisons: [comparisonEntry('a', 'Marandu', '4', '100')],
             removeComparison,
-            clearComparisons,
         })
         renderComparisonPage()
 
@@ -166,7 +162,6 @@ describe('ComparisonPage', () => {
         useComparisonsMock.mockReturnValue({
             comparisons: [],
             removeComparison,
-            clearComparisons,
         })
         renderComparisonPage()
 
@@ -183,23 +178,20 @@ describe('ComparisonPage', () => {
         expect(removeComparison).toHaveBeenCalledWith('a')
     })
 
-    it('renders both header actions, export before clear, at every width', () => {
+    it('ends on the two actions a finished comparison earns, export before explain', () => {
         renderComparisonPage()
 
         const pdfButton = screen.getByRole('button', { name: 'Exportar PDF' })
-        const clearButton = screen.getByRole('button', { name: 'Limpar comparação' })
+        const traceButton = screen.getByRole('button', { name: 'Como calculamos' })
 
-        expect(pdfButton).toBeInTheDocument()
-        expect(clearButton).toBeInTheDocument()
-        expect(pdfButton.compareDocumentPosition(clearButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        expect(pdfButton.compareDocumentPosition(traceButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
-    it('clears every entry from the header button', async () => {
-        const user = userEvent.setup()
+    it('offers no clear-all: two rows with their own remove is the whole of it', () => {
         renderComparisonPage()
 
-        await user.click(screen.getByRole('button', { name: 'Limpar comparação' }))
-
-        expect(clearComparisons).toHaveBeenCalledOnce()
+        expect(screen.queryByRole('button', { name: 'Limpar comparação' })).not.toBeInTheDocument()
+        expect(screen.getAllByRole('button', { name: 'Remover cálculo' })).toHaveLength(2)
     })
+
 })

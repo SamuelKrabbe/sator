@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Box, Button, Heading, Stack, Text } from '@chakra-ui/react'
+import { Box, Heading, Stack, Text } from '@chakra-ui/react'
 import { useNavigate } from 'react-router-dom'
 import { MdOutlineBalance } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
@@ -20,7 +20,7 @@ import { ComparisonVerdict } from './ComparisonVerdict'
 export function ComparisonPage() {
     const { t, language, locale } = useLanguage()
     const navigate = useNavigate()
-    const { comparisons, removeComparison, clearComparisons } = useComparisons()
+    const { comparisons, removeComparison } = useComparisons()
 
     const [a, b] = comparisons
     // Snapshots are frozen, so entry identity changes only on add or remove — exactly
@@ -105,26 +105,18 @@ export function ComparisonPage() {
                     defaultOpen={comparisons.length < 2}
                 />
 
-                {/* Everything you do *with* a finished comparison sits together at the
-                    end of it: export it, understand it, throw it away. Three labels
-                    this long do not fit one row on a phone, so they stack — but not
-                    as three equal slabs. Clearing destroys the thing the other two
-                    act on, so it keeps its own row below them and never inherits the
-                    stretch: same footprint would read as same weight. */}
-                <Stack gap={2} pt={2}>
-                    <Stack
-                        direction={{ base: 'column', sm: 'row' }}
-                        gap={2}
-                        align={{ base: 'stretch', sm: 'center' }}
-                    >
-                        <ComparisonPdfDialog entries={comparisons} />
-                        <CalculationTrace entries={comparisons} labels={labels} />
-                    </Stack>
-                    <Box>
-                        <Button size="sm" variant="ghost" color="muted" onClick={clearComparisons}>
-                            {t('comparison.clearAll')}
-                        </Button>
-                    </Box>
+                {/* What you do *with* a finished comparison, at the end of it.
+                    There is no clear-all: the cap is two entries and each subject
+                    row carries its own remove, so a bulk action saved one tap and
+                    cost a third button that had no symmetric place to stand. */}
+                <Stack
+                    direction={{ base: 'column', sm: 'row' }}
+                    gap={2}
+                    align={{ base: 'stretch', sm: 'center' }}
+                    pt={2}
+                >
+                    <ComparisonPdfDialog entries={comparisons} />
+                    <CalculationTrace entries={comparisons} labels={labels} />
                 </Stack>
             </Stack>
         </Box>

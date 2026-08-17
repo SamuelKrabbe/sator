@@ -53,7 +53,7 @@ export function useSPVCalculator() {
   const sessionBrandId = brand?.id ?? '';
   const [form, setForm] = useState<FormState>(() => readFromStorage(FORM_STORAGE_KEY, emptyForm));
   const [result, setResult] = useState<Result | null>(() => readFromStorage(RESULT_STORAGE_KEY, null));
-  const { comparisons, isComparisonFull, addComparison, removeComparison, clearComparisons } = useComparisons();
+  const { comparisons, isComparisonFull, addComparison, removeComparison } = useComparisons();
 
   const selectedCultivar = cultivars.find((c: CultivarResponse) => c.name === form.cultivarName);
   const isBrsCultivar = selectedCultivar?.is_brs ?? false;
@@ -161,7 +161,6 @@ export function useSPVCalculator() {
     calculate,
     addToComparison,
     removeComparison,
-    clearComparisons,
     clearForm,
     isInline: form.plantationMethod === 'inline',
   };

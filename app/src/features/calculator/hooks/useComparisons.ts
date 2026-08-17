@@ -98,13 +98,10 @@ export function useComparisons() {
     setComparisons((prev) => prev.filter((entry) => entry.id !== id));
   };
 
-  const clearComparisons = () => setComparisons([]);
-
   return {
     comparisons,
     isComparisonFull: comparisons.length >= MAX_COMPARISONS,
     addComparison,
     removeComparison,
-    clearComparisons,
   };
 }
