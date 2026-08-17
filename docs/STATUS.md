@@ -8,8 +8,6 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
-- **No version bump yet** for the comparison labels, image caching, or brand
-  session revocation. All three are additive; a minor on each component is owed.
 - **Browser verification owed** on a list of surfaces — see "Open debt" below.
   Ten defects on this branch appeared only in a real browser after every jsdom
   suite was green, so this is a requirement, not polish.
@@ -1096,6 +1094,25 @@ second bystander brand signs in, both open `/events`, and staff POSTs
 count goes to 0 for the target while the bystander keeps its 1. That control is
 the point — before the registry carried the subject id, this would have signed
 out every brand on the server.
+
+**The `admin/` update hang, reproduced and then disproved on the same device.**
+Clicking "Atualizar" left the app on its boot screen forever. Root cause:
+`admin/`'s `injectManifest` precached only six entries — the shell and its icons,
+no JS. A precached `index.html` therefore outlives the assets it names, and
+`vercel.json` rewrites a missing asset to `index.html` with a `200 text/html`
+(checked live against a fabricated `/assets/index-DOESNOTEXIST.js`). The module
+script then fails strict MIME checking and React never mounts. The trigger is a
+*second* deploy landing between the prompt appearing and the click; `app/` was
+never affected because it precaches all of its JS.
+
+Reproduced with three successive builds served through a script that mimics
+Vercel's rewrite: `Failed to load module script: Expected a
+JavaScript-or-Wasm module script but the server responded with a MIME type of
+"text/html"`, `rootChildren: 1`. With `globPatterns` widened to match `app/`
+(42 entries, 2.3 MiB, largest chunk 607 KB — under Workbox's 2 MiB per-file
+limit), the identical sequence mounts. Reset the device between runs: the first
+re-run inherited the broken worker and looked like a failure that was really
+leftover state.
 
 Two things cost time and are worth knowing: the API prefix is `/api/v4` (root
 `VERSION` is truth, so it moves with a major), and every unsafe method needs an

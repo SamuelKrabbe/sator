@@ -38,8 +38,12 @@ export default defineConfig(({ mode }) => {
         injectRegister: null,
         manifest: false,
         injectManifest: {
-          // No offline app shell caching — just enough precache for install + SPA nav fallback.
-          globPatterns: ['index.html', 'manifest.webmanifest', '*.png', 'apple-touch-icon.png'],
+          // index.html and the assets it names must precache together. Precaching
+          // the shell alone let a navigation serve one deploy's HTML while the
+          // origin only had the next deploy's assets, and vercel.json rewrites a
+          // missing asset to index.html — so the module script got HTML, failed
+          // strict MIME checking, and the app hung on its boot screen forever.
+          globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,woff2,json}'],
         },
       }),
       visualizer({
