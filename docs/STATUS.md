@@ -737,6 +737,14 @@ Postgres before this branch is trusted:
   device. Found by reading the two files side by side on 2026-08-16 while
   chasing the report below; `app/`'s implementation and its nine tests are now
   copied across verbatim, and seven of those nine fail against the old file.
+- **Verified on the device, 2026-08-16.** With the phone on the fix build and
+  its page uncontrolled (`controller: false`, the state that used to be
+  hopeless), an update check produced `updatefound`, `waiting: "installed"` and
+  **`promptOnScreen: true`** — the prompt now reaches a page no worker controls.
+  The recovery path was then run by hand on the device: `unregister() -> true`,
+  reload, and the document came up on the newest bundle. **Still unobserved:
+  the automatic sequence** — tap, message ignored, fallback fires — and the
+  failure toast itself, whose eight seconds were missed between two probes.
 - **A stopped waiting worker never receives `SKIP_WAITING`.** Second defect,
   measured on the same device: posting the message straight to
   `registration.waiting` (state `installed`) produced no state change in 30
