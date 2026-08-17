@@ -737,7 +737,24 @@ Postgres before this branch is trusted:
   device. Found by reading the two files side by side on 2026-08-16 while
   chasing the report below; `app/`'s implementation and its nine tests are now
   copied across verbatim, and seven of those nine fail against the old file.
-- **The PWA update still does not land on Samuel's installed Android app**
+- **The update prompt was gated on `navigator.serviceWorker.controller`, and
+  that is why nothing ever updated.** Caught on Samuel's own phone on
+  2026-08-16 over adb + CDP (`adb forward tcp:9222 localabstract:chrome_devtools_remote`,
+  then Playwright's `connectOverCDP`), which is the technique to reach for the
+  next time only one device shows a defect. The device reported `updatefound`,
+  `waiting: "installed"`, the precache already holding the **new**
+  `index.html`, the document still running the **old** bundle — and
+  `controller: false`, so the toast never fired. **A page loaded while the very
+  first worker is still installing is uncontrolled for its whole life**, which
+  is the state right after clearing site data, and a standalone PWA can keep
+  that document alive for days. So the app could never be offered an update,
+  clearing storage produced another uncontrolled document, and the trap
+  re-armed itself. The gate is gone: a waiting worker is offered on its own,
+  since with `skipWaiting: false` a first install never produces one. A worker
+  that *took over* without waiting (no controlled client to wait for) is also
+  offered, because nothing else would report it.
+- **Superseded — kept for the method.** The PWA update did not land on Samuel's
+  installed Android app
   (reported 2026-08-16, after the CSP shipped): the prompt appears, tapping it
   leaves him on the old build, and only clearing site data fixes it. Not
   reproduced anywhere else. What *was* measured against the live Vercel

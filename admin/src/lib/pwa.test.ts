@@ -33,6 +33,7 @@ function worker(state = 'installed'): FakeWorker {
 let registration: {
     waiting: FakeWorker | null
     installing: FakeWorker | null
+    active: FakeWorker | null
     addEventListener: ReturnType<typeof vi.fn>
     update: ReturnType<typeof vi.fn>
 }
@@ -49,6 +50,7 @@ beforeEach(() => {
     registration = {
         waiting: worker(),
         installing: null,
+        active: worker('activated'),
         addEventListener: vi.fn(),
         update: vi.fn().mockResolvedValue(undefined),
     }
@@ -154,6 +156,62 @@ describe('registerServiceWorker', () => {
 
         await vi.advanceTimersByTimeAsync(20000)
         expect(reload).not.toHaveBeenCalled()
+    })
+
+    it('offers the update on a page that no worker controls', async () => {
+        // A page loaded while the very first worker was installing never gets a
+        // controller. Gating the prompt on one left it stuck on that build forever,
+        // which on a real phone read as "the app never updates".
+        ;(navigator.serviceWorker as unknown as { controller: unknown }).controller = null
+        await expect(prompt()).resolves.toBeTypeOf('function')
+    })
+
+    it('offers the update when a new worker took over without waiting', async () => {
+        // With no controlled client to wait for, the new worker activates straight
+        // away: nothing is left in `waiting` to notice it by.
+        const wasActive = worker('activated')
+        registration.waiting = null
+        registration.active = wasActive
+        let activate: (() => void) | null = null
+        vi.stubEnv('DEV', false)
+        failures = []
+        registerServiceWorker((fn) => { activate = fn }, (why) => failures.push(why))
+        await vi.waitFor(() => {
+            if (registration.addEventListener.mock.calls.length === 0) throw new Error('not registered yet')
+        })
+        expect(activate).toBeNull()
+
+        // A newer worker replaces it, and the installing worker reports its own states.
+        const installing = worker('installing')
+        registration.installing = installing
+        const updatefound = registration.addEventListener.mock.calls.find(([e]) => e === 'updatefound')?.[1]
+        updatefound?.()
+        registration.active = worker('activated')
+        installing.advance('activated')
+
+        await vi.waitFor(() => {
+            if (!activate) throw new Error('no prompt yet')
+        })
+        expect(activate).toBeTypeOf('function')
+    })
+
+    it('stays quiet on a first install, when nothing on screen is stale', async () => {
+        ;(navigator.serviceWorker as unknown as { controller: unknown }).controller = null
+        registration.waiting = null
+        registration.active = null
+        let activate: (() => void) | null = null
+        vi.stubEnv('DEV', false)
+        registerServiceWorker((fn) => { activate = fn })
+
+        const installing = worker('installing')
+        registration.installing = installing
+        const updatefound = registration.addEventListener.mock.calls.find(([e]) => e === 'updatefound')?.[1]
+        updatefound?.()
+        registration.active = installing
+        installing.advance('activated')
+
+        await vi.advanceTimersByTimeAsync(1000)
+        expect(activate).toBeNull()
     })
 
     it('reports the timeout, so a button that changes nothing is not silent', async () => {

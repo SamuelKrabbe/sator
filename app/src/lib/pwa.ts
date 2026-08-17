@@ -111,9 +111,20 @@ export function registerServiceWorker(
         .then((registration) => {
             if (disposed) return
 
+            // The worker this document is running against. Anything newer than it
+            // means what is on screen is already stale.
+            const workerAtLoad = registration.active
+
             const notifyIfWaiting = () => {
-                // No controller means a first install: nothing on screen to replace.
-                if (registration.waiting && navigator.serviceWorker.controller) {
+                // Deliberately not gated on navigator.serviceWorker.controller: a page
+                // loaded while the first worker was still installing is uncontrolled for
+                // its whole life, and on a standalone PWA that document lives for days.
+                // Gating on it left such a page unable to ever be offered an update.
+                const held = registration.waiting
+                // With no controlled client to wait for, a new worker activates instead
+                // of waiting — the page is just as stale, and nothing else reports it.
+                const tookOver = workerAtLoad && registration.active !== workerAtLoad ? registration.active : null
+                if (held || tookOver) {
                     onUpdateReady(() => void activateWaitingWorker(reloadOnce, onUpdateFailed))
                 }
             }
@@ -124,7 +135,7 @@ export function registerServiceWorker(
                 const installing = registration.installing
                 if (!installing) return
                 installing.addEventListener('statechange', () => {
-                    if (installing.state === 'installed') notifyIfWaiting()
+                    if (installing.state === 'installed' || installing.state === 'activated') notifyIfWaiting()
                 })
             })
 
