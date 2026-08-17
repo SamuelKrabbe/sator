@@ -11,7 +11,7 @@ import {
 import { type StandardWithPms, getBrsStandards, useStandards } from '@/features/standards';
 import { useAuth } from '@/features/auth';
 import { useEvents } from '@/features/events';
-import { useComparisons } from './useComparisons';
+import { useComparisons, type AddResult } from './useComparisons';
 
 export const emptyForm: FormState = {
   cultivarName: '',
@@ -127,8 +127,8 @@ export function useSPVCalculator() {
     return newResult;
   };
 
-  const addToComparison = (areaInput = ''): boolean => {
-    if (!result) return false;
+  const addToComparison = (areaInput = ''): AddResult => {
+    if (!result) return 'full';
     const standard = activeStandards.find((s) => s.id === form.cultivarStandard);
     const added = addComparison({
       id: crypto.randomUUID(),
@@ -141,11 +141,11 @@ export function useSPVCalculator() {
       ...(areaInput ? { areaHa: areaInput } : {}),
     });
     // A refused add must not cost the user the calculation they just ran.
-    if (!added) return false;
+    if (added !== 'added') return added;
     // Same effect as editing any field: the user must Calculate again before
     // adding, which stops an identical entry being added twice by accident.
     setResult(null);
-    return true;
+    return 'added';
   };
 
   const clearForm = () => {

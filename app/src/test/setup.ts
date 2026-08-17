@@ -33,3 +33,21 @@ process.on('uncaughtException', (err) => {
     err.stack?.includes('@zag-js/pin-input')
   if (!isZagPinInputSyncNoise) throw err
 })
+
+// jsdom ships no IntersectionObserver; components that watch an element cross the
+// fold would otherwise throw on mount rather than fail on behaviour.
+class NoopIntersectionObserver {
+  observe() { }
+  unobserve() { }
+  disconnect() { }
+  takeRecords() { return [] }
+  root = null
+  rootMargin = ''
+  thresholds = []
+}
+Object.defineProperty(window, 'IntersectionObserver', {
+  writable: true,
+  configurable: true,
+  value: NoopIntersectionObserver,
+})
+globalThis.IntersectionObserver = NoopIntersectionObserver as unknown as typeof IntersectionObserver

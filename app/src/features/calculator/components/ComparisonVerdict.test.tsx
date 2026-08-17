@@ -3,6 +3,11 @@ import { render, screen, userEvent } from '@/test/utils'
 import { computeComparisonMetrics } from '../utils/comparisonMetrics'
 import { ComparisonVerdict } from './ComparisonVerdict'
 import type { ComparisonEntry } from '@/features/calculator'
+import { comparisonLabelsById } from '../utils/entryLabel'
+import { dictionaries, interpolate, lookup, type DictKey } from '@/i18n'
+
+const tPt = (key: DictKey, params?: Record<string, string | number>) =>
+    interpolate(lookup(dictionaries.pt, key), params)
 
 function entry(
     id: string,
@@ -34,20 +39,20 @@ function entry(
 }
 
 function renderVerdict(a: ComparisonEntry, b: ComparisonEntry) {
-    return render(<ComparisonVerdict metrics={computeComparisonMetrics(a, b)} a={a} b={b} />)
+    return render(<ComparisonVerdict metrics={computeComparisonMetrics(a, b)} a={a} b={b} labels={comparisonLabelsById([a, b], tPt, 'pt')} />)
 }
 
 describe('ComparisonVerdict', () => {
-    it('names the winner, with its standard, in the headline', () => {
+    it('names the winner in the headline', () => {
         renderVerdict(entry('Marandu', '4', '30'), entry('Mombaça', '4', '30', '50'))
-        expect(screen.getByText(/Marandu \(Revestida\) entrega mais/)).toBeInTheDocument()
+        expect(screen.getByText(/Marandu entrega mais/)).toBeInTheDocument()
     })
 
     it('attributes each hero figure to the entry that earned it', () => {
         renderVerdict(entry('Marandu', '4', '30'), entry('Mombaça', '3', '30', '50'))
 
         for (const hero of screen.getAllByTestId(/^hero-/)) {
-            expect(hero.textContent).toContain('Marandu (Revestida)')
+            expect(hero.textContent).toContain('Marandu')
         }
     })
 
@@ -106,7 +111,7 @@ describe('ComparisonVerdict', () => {
 
         const a2 = entry('Marandu', '4', '30', '100', '120')
         const b2 = entry('Mombaça', '2', '30')
-        rerender(<ComparisonVerdict metrics={computeComparisonMetrics(a2, b2)} a={a2} b={b2} />)
+        rerender(<ComparisonVerdict metrics={computeComparisonMetrics(a2, b2)} a={a2} b={b2} labels={comparisonLabelsById([a2, b2], tPt, 'pt')} />)
 
         expect(screen.getByTestId('comparison-area')).toHaveValue('75')
     })

@@ -35,10 +35,13 @@ export function acceptLegalTerms() {
 
 // The full provider tree from main.tsx, with MemoryRouter and a static events
 // context — the real one opens an EventSource jsdom does not have.
-export function renderApp(initialRoute: string | { pathname: string; state?: unknown } = '/') {
+export function renderApp(
+    initialRoute: string | { pathname: string; state?: unknown } = '/',
+    events: Partial<{ lastEvent: null; error: null; revokedAt: number }> = {},
+) {
     return renderWithProvider(
         <MemoryRouter initialEntries={[initialRoute]}>
-            <EventsContext.Provider value={{ lastEvent: null, error: null }}>
+            <EventsContext.Provider value={{ lastEvent: null, error: null, revokedAt: 0, ...events }}>
                 <AuthProvider>
                     <CultivarsProvider>
                         <FeedbackSyncProvider>

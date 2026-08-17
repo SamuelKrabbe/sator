@@ -1,23 +1,65 @@
 import { useEffect, useReducer, useState } from "react";
 import { getImageURL, getImageURLs } from "@/features/images/api";
+import { IMAGE_URL_STORAGE_KEY, onClearImageCache } from "@/lib/imageCache";
 
 interface CacheEntry {
   url: string;
   expiresAt: number;
 }
 
-// Presigned URLs are valid for 15min server-side (see api/internal/image/handler.go);
-// refetch a bit early so a render never hands out a URL that expires mid-request.
+// Presigned URLs outlive a page load (see IMAGE_PRESIGN_EXPIRY); refetch a bit
+// early so a render never hands out a URL that expires mid-request.
 const SAFETY_MARGIN_MS = 30_000;
 
-const cache = new Map<string, CacheEntry>();
 const inFlight = new Map<string, Promise<CacheEntry>>();
 // Ids currently part of an in-flight *batch* request, so a burst of re-renders
 // (e.g. React re-running effects) doesn't fire the same batch call twice.
 const batchPending = new Set<string>();
+// Ids a request has already settled for, successfully or not. An image that is
+// deleted or invisible is simply absent from the response, and without this a
+// consumer could not tell that apart from one still in flight.
+const attempted = new Set<string>();
 
 function isFresh(entry: CacheEntry | undefined): entry is CacheEntry {
   return !!entry && entry.expiresAt - SAFETY_MARGIN_MS > Date.now();
+}
+
+// Survives a reload, which is the whole point: without it every page load pays a
+// round trip per image before the browser can even start fetching the bytes.
+function readStoredCache(): Map<string, CacheEntry> {
+  try {
+    const raw = localStorage.getItem(IMAGE_URL_STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return new Map();
+
+    const entries = new Map<string, CacheEntry>();
+    for (const [id, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof value !== "object" || value === null) continue;
+      const { url, expiresAt } = value as Partial<CacheEntry>;
+      if (typeof url !== "string" || typeof expiresAt !== "number") continue;
+      if (isFresh({ url, expiresAt })) entries.set(id, { url, expiresAt });
+    }
+    return entries;
+  } catch {
+    return new Map();
+  }
+}
+
+const cache = readStoredCache();
+
+function persistCache(): void {
+  try {
+    localStorage.setItem(IMAGE_URL_STORAGE_KEY, JSON.stringify(Object.fromEntries(cache)));
+  } catch (err) {
+    // A denied or full storage costs speed, never correctness — the in-memory
+    // cache still serves this session.
+    console.warn("[useImageURL] Could not persist image URLs", err);
+  }
+}
+
+function remember(id: string, entry: CacheEntry): void {
+  cache.set(id, entry);
+  persistCache();
 }
 
 async function resolve(imageId: string): Promise<CacheEntry> {
@@ -29,10 +71,13 @@ async function resolve(imageId: string): Promise<CacheEntry> {
     pending = getImageURL(imageId)
       .then((res) => {
         const entry: CacheEntry = { url: res.url, expiresAt: new Date(res.expires_at).getTime() };
-        cache.set(imageId, entry);
+        remember(imageId, entry);
         return entry;
       })
-      .finally(() => inFlight.delete(imageId));
+      .finally(() => {
+        inFlight.delete(imageId);
+        attempted.add(imageId);
+      });
     inFlight.set(imageId, pending);
   }
   return pending;
@@ -53,8 +98,12 @@ async function resolveBatch(imageIds: string[]): Promise<void> {
         cache.set(id, { url: entry.url, expiresAt: new Date(entry.expires_at).getTime() });
       }
     }
+    persistCache();
   } finally {
-    toFetch.forEach((id) => batchPending.delete(id));
+    toFetch.forEach((id) => {
+      batchPending.delete(id);
+      attempted.add(id);
+    });
   }
 }
 
@@ -69,7 +118,9 @@ export function useImageURL(imageId: string | null | undefined): { url: string |
     let isMounted = true;
 
     const run = async () => {
-      setIsLoading(true);
+      // A fresh cache hit resolves without a network call, so announcing a load
+      // would only flash a placeholder over an image already in hand.
+      if (!isFresh(cache.get(imageId))) setIsLoading(true);
       try {
         const entry = await resolve(imageId);
         if (isMounted) setUrl(entry.url);
@@ -92,8 +143,15 @@ export function useImageURL(imageId: string | null | undefined): { url: string |
   return { url, isLoading };
 }
 
+export interface ImageURLBatch {
+  urls: Record<string, string>;
+  // Distinguishes "still in flight" from "there is no image", so a consumer can
+  // hold a skeleton for the first and paint a fallback for the second.
+  isResolving: (imageId: string | null | undefined) => boolean;
+}
+
 // Batched list counterpart: unresolved ids are simply absent from the map.
-export function useImageURLs(imageIds: (string | null | undefined)[]): Record<string, string> {
+export function useImageURLs(imageIds: (string | null | undefined)[]): ImageURLBatch {
   const ids = Array.from(new Set(imageIds.filter((id): id is string => !!id))).sort();
   const idsKey = ids.join(",");
   const [, forceRerender] = useReducer((n: number) => n + 1, 0);
@@ -116,5 +174,16 @@ export function useImageURLs(imageIds: (string | null | undefined)[]): Record<st
     const cached = cache.get(id);
     if (isFresh(cached)) resolved[id] = cached.url;
   }
-  return resolved;
+
+  const isResolving = (imageId: string | null | undefined) =>
+    !!imageId && !resolved[imageId] && !attempted.has(imageId);
+
+  return { urls: resolved, isResolving };
 }
+
+// Presigned URLs and the bytes behind them outlive the session that was allowed
+// to see them, so sign-out drops both.
+onClearImageCache(() => {
+  cache.clear();
+  attempted.clear();
+});

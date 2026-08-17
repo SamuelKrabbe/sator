@@ -40,6 +40,8 @@ export interface UpdatePartnerBrandRequest {
     code?: string;
     can_sell_brs?: boolean;
     is_default_brs_brand?: boolean;
+    // Read only when the code actually changes. Omitted means revoke.
+    revoke_sessions?: boolean;
 }
 
 // Identity of whichever brand currently holds is_default_brs_brand, from the

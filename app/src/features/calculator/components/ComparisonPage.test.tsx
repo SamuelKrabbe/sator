@@ -79,11 +79,58 @@ beforeEach(() => {
     })
 })
 
+// Two quotes for the same cultivar under the same standard are the whole reason
+// the chip exists: the name alone attributes nothing.
+describe('ComparisonPage with indistinguishable entries', () => {
+    const collidingPair = () => [
+        comparisonEntry('a', 'Humidicola', '4', '100'),
+        comparisonEntry('b', 'Humidicola', '6', '50'),
+    ]
+
+    beforeEach(() => {
+        useComparisonsMock.mockReturnValue({
+            comparisons: collidingPair(),
+            removeComparison,
+            clearComparisons,
+        })
+    })
+
+    it('argues by letter rather than by a name that names both', () => {
+        renderComparisonPage()
+
+        expect(screen.getByText(/^A entrega mais/)).toBeInTheDocument()
+    })
+
+    it('spells out what differs, in the legend and in the sticky bar', () => {
+        renderComparisonPage()
+
+        expect(screen.getAllByText('4 kg/ha').length).toBeGreaterThan(0)
+        expect(screen.getAllByText('6 kg/ha').length).toBeGreaterThan(0)
+    })
+
+    // Pinned rather than in-flow, and hidden until the legend it replaces is
+    // actually gone — jsdom can only prove the wiring, not the paint.
+    it('keeps a pinned legend available once the list scrolls away', () => {
+        renderComparisonPage()
+
+        const bar = screen.getByLabelText('Cálculos comparados')
+        expect(bar).toHaveStyle({ position: 'fixed' })
+        expect(bar).toHaveAttribute('aria-hidden', 'true')
+    })
+})
+
 describe('ComparisonPage', () => {
+    it('shows no letters when the names already differ', () => {
+        renderComparisonPage()
+
+        expect(screen.queryByLabelText('Cálculos comparados')).toBeNull()
+        expect(screen.queryByLabelText('Cálculo A')).toBeNull()
+    })
+
     it('leads with the verdict and keeps the calculation data collapsed', () => {
         renderComparisonPage()
 
-        expect(screen.getByText(/Marandu \(Podium\) entrega mais/)).toBeInTheDocument()
+        expect(screen.getByText(/Marandu entrega mais/)).toBeInTheDocument()
         // The disclosure's content is not rendered until it is opened.
         expect(screen.queryByText('Padrão: Podium')).toBeNull()
         expect(screen.getByRole('button', { name: /Dados dos cálculos/i })).toBeInTheDocument()

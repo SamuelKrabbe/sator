@@ -124,3 +124,35 @@ describe('AuthProvider partner re-sync', () => {
         consoleErrorSpy.mockRestore()
     })
 })
+
+// The refresh token is already dead server-side when this arrives; without it the
+// user keeps working for the rest of the access token's life.
+describe('AuthProvider session revocation', () => {
+    it('signs out when the server revokes this brand\'s sessions', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
+
+        renderApp('/', { revokedAt: Date.now() })
+
+        await waitFor(() => {
+            expect(navigateMock).toHaveBeenCalledWith('/sign-in', {
+                state: { reason: 'sessions_revoked' },
+            })
+        })
+        expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+    })
+
+    it('does nothing when no revocation has arrived', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
+
+        renderApp('/')
+
+        await waitFor(() => expect(getPartnerByIDMock).toHaveBeenCalled())
+        expect(navigateMock).not.toHaveBeenCalledWith('/sign-in', {
+            state: { reason: 'sessions_revoked' },
+        })
+    })
+})

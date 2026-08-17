@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { useComparisons } from './useComparisons'
-import { type ComparisonEntry } from '@/features/calculator'
+import { type ComparisonEntry, type FormState } from '@/features/calculator'
 
 const KEY = 'spv-calculator-comparisons'
 
@@ -10,7 +10,9 @@ const entry = (id: string): ComparisonEntry => ({
   addedAt: 1,
   cultivarName: 'Teste',
   standardName: 'Golden',
-  form: {} as ComparisonEntry['form'],
+  // Distinct inputs per id: an identical pair is refused as a duplicate, and
+  // these cases are about the two-entry limit, not about that rule.
+  form: { pricePerKg: id } as ComparisonEntry['form'],
   result: {} as ComparisonEntry['result'],
 })
 
@@ -81,9 +83,9 @@ describe('useComparisons', () => {
   it('accepts two entries and rejects the third', () => {
     const { result } = renderHook(() => useComparisons())
 
-    act(() => { expect(result.current.addComparison(entry('a'))).toBe(true) })
-    act(() => { expect(result.current.addComparison(entry('b'))).toBe(true) })
-    act(() => { expect(result.current.addComparison(entry('c'))).toBe(false) })
+    act(() => { expect(result.current.addComparison(entry('a'))).toBe('added') })
+    act(() => { expect(result.current.addComparison(entry('b'))).toBe('added') })
+    act(() => { expect(result.current.addComparison(entry('c'))).toBe('full') })
 
     expect(result.current.comparisons.map((e) => e.id)).toEqual(['a', 'b'])
     expect(result.current.isComparisonFull).toBe(true)
@@ -102,6 +104,60 @@ describe('useComparisons', () => {
     act(() => { result.current.removeComparison('a') })
 
     expect(result.current.isComparisonFull).toBe(false)
-    act(() => { expect(result.current.addComparison(entry('c'))).toBe(true) })
+    act(() => { expect(result.current.addComparison(entry('c'))).toBe('added') })
   })
+})
+
+describe('addComparison refusals', () => {
+    beforeEach(() => {
+        sessionStorage.clear()
+    })
+
+    const dupEntry = (id: string, overrides: Partial<FormState> = {}) =>
+        ({
+            id,
+            addedAt: 1,
+            cultivarName: 'Humidicola',
+            standardName: '',
+            form: {
+                cultivarName: 'Humidicola',
+                cultivarStandard: 'other',
+                customPMS: '8',
+                plantationMethod: 'throw',
+                plantationLineSpacing: '',
+                purityPoint: '98',
+                viability: '90',
+                germination: '80',
+                weightPerHectare: '10',
+                pricePerKg: '25',
+                ...overrides,
+            },
+            result: { pms: '8' },
+        }) as unknown as ComparisonEntry
+
+    it('refuses a calculation identical to one already held', () => {
+        const { result } = renderHook(() => useComparisons())
+
+        act(() => { expect(result.current.addComparison(dupEntry('a'))).toBe('added') })
+        act(() => { expect(result.current.addComparison(dupEntry('b'))).toBe('duplicate') })
+
+        expect(result.current.comparisons).toHaveLength(1)
+    })
+
+    it('accepts a second calculation that differs in any input', () => {
+        const { result } = renderHook(() => useComparisons())
+
+        act(() => { result.current.addComparison(dupEntry('a')) })
+        act(() => { expect(result.current.addComparison(dupEntry('b', { pricePerKg: '26' }))).toBe('added') })
+
+        expect(result.current.comparisons).toHaveLength(2)
+    })
+
+    it('reports a full comparison as full, not as a duplicate', () => {
+        const { result } = renderHook(() => useComparisons())
+
+        act(() => { result.current.addComparison(dupEntry('a')) })
+        act(() => { result.current.addComparison(dupEntry('b', { pricePerKg: '26' })) })
+        act(() => { expect(result.current.addComparison(dupEntry('c', { pricePerKg: '27' }))).toBe('full') })
+    })
 })

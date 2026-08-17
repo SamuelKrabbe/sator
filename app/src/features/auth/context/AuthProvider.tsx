@@ -12,6 +12,7 @@ import {
     deletePartner
 } from "@/features/partners";
 import { deleteAllStandards, deleteAllBrsStandards } from "@/features/standards";
+import { clearImageCache } from '@/lib/imageCache';
 
 declare const __APP_NAME__: string;
 
@@ -53,9 +54,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [brand, setBrandState] = useState<AuthBrandResponse | null>(() => getCachedBrand());
     const [partner, setPartner] = useState<PartnerResponse | null>(null);
     const [isLoading] = useState<boolean>(false);
-    const { lastEvent } = useEvents();
+    const { lastEvent, revokedAt } = useEvents();
 
-    const clearSession = useCallback((reason?: "partner_inactive") => {
+    const clearSession = useCallback((reason?: "partner_inactive" | "sessions_revoked") => {
         setBrand(null);
         void deleteAllStandards();
         void deleteAllBrsStandards();
@@ -105,6 +106,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return () => { isMounted = false; };
     }, [brand?.partner_id, syncPartnerToDB]);
 
+    // Staff ended this brand's sessions. The refresh token is already dead
+    // server-side; this only spares the user the wait for it to matter.
+    useEffect(() => {
+        if (!revokedAt || !brand) return;
+        clearSession("sessions_revoked");
+    }, [revokedAt, brand, clearSession]);
+
     useEffect(() => {
         if (!lastEvent || lastEvent.entity !== "partners") return;
         if (!brand?.partner_id) return;
@@ -130,6 +138,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             // finally, not sequential: a failed revoke must not strand the
             // user looking signed in with no way out.
             clearSession();
+            clearImageCache();
         }
     };
 

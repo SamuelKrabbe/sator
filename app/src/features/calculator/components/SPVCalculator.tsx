@@ -122,11 +122,15 @@ export function SPVCalculator() {
     }, [result, prefersReducedMotion])
 
     const handleAddToComparison = (areaInput: string) => {
-        const added = addToComparison(areaInput)
+        const outcome = addToComparison(areaInput)
+        const REFUSAL_KEY = {
+            full: 'comparison.limitReached',
+            duplicate: 'comparison.duplicate',
+        } as const
         toaster.create({
-            title: added ? t('comparison.addedToast') : t('comparison.limitReached'),
-            type: added ? 'success' : 'error',
-            duration: added ? 2000 : 4000,
+            title: outcome === 'added' ? t('comparison.addedToast') : t(REFUSAL_KEY[outcome]),
+            type: outcome === 'added' ? 'success' : 'error',
+            duration: outcome === 'added' ? 2000 : 4000,
             closable: true,
         })
     }

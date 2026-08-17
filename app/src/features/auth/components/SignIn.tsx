@@ -27,7 +27,9 @@ export function SignIn() {
     const { setBrand } = useAuth();
     const { t } = useLanguage();
 
-    const wasDeactivated = (location.state as { reason?: string } | null)?.reason === "partner_inactive";
+    const signOutReason = (location.state as { reason?: string } | null)?.reason;
+    const wasDeactivated = signOutReason === "partner_inactive";
+    const wasRevoked = signOutReason === "sessions_revoked";
 
     async function triggerLogin(fullCode: string) {
         const cleanCode = fullCode.trim().toUpperCase();
@@ -119,7 +121,7 @@ export function SignIn() {
 
                     {/* Persistent inline banner, not a toast: a toast fired during
                         the redirect to /sign-in would be missed. */}
-                    {wasDeactivated && (
+                    {(wasDeactivated || wasRevoked) && (
                         <Box
                             role="status"
                             bg="warningContainer"
@@ -127,7 +129,9 @@ export function SignIn() {
                             px={4}
                             py={3}
                         >
-                            <Text textStyle="bodySm" color="onWarningContainer">{t('auth.partnerInactiveBanner')}</Text>
+                            <Text textStyle="bodySm" color="onWarningContainer">
+                                {t(wasDeactivated ? 'auth.partnerInactiveBanner' : 'auth.sessionsRevokedBanner')}
+                            </Text>
                         </Box>
                     )}
 

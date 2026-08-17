@@ -15,6 +15,7 @@ const {
     getCultivarsWithDetailsMock,
     getUsersMock,
     getImageURLsMock,
+    revokeBrandSessionsMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getMeMock: vi.fn(),
@@ -27,6 +28,7 @@ const {
     getCultivarsWithDetailsMock: vi.fn(),
     getUsersMock: vi.fn(),
     getImageURLsMock: vi.fn(),
+    revokeBrandSessionsMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -48,6 +50,11 @@ vi.mock('@/features/partners/api', () => ({
     deletePartnerBrand: deletePartnerBrandMock,
     suggestPartnerBrandCode: suggestPartnerBrandCodeMock,
     getDefaultBrsBrandInfo: vi.fn().mockResolvedValue(null),
+    revokeBrandSessions: revokeBrandSessionsMock,
+}))
+vi.mock('@/features/partners/api/partnerBrands', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    revokeBrandSessions: revokeBrandSessionsMock,
 }))
 vi.mock('@/features/cultivars/api', () => ({
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
@@ -114,6 +121,7 @@ beforeEach(() => {
     getMeMock.mockResolvedValue(null)
     getPartnersMock.mockImplementation(async () => serverPartners)
     getAllPartnerBrandsMock.mockImplementation(async () => serverBrands)
+    revokeBrandSessionsMock.mockResolvedValue(undefined)
     getImageURLsMock.mockResolvedValue({})
     // The dialog calls onSuggestCode().then the instant it opens, so a bare vi.fn()
     // returning undefined crashes it.
@@ -329,5 +337,79 @@ describe('BrandsGrid flow', () => {
         // Read off the DOM rather than guessed. Asserting the variable, not a computed
         // colour, is what catches a regression to a hardcoded gray.
         expect(plate).toHaveStyle({ background: 'var(--chakra-colors-logo-plate)' })
+    })
+})
+
+// Rotating a code and signing everyone out are different intents: the first is
+// usually a typo fix, the second is always deliberate.
+describe('BrandsGrid session revocation', () => {
+    it('takes two clicks to end a brand\'s sessions', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111' })]
+
+        const { testUser } = await loginAndGoToBrands()
+        await screen.findByText('Nova Safra')
+
+        const revoke = screen.getByRole('button', { name: 'Encerrar sessões desta marca' })
+        await testUser.click(revoke)
+        expect(revokeBrandSessionsMock).not.toHaveBeenCalled()
+
+        await testUser.click(screen.getByRole('button', { name: 'Sim, encerrar' }))
+        await waitFor(() => expect(revokeBrandSessionsMock).toHaveBeenCalledWith('brand-1'))
+    })
+})
+
+describe('PartnerBrandFormDialog code rotation', () => {
+    it('asks about open sessions only when the code actually changes, and defaults to revoking', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111' })]
+        updatePartnerBrandMock.mockImplementation(async () => serverBrands[0])
+
+        const { testUser } = await loginAndGoToBrands()
+        await screen.findByText('Nova Safra')
+        await testUser.click(screen.getByRole('button', { name: 'Editar marca' }))
+
+        await screen.findByDisplayValue('Nova Safra')
+        const label = 'Encerrar as sessões abertas desta marca'
+        expect(screen.queryByText(label)).toBeNull()
+
+        const codeInput = screen.getByPlaceholderText('0000')
+        fireEvent.change(codeInput, { target: { value: '2222' } })
+
+        expect(await screen.findByText(label)).toBeInTheDocument()
+
+        await testUser.click(screen.getByRole('button', { name: 'Salvar' }))
+        await waitFor(() =>
+            expect(updatePartnerBrandMock).toHaveBeenCalledWith(
+                'brand-1',
+                expect.objectContaining({ code: '2222', revoke_sessions: true }),
+            ),
+        )
+    })
+
+    it('lets an admin fix a typo without signing anyone out', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111' })]
+        updatePartnerBrandMock.mockImplementation(async () => serverBrands[0])
+
+        const { testUser } = await loginAndGoToBrands()
+        await screen.findByText('Nova Safra')
+        await testUser.click(screen.getByRole('button', { name: 'Editar marca' }))
+
+        await screen.findByDisplayValue('Nova Safra')
+        fireEvent.change(screen.getByPlaceholderText('0000'), { target: { value: '2222' } })
+
+        await testUser.click(await screen.findByText('Encerrar as sessões abertas desta marca'))
+        await testUser.click(screen.getByRole('button', { name: 'Salvar' }))
+
+        await waitFor(() =>
+            expect(updatePartnerBrandMock).toHaveBeenCalledWith(
+                'brand-1',
+                expect.objectContaining({ code: '2222', revoke_sessions: false }),
+            ),
+        )
     })
 })

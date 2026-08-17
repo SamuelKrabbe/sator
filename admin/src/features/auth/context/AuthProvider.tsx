@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getMe, AuthContext, logout } from "@/features/auth";
 import { type AuthUserResponse } from "@/features/users";
+import { clearImageCache } from "@/lib/imageCache";
 
 declare const __APP_NAME__: string;
 
@@ -43,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const handleLogout = async () => {
         await logout();
         handleSetUser(null);
+        clearImageCache();
         navigate("/sign-in");
     };
 

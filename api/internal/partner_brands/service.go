@@ -122,6 +122,16 @@ func codeChanged(existing string, requested *string) bool {
 	return requested != nil && *requested != existing
 }
 
+// A code edit is either a typo fix, which should disturb nobody, or a rotation
+// after a leak, which must end every session. Only the admin knows which, so the
+// request says — and says "revoke" when it stays silent.
+func shouldRevokeOnCodeChange(existing string, req PartnerBrandUpdateRequest) bool {
+	if !codeChanged(existing, req.Code) {
+		return false
+	}
+	return req.RevokeSessions == nil || *req.RevokeSessions
+}
+
 func (s *PartnerBrandService) UpdatePartnerBrand(
 	ctx context.Context,
 	actorID, brandID uuid.UUID,
@@ -222,7 +232,8 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 
 	// The code is the brand's only credential, so rotating it kills the refresh
 	// tokens; issued access tokens live out their short expiry.
-	if codeChanged(existingBrand.Code, req.Code) {
+	revokedSessions := shouldRevokeOnCodeChange(existingBrand.Code, req)
+	if revokedSessions {
 		if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
 			SubjectID:   brandID,
 			SubjectType: genericauth.PartnerBrandSubjectType,
@@ -248,6 +259,11 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 	}
 
 	s.e.Broadcast(event)
+	// After the commit: a signalled client refetches, and must not race a
+	// transaction that could still roll back.
+	if revokedSessions {
+		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, brandID.String())
+	}
 
 	if logoFile != nil && oldLogoID != logoImageID {
 		_ = s.img.DeleteImage(ctx, oldLogoID)
@@ -464,4 +480,50 @@ func (s *PartnerBrandService) SuggestPartnerBrandCode(ctx context.Context) (stri
 		}
 	}
 	return "", myerrors.ErrNoBrandCodeSuggestion
+}
+
+// Ends every session of one brand without touching its code. The two are separate
+// intents: a code edit is often a typo fix, while this is always deliberate.
+func (s *PartnerBrandService) RevokeBrandSessions(
+	ctx context.Context,
+	actorID, brandID uuid.UUID,
+) error {
+	if _, err := s.q.GetPartnerBrandByID(ctx, brandID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return myerrors.ErrBrandNotFound
+		}
+		return fmt.Errorf("loading partner brand: %w", err)
+	}
+
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("beginning transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	qtx := sqlc.New(tx)
+
+	if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
+		SubjectID:   brandID,
+		SubjectType: genericauth.PartnerBrandSubjectType,
+	}); err != nil {
+		return fmt.Errorf("revoking brand sessions: %w", err)
+	}
+
+	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
+		Type:      "partner_brand_sessions_revoked",
+		Entity:    "partner_brands",
+		CreatedBy: actorID,
+	})
+	if err != nil {
+		return fmt.Errorf("creating event: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("committing transaction: %w", err)
+	}
+
+	s.e.Broadcast(event)
+	s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, brandID.String())
+	return nil
 }

@@ -313,6 +313,11 @@ export const es = {
     addConfirmButton: 'Agregar',
   },
   partnersBrandsDialog: {
+    revokeConfirmButton: 'Sí, finalizar',
+    revokeSessionsAria: 'Finalizar las sesiones de esta marca',
+    sessionsRevokedToast: 'Sesiones finalizadas',
+    sessionsRevokedDescription: 'Quien esté en línea sale ahora; quien esté sin conexión sale en su próxima reconexión.',
+    sessionsRevokeErrorToast: 'No se pudieron finalizar las sesiones',
     titlePrefix: 'Marcas de {{name}}',
     emptyState: 'Aún no hay marcas registradas.',
     standardsAria: 'Ver estándares',
@@ -330,6 +335,8 @@ export const es = {
     removeErrorToast: 'Error al eliminar marca',
   },
   partnersBrandFormDialog: {
+    revokeOnCodeChangeLabel: 'Finalizar las sesiones abiertas de esta marca',
+    revokeOnCodeChangeHelp: 'Déjelo marcado si el código se filtró. Desmárquelo para corregir un error de escritura sin interrumpir a quien esté usando la app.',
     partnerLabel: 'Socio',
     addTitle: 'Agregar marca',
     editTitle: 'Editar marca',

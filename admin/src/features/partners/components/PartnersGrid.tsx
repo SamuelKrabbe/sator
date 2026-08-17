@@ -6,12 +6,14 @@ import {
     Text,
     Button,
     IconButton,
+    Icon,
     Image,
     SimpleGrid,
     HStack,
     Separator,
+    Skeleton,
 } from "@chakra-ui/react";
-import { MdDeleteOutline, MdEdit, MdOpenInNew, MdPowerSettingsNew, MdPowerOff, MdLocalOffer, MdAdd, MdList, MdSearch } from "react-icons/md";
+import { MdDeleteOutline, MdEdit, MdHideImage, MdOpenInNew, MdPowerSettingsNew, MdPowerOff, MdLocalOffer, MdAdd, MdList, MdSearch } from "react-icons/md";
 import { EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
@@ -29,20 +31,32 @@ const PAGE_SIZE = 12;
 // flexible info/actions column, rather than a table's rowHeight/columns.
 const CARD_LOADING_COLUMNS = ["90px", "1fr"];
 
-function PartnerLogo({ name, url }: { name: string; url: string | undefined }) {
-    const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&size=72&background=random`;
+// Three states, not two: an unresolved URL held a placeholder that then swapped
+// for the real logo, and that swap was the flicker.
+function PartnerLogo({ name, url, isResolving }: { name: string; url: string | undefined; isResolving: boolean }) {
+    const box = {
+        h: { base: "48px", sm: "72px" },
+        w: { base: "70px", sm: "140px" },
+    };
+
+    if (isResolving) {
+        return <Skeleton {...box} borderRadius="control" flexShrink={0} />;
+    }
+
+    if (!url) {
+        return (
+            <Flex {...box} align="center" justify="center" flexShrink={0}>
+                <Icon color="outlineVariant" boxSize="24px">
+                    <MdHideImage />
+                </Icon>
+            </Flex>
+        );
+    }
 
     return (
-        <Image
-            src={url ?? fallback}
-            alt={name}
-            maxH={{ base: "48px", sm: "72px" }}
-            maxW={{ base: "70px", sm: "140px" }}
-            objectFit="contain"
-            onError={(e) => {
-                e.currentTarget.src = fallback;
-            }}
-        />
+        <Flex {...box} align="center" justify="center" flexShrink={0}>
+            <Image src={url} alt={name} maxH="full" maxW="full" objectFit="contain" />
+        </Flex>
     );
 }
 
@@ -71,7 +85,7 @@ export function PartnersGrid() {
 
     // Resolve every visible partner's logo in one batched request rather than
     // one request per card.
-    const logoUrls = useImageURLs(paginated.map((p) => p.logo_image_id));
+    const { urls: logoUrls, isResolving: isLogoResolving } = useImageURLs(paginated.map((p) => p.logo_image_id));
 
     const handleSubmit = async (data: PartnerSubmitData) => {
         const payload = {
@@ -254,7 +268,11 @@ export function PartnersGrid() {
                                                 borderColor="border"
                                                 flexShrink={0}
                                             >
-                                                <PartnerLogo name={partner.name} url={logoUrls[partner.logo_image_id]} />
+                                                <PartnerLogo
+                                                    name={partner.name}
+                                                    url={logoUrls[partner.logo_image_id]}
+                                                    isResolving={isLogoResolving(partner.logo_image_id)}
+                                                />
                                             </Flex>
 
                                             {/* Wrapper for Info + Actions */}

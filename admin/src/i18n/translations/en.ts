@@ -313,6 +313,11 @@ export const en = {
     addConfirmButton: 'Add',
   },
   partnersBrandsDialog: {
+    revokeConfirmButton: 'Yes, end them',
+    revokeSessionsAria: "End this brand's sessions",
+    sessionsRevokedToast: 'Sessions ended',
+    sessionsRevokedDescription: 'Anyone online is signed out now; anyone offline is signed out on their next reconnect.',
+    sessionsRevokeErrorToast: 'Could not end the sessions',
     titlePrefix: '{{name}} brands',
     emptyState: 'No brands registered yet.',
     standardsAria: 'View standards',
@@ -330,6 +335,8 @@ export const en = {
     removeErrorToast: 'Error removing brand',
   },
   partnersBrandFormDialog: {
+    revokeOnCodeChangeLabel: "End this brand's open sessions",
+    revokeOnCodeChangeHelp: 'Leave this checked if the code leaked. Uncheck it to fix a typo without interrupting anyone using the app.',
     partnerLabel: 'Partner',
     addTitle: 'Add brand',
     editTitle: 'Edit brand',

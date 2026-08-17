@@ -17,6 +17,9 @@ type PartnerBrandUpdateRequest struct {
 	Code              *string `json:"code"          validate:"omitempty,numeric,len=4"`
 	CanSellBrs        *bool   `json:"can_sell_brs"`
 	IsDefaultBrsBrand *bool   `json:"is_default_brs_brand"`
+	// Only consulted when the code actually changes. Absent means revoke: a code
+	// rotated because it leaked must not leave the old sessions alive by default.
+	RevokeSessions *bool `json:"revoke_sessions"`
 }
 
 type PartnerBrandResponse struct {

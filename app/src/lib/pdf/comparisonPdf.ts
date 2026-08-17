@@ -5,7 +5,7 @@ import {
   INDICATOR_LABEL_KEY,
   buildComparisonReport,
   computeComparisonMetrics,
-  entryLabel,
+  comparisonLabelsById,
   formatIndicator,
   breakEvenPricePerKg,
   type ComparisonEntry,
@@ -41,8 +41,21 @@ export async function buildComparisonPdf(
   const doc = new jsPDF()
   const colors = PDF_COLORS
 
-  const labelA = entryLabel(a, t)
-  const labelB = entryLabel(b, t)
+  const labels = comparisonLabelsById([a, b], t, language)
+  // A PDF is read away from the app with no legend to scroll back to, so the
+  // letter never travels alone here — it always carries what it stands for.
+  const named = (entry: ComparisonEntry) => {
+    const label = labels[entry.id]
+    if (!label.chip) return label.full
+    return `${label.chip} · ${label.detail ?? label.full}`
+  }
+  const labelA = named(a)
+  const labelB = named(b)
+  // The prose is read on its own page; a bare letter there has nothing nearby
+  // to resolve it against.
+  const pdfLabels = Object.fromEntries(
+    Object.entries(labels).map(([id, label]) => [id, { ...label, short: named({ id } as ComparisonEntry) }]),
+  )
   const metrics = computeComparisonMetrics(a, b)
 
   const { headerHeight, dateStr } = drawHeader(doc, `${labelA} × ${labelB}`, clientData, t, locale)
@@ -57,7 +70,7 @@ export async function buildComparisonPdf(
   doc.setTextColor(...colors.accent)
   const verdictLines = doc.splitTextToSize(
     winner
-      ? t('comparison.verdictWinner', { cultivar: entryLabel(winner, t) })
+      ? t('comparison.verdictWinner', { cultivar: named(winner) })
       : t('comparison.verdictTie'),
     182,
   )
@@ -121,7 +134,7 @@ export async function buildComparisonPdf(
     doc.setTextColor(...colors.textLight)
     doc.text(
       t('comparison.breakEvenNote', {
-        cultivar: entryLabel(breakEven.side === 'a' ? a : b, t),
+        cultivar: named(breakEven.side === 'a' ? a : b),
         price: formatCurrency(breakEven.price, language),
       }),
       14,
@@ -130,8 +143,13 @@ export async function buildComparisonPdf(
     currentY += 8
   }
 
-  const paragraphs = buildComparisonReport(metrics, a, b, t, (key, value) =>
-    formatIndicator(key, value, language, locale),
+  const paragraphs = buildComparisonReport(
+    metrics,
+    a,
+    b,
+    t,
+    (key, value) => formatIndicator(key, value, language, locale),
+    pdfLabels,
   )
 
   currentY = ensureRoom(doc, currentY, 40)
@@ -160,7 +178,12 @@ export async function buildComparisonPdf(
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
     doc.setTextColor(...colors.text)
-    doc.text(entryLabel(entry, t), 14, currentY)
+    const label = labels[entry.id]
+    doc.text(
+      label.chip ? `${label.chip} · ${label.full}${label.detail ? ` · ${label.detail}` : ''}` : label.full,
+      14,
+      currentY,
+    )
 
     autoTable(doc, {
       startY: currentY + 3,

@@ -202,7 +202,9 @@ func LoadConfig() *Config {
 		StorageBucket:    os.Getenv("STORAGE_BUCKET"),
 		StorageRegion:    parseString("STORAGE_REGION", "auto"),
 
-		ImagePresignExpiry: parseDuration("IMAGE_PRESIGN_EXPIRY", 15*time.Minute),
+		// Long enough that a client's stored URL survives between visits: at 15min
+		// every page load paid a presign round trip before an image could start.
+		ImagePresignExpiry: parseDuration("IMAGE_PRESIGN_EXPIRY", 24*time.Hour),
 
 		MaxMindAccountID:  os.Getenv("MAXMIND_ACCOUNT_ID"),
 		MaxMindLicenseKey: os.Getenv("MAXMIND_LICENSE_KEY"),

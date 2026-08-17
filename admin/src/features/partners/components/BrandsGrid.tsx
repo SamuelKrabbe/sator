@@ -11,8 +11,9 @@ import {
     SimpleGrid,
     HStack,
     Separator,
+    Skeleton,
 } from "@chakra-ui/react";
-import { MdDeleteOutline, MdEdit, MdHideImage, MdStraighten, MdAdd, MdList, MdSearch, MdFilterList, MdOutlineInsights } from "react-icons/md";
+import { MdDeleteOutline, MdEdit, MdHideImage, MdLogout, MdStraighten, MdAdd, MdList, MdSearch, MdFilterList, MdOutlineInsights } from "react-icons/md";
 import { EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
@@ -23,6 +24,7 @@ import {
     PartnerBrandFormDialog,
     BrandAnalyticsDialog,
 } from "@/features/partners";
+import { revokeBrandSessions } from "@/features/partners/api/partnerBrands";
 import { useImageURLs } from "@/features/images";
 import { useLanguage } from "@/i18n";
 
@@ -31,7 +33,10 @@ const PAGE_SIZE = 12;
 // flexible info/actions column, rather than a table's rowHeight/columns.
 const CARD_LOADING_COLUMNS = ["90px", "1fr"];
 
-function BrandLogo({ name, url }: { name: string; url: string | undefined }) {
+function BrandLogo({ name, url, isResolving }: { name: string; url: string | undefined; isResolving: boolean }) {
+    if (isResolving) {
+        return <Skeleton h="48px" w="80px" borderRadius="control" flexShrink={0} />;
+    }
     if (!url) {
         // No semantic role matches this exact faint step; outlineVariant is
         // the nearest (one step lighter/darker than the old gray.300/600).
@@ -68,6 +73,9 @@ export function BrandsGrid() {
     const [editingBrand, setEditingBrand] = useState<PartnerBrand | null>(null);
     const [analyticsBrand, setAnalyticsBrand] = useState<PartnerBrand | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    // Same two-click confirm as delete: signing out every customer of a brand is
+    // not undoable, even though it destroys nothing.
+    const [revokingId, setRevokingId] = useState<string | null>(null);
 
     const partnerFilter = searchParams.get("partner") ?? "";
 
@@ -94,8 +102,8 @@ export function BrandsGrid() {
 
     // Resolve every visible brand's logo, and every visible brand's partner's
     // logo, in two batched requests rather than one request per card.
-    const logoUrls = useImageURLs(paginated.map((b) => b.logo_image_id));
-    const partnerLogoUrls = useImageURLs(paginated.map((b) => partnersById.get(b.partner_id)?.logo_image_id));
+    const { urls: logoUrls, isResolving: isLogoResolving } = useImageURLs(paginated.map((b) => b.logo_image_id));
+    const { urls: partnerLogoUrls } = useImageURLs(paginated.map((b) => partnersById.get(b.partner_id)?.logo_image_id));
 
     const handleAdd = () => { setEditingBrand(null); setFormOpen(true); };
     const handleEdit = (brand: PartnerBrand) => { setEditingBrand(brand); setFormOpen(true); };
@@ -138,6 +146,32 @@ export function BrandsGrid() {
                 closable: true,
             });
             throw err;
+        }
+    };
+
+    const handleRevokeClick = async (id: string) => {
+        if (revokingId !== id) {
+            setRevokingId(id);
+            return;
+        }
+        try {
+            await revokeBrandSessions(id);
+            setRevokingId(null);
+            toaster.create({
+                title: t('partnersBrandsDialog.sessionsRevokedToast'),
+                description: t('partnersBrandsDialog.sessionsRevokedDescription'),
+                type: "success",
+                duration: 4000,
+                closable: true,
+            });
+        } catch {
+            setRevokingId(null);
+            toaster.create({
+                title: t('partnersBrandsDialog.sessionsRevokeErrorToast'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
         }
     };
 
@@ -250,7 +284,11 @@ export function BrandsGrid() {
                                                     borderColor="border"
                                                     flexShrink={0}
                                                 >
-                                                    <BrandLogo name={brand.name} url={logoUrls[brand.logo_image_id]} />
+                                                    <BrandLogo
+                                                        name={brand.name}
+                                                        url={logoUrls[brand.logo_image_id]}
+                                                        isResolving={isLogoResolving(brand.logo_image_id)}
+                                                    />
                                                 </Flex>
 
                                                 <Flex direction="column" flex="1" minW={0}>
@@ -343,6 +381,26 @@ export function BrandsGrid() {
                                                         >
                                                             <MdOutlineInsights />
                                                         </IconButton>
+
+                                                        <Button
+                                                            size="xs"
+                                                            variant="ghost"
+                                                            borderRadius="control"
+                                                            flex="1"
+                                                            textStyle="label"
+                                                            aria-label={
+                                                                revokingId === brand.id
+                                                                    ? t('partnersBrandsDialog.revokeConfirmButton')
+                                                                    : t('partnersBrandsDialog.revokeSessionsAria')
+                                                            }
+                                                            color={revokingId === brand.id ? "onWarningContainer" : "muted"}
+                                                            bg={revokingId === brand.id ? "warningContainer" : "transparent"}
+                                                            _hover={{ color: "onWarningContainer", bg: "warningContainer" }}
+                                                            onClick={() => handleRevokeClick(brand.id)}
+                                                            onBlur={() => setRevokingId(null)}
+                                                        >
+                                                            {revokingId === brand.id ? t('partnersBrandsDialog.revokeConfirmButton') : <MdLogout />}
+                                                        </Button>
 
                                                         <IconButton
                                                             size="xs" variant="ghost" color="muted"

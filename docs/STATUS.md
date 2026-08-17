@@ -8,6 +8,15 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
+- **Three changes are unverified on a device.** The service-worker image cache
+  key, the `app/` reaction to a session revocation, and the raised presign expiry
+  all pass their suites but have only been seen in jsdom or desktop Chromium.
+- **`IMAGE_PRESIGN_EXPIRY` is still `15m` in `api/.env` and on Railway.** The
+  default moved to `24h` in `config.go` and `example.env`; the deployed value has
+  to follow or the caching work buys much less than it should.
+- **No version bump yet** for the comparison labels, image caching, or brand
+  session revocation. All three are additive; a minor on each component is owed
+  when the work lands.
 - **Browser verification owed** on a list of surfaces — see "Open debt" below.
   Ten defects on this branch appeared only in a real browser after every jsdom
   suite was green, so this is a requirement, not polish.
@@ -1003,3 +1012,63 @@ Browser verification is Chromium now, not Firefox — most users are on Blink.
 The skill moved to `~/.claude/skills/playwright-chromium`; install browser
 builds through the driver's own CLI, never `npx playwright install`, which
 deletes other versions' builds.
+
+
+## Comparison labels, image loading, and brand session revocation
+
+Three problems found while using the app, and what each turned into.
+
+**Two comparison entries could be indistinguishable.** `entryLabel` named an
+entry by cultivar plus standard, so two quotes for the same cultivar under the
+same custom standard rendered as one string twice — the verdict, the indicator
+columns and the PDF all attributed numbers to a name that named both.
+
+The rule now is *the shortest unambiguous form*, in `comparisonLabels`: a bare
+cultivar name when it is unique, name plus standard when the name collides, and
+an `A`/`B` chip when the full label collides. Only the last case switches the
+chips on, so the common case still reads as prose. The subjects list is the
+legend — chip, name, standard, and the first input that differs between the pair
+(price, then seed rate, then PMS, purity, viability, germination, method,
+spacing). Because the chips are the only identity below the fold, a compact
+fixed bar fades in once the legend scrolls out; it is `position: fixed`, not
+sticky, because an in-flow bar reserved a blank strip under the legend it
+duplicates. Verified in Chromium at 412px. The PDF never shows a bare letter —
+it is read with no legend to scroll back to, so the letter always travels with
+what it stands for. Adding a calculation identical to one already held is now
+refused rather than rendering a 0% verdict between two identical rows.
+
+**Partner logos flickered while loading.** `PartnersGrid` pointed `<img src>` at
+`ui-avatars.com` with `background=random` whenever the real URL had not resolved
+yet, so every card painted a third-party avatar in a random colour and then
+swapped. `useImageURLs` returned a plain map, which cannot distinguish "still in
+flight" from "there is no image", so it now returns `{ urls, isResolving }`
+backed by an `attempted` set and the logo has three states.
+
+**Images arrived late everywhere**, which was two separate faults. The
+service worker's `CacheFirst` image route keyed on the full presigned URL, whose
+`X-Amz-Signature` changes on every presign — the cache never hit once, it only
+accumulated duplicates. It now keys on `origin + pathname`. Separately the
+presign cache was a module-level `Map` that died on every reload, so a page load
+always paid a round trip per image before the browser could even start fetching
+the bytes; it is now persisted in `localStorage`. Both caches outlive the session
+that was allowed to read them, so sign-out clears the stored URLs, the in-memory
+map, and tells the worker to delete its image cache — through `lib/imageCache.ts`,
+which is standalone because importing the images feature into `AuthProvider`
+would close an `auth → images → auth` cycle through `fetchWithRefresh`.
+
+**Changing a brand code did not visibly sign anyone out.** It did revoke the
+brand's refresh tokens, but nothing checks an issued access token against that,
+and `app/` renders from IndexedDB regardless — so the user worked on for up to
+the full `JWT_EXPIRATION`. The two intents are now separate. A code edit is
+usually a typo fix and asks, defaulting to revoke, because the 4-digit code is
+the brand's entire credential and a rotation after a leak must not leave old
+sessions alive for the 7-day refresh window. Ending sessions outright is its own
+staff action with a two-click confirm.
+
+For the kick to land now rather than in fifteen minutes, the SSE registry had to
+learn who each client is. It tracked only subject *type*, so a revocation would
+have signed out every brand in the system; it now carries the subject id and
+delivers an unnumbered, unpersisted `session_revoked` frame to matching clients
+only, which keeps it out of the catch-up replay. SSE is live-only, so an offline
+client hears nothing and is stopped instead by its next failed refresh — the
+confirm text says so rather than promising everyone is out immediately.

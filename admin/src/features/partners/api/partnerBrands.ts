@@ -30,6 +30,9 @@ function toBrandFormData(data: CreatePartnerBrandRequest | UpdatePartnerBrandReq
   if ("is_default_brs_brand" in data && data.is_default_brs_brand !== undefined) {
     form.set("is_default_brs_brand", String(data.is_default_brs_brand));
   }
+  if ("revoke_sessions" in data && data.revoke_sessions !== undefined) {
+    form.set("revoke_sessions", String(data.revoke_sessions));
+  }
   return form;
 }
 
@@ -56,6 +59,12 @@ export async function updatePartnerBrand(
   data: UpdatePartnerBrandRequest
 ): Promise<PartnerBrand> {
   return fetchMultipartWithRefresh<PartnerBrand>(`${BRANDS_ENDPOINT}/${id}`, "PATCH", toBrandFormData(data));
+}
+
+// Separate from a code edit on purpose: this is always deliberate, while a code
+// edit is often a typo fix.
+export async function revokeBrandSessions(id: string): Promise<void> {
+  return fetchWithRefresh<void>(`${BRANDS_ENDPOINT}/${id}/revoke-sessions`, "POST");
 }
 
 export async function deletePartnerBrand(id: string): Promise<void> {

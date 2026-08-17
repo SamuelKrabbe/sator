@@ -18,3 +18,9 @@ export const HEADER_HEIGHT = { base: "60px", md: "72px" };
 // The header reserves the top inset via padding, so anything sticking to its
 // bottom edge has to account for that inset too, same as NAV_BAR_TOTAL_HEIGHT.
 export const HEADER_TOTAL_HEIGHT_MD = `calc(${HEADER_HEIGHT.md} + env(safe-area-inset-top))`;
+
+// Anything sticking below the header at every width, not just from md up.
+export const HEADER_TOTAL_HEIGHT = {
+  base: `calc(${HEADER_HEIGHT.base} + env(safe-area-inset-top))`,
+  md: HEADER_TOTAL_HEIGHT_MD,
+};

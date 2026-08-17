@@ -22,8 +22,17 @@ var brandVisibleEntities = map[string]bool{
 	"brand_standards":  true,
 }
 
+// One connected stream. The subject id is what lets a revocation reach exactly
+// one brand rather than every brand session on the server.
+type client struct {
+	events      chan sqlc.Event
+	revoked     chan struct{}
+	subjectType string
+	subjectID   string
+}
+
 type EventService struct {
-	clients          map[chan sqlc.Event]string // channel -> subject type
+	clients          map[*client]struct{}
 	clientsSemaphore sync.Mutex
 	q                sqlc.Querier
 	shutdownCtx      context.Context
@@ -31,7 +40,7 @@ type EventService struct {
 
 func NewEventService(q sqlc.Querier, shutdownCtx context.Context) *EventService {
 	return &EventService{
-		clients:     make(map[chan sqlc.Event]string),
+		clients:     make(map[*client]struct{}),
 		q:           q,
 		shutdownCtx: shutdownCtx,
 	}
@@ -42,6 +51,7 @@ func (s *EventService) RegisterClient(
 	r *http.Request,
 	lastEventID string,
 	subjectType string,
+	subjectID string,
 ) {
 	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -53,17 +63,24 @@ func (s *EventService) RegisterClient(
 		return
 	}
 
-	ch := make(chan sqlc.Event, 50)
+	c := &client{
+		events: make(chan sqlc.Event, 50),
+		// Capacity 1: a second revocation for a session already told to go adds
+		// nothing, and must not block the caller.
+		revoked:     make(chan struct{}, 1),
+		subjectType: subjectType,
+		subjectID:   subjectID,
+	}
 
 	s.clientsSemaphore.Lock()
-	s.clients[ch] = subjectType
+	s.clients[c] = struct{}{}
 	s.clientsSemaphore.Unlock()
 
 	defer func() {
 		s.clientsSemaphore.Lock()
-		delete(s.clients, ch)
+		delete(s.clients, c)
 		s.clientsSemaphore.Unlock()
-		close(ch)
+		close(c.events)
 	}()
 
 	ctx := r.Context()
@@ -88,7 +105,13 @@ func (s *EventService) RegisterClient(
 		case <-heartbeat.C:
 			fmt.Fprintf(w, ": heartbeat\n\n")
 			flusher.Flush()
-		case e, ok := <-ch:
+		case <-c.revoked:
+			// Unnumbered and never persisted: this is a control frame for the
+			// live session, not a change anything can catch up on later.
+			fmt.Fprintf(w, "event: session_revoked\ndata: {}\n\n")
+			flusher.Flush()
+			return
+		case e, ok := <-c.events:
 			if !ok {
 				return
 			}
@@ -124,23 +147,41 @@ func isVisibleTo(subjectType, entity string) bool {
 }
 
 func (s *EventService) Broadcast(e sqlc.Event) {
-	s.clientsSemaphore.Lock()
-	clients := make(map[chan sqlc.Event]string, len(s.clients))
-	for ch, subjectType := range s.clients {
-		clients[ch] = subjectType
-	}
-	s.clientsSemaphore.Unlock()
-
-	for ch, subjectType := range clients {
-		if !isVisibleTo(subjectType, e.Entity) {
+	for _, c := range s.snapshotClients() {
+		if !isVisibleTo(c.subjectType, e.Entity) {
 			continue
 		}
 		select {
-		case ch <- e:
+		case c.events <- e:
 		default:
 			// Drop rather than block: a stalled client must not lock the server.
 		}
 	}
+}
+
+// Tells one subject's live streams to sign out. Offline or disconnected sessions
+// hear nothing and are stopped instead by their next refresh failing.
+func (s *EventService) RevokeSessions(subjectType, subjectID string) {
+	for _, c := range s.snapshotClients() {
+		if c.subjectType != subjectType || c.subjectID != subjectID {
+			continue
+		}
+		select {
+		case c.revoked <- struct{}{}:
+		default:
+		}
+	}
+}
+
+func (s *EventService) snapshotClients() []*client {
+	s.clientsSemaphore.Lock()
+	defer s.clientsSemaphore.Unlock()
+
+	clients := make([]*client, 0, len(s.clients))
+	for c := range s.clients {
+		clients = append(clients, c)
+	}
+	return clients
 }
 
 func (s *EventService) replayMissedEvents(

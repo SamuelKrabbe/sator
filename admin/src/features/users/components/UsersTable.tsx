@@ -79,7 +79,7 @@ export function UsersTable() {
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-    const avatarUrls = useImageURLs(paginated.map((u) => u.avatar_image_id));
+    const { urls: avatarUrls } = useImageURLs(paginated.map((u) => u.avatar_image_id));
 
     const handleSubmit = async (data: { email?: string }) => {
         try {

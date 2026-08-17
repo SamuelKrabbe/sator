@@ -12,6 +12,7 @@ const API_URL = apiURL("");
 export function EventsProvider({ children }: { children: ReactNode }) {
     const [lastEvent, setLastEvent] = useState<SSEEvent | null>(null);
     const [error, setError] = useState<Error | null>(null);
+    const [revokedAt, setRevokedAt] = useState(0);
 
     const esRef = useRef<EventSource | null>(null);
     const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -57,6 +58,12 @@ export function EventsProvider({ children }: { children: ReactNode }) {
                     }
                 };
 
+                // A named frame, carried outside the numbered stream: this is not a
+                // change to catch up on, it is an order to stop.
+                es.addEventListener("session_revoked", () => {
+                    setRevokedAt(Date.now());
+                });
+
                 es.onerror = () => {
                     es.close();
                     esRef.current = null;
@@ -94,7 +101,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     }, []);
 
     return (
-        <EventsContext.Provider value={{ lastEvent, error }}>
+        <EventsContext.Provider value={{ lastEvent, error, revokedAt }}>
             {children}
         </EventsContext.Provider>
     );

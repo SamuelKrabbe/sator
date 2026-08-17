@@ -3,7 +3,7 @@ import { MdArrowDownward, MdArrowUpward } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
 import { formatCurrency } from '@/utils/formatting'
 import { breakEvenPricePerKg, type ComparisonMetrics, type Indicator } from '../utils/comparisonMetrics'
-import { entryLabel } from '../utils/entryLabel'
+import type { EntryLabel } from '../utils/entryLabel'
 import { INDICATOR_LABEL_KEY, formatIndicator } from '../utils/comparisonFormat'
 import type { ComparisonEntry } from '@/features/calculator'
 
@@ -11,11 +11,15 @@ interface ComparisonDashboardProps {
     metrics: ComparisonMetrics
     a: ComparisonEntry
     b: ComparisonEntry
+    labels: Record<string, EntryLabel>
 }
 
-export function ComparisonDashboard({ metrics, a, b }: ComparisonDashboardProps) {
+export function ComparisonDashboard({ metrics, a, b, labels }: ComparisonDashboardProps) {
     const { t, language, locale } = useLanguage()
     const breakEven = breakEvenPricePerKg(a, b)
+    // Falls back to the bare name: a labels map that has not caught up with a
+    // new pair must not blank the indicators.
+    const nameOf = (entry: ComparisonEntry) => labels[entry.id]?.short ?? entry.cultivarName
 
     return (
         <Stack gap={4}>
@@ -40,13 +44,13 @@ export function ComparisonDashboard({ metrics, a, b }: ComparisonDashboardProps)
                         indicator={indicator}
                         label={t(INDICATOR_LABEL_KEY[indicator.key])}
                         better={t('comparison.betterLabel')}
-                        nameA={entryLabel(a, t)}
-                        nameB={entryLabel(b, t)}
+                        nameA={nameOf(a)}
+                        nameB={nameOf(b)}
                         format={(value: number) => formatIndicator(indicator.key, value, language, locale)}
                         footnote={
                             indicator.key === 'costPerThousandPlants' && breakEven
                                 ? t('comparison.breakEvenNote', {
-                                      cultivar: entryLabel(breakEven.side === 'a' ? a : b, t),
+                                      cultivar: nameOf(breakEven.side === 'a' ? a : b),
                                       price: formatCurrency(breakEven.price, language),
                                   })
                                 : null

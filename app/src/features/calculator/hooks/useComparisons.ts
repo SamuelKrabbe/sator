@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type ComparisonEntry } from '@/features/calculator';
+import { type ComparisonEntry, type FormState } from '@/features/calculator';
 
 const COMPARISONS_STORAGE_KEY = 'spv-calculator-comparisons';
 
@@ -31,6 +31,26 @@ function readArrayFromStorage<T>(key: string): T[] {
   }
 }
 
+export type AddResult = 'added' | 'full' | 'duplicate';
+
+const FORM_FIELDS: (keyof FormState)[] = [
+  'cultivarName',
+  'cultivarStandard',
+  'customPMS',
+  'plantationMethod',
+  'plantationLineSpacing',
+  'purityPoint',
+  'viability',
+  'germination',
+  'weightPerHectare',
+  'pricePerKg',
+];
+
+function isSameCalculation(a: ComparisonEntry, b: ComparisonEntry): boolean {
+  if (a.cultivarName !== b.cultivarName || a.standardName !== b.standardName) return false;
+  return FORM_FIELDS.every((field) => (a.form?.[field] ?? null) === (b.form?.[field] ?? null));
+}
+
 // Split out so /comparison need not mount useStandards or useCultivars. State is
 // per-instance: two mounted copies would desync, so lift it if that is ever needed.
 export function useComparisons() {
@@ -46,12 +66,15 @@ export function useComparisons() {
     }
   }, [comparisons]);
 
-  // Returns false when the comparison is already full, so the caller can raise
-  // the limit message instead of reporting a success that never happened.
-  const addComparison = (entry: ComparisonEntry): boolean => {
-    if (comparisons.length >= MAX_COMPARISONS) return false;
+  // Names why an add was refused, so the caller can raise the matching message
+  // instead of reporting a success that never happened.
+  const addComparison = (entry: ComparisonEntry): AddResult => {
+    if (comparisons.length >= MAX_COMPARISONS) return 'full';
+    // An identical pair produces a 0% verdict and two rows nothing can tell
+    // apart — refusing is kinder than rendering that.
+    if (comparisons.some((held) => isSameCalculation(held, entry))) return 'duplicate';
     setComparisons((prev) => (prev.length >= MAX_COMPARISONS ? prev : [...prev, entry]));
-    return true;
+    return 'added';
   };
 
   const removeComparison = (id: string) => {

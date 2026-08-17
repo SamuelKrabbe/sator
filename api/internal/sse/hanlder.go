@@ -26,5 +26,5 @@ func (h *EventHandler) ServeEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.s.RegisterClient(w, r, lastEventID, claims.SubjectType)
+	h.s.RegisterClient(w, r, lastEventID, claims.SubjectType, claims.SubjectID)
 }

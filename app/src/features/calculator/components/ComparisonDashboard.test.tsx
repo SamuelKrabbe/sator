@@ -5,6 +5,11 @@ import { render, screen } from '@/test/utils'
 import { computeComparisonMetrics } from '../utils/comparisonMetrics'
 import { ComparisonDashboard } from './ComparisonDashboard'
 import type { ComparisonEntry } from '@/features/calculator'
+import { comparisonLabelsById } from '../utils/entryLabel'
+import { dictionaries, interpolate, lookup, type DictKey } from '@/i18n'
+
+const tPt = (key: DictKey, params?: Record<string, string | number>) =>
+    interpolate(lookup(dictionaries.pt, key), params)
 
 function entry(overrides: {
     id: string
@@ -36,7 +41,7 @@ function entry(overrides: {
 }
 
 function renderDashboard(a: ComparisonEntry, b: ComparisonEntry) {
-    return render(<ComparisonDashboard metrics={computeComparisonMetrics(a, b)} a={a} b={b} />)
+    return render(<ComparisonDashboard metrics={computeComparisonMetrics(a, b)} a={a} b={b} labels={comparisonLabelsById([a, b], tPt, 'pt')} />)
 }
 
 describe('ComparisonDashboard', () => {
@@ -52,7 +57,7 @@ describe('ComparisonDashboard', () => {
         expect(winners[0].textContent).toContain('melhor')
     })
 
-    it('names the cultivar and standard owning each value', () => {
+    it('names the cultivar owning each value', () => {
         renderDashboard(
             entry({ id: 'Marandu', weightPerHectare: '4', pricePerKg: '30' }),
             entry({ id: 'Mombaça', weightPerHectare: '4', pricePerKg: '30', germination: '50' }),
@@ -61,8 +66,8 @@ describe('ComparisonDashboard', () => {
         // The chip block scrolls away long before these rows do, so the
         // attribution has to live in the cell itself.
         const row = screen.getByTestId('indicator-plantsPerHectare')
-        expect(row.textContent).toContain('Marandu (Revestida)')
-        expect(row.textContent).toContain('Mombaça (Revestida)')
+        expect(row.textContent).toContain('Marandu')
+        expect(row.textContent).toContain('Mombaça')
     })
 
     it('renders every indicator the metrics carry', () => {

@@ -12,6 +12,7 @@ const {
     deletePartnerMock,
     getCultivarsWithDetailsMock,
     getUsersMock,
+    getImageURLsMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getMeMock: vi.fn(),
@@ -21,6 +22,7 @@ const {
     deletePartnerMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
     getUsersMock: vi.fn(),
+    getImageURLsMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -50,6 +52,10 @@ vi.mock('@/features/cultivars/api', () => ({
 }))
 vi.mock('@/features/users/api', () => ({
     getUsers: getUsersMock,
+}))
+vi.mock('@/features/images/api', () => ({
+    getImageURL: vi.fn().mockResolvedValue({ url: '', expires_at: '' }),
+    getImageURLs: (ids: string[]) => getImageURLsMock(ids),
 }))
 
 function authUser(): AuthUserResponse {
@@ -100,6 +106,7 @@ beforeEach(() => {
     getPartnersMock.mockImplementation(async () => serverPartners)
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
+    getImageURLsMock.mockResolvedValue({})
 })
 
 describe('PartnersGrid flow', () => {
@@ -292,3 +299,53 @@ describe('PartnersGrid flow', () => {
         expect(getPartnersMock).not.toHaveBeenCalled()
     })
 })
+
+// The old fallback pointed <img src> at ui-avatars.com while the real URL was
+// still resolving, so every card painted a stranger's avatar and then swapped.
+describe('PartnersGrid logo states', () => {
+    it('never requests a third-party avatar', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ id: 'p-third-party', logo_image_id: 'img-third-party' })]
+        getImageURLsMock.mockResolvedValue({
+            'img-third-party': { url: 'https://cdn/logo.png', expires_at: futureISO() },
+        })
+
+        await loginToPartners()
+        await screen.findByAltText('Acme Seeds')
+
+        for (const img of screen.getAllByRole('img')) {
+            expect(img.getAttribute('src') ?? '').not.toContain('ui-avatars.com')
+        }
+    })
+
+    it('holds a skeleton instead of an image while the logo resolves', async () => {
+        acceptLegalTerms()
+        let settle: (value: Record<string, { url: string; expires_at: string }>) => void = () => { }
+        getImageURLsMock.mockReturnValue(new Promise((resolve) => { settle = resolve }))
+        serverPartners = [partner({ id: 'p-pending', name: 'Pending Seeds', logo_image_id: 'img-pending' })]
+
+        await loginToPartners()
+
+        expect(await screen.findByText('Pending Seeds')).toBeInTheDocument()
+        expect(screen.queryByAltText('Pending Seeds')).not.toBeInTheDocument()
+
+        settle({ 'img-pending': { url: 'https://cdn/pending.png', expires_at: futureISO() } })
+
+        await waitFor(() => expect(screen.getByAltText('Pending Seeds')).toBeInTheDocument())
+    })
+
+    it('falls back without an image when the logo cannot be resolved', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ id: 'p-missing', name: 'Missing Seeds', logo_image_id: 'img-missing' })]
+        getImageURLsMock.mockResolvedValue({})
+
+        await loginToPartners()
+
+        expect(await screen.findByText('Missing Seeds')).toBeInTheDocument()
+        await waitFor(() => expect(screen.queryByAltText('Missing Seeds')).not.toBeInTheDocument())
+    })
+})
+
+function futureISO() {
+    return new Date(Date.now() + 60 * 60 * 1000).toISOString()
+}

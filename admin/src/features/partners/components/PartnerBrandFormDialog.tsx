@@ -41,6 +41,7 @@ export interface PartnerBrandSubmitData extends BrandFormData {
     logo?: File;
     can_sell_brs?: boolean;
     is_default_brs_brand?: boolean;
+    revoke_sessions?: boolean;
 }
 
 interface Props {
@@ -78,6 +79,9 @@ export function PartnerBrandFormDialog({
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [isInitializing, setIsInitializing] = useState(true);
     const [isSuggestingCode, setIsSuggestingCode] = useState(false);
+    // Defaults to revoking: a code rotated because it leaked must not leave the
+    // old sessions alive just because nobody touched this box.
+    const [revokeOnCodeChange, setRevokeOnCodeChange] = useState(true);
     const [isLoading, setIsLoading] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [codeError, setCodeError] = useState<string | null>(null);
@@ -245,6 +249,9 @@ export function PartnerBrandFormDialog({
         partnerId !== "" &&
         (isEdit || !!logoFile);
 
+    // Only an actual rotation raises the question; retyping the same code is not one.
+    const codeIsChanging = !!brand && form.code.length === 4 && form.code !== brand.code;
+
     const handleSubmit = useCallback(async () => {
         if (!isValid) return;
 
@@ -257,13 +264,14 @@ export function PartnerBrandFormDialog({
                 logo: logoFile ?? undefined,
                 can_sell_brs: canSellBrs,
                 is_default_brs_brand: isDefaultBrsBrand,
+                ...(codeIsChanging ? { revoke_sessions: revokeOnCodeChange } : {}),
             });
             onClose();
             onChange();
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }
-    }, [form, partnerId, logoFile, isValid, canSellBrs, isDefaultBrsBrand, onSubmit, onClose, onChange]);
+    }, [form, partnerId, logoFile, isValid, canSellBrs, isDefaultBrsBrand, codeIsChanging, revokeOnCodeChange, onSubmit, onClose, onChange]);
 
     return (
         <Dialog.Root
@@ -356,6 +364,33 @@ export function PartnerBrandFormDialog({
                                     </IconButton>
                                 </HStack>
                             </Skeleton>
+
+                            {codeIsChanging && (
+                                <Field.Root>
+                                    <Checkbox.Root
+                                        checked={revokeOnCodeChange}
+                                        onCheckedChange={(e) => setRevokeOnCodeChange(e.checked === true)}
+                                        alignItems="flex-start"
+                                    >
+                                        <Checkbox.HiddenInput />
+                                        <Checkbox.Control
+                                            mt={1}
+                                            borderColor="border"
+                                            _checked={{
+                                                bg: "primary",
+                                                borderColor: "primary",
+                                                color: "onPrimary",
+                                            }}
+                                        />
+                                        <Checkbox.Label textStyle="body" color="text">
+                                            {t('partnersBrandFormDialog.revokeOnCodeChangeLabel')}
+                                        </Checkbox.Label>
+                                    </Checkbox.Root>
+                                    <Field.HelperText textStyle="bodySm" color="muted">
+                                        {t('partnersBrandFormDialog.revokeOnCodeChangeHelp')}
+                                    </Field.HelperText>
+                                </Field.Root>
+                            )}
 
                             <Skeleton loading={isInitializing}>
                                 <FormField label={t('partnersBrandFormDialog.logoLabel')} errorText={uploadError ?? undefined}>
