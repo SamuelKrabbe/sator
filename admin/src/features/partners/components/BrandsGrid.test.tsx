@@ -169,6 +169,18 @@ async function loginAndGoToBrands() {
     return { container, testUser }
 }
 
+
+// Card actions live behind a ⋮ menu now: open it, then pick the named item.
+async function pickCardAction(
+    testUser: ReturnType<typeof userEvent.setup>,
+    name: string | RegExp,
+    triggerIndex = 0,
+) {
+    const triggers = await screen.findAllByRole('button', { name: 'Mais ações' })
+    await testUser.click(triggers[triggerIndex])
+    await testUser.click(await screen.findByRole('menuitem', { name }))
+}
+
 describe('BrandsGrid flow', () => {
     it('renders an empty brands grid after login', async () => {
         acceptLegalTerms()
@@ -290,7 +302,7 @@ describe('BrandsGrid flow', () => {
             return updated
         })
 
-        await testUser.click(screen.getByRole('button', { name: 'Editar marca' }))
+        await pickCardAction(testUser, 'Editar marca')
 
         const editNameInput = await screen.findByDisplayValue(created.name)
         await testUser.clear(editNameInput)
@@ -310,7 +322,7 @@ describe('BrandsGrid flow', () => {
             serverBrands = serverBrands.filter((b) => b.id !== created.id)
         })
 
-        await testUser.click(screen.getByRole('button', { name: 'Excluir marca' }))
+        await pickCardAction(testUser, 'Excluir marca')
         expect(await screen.findByRole('button', { name: 'Confirmar' })).toBeInTheDocument()
         await testUser.click(screen.getByRole('button', { name: 'Confirmar' }))
 
@@ -348,7 +360,7 @@ describe('BrandsGrid session revocation', () => {
         const { testUser } = await loginAndGoToBrands()
         await screen.findByText('Nova Safra')
 
-        await testUser.click(screen.getByRole('button', { name: 'Encerrar sessões desta marca' }))
+        await pickCardAction(testUser, 'Encerrar sessões desta marca')
         expect(revokeBrandSessionsMock).not.toHaveBeenCalled()
 
         expect(await screen.findByText('Encerrar as sessões de Nova Safra?')).toBeInTheDocument()
@@ -366,10 +378,12 @@ describe('BrandsGrid session revocation', () => {
             id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111', active_sessions: 0,
         })]
 
-        await loginAndGoToBrands()
+        const { testUser } = await loginAndGoToBrands()
         await screen.findByText('Nova Safra')
 
-        expect(screen.getByRole('button', { name: 'Encerrar sessões desta marca' })).toBeDisabled()
+        await testUser.click(screen.getByRole('button', { name: 'Mais ações' }))
+        expect(await screen.findByRole('menuitem', { name: 'Encerrar sessões desta marca' }))
+            .toHaveAttribute('data-disabled')
     })
 })
 
@@ -382,7 +396,7 @@ describe('PartnerBrandFormDialog code rotation', () => {
 
         const { testUser } = await loginAndGoToBrands()
         await screen.findByText('Nova Safra')
-        await testUser.click(screen.getByRole('button', { name: 'Editar marca' }))
+        await pickCardAction(testUser, 'Editar marca')
 
         await screen.findByDisplayValue('Nova Safra')
         const label = 'Encerrar as sessões abertas desta marca'
@@ -410,7 +424,7 @@ describe('PartnerBrandFormDialog code rotation', () => {
 
         const { testUser } = await loginAndGoToBrands()
         await screen.findByText('Nova Safra')
-        await testUser.click(screen.getByRole('button', { name: 'Editar marca' }))
+        await pickCardAction(testUser, 'Editar marca')
 
         await screen.findByDisplayValue('Nova Safra')
         fireEvent.change(screen.getByPlaceholderText('0000'), { target: { value: '2222' } })

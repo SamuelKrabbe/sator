@@ -1,5 +1,6 @@
 export const pt = {
   common: {
+    moreActions: 'Mais ações',
     updateAvailableTitle: 'Nova versão disponível',
     updateAvailableDescription: 'Atualize para receber as últimas melhorias.',
     updateAction: 'Atualizar',

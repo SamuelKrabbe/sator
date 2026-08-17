@@ -41,5 +41,6 @@
   "src/components/ui/HeaderActionOverlay.tsx",
   "src/features/auth/components/AccountPanel.tsx",
   "src/features/partners/components/BrandAnalyticsDialog.tsx",
-  "src/components/common/ConfirmDialog.tsx"
+  "src/components/common/ConfirmDialog.tsx",
+  "src/components/common/CardActions.tsx"
 ]

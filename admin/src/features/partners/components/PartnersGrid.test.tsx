@@ -109,6 +109,18 @@ beforeEach(() => {
     getImageURLsMock.mockResolvedValue({})
 })
 
+
+// Card actions live behind a ⋮ menu now: open it, then pick the named item.
+async function pickCardAction(
+    testUser: ReturnType<typeof userEvent.setup>,
+    name: string | RegExp,
+    triggerIndex = 0,
+) {
+    const triggers = await screen.findAllByRole('button', { name: 'Mais ações' })
+    await testUser.click(triggers[triggerIndex])
+    await testUser.click(await screen.findByRole('menuitem', { name }))
+}
+
 describe('PartnersGrid flow', () => {
     it('renders an empty partners grid after login', async () => {
         acceptLegalTerms()
@@ -176,7 +188,7 @@ describe('PartnersGrid flow', () => {
             return updated
         })
 
-        await testUser.click(screen.getByRole('button', { name: 'Editar' }))
+        await pickCardAction(testUser, 'Editar')
 
         const editNameInput = await screen.findByDisplayValue(created.name)
         await testUser.clear(editNameInput)
@@ -197,7 +209,7 @@ describe('PartnersGrid flow', () => {
             serverPartners = serverPartners.filter((p) => p.id !== created.id)
         })
 
-        await testUser.click(screen.getByRole('button', { name: 'Excluir parceiro' }))
+        await pickCardAction(testUser, 'Excluir parceiro')
         expect(await screen.findByRole('button', { name: 'Confirmar' })).toBeInTheDocument()
 
         await testUser.click(screen.getByRole('button', { name: 'Confirmar' }))
@@ -221,7 +233,7 @@ describe('PartnersGrid flow', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        await testUser.click(await screen.findByLabelText('Desativar'))
+        await pickCardAction(testUser, 'Desativar')
 
         expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Inativo')
 
@@ -240,7 +252,7 @@ describe('PartnersGrid flow', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        await testUser.click(await screen.findByLabelText('Desativar'))
+        await pickCardAction(testUser, 'Desativar')
 
         await waitFor(() => {
             expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Ativo')
@@ -261,9 +273,13 @@ describe('PartnersGrid flow', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        const button = await screen.findByLabelText('Desativar')
-        await testUser.click(button)
-        await testUser.click(button)
+        await pickCardAction(testUser, 'Desativar')
+
+        // The card flipped optimistically, so the item now reads "Ativar" — and
+        // it stays disabled until the write settles, which is what stops a second
+        // request going out.
+        await testUser.click((await screen.findAllByRole('button', { name: 'Mais ações' }))[0])
+        expect(await screen.findByRole('menuitem', { name: 'Ativar' })).toHaveAttribute('data-disabled')
 
         expect(updatePartnerMock).toHaveBeenCalledTimes(1)
         resolveUpdate!({ ...activePartner, is_active: false })
@@ -288,7 +304,7 @@ describe('PartnersGrid flow', () => {
         // here: a second call would mean the deleted refetch() came back.
         getPartnersMock.mockClear()
 
-        await testUser.click(await screen.findByLabelText('Desativar'))
+        await pickCardAction(testUser, 'Desativar')
 
         await waitFor(() => expect(screen.getAllByText(/inativo/i).length).toBeGreaterThan(0))
         expect(getPartnersMock).not.toHaveBeenCalled()

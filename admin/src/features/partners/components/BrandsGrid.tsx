@@ -5,7 +5,6 @@ import {
     Flex,
     Text,
     Button,
-    IconButton,
     Icon,
     Image,
     SimpleGrid,
@@ -14,7 +13,7 @@ import {
     Skeleton,
 } from "@chakra-ui/react";
 import { MdDeleteOutline, MdEdit, MdHideImage, MdLogout, MdStraighten, MdAdd, MdList, MdSearch, MdFilterList, MdOutlineInsights } from "react-icons/md";
-import { ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
+import { CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
@@ -365,60 +364,42 @@ export function BrandsGrid() {
                                                     </Box>
 
                                                     <Separator borderColor="border" />
-                                                    <HStack px={{ base: 2, sm: 3 }} py={{ base: 1, sm: 2 }} gap={1}>
-                                                        <IconButton
-                                                            size="xs" variant="ghost" color="muted"
-                                                            borderRadius="control" aria-label={t('partnersBrandsDialog.standardsAria')}
-                                                            flex="1"
-                                                            _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
-                                                            onClick={() => navigate(`/standards?brand=${brand.id}`)}
-                                                        >
-                                                            <MdStraighten />
-                                                        </IconButton>
-
-                                                        <IconButton
-                                                            size="xs" variant="ghost" color="muted"
-                                                            borderRadius="control" aria-label={t('brandAnalytics.openAria')}
-                                                            flex="1"
-                                                            _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
-                                                            onClick={() => setAnalyticsBrand(brand)}
-                                                        >
-                                                            <MdOutlineInsights />
-                                                        </IconButton>
-
-                                                        <IconButton
-                                                            size="xs" variant="ghost" color="muted"
-                                                            borderRadius="control"
-                                                            flex="1"
-                                                            aria-label={t('partnersBrandsDialog.revokeSessionsAria')}
-                                                            disabled={brand.active_sessions === 0}
-                                                            _hover={{ color: "onWarningContainer", bg: "warningContainer" }}
-                                                            onClick={() => setRevokingBrand(brand)}
-                                                        >
-                                                            <MdLogout />
-                                                        </IconButton>
-
-                                                        <IconButton
-                                                            size="xs" variant="ghost" color="muted"
-                                                            borderRadius="control" aria-label={t('partnersBrandsDialog.editAria')}
-                                                            flex="1"
-                                                            _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
-                                                            onClick={() => handleEdit(brand)}
-                                                        >
-                                                            <MdEdit />
-                                                        </IconButton>
-
-                                                        <IconButton
-                                                            size="xs" variant="ghost" color="muted"
-                                                            borderRadius="control"
-                                                            flex="1"
-                                                            aria-label={t('partnersBrandsDialog.deleteAria')}
-                                                            _hover={{ color: "danger", bg: "dangerContainer" }}
-                                                            onClick={() => setDeletingBrand(brand)}
-                                                        >
-                                                            <MdDeleteOutline />
-                                                        </IconButton>
-                                                    </HStack>
+                                                    <CardActions
+                                                        primary={{
+                                                            key: 'standards',
+                                                            label: t('partnersBrandsDialog.standardsAria'),
+                                                            icon: <MdStraighten />,
+                                                            onSelect: () => navigate(`/standards?brand=${brand.id}`),
+                                                        }}
+                                                        actions={[
+                                                            {
+                                                                key: 'analytics',
+                                                                label: t('brandAnalytics.openAria'),
+                                                                icon: <MdOutlineInsights />,
+                                                                onSelect: () => setAnalyticsBrand(brand),
+                                                            },
+                                                            {
+                                                                key: 'revoke',
+                                                                label: t('partnersBrandsDialog.revokeSessionsAria'),
+                                                                icon: <MdLogout />,
+                                                                disabled: brand.active_sessions === 0,
+                                                                onSelect: () => setRevokingBrand(brand),
+                                                            },
+                                                            {
+                                                                key: 'edit',
+                                                                label: t('partnersBrandsDialog.editAria'),
+                                                                icon: <MdEdit />,
+                                                                onSelect: () => handleEdit(brand),
+                                                            },
+                                                            {
+                                                                key: 'delete',
+                                                                label: t('partnersBrandsDialog.deleteAria'),
+                                                                icon: <MdDeleteOutline />,
+                                                                destructive: true,
+                                                                onSelect: () => setDeletingBrand(brand),
+                                                            },
+                                                        ]}
+                                                    />
                                                 </Flex>
                                             </Box>
                                         );

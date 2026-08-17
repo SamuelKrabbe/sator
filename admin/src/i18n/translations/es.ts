@@ -2,6 +2,7 @@ import type { pt } from './pt'
 
 export const es = {
   common: {
+    moreActions: 'Más acciones',
     updateAvailableTitle: 'Nueva versión disponible',
     updateAvailableDescription: 'Actualiza para recibir las últimas mejoras.',
     updateAction: 'Actualizar',

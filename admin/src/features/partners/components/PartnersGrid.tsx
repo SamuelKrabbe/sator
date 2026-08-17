@@ -5,7 +5,6 @@ import {
     Flex,
     Text,
     Button,
-    IconButton,
     Icon,
     Image,
     SimpleGrid,
@@ -14,7 +13,7 @@ import {
     Skeleton,
 } from "@chakra-ui/react";
 import { MdDeleteOutline, MdEdit, MdHideImage, MdOpenInNew, MdPowerSettingsNew, MdPowerOff, MdLocalOffer, MdAdd, MdList, MdSearch } from "react-icons/md";
-import { ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
+import { CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
@@ -350,56 +349,38 @@ export function PartnersGrid() {
 
                                                 {/* Actions */}
                                                 <Separator borderColor="border" />
-                                                <HStack px={{ base: 2, sm: 3 }} py={{ base: 1, sm: 2 }} gap={1}>
-                                                    <IconButton
-                                                        size="xs" variant="ghost" color="muted"
-                                                        borderRadius="control" aria-label={t('partners.brandsAria')}
-                                                        flex="1"
-                                                        disabled={togglingId === partner.id}
-                                                        _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
-                                                        onClick={() => navigate(`/brands?partner=${partner.id}`)}
-                                                    >
-                                                        <MdLocalOffer />
-                                                    </IconButton>
-
-                                                    <IconButton
-                                                        size="xs" variant="ghost" color="muted"
-                                                        borderRadius="control" aria-label={t('partners.editAria')}
-                                                        flex="1"
-                                                        disabled={togglingId === partner.id}
-                                                        _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
-                                                        onClick={() => handleEdit(partner)}
-                                                    >
-                                                        <MdEdit />
-                                                    </IconButton>
-
-                                                    <IconButton
-                                                        size="xs" variant="ghost" borderRadius="control"
-                                                        flex="1" aria-label={isActive ? t('partners.deactivateAria') : t('partners.activateAria')}
-                                                        color={isActive ? "muted" : "success"}
-                                                        loading={togglingId === partner.id}
-                                                        disabled={togglingId !== null && togglingId !== partner.id}
-                                                        _hover={{
-                                                            color: isActive ? "warning.hover" : "primary",
-                                                            bg: isActive ? "warningContainer" : "primaryContainer",
-                                                        }}
-                                                        onClick={() => handleToggleActive(partner)}
-                                                    >
-                                                        {isActive ? <MdPowerOff /> : <MdPowerSettingsNew />}
-                                                    </IconButton>
-
-                                                    <IconButton
-                                                        size="xs" variant="ghost" color="muted"
-                                                        borderRadius="control"
-                                                        flex="1"
-                                                        aria-label={t('partners.deleteAria')}
-                                                        disabled={togglingId === partner.id}
-                                                        _hover={{ color: "danger", bg: "dangerContainer" }}
-                                                        onClick={() => setDeletingPartner(partner)}
-                                                    >
-                                                        <MdDeleteOutline />
-                                                    </IconButton>
-                                                </HStack>
+                                                <CardActions
+                                                    primary={{
+                                                        key: 'brands',
+                                                        label: t('partners.brandsAria'),
+                                                        icon: <MdLocalOffer />,
+                                                        onSelect: () => navigate(`/brands?partner=${partner.id}`),
+                                                    }}
+                                                    actions={[
+                                                        {
+                                                            key: 'edit',
+                                                            label: t('partners.editAria'),
+                                                            icon: <MdEdit />,
+                                                            disabled: togglingId === partner.id,
+                                                            onSelect: () => handleEdit(partner),
+                                                        },
+                                                        {
+                                                            key: 'toggle',
+                                                            label: isActive ? t('partners.deactivateAria') : t('partners.activateAria'),
+                                                            icon: isActive ? <MdPowerOff /> : <MdPowerSettingsNew />,
+                                                            disabled: togglingId !== null,
+                                                            onSelect: () => handleToggleActive(partner),
+                                                        },
+                                                        {
+                                                            key: 'delete',
+                                                            label: t('partners.deleteAria'),
+                                                            icon: <MdDeleteOutline />,
+                                                            destructive: true,
+                                                            disabled: togglingId === partner.id,
+                                                            onSelect: () => setDeletingPartner(partner),
+                                                        },
+                                                    ]}
+                                                />
                                             </Flex>
                                         </Box>
                                     );})}
