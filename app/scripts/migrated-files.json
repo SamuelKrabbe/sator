@@ -10,6 +10,7 @@
   "src/components/layout/NavigationRail.tsx",
   "src/features/auth/components/AccountPanel.tsx",
   "src/features/auth/components/SignIn.tsx",
+  "src/features/calculator/components/ClientDataHeader.tsx",
   "src/features/calculator/components/ComparisonCard.tsx",
   "src/features/calculator/components/ComparisonDashboard.tsx",
   "src/features/calculator/components/ComparisonDetails.tsx",

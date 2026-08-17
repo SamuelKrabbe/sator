@@ -10,12 +10,13 @@ import {
     Text,
 } from '@chakra-ui/react';
 import { useRef, useState } from 'react';
-import { MdInfoOutline, MdDescription, MdBadge } from "react-icons/md";
-import { ToggleTip, toaster } from '@/components/ui';
+import { MdDescription } from "react-icons/md";
+import { toaster } from '@/components/ui';
 import { useCultivars } from '@/features/cultivars';
 import type { StandardWithPms } from '@/features/standards';
 import { useLanguage } from '@/i18n';
 import { brsErrorMessageKey, usePdfWatermark } from '../hooks/usePdfWatermark';
+import { ClientDataHeader } from './ClientDataHeader';
 import {
     type AreaResult,
     type FormState,
@@ -269,31 +270,7 @@ export function GeneratePdfDialog({
                           my="auto"
                           overflowY="auto"
                         >
-                            <Dialog.Header display="flex" alignItems="center" gap={2}>
-                                <MdBadge />
-                                <Text fontWeight="semibold">
-                                    {t('calculator.clientDataTitle')}
-                                </Text>
-
-                                <ToggleTip
-                                    content={t('calculator.clientDataTooltip')}
-                                    contentProps={{
-                                        maxW: "250px",
-                                        textAlign: "center"
-                                    }}
-                                >
-                                    <Button
-                                        size="xs"
-                                        variant="ghost"
-                                        color="muted"
-                                        aria-label={t('calculator.infoAriaLabel')}
-                                        _hover={{ bgColor: "border" }}
-                                        _open={{ bgColor: "border" }}
-                                    >
-                                        <MdInfoOutline />
-                                    </Button>
-                                </ToggleTip>
-                            </Dialog.Header>
+                            <ClientDataHeader />
 
                             <Dialog.CloseTrigger asChild>
                                 <CloseButton

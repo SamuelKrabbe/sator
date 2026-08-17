@@ -565,6 +565,10 @@ All from Samuel's own phone, and all invisible to DevTools device emulation:
   as `appuser` in a root-owned `/app`, so the startup download died on
   `mkdir geoip: permission denied`. The `Dockerfile` creates and chowns the
   directory; verified by probing the built image.
+- **The two report dialogs' headers had drifted.** The comparison one lost the
+  badge icon and the "not stored" tooltip the calculator's carries, though both
+  ask for the same two fields under the same promise. One
+  `ClientDataHeader.tsx` is now the header for both, so they cannot drift again.
 - **Changing a brand's code did not sign anyone out.** `UpdatePartnerBrand` now
   deletes that brand's refresh tokens in the same transaction when the code
   actually changes, covered by integration tests against real Postgres.

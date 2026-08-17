@@ -7,6 +7,7 @@ import { useLanguage } from '@/i18n';
 import { downloadFile } from '@/lib/share';
 import type { BuiltPdf } from '@/lib/pdf';
 import { brsErrorMessageKey, usePdfWatermark } from '../hooks/usePdfWatermark';
+import { ClientDataHeader } from './ClientDataHeader';
 import { PdfPreviewDialog } from './PdfPreviewDialog';
 import type { ClientData } from './GeneratePDFDialog';
 import type { ComparisonEntry } from '../types';
@@ -182,10 +183,12 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
                 <Portal>
                     <Dialog.Backdrop />
                     <Dialog.Positioner>
-                        <Dialog.Content>
-                            <Dialog.Header>
-                                <Text fontWeight="semibold">{t('calculator.clientDataTitle')}</Text>
-                            </Dialog.Header>
+                        <Dialog.Content
+                          maxH="85dvh"
+                          my="auto"
+                          overflowY="auto"
+                        >
+                            <ClientDataHeader />
 
                             <Dialog.CloseTrigger asChild>
                                 <CloseButton
