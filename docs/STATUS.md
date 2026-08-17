@@ -727,6 +727,14 @@ Postgres before this branch is trusted:
   `waitFor`. They are wrapped now. Three consecutive full-suite runs on
   2026-08-15 were green, which is consistent with the fix but not proof on its
   own for a 1-in-3 flake — the argument is the missing wait, not the runs.
+- **`admin/` never got the update fix `app/` got.** Its `src/lib/pwa.ts` was a
+  stale copy whose activate handler only posted `SKIP_WAITING` and relied on
+  `controllerchange` to reload — but `clientsClaim` is `false`, so a worker that
+  skips waiting never claims the open page, `controllerchange` never fires and
+  **nothing reloads**. Tapping "update" in `admin/` did nothing at all, on any
+  device. Found by reading the two files side by side on 2026-08-16 while
+  chasing the report below; `app/`'s implementation and its nine tests are now
+  copied across verbatim, and seven of those nine fail against the old file.
 - **The PWA update still does not land on Samuel's installed Android app**
   (reported 2026-08-16, after the CSP shipped): the prompt appears, tapping it
   leaves him on the old build, and only clearing site data fixes it. Not

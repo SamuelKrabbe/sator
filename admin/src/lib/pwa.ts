@@ -2,12 +2,91 @@ const SW_URL = '/sw.js'
 // A field device can stay on one open tab for a whole day; without a poll the
 // only update check is a cold navigation.
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
+// Generous on purpose: a phone on mobile data may still be precaching, and
+// reloading early just serves the old build again.
+const ACTIVATION_TIMEOUT_MS = 15000
 
 export type ActivateUpdate = () => void
 
+/** Why an update the user asked for did not land, reported so it is not silent. */
+export type UpdateFailure = 'install-timeout' | 'activate-timeout' | 'error'
+
+/** Resolves once the worker reaches `state`, or immediately if it is past it. */
+function reaches(worker: ServiceWorker, state: ServiceWorkerState): Promise<void> {
+    const order: ServiceWorkerState[] = ['parsed', 'installing', 'installed', 'activating', 'activated', 'redundant']
+    if (order.indexOf(worker.state) >= order.indexOf(state)) return Promise.resolve()
+
+    return new Promise((resolve) => {
+        const onChange = () => {
+            if (order.indexOf(worker.state) < order.indexOf(state)) return
+            worker.removeEventListener('statechange', onChange)
+            resolve()
+        }
+        worker.addEventListener('statechange', onChange)
+    })
+}
+
+function after(ms: number): Promise<'timeout'> {
+    return new Promise((resolve) => window.setTimeout(() => resolve('timeout'), ms))
+}
+
+// Reloads only once the new worker has taken over: a timed reload came back on
+// the old precache and re-offered the same update forever.
+async function activateWaitingWorker(reload: () => void, onFailure: (why: UpdateFailure) => void): Promise<void> {
+    try {
+        const registration = await navigator.serviceWorker.getRegistration('/')
+        if (!registration) {
+            reload()
+            return
+        }
+
+        // A frozen tab can miss the updatefound that would have surfaced a
+        // newer worker, so ask once before giving up on finding one.
+        if (!registration.waiting && !registration.installing) {
+            await registration.update()
+        }
+
+        const worker = registration.waiting ?? registration.installing
+        if (!worker) {
+            reload()
+            return
+        }
+
+        // A worker still precaching cannot skip waiting yet.
+        const installed = await Promise.race([reaches(worker, 'installed'), after(ACTIVATION_TIMEOUT_MS)])
+        if (installed === 'timeout') {
+            console.error('Service worker did not finish installing; keeping the update prompt')
+            onFailure('install-timeout')
+            return
+        }
+
+        worker.postMessage({ type: 'SKIP_WAITING' })
+
+        const activated = await Promise.race([reaches(worker, 'activated'), after(ACTIVATION_TIMEOUT_MS)])
+        if (activated === 'timeout') {
+            console.error('Service worker never activated; keeping the update prompt')
+            onFailure('activate-timeout')
+            return
+        }
+
+        // controllerchange normally gets here first; this covers the case
+        // where the page was never controlled to begin with.
+        reload()
+    } catch (error) {
+        console.error('Service worker activation failed', error)
+        onFailure('error')
+        reload()
+    }
+}
+
 // The worker never skips waiting on its own: taking over mid-session swaps the
 // precache under a page whose lazy chunks resolve to the old hashes.
-export function registerServiceWorker(onUpdateReady: (activate: ActivateUpdate) => void): () => void {
+export function registerServiceWorker(
+    onUpdateReady: (activate: ActivateUpdate) => void,
+    // Both timeouts below leave the app on the old build with the prompt still
+    // up, which reads as the button doing nothing unless it is reported.
+    onUpdateFailed: (why: UpdateFailure) => void = () => { },
+): () => void {
     if (!('serviceWorker' in navigator)) return () => { }
     // The dev server serves no /sw.js, so registering there only logs a 404.
     if (import.meta.env.DEV) return () => { }
@@ -35,7 +114,7 @@ export function registerServiceWorker(onUpdateReady: (activate: ActivateUpdate) 
             const notifyIfWaiting = () => {
                 // No controller means a first install: nothing on screen to replace.
                 if (registration.waiting && navigator.serviceWorker.controller) {
-                    onUpdateReady(() => registration.waiting?.postMessage({ type: 'SKIP_WAITING' }))
+                    onUpdateReady(() => void activateWaitingWorker(reloadOnce, onUpdateFailed))
                 }
             }
 

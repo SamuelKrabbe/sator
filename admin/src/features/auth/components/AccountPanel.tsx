@@ -16,6 +16,7 @@ import { useThemePreference, type ThemePreference } from '@/components/ui'
 import { useLanguage, type Language, type DictKey } from '@/i18n'
 
 declare const __APP_VERSION__: string
+declare const __BUILD_ID__: string
 
 export type AccountPane = 'root' | 'theme' | 'language'
 
@@ -265,7 +266,7 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
           </Text>
         </HStack>
         <Text textStyle="bodySm" color="muted">
-          {t('account.version')} {__APP_VERSION__}
+          {t('account.version')} {__APP_VERSION__} · {__BUILD_ID__}
         </Text>
       </VStack>
     </Box>

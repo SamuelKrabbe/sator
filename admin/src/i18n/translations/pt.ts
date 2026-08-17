@@ -3,6 +3,8 @@ export const pt = {
     updateAvailableTitle: 'Nova versão disponível',
     updateAvailableDescription: 'Atualize para receber as últimas melhorias.',
     updateAction: 'Atualizar',
+    updateFailedTitle: 'A atualização não foi concluída',
+    updateFailedDescription: 'Feche e abra o aplicativo novamente. ({{reason}})',
     cancel: 'Cancelar',
     save: 'Salvar',
     close: 'Fechar',

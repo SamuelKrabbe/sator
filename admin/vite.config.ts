@@ -12,10 +12,14 @@ import path from 'path'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
   const version = readFileSync(path.resolve(__dirname, './VERSION'), 'utf-8').trim()
+  // Which deploy a device is actually running: VERSION only changes at a bump,
+  // so it cannot tell a stale install from a current one.
+  const buildId = (process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now())).slice(0, 7)
 
   return {
     define: {
       __APP_VERSION__: JSON.stringify(version),
+      __BUILD_ID__: JSON.stringify(buildId),
       __APP_NAME__: JSON.stringify(env.VITE_APP_NAME),
     },
     assetsInclude: ["**/*.md"],
