@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type ComparisonEntry, type FormState } from '@/features/calculator';
+import { useLanguage } from '@/i18n';
+import { writeSession } from '@/lib/sessionStore';
+import { warnComparisonsDropped, warnPersistenceFailed } from './persistence';
 
 const COMPARISONS_STORAGE_KEY = 'spv-calculator-comparisons';
 
@@ -12,22 +15,29 @@ export const MAX_COMPARISONS = 2;
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-function readArrayFromStorage<T>(key: string): T[] {
+interface StoredArray<T> {
+  entries: T[];
+  /** Entries that were stored but unreadable — a silent drop the user must hear about. */
+  dropped: number;
+}
+
+function readArrayFromStorage<T>(key: string): StoredArray<T> {
   try {
     const raw = sessionStorage.getItem(key);
     const parsed = raw ? JSON.parse(raw) : null;
-    if (!Array.isArray(parsed)) return [];
+    if (!Array.isArray(parsed)) return { entries: [], dropped: raw ? 1 : 0 };
     // Fields are type-checked, not counted: 'form' in e is satisfied by form: null,
     // and the card reads straight through it.
-    return parsed.filter(
+    const entries = parsed.filter(
       (e): e is T =>
         isObject(e) &&
         typeof e.id === 'string' &&
         isObject(e.form) &&
         isObject(e.result),
     );
+    return { entries, dropped: parsed.length - entries.length };
   } catch {
-    return [];
+    return { entries: [], dropped: 1 };
   }
 }
 
@@ -54,17 +64,24 @@ function isSameCalculation(a: ComparisonEntry, b: ComparisonEntry): boolean {
 // Split out so /comparison need not mount useStandards or useCultivars. State is
 // per-instance: two mounted copies would desync, so lift it if that is ever needed.
 export function useComparisons() {
+  const { t } = useLanguage();
+  const [stored] = useState(() => readArrayFromStorage<ComparisonEntry>(COMPARISONS_STORAGE_KEY));
   const [comparisons, setComparisons] = useState<ComparisonEntry[]>(
-    () => readArrayFromStorage<ComparisonEntry>(COMPARISONS_STORAGE_KEY).slice(0, MAX_COMPARISONS),
+    () => stored.entries.slice(0, MAX_COMPARISONS),
   );
+  // Reported once per mount, not once per session: a user who reopens the page
+  // and finds it empty again deserves the same explanation again.
+  const hasReportedDrop = useRef(false);
 
   useEffect(() => {
-    try {
-      sessionStorage.setItem(COMPARISONS_STORAGE_KEY, JSON.stringify(comparisons));
-    } catch (e) {
-      console.warn('Could not persist calculator comparisons to sessionStorage:', e);
-    }
-  }, [comparisons]);
+    if (stored.dropped === 0 || hasReportedDrop.current) return;
+    hasReportedDrop.current = true;
+    warnComparisonsDropped(t);
+  }, [stored.dropped, t]);
+
+  useEffect(() => {
+    if (!writeSession(COMPARISONS_STORAGE_KEY, comparisons)) warnPersistenceFailed(t);
+  }, [comparisons, t]);
 
   // Names why an add was refused, so the caller can raise the matching message
   // instead of reporting a success that never happened.

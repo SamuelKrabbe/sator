@@ -15,6 +15,8 @@ export const pt = {
     errorTitle: 'Algo deu errado',
     loading: 'Carregando…',
     sessionExpiredToast: 'Sua sessão expirou. Faça login novamente.',
+    storageFailedTitle: 'Não foi possível salvar neste dispositivo',
+    storageFailedDescription: 'Seus dados continuam na tela, mas serão perdidos se você recarregar ou fechar a página. Gere o PDF antes de sair.',
   },
   header: {
     tooltip: 'Calculadora de Sementes Puras e Viáveis',
@@ -142,6 +144,8 @@ export const pt = {
   },
 
   comparison: {
+    recoveryFailedTitle: 'Parte da comparação não pôde ser recuperada',
+    recoveryFailedDescription: 'Um cálculo salvo estava danificado e foi descartado. Refaça o cálculo e adicione à comparação novamente.',
     title: 'Comparação de cálculos',
     emptyTitle: 'Nenhuma comparação ainda',
     empty: 'Nenhum cálculo adicionado ainda. Faça um cálculo e toque em "Adicionar à comparação".',

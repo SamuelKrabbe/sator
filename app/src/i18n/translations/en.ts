@@ -17,6 +17,8 @@ export const en = {
     errorTitle: 'Something went wrong',
     loading: 'Loading…',
     sessionExpiredToast: 'Your session has expired. Please sign in again.',
+    storageFailedTitle: "Couldn't save on this device",
+    storageFailedDescription: 'Your data is still on screen, but it will be lost if you reload or close the page. Generate the PDF before leaving.',
   },
   header: {
     tooltip: 'Pure and Viable Seeds Calculator',
@@ -144,6 +146,8 @@ export const en = {
   },
 
   comparison: {
+    recoveryFailedTitle: "Part of the comparison couldn't be recovered",
+    recoveryFailedDescription: 'A saved calculation was damaged and was discarded. Run the calculation again and add it to the comparison.',
     title: 'Calculation comparison',
     emptyTitle: 'No comparisons yet',
     empty: 'No calculations added yet. Run a calculation and tap "Add to comparison".',

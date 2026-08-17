@@ -11,6 +11,9 @@ import {
 import { type StandardWithPms, getBrsStandards, useStandards } from '@/features/standards';
 import { useAuth } from '@/features/auth';
 import { useEvents } from '@/features/events';
+import { useLanguage } from '@/i18n';
+import { removeSession, writeSession } from '@/lib/sessionStore';
+import { warnPersistenceFailed } from './persistence';
 import { useComparisons, type AddResult } from './useComparisons';
 
 export const emptyForm: FormState = {
@@ -43,6 +46,7 @@ function readFromStorage<T>(key: string, fallback: T): T {
 // Called here and only here: useStandards runs its own IndexedDB bootstrap and SSE
 // listener per call site. Thread the result down as a prop.
 export function useSPVCalculator() {
+  const { t } = useLanguage();
   const { cultivars } = useCultivars();
   const { standards } = useStandards();
   const { brand } = useAuth();
@@ -100,24 +104,15 @@ export function useSPVCalculator() {
   const standardsError = isBrsCultivar ? brsStandardsError : null;
 
   useEffect(() => {
-    try {
-      sessionStorage.setItem(FORM_STORAGE_KEY, JSON.stringify(form));
-    } catch (e) {
-      console.warn('Could not persist calculator form to sessionStorage:', e);
-    }
-  }, [form]);
+    if (!writeSession(FORM_STORAGE_KEY, form)) warnPersistenceFailed(t);
+  }, [form, t]);
 
   useEffect(() => {
-    try {
-      if (result) {
-        sessionStorage.setItem(RESULT_STORAGE_KEY, JSON.stringify(result));
-      } else {
-        sessionStorage.removeItem(RESULT_STORAGE_KEY);
-      }
-    } catch (e) {
-      console.warn('Could not persist calculator result to sessionStorage:', e);
-    }
-  }, [result]);
+    const persisted = result
+      ? writeSession(RESULT_STORAGE_KEY, result)
+      : removeSession(RESULT_STORAGE_KEY);
+    if (!persisted) warnPersistenceFailed(t);
+  }, [result, t]);
 
   const calculate = () => {
     if (!selectedCultivar || !form.cultivarStandard) return;
