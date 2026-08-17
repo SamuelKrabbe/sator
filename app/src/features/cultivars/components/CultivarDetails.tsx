@@ -2,14 +2,10 @@ import React, { memo, useMemo, useEffect, useRef, useState } from 'react';
 import {
     Box,
     Stack,
-    VStack,
     HStack,
     Flex,
     Text,
     Grid,
-    Drawer,
-    Portal,
-    Button,
     IconButton,
     Separator,
 } from '@chakra-ui/react';
@@ -17,9 +13,8 @@ import { MdImage } from 'react-icons/md';
 import { localizedText, useCultivars } from '@/features/cultivars';
 import { useLanguage, type DictKey } from '@/i18n';
 import { toaster, useColorMode } from '@/components/ui';
-import { ErrorState, LoadingState } from '@/components/common';
+import { BottomSheet, ErrorState, LoadingState } from '@/components/common';
 import { shareOrDownloadFile, sanitizeForFilename } from '@/lib/share';
-import { useSheetDragDismiss } from './useSheetDragDismiss';
 import { buildCultivarSpecsImageBlob } from './exportCultivarSpecsImage';
 
 declare const __APP_NAME__: string
@@ -109,25 +104,12 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
     const { colorMode } = useColorMode();
     const { cultivars, details, isLoading, error, setCultivarId } = useCultivars();
     const [isExporting, setIsExporting] = useState(false);
-    const [isScrolled, setIsScrolled] = useState(false);
     const specsRef = useRef<HTMLDivElement>(null);
-    const bodyRef = useRef<HTMLDivElement>(null);
-
-    const { dragY, isDragging, sheetRef, dragHandlers } = useSheetDragDismiss({
-        scrollRef: bodyRef,
-        isOpen,
-        onDismiss: () => onOpenChange(false),
-    });
 
     useEffect(() => {
         setCultivarId(selectedCultivarId);
     }, [selectedCultivarId, setCultivarId]);
 
-    // The body remounts scrolled to the top for each cultivar; the header would
-    // otherwise keep a rule it no longer needs.
-    useEffect(() => {
-        if (!isOpen) setIsScrolled(false);
-    }, [isOpen]);
 
     const selectedCultivar = useMemo(
         () => cultivars.find((c) => c.id === selectedCultivarId),
@@ -180,212 +162,106 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
     };
 
     return (
-        <Drawer.Root
+        <BottomSheet
             open={isOpen}
-            onOpenChange={(e) => onOpenChange(e.open)}
-            placement="bottom"
-            size="full"
-            closeOnEscape={true}
+            onOpenChange={onOpenChange}
+            title={selectedCultivar?.name ?? '—'}
+            subtitle={t('cultivars.detailsSubtitle')}
+            actions={
+                <IconButton
+                    aria-label={t('cultivars.exportImageAriaLabel')}
+                    size="md"
+                    variant="ghost"
+                    borderRadius="full"
+                    color="primary"
+                    _hover={{ bg: 'border' }}
+                    loading={isExporting}
+                    disabled={!details || isExporting}
+                    onClick={handleExportImage}
+                >
+                    <MdImage />
+                </IconButton>
+            }
+            // Every section below pads itself; the shell's gutters would double them.
+            bodyProps={{ p: 0 }}
         >
-            <Portal>
-                <Drawer.Backdrop />
-                <Drawer.Positioner>
-                    <Drawer.Content
-                        ref={sheetRef}
-                        mt="max(env(safe-area-inset-top), 16px)"
-                        h="calc(100dvh - max(env(safe-area-inset-top), 16px))"
-                        pb="env(safe-area-inset-bottom)"
-                        pl="env(safe-area-inset-left)"
-                        pr="env(safe-area-inset-right)"
-                        borderTopRadius="sheet"
-                        overflow="hidden"
-                        {...dragHandlers}
-                        style={{
-                            transform: dragY ? `translate3d(0, ${dragY}px, 0)` : undefined,
-                            // No transition while dragging or the sheet lags the finger; it eases on release.
-                            transition: isDragging
-                                ? 'none'
-                                : 'transform var(--chakra-durations-standard) var(--chakra-easings-m3EmphasizedDecelerate)',
-                        }}
-                    >
-                        {/* The strip of backdrop above the sheet is what makes it
-                            read as a sheet and not a page, but on its own it is
-                            just a dark band. The grabber names the gesture that
-                            band implies.
+            {isLoading ? (
+                <Box p={6}>
+                    <LoadingState rows={4} />
+                </Box>
+            ) : error ? (
+                <ErrorState message={t('cultivars.loadFailedBody')} />
+            ) : !details ? (
+                <Flex justify="center" align="center" h="200px">
+                    <Text textStyle="body" color="muted">{t('cultivars.noDetails')}</Text>
+                </Flex>
+            ) : (
+                <Stack ref={specsRef} gap={0} maxW="1200px" mx="auto">
+                    <Box p={6}>
+                        <SectionHeader>{t('cultivars.performanceIndicators')}</SectionHeader>
+                        <Stack gap={6}>
+                            <IndicatorBar label={t('cultivars.soilFertility')} value={details.ind_soil_fertility} />
+                            <IndicatorBar label={t('cultivars.digestibility')} value={details.ind_digestibility} />
+                            <IndicatorBar label={t('cultivars.palatability')} value={details.ind_palatability} />
+                            <IndicatorBar label={t('cultivars.droughtTolerance')} value={details.ind_drought_tolerance} />
+                            <IndicatorBar label={t('cultivars.coldTolerance')} value={details.ind_cold_tolerance} />
+                            <IndicatorBar label={t('cultivars.spittlebugTolerance')} value={details.ind_spittlebug_tolerance} />
+                        </Stack>
+                    </Box>
 
-                            touchAction "none" is what makes that gesture actually
-                            work on a phone: anywhere the browser is allowed to
-                            scroll, it can claim a drag mid-gesture and cancel the
-                            pointer, which looked like the sheet twitching and
-                            snapping back. */}
-                        <Box
-                            pt={2}
-                            pb={1}
-                            bg="surface"
-                            flexShrink={0}
-                            display="flex"
-                            justifyContent="center"
-                            touchAction="none"
-                        >
-                            <Box w="36px" h="4px" borderRadius="full" bg="border" />
-                        </Box>
+                    <Separator />
 
-                        {/* The rule under the title earns its place only once
-                            content scrolls beneath it — M3's on-scroll app bar. */}
-                        <Drawer.Header
-                            // Part of the drag zone: nothing here scrolls, and it is the natural grab point.
-                            touchAction="none"
-                            pt={2}
-                            pb={6}
-                            px={6}
-                            borderBottomWidth="1px"
-                            borderColor={isScrolled ? 'border' : 'transparent'}
-                            transition="border-color var(--chakra-durations-quick) var(--chakra-easings-m3Standard)"
-                            bg="surface"
+                    <Box p={6}>
+                        <SectionHeader>{t('cultivars.technicalSpecs')}</SectionHeader>
+                        <Grid
+                            templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }}
+                            gap={6}
+                            divideX={{ md: '1px' }}
+                            divideColor={{ md: 'border' }}
                         >
-                            <HStack justify="space-between" w="full">
-                                <VStack align="start" gap={1}>
-                                    <Drawer.Title>
-                                        <Text textStyle="pageTitle" color="text">
-                                            {selectedCultivar?.name ?? '—'}
-                                        </Text>
-                                    </Drawer.Title>
-                                    <Text textStyle="body" color="muted">
-                                        {t('cultivars.detailsSubtitle')}
-                                    </Text>
-                                </VStack>
-                                <HStack gap={1}>
-                                    <IconButton
-                                        aria-label={t('cultivars.exportImageAriaLabel')}
-                                        size="md"
-                                        variant="ghost"
-                                        borderRadius="full"
-                                        color="primary"
-                                        _hover={{ bg: 'border' }}
-                                        loading={isExporting}
-                                        disabled={!details || isExporting}
-                                        onClick={handleExportImage}
-                                    >
-                                        <MdImage />
-                                    </IconButton>
-                                </HStack>
+                            <Stack gap={0} divideY="1px" divideColor="border">
+                                <DetailRow label={t('cultivars.growthForm')} value={localizedText(details.growth_form, language)} />
+                                <DetailRow label={t('cultivars.usage')} value={localizedText(details.usage, language)} />
+                                <DetailRow
+                                    label={t('cultivars.growthCycle')}
+                                    value={details.growth_cycle
+                                        ? t(details.growth_cycle === 'anual'
+                                            ? 'cultivars.growthCycleAnnual'
+                                            : 'cultivars.growthCyclePerennial')
+                                        : undefined}
+                                />
+                                <DetailRow label={t('cultivars.height')} value={t('cultivars.rangeCm', { lower: details.height_cm?.lower ?? '', upper: details.height_cm?.upper ?? '' })} />
+                                <DetailRow label={t('cultivars.rainfall')} value={t('cultivars.rainfallAbove', { value: details.rainfall_min_mm ?? '' })} />
+                                <DetailRow label={t('cultivars.protein')} value={t('cultivars.rangePercent', { lower: details.dry_matter_protein_percent?.lower ?? '', upper: details.dry_matter_protein_percent?.upper ?? '' })} />
+                                <DetailRow label={t('cultivars.sowingDepth')} value={t('cultivars.rangeCm', { lower: details.sowing_depth_cm?.lower ?? '', upper: details.sowing_depth_cm?.upper ?? '' })} />
+                                <DetailRow label={t('cultivars.forageProduction')} value={t('cultivars.rangeTonMsHaYear', { lower: details.forage_production_ton_ms_ha_year?.lower ?? '', upper: details.forage_production_ton_ms_ha_year?.upper ?? '' })} />
+                            </Stack>
+                        </Grid>
+                    </Box>
+                    <Box px={4} py={3} borderTopWidth="1px" borderColor="border">
+                        <HStack justify="space-between" align="center" w="full">
+                            <HStack gap={2} opacity={0.5}>
+                                <Text textStyle="label" color="muted">{t('cultivars.source')}</Text>
+                                <Text textStyle="label" color="muted">EMBRAPA</Text>
                             </HStack>
-                        </Drawer.Header>
-
-                        <Drawer.Body
-                            ref={bodyRef}
-                            p={0}
-                            bg="surface"
-                            overflowY="auto"
-                            // Keeps a top-edge drag from bouncing the page behind the sheet, and limits the
-                            // browser to a vertical pan.
-                            overscrollBehavior="contain"
-                            touchAction="pan-y"
-                            onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 0)}
-                        >
-                            {isLoading ? (
-                                <Box p={6}>
-                                    <LoadingState rows={4} />
-                                </Box>
-                            ) : error ? (
-                                <ErrorState message={t('cultivars.loadFailedBody')} />
-                            ) : !details ? (
-                                <Flex justify="center" align="center" h="200px">
-                                    <Text textStyle="body" color="muted">{t('cultivars.noDetails')}</Text>
-                                </Flex>
-                            ) : (
-                                <Stack ref={specsRef} gap={0} maxW="1200px" mx="auto">
-                                    <Box p={6}>
-                                        <SectionHeader>{t('cultivars.performanceIndicators')}</SectionHeader>
-                                        <Stack gap={6}>
-                                            <IndicatorBar label={t('cultivars.soilFertility')} value={details.ind_soil_fertility} />
-                                            <IndicatorBar label={t('cultivars.digestibility')} value={details.ind_digestibility} />
-                                            <IndicatorBar label={t('cultivars.palatability')} value={details.ind_palatability} />
-                                            <IndicatorBar label={t('cultivars.droughtTolerance')} value={details.ind_drought_tolerance} />
-                                            <IndicatorBar label={t('cultivars.coldTolerance')} value={details.ind_cold_tolerance} />
-                                            <IndicatorBar label={t('cultivars.spittlebugTolerance')} value={details.ind_spittlebug_tolerance} />
-                                        </Stack>
-                                    </Box>
-
-                                    <Separator />
-
-                                    <Box p={6}>
-                                        <SectionHeader>{t('cultivars.technicalSpecs')}</SectionHeader>
-                                        <Grid
-                                            templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }}
-                                            gap={6}
-                                            divideX={{ md: '1px' }}
-                                            divideColor={{ md: 'border' }}
-                                        >
-                                            <Stack gap={0} divideY="1px" divideColor="border">
-                                                <DetailRow label={t('cultivars.growthForm')} value={localizedText(details.growth_form, language)} />
-                                                <DetailRow label={t('cultivars.usage')} value={localizedText(details.usage, language)} />
-                                                <DetailRow
-                                                    label={t('cultivars.growthCycle')}
-                                                    value={details.growth_cycle
-                                                        ? t(details.growth_cycle === 'anual'
-                                                            ? 'cultivars.growthCycleAnnual'
-                                                            : 'cultivars.growthCyclePerennial')
-                                                        : undefined}
-                                                />
-                                                <DetailRow label={t('cultivars.height')} value={t('cultivars.rangeCm', { lower: details.height_cm?.lower ?? '', upper: details.height_cm?.upper ?? '' })} />
-                                                <DetailRow label={t('cultivars.rainfall')} value={t('cultivars.rainfallAbove', { value: details.rainfall_min_mm ?? '' })} />
-                                                <DetailRow label={t('cultivars.protein')} value={t('cultivars.rangePercent', { lower: details.dry_matter_protein_percent?.lower ?? '', upper: details.dry_matter_protein_percent?.upper ?? '' })} />
-                                                <DetailRow label={t('cultivars.sowingDepth')} value={t('cultivars.rangeCm', { lower: details.sowing_depth_cm?.lower ?? '', upper: details.sowing_depth_cm?.upper ?? '' })} />
-                                                <DetailRow label={t('cultivars.forageProduction')} value={t('cultivars.rangeTonMsHaYear', { lower: details.forage_production_ton_ms_ha_year?.lower ?? '', upper: details.forage_production_ton_ms_ha_year?.upper ?? '' })} />
-                                            </Stack>
-                                        </Grid>
-                                    </Box>
-                                    <Box px={4} py={3} borderTopWidth="1px" borderColor="border">
-                                        <HStack justify="space-between" align="center" w="full">
-                                            <HStack gap={2} opacity={0.5}>
-                                                <Text textStyle="label" color="muted">{t('cultivars.source')}</Text>
-                                                <Text textStyle="label" color="muted">EMBRAPA</Text>
-                                            </HStack>
-                                            <HStack gap={4} opacity={0.6}>
-                                                <img
-                                                    src="/logos/embrapa/embrapa_28.svg"
-                                                    alt="EMBRAPA"
-                                                    loading="lazy"
-                                                    style={{ height: "28px", width: "auto" }}
-                                                />
-                                                <img
-                                                    src="/logos/unipasto/unipasto_28.svg"
-                                                    alt="Unipasto"
-                                                    loading="lazy"
-                                                    style={{ height: "28px", width: "auto" }}
-                                                />
-                                            </HStack>
-                                        </HStack>
-                                    </Box>
-                                </Stack>
-                            )}
-                        </Drawer.Body>
-
-                        <Drawer.Footer
-                            px={6}
-                            py={3}
-                            pb="calc(env(safe-area-inset-bottom) + 0.75rem)"
-                            borderTopWidth="1px"
-                            borderColor="border"
-                            bg="surface"
-                        >
-                            {/* Closing a read-only sheet destroys nothing, so it
-                                is not a danger action — red here only competed
-                                with the indicator levels for the same meaning. */}
-                            <Button
-                                onClick={() => onOpenChange(false)}
-                                width="full"
-                                size="md"
-                                color="primary"
-                                variant="ghost"
-                            >
-                                {t('common.close')}
-                            </Button>
-                        </Drawer.Footer>
-                    </Drawer.Content>
-                </Drawer.Positioner>
-            </Portal>
-        </Drawer.Root>
+                            <HStack gap={4} opacity={0.6}>
+                                <img
+                                    src="/logos/embrapa/embrapa_28.svg"
+                                    alt="EMBRAPA"
+                                    loading="lazy"
+                                    style={{ height: "28px", width: "auto" }}
+                                />
+                                <img
+                                    src="/logos/unipasto/unipasto_28.svg"
+                                    alt="Unipasto"
+                                    loading="lazy"
+                                    style={{ height: "28px", width: "auto" }}
+                                />
+                            </HStack>
+                        </HStack>
+                    </Box>
+                </Stack>
+            )}
+        </BottomSheet>
     );
 }
