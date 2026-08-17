@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Box, Button, Heading, HStack, Stack, Text } from '@chakra-ui/react'
+import { Box, Button, Heading, Stack, Text } from '@chakra-ui/react'
 import { useNavigate } from 'react-router-dom'
 import { MdOutlineBalance } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
@@ -77,24 +77,7 @@ export function ComparisonPage() {
         // The argument is a column of prose and paired numbers; past ~900px the
         // two value cells stretch so far apart they stop reading as a pair.
         <Box maxW="900px" mx="auto">
-            {/* The pt title ("Comparação de cálculos") wraps to two lines at
-                360px and the two actions ("Exportar PDF", "Limpar comparação")
-                don't fit beside it on one row — same overflow SPVResult.tsx
-                solves for its own two long-labelled buttons: stack below the
-                title under sm, sit beside it from sm up. Under sm the two split
-                the row instead of huddling at its right edge, which left them
-                crowding both the title and each other. */}
-            <Stack direction={{ base: 'column', sm: 'row' }} justify="space-between" align={{ base: 'stretch', sm: 'center' }} gap={3} mb={6}>
-                <Heading textStyle="sectionTitle" color="text">{t('comparison.title')}</Heading>
-                <HStack gap={2} justify="flex-end" flexShrink={0}>
-                    <ComparisonPdfDialog entries={comparisons} />
-                    {/* Clearing throws the comparison away: it stays the quiet
-                        one of the pair. */}
-                    <Button size="sm" variant="ghost" color="muted" onClick={clearComparisons}>
-                        {t('comparison.clearAll')}
-                    </Button>
-                </HStack>
-            </Stack>
+            <Heading textStyle="sectionTitle" color="text" mb={6}>{t('comparison.title')}</Heading>
 
             <Stack gap={6}>
                 <ComparisonSubjects entries={comparisons} labels={labels} onRemove={removeComparison} ref={subjectsRef} />
@@ -116,15 +99,28 @@ export function ComparisonPage() {
                     </Text>
                 )}
 
-                {/* Below the argument, above the raw cards: it answers "how did you
-                    get that number", which only makes sense once the number is read. */}
-                <CalculationTrace entries={comparisons} labels={labels} />
-
                 <ComparisonDetails
                     entries={comparisons}
                     onRemove={removeComparison}
                     defaultOpen={comparisons.length < 2}
                 />
+
+                {/* Everything you do *with* a finished comparison sits together at the
+                    end of it: explain it, export it, throw it away. Exporting is the
+                    one worth reaching for, so it leads; clearing is destructive and
+                    stays the quiet one. */}
+                <Stack
+                    direction={{ base: 'column', sm: 'row' }}
+                    gap={2}
+                    align={{ base: 'stretch', sm: 'center' }}
+                    pt={2}
+                >
+                    <ComparisonPdfDialog entries={comparisons} />
+                    <CalculationTrace entries={comparisons} labels={labels} />
+                    <Button size="sm" variant="ghost" color="muted" onClick={clearComparisons}>
+                        {t('comparison.clearAll')}
+                    </Button>
+                </Stack>
             </Stack>
         </Box>
     )
