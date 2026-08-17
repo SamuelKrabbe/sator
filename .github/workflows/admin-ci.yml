@@ -43,3 +43,6 @@ jobs:
 
       - name: Check CSP script hashes
         run: npm run check:csp
+
+      - name: Check the built service worker
+        run: npm run check:sw

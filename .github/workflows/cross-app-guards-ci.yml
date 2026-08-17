@@ -1,4 +1,4 @@
-name: Design Tokens
+name: Cross-app guards
 
 on:
   push:
@@ -6,13 +6,13 @@ on:
     paths:
       - "app/src/**"
       - "admin/src/**"
-      - ".github/workflows/design-tokens-ci.yml"
+      - ".github/workflows/cross-app-guards-ci.yml"
   pull_request:
     branches: [main, v2, development]
     paths:
       - "app/src/**"
       - "admin/src/**"
-      - ".github/workflows/design-tokens-ci.yml"
+      - ".github/workflows/cross-app-guards-ci.yml"
 
 jobs:
   drift:
@@ -39,6 +39,28 @@ jobs:
       - name: Theme tests are identical
         if: always()
         run: diff app/src/theme/theme.test.ts admin/src/theme/theme.test.ts
+
+  pwa:
+    name: PWA update path drift guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The update path is one implementation living in two trees. It took two
+      # real-device defects to get right and admin/ once ran a stale copy of it
+      # whose button did nothing at all.
+      - name: Worker registration is identical
+        if: always()
+        run: diff app/src/lib/pwa.ts admin/src/lib/pwa.ts
+
+      - name: Worker registration tests are identical
+        if: always()
+        run: diff app/src/lib/pwa.test.ts admin/src/lib/pwa.test.ts
+
+      - name: Service workers are identical
+        if: always()
+        run: diff app/src/sw.ts admin/src/sw.ts
 
   icons:
     name: Single icon family
