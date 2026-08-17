@@ -742,9 +742,16 @@ Postgres before this branch is trusted:
   hopeless), an update check produced `updatefound`, `waiting: "installed"` and
   **`promptOnScreen: true`** — the prompt now reaches a page no worker controls.
   The recovery path was then run by hand on the device: `unregister() -> true`,
-  reload, and the document came up on the newest bundle. **Still unobserved:
-  the automatic sequence** — tap, message ignored, fallback fires — and the
-  failure toast itself, whose eight seconds were missed between two probes.
+  reload, and the document came up on the newest bundle. The automatic sequence
+  was then watched end to end on the device against a real deploy: `app/` on an
+  uncontrolled page showed the prompt, the tap left the worker ignoring the
+  message for the full 15 seconds, the console reported *Service worker ignored
+  SKIP_WAITING; dropping it and reloading*, and at t+18s the document was
+  running the new bundle. `admin/` — whose button previously did nothing at all
+  — prompted and landed the new build in under two seconds, its worker still
+  running. **The cost is real:** every time the fallback fires the device
+  re-precaches ~5MB, which is why `injectManifest` is worth doing rather than
+  leaving this as the permanent answer.
 - **A stopped waiting worker never receives `SKIP_WAITING`.** Second defect,
   measured on the same device: posting the message straight to
   `registration.waiting` (state `installed`) produced no state change in 30
