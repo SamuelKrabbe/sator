@@ -2,6 +2,7 @@ import { Box, Button, Stack, Text, Grid } from '@chakra-ui/react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { scrollPageToTop } from '@/utils/dom'
 import { FormSelect } from '@/components/common'
 import { toaster } from '@/components/ui'
 import { useCultivars } from '@/features/cultivars'
@@ -141,12 +142,14 @@ export function SPVCalculator() {
         // The first entry sends the user back to an empty form to enter the second;
         // the pair that completes it is only worth reading on /comparison.
         if (heldBefore === 0) {
-            window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+            scrollPageToTop(prefersReducedMotion ? 'auto' : 'smooth')
             return
         }
         navigate('/comparison')
-        // Never smooth across a route change: it animates over a page being replaced.
-        window.scrollTo({ top: 0, behavior: 'auto' })
+        // After the new route paints, not before: scrolling the outgoing page to the
+        // top leaves the incoming one wherever the browser put it. Never smooth
+        // across a route change — it animates over a page being replaced.
+        requestAnimationFrame(() => scrollPageToTop('auto'))
     }
 
     return (

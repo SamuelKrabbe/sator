@@ -1,3 +1,14 @@
+// The boot stylesheet gives html and body `height: 100%; overflow: auto`, so the
+// page scrolls inside the body box and the viewport has nothing to scroll —
+// window.scrollTo silently does nothing. Scroll whichever box actually holds the
+// offset instead of guessing which one it is.
+export function scrollPageToTop(behavior: ScrollBehavior = 'smooth'): void {
+  const boxes = [document.scrollingElement, document.documentElement, document.body]
+  for (const box of boxes) {
+    if (box && box.scrollTop > 0) box.scrollTo({ top: 0, behavior })
+  }
+}
+
 // Mobile virtual keyboards resize the viewport asynchronously after focus,
 // so scrollIntoView has to run after that resize settles, not immediately.
 export function focusAndScrollIntoView(el: HTMLElement): void {
