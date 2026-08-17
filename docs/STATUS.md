@@ -261,9 +261,12 @@ Follow-ups after P5b closed, all from Samuel on a real device, all committed:
 
 Still owed:
 
-- **The `GeneratePDFDialog` → `PdfPreviewDialog` same-tick handoff was not
-  driven in a browser** — it needs API, auth and a completed calculation, and
-  the session ran out of budget. It stays in `## Open debt` unchanged.
+- ~~**The `GeneratePDFDialog` → `PdfPreviewDialog` same-tick handoff was not
+  driven in a browser**~~ — driven 2026-08-16 in Chromium at 1440 against the
+  full stack, incidentally, during the CSP verification: a real brand session
+  and a completed calculation, generate closing its dialog and the preview
+  opening in the same tick, pages rendered. It survives the dismissable-layer
+  stack.
 - The Task 9 screenshot gate (390/1440 × light/dark of each dialog, the account
   panel, and the nav in bar/rail/drawer) was not produced for the same reason.
 - ~~`src/theme/recipes.ts`'s t-shirt `fontSize` values~~ — done in P5c Task 4,
@@ -336,9 +339,9 @@ Still owed from P5c:
   a little like a battery, but at the mobile bar's 24px it reads as a ruler.
   Left alone rather than swapped for a third glyph or resized in one place only.
 
-P5c does **not** touch the two P5b items above — `app/`'s
-`GeneratePDFDialog` → `PdfPreviewDialog` handoff and the P5b Task 9 screenshot
-gate are both still open.
+P5c does **not** touch the two P5b items above. The
+`GeneratePDFDialog` → `PdfPreviewDialog` handoff has since been driven in a
+browser (see P5b's list); the P5b Task 9 screenshot gate is still open.
 
 ## Landed: P6, comparison rework
 
@@ -694,10 +697,10 @@ import and the clipboard toast were all closed by P5a; what is left:
 
 - A toast-fires-unconditionally guard, unreachable today but not co-located with
   its precondition.
-- `GeneratePDFDialog` → `PdfPreviewDialog`, the one other place in either app
-  where a dismissable layer opens in the same tick another closes — the same
-  shape as the Suporte bug, unconfirmed in a browser, worth one Chromium check
-  during P5's dialog sweep.
+- ~~`GeneratePDFDialog` → `PdfPreviewDialog`~~ — the one other place in either
+  app where a dismissable layer opens in the same tick another closes, the same
+  shape as the Suporte bug. Confirmed working in Chromium on 2026-08-16 at 1440
+  against the full stack.
 
 From the partner-status/species batch, all owed a real browser or a real
 Postgres before this branch is trusted:
