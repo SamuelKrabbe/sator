@@ -8,6 +8,9 @@ const ACTIVATION_TIMEOUT_MS = 15000
 
 export type ActivateUpdate = () => void
 
+/** Why an update the user asked for did not land, reported so it is not silent. */
+export type UpdateFailure = 'install-timeout' | 'activate-timeout' | 'error'
+
 /** Resolves once the worker reaches `state`, or immediately if it is past it. */
 function reaches(worker: ServiceWorker, state: ServiceWorkerState): Promise<void> {
     const order: ServiceWorkerState[] = ['parsed', 'installing', 'installed', 'activating', 'activated', 'redundant']
@@ -29,7 +32,7 @@ function after(ms: number): Promise<'timeout'> {
 
 // Reloads only once the new worker has taken over: a timed reload came back on
 // the old precache and re-offered the same update forever.
-async function activateWaitingWorker(reload: () => void): Promise<void> {
+async function activateWaitingWorker(reload: () => void, onFailure: (why: UpdateFailure) => void): Promise<void> {
     try {
         const registration = await navigator.serviceWorker.getRegistration('/')
         if (!registration) {
@@ -53,6 +56,7 @@ async function activateWaitingWorker(reload: () => void): Promise<void> {
         const installed = await Promise.race([reaches(worker, 'installed'), after(ACTIVATION_TIMEOUT_MS)])
         if (installed === 'timeout') {
             console.error('Service worker did not finish installing; keeping the update prompt')
+            onFailure('install-timeout')
             return
         }
 
@@ -61,6 +65,7 @@ async function activateWaitingWorker(reload: () => void): Promise<void> {
         const activated = await Promise.race([reaches(worker, 'activated'), after(ACTIVATION_TIMEOUT_MS)])
         if (activated === 'timeout') {
             console.error('Service worker never activated; keeping the update prompt')
+            onFailure('activate-timeout')
             return
         }
 
@@ -69,13 +74,19 @@ async function activateWaitingWorker(reload: () => void): Promise<void> {
         reload()
     } catch (error) {
         console.error('Service worker activation failed', error)
+        onFailure('error')
         reload()
     }
 }
 
 // The worker never skips waiting on its own: taking over mid-session swaps the
 // precache under a page whose lazy chunks resolve to the old hashes.
-export function registerServiceWorker(onUpdateReady: (activate: ActivateUpdate) => void): () => void {
+export function registerServiceWorker(
+    onUpdateReady: (activate: ActivateUpdate) => void,
+    // Both timeouts below leave the app on the old build with the prompt still
+    // up, which reads as the button doing nothing unless it is reported.
+    onUpdateFailed: (why: UpdateFailure) => void = () => { },
+): () => void {
     if (!('serviceWorker' in navigator)) return () => { }
     // The dev server serves no /sw.js, so registering there only logs a 404.
     if (import.meta.env.DEV) return () => { }
@@ -103,7 +114,7 @@ export function registerServiceWorker(onUpdateReady: (activate: ActivateUpdate) 
             const notifyIfWaiting = () => {
                 // No controller means a first install: nothing on screen to replace.
                 if (registration.waiting && navigator.serviceWorker.controller) {
-                    onUpdateReady(() => void activateWaitingWorker(reloadOnce))
+                    onUpdateReady(() => void activateWaitingWorker(reloadOnce, onUpdateFailed))
                 }
             }
 

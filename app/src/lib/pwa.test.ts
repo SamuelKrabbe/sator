@@ -70,10 +70,13 @@ afterEach(() => {
     vi.unstubAllEnvs()
 })
 
+let failures: string[]
+
 async function prompt(): Promise<() => void> {
     vi.stubEnv('DEV', false)
+    failures = []
     let activate: (() => void) | null = null
-    registerServiceWorker((fn) => { activate = fn })
+    registerServiceWorker((fn) => { activate = fn }, (why) => failures.push(why))
     await vi.waitFor(() => {
         if (!activate) throw new Error('no update prompt yet')
     })
@@ -151,6 +154,27 @@ describe('registerServiceWorker', () => {
 
         await vi.advanceTimersByTimeAsync(20000)
         expect(reload).not.toHaveBeenCalled()
+    })
+
+    it('reports the timeout, so a button that changes nothing is not silent', async () => {
+        const activate = await prompt()
+        registration.waiting!.postMessage.mockImplementation(() => { })
+
+        activate()
+        await vi.advanceTimersByTimeAsync(20000)
+        expect(failures).toEqual(['activate-timeout'])
+    })
+
+    it('reports a worker that never finishes precaching', async () => {
+        registration.waiting = null
+        const installing = worker('installing')
+        registration.installing = installing
+        const activate = await promptFromInstalling(installing)
+
+        activate()
+        await vi.advanceTimersByTimeAsync(20000)
+        expect(failures).toEqual(['install-timeout'])
+        expect(installing.postMessage).not.toHaveBeenCalled()
     })
 
     it('waits for a worker that is still precaching before telling it to take over', async () => {

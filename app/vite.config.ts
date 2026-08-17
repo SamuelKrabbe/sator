@@ -13,11 +13,15 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
   const version = readFileSync(path.resolve(__dirname, './VERSION'), 'utf-8').trim()
   const apiOrigin = env.VITE_API_BASE ? new URL(env.VITE_API_BASE).origin : undefined
+  // Which deploy a device is actually running: VERSION only changes at a bump,
+  // so it cannot tell a stale install from a current one.
+  const buildId = (process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now())).slice(0, 7)
 
   return {
     define: {
       __APP_VERSION__: JSON.stringify(version),
       __APP_NAME__: JSON.stringify(env.VITE_APP_NAME),
+      __BUILD_ID__: JSON.stringify(buildId),
     },
     plugins: [
       react(),

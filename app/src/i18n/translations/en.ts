@@ -5,6 +5,8 @@ export const en = {
     updateAvailableTitle: 'New version available',
     updateAvailableDescription: 'Update to get the latest improvements.',
     updateAction: 'Update',
+    updateFailedTitle: "The update didn't finish",
+    updateFailedDescription: 'Close the app and open it again. ({{reason}})',
     selectOption: 'Select an option',
     cancel: 'Cancel',
     optional: 'Optional',

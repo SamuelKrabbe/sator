@@ -727,9 +727,26 @@ Postgres before this branch is trusted:
   `waitFor`. They are wrapped now. Three consecutive full-suite runs on
   2026-08-15 were green, which is consistent with the fix but not proof on its
   own for a 1-in-3 flake — the argument is the missing wait, not the runs.
-- The PWA update flow is now proven in Chromium against a real generated worker
-  and a second published build, but still not against two real Railway deploys
-  in sequence, and not on the phone that first showed the loop.
+- **The PWA update still does not land on Samuel's installed Android app**
+  (reported 2026-08-16, after the CSP shipped): the prompt appears, tapping it
+  leaves him on the old build, and only clearing site data fixes it. Not
+  reproduced anywhere else. What *was* measured against the live Vercel
+  deployment: the worker installs, activates, precaches all 63 entries,
+  controls later navigations (`workerStart` > 0) and serves the app offline —
+  so registration, control and offline are fine in production, and the CSP is
+  not implicated. Locally, against two builds on one origin behind the shipped
+  CSP header, the whole flow works in Chromium: same-tab poll, throttled
+  (400kbps/400ms) and cold start all end on the new build. **Do not trust a
+  measurement taken before precaching finishes** — a page loaded while the
+  worker is still installing is legitimately uncontrolled, which reads as "the
+  worker never controls anything" and sent this investigation down a false
+  trail. Diagnosis shipped rather than a guessed fix: `pwa.ts` now reports
+  `install-timeout` / `activate-timeout` / `error` to a callback and the app
+  raises a visible toast, so a button that changes nothing says why; and every
+  build carries a `__BUILD_ID__` (Vercel's commit sha, else a timestamp) shown
+  next to the version in the account panel, so "still the old build" is a fact
+  to read rather than an impression. Next step is one real deploy with those
+  two in place.
 - **The sheet drag has not been retested on a real phone since the callback-ref
   fix.** Neither DevTools emulation nor CDP-synthesized touch contends for a
   gesture, so nothing local can stand in for that check.

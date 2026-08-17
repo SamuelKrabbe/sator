@@ -5,6 +5,8 @@ export const es = {
     updateAvailableTitle: 'Nueva versión disponible',
     updateAvailableDescription: 'Actualiza para recibir las últimas mejoras.',
     updateAction: 'Actualizar',
+    updateFailedTitle: 'La actualización no se completó',
+    updateFailedDescription: 'Cierra la aplicación y ábrela de nuevo. ({{reason}})',
     selectOption: 'Seleccione una opción',
     cancel: 'Cancelar',
     optional: 'Opcional',
