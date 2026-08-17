@@ -117,6 +117,12 @@ the replacement. Boot styles must stay inside `@layer boot`.
   state-backed callback ref that **ignores `null`** — Ark recomposes refs every
   render (`useSheetDragDismiss.ts`).
 - Drag gestures need `touch-action` on the zone *and* a non-passive `touchmove`.
+- Every bottom sheet goes through `components/common/BottomSheet.tsx` — handle,
+  header, on-scroll rule, trailing close. Two hand-built sheets drifted apart
+  immediately; don't build a third.
+- `window.scrollTo` is a **no-op**: the boot stylesheet gives `html, body`
+  `height: 100%; overflow: auto`, so the body is the scrolling box. Use
+  `scrollPageToTop` in `utils/dom.ts`. `scrollIntoView` is unaffected.
 - A dismissable layer opened in the same tick another closes is dismissed before
   it paints.
 - `Popover.Trigger asChild` passes id/ref/onClick to its child; a child that

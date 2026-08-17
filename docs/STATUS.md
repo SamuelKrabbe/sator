@@ -11,10 +11,11 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 - **Browser verification owed** on a list of surfaces — see "Open debt" below.
   Ten defects on this branch appeared only in a real browser after every jsdom
   suite was green, so this is a requirement, not polish. Owed as of 2026-08-17:
-  the tonal add-to-comparison button, the calculation-trace sheet on
-  `/comparison`, and count rounding on both screens. The sheet's drag-to-dismiss
-  needs a real device, not Chromium — synthesized touch does not reproduce the
-  browser claiming the gesture mid-drag.
+  the tonal add-to-comparison button, count rounding on both screens, the
+  reworked action row at the end of `/comparison`, and both bottom sheets on the
+  shared shell — the cultivar sheet lost its footer close, so that one is a
+  regression check, not a new-feature check. Drag-to-dismiss on the trace sheet
+  was confirmed on a real device on 2026-08-17.
 - **A PDF appendix for the calculation trace is not built.** The trace builder is
   pure and locale-aware precisely so `lib/pdf` can consume it; the client keeps
   the PDF, so that is where the derivation ultimately belongs.
@@ -833,6 +834,44 @@ keystroke and would otherwise raise one per character. Corrupt stored comparison
 entries were dropped silently on load; the count is now returned and reported
 once per mount. Left alone deliberately: `usePartners` never surfaces its error,
 but it feeds decorative footer logos only.
+
+## Landed: one sheet shell, sheet actions, and the scroll that never happened, 2026-08-17
+
+**`window.scrollTo` does nothing in this app.** The boot stylesheet in
+`index.html` gives `html, body` `height: 100%; overflow: auto`, which makes the
+body the scrolling box; `window.scrollTo` addresses a viewport that has no
+overflow of its own. Both add-to-comparison scrolls were silently no-ops from the
+day they were written, and jsdom cannot catch it — there is no layout. What hid
+it for so long is that `scrollIntoView`, used everywhere else on the same
+screens, does not care which box scrolls. `scrollPageToTop` in `utils/dom.ts`
+scrolls whichever box holds the offset. The post-navigation scroll also moved
+into a `requestAnimationFrame`: scrolling the outgoing page to the top leaves the
+incoming one wherever the browser put it.
+
+**The comparison's actions moved to the end of the comparison.** Export, explain
+and clear sat split — two in the page header, one at the bottom — so the page
+opened with two controls for something the user had not read yet. They are now
+one row after the detail cards, ordered export, explain, clear: leading solid
+primary, outline, ghost.
+
+**One shell for every bottom sheet**, `components/common/BottomSheet.tsx`, with
+`useSheetDragDismiss` moved beside it. There were two sheets and they had already
+drifted: the cultivar sheet dismissed through a full-width footer button, the
+trace sheet through a header X.
+
+The resolution follows M3 and Google's own sheets (Maps place card, Photos info):
+**drag handle plus a close button in the header, no footer close.** A footer is
+for the sheet's primary action; one spent entirely on "Close" burns a persistent
+band on the least valuable control while duplicating three dismiss routes that
+already exist. And a gesture must never be the only way out — drag is the fast
+path for whoever knows it, the button is what makes the sheet usable for whoever
+does not, backdrop tap and Escape cover the rest. The header's trailing cluster
+reads "what this sheet does, then how to leave it", so the cultivar sheet's
+export-image icon sits left of the close.
+
+The known tradeoff: a top-right close is a thumb stretch on a tall phone. The
+drag handle and the backdrop are both reachable, which is why the footer button
+was not kept as a second bottom-of-screen affordance.
 
 ## Parked, do not execute without asking
 
