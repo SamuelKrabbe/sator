@@ -55,7 +55,9 @@ Two properties matter more than the arithmetic. **Nothing rounds before a view
 formats it** — `computeRawResults` returns raw numbers and the comparison feature
 derives from the same function, so the table and the report cannot disagree.
 Money is the exception, fixed to two decimals, because a floating-point artefact
-in a currency string reads as a bug. And **per-linear-metre figures depend on row
+in a currency string reads as a bug. Views round counts on the way to the screen
+(§2.6), which is not the same thing and must not migrate upstream. And
+**per-linear-metre figures depend on row
 spacing**, so they are comparable only between two inline sowings; the comparison
 drops them when the two sides used different methods.
 
@@ -131,6 +133,35 @@ detection.
   object — that is a record cached before the feature existed, in Portuguese.
 - Older rows are filled by `backfill-translations`; `api/README.md` explains why
   it must never exit non-zero.
+
+### 2.6 The comparison and its verdict
+
+Two calculations, never three: a third card has no place in a verdict, so a
+further add is refused rather than silently dropping the oldest, and an identical
+pair is refused too — it would render a 0% verdict and two rows nothing can tell
+apart. Both refusals raise their own toast; the user never loses the calculation
+they just ran. Entries live in `sessionStorage` only, never on the server.
+
+Two rules decide what the client is being shown, and both are stated in the app
+because a client who cannot check them has to take the number on faith:
+
+- **The percentage is taken over the lower value** — `(high − low) / low × 100`.
+  "A is 50% better than B" means A is 1.5 × B.
+- **The winner is a two-of-three majority** across established plants per
+  hectare, cost per 1,000 established plants and the efficiency index. The
+  advantage rows restate figures that already voted, so they are excluded from
+  the tally.
+
+`utils/calculationTrace.ts` re-derives every step from the entry's stored form
+through `computeRawResults`, so the sheet that explains the verdict cannot drift
+from the arithmetic that produced it. It is pure and locale-aware: a PDF appendix
+can consume it without creating a second source of truth.
+
+**Counts round for display only.** `formatCount` prints seeds and plants whole
+from 10 up and keeps one decimal below that, where rounding 0.4 plants/m² to "0"
+would read as none at all. Nothing upstream rounds — see §2.1 — so two entries
+can legitimately both display "127" while carrying a sub-1% delta computed on
+127.4 against 126.4.
 
 ---
 

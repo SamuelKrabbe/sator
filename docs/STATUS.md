@@ -10,7 +10,14 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 - **Browser verification owed** on a list of surfaces — see "Open debt" below.
   Ten defects on this branch appeared only in a real browser after every jsdom
-  suite was green, so this is a requirement, not polish.
+  suite was green, so this is a requirement, not polish. Owed as of 2026-08-17:
+  the tonal add-to-comparison button, the calculation-trace sheet on
+  `/comparison`, and count rounding on both screens. The sheet's drag-to-dismiss
+  needs a real device, not Chromium — synthesized touch does not reproduce the
+  browser claiming the gesture mid-drag.
+- **A PDF appendix for the calculation trace is not built.** The trace builder is
+  pure and locale-aware precisely so `lib/pdf` can consume it; the client keeps
+  the PDF, so that is where the derivation ultimately belongs.
 - **The `injectManifest` service-worker work has not been seen on Vercel yet.**
   Verified on a real Android device against a locally served build; the live
   deploy is one look away and `check:csp` covers the only part that could differ.
@@ -777,6 +784,55 @@ Samuel abandoned the Go→Spring Boot move on 2026-08-16 and the scaffold from
 invalidated a finished handoff document wholesale, so the documentation step is
 now unblocked — it describes the Go backend, and nothing is waiting on a stack
 choice.
+
+## Landed: comparison flow, verifiability and display rounding, 2026-08-17
+
+Four complaints from one walkthrough, plus the audit they prompted.
+
+**The flow abandoned the user mid-comparison.** Adding the first calculation
+cleared the result and said nothing about wanting a second; adding the second
+left them on the calculator with the finished comparison a tab away. The first
+add now returns to the top of `/`, the second navigates to `/comparison`. The
+count is read *before* the add — the hook's state is stale for the rest of that
+render. Refusals still only raise their toast.
+
+**The add-to-comparison button read as disabled.** An outline control beside a
+solid green one is not "secondary", it is "off". Now a filled tonal button on
+`secondaryContainer` at the PDF trigger's size; label contrast 11.7:1 light,
+8.3:1 dark. The tonal fill itself measures 1.23:1 against the card in light and
+1.66:1 in dark — that is inherent to M3 filled-tonal, where the label carries the
+contrast, and is why the fill was chosen over darkening a raw ramp step.
+
+**"How can I trust this?" had no answer in the product.** `/comparison` now opens
+a bottom sheet — same shell and `useSheetDragDismiss` as the cultivar drawer —
+that re-derives every step from the entry's stored form through
+`computeRawResults`, states the two invisible rules (percentage over the lower
+value; a two-of-three majority picks the winner), and is written for a farmer:
+the step is named, one plain sentence says what it means in the field, and the
+formula follows as proof rather than as the explanation. The builder is pure, so
+the PDF appendix that should follow will not create a second source of truth.
+
+**Counts round for display only.** `formatCount` — whole from 10 up, one decimal
+below, where rounding 0.4 plants/m² to "0" would read as none. Applied to the two
+headline results, the comparison cards, the count indicators and the PDF table;
+`efficiencyIndex` keeps its tenth because it is a ratio, not a count. This does
+*not* undo "rounding left the calculation" under P6 above: every percentage,
+verdict and projection still runs on the unrounded value. The visible
+consequence, which is correct and looks wrong: two entries can both display
+"127" while carrying a sub-1% delta computed on 127.4 against 126.4.
+
+**Silent-failure audit of `app/`.** Every user-facing flow was checked for a path
+that fails without telling the user. Already covered: PDF generate/share/
+download, feedback send and offline queue, clipboard copy, sign-out reason,
+cultivar load failure, PDF preview failure, native-share fallback to download.
+Fixed here: `sessionStorage` write failures across the calculator form, result
+and comparisons only reached `console.warn`, so a user could lose their work on
+reload with no warning — `src/lib/sessionStore.ts` reports the failure and
+`warnPersistenceFailed` raises one toast per session, since the form persists per
+keystroke and would otherwise raise one per character. Corrupt stored comparison
+entries were dropped silently on load; the count is now returned and reported
+once per mount. Left alone deliberately: `usePartners` never surfaces its error,
+but it feeds decorative footer logos only.
 
 ## Parked, do not execute without asking
 
