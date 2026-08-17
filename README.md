@@ -1,136 +1,94 @@
 # Sator
 
-Sator é uma plataforma desenvolvida para auxiliar o cálculo de **Sementes Puras Viáveis (SPV)**, oferecendo uma forma rápida, precisa e padronizada de realizar cálculos relacionados à utilização de sementes forrageiras.
+Sator calculates **SPV — Sementes Puras Viáveis** (pure viable seeds) for forage
+seed buyers in Brazilian agriculture: a fast, accurate and standardised answer to
+what a seed lot actually delivers per square metre and what a hectare costs.
 
-O projeto é composto por uma aplicação principal utilizada pelos clientes e uma aplicação administrativa destinada ao gerenciamento dos dados utilizados pela plataforma.
+There is a customer application and an administrative one, over a shared backend.
 
-> **Status:** Em desenvolvimento
+> **Status:** in development, not yet released to production.
 
----
-
-## Estrutura do projeto
+## Layout
 
 ```text
-.
-├── admin/          # Aplicação administrativa (React + Vite)
-├── api/            # API e regras de negócio (Go)
-├── app/            # Aplicação principal (React + Vite)
-├── docs/           # HANDOFF.md, documentação legal, especificações e planos
-├── run             # Sobe Postgres, api/, app/ e admin/ juntos
-├── bump-version.sh # Propaga a versão da raiz para cada componente
-└── VERSION         # Versão atual do projeto
+admin/            # staff console (React + Vite)
+api/              # REST API and business rules (Go)
+app/              # customer application (React + Vite)
+docs/             # HANDOFF.md, STATUS.md, legal documents, specs and plans
+run               # brings up Postgres, api/, app/ and admin/ together
+bump-version.sh   # propagates the root version to every component
+VERSION           # current version
 ```
 
-Cada componente é independente: não há pacote compartilhado entre `app/` e
-`admin/`, apenas convenções paralelas.
+Each component is independent. There is no shared package between `app/` and
+`admin/` — the conventions are parallel, not common, and that is deliberate.
 
----
+## The three components
 
-## Componentes
+**`api/`** — Go, Postgres, JWT, SSE. The source of truth for every business rule;
+the two frontends mirror rules for the sake of the interface but never own one.
 
-### Sator
+**`app/`** — what customers use: the SPV calculator, the cultivar catalogue, a
+side-by-side comparison of two calculations, and PDF reports. Installable,
+offline-capable, phone-first.
 
-Aplicação utilizada pelos clientes para:
+**`admin/`** — what staff use: cultivars and their agronomic details, partners and
+their brands, per-brand PMS standards, users, roles, and brand logo management.
 
-* Calcular Sementes Puras Viáveis (SPV);
-* Consultar cultivares disponíveis;
-* Gerar relatórios em PDF;
-* Utilizar informações oficiais cadastradas pela administração.
-
----
-
-### Sator Admin
-
-Aplicação destinada à administração da plataforma.
-
-Permite o gerenciamento de:
-
-* Cultivares;
-* Marcas;
-* Parceiros;
-* Usuários administrativos;
-* Permissões de acesso;
-* Logotipos de marcas e parceiros.
-
----
-
-## Tecnologias
-
-### Frontend
-
-* React
-* TypeScript
-* Vite
-* Chakra UI
-
-### Backend
-
-* Go
-* PostgreSQL
-* sqlc
-* Goose
-* JWT
-
-### Infraestrutura
-
-* Railway (API e Postgres)
-* Vercel (`app/` e `admin/`)
-* Armazenamento de objetos compatível com S3 (Cloudflare R2) para logotipos
-* Resend (envio de e-mail)
-
----
-
-## Desenvolvimento
+## Running it
 
 ```sh
-./run up        # Postgres + api/ + app/ + admin/
-./run down      # encerra tudo (a porta 8080 fica ocupada se isso for pulado)
+./run           # Postgres + api/ + app/ + admin/
+./run down      # stop everything; port 8080 stays squatted otherwise
 ```
 
-Cada componente também roda isolado: `api/run.sh`, e `npm run dev` em `app/` e
-`admin/`. Consulte o README de cada pasta.
+Each component also runs alone — `api/run.sh`, and `npm run dev` in `app/` and
+`admin/`. See the README in each folder.
 
-A versão é propagada a partir do arquivo `VERSION` da raiz:
+Versions come from the root `VERSION` file:
 
 ```sh
-./bump-version.sh patch    # ou minor | major, e as formas negativas
+./bump-version.sh patch    # or minor | major, and the negative forms
 ```
 
-Um `major` da API muda o prefixo de rota (`/api/v{major}`) e exige novo deploy
-dos frontends.
+An API major changes the route prefix (`/api/v{major}`), so it is breaking and
+forces a frontend redeploy.
 
-## Documentação
+## Stack
 
-* **`docs/HANDOFF.md` — documentação do sistema inteiro.** Regras de negócio,
-  os dois sistemas de autenticação, o modelo de eventos, deploy e runbook
-  operacional, escrito para quem chega sem contexto. Comece por aqui.
-* `api/README.md`, `app/README.md`, `admin/README.md` — comandos, configuração e
-  as armadilhas de cada componente
-* `docs/` — documentação legal (Política de Privacidade, Termos de Uso, Licença)
-* `docs/STATUS.md` — estado do branch, dívidas abertas e planos parados
-* `docs/superpowers/{specs,plans}/` — especificações e planos de implementação
-* `CLAUDE.md` — convenções, regras fixas e armadilhas conhecidas do repositório
+React 19, TypeScript, Vite and Chakra UI 3 on the frontends; Go, PostgreSQL,
+sqlc, Goose and JWT on the backend. Deployed to Railway (API and database) and
+Vercel (both frontends), with Cloudflare R2 for images, Resend for email, DeepL
+for translation and MaxMind for geolocation.
 
----
+## Documentation
 
-## Segurança
+Engineering documentation is in English; product and legal text is Portuguese.
 
-Caso seja identificada alguma vulnerabilidade de segurança, entre em contato por meio do e-mail:
+* **`docs/HANDOFF.md` — the whole system.** Business rules, the two auth systems,
+  the event model, deployment and the operational runbook, written for someone
+  arriving with no context. Start here.
+* `api/README.md`, `app/README.md`, `admin/README.md` — commands, configuration
+  and the traps specific to each component.
+* `docs/STATUS.md` — branch state, open debt and parked plans.
+* `docs/COMMENTS.md` — the comment rule the whole codebase follows.
+* `docs/relatorio-tecnico-sator.md` — stakeholder-facing technical report, in
+  Portuguese.
+* `docs/superpowers/{specs,plans}/` — historical design specs and implementation
+  plans.
+* `CLAUDE.md` — repository conventions and standing rules.
 
-**[suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)**
+## Security
 
-Solicitamos que vulnerabilidades não sejam divulgadas publicamente antes de serem analisadas.
+To report a vulnerability, email
+**[suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)**.
+Please do not disclose publicly before it has been reviewed. Details in
+`docs/SECURITY.md`.
 
----
+## Licence
 
-## Licença
+Proprietary. All rights in the source code, documentation, visual identity and
+remaining components belong to the rights holder. Reproduction, modification and
+distribution without prior authorisation are prohibited.
 
-Este software é proprietário.
-
-Todos os direitos sobre o código-fonte, documentação, identidade visual e demais componentes pertencem ao respectivo titular dos direitos.
-
-É proibida a reprodução, modificação ou distribuição deste software sem autorização prévia.
-
----
-
-© 2026. Todos os direitos reservados.
+© 2026. All rights reserved.

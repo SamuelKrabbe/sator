@@ -1,8 +1,56 @@
 # Branch status and open debt
 
-Working detail for the current program. `CLAUDE.md` carries only the summary and
-the standing rules; this file carries the narrative. Check `git status` and
-`git log` rather than trusting a hash recorded here.
+**How to read this file.** `CLAUDE.md` carries the rules; this carries the
+narrative behind them and the record of what is unfinished. Nobody needs to read
+it end to end — the section below is the whole of what is currently open, and
+everything after it is history you can search when a rule stops making sense.
+Check `git status` and `git log` rather than trusting a hash recorded here.
+
+## Open right now
+
+- **Browser verification owed** on a list of surfaces — see "Open debt" below.
+  Ten defects on this branch appeared only in a real browser after every jsdom
+  suite was green, so this is a requirement, not polish.
+- **The `injectManifest` service-worker work has not been seen on Vercel yet.**
+  Verified on a real Android device against a locally served build; the live
+  deploy is one look away and `check:csp` covers the only part that could differ.
+- **Legal documents are not split per app**, only updated as shared content.
+- **Two commits carry the wrong attribution** (`351e6ac`, `8d52769`) from a
+  sibling agent's broad `git add`. Tree content is correct; worth one squash pass
+  at branch finish if clean history is wanted.
+- **Nothing is merged to `main`**, which still sits at `0eb8c4f`.
+
+## Verification techniques that actually work here
+
+- **Browser:** Chromium through the `playwright-chromium` skill; install builds
+  via the driver's own CLI, never `npx playwright install`. A Playwright
+  *element* screenshot clips at the scroll container, so a half-painted canvas in
+  one is an artifact, not a bug.
+- **PDFs:** dump the bytes and render with `pdftoppm` rather than trusting the
+  in-app viewer.
+- **Service workers:** a real Android device is the only honest test. Serve a
+  built `dist/` over `adb reverse` (localhost is a secure context, so the worker
+  is real), attach with `adb forward tcp:9222 localabstract:chrome_devtools_remote`
+  plus Playwright's `connectOverCDP`, and use CDP `ServiceWorker.stopWorker` to
+  reproduce the stopped-worker condition on demand.
+
+## Why three theme rules read the way they do
+
+`CLAUDE.md` states these as bare rules; the reasons are here.
+
+- **Boot styles must stay inside `@layer boot`.** Unlayered CSS outranks *every*
+  cascade layer, so an unlayered boot rule froze `body`'s background at whatever
+  `data-boot` was at load time and no theme could move it afterwards.
+  `theme.test.ts` pins the layer.
+- **`gray` is declared in `tokens.ts`, not inherited from Chakra.** Both ramps are
+  OKLCH at hue 150; Chakra's default Zinc is hue 286, which reads visibly cold
+  beside them. Reasoning and the measured comparison:
+  `docs/superpowers/specs/2026-08-03-palette-revision-design.md`.
+- **`size="full"` is not a full-screen dialog.** `theme/recipes.ts`'s dialog
+  `base` sets positioner `pt` 10vh/20vh, 4-unit side padding and `maxH`
+  `calc(80vh - 2rem)`/`76vh`, and that beats the size variant. Set the geometry
+  explicitly on positioner *and* content — `PdfPreviewDialog.tsx` is the worked
+  example.
 
 `development` is pushed to `origin/development` and nothing has been merged to
 `main`, which still sits at `0eb8c4f`. Never merge to `main` unasked.
@@ -501,10 +549,11 @@ Config: `DEEPL_API_KEY`, `DEEPL_BASE_URL` and a timeout, all in `example.env`.
 against `api.deepl.com`; the wrong host returns 403**, which is why the base
 URL is configurable at all.
 
-**Still owed, and it is the whole risk surface:** nothing in this feature has
-ever spoken to the real DeepL API. Every test fakes the `Translator`, and the
-integration test added to `internal/server` is build-tagged `integration` like
-the rest. See the deployment ordering note under Open debt before pushing.
+**Exercised against the real DeepL API on 2026-08-16** (reported by Samuel): a
+real key, a real save, and `backfill-translations` run against the database.
+Translation and the backfill both worked. The automated tests still all fake the
+`Translator`, so the auth-host rule and the live request path rest on that one
+run rather than on CI.
 
 ## Landed: login telemetry, 2026-08-16
 
@@ -577,6 +626,82 @@ All from Samuel's own phone, and all invisible to DevTools device emulation:
 - **Changing a brand's code did not sign anyone out.** `UpdatePartnerBrand` now
   deletes that brand's refresh tokens in the same transaction when the code
   actually changes, covered by integration tests against real Postgres.
+
+## Landed: `injectManifest`, 2026-08-16
+
+Both apps now build their service worker from a hand-written `src/sw.ts` instead
+of Workbox's `generateSW`. The point is one line: the `message` listener is
+attached synchronously at the top of the file, so a worker Android has stopped
+restarts and receives `SKIP_WAITING`. `generateSW` put that listener inside the
+async `define(["./workbox-…"], …)` callback, which a stopped worker never
+reaches — the defect recorded above. `pwa.ts` is untouched, still byte-identical
+across the two apps, and `discardAndReload()` and its tests stay as the last
+resort.
+
+- **The two `sw.ts` are byte-identical**, which means `admin/` gained `app/`'s
+  runtime-caching rules (API `NetworkFirst`, fonts/images `CacheFirst`, scripts
+  and styles `StaleWhileRevalidate`). That is a deliberate behaviour change,
+  chosen over a gated single file or two divergent workers. What stayed per-app
+  is the precache `globPatterns`, which live in each `vite.config.ts`: `app/`
+  precaches everything, `admin/` still only `index.html` plus icons.
+- The API route's origin now comes from `import.meta.env.VITE_API_BASE` read
+  inside `sw.ts`. The old "self-contained RegExp literal" rule existed because
+  `generateSW` serialized `urlPattern` functions through `toString()`; under
+  `injectManifest` the worker is really bundled and the plugin passes `envDir`
+  and `envPrefix` through to that build, so the workaround is gone.
+- **`sw.ts` needs the `WebWorker` lib, which cannot share a program with `DOM`.**
+  Each app has a `tsconfig.worker.json` referenced from its solution
+  `tsconfig.json`, and `tsconfig.app.json` excludes `src/sw.ts`. So
+  `tsc --noEmit -p tsconfig.app.json` does *not* check the worker — `npm run
+  build` (`tsc -b`) does.
+- `rollupFormat` is left at the plugin's `es` default and the built `sw.js`
+  contains **zero** `import`/`export` statements (workbox is bundled,
+  `inlineDynamicImports` is on), so it still registers as a classic script and
+  `pwa.ts`'s `register(SW_URL, { scope: '/' })` needs no `{ type: 'module' }`.
+  A top-level import in `sw.ts` would break that silently, on devices only, so
+  `npm run check:sw` now asserts it after every build — along with the presence
+  of a `SKIP_WAITING` handler. Both failure modes were confirmed red before the
+  check was wired into CI.
+- `workbox-{precaching,routing,strategies,expiration,cacheable-response}` are now
+  explicit dependencies in both apps. They were only present by hoisting from
+  `workbox-build`.
+- **The byte-identity of the update path is now enforced**, not just documented:
+  `design-tokens-ci.yml` became `cross-app-guards-ci.yml` and gained a job that
+  diffs `lib/pwa.ts`, `lib/pwa.test.ts` and `sw.ts`. `admin/` running a stale
+  fork of `pwa.ts` is exactly what that guard exists to prevent.
+- `npm run check:csp` passes in both apps after a build; nothing about the boot
+  script or `worker-src 'self' blob:` changed.
+
+**Verified on the real device (2026-08-16)**, since jsdom proves nothing here.
+Each app's `dist/` served over `adb reverse` to Chrome on the phone (localhost is
+a secure context, so the worker is real), driven through
+`adb forward tcp:9222 localabstract:chrome_devtools_remote` + `connectOverCDP`.
+Sequence per app: load, reload to get a controlled page, rebuild with a different
+`VERCEL_GIT_COMMIT_SHA`, `registration.update()`, wait for the *Nova versão
+disponível* toast, then **stop the waiting worker outright** with CDP
+`ServiceWorker.stopWorker` — the exact condition that used to be fatal — and tap
+*Atualizar*. Both apps: `waiting` cleared, the document came back on a new entry
+chunk, and **no `Service worker ignored SKIP_WAITING` line**, so the fallback
+never fired. `admin/`'s run logged nothing at all after the tap.
+
+Two things found in passing:
+
+- **`__BUILD_ID__` barely changed locally — fixed.** It was
+  `(VERCEL_GIT_COMMIT_SHA ?? String(Date.now())).slice(0, 7)`, and the first
+  seven digits of a 13-digit millisecond timestamp only move every ~2.8 hours, so
+  two local builds inside that window were byte-identical and there was no update
+  to offer. It silently wasted the first device run. Now
+  `VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? Date.now().toString(36)`, verified by two
+  consecutive builds emitting different entry hashes. Vercel behaviour is
+  unchanged.
+- Under `vite preview`, `/_vercel/insights/script.js` falls through to
+  `index.html` and throws `Unexpected token '<'`. Not fixed: a preview-only
+  artifact of the SPA fallback, and those files exist on Vercel.
+
+**Still not verified:** no real Vercel deploy of any of this. The device runs
+above went against a local `dist/` over `adb reverse`, which exercises the worker
+but not Vercel's headers. `npm run check:csp` covers the part that could
+plausibly differ.
 
 ## Before handoff: document the whole system
 
@@ -750,8 +875,8 @@ Postgres before this branch is trusted:
   running the new bundle. `admin/` — whose button previously did nothing at all
   — prompted and landed the new build in under two seconds, its worker still
   running. **The cost is real:** every time the fallback fires the device
-  re-precaches ~5MB, which is why `injectManifest` is worth doing rather than
-  leaving this as the permanent answer.
+  re-precaches ~5MB, which is why `injectManifest` was worth doing rather than
+  leaving this as the permanent answer — it landed later the same day.
 - **A stopped waiting worker never receives `SKIP_WAITING`.** Second defect,
   measured on the same device: posting the message straight to
   `registration.waiting` (state `installed`) produced no state change in 30
@@ -762,10 +887,10 @@ Postgres before this branch is trusted:
   already dismissed, recoverable only by clearing site data. `activateWaitingWorker`
   now falls back to `registration.unregister()` + reload when the worker ignores
   the message: the next load fetches from the network and precaches again, so it
-  costs one download rather than offline support. **A proper fix is
-  `injectManifest`**, where the listener can be attached synchronously at the top
-  of our own `sw.ts`; that is a larger change to the offline path and is not
-  done.
+  costs one download rather than offline support. **The proper fix,
+  `injectManifest`, landed later the same day** — see the section below. The
+  fallback is kept and still tested; it is now the last resort it was meant to
+  be, not the normal path.
 - **The update prompt was gated on `navigator.serviceWorker.controller`, and
   that is why nothing ever updated.** Caught on Samuel's own phone on
   2026-08-16 over adb + CDP (`adb forward tcp:9222 localabstract:chrome_devtools_remote`,
@@ -806,10 +931,12 @@ Postgres before this branch is trusted:
 - **The sheet drag has not been retested on a real phone since the callback-ref
   fix.** Neither DevTools emulation nor CDP-synthesized touch contends for a
   gesture, so nothing local can stand in for that check.
-- `dev-sator-api` needs `TRUST_PROXY_HEADERS=true` and the MaxMind credentials
-  set, and its GeoIP database lives in the container filesystem — every deploy
-  re-downloads ~60MB against MaxMind's 30/day free-tier limit. A Railway volume
-  would fix that; a crash-looping service would burn the quota first.
+- **Geolocation resolves on `dev-sator-api`** as of 2026-08-16 (reported by
+  Samuel), with `TRUST_PROXY_HEADERS=true` and the MaxMind credentials set. The
+  quota shape is unchanged and still worth watching: the GeoIP database lives in
+  the container filesystem, so every deploy re-downloads ~60MB against MaxMind's
+  30/day free tier. A Railway volume would fix it; a crash-looping service would
+  burn the quota first.
 - A brand whose code changed keeps its already-issued access token until it
   expires, so the sign-out lands at the next refresh, not instantly.
 - P4.5's browser pass covered `admin/` fully in both Firefox and Chromium
@@ -835,21 +962,19 @@ Found while refreshing these docs on 2026-08-15, not fixed:
   dialog actually closes on click (`dialogAfterClick: 0`) — the markup is
   identical across all ten, so the other eight ride on that.
 
-From the cultivar-detail i18n work, owed before it can be trusted:
+From the cultivar-detail i18n work:
 
-- **Nothing has run against the real DeepL API.** Every unit test fakes the
-  `Translator`; the auth-host rule (free key ↔ `api-free.deepl.com`) is
-  documented from DeepL's behaviour, not from a request this branch made. One
-  real key and one real save is the whole gate.
-- **Deployment order, and Railway will not wait for you.** Migration `00021`
-  applies on push. `DEEPL_API_KEY` and `DEEPL_BASE_URL` must be set on the
-  target service *before* the push, or every cultivar-details save fails 502
-  the moment the new code is live. Then run `api backfill-translations`
-  (`--dry-run` first) against that database — until it runs, every existing row
-  has empty EN/ES and the apps fall back to the source language, which is
-  correct but not the feature.
-- `app/` renders the localized fields but was never seen doing it in a browser
-  in EN or ES, and the local database has no cultivar with translations filled.
+- ~~**Nothing has run against the real DeepL API.**~~ — done 2026-08-16. A real
+  key and a real save went through, and `backfill-translations` ran against the
+  database. Every automated test still fakes the `Translator`, so CI does not
+  cover the live request path; that one run is the evidence.
+- **Deployment order still applies to the next environment.** Migration `00021`
+  applies on push, and `DEEPL_API_KEY` / `DEEPL_BASE_URL` must be set on the
+  target service *before* the push or every cultivar-details save fails 502 the
+  moment the new code is live. Run `backfill-translations` (`--dry-run` first)
+  after, or existing rows keep empty EN/ES.
+- Still owed: `app/` rendering the localized fields **seen in a browser** in EN
+  or ES. The code path is exercised by tests, the rendering is not.
 
 Found during P5a, deliberately not fixed there:
 

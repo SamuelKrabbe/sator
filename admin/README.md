@@ -19,15 +19,20 @@ npm run lint          # eslint
 npm test              # vitest run
 npm run check:tokens  # design-token guard over scripts/migrated-files.json
 npm run check:csp     # CSP pins dist/index.html's inline boot script by hash
+npm run check:sw      # dist/sw.js is a classic script and handles SKIP_WAITING
 npm run preview       # serve the production build
 ```
 
-CI (`.github/workflows/admin-ci.yml`) runs `check:tokens`, test, build and
-`check:csp` — not lint; run that locally.
+`check:csp` and `check:sw` read `dist/`, so they follow a build. CI
+(`admin-ci.yml`) runs everything above except lint — run that locally.
+`cross-app-guards-ci.yml` also diffs what this app shares byte-for-byte with
+`app/`.
 
 To typecheck without building, use `./node_modules/.bin/tsc --noEmit -p
 tsconfig.app.json`. Plain `npx tsc --noEmit` resolves the solution-style
 `tsconfig.json` (`"files": []`) and reports success without checking anything.
+Note that `tsconfig.app.json` **excludes `src/sw.ts`** — the service worker is
+checked by `tsconfig.worker.json`, which only `npm run build` (`tsc -b`) reaches.
 
 ## Configuration
 
@@ -53,17 +58,13 @@ src/
 ├── features/      # auth, cultivars, events, images, legal,
 │                  # partners, standards, users
 ├── i18n/          # translations/{pt,en,es}.ts — all three need every key
-├── lib/           # api client, pwa
+├── lib/           # api client, pwa (worker registration + update prompt)
+├── sw.ts          # the service worker itself, built by injectManifest
 ├── styles/
 ├── test/          # vitest setup and render helpers
 ├── theme/         # tokens, semantic roles, recipes, density, springs
 └── utils/
 ```
-
-Page actions are not rendered by the page: each page calls
-`usePageHeader(titleKey)` and portals its controls through `PageActions` into the
-header slot (`components/layout/PageHeaderContext.tsx`). Below `md` they collapse
-into icon triggers that expand over the header row.
 
 ## Notes a maintainer needs
 
@@ -84,19 +85,13 @@ they hide each other, including whichever was just clicked.
 Every select is `components/ui/AppSelect.tsx`. A `NativeSelect` hands Android the
 OS picker sheet, which ignores the theme entirely.
 
-### Dialogs
+### Dialogs and popovers
 
-A childless `Dialog.CloseTrigger` renders an empty square — wrap a real
-`CloseButton` with `asChild`. `size="full"` does not give a full-screen dialog:
-the recipe's base geometry beats the size variant, so set it explicitly on
-positioner *and* content. Don't override `positioner: { zIndex: "modal" }`: zag
-syncs the backdrop's z-index from the content, and pinning the positioner lower
-leaves the backdrop above the panel.
-
-`Popover.Trigger asChild` clones its child and passes id, ref and onClick as
-props. A child that drops them opens nothing, and wrapping the button in a `<div>`
-makes zag's focus-restore a silent no-op. It also *merges* onClick, so a trigger
-carrying its own handler fires open twice.
+The traps — childless `Dialog.CloseTrigger`, `size="full"` losing to the recipe's
+base geometry, the `positioner` z-index override, `Popover.Trigger asChild`
+dropping cloned props — are listed under "Overlays, portals and motion" in the
+root `CLAUDE.md`. One extra that only bites here: `Popover.Trigger` also *merges*
+onClick, so a trigger carrying its own handler fires open twice.
 
 ### Data and events
 
@@ -110,22 +105,34 @@ SSE matches `lastEvent.entity` against a literal per provider, and the backend's
 broadcast string is maintained separately from the frontend's check. A typo
 mismatch fails silently.
 
+### Service worker updates
+
+This app is a PWA too, and its update path is **the same implementation as
+`app/`'s**: `src/sw.ts`, `src/lib/pwa.ts` and `pwa.test.ts` are byte-identical
+across both apps and diffed in CI. Edit `app/`'s copy and `cp` it here — this app
+once ran a stale fork whose update button did nothing at all, on every device.
+`app/README.md`'s service-worker section explains the rest and applies verbatim.
+
+Per-app is the precache list in `vite.config.ts`: `admin/` precaches only
+`index.html` plus icons, enough to install and serve the SPA navigation fallback.
+It is **not** offline-capable. It does share `app/`'s runtime-caching rules, as a
+consequence of the shared worker rather than a requirement of its own.
+
 ### Theme
 
 Roles from `theme/semantic.ts`, `textStyle` names and role radii only — never
 hand-picked scale steps, raw font sizes or pixel radii. `check:tokens` enforces
 this for files in `scripts/migrated-files.json`; add a file there in the commit
 that migrates it. `tokens.ts`, `semantic.ts`, `springs.ts` and `theme.test.ts` are
-byte-identical with `app/`'s copies behind a CI diff — copy across, never
-hand-edit both.
+byte-identical with `app/`'s copies behind the same CI diff that guards the PWA
+files — copy across, never hand-edit both. `recipes.ts` and `density.ts` are
+per-app and deliberately outside it.
 
 ## Deployment
 
 Vercel (`vercel.json`), against the Go API in `../api`.
 
-`vercel.json`'s `Content-Security-Policy` pins `index.html`'s inline boot script
-by `sha256-`, computed from the *built* file — change that script and the
-deployed app white-screens until the hash is recomputed. `npm run check:csp`
-catches the drift and prints the replacement; it needs a `dist/` from a fresh
-build. A new external host (analytics, storage, a different API origin) needs its
-own `connect-src`/`img-src` entry there too.
+`vercel.json`'s CSP pins `index.html`'s inline boot script by `sha256-` of the
+*built* file, so editing that script white-screens the deploy until the hash is
+recomputed — `npm run check:csp` catches it and prints the replacement. A new
+external host needs its own `connect-src`/`img-src` entry there too.

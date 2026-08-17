@@ -19,15 +19,20 @@ npm run lint          # eslint
 npm test              # vitest run
 npm run check:tokens  # design-token guard over scripts/migrated-files.json
 npm run check:csp     # CSP pins dist/index.html's inline boot script by hash
+npm run check:sw      # dist/sw.js is a classic script and handles SKIP_WAITING
 npm run preview       # serve the production build
 ```
 
-CI (`.github/workflows/app-ci.yml`) runs `check:tokens`, test, build and
-`check:csp` — not lint; run that locally.
+`check:csp` and `check:sw` read `dist/`, so they follow a build. CI
+(`app-ci.yml`) runs everything above except lint — run that locally.
+`cross-app-guards-ci.yml` also diffs what this app shares byte-for-byte with
+`admin/`.
 
 To typecheck without building, use `./node_modules/.bin/tsc --noEmit -p
 tsconfig.app.json`. Plain `npx tsc --noEmit` resolves the solution-style
 `tsconfig.json` (`"files": []`) and reports success without checking anything.
+Note that `tsconfig.app.json` **excludes `src/sw.ts`** — the service worker is
+checked by `tsconfig.worker.json`, which only `npm run build` (`tsc -b`) reaches.
 
 ## Configuration
 
@@ -54,7 +59,8 @@ src/
 ├── features/      # auth, brs, calculator, cultivars, events,
 │                  # feedback, images, legal, partners, standards
 ├── i18n/          # translations/{pt,en,es}.ts — all three need every key
-├── lib/           # db (IndexedDB), pdf, pwa
+├── lib/           # db (IndexedDB), pdf, pwa (worker registration + update prompt)
+├── sw.ts          # the service worker itself, built by injectManifest
 ├── styles/
 ├── test/          # vitest setup and render helpers
 ├── theme/         # tokens, semantic roles, recipes, density, springs
@@ -86,13 +92,29 @@ their bootstrap on the session brand id, or they fire unauthenticated on
 
 ### Service worker updates
 
-`registerType: 'prompt'` with `injectRegister: null`, driven from `src/lib/pwa.ts`.
-The worker never skips waiting on its own: taking over mid-session swaps the
-precache under a page whose lazy chunks already resolved to old hashes. The
-prompt hands over and reloads **only once the new worker reports activated** — a
-timed reload comes back on the old precache and re-offers the same update
-forever. The registration is looked up again at click time, because Android
-freezes a backgrounded PWA and the worker captured earlier may be gone.
+`src/sw.ts` is the worker; `src/lib/pwa.ts` is the page-side registration and
+update prompt. Both, and `pwa.test.ts`, are **byte-identical with `admin/`'s
+copies and diffed in CI** — edit here and `cp` across, never hand-edit both.
+
+The worker is hand-written (`strategies: 'injectManifest'`) because Workbox's
+`generateSW` attaches its `message` listener inside an async module callback that
+a stopped Android worker never reaches, so `SKIP_WAITING` never arrives and the
+update button does nothing. Ours attaches it synchronously. Two consequences:
+`sw.ts` needs the `WebWorker` lib, which cannot share a program with `DOM`, so it
+lives on `tsconfig.worker.json`; and `dist/sw.js` must contain no
+`import`/`export`, since `pwa.ts` registers it classic. `check:sw` guards both.
+
+The worker never skips waiting on its own — taking over mid-session swaps the
+precache under a page whose lazy chunks resolved to old hashes. The prompt hands
+over and reloads **only once the new worker reports activated**; a timed reload
+comes back on the old precache and re-offers the same update forever. The
+registration is looked up again at click time, because Android freezes a
+backgrounded PWA. If the worker still ignores the message, `discardAndReload()`
+unregisters and reloads — correct but a full ~5 MB re-precache, so it is the last
+resort, not the path.
+
+**jsdom proves nothing here**; every defect in this code appeared only on a real
+Android device. `docs/STATUS.md` records how to drive one over adb + CDP.
 
 ### Code splitting
 
@@ -104,17 +126,11 @@ parks it in a vendor chunk and the entry drags that chunk eager.
 
 ### Overlays, gestures and motion
 
-- `motion` rewrites `borderRadius` inline every layout-projection frame and parses
-  it as a number, so `var(--chakra-radii-*)` reads as 0 and paints square.
-  Resolve the token to px first.
-- Ark portals dialog content a commit *after* `open` flips, so an effect keyed on
-  `open` finds a `useRef` still null. Measure portalled content with a
-  state-backed callback ref — and have that ref ignore the `null`, because Ark
-  composes a new ref every render.
-- Touch gestures the browser may also claim need `touch-action` on the drag zone
-  *and* a non-passive `touchmove` listener; React attaches `touchmove` passively.
-- A dismissable layer opened in the same tick another closes is dismissed before
-  it paints. Defer the open to the closing surface's `onExitComplete`.
+Every trap here — `motion` squaring off token radii, Ark portalling dialog
+content a commit late, `touch-action` plus non-passive `touchmove` for drag
+gestures, layers dismissing each other in one tick — is listed under "Overlays,
+portals and motion" in the root `CLAUDE.md`. Read that section before touching a
+dialog, drawer, popover or drag surface.
 
 ### Theme
 
@@ -122,10 +138,11 @@ Roles from `theme/semantic.ts`, `textStyle` names and role radii only — never
 hand-picked scale steps, raw font sizes or pixel radii. `check:tokens` enforces
 this for files in `scripts/migrated-files.json`; add a file there in the commit
 that migrates it. `tokens.ts`, `semantic.ts`, `springs.ts` and `theme.test.ts` are
-byte-identical with `admin/`'s copies behind a CI diff — copy across, never
-hand-edit both. Palette hexes are also hand-duplicated where nothing can read a
-token yet: `index.html`'s boot screen and `CultivarDetails.tsx`'s share-image
-canvas.
+byte-identical with `admin/`'s copies behind the same CI diff that guards the PWA
+files — copy across, never hand-edit both. `recipes.ts` and `density.ts` are
+per-app and deliberately outside it. Palette hexes are also hand-duplicated where
+nothing can read a token yet: `index.html`'s boot screen and
+`CultivarDetails.tsx`'s share-image canvas.
 
 ### i18n
 
@@ -137,9 +154,7 @@ only because the default `t` is bound to the pt dictionary.
 
 Vercel (`vercel.json`), against the Go API in `../api`.
 
-`vercel.json`'s `Content-Security-Policy` pins `index.html`'s inline boot script
-by `sha256-`, computed from the *built* file — change that script and the
-deployed app white-screens until the hash is recomputed. `npm run check:csp`
-catches the drift and prints the replacement; it needs a `dist/` from a fresh
-build. A new external host (analytics, storage, a different API origin) needs its
-own `connect-src`/`img-src` entry there too.
+`vercel.json`'s CSP pins `index.html`'s inline boot script by `sha256-` of the
+*built* file, so editing that script white-screens the deploy until the hash is
+recomputed — `npm run check:csp` catches it and prints the replacement. A new
+external host needs its own `connect-src`/`img-src` entry there too.
