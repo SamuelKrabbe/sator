@@ -1,3 +1,4 @@
+export * from './calculationTrace';
 export * from './comparisonFormat';
 export * from './comparisonMetrics';
 export * from './comparisonReport';

@@ -2,6 +2,7 @@
 // re-export puts them back in the entry chunk. The type-only export is erased.
 export type { ClientData } from './GeneratePDFDialog';
 
+export * from './CalculationTrace';
 export * from './ComparisonCard';
 export * from './ComparisonDashboard';
 export * from './ComparisonDetails';

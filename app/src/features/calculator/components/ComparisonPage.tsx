@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/common'
 import { buildComparisonReport, computeComparisonMetrics, useComparisons } from '@/features/calculator'
 import { formatIndicator } from '../utils/comparisonFormat'
 import { comparisonLabels, comparisonLabelsById } from '../utils/entryLabel'
+import { CalculationTrace } from './CalculationTrace'
 import { ComparisonDashboard } from './ComparisonDashboard'
 import { ComparisonDetails } from './ComparisonDetails'
 // By path, never through the feature barrel: this dialog pulls in the PDF
@@ -114,6 +115,10 @@ export function ComparisonPage() {
                         {t('comparison.addSecondHint')}
                     </Text>
                 )}
+
+                {/* Below the argument, above the raw cards: it answers "how did you
+                    get that number", which only makes sense once the number is read. */}
+                <CalculationTrace entries={comparisons} labels={labels} />
 
                 <ComparisonDetails
                     entries={comparisons}
