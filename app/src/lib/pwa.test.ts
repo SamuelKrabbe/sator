@@ -36,6 +36,7 @@ let registration: {
     active: FakeWorker | null
     addEventListener: ReturnType<typeof vi.fn>
     update: ReturnType<typeof vi.fn>
+    unregister: ReturnType<typeof vi.fn>
 }
 let reload: ReturnType<typeof vi.fn>
 
@@ -53,6 +54,7 @@ beforeEach(() => {
         active: worker('activated'),
         addEventListener: vi.fn(),
         update: vi.fn().mockResolvedValue(undefined),
+        unregister: vi.fn().mockResolvedValue(true),
     }
 
     Object.defineProperty(navigator, 'serviceWorker', {
@@ -143,10 +145,11 @@ describe('registerServiceWorker', () => {
         expect(registration.waiting!.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
     })
 
-    it('keeps the prompt up instead of faking a refresh when the worker never activates', async () => {
+    it('drops a worker that ignores SKIP_WAITING and reloads without it', async () => {
         const activate = await prompt()
-        // A worker that ignores SKIP_WAITING: reloading here would come back on
-        // the old precache and offer the same update again, forever.
+        // Measured on a real device: a stopped waiting worker never receives the
+        // message. Leaving it there stranded the app on the old build with the
+        // prompt already dismissed, and only clearing site data recovered it.
         registration.waiting!.postMessage.mockImplementation(() => { })
 
         activate()
@@ -155,7 +158,8 @@ describe('registerServiceWorker', () => {
         })
 
         await vi.advanceTimersByTimeAsync(20000)
-        expect(reload).not.toHaveBeenCalled()
+        expect(registration.unregister).toHaveBeenCalled()
+        expect(reload).toHaveBeenCalled()
     })
 
     it('offers the update on a page that no worker controls', async () => {

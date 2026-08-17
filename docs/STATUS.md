@@ -737,6 +737,20 @@ Postgres before this branch is trusted:
   device. Found by reading the two files side by side on 2026-08-16 while
   chasing the report below; `app/`'s implementation and its nine tests are now
   copied across verbatim, and seven of those nine fail against the old file.
+- **A stopped waiting worker never receives `SKIP_WAITING`.** Second defect,
+  measured on the same device: posting the message straight to
+  `registration.waiting` (state `installed`) produced no state change in 30
+  seconds. The generated `sw.js` registers its `message` listener inside the
+  async `define(["./workbox-…"], …)` callback, so a worker Android has already
+  stopped misses the wake-up — locally it always worked because the waiting
+  worker was still running. The user was left on the old build with the prompt
+  already dismissed, recoverable only by clearing site data. `activateWaitingWorker`
+  now falls back to `registration.unregister()` + reload when the worker ignores
+  the message: the next load fetches from the network and precaches again, so it
+  costs one download rather than offline support. **A proper fix is
+  `injectManifest`**, where the listener can be attached synchronously at the top
+  of our own `sw.ts`; that is a larger change to the offline path and is not
+  done.
 - **The update prompt was gated on `navigator.serviceWorker.controller`, and
   that is why nothing ever updated.** Caught on Samuel's own phone on
   2026-08-16 over adb + CDP (`adb forward tcp:9222 localabstract:chrome_devtools_remote`,

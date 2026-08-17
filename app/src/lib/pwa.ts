@@ -11,6 +11,19 @@ export type ActivateUpdate = () => void
 /** Why an update the user asked for did not land, reported so it is not silent. */
 export type UpdateFailure = 'install-timeout' | 'activate-timeout' | 'error'
 
+// Last resort when the waiting worker will not take over: drop the registration
+// and reload, which is what clearing site data by hand used to do. The next load
+// precaches again from scratch, so it costs one download, not offline support.
+async function discardAndReload(reload: () => void): Promise<void> {
+    try {
+        const registration = await navigator.serviceWorker.getRegistration('/')
+        await registration?.unregister()
+    } catch (error) {
+        console.error('Could not drop the stuck service worker', error)
+    }
+    reload()
+}
+
 /** Resolves once the worker reaches `state`, or immediately if it is past it. */
 function reaches(worker: ServiceWorker, state: ServiceWorkerState): Promise<void> {
     const order: ServiceWorkerState[] = ['parsed', 'installing', 'installed', 'activating', 'activated', 'redundant']
@@ -64,8 +77,13 @@ async function activateWaitingWorker(reload: () => void, onFailure: (why: Update
 
         const activated = await Promise.race([reaches(worker, 'activated'), after(ACTIVATION_TIMEOUT_MS)])
         if (activated === 'timeout') {
-            console.error('Service worker never activated; keeping the update prompt')
+            // Measured on a real Android device: a waiting worker the OS has stopped
+            // never receives the message, because the generated sw.js registers its
+            // listener inside an async module callback. Leaving it there stranded the
+            // app on the old build with the prompt already dismissed.
+            console.error('Service worker ignored SKIP_WAITING; dropping it and reloading')
             onFailure('activate-timeout')
+            await discardAndReload(reload)
             return
         }
 
