@@ -114,9 +114,11 @@ Both apps registered a Workbox worker with `skipWaiting`/`clientsClaim` and
 first was still served by the outgoing worker's precached `index.html`. Both
 now use `registerType: 'prompt'` with `injectRegister: null` and register
 through their own `src/lib/pwa.ts`, which polls hourly and on tab focus and
-raises a toast with an "update" action; activating posts `SKIP_WAITING` and the
-`controllerchange` reload brings the page up on the new build. Never confirmed
-against a real deploy — that check is owed.
+raises a toast with an "update" action. **The `controllerchange` reload this
+originally relied on never fires** — `clientsClaim` is `false`, so a worker that
+skips waiting does not claim the open page. `app/` was rewritten to wait for
+`activated` and reload explicitly; `admin/` kept the original and did nothing at
+all until 2026-08-16. See the update bullets under `## Open debt`.
 
 ## Landed: P4.5, Lucide → Material
 
