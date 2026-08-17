@@ -106,20 +106,25 @@ export function ComparisonPage() {
                 />
 
                 {/* Everything you do *with* a finished comparison sits together at the
-                    end of it: explain it, export it, throw it away. Exporting is the
-                    one worth reaching for, so it leads; clearing is destructive and
-                    stays the quiet one. */}
-                <Stack
-                    direction={{ base: 'column', sm: 'row' }}
-                    gap={2}
-                    align={{ base: 'stretch', sm: 'center' }}
-                    pt={2}
-                >
-                    <ComparisonPdfDialog entries={comparisons} />
-                    <CalculationTrace entries={comparisons} labels={labels} />
-                    <Button size="sm" variant="ghost" color="muted" onClick={clearComparisons}>
-                        {t('comparison.clearAll')}
-                    </Button>
+                    end of it: export it, understand it, throw it away. Three labels
+                    this long do not fit one row on a phone, so they stack — but not
+                    as three equal slabs. Clearing destroys the thing the other two
+                    act on, so it keeps its own row below them and never inherits the
+                    stretch: same footprint would read as same weight. */}
+                <Stack gap={2} pt={2}>
+                    <Stack
+                        direction={{ base: 'column', sm: 'row' }}
+                        gap={2}
+                        align={{ base: 'stretch', sm: 'center' }}
+                    >
+                        <ComparisonPdfDialog entries={comparisons} />
+                        <CalculationTrace entries={comparisons} labels={labels} />
+                    </Stack>
+                    <Box>
+                        <Button size="sm" variant="ghost" color="muted" onClick={clearComparisons}>
+                            {t('comparison.clearAll')}
+                        </Button>
+                    </Box>
                 </Stack>
             </Stack>
         </Box>
