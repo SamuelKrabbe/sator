@@ -128,17 +128,12 @@ IP with a window column) — the interface to reimplement is `Allow`,
 `AllowReportingExhaustion`, `Exhausted` and `Reset` in `internal/auth/ratelimit.go`,
 and nothing else touches the counters.
 
-### F-5 — Full CSP not enforced — **recommendation**
+### F-5 — Full CSP — **fixed**
 
-**Severity:** low. The CSP restricts framing but sets no `script-src` /
-`default-src`, so it does not mitigate injected-script execution. **Still not
-enforced:** the draft below was written against what the source actually loads,
-but it was *not* run against a real `npm run build` of either app, so it must not
-be pasted into `vercel.json` yet. An over-tight CSP white-screens the SPA on the
-next deploy, and neither app has a staging gate between a merge and a live site.
-
-**Draft policy**, one line per directive, identical in both apps except where
-noted:
+**Severity:** low. The CSP restricted framing but set no `script-src` /
+`default-src`, so it did not mitigate injected-script execution. Both
+`vercel.json` files now carry the full policy below, verified against a real
+`npm run build` of each app driven in Chromium.
 
 ```
 default-src 'self';
@@ -146,53 +141,62 @@ script-src 'self' 'sha256-<hash of the boot script in dist/index.html>';
 style-src 'self' 'unsafe-inline';
 img-src 'self' data: blob: https:;
 font-src 'self' data:;
-connect-src 'self' https://api.calculadoraspv.com.br https://dev.api.calculadoraspv.com.br https://<account>.r2.cloudflarestorage.com;
-worker-src 'self';
+connect-src 'self' blob: https://api.calculadoraspv.com.br https://dev.api.calculadoraspv.com.br https://*.r2.cloudflarestorage.com;
+worker-src 'self' blob:;
 manifest-src 'self';
-base-uri 'none';
+base-uri 'self';
 object-src 'none';
 form-action 'self';
 frame-ancestors 'none'
 ```
 
-What each awkward part is forced by, and what still has to be settled:
+What each awkward part is forced by:
 
-- **The inline boot script is the whole problem.** Each `index.html` runs an
-  inline `<script>` that reads next-themes' storage key and sets `data-boot`
-  before React mounts — deleting it reintroduces the white flash on a cold dark
-  start. So `script-src` needs either its `sha256-` hash or `'unsafe-inline'`,
-  and `'unsafe-inline'` would make the directive decorative. **The hash is of the
-  built file, and it changes whenever that script changes**, so pinning it in
-  `vercel.json` couples the two: whoever edits the boot script must recompute
-  `openssl dgst -sha256 -binary <script> | openssl base64 -A`. Say so in a
-  comment next to it, or the next edit ships a blank page.
-- **`style-src` keeps `'unsafe-inline'`.** Both `index.html`s carry an inline
-  boot `<style>` (which must stay inside `@layer boot`, per `CLAUDE.md`), and
-  Emotion injects Chakra's styles at runtime. Whether Emotion's production
-  insert path trips `style-src` is exactly the thing a real build has to answer;
-  assume it does until measured.
-- **`img-src` needs `blob:` and `data:`** for `CultivarDetails.tsx`'s share-image
-  canvas and the PDF viewer, and a wildcard `https:` for presigned object URLs —
-  images come back on a storage host, not the API origin.
-- **`connect-src` needs the storage host too**, not just the API: `lib/pdf/
-  chrome.ts` `fetch()`es logo bytes from a presigned URL. Fill in the real R2
-  account host from `STORAGE_ENDPOINT`; a MinIO deployment has a different one.
-- **`app/` additionally loads Vercel Analytics and Speed Insights**
-  (`@vercel/analytics`, `@vercel/speed-insights` in `main.tsx`), which fetch a
-  script from and beacon to Vercel's own hosts. Either add those hosts to
-  `script-src`/`connect-src` or the panels go quiet. `admin/` has neither.
-- **Both apps register a service worker**, hence `worker-src`; both ship a
-  webmanifest, hence `manifest-src`.
+- **The inline boot script is pinned by hash.** Each `index.html` runs an inline
+  `<script>` that reads next-themes' storage key and sets `data-boot` before React
+  mounts; deleting it reintroduces the white flash on a cold dark start, and
+  `'unsafe-inline'` would make the directive decorative. Vite does not minify or
+  rewrite it, so both apps' built scripts are byte-identical and share one hash.
+  **The hash is of the built file and changes whenever that script changes** —
+  which is what `npm run check:csp` (`scripts/check-csp-hashes.mjs`, per app,
+  run in CI after the build) exists to catch. It recomputes every inline script's
+  hash from `dist/index.html`, fails if the CSP does not pin it, and prints the
+  replacement. Without it, the next edit to that script ships a blank page.
+- **`style-src` keeps `'unsafe-inline'`** for the inline boot `<style>` and
+  Emotion's runtime injection.
+- **`img-src` needs `data:`, `blob:` and `https:`** — the share-image canvas, the
+  PDF viewer, presigned storage URLs, and `admin/`'s `ui-avatars.com` partner
+  fallback (`PartnersGrid.tsx`).
+- **`connect-src` needs `blob:`**, found only in the browser: `PdfPreviewDialog`
+  fetches its own object URL, and without it the preview renders "This browser
+  can't display the PDF here" while every jsdom test stays green.
+- **`connect-src` needs the storage host as a wildcard.** Presigned URLs are
+  served from the *bucket* subdomain (`sator-images.<account>.r2.cloudflarestorage.com`),
+  not the account host, so the account-level entry the earlier draft proposed
+  would have blocked every logo fetch. The wildcard also keeps a deployment's
+  account id out of the repo; a MinIO deployment needs its own host added here.
+- **`base-uri` is `'self'`, not `'none'`.** html2canvas resolves stylesheet URLs
+  through a `<base>` in a detached document, which `'none'` blocks. `'self'`
+  still prevents the cross-origin base hijack that the directive exists for.
+- **Vercel Analytics and Speed Insights need no extra hosts.** The production
+  build requests them from the same origin (`/_vercel/insights/script.js`); only
+  their development build talks to `va.vercel-scripts.com`.
+- **Both apps register a service worker** (hence `worker-src`) and ship a
+  webmanifest (hence `manifest-src`).
 
-**The verification that is owed, and the order it goes in:** `npm run build` in
-each app, serve `dist/` behind a static server that sets the header (Vercel's own
-`vercel dev` or any small server — the header is what matters, not the tool),
-then drive both apps in Chromium through the `playwright-chromium` skill with the
-console captured, exercising the surfaces most likely to violate: sign-in, the
-calculator, a PDF generate → preview, the cultivar share image, and in `admin/` a
-logo grid and one dialog. Zero `Content-Security-Policy` console entries is the
-gate. Only then does it go into both `vercel.json`. Shipping it unverified is
-worse than the finding it fixes.
+**How it was verified**, and the procedure to repeat after changing either app's
+loading surface: `npm run build` in each app, serve `dist/` behind a static
+server that sets the header *read out of that app's `vercel.json`* (only the API
+origin swapped for `http://localhost:8080`), then drive Chromium with
+`securitypolicyviolation` captured. Covered on 2026-08-16 against the local full
+stack: `app/` — boot, terms, brand-code sign-in, calculator, generate report →
+PDF preview (pages rendered), cultivar details share image, comparison, legal;
+`admin/` — boot, terms, superuser sign-in, cultivars, partners (logo grid),
+standards, users, a create dialog, profile, legal. **Zero violations in either
+app.** A control run of `admin/` with the old framing-only header produced the
+identical console-error set, which is what establishes that the one remaining
+image failure (`ERR_BLOCKED_BY_ORB` on one R2 logo) is pre-existing and not the
+CSP's doing.
 
 ## Remote verification summary (dev hosts)
 
@@ -209,5 +213,11 @@ credentials, which were not assumed.
 - `app/vercel.json`, `admin/vercel.json` — frame/feature/HSTS headers (F-2).
 - `api/internal/image/authz.go` and `internal/db/queries/images.sql` — presign
   scoped to what the session may see (F-3), with unit and integration tests.
+- `api/internal/auth/ratelimit.go` — the brand-login backstop charged only once
+  per exhausted IP (F-4), with unit tests.
+- `app/vercel.json`, `admin/vercel.json` — the full CSP (F-5), plus
+  `scripts/check-csp-hashes.mjs` and a `check:csp` CI step in each app.
 
-Open items F-4 and F-5 are recorded above and in `docs/STATUS.md`.
+Every finding is closed. F-4 leaves a standing single-replica assumption and F-5
+a standing coupling between the boot script and the pinned hash; both are stated
+above and in `docs/STATUS.md`.

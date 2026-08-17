@@ -311,7 +311,7 @@ Verification commands, matching CI:
 | Component | Commands |
 | --- | --- |
 | `api/` | `gofmt -l .`, `go vet ./...`, `go test ./...`, `go build ./...` |
-| `app/`, `admin/` | `npm run lint`, `npm run check:tokens`, `npm test`, `npm run build` |
+| `app/`, `admin/` | `npm run lint`, `npm run check:tokens`, `npm test`, `npm run build`, `npm run check:csp` |
 
 To typecheck a frontend without building, use
 `./node_modules/.bin/tsc --noEmit -p tsconfig.app.json`. Plain `npx tsc --noEmit`

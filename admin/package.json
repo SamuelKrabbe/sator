@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "check:tokens": "node scripts/check-migrated-tokens.mjs",
+    "check:csp": "node scripts/check-csp-hashes.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

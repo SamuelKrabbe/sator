@@ -89,7 +89,7 @@ never hand-edit `internal/db/sqlc/`.
   against a real Postgres; unit tests must target extracted pure functions.
 
 ## app/ & admin/ (Vite + React 19 + TS + Chakra 3, both pinned to `3.36.1`)
-`npm run dev|build|lint|test|check:tokens`. Feature modules
+`npm run dev|build|lint|test|check:tokens|check:csp`. Feature modules
 `src/features/<name>/{api,components,context,storage,types}`, imported via the
 barrel `index.ts`.
 
@@ -127,9 +127,12 @@ Both ramps are OKLCH at hue 150, and **`gray` is declared in `tokens.ts`, not
 inherited from Chakra** (default Zinc is hue 286) —
 `specs/2026-08-03-palette-revision-design.md`. Palette hexes are hand-duplicated
 where nothing can read a token yet: each `index.html`'s boot screen and
-`CultivarDetails.tsx`'s share-image canvas. Move a ramp, move those. **Boot styles
-must stay inside `@layer boot`** — unlayered CSS outranks every cascade layer and
-froze `body`'s background at load-time `data-boot`; `theme.test.ts` pins it.
+`CultivarDetails.tsx`'s share-image canvas. Move a ramp, move those. Each
+`vercel.json`'s CSP pins that boot **script** by `sha256-` of the built file, so
+editing it without recomputing white-screens the deploy — `npm run check:csp`
+(CI, after the build) prints the replacement. **Boot styles must stay inside
+`@layer boot`** — unlayered CSS outranks every cascade layer and froze `body`'s
+background at load-time `data-boot`; `theme.test.ts` pins it.
 
 Use the roles in `theme/semantic.ts` (`warningContainer`/`onWarningContainer`,
 `logoPlate`/`onLogoPlate`, …), never hand-picked scale steps — a repeat review

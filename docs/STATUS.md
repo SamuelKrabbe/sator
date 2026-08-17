@@ -652,9 +652,9 @@ been executed — see the landed sections above.)
 
 ## Open debt
 
-From the 2026-08-16 security review (`docs/SECURITY-REVIEW.md`), three items left
-for a decision — the JSON body cap and the frontend headers were fixed in that
-pass:
+From the 2026-08-16 security review (`docs/SECURITY-REVIEW.md`), all findings are
+now closed — the JSON body cap and the frontend headers were fixed in that pass,
+the three below afterwards. Two leave standing constraints:
 
 - ~~**Image presign has no ownership check** (F-3)~~ — fixed. Presign takes an
   `image.Viewer`; staff stay unscoped for `admin/`'s grids, a brand session is
@@ -670,14 +670,20 @@ pass:
   documented single-replica assumption**: scaling `dev-sator-api` or the
   production API past one replica multiplies both budgets and must be preceded by
   moving `internal/auth/ratelimit.go` onto shared state.
-- **No full CSP** (F-5). The frontends restrict framing but set no `script-src`.
-  A full draft policy now sits in `docs/SECURITY-REVIEW.md` with what each
-  directive is forced by — but it is **not** in either `vercel.json`, because it
-  was never run against a real `npm run build`. The blocker is the inline boot
-  script in each `index.html`: `script-src` needs its `sha256-` hash, which is
-  taken from the *built* file and has to be recomputed whenever that script
-  changes. Verify per the procedure in that section before shipping it; an
-  over-tight CSP white-screens the SPA on the next deploy, with no staging gate.
+- ~~**No full CSP** (F-5)~~ — shipped 2026-08-16. Both `vercel.json` files carry
+  the full policy, verified against a real build of each app driven in Chromium
+  against the local full stack, zero violations; the policy and the procedure to
+  re-verify are in `docs/SECURITY-REVIEW.md`. **The standing constraint is the
+  hash:** `script-src` pins the inline boot script in each `index.html` by
+  `sha256-`, taken from the *built* file, so editing that script and not
+  recomputing ships a blank page. `npm run check:csp`
+  (`scripts/check-csp-hashes.mjs`, in CI after the build in both apps) fails with
+  the replacement hash when they drift. Three things only the browser found: the
+  PDF preview fetches its own `blob:` URL and needs it in `connect-src`;
+  presigned images come from the *bucket* subdomain, not the account host, so the
+  draft's account-level entry would have blocked every logo; and html2canvas
+  resolves stylesheet URLs through a `<base>`, so `base-uri` is `'self'`, not
+  `'none'`.
 
 From P4's final review, deferred to P5. `ColorModeButton`, the `admin/` circular
 import and the clipboard toast were all closed by P5a; what is left:

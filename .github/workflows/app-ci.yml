@@ -40,3 +40,6 @@ jobs:
 
       - name: Build
         run: npm run build --if-present
+
+      - name: Check CSP script hashes
+        run: npm run check:csp

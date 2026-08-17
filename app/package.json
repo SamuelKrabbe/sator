@@ -9,7 +9,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "check:tokens": "node scripts/check-migrated-tokens.mjs"
+    "check:tokens": "node scripts/check-migrated-tokens.mjs",
+    "check:csp": "node scripts/check-csp-hashes.mjs"
   },
   "dependencies": {
     "@chakra-ui/react": "3.36.1",

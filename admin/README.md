@@ -18,10 +18,12 @@ npm run build         # tsc -b, then vite build
 npm run lint          # eslint
 npm test              # vitest run
 npm run check:tokens  # design-token guard over scripts/migrated-files.json
+npm run check:csp     # CSP pins dist/index.html's inline boot script by hash
 npm run preview       # serve the production build
 ```
 
-CI (`.github/workflows/admin-ci.yml`) runs lint, `check:tokens`, test and build.
+CI (`.github/workflows/admin-ci.yml`) runs `check:tokens`, test, build and
+`check:csp` — not lint; run that locally.
 
 To typecheck without building, use `./node_modules/.bin/tsc --noEmit -p
 tsconfig.app.json`. Plain `npx tsc --noEmit` resolves the solution-style
@@ -120,3 +122,10 @@ hand-edit both.
 ## Deployment
 
 Vercel (`vercel.json`), against the Go API in `../api`.
+
+`vercel.json`'s `Content-Security-Policy` pins `index.html`'s inline boot script
+by `sha256-`, computed from the *built* file — change that script and the
+deployed app white-screens until the hash is recomputed. `npm run check:csp`
+catches the drift and prints the replacement; it needs a `dist/` from a fresh
+build. A new external host (analytics, storage, a different API origin) needs its
+own `connect-src`/`img-src` entry there too.
