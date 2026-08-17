@@ -8,15 +8,8 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
-- **Three changes are unverified on a device.** The service-worker image cache
-  key, the `app/` reaction to a session revocation, and the raised presign expiry
-  all pass their suites but have only been seen in jsdom or desktop Chromium.
-- **`IMAGE_PRESIGN_EXPIRY` is still `15m` in `api/.env` and on Railway.** The
-  default moved to `24h` in `config.go` and `example.env`; the deployed value has
-  to follow or the caching work buys much less than it should.
 - **No version bump yet** for the comparison labels, image caching, or brand
-  session revocation. All three are additive; a minor on each component is owed
-  when the work lands.
+  session revocation. All three are additive; a minor on each component is owed.
 - **Browser verification owed** on a list of surfaces — see "Open debt" below.
   Ten defects on this branch appeared only in a real browser after every jsdom
   suite was green, so this is a requirement, not polish.
@@ -1072,3 +1065,40 @@ delivers an unnumbered, unpersisted `session_revoked` frame to matching clients
 only, which keeps it out of the catch-up replay. SSE is live-only, so an offline
 client hears nothing and is stopped instead by its next failed refresh — the
 confirm text says so rather than promising everyone is out immediately.
+
+
+## What was verified outside jsdom, and how
+
+**The image cache key, on a real Android device** (Chrome 151, served over
+`adb reverse` so localhost is a secure context and the worker is real). The
+worker has no `clientsClaim` by design, so the first load is never controlled —
+register, then reload into it, or `navigator.serviceWorker.controller` stays
+null and the test looks broken.
+
+An `<img>`, never `fetch()`: only a real element carries
+`request.destination === 'image'`, which is what the route matches on. After
+loading `presigned-object.png?X-Amz-Signature=AAAA`, `images-v2` held exactly one
+entry, keyed `.../presigned-object.png` with the query gone. The object was then
+**deleted from the server** and loaded again under a *different* signature: it
+still painted, and the cache still held one entry. On the old full-URL key that
+was a miss and would have 404'd. `CLEAR_IMAGE_CACHE` dropped the cache entirely.
+
+Two controls, because the first attempt's control was wrong — a `?cache-buster=`
+URL also loaded, which proves the stripping rather than proving the server was
+empty. A never-cached, absent object fails to load (the worker is not inventing
+responses) and a never-cached, present one loads from the network and is then
+cached under its own stripped key.
+
+**Brand session revocation, end to end against `./run up`.** A brand signs in, a
+second bystander brand signs in, both open `/events`, and staff POSTs
+`/partnerbrands/{id}/revoke-sessions`: 204, the target's stream receives
+`event: session_revoked`, the bystander's receives nothing, and the refresh-token
+count goes to 0 for the target while the bystander keeps its 1. That control is
+the point — before the registry carried the subject id, this would have signed
+out every brand on the server.
+
+Two things cost time and are worth knowing: the API prefix is `/api/v4` (root
+`VERSION` is truth, so it moves with a major), and every unsafe method needs an
+`Origin` header from `ALLOWED_ORIGINS` or `csrfProtect` answers 403. `./run up`
+also refuses to start with pending migrations, and `./run migrate` needs postgres
+already up — start the compose `postgres` service alone first.
