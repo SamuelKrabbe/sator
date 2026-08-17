@@ -15,6 +15,19 @@ export function toDisplayFormat(value: string | null | undefined, locale: string
   return toLocaleFormat(number, locale, minDecimals, maxDecimals)
 }
 
+// Seeds and plants are things you can count: a tenth of a plant is noise on
+// screen. Below 10 the tenth is the whole signal, so it stays — rounding 0,4
+// plants/m² to "0" would read as none at all.
+export function formatCount(value: number, locale: string): string {
+  if (!Number.isFinite(value)) return '-'
+  return toLocaleFormat(value, locale, 0, Math.abs(value) < 10 ? 1 : 0)
+}
+
+export function formatCountValue(value: string | number | null | undefined, locale: string): string {
+  if (value === null || value === undefined || value === '') return '-'
+  return formatCount(typeof value === 'string' ? parseNumber(value) : value, locale)
+}
+
 // Snapshots persisted by an older build can be missing a field entirely, and a
 // missing number must render as a dash, not crash the screen that reads it.
 export function formatValue(value: string | number | null | undefined, locale: string, suffix = ''): string {

@@ -3,7 +3,7 @@ import type { AuthBrandResponse } from '@/features/partners'
 import type { CultivarResponse } from '@/features/cultivars'
 import type { StandardWithPms } from '@/features/standards'
 import { calculateResults, type FormState } from '@/features/calculator'
-import { formatCurrency, toDisplayFormat } from '@/utils/formatting'
+import { formatCountValue, formatCurrency } from '@/utils/formatting'
 import { act, screen, userEvent, waitFor, loginAs, acceptLegalTerms } from '@/test/utils'
 
 // jsdom lacks the DOM APIs zag's Select touches. Kept here, not in setup.ts: only
@@ -242,10 +242,10 @@ describe('SPVCalculator flow', () => {
         // The result screen formats counts at render (they are no longer
         // rounded in the calculation), so the expectation formats too.
         expect(
-            screen.getByText(toDisplayFormat(expected.pureAndViableSeedsPerM2, 'pt-BR', 0, 1)),
+            screen.getByText(formatCountValue(expected.pureAndViableSeedsPerM2, 'pt-BR')),
         ).toBeInTheDocument()
         expect(
-            screen.getByText(toDisplayFormat(expected.establishedPlantsPerM2, 'pt-BR', 0, 1)),
+            screen.getByText(formatCountValue(expected.establishedPlantsPerM2, 'pt-BR')),
         ).toBeInTheDocument()
         expect(
             screen.getByText(formatCurrency(expected.investmentPerHectare, 'pt')),

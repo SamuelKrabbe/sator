@@ -11,8 +11,16 @@ describe('formatIndicator', () => {
     expect(formatIndicator('plantsPerHectare', 400000.4, 'pt', 'pt-BR')).toBe('400.000')
   })
 
-  it('prints per-m² counts with one decimal', () => {
-    expect(formatIndicator('pvsPerM2', 40.44, 'pt', 'pt-BR')).toBe('40,4')
+  it('prints per-m² counts whole — a tenth of a seed is noise on screen', () => {
+    expect(formatIndicator('pvsPerM2', 40.44, 'pt', 'pt-BR')).toBe('40')
+  })
+
+  it('keeps the tenth below ten, where rounding would read as none at all', () => {
+    expect(formatIndicator('plantsPerM2', 0.44, 'pt', 'pt-BR')).toBe('0,4')
+  })
+
+  it('keeps the tenth on the efficiency index, which is a ratio and not a count', () => {
+    expect(formatIndicator('efficiencyIndex', 40.44, 'pt', 'pt-BR')).toBe('40,4')
   })
 
   it('prints an em dash for an unusable value', () => {

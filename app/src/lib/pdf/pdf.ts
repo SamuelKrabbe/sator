@@ -1,4 +1,4 @@
-import { formatValue, formatPercentage, formatCurrency, toDisplayFormat } from '@/utils/formatting';
+import { formatValue, formatPercentage, formatCountValue, formatCurrency } from '@/utils/formatting';
 import { dictionaries, lookup, interpolate, LOCALE_BY_LANGUAGE, type Language, type DictKey } from '@/i18n';
 import { shareOrDownloadFile, sanitizeForFilename } from '@/lib/share';
 import type {
@@ -170,16 +170,16 @@ export async function buildPdfDocument(
     body: [
       ...(form.plantationMethod === 'throw'
         ? [
-          [t('pdf.pureViableSeedsPerM2'), toDisplayFormat(result.pureAndViableSeedsPerM2, locale, 0, 1)],
-          [t('pdf.establishedPlantsPerM2'), toDisplayFormat(result.establishedPlantsPerM2, locale, 0, 1)],
+          [t('pdf.pureViableSeedsPerM2'), formatCountValue(result.pureAndViableSeedsPerM2, locale)],
+          [t('pdf.establishedPlantsPerM2'), formatCountValue(result.establishedPlantsPerM2, locale)],
         ]
         : [[
             t('pdf.pureViableSeedsPerLinearM'),
-            toDisplayFormat(result.pureAndViableSeedsPerLinearM, locale, 0, 1)
+            formatCountValue(result.pureAndViableSeedsPerLinearM, locale)
           ],
           [
             t('pdf.establishedPlantsPerLinearM'),
-            toDisplayFormat(result.establishedPlantsPerLinearM, locale, 0, 1)
+            formatCountValue(result.establishedPlantsPerLinearM, locale)
           ]]),
       [t('pdf.investmentPerHectare'), formatCurrency(result.investmentPerHectare, language)],
     ],

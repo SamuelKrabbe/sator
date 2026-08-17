@@ -1,4 +1,4 @@
-import { formatCurrency, toLocaleFormat } from '@/utils/formatting'
+import { formatCount, formatCurrency, toLocaleFormat } from '@/utils/formatting'
 import type { DictKey, Language } from '@/i18n'
 // Straight from the module, not the feature barrel: ComparisonPage.test.tsx
 // mocks that barrel, and reaching through it would pick up the mock.
@@ -18,7 +18,16 @@ export const INDICATOR_LABEL_KEY: Record<IndicatorKey, DictKey> = {
 }
 
 const MONEY: IndicatorKey[] = ['costPerHectare', 'costPerThousandPlants']
-const WHOLE: IndicatorKey[] = ['plantsPerHectare']
+// Countable things. efficiencyIndex is a ratio, not a count, so it keeps its tenth.
+const COUNT: IndicatorKey[] = [
+  'plantsPerHectare',
+  'pvsPerM2',
+  'plantsPerM2',
+  'pvsPerLinearM',
+  'plantsPerLinearM',
+  'pvsAdvantage',
+  'plantsAdvantage',
+]
 
 // An unusable indicator prints an em dash rather than NaN or Infinity — one
 // broken row must never look like a real number.
@@ -30,6 +39,6 @@ export function formatIndicator(
 ): string {
   if (!Number.isFinite(value)) return '—'
   if (MONEY.includes(key)) return formatCurrency(value, language)
-  if (WHOLE.includes(key)) return toLocaleFormat(value, locale, 0, 0)
+  if (COUNT.includes(key)) return formatCount(value, locale)
   return toLocaleFormat(value, locale, 0, 1)
 }

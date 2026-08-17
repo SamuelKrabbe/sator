@@ -1,6 +1,7 @@
 import { Box, Button, Stack, Text, Grid } from '@chakra-ui/react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { FormSelect } from '@/components/common'
 import { toaster } from '@/components/ui'
 import { useCultivars } from '@/features/cultivars'
@@ -40,7 +41,8 @@ function PressableFull({ children }: { children: React.ReactNode }) {
 
 export function SPVCalculator() {
     const { t, locale } = useLanguage();
-    const { form, result, standards, standardsLoading, standardsError, setForm, setResult, calculate, addToComparison, clearForm, isInline, isComparisonFull } = useSPVCalculator();
+    const { form, result, standards, standardsLoading, standardsError, comparisons, setForm, setResult, calculate, addToComparison, clearForm, isInline, isComparisonFull } = useSPVCalculator();
+    const navigate = useNavigate();
     const { cultivarGroups, cultivars } = useCultivars();
     const resultRef = useRef<HTMLDivElement | null>(null)
     // Only a user-triggered calculation scrolls, never a result restored from session.
@@ -122,6 +124,8 @@ export function SPVCalculator() {
     }, [result, prefersReducedMotion])
 
     const handleAddToComparison = (areaInput: string) => {
+        // Counted before the add: the hook's state is stale for the rest of this render.
+        const heldBefore = comparisons.length
         const outcome = addToComparison(areaInput)
         const REFUSAL_KEY = {
             full: 'comparison.limitReached',
@@ -133,6 +137,16 @@ export function SPVCalculator() {
             duration: outcome === 'added' ? 2000 : 4000,
             closable: true,
         })
+        if (outcome !== 'added') return
+        // The first entry sends the user back to an empty form to enter the second;
+        // the pair that completes it is only worth reading on /comparison.
+        if (heldBefore === 0) {
+            window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+            return
+        }
+        navigate('/comparison')
+        // Never smooth across a route change: it animates over a page being replaced.
+        window.scrollTo({ top: 0, behavior: 'auto' })
     }
 
     return (

@@ -1,7 +1,7 @@
 import { Box, Button, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { motion } from 'motion/react'
 import { lazy, Suspense, useState } from 'react'
-import { formatCurrency, toDisplayFormat } from '@/utils/formatting'
+import { formatCountValue, formatCurrency } from '@/utils/formatting'
 import { parseNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
@@ -105,16 +105,14 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                 <Stack gap={3}>
                     <MetricRow
                         label={t('calculator.pureSeedsPerUnit', { unit })}
-                        value={toDisplayFormat(headlineValue, locale, 0, 1)}
+                        value={formatCountValue(headlineValue, locale)}
                         emphasis
                     />
                     <MetricRow
                         label={t('calculator.establishedPlantsPerUnit', { unit })}
-                        value={toDisplayFormat(
+                        value={formatCountValue(
                             isThrow ? result.establishedPlantsPerM2 : result.establishedPlantsPerLinearM,
                             locale,
-                            0,
-                            1,
                         )}
                     />
                     <Box pt={3} borderTop="1px solid" borderColor="border">
@@ -160,11 +158,17 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                         sit them in a row. */}
                     <Stack direction={{ base: 'column', sm: 'row' }} gap={2} pt={3} borderTop="1px solid" borderColor="border">
                         <Pressable flex="1">
+                            {/* Tonal, not outline: next to the solid PDF button an
+                                outline read as disabled. */}
                             <Button
                                 width="100%"
-                                size="sm"
-                                variant="outline"
+                                size="md"
+                                bg="secondaryContainer"
+                                color="onSecondaryContainer"
+                                fontWeight="semibold"
                                 borderRadius="control"
+                                _hover={{ bg: { _light: 'pasture.200', _dark: 'pasture.700' } }}
+                                _active={{ bg: { _light: 'pasture.300', _dark: 'pasture.900' } }}
                                 disabled={isComparisonFull}
                                 onClick={() => onAddToComparison(areaInput)}
                             >
