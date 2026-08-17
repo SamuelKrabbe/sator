@@ -73,6 +73,10 @@ export function Header() {
             align="center"
             justify="space-between"
             px={{ base: 4, md: 6 }}
+            // Standalone on a notched phone puts the viewport under the status
+            // bar, so the 52px row has to grow by the inset, not absorb it.
+            pt="env(safe-area-inset-top)"
+            boxSizing="content-box"
             bg="surface"
             borderBottom="1px solid"
             borderColor="border"

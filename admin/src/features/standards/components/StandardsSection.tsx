@@ -2,7 +2,7 @@ import { Box, Button, Flex, HStack, IconButton, Separator, Stack, Text, Badge } 
 import { useCallback, useEffect, useState } from "react";
 import { MdEdit, MdDeleteOutline, MdTableChart, MdAdd } from "react-icons/md";
 import { toaster } from "@/components/ui";
-import { ErrorState, LoadingState } from "@/components/common";
+import { ConfirmDialog, ErrorState, LoadingState } from "@/components/common";
 import { useEvents } from "@/features/events";
 import {
     type StandardResponse,
@@ -34,7 +34,8 @@ export function StandardsSection({ brandId }: Props) {
     const [createOpen, setCreateOpen] = useState(false);
     const [renamingStandard, setRenamingStandard] = useState<StandardResponse | null>(null);
     const [pmsStandard, setPmsStandard] = useState<StandardResponse | null>(null);
-    const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [deletingStandard, setDeletingStandard] = useState<StandardResponse | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const load = useCallback(async () => {
         try {
@@ -79,18 +80,16 @@ export function StandardsSection({ brandId }: Props) {
         setPmsStandard(updated);
     }, []);
 
-    const handleDeleteClick = async (id: string) => {
-        if (deletingId !== id) {
-            setDeletingId(id);
-            return;
-        }
-
+    const handleDeleteConfirm = async () => {
+        if (!deletingStandard) return;
+        const id = deletingStandard.id;
+        setIsDeleting(true);
         try {
             await deleteStandard(id);
             setStandards((prev) => prev.filter((s) => s.id !== id));
-            setDeletingId(null);
+            setDeletingStandard(null);
         } catch {
-            setDeletingId(null);
+            setDeletingStandard(null);
             toaster.create({
                 title: t('standards.removeErrorToast'),
                 description: t('standards.removeErrorDescription'),
@@ -98,6 +97,8 @@ export function StandardsSection({ brandId }: Props) {
                 duration: 4000,
                 closable: true,
             });
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -173,25 +174,17 @@ export function StandardsSection({ brandId }: Props) {
                                         <MdEdit />
                                     </IconButton>
 
-                                    <Button
+                                    <IconButton
                                         size="xs"
                                         variant="ghost"
+                                        color="muted"
                                         borderRadius="control"
-                                        px={2}
-                                        textStyle="label"
-                                        color={deletingId === standard.id ? "onDanger" : "muted"}
-                                        bg={deletingId === standard.id ? "danger" : "transparent"}
-                                        _hover={{
-                                            color: deletingId === standard.id ? "onDanger" : "danger",
-                                            bg: deletingId === standard.id ? "danger.hover" : "dangerContainer",
-                                        }}
-                                        onClick={() => handleDeleteClick(standard.id)}
-                                        onBlur={() => setDeletingId(null)}
                                         aria-label={t('standards.deleteAria')}
-                                        title={deletingId === standard.id ? t('standards.deleteConfirm') : undefined}
+                                        _hover={{ color: "danger", bg: "dangerContainer" }}
+                                        onClick={() => setDeletingStandard(standard)}
                                     >
-                                        {deletingId === standard.id ? t('standards.confirmButton') : <MdDeleteOutline />}
-                                    </Button>
+                                        <MdDeleteOutline />
+                                    </IconButton>
                                 </HStack>
                             </HStack>
 
@@ -218,6 +211,16 @@ export function StandardsSection({ brandId }: Props) {
                 brandId={brandId}
                 onClose={() => setCreateOpen(false)}
                 onCreated={handleCreated}
+            />
+
+            <ConfirmDialog
+                open={!!deletingStandard}
+                title={t('standards.deleteDialogTitle', { name: deletingStandard?.name ?? '' })}
+                description={t('standards.deleteDialogBody')}
+                confirmLabel={t('standards.confirmButton')}
+                isLoading={isDeleting}
+                onConfirm={handleDeleteConfirm}
+                onClose={() => setDeletingStandard(null)}
             />
 
             <RenameStandardDialog

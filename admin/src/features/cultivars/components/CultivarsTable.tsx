@@ -11,7 +11,7 @@ import {
 } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import { MdDeleteOutline, MdEdit, MdAdd, MdList, MdSearch, MdFilterList } from "react-icons/md";
-import { EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
+import { ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
@@ -36,7 +36,8 @@ export function CultivarsTable() {
     const [page, setPage] = useState(1);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingCultivar, setEditingCultivar] = useState<CultivarResponse | null>(null);
-    const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [deletingCultivar, setDeletingCultivar] = useState<CultivarResponse | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     // The API states the display genus; never split the binomial, which cannot produce
     // "Brachiaria" from Urochloa brizantha.
@@ -89,31 +90,31 @@ export function CultivarsTable() {
     const handleAdd = () => { setEditingCultivar(null); setDialogOpen(true); };
     const handleEdit = (cultivar: CultivarResponse) => { setEditingCultivar(cultivar); setDialogOpen(true); };
 
-    const handleDeleteClick = async (id: string) => {
-        if (deletingId === id) {
-            const cultivar = cultivars.find((c) => c.id === id);
-            try {
-                await remove(id);
-                setDeletingId(null);
-                toaster.create({
-                    title: t('cultivars.removedToast'),
-                    description: t('cultivars.removedDescription', { name: cultivar?.name ?? "" }),
-                    type: "success",
-                    duration: 3000,
-                    closable: true,
-                });
-            } catch {
-                setDeletingId(null);
-                toaster.create({
-                    title: t('cultivars.removeErrorToast'),
-                    description: t('cultivars.removeErrorDescription'),
-                    type: "error",
-                    duration: 4000,
-                    closable: true,
-                });
-            }
-        } else {
-            setDeletingId(id);
+    const handleDeleteConfirm = async () => {
+        if (!deletingCultivar) return;
+        const cultivar = deletingCultivar;
+        setIsDeleting(true);
+        try {
+            await remove(cultivar.id);
+            setDeletingCultivar(null);
+            toaster.create({
+                title: t('cultivars.removedToast'),
+                description: t('cultivars.removedDescription', { name: cultivar.name }),
+                type: "success",
+                duration: 3000,
+                closable: true,
+            });
+        } catch {
+            setDeletingCultivar(null);
+            toaster.create({
+                title: t('cultivars.removeErrorToast'),
+                description: t('cultivars.removeErrorDescription'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -225,26 +226,20 @@ export function CultivarsTable() {
                                                         >
                                                             <MdEdit />
                                                         </IconButton>
-                                                        <Button
+                                                        <IconButton
                                                             size="xs"
                                                             variant="ghost"
+                                                            color="muted"
                                                             borderRadius="control"
-                                                            px={2}
-                                                            textStyle="label"
-                                                            color={deletingId === cultivar.id ? "onDanger" : "muted"}
-                                                            bg={deletingId === cultivar.id ? "danger" : "transparent"}
-                                                            _hover={{
-                                                                color: deletingId === cultivar.id ? "onDanger" : "danger",
-                                                                bg: deletingId === cultivar.id ? "danger.hover" : "dangerContainer",
-                                                            }}
+                                                            aria-label={t('cultivars.deleteAria')}
+                                                            _hover={{ color: "danger", bg: "dangerContainer" }}
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
-                                                                handleDeleteClick(cultivar.id);
+                                                                setDeletingCultivar(cultivar);
                                                             }}
-                                                            onBlur={() => setDeletingId(null)}
                                                         >
-                                                            {deletingId === cultivar.id ? t('cultivars.confirmButton') : <MdDeleteOutline />}
-                                                        </Button>
+                                                            <MdDeleteOutline />
+                                                        </IconButton>
                                                     </HStack>
                                                 </Stack>
                                             </Card.Body>
@@ -322,23 +317,17 @@ export function CultivarsTable() {
                                                         >
                                                             <MdEdit />
                                                         </IconButton>
-                                                        <Button
+                                                        <IconButton
                                                             size="xs"
                                                             variant="ghost"
+                                                            color="muted"
                                                             borderRadius="control"
-                                                            px={2}
-                                                            textStyle="label"
-                                                            color={deletingId === cultivar.id ? "onDanger" : "muted"}
-                                                            bg={deletingId === cultivar.id ? "danger" : "transparent"}
-                                                            _hover={{
-                                                                color: deletingId === cultivar.id ? "onDanger" : "danger",
-                                                                bg: deletingId === cultivar.id ? "danger.hover" : "dangerContainer",
-                                                            }}
-                                                            onClick={() => handleDeleteClick(cultivar.id)}
-                                                            onBlur={() => setDeletingId(null)}
+                                                            aria-label={t('cultivars.deleteAria')}
+                                                            _hover={{ color: "danger", bg: "dangerContainer" }}
+                                                            onClick={() => setDeletingCultivar(cultivar)}
                                                         >
-                                                            {deletingId === cultivar.id ? t('cultivars.confirmButton') : <MdDeleteOutline />}
-                                                        </Button>
+                                                            <MdDeleteOutline />
+                                                        </IconButton>
                                                     </HStack>
                                                 </Table.Cell>
                                             </Table.Row>
@@ -364,6 +353,16 @@ export function CultivarsTable() {
                 open={!!cultivarDetails}
                 onClose={() => setCultivarDetails(null)}
             />
+            <ConfirmDialog
+                open={!!deletingCultivar}
+                title={t('cultivars.deleteDialogTitle', { name: deletingCultivar?.name ?? '' })}
+                description={t('cultivars.deleteDialogBody')}
+                confirmLabel={t('cultivars.confirmButton')}
+                isLoading={isDeleting}
+                onConfirm={handleDeleteConfirm}
+                onClose={() => setDeletingCultivar(null)}
+            />
+
             <CultivarDialog
                 open={dialogOpen}
                 onClose={() => setDialogOpen(false)}

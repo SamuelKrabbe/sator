@@ -3,12 +3,13 @@ import {
     Flex,
     Text,
     Button,
+  IconButton,
     HStack,
     Image,
 } from "@chakra-ui/react";
 import { useState } from "react";
 import { MdVerifiedUser, MdDeleteOutline, MdAdd, MdAccountCircle, MdGroup, MdSearch } from "react-icons/md";
-import { EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
+import { ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 // Direct path: the barrel re-exports AccountSurface, which reaches this file again,
 // and the cycle only resolves because every binding is a hoisted function.
@@ -66,8 +67,9 @@ export function UsersTable() {
     const [page, setPage] = useState(1);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<UserResponse | null>(null);
-    const [deletingId, setDeletingId] = useState<string | null>(null);
-    const [promotingId, setPromotingId] = useState<string | null>(null);
+    const [deletingUser, setDeletingUser] = useState<UserResponse | null>(null);
+    const [promotingUser, setPromotingUser] = useState<UserResponse | null>(null);
+    const [isActing, setIsActing] = useState(false);
 
     const isMe = (user: UserResponse) => user.id === me?.id;
 
@@ -119,59 +121,59 @@ export function UsersTable() {
 
     const handleInvite = () => { setEditingUser(null); setDialogOpen(true); };
 
-    const handlePromoteClick = async (id: string) => {
-        if (promotingId === id) {
-            const user = users.find((u) => u.id === id);
-            try {
-                await promote(id);
-                setPromotingId(null);
-                toaster.create({
-                    title: t('users.promotedToast'),
-                    description: t('users.promotedDescription', { name: user?.name ?? user?.email ?? "" }),
-                    type: "success",
-                    duration: 3000,
-                    closable: true,
-                });
-            } catch {
-                setPromotingId(null);
-                toaster.create({
-                    title: t('users.promoteErrorToast'),
-                    description: t('users.promoteErrorDescription'),
-                    type: "error",
-                    duration: 4000,
-                    closable: true,
-                });
-            }
-        } else {
-            setPromotingId(id);
+    const handlePromoteConfirm = async () => {
+        if (!promotingUser) return;
+        const user = promotingUser;
+        setIsActing(true);
+        try {
+            await promote(user.id);
+            setPromotingUser(null);
+            toaster.create({
+                title: t('users.promotedToast'),
+                description: t('users.promotedDescription', { name: user.name ?? user.email }),
+                type: "success",
+                duration: 3000,
+                closable: true,
+            });
+        } catch {
+            setPromotingUser(null);
+            toaster.create({
+                title: t('users.promoteErrorToast'),
+                description: t('users.promoteErrorDescription'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+        } finally {
+            setIsActing(false);
         }
     };
 
-    const handleDeleteClick = async (id: string) => {
-        if (deletingId === id) {
-            const user = users.find((u) => u.id === id);
-            try {
-                await remove(id);
-                setDeletingId(null);
-                toaster.create({
-                    title: t('users.removedToast'),
-                    description: t('users.removedDescription', { name: user?.name ?? user?.email ?? "" }),
-                    type: "success",
-                    duration: 3000,
-                    closable: true,
-                });
-            } catch {
-                setDeletingId(null);
-                toaster.create({
-                    title: t('users.removeErrorToast'),
-                    description: t('users.removeErrorDescription'),
-                    type: "error",
-                    duration: 4000,
-                    closable: true,
-                });
-            }
-        } else {
-            setDeletingId(id);
+    const handleDeleteConfirm = async () => {
+        if (!deletingUser) return;
+        const user = deletingUser;
+        setIsActing(true);
+        try {
+            await remove(user.id);
+            setDeletingUser(null);
+            toaster.create({
+                title: t('users.removedToast'),
+                description: t('users.removedDescription', { name: user.name ?? user.email }),
+                type: "success",
+                duration: 3000,
+                closable: true,
+            });
+        } catch {
+            setDeletingUser(null);
+            toaster.create({
+                title: t('users.removeErrorToast'),
+                description: t('users.removeErrorDescription'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+        } finally {
+            setIsActing(false);
         }
     };
 
@@ -288,36 +290,25 @@ export function UsersTable() {
                                                     borderRadius="control"
                                                     px={2}
                                                     textStyle="label"
-                                                    color={promotingId === user.id ? "onPrimary" : "muted"}
-                                                    bg={promotingId === user.id ? "primary" : "transparent"}
-                                                    _hover={{
-                                                        color: promotingId === user.id ? "onPrimary" : "primary",
-                                                        bg: promotingId === user.id ? "primary.hover" : "primaryContainer",
-                                                    }}
-                                                    onClick={() => handlePromoteClick(user.id)}
-                                                    onBlur={() => setPromotingId(null)}
+                                                    color="muted"
+                                                    _hover={{ color: "primary", bg: "primaryContainer" }}
+                                                    onClick={() => setPromotingUser(user)}
                                                 >
-                                                    {promotingId === user.id ? t('users.confirmButton') : t('users.promoteButton')}
+                                                    {t('users.promoteButton')}
                                                 </Button>
                                             )}
                                             {userIsSuperuser && !isMe(user) && !user.is_superuser && (
-                                                <Button
+                                                <IconButton
                                                     size="xs"
                                                     variant="ghost"
+                                                    color="muted"
                                                     borderRadius="control"
-                                                    px={2}
-                                                    textStyle="label"
-                                                    color={deletingId === user.id ? "onDanger" : "muted"}
-                                                    bg={deletingId === user.id ? "danger" : "transparent"}
-                                                    _hover={{
-                                                        color: deletingId === user.id ? "onDanger" : "danger",
-                                                        bg: deletingId === user.id ? "danger.hover" : "dangerContainer",
-                                                    }}
-                                                    onClick={() => handleDeleteClick(user.id)}
-                                                    onBlur={() => setDeletingId(null)}
+                                                    aria-label={t('users.deleteAria')}
+                                                    _hover={{ color: "danger", bg: "dangerContainer" }}
+                                                    onClick={() => setDeletingUser(user)}
                                                 >
-                                                    {deletingId === user.id ? t('users.confirmButton') : <MdDeleteOutline />}
-                                                </Button>
+                                                    <MdDeleteOutline />
+                                                </IconButton>
                                             )}
                                         </HStack>
                                     </Flex>
@@ -335,6 +326,27 @@ export function UsersTable() {
                     />
                 </Box>
             </Box>
+
+            <ConfirmDialog
+                open={!!promotingUser}
+                tone="warning"
+                title={t('users.promoteDialogTitle', { name: promotingUser?.name ?? promotingUser?.email ?? '' })}
+                description={t('users.promoteDialogBody')}
+                confirmLabel={t('users.confirmButton')}
+                isLoading={isActing}
+                onConfirm={handlePromoteConfirm}
+                onClose={() => setPromotingUser(null)}
+            />
+
+            <ConfirmDialog
+                open={!!deletingUser}
+                title={t('users.deleteDialogTitle', { name: deletingUser?.name ?? deletingUser?.email ?? '' })}
+                description={t('users.deleteDialogBody')}
+                confirmLabel={t('users.confirmButton')}
+                isLoading={isActing}
+                onConfirm={handleDeleteConfirm}
+                onClose={() => setDeletingUser(null)}
+            />
 
             <UserDialog
                 open={dialogOpen}

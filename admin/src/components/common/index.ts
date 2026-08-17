@@ -6,3 +6,4 @@ export * from "./UpdatePrompt";
 export * from "./EmptyState";
 export * from "./LoadingState";
 export * from "./FormField";
+export * from "./ConfirmDialog";

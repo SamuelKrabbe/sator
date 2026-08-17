@@ -223,14 +223,9 @@ describe('CultivarsTable flow', () => {
         deleteCultivarMock.mockResolvedValue(undefined)
 
         const updatedRow = within(table).getByText('Marandu Atualizada').closest('tr') as HTMLTableRowElement
-        // The unnamed trash button flips in place to Confirm; the second click deletes.
-        // There is no separate dialog.
-        const trashButton = within(updatedRow).getByRole('button', { name: '', hidden: true })
-        await testUser.click(trashButton)
-        const confirmButton = await waitFor(() =>
-            within(updatedRow).getByRole('button', { name: 'Confirmar', hidden: true }),
-        )
-        await testUser.click(confirmButton)
+        // The trash icon opens a confirmation dialog, which is outside the row.
+        await testUser.click(within(updatedRow).getByRole('button', { name: 'Excluir cultivar', hidden: true }))
+        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
 
         await waitFor(() => expect(deleteCultivarMock).toHaveBeenCalledWith('cult-new'))
         // Back to zero cultivars: the table unmounts in favour of the single

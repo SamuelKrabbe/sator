@@ -227,11 +227,9 @@ describe('UsersTable flow', () => {
             const deleteButton = rowButtons[rowButtons.length - 1] as HTMLButtonElement
             expect(deleteButton).toBeTruthy()
 
-            // First click arms the confirmation (button label flips to
-            // "Confirmar"); second click on the same button actually deletes.
+            // The trash icon opens a confirmation dialog naming the account.
             await testUser.click(deleteButton)
-            await waitFor(() => expect(deleteButton).toHaveTextContent('Confirmar'))
-            await testUser.click(deleteButton)
+            await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
 
             await waitFor(() => expect(deleteUserMock).toHaveBeenCalledWith('user-3'))
             await waitFor(() => expect(screen.queryByText('target@example.com')).not.toBeInTheDocument())
@@ -259,11 +257,10 @@ describe('UsersTable flow', () => {
             const promoteButton = screen.getByText('Tornar superusuário').closest('button') as HTMLButtonElement
             expect(promoteButton).toBeTruthy()
 
-            // Same two-click arm-then-confirm pattern as the delete button:
-            // first click arms (label flips to "Confirmar"), second confirms.
+            // Promotion is confirmed in a dialog that spells out what a
+            // superuser may do.
             await testUser.click(promoteButton)
-            await waitFor(() => expect(promoteButton).toHaveTextContent('Confirmar'))
-            await testUser.click(promoteButton)
+            await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
 
             await waitFor(() => expect(promoteUserMock).toHaveBeenCalledWith('user-3'))
         })

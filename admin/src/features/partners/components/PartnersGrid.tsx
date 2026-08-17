@@ -14,7 +14,7 @@ import {
     Skeleton,
 } from "@chakra-ui/react";
 import { MdDeleteOutline, MdEdit, MdHideImage, MdOpenInNew, MdPowerSettingsNew, MdPowerOff, MdLocalOffer, MdAdd, MdList, MdSearch } from "react-icons/md";
-import { EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
+import { ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
@@ -69,7 +69,8 @@ export function PartnersGrid() {
     const [page, setPage] = useState(1);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingPartner, setEditingPartner] = useState<PartnerResponse | null>(null);
-    const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [deletingPartner, setDeletingPartner] = useState<PartnerResponse | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
     const [togglingId, setTogglingId] = useState<string | null>(null);
     // Keyed by id, not a single boolean: the optimistic value has to survive
     // the provider's own state patch landing mid-flight.
@@ -169,31 +170,31 @@ export function PartnersGrid() {
         }
     };
 
-    const handleDeleteClick = async (id: string) => {
-        if (deletingId === id) {
-            const partner = partners.find((p) => p.id === id);
-            try {
-                await remove(id);
-                setDeletingId(null);
-                toaster.create({
-                    title: t('partners.removedToast'),
-                    description: t('partners.removedDescription', { name: partner?.name ?? "" }),
-                    type: "success",
-                    duration: 3000,
-                    closable: true,
-                });
-            } catch {
-                setDeletingId(null);
-                toaster.create({
-                    title: t('partners.removeErrorToast'),
-                    description: t('partners.removeErrorDescription'),
-                    type: "error",
-                    duration: 4000,
-                    closable: true,
-                });
-            }
-        } else {
-            setDeletingId(id);
+    const handleDeleteConfirm = async () => {
+        if (!deletingPartner) return;
+        const partner = deletingPartner;
+        setIsDeleting(true);
+        try {
+            await remove(partner.id);
+            setDeletingPartner(null);
+            toaster.create({
+                title: t('partners.removedToast'),
+                description: t('partners.removedDescription', { name: partner.name }),
+                type: "success",
+                duration: 3000,
+                closable: true,
+            });
+        } catch {
+            setDeletingPartner(null);
+            toaster.create({
+                title: t('partners.removeErrorToast'),
+                description: t('partners.removeErrorDescription'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -387,24 +388,17 @@ export function PartnersGrid() {
                                                         {isActive ? <MdPowerOff /> : <MdPowerSettingsNew />}
                                                     </IconButton>
 
-                                                    <Button
-                                                        size="xs"
-                                                        variant="ghost"
+                                                    <IconButton
+                                                        size="xs" variant="ghost" color="muted"
                                                         borderRadius="control"
                                                         flex="1"
-                                                        textStyle="label"
-                                                        color={deletingId === partner.id ? "onDanger" : "muted"}
-                                                        bg={deletingId === partner.id ? "danger" : "transparent"}
+                                                        aria-label={t('partners.deleteAria')}
                                                         disabled={togglingId === partner.id}
-                                                        _hover={{
-                                                            color: deletingId === partner.id ? "onDanger" : "danger",
-                                                            bg: deletingId === partner.id ? "danger.hover" : "dangerContainer",
-                                                        }}
-                                                        onClick={() => handleDeleteClick(partner.id)}
-                                                        onBlur={() => setDeletingId(null)}
+                                                        _hover={{ color: "danger", bg: "dangerContainer" }}
+                                                        onClick={() => setDeletingPartner(partner)}
                                                     >
-                                                        {deletingId === partner.id ? t('partners.confirmButton') : <MdDeleteOutline />}
-                                                    </Button>
+                                                        <MdDeleteOutline />
+                                                    </IconButton>
                                                 </HStack>
                                             </Flex>
                                         </Box>
@@ -423,6 +417,16 @@ export function PartnersGrid() {
                     )}
                 </Box>
             </Box>
+
+            <ConfirmDialog
+                open={!!deletingPartner}
+                title={t('partners.deleteDialogTitle', { name: deletingPartner?.name ?? '' })}
+                description={t('partners.deleteDialogBody')}
+                confirmLabel={t('partners.confirmButton')}
+                isLoading={isDeleting}
+                onConfirm={handleDeleteConfirm}
+                onClose={() => setDeletingPartner(null)}
+            />
 
             <PartnerDialog
                 open={dialogOpen}

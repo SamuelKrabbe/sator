@@ -310,12 +310,7 @@ describe('BrandsGrid flow', () => {
             serverBrands = serverBrands.filter((b) => b.id !== created.id)
         })
 
-        const trashButton = Array.from(container.querySelectorAll('button')).find(
-            (btn) => !btn.getAttribute('aria-label') && btn.textContent?.trim() === '',
-        ) as HTMLButtonElement
-        expect(trashButton).toBeTruthy()
-
-        await testUser.click(trashButton)
+        await testUser.click(screen.getByRole('button', { name: 'Excluir marca' }))
         expect(await screen.findByRole('button', { name: 'Confirmar' })).toBeInTheDocument()
         await testUser.click(screen.getByRole('button', { name: 'Confirmar' }))
 
@@ -343,20 +338,38 @@ describe('BrandsGrid flow', () => {
 // Rotating a code and signing everyone out are different intents: the first is
 // usually a typo fix, the second is always deliberate.
 describe('BrandsGrid session revocation', () => {
-    it('takes two clicks to end a brand\'s sessions', async () => {
+    it('explains the action in a dialog before ending sessions', async () => {
         acceptLegalTerms()
         serverPartners = [partner()]
-        serverBrands = [brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111' })]
+        serverBrands = [brand({
+            id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111', active_sessions: 2,
+        })]
 
         const { testUser } = await loginAndGoToBrands()
         await screen.findByText('Nova Safra')
 
-        const revoke = screen.getByRole('button', { name: 'Encerrar sessões desta marca' })
-        await testUser.click(revoke)
+        await testUser.click(screen.getByRole('button', { name: 'Encerrar sessões desta marca' }))
         expect(revokeBrandSessionsMock).not.toHaveBeenCalled()
+
+        expect(await screen.findByText('Encerrar as sessões de Nova Safra?')).toBeInTheDocument()
+        expect(screen.getByText('2 sessões abertas serão encerradas.')).toBeInTheDocument()
+        expect(screen.getByText(/O código continua 1111/)).toBeInTheDocument()
 
         await testUser.click(screen.getByRole('button', { name: 'Sim, encerrar' }))
         await waitFor(() => expect(revokeBrandSessionsMock).toHaveBeenCalledWith('brand-1'))
+    })
+
+    it('offers nothing to end when the brand has no open session', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({
+            id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111', active_sessions: 0,
+        })]
+
+        await loginAndGoToBrands()
+        await screen.findByText('Nova Safra')
+
+        expect(screen.getByRole('button', { name: 'Encerrar sessões desta marca' })).toBeDisabled()
     })
 })
 

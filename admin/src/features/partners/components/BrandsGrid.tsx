@@ -14,7 +14,7 @@ import {
     Skeleton,
 } from "@chakra-ui/react";
 import { MdDeleteOutline, MdEdit, MdHideImage, MdLogout, MdStraighten, MdAdd, MdList, MdSearch, MdFilterList, MdOutlineInsights } from "react-icons/md";
-import { EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
+import { ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
@@ -72,10 +72,12 @@ export function BrandsGrid() {
     const [formOpen, setFormOpen] = useState(false);
     const [editingBrand, setEditingBrand] = useState<PartnerBrand | null>(null);
     const [analyticsBrand, setAnalyticsBrand] = useState<PartnerBrand | null>(null);
-    const [deletingId, setDeletingId] = useState<string | null>(null);
-    // Same two-click confirm as delete: signing out every customer of a brand is
-    // not undoable, even though it destroys nothing.
-    const [revokingId, setRevokingId] = useState<string | null>(null);
+    const [deletingBrand, setDeletingBrand] = useState<PartnerBrand | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+    // A dialog, not the row's two-click confirm: signing out every customer of a
+    // brand is not undoable and the action row has no room to say what it does.
+    const [revokingBrand, setRevokingBrand] = useState<PartnerBrand | null>(null);
+    const [isRevoking, setIsRevoking] = useState(false);
 
     const partnerFilter = searchParams.get("partner") ?? "";
 
@@ -149,14 +151,12 @@ export function BrandsGrid() {
         }
     };
 
-    const handleRevokeClick = async (id: string) => {
-        if (revokingId !== id) {
-            setRevokingId(id);
-            return;
-        }
+    const handleRevokeConfirm = async () => {
+        if (!revokingBrand) return;
+        setIsRevoking(true);
         try {
-            await revokeBrandSessions(id);
-            setRevokingId(null);
+            await revokeBrandSessions(revokingBrand.id);
+            setRevokingBrand(null);
             toaster.create({
                 title: t('partnersBrandsDialog.sessionsRevokedToast'),
                 description: t('partnersBrandsDialog.sessionsRevokedDescription'),
@@ -164,39 +164,43 @@ export function BrandsGrid() {
                 duration: 4000,
                 closable: true,
             });
+            // The card shows the session count, so it is stale the moment this lands.
+            refetch();
         } catch {
-            setRevokingId(null);
+            setRevokingBrand(null);
             toaster.create({
                 title: t('partnersBrandsDialog.sessionsRevokeErrorToast'),
                 type: "error",
                 duration: 4000,
                 closable: true,
             });
+        } finally {
+            setIsRevoking(false);
         }
     };
 
-    const handleDeleteClick = async (id: string) => {
-        if (deletingId === id) {
-            try {
-                await removeBrand(id);
-                setDeletingId(null);
-                toaster.create({
-                    title: t('partnersBrandsDialog.removedToast'),
-                    type: "success",
-                    duration: 3000,
-                    closable: true,
-                });
-            } catch {
-                setDeletingId(null);
-                toaster.create({
-                    title: t('partnersBrandsDialog.removeErrorToast'),
-                    type: "error",
-                    duration: 4000,
-                    closable: true,
-                });
-            }
-        } else {
-            setDeletingId(id);
+    const handleDeleteConfirm = async () => {
+        if (!deletingBrand) return;
+        setIsDeleting(true);
+        try {
+            await removeBrand(deletingBrand.id);
+            setDeletingBrand(null);
+            toaster.create({
+                title: t('partnersBrandsDialog.removedToast'),
+                type: "success",
+                duration: 3000,
+                closable: true,
+            });
+        } catch {
+            setDeletingBrand(null);
+            toaster.create({
+                title: t('partnersBrandsDialog.removeErrorToast'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -382,25 +386,17 @@ export function BrandsGrid() {
                                                             <MdOutlineInsights />
                                                         </IconButton>
 
-                                                        <Button
-                                                            size="xs"
-                                                            variant="ghost"
+                                                        <IconButton
+                                                            size="xs" variant="ghost" color="muted"
                                                             borderRadius="control"
                                                             flex="1"
-                                                            textStyle="label"
-                                                            aria-label={
-                                                                revokingId === brand.id
-                                                                    ? t('partnersBrandsDialog.revokeConfirmButton')
-                                                                    : t('partnersBrandsDialog.revokeSessionsAria')
-                                                            }
-                                                            color={revokingId === brand.id ? "onWarningContainer" : "muted"}
-                                                            bg={revokingId === brand.id ? "warningContainer" : "transparent"}
+                                                            aria-label={t('partnersBrandsDialog.revokeSessionsAria')}
+                                                            disabled={brand.active_sessions === 0}
                                                             _hover={{ color: "onWarningContainer", bg: "warningContainer" }}
-                                                            onClick={() => handleRevokeClick(brand.id)}
-                                                            onBlur={() => setRevokingId(null)}
+                                                            onClick={() => setRevokingBrand(brand)}
                                                         >
-                                                            {revokingId === brand.id ? t('partnersBrandsDialog.revokeConfirmButton') : <MdLogout />}
-                                                        </Button>
+                                                            <MdLogout />
+                                                        </IconButton>
 
                                                         <IconButton
                                                             size="xs" variant="ghost" color="muted"
@@ -412,23 +408,16 @@ export function BrandsGrid() {
                                                             <MdEdit />
                                                         </IconButton>
 
-                                                        <Button
-                                                            size="xs"
-                                                            variant="ghost"
+                                                        <IconButton
+                                                            size="xs" variant="ghost" color="muted"
                                                             borderRadius="control"
                                                             flex="1"
-                                                            textStyle="label"
-                                                            color={deletingId === brand.id ? "onDanger" : "muted"}
-                                                            bg={deletingId === brand.id ? "danger" : "transparent"}
-                                                            _hover={{
-                                                                color: deletingId === brand.id ? "onDanger" : "danger",
-                                                                bg: deletingId === brand.id ? "danger.hover" : "dangerContainer",
-                                                            }}
-                                                            onClick={() => handleDeleteClick(brand.id)}
-                                                            onBlur={() => setDeletingId(null)}
+                                                            aria-label={t('partnersBrandsDialog.deleteAria')}
+                                                            _hover={{ color: "danger", bg: "dangerContainer" }}
+                                                            onClick={() => setDeletingBrand(brand)}
                                                         >
-                                                            {deletingId === brand.id ? t('partners.confirmButton') : <MdDeleteOutline />}
-                                                        </Button>
+                                                            <MdDeleteOutline />
+                                                        </IconButton>
                                                     </HStack>
                                                 </Flex>
                                             </Box>
@@ -462,6 +451,34 @@ export function BrandsGrid() {
             />
 
             <BrandAnalyticsDialog brand={analyticsBrand} onClose={() => setAnalyticsBrand(null)} />
+
+            <ConfirmDialog
+                open={!!revokingBrand}
+                tone="warning"
+                title={t('partnersBrandsDialog.revokeDialogTitle', { name: revokingBrand?.name ?? '' })}
+                description={
+                    revokingBrand?.active_sessions === 1
+                        ? t('partnersBrandsDialog.revokeDialogCountOne')
+                        : t('partnersBrandsDialog.revokeDialogCount', {
+                            count: String(revokingBrand?.active_sessions ?? 0),
+                        })
+                }
+                detail={`${t('partnersBrandsDialog.revokeDialogBody')} ${t('partnersBrandsDialog.revokeDialogCodeNote', { code: revokingBrand?.code ?? '' })}`}
+                confirmLabel={t('partnersBrandsDialog.revokeConfirmButton')}
+                isLoading={isRevoking}
+                onConfirm={handleRevokeConfirm}
+                onClose={() => setRevokingBrand(null)}
+            />
+
+            <ConfirmDialog
+                open={!!deletingBrand}
+                title={t('partnersBrandsDialog.deleteDialogTitle', { name: deletingBrand?.name ?? '' })}
+                description={t('partnersBrandsDialog.deleteDialogBody')}
+                confirmLabel={t('partners.confirmButton')}
+                isLoading={isDeleting}
+                onConfirm={handleDeleteConfirm}
+                onClose={() => setDeletingBrand(null)}
+            />
         </>
     );
 }

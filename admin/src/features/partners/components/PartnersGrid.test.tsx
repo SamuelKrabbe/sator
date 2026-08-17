@@ -197,12 +197,7 @@ describe('PartnersGrid flow', () => {
             serverPartners = serverPartners.filter((p) => p.id !== created.id)
         })
 
-        const trashButton = Array.from(container.querySelectorAll('button')).find(
-            (btn) => !btn.getAttribute('aria-label') && btn.textContent?.trim() === '',
-        ) as HTMLButtonElement
-        expect(trashButton).toBeTruthy()
-
-        await testUser.click(trashButton)
+        await testUser.click(screen.getByRole('button', { name: 'Excluir parceiro' }))
         expect(await screen.findByRole('button', { name: 'Confirmar' })).toBeInTheDocument()
 
         await testUser.click(screen.getByRole('button', { name: 'Confirmar' }))
