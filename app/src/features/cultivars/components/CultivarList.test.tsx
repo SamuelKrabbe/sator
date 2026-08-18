@@ -82,6 +82,7 @@ function brand(): AuthBrandResponse {
         logo_image_id: '',
         name: 'Test Brand',
         code: 'ABCD',
+        can_sell_brs: false,
         created_at: '',
     }
 }

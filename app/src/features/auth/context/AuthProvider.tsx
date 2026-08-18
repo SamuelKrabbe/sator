@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { AuthContext, logout } from "@/features/auth";
+import { AuthContext, getMe, logout } from "@/features/auth";
 import { useEvents } from "@/features/events";
 import { ApiError } from "@/lib/api";
 import {
@@ -12,6 +12,7 @@ import {
     deletePartner
 } from "@/features/partners";
 import { deleteAllStandards, deleteAllBrsStandards } from "@/features/standards";
+import { deleteCachedBrsBrand } from "@/features/brs";
 import { clearImageCache } from '@/lib/imageCache';
 
 declare const __APP_NAME__: string;
@@ -54,16 +55,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [brand, setBrandState] = useState<AuthBrandResponse | null>(() => getCachedBrand());
     const [partner, setPartner] = useState<PartnerResponse | null>(null);
     const [isLoading] = useState<boolean>(false);
-    const { lastEvent, revokedAt } = useEvents();
+    const { lastEvent, revokedAt, refreshAt } = useEvents();
+
+    const setBrand = useCallback((newBrand: AuthBrandResponse | null) => {
+        if (newBrand) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(newBrand));
+        } else {
+            localStorage.removeItem(STORAGE_KEY);
+            setPartner(null); // Clear partner when brand is removed
+        }
+        setBrandState(newBrand);
+    }, []);
 
     const clearSession = useCallback((reason?: "partner_inactive" | "sessions_revoked") => {
         setBrand(null);
         void deleteAllStandards();
         void deleteAllBrsStandards();
+        void deleteCachedBrsBrand();
         clearCultivarStandardFromSession();
         sessionStorage.removeItem(CALCULATOR_COMPARISONS_STORAGE_KEY);
         navigate("/sign-in", reason ? { state: { reason } } : undefined);
-    }, [navigate]);
+    }, [navigate, setBrand]);
 
     const syncPartnerToDB = useCallback(async (partnerId: string) => {
         try {
@@ -121,15 +133,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         void syncPartnerToDB(brand.partner_id);
     }, [lastEvent, brand?.partner_id, syncPartnerToDB]);
 
-    const setBrand = (newBrand: AuthBrandResponse | null) => {
-        if (newBrand) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(newBrand));
-        } else {
-            localStorage.removeItem(STORAGE_KEY);
-            setPartner(null); // Clear partner when brand is removed
-        }
-        setBrandState(newBrand);
-    };
+    // getMe is the only thing that updates a brand cached at login: the licence
+    // flag, the name and the logo would otherwise be frozen for the session's life.
+    useEffect(() => {
+        if (!brand?.id) return;
+        const cachedLicence = brand.can_sell_brs;
+
+        let isMounted = true;
+        void (async () => {
+            try {
+                const fresh = await getMe();
+                if (!isMounted || !fresh) return;
+                if (fresh.can_sell_brs !== cachedLicence) void deleteCachedBrsBrand();
+                setBrand(fresh);
+            } catch (err) {
+                // Offline is the common case here; the cached brand stays usable.
+                console.warn("[AuthProvider] Brand refresh failed:", err);
+            }
+        })();
+
+        return () => { isMounted = false; };
+    }, [brand?.id, brand?.can_sell_brs, refreshAt, setBrand]);
 
     const handleLogout = async () => {
         try {

@@ -22,6 +22,18 @@ async function cacheBrsBrand(brand: BrsBrand, sessionBrandId: string): Promise<v
   });
 }
 
+// The resolved brand is a function of the session's licence, so a flip makes the
+// cached copy answer for the wrong brand.
+export async function deleteCachedBrsBrand(): Promise<void> {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
 async function getCachedBrsBrand(sessionBrandId: string): Promise<BrsBrand | null> {
   const db = await openDB();
   const cached = await new Promise<CachedBrsBrand | null>((resolve, reject) => {

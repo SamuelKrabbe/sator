@@ -22,7 +22,9 @@ const {
     getCultivarsMock,
     getCultivarsWithDetailsMock,
     getStandardsMock,
+    getMeMock,
 } = vi.hoisted(() => ({
+    getMeMock: vi.fn(),
     navigateMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
     getPartnersMock: vi.fn(),
@@ -52,6 +54,13 @@ vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
 }))
 
+// Only getMe is replaced: login, logout and the refresh wrapper are used across the
+// app that renderApp mounts.
+vi.mock('@/features/auth/api', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/features/auth/api')>()),
+    getMe: getMeMock,
+}))
+
 // Spies on the real cache clearing rather than replacing it, so other tests keep
 // the behaviour.
 vi.mock('@/features/standards', async (importOriginal) => {
@@ -65,14 +74,16 @@ vi.mock('@/features/standards', async (importOriginal) => {
 
 import { deleteAllStandards } from '@/features/standards'
 
-function brandWithPartner(): AuthBrandResponse {
+function brandWithPartner(overrides: Partial<AuthBrandResponse> = {}): AuthBrandResponse {
     return {
         id: 'brand-1',
         partner_id: 'partner-1',
         logo_image_id: '',
         name: 'Test Brand',
         code: 'ABCD',
+        can_sell_brs: false,
         created_at: '',
+        ...overrides,
     }
 }
 
@@ -88,6 +99,7 @@ beforeEach(() => {
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getPartnersMock.mockResolvedValue([])
     getStandardsMock.mockResolvedValue([])
+    getMeMock.mockResolvedValue(brandWithPartner())
 })
 
 describe('AuthProvider partner re-sync', () => {
@@ -154,5 +166,36 @@ describe('AuthProvider session revocation', () => {
         expect(navigateMock).not.toHaveBeenCalledWith('/sign-in', {
             state: { reason: 'sessions_revoked' },
         })
+    })
+})
+
+describe('AuthProvider session refresh', () => {
+    it('refreshes the cached brand on boot, so a licence flip cannot ossify at login', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
+        getMeMock.mockResolvedValue(brandWithPartner({ can_sell_brs: true }))
+
+        renderApp('/')
+
+        await waitFor(() => expect(getMeMock).toHaveBeenCalled())
+        await waitFor(() =>
+            expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).can_sell_brs).toBe(true),
+        )
+    })
+
+    it('keeps the cached brand usable when the refresh fails offline', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
+        const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+        getMeMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+        renderApp('/')
+
+        await waitFor(() => expect(consoleWarnSpy).toHaveBeenCalled())
+        expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull()
+        expect(navigateMock).not.toHaveBeenCalledWith('/sign-in', expect.anything())
+        consoleWarnSpy.mockRestore()
     })
 })
