@@ -25,7 +25,7 @@ export function brsErrorMessageKey(
 // Resolves a report's watermark logos. Shared by every report surface — these are
 // compliance rules, not per-screen choices.
 export function usePdfWatermark(isBrs: boolean) {
-    const { brand } = useAuth();
+    const { brand, partner } = useAuth();
 
     const [brsBrand, setBrsBrand] = useState<BrsBrand | null>(null);
     const [brsWatermarkData, setBrsWatermarkData] = useState<WatermarkData | null>(null);
@@ -51,7 +51,16 @@ export function usePdfWatermark(isBrs: boolean) {
 
         (async () => {
             try {
-                const resolvedBrand = await getBrsBrand(brand?.id ?? '');
+                // resolveBrsBrand returns the session brand itself when it holds the
+                // licence, so a licensed brand can answer this without the server.
+                const resolvedBrand = brand?.can_sell_brs
+                    ? {
+                        id: brand.id,
+                        name: brand.name,
+                        partner_logo_image_id: partner?.logo_image_id ?? '',
+                        brand_logo_image_id: brand.logo_image_id,
+                    }
+                    : await getBrsBrand(brand?.id ?? '');
                 if (cancelled) return;
                 setBrsBrand(resolvedBrand);
 
@@ -95,7 +104,7 @@ export function usePdfWatermark(isBrs: boolean) {
         return () => {
             cancelled = true;
         };
-    }, [isBrs, brand?.id]);
+    }, [isBrs, brand?.id, brand?.can_sell_brs, brand?.name, brand?.logo_image_id, partner?.logo_image_id]);
 
     const brsUnavailable = isBrs && !isBrsLoading && !brsWatermarkData;
 
