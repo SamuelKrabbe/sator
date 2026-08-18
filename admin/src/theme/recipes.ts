@@ -1,6 +1,12 @@
 // Per-app and deliberately outside the byte-identical guard: admin needs a compact
 // table, app needs a bottom sheet.
 
+// gray.100 at 70%. A literal, not `gray.100/70`: the opacity modifier resolves at
+// style-prop level, not inside a recipe, and a silent miss paints the banner
+// transparent — which no jsdom test would catch. White at any alpha is invisible
+// over a white page, so the light material has to be tinted to read as glass.
+const TOAST_MATERIAL_LIGHT = "rgba(242, 245, 243, 0.7)";
+
 export const slotRecipes = {
   drawer: {
     slots: ["backdrop", "positioner", "content", "header", "body", "footer", "closeTrigger"],
@@ -131,7 +137,7 @@ export const slotRecipes = {
     slots: ["root", "title", "description", "indicator", "closeTrigger", "actionTrigger"],
     base: {
       root: {
-        bg: { _light: "whiteAlpha.800", _dark: "blackAlpha.600" },
+        bg: { _light: TOAST_MATERIAL_LIGHT, _dark: "blackAlpha.600" },
         backdropFilter: "blur(20px) saturate(180%)",
         color: "text",
         borderWidth: "1px",
@@ -149,7 +155,7 @@ export const slotRecipes = {
         // colour, which beat the material above and left 55 of 60 toasts opaque.
         // Severity rides the glyph instead — one material, like an iOS banner.
         "&[data-type=success], &[data-type=error], &[data-type=warning], &[data-type=info]": {
-          bg: { _light: "whiteAlpha.800", _dark: "blackAlpha.600" },
+          bg: { _light: TOAST_MATERIAL_LIGHT, _dark: "blackAlpha.600" },
           color: "text",
           "--toast-trigger-bg": "colors.surfaceContainer",
           "--toast-border-color": "colors.border",

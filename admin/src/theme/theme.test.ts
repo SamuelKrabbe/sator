@@ -338,6 +338,18 @@ describe('theme system', () => {
     expect(root.backdropFilter).toContain('blur')
   })
 
+  it('tints the light toast material, which white over white cannot show', () => {
+    // A white material on a white page composites to white, so the blur has
+    // nothing to reveal and the banner reads as a solid card. Reported from a
+    // phone screenshot where the toast sat over empty page.
+    const root = (slotRecipes.toast.base as Record<string, Record<string, unknown>>).root
+    const bg = root.bg as Record<string, string>
+    // A literal, not a token: `gray.100/70` does not resolve inside a recipe and
+    // would paint the banner transparent without failing anything here.
+    expect(bg._light).toMatch(/^rgba\(/)
+    expect(bg._light).not.toMatch(/255,\s*255,\s*255/)
+  })
+
   it('leaves Chakra\'s radii resolvable so the migration can be gradual', () => {
     // 32 call sites still say borderRadius="md". Overriding that key instead of
     // adding new names would have reshaped all of them with no reviewable diff.
