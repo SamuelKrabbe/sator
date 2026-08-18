@@ -213,10 +213,16 @@ type means extending `routes.go`, `handleSessionRefresh` and `handleSessionMe`;
 there is no registry.
 
 A brand's code is its only credential, so rotating it revokes that brand's
-refresh tokens in the same transaction; issued access tokens live out their short
-expiry. Deactivating a partner ends its brands' access on every device — the
-rejection path revokes every refresh token for the subject, not just the one
-presented.
+refresh tokens *and* stamps `partner_brands.sessions_revoked_at` in the same
+transaction. The stamp is what ends the sessions already out there:
+`RequireActivePartner` refuses any access token whose `iat` predates it, so a
+device that slept through the revoke is stopped at its next request rather than
+living out the token's expiry. Both sides are second-precision — the column is
+written `date_trunc('second', NOW())` — so the sign-in that follows a revoke
+inside the same second survives. There is no standalone revoke endpoint: ending
+sessions without rotating the code only made everyone retype the same code.
+Deactivating a partner ends its brands' access on every device — the rejection
+path revokes every refresh token for the subject, not just the one presented.
 
 Brute force is held off by an in-memory per-key limiter plus a global counter.
 The global one is the backstop, because `X-Forwarded-For` is attacker-controlled
@@ -380,8 +386,9 @@ crash-looping service will burn the quota.
 keys only against `api`, either crossed returns 403.
 
 **A brand should no longer have access.** Deactivating its partner ends access at
-the next request or refresh, on every device. Changing the brand's code revokes
-refresh tokens immediately; issued access tokens run out their short expiry.
+the next request or refresh, on every device. Changing the brand's code, with the
+dialog's revoke box left ticked, ends every session at its next request —
+including access tokens already issued.
 
 **Somebody needs a staff account.** Invites are sent from `admin/`. The first
 superuser is created at boot from `SUPERUSER_EMAIL` / `SUPERUSER_PASSWORD`; there

@@ -100,9 +100,11 @@ branch on that and never on message text.
 ### Brand codes are credentials
 
 A brand's 4-digit `code` is its only credential, so changing it revokes that
-brand's refresh tokens in the same transaction. Already-issued access tokens
-still run out their expiry — the sign-out lands at the next refresh, not
-instantly.
+brand's refresh tokens and stamps `partner_brands.sessions_revoked_at` in the
+same transaction. `RequireActivePartner` refuses any access token issued before
+that stamp with 403 `sessions_revoked`, so an already-issued token dies at its
+next request instead of running out its expiry. The stamp is truncated to the
+second to match a JWT `iat`, so a sign-in in the revoke's own second is kept.
 
 On refresh, `RefreshAccessToken` deletes the presented token and mints a new one.
 A subject that fails its post-refresh check therefore cannot be revoked by

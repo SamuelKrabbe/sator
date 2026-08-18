@@ -28,6 +28,45 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   at branch finish if clean history is wanted.
 - **Nothing is merged to `main`**, which still sits at `0eb8c4f`.
 
+## Landed: revocation is durable, and the standalone button is gone, 2026-08-18
+
+Version 5.0.0 — `POST /partnerbrands/{id}/revoke-sessions` is deleted, so the
+route prefix moves to `/api/v5` and both frontends must redeploy with the API.
+
+Samuel revoked a brand's sessions from the deployed `admin/`, and his phone,
+signed in as that brand, kept working. Not stale cache — the expected behaviour of
+what was there. Revocation deleted refresh tokens and pushed an SSE
+`session_revoked` frame, and that frame is unnumbered, unpersisted and never
+replayed, so it only ever reached a *live* stream. A backgrounded PWA, a dropped
+mobile connection or a proxy idle-timeout meant it was never delivered, and
+nothing told the client on reconnect. The documented fallback — "stopped by its
+next failed refresh" — does not bite either, because the access token is stateless
+and valid for its whole `JWT_EXPIRATION`, and an offline-first client rendering
+from IndexedDB can go a long time making no request at all.
+
+`partner_brands.sessions_revoked_at` (migration `00023`) is the durable half.
+`RequireActivePartner` already ran a per-request brand query, so it now reads
+`is_active` and the stamp together (`GetBrandSessionGuardByID`) and refuses any
+token whose `iat` predates the stamp with **403 `sessions_revoked`**. 403, not
+401, on purpose: `withRefresh` retries a 401 through the refresh endpoint and
+swallows the failure as `SessionExpiredError`, which would have signed nobody out.
+The stamp is written `date_trunc('second', NOW())` because a JWT `iat` is
+second-precision — a sub-second stamp would kill the sign-in that follows the
+revoke inside the same second, which is the lockout class of bug directly below.
+A token carrying no `iat` fails closed.
+
+`app/` handles the new code beside `partner_inactive` through one
+`sessionEndingReason` helper, in both the partner re-sync and the `getMe` refresh.
+And because an offline-first client may issue no request for hours,
+`AuthProvider` now re-runs `getMe` when the document becomes visible — that is
+what makes a phone picked up after the fact sign itself out.
+
+The standalone revoke action is deleted — endpoint, service method, `admin/`
+menu item, confirm dialog and ten i18n keys. It never made sense: a brand's code
+is its only credential, so ending sessions without rotating the code just made
+everyone retype the same four digits. The checkbox in the code-edit dialog, which
+defaults to revoking, is now the whole surface.
+
 ## Landed: revoked sessions locked a brand out of its own code, 2026-08-18
 
 Samuel hit this on the deploy: after staff revoked a brand's sessions, signing in
@@ -1211,8 +1250,8 @@ and `app/` renders from IndexedDB regardless — so the user worked on for up to
 the full `JWT_EXPIRATION`. The two intents are now separate. A code edit is
 usually a typo fix and asks, defaulting to revoke, because the 4-digit code is
 the brand's entire credential and a rotation after a leak must not leave old
-sessions alive for the 7-day refresh window. Ending sessions outright is its own
-staff action with a two-click confirm.
+sessions alive for the 7-day refresh window. (The standalone "end sessions"
+action that once sat beside it is gone — see 2026-08-18, below.)
 
 For the kick to land now rather than in fifteen minutes, the SSE registry had to
 learn who each client is. It tracked only subject *type*, so a revocation would
@@ -1245,9 +1284,11 @@ empty. A never-cached, absent object fails to load (the worker is not inventing
 responses) and a never-cached, present one loads from the network and is then
 cached under its own stripped key.
 
-**Brand session revocation, end to end against `./run up`.** A brand signs in, a
-second bystander brand signs in, both open `/events`, and staff POSTs
-`/partnerbrands/{id}/revoke-sessions`: 204, the target's stream receives
+**Brand session revocation, end to end against `./run up`.** Run against the
+since-deleted `POST /partnerbrands/{id}/revoke-sessions`; the SSE half of what it
+proves still holds for a code rotation. A brand signs in, a second bystander
+brand signs in, both open `/events`, and staff revoke: 204, the target's stream
+receives
 `event: session_revoked`, the bystander's receives nothing, and the refresh-token
 count goes to 0 for the target while the bystander keeps its 1. That control is
 the point — before the registry carried the subject id, this would have signed
