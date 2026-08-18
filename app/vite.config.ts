@@ -81,7 +81,11 @@ export default defineConfig(({ mode }) => {
             if (id.includes('@chakra-ui')) return 'chakra-ui';
             if (id.includes('@emotion')) return 'chakra-emotion';
 
-            if (id.includes('node_modules/react')) return 'react';
+            // Anchored to the package boundary: a bare 'node_modules/react'
+            // prefix match also caught react-markdown, which pinned it and its
+            // whole micromark/mdast tree — 90 KB — into the eager chunk that
+            // LegalPage's lazy() was supposed to defer.
+            if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
           },
         },
       },

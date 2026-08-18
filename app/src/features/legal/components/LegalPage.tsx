@@ -10,7 +10,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
     type LegalDocument,
     getDocuments,
-} from "@/features/legal";
+} from "../documents";
 import { MarkdownViewer } from "./MarkdownViewer";
 import { useLanguage } from "@/i18n";
 import { ErrorState } from "@/components/common";

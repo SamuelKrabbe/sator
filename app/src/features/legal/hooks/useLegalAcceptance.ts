@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LEGAL_VERSION } from "@/features/legal";
+import { LEGAL_VERSION } from "@/features/legal/version";
 
 const STORAGE_KEY = "legalAcceptance";
 
