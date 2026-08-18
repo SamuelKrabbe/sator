@@ -215,6 +215,29 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 		}
 	}
 
+	// The code is the brand's only credential, so rotating it kills the refresh
+	// tokens. The stamp is what kills the access tokens already out there:
+	// RequireActivePartner refuses any token issued before it. Both run ahead of
+	// the row write so the returned row carries the final updated_at.
+	revokedSessions := shouldRevokeOnCodeChange(existingBrand.Code, req)
+	if revokedSessions {
+		if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
+			SubjectID:   brandID,
+			SubjectType: genericauth.PartnerBrandSubjectType,
+		}); err != nil {
+			if newImgModel != nil {
+				_ = s.img.DeleteImage(ctx, newImgModel.ID)
+			}
+			return PartnerBrandModel{}, fmt.Errorf("revoking sessions after code change: %w", err)
+		}
+		if err := qtx.RevokeBrandSessions(ctx, brandID); err != nil {
+			if newImgModel != nil {
+				_ = s.img.DeleteImage(ctx, newImgModel.ID)
+			}
+			return PartnerBrandModel{}, fmt.Errorf("stamping session revocation: %w", err)
+		}
+	}
+
 	dbBrand, err := qtx.UpdatePartnerBrand(ctx, sqlc.UpdatePartnerBrandParams{
 		ID:                brandID,
 		Name:              name,
@@ -234,21 +257,6 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 			return PartnerBrandModel{}, myerrors.ErrDefaultBrsBrandMustSellBrs
 		}
 		return PartnerBrandModel{}, fmt.Errorf("updating partner brand: %w", err)
-	}
-
-	// The code is the brand's only credential, so rotating it kills the refresh
-	// tokens; issued access tokens live out their short expiry.
-	revokedSessions := shouldRevokeOnCodeChange(existingBrand.Code, req)
-	if revokedSessions {
-		if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
-			SubjectID:   brandID,
-			SubjectType: genericauth.PartnerBrandSubjectType,
-		}); err != nil {
-			if newImgModel != nil {
-				_ = s.img.DeleteImage(ctx, newImgModel.ID)
-			}
-			return PartnerBrandModel{}, fmt.Errorf("revoking sessions after code change: %w", err)
-		}
 	}
 
 	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
@@ -492,50 +500,4 @@ func (s *PartnerBrandService) SuggestPartnerBrandCode(ctx context.Context) (stri
 		}
 	}
 	return "", myerrors.ErrNoBrandCodeSuggestion
-}
-
-// Ends every session of one brand without touching its code. The two are separate
-// intents: a code edit is often a typo fix, while this is always deliberate.
-func (s *PartnerBrandService) RevokeBrandSessions(
-	ctx context.Context,
-	actorID, brandID uuid.UUID,
-) error {
-	if _, err := s.q.GetPartnerBrandByID(ctx, brandID); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return myerrors.ErrBrandNotFound
-		}
-		return fmt.Errorf("loading partner brand: %w", err)
-	}
-
-	tx, err := s.db.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("beginning transaction: %w", err)
-	}
-	defer tx.Rollback(ctx)
-
-	qtx := sqlc.New(tx)
-
-	if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
-		SubjectID:   brandID,
-		SubjectType: genericauth.PartnerBrandSubjectType,
-	}); err != nil {
-		return fmt.Errorf("revoking brand sessions: %w", err)
-	}
-
-	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
-		Type:      "partner_brand_sessions_revoked",
-		Entity:    "partner_brands",
-		CreatedBy: actorID,
-	})
-	if err != nil {
-		return fmt.Errorf("creating event: %w", err)
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("committing transaction: %w", err)
-	}
-
-	s.e.Broadcast(event)
-	s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, brandID.String())
-	return nil
 }

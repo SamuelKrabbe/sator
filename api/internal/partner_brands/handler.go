@@ -270,21 +270,3 @@ func (h *PartnerBrandHandler) GetLoginAnalyticsBreakdown(w http.ResponseWriter, 
 	}
 	helpers.WriteJSON(w, http.StatusOK, ToLoginAnalyticsBreakdownResponses(breakdown))
 }
-
-func (h *PartnerBrandHandler) RevokeBrandSessions(w http.ResponseWriter, r *http.Request) {
-	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
-	if err != nil {
-		helpers.WriteError(w, http.StatusUnauthorized, err)
-		return
-	}
-	brandID, err := helpers.ParseUUID(r)
-	if err != nil {
-		helpers.WriteError(w, http.StatusBadRequest, err)
-		return
-	}
-	if err := h.s.RevokeBrandSessions(r.Context(), actorID, brandID); err != nil {
-		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}

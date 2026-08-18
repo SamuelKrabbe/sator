@@ -50,6 +50,7 @@ var (
 	ErrBrandCodeLength            = errors.New("brand code must be exactly 4 digits")
 	ErrBrandNameRequired          = errors.New("brand name is required")
 	ErrPartnerInactive            = errors.New("partner is not active")
+	ErrSessionsRevoked            = errors.New("this brand's sessions were ended by staff")
 	ErrNoBrsBrandConfigured       = errors.New("no brand is configured to sell BRS cultivars")
 	ErrDefaultBrsBrandMustSellBrs = errors.New("a default BRS brand must be licensed to sell BRS cultivars")
 
@@ -134,6 +135,7 @@ func HTTPStatus(err error) int {
 	// 403: authorization failures.
 	case errors.Is(err, ErrForbidden),
 		errors.Is(err, ErrPartnerInactive),
+		errors.Is(err, ErrSessionsRevoked),
 		errors.Is(err, ErrCannotRemoveSuperuser):
 		return http.StatusForbidden
 

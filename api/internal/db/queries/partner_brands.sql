@@ -109,3 +109,15 @@ SELECT p.is_active
 FROM partner_brands pb
 JOIN partners p ON p.id = pb.partner_id
 WHERE pb.id = $1;
+
+-- name: GetBrandSessionGuardByID :one
+SELECT p.is_active, pb.sessions_revoked_at
+FROM partner_brands pb
+JOIN partners p ON p.id = pb.partner_id
+WHERE pb.id = $1;
+
+-- Second precision on purpose: compared against a JWT iat, which has no finer.
+-- name: RevokeBrandSessions :exec
+UPDATE partner_brands
+SET sessions_revoked_at = date_trunc('second', NOW()), updated_at = NOW()
+WHERE id = $1;

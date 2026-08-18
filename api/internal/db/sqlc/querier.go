@@ -46,6 +46,7 @@ type Querier interface {
 	DeleteRefreshTokenByHash(ctx context.Context, tokenHash string) error
 	DeleteRefreshTokensBySubject(ctx context.Context, arg DeleteRefreshTokensBySubjectParams) error
 	DeleteUser(ctx context.Context, id uuid.UUID) error
+	GetBrandSessionGuardByID(ctx context.Context, id uuid.UUID) (GetBrandSessionGuardByIDRow, error)
 	GetBrandStandardByID(ctx context.Context, id uuid.UUID) (BrandStandard, error)
 	GetBrsBrandByID(ctx context.Context, id uuid.UUID) (GetBrsBrandByIDRow, error)
 	GetCultivarByID(ctx context.Context, id uuid.UUID) (Cultivar, error)
@@ -99,6 +100,8 @@ type Querier interface {
 	ListUsers(ctx context.Context) ([]ListUsersRow, error)
 	ResetUserPassword(ctx context.Context, arg ResetUserPasswordParams) (uuid.UUID, error)
 	RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUserParams) (User, error)
+	// Second precision on purpose: compared against a JWT iat, which has no finer.
+	RevokeBrandSessions(ctx context.Context, id uuid.UUID) error
 	SearchCultivarsByName(ctx context.Context, dollar_1 *string) ([]Cultivar, error)
 	SetUserResetToken(ctx context.Context, arg SetUserResetTokenParams) error
 	SetUserSuperuser(ctx context.Context, arg SetUserSuperuserParams) (User, error)

@@ -1765,6 +1765,62 @@ func TestSecurity_DeactivatedPartnerBrandRevokesAllSessions(t *testing.T) {
 	}
 }
 
+// The SSE frame reaches live streams only, so this is what actually ends a
+// session that was backgrounded or offline through the rotation: the access token
+// already in hand stops working, rather than living out JWT_EXPIRATION.
+func TestSecurity_RotatingBrandCodeKillsIssuedAccessTokens(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Rotate Code Co", "rotate-code-co")
+	brand := e.createBrand(t, owner, p.ID, "Rotate Code Brand", "6004")
+
+	brandClient := e.loginBrand(t, brand.Code)
+	resp, body := e.doJSON(t, brandClient, http.MethodGet, "/standards", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 before the rotation, got %d: %s", resp.StatusCode, body.Error)
+	}
+
+	// iat is second-precision and the stamp is truncated to match, so a token minted
+	// in the revoke's own second is kept by design. Push the login clear of it.
+	time.Sleep(time.Second)
+	e.setBrandBrsFlags(t, owner, brand.ID, map[string]string{"code": "6005"})
+
+	resp, body = e.doJSON(t, brandClient, http.MethodGet, "/standards", nil)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 for an access token issued before the rotation, got %d: %s", resp.StatusCode, body.Error)
+	}
+	if body.Code != "sessions_revoked" {
+		t.Fatalf("expected code %q, got %q (error: %s)", "sessions_revoked", body.Code, body.Error)
+	}
+
+	// The stamp must gate on issue time, not lock the brand out of its own new code.
+	fresh := e.loginBrand(t, "6005")
+	resp, body = e.doJSON(t, fresh, http.MethodGet, "/standards", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 for a session opened after the rotation, got %d: %s", resp.StatusCode, body.Error)
+	}
+}
+
+// A typo fix must disturb nobody: unticking the box leaves the stamp alone.
+func TestSecurity_RotatingBrandCodeWithoutRevokeKeepsSessions(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	p := e.createPartner(t, owner, "Typo Fix Co", "typo-fix-co")
+	brand := e.createBrand(t, owner, p.ID, "Typo Fix Brand", "6006")
+
+	brandClient := e.loginBrand(t, brand.Code)
+
+	time.Sleep(time.Second)
+	e.setBrandBrsFlags(t, owner, brand.ID, map[string]string{"code": "6007", "revoke_sessions": "false"})
+
+	resp, body := e.doJSON(t, brandClient, http.MethodGet, "/standards", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 after a code fix that opted out of revoking, got %d: %s", resp.StatusCode, body.Error)
+	}
+}
+
 // Staff sessions have no partner to look up, so the check must not apply to them.
 func TestSecurity_StaffRefreshUnaffectedByPartnerActiveCheck(t *testing.T) {
 	e := newTestEnv(t)
