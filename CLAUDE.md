@@ -118,8 +118,9 @@ the replacement. Boot styles must stay inside `@layer boot`.
   render (`useSheetDragDismiss.ts`).
 - Drag gestures need `touch-action` on the zone *and* a non-passive `touchmove`.
 - Every bottom sheet goes through `components/common/BottomSheet.tsx` — handle,
-  header, on-scroll rule, trailing close. Two hand-built sheets drifted apart
-  immediately; don't build a third.
+  header, on-scroll rule, no close button. Two hand-built sheets drifted apart
+  immediately; don't build a third. Out is drag, backdrop or Escape, so the
+  sheet leaves a tappable strip of backdrop (`SHEET_TOP_GAP`).
 - `window.scrollTo` is a **no-op**: the boot stylesheet gives `html, body`
   `height: 100%; overflow: auto`, so the body is the scrolling box. Use
   `scrollPageToTop` in `utils/dom.ts`. `scrollIntoView` is unaffected.

@@ -1,6 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Box, CloseButton, Drawer, HStack, Portal, Text, VStack } from '@chakra-ui/react'
-import { useLanguage } from '@/i18n'
+import { Box, Drawer, HStack, Portal, Text, VStack } from '@chakra-ui/react'
 import { useSheetDragDismiss } from './useSheetDragDismiss'
 
 interface BottomSheetProps {
@@ -8,7 +7,7 @@ interface BottomSheetProps {
   onOpenChange: (open: boolean) => void
   title: ReactNode
   subtitle?: ReactNode
-  /** Icon controls for the header's trailing cluster. The close button follows them. */
+  /** Icon controls for the header's trailing cluster. */
   actions?: ReactNode
   children: ReactNode
   footer?: ReactNode
@@ -20,10 +19,13 @@ interface BottomSheetProps {
 // there were two of them — different dismiss controls, different headers — and a
 // sheet the user has already learned should not have to be learned again.
 //
-// Three ways out on purpose: drag the handle, tap the backdrop, press the close
-// button. The gesture is the fast path for someone who knows it; the button is
-// what makes the sheet usable for someone who does not, and gestures must never
-// be the only route to an action. Escape covers the keyboard.
+// The backdrop is now the close button, so it has to be big enough to hit: a
+// tenth of the viewport, or the notch plus a gutter where that is taller.
+const SHEET_TOP_GAP = 'max(calc(env(safe-area-inset-top) + var(--chakra-spacing-6)), 10dvh)'
+
+// Out by drag, by backdrop tap, or by Escape — no close button. An X beside the
+// grabber said the same thing twice and crowded the sheet's own actions; the
+// backdrop keeps a single-pointer route for anyone who does not drag.
 export function BottomSheet({
   open,
   onOpenChange,
@@ -34,7 +36,6 @@ export function BottomSheet({
   footer,
   bodyProps,
 }: BottomSheetProps) {
-  const { t } = useLanguage()
   const [isScrolled, setIsScrolled] = useState(false)
 
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -62,8 +63,8 @@ export function BottomSheet({
         <Drawer.Positioner>
           <Drawer.Content
             ref={sheetRef}
-            mt="max(env(safe-area-inset-top), 16px)"
-            h="calc(100dvh - max(env(safe-area-inset-top), 16px))"
+            mt={SHEET_TOP_GAP}
+            h={`calc(100dvh - ${SHEET_TOP_GAP})`}
             pb="env(safe-area-inset-bottom)"
             pl="env(safe-area-inset-left)"
             pr="env(safe-area-inset-right)"
@@ -118,18 +119,8 @@ export function BottomSheet({
                   </Drawer.Title>
                   {subtitle && <Text textStyle="body" color="muted">{subtitle}</Text>}
                 </VStack>
-                {/* Close last, so the trailing cluster reads "what this sheet does,
-                    then how to leave it" and sits in the same place in every sheet. */}
                 <HStack gap={2} flexShrink={0}>
                   {actions}
-                  <Drawer.CloseTrigger asChild>
-                    <CloseButton
-                      size="md"
-                      variant="ghost"
-                      borderRadius="full"
-                      aria-label={t('common.close')}
-                    />
-                  </Drawer.CloseTrigger>
                 </HStack>
               </HStack>
             </Drawer.Header>

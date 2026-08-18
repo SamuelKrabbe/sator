@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { IconButton } from "@chakra-ui/react";
-import { render, screen, userEvent } from "@/test/utils";
+import { render, screen } from "@/test/utils";
 import { BottomSheet } from "./BottomSheet";
 
 const open = (props: Partial<React.ComponentProps<typeof BottomSheet>> = {}) =>
@@ -11,26 +11,15 @@ const open = (props: Partial<React.ComponentProps<typeof BottomSheet>> = {}) =>
     );
 
 describe("BottomSheet", () => {
-    it("gives every sheet a close button, so the drag gesture is never the only way out", async () => {
-        const onOpenChange = vi.fn();
-        open({ onOpenChange });
+    it("carries no close button — the drag, the backdrop and Escape are the ways out", () => {
+        open({ actions: <IconButton aria-label="Exportar imagem">i</IconButton> });
 
-        await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
-
-        expect(onOpenChange).toHaveBeenCalledWith(false);
+        expect(screen.queryByRole("button", { name: "Fechar" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Exportar imagem" })).toBeInTheDocument();
     });
 
-    it("puts the sheet's own actions before the close button, in that order", () => {
-        open({
-            actions: <IconButton aria-label="Exportar imagem">i</IconButton>,
-        });
-
-        const labels = screen
-            .getAllByRole("button")
-            .map((button) => button.getAttribute("aria-label"));
-
-        expect(labels.indexOf("Exportar imagem")).toBeLessThan(labels.indexOf("Fechar"));
-    });
+    // The two remaining ways out — backdrop tap and Escape — are Ark's dismissable
+    // layer, which jsdom does not drive. Both are asserted in Chromium instead.
 
     it("renders the subtitle only when one is given", () => {
         const { unmount } = open({ subtitle: "Conta por conta" });
