@@ -120,7 +120,7 @@ export function BottomSheet({
                 </VStack>
                 {/* Close last, so the trailing cluster reads "what this sheet does,
                     then how to leave it" and sits in the same place in every sheet. */}
-                <HStack gap={1} flexShrink={0}>
+                <HStack gap={2} flexShrink={0}>
                   {actions}
                   <Drawer.CloseTrigger asChild>
                     <CloseButton
