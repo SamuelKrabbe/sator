@@ -428,14 +428,16 @@ func TestAuth_BrandLoginAndMe(t *testing.T) {
 	}
 
 	// Dev deploys share one API host, so a leftover cookie from the other app must not
-	// authenticate here — admin/ once "logged in" as a stray brand session.
+	// authenticate here — admin/ once "logged in" as a stray brand session. 401, not
+	// 403: each system's RequireAuth reads only its own cookie name, so the other
+	// app's session is not a wrong credential, it is no credential at all.
 	resp, _ = e.doJSON(t, brandClient, http.MethodGet, "/auth/me", nil)
-	if resp.StatusCode != http.StatusForbidden {
-		t.Fatalf("expected 403 for brand cookie on staff /auth/me, got %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for brand cookie on staff /auth/me, got %d", resp.StatusCode)
 	}
 	resp, _ = e.doJSON(t, owner, http.MethodGet, "/auth/brand/me", nil)
-	if resp.StatusCode != http.StatusForbidden {
-		t.Fatalf("expected 403 for staff cookie on brand /auth/brand/me, got %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for staff cookie on brand /auth/brand/me, got %d", resp.StatusCode)
 	}
 }
 
@@ -1008,16 +1010,19 @@ func TestSecurity_BrandTokenRejectedOnStaffRoutes(t *testing.T) {
 		t.Fatalf("brand login failed: %d", resp.StatusCode)
 	}
 
+	// 401 because a staff route reads only the staff cookie name, so the brand's
+	// cookie is never even parsed. RequireSubjectType's 403 is the second line of
+	// defence, for the routes that do admit both cookies.
 	resp, _ = e.doJSON(t, brandClient, http.MethodPost, "/cultivars", map[string]string{
 		"name": "Should Not Exist",
 	})
-	if resp.StatusCode != http.StatusForbidden {
-		t.Fatalf("expected 403 for brand session on a staff-only route, got %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for brand session on a staff-only route, got %d", resp.StatusCode)
 	}
 
 	resp, _ = e.doJSON(t, brandClient, http.MethodGet, "/users", nil)
-	if resp.StatusCode != http.StatusForbidden {
-		t.Fatalf("expected 403 for brand session on GET /users, got %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for brand session on GET /users, got %d", resp.StatusCode)
 	}
 }
 
@@ -1063,8 +1068,8 @@ func TestSecurity_StaffAndBrandSessionsDoNotCollideInSameCookieJar(t *testing.T)
 	}
 
 	resp, body = e.doJSON(t, owner, http.MethodPost, "/auth/brand/logout", nil)
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("expected 200 for brand session on POST /auth/brand/logout despite a staff cookie in the same jar, got %d: %s", resp.StatusCode, body.Error)
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("expected 204 for brand session on POST /auth/brand/logout despite a staff cookie in the same jar, got %d: %s", resp.StatusCode, body.Error)
 	}
 }
 
