@@ -132,6 +132,12 @@ func shouldRevokeOnCodeChange(existing string, req PartnerBrandUpdateRequest) bo
 	return req.RevokeSessions == nil || *req.RevokeSessions
 }
 
+// Only claiming the flag moves it: ClearDefaultBrsBrand runs on that branch alone,
+// so that is the only edit that changes which brand every other one falls back to.
+func defaultBrsHolderMoved(req PartnerBrandUpdateRequest) bool {
+	return req.IsDefaultBrsBrand != nil && *req.IsDefaultBrsBrand
+}
+
 func (s *PartnerBrandService) UpdatePartnerBrand(
 	ctx context.Context,
 	actorID, brandID uuid.UUID,
@@ -263,6 +269,12 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 	// transaction that could still roll back.
 	if revokedSessions {
 		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, brandID.String())
+	}
+
+	// A revoked session ignores this — it is already navigating to sign-in.
+	s.e.RefreshSessions(genericauth.PartnerBrandSubjectType, brandID.String())
+	if defaultBrsHolderMoved(req) {
+		s.e.RefreshAllSessions(genericauth.PartnerBrandSubjectType)
 	}
 
 	if logoFile != nil && oldLogoID != logoImageID {
