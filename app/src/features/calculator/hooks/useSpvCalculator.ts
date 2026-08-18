@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   type FormState,
   type Result,
@@ -8,9 +8,8 @@ import {
   type CultivarResponse,
   useCultivars
 } from '@/features/cultivars';
-import { type StandardWithPms, getBrsStandards, useStandards } from '@/features/standards';
+import { useStandards } from '@/features/standards';
 import { useAuth } from '@/features/auth';
-import { useEvents } from '@/features/events';
 import { useLanguage } from '@/i18n';
 import { removeSession, writeSession } from '@/lib/sessionStore';
 import { warnPersistenceFailed } from './persistence';
@@ -43,65 +42,31 @@ function readFromStorage<T>(key: string, fallback: T): T {
   }
 }
 
-// Called here and only here: useStandards runs its own IndexedDB bootstrap and SSE
-// listener per call site. Thread the result down as a prop.
+// Reads the standards context; StandardsProvider owns the bootstrap and the SSE
+// listener for every call site. Thread the result down as a prop.
 export function useSPVCalculator() {
   const { t } = useLanguage();
   const { cultivars } = useCultivars();
-  const { standards } = useStandards();
+  const {
+    standards,
+    brsStandards,
+    brsStandardsLoading,
+    brsStandardsError,
+  } = useStandards();
   const { brand } = useAuth();
-  const sessionBrandId = brand?.id ?? '';
   const [form, setForm] = useState<FormState>(() => readFromStorage(FORM_STORAGE_KEY, emptyForm));
   const [result, setResult] = useState<Result | null>(() => readFromStorage(RESULT_STORAGE_KEY, null));
   const { comparisons, isComparisonFull, addComparison, removeComparison } = useComparisons();
 
   const selectedCultivar = cultivars.find((c: CultivarResponse) => c.name === form.cultivarName);
   const isBrsCultivar = selectedCultivar?.is_brs ?? false;
-  const [brsStandards, setBrsStandards] = useState<StandardWithPms[]>([]);
-  const [brsStandardsLoading, setBrsStandardsLoading] = useState(false);
-  const [brsStandardsError, setBrsStandardsError] = useState<Error | string | null>(null);
-  const { lastEvent } = useEvents();
 
-  // Bumped per fetch so a late response cannot clobber fresher state.
-  const brsRequestIdRef = useRef(0);
-
-  const fetchBrsStandards = useCallback(() => {
-    const requestId = ++brsRequestIdRef.current;
-    setBrsStandardsLoading(true);
-    setBrsStandardsError(null);
-    return getBrsStandards(sessionBrandId)
-      .then((data) => {
-        if (brsRequestIdRef.current !== requestId) return;
-        setBrsStandards(data);
-        setBrsStandardsLoading(false);
-      })
-      .catch((e) => {
-        if (brsRequestIdRef.current !== requestId) return;
-        console.error('[useSPVCalculator] BRS standards fetch failed:', e);
-        setBrsStandards([]);
-        setBrsStandardsError(e instanceof Error ? e : new Error(String(e)));
-        setBrsStandardsLoading(false);
-      });
-  }, [sessionBrandId]);
-
-  useEffect(() => {
-    // Reacting to a network fetch; the loading flag is set synchronously before it.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (isBrsCultivar) void fetchBrsStandards();
-  }, [isBrsCultivar, fetchBrsStandards]);
-
-  // can_sell_brs flips arrive on the partner_brands entity, not brand_standards, so
-  // that is what must trigger the refetch here.
-  useEffect(() => {
-    if (!isBrsCultivar) return;
-    if (!lastEvent || lastEvent.entity !== 'partner_brands') return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void fetchBrsStandards();
-  }, [lastEvent, isBrsCultivar, fetchBrsStandards]);
-
-  const activeStandards = isBrsCultivar ? brsStandards : standards;
-  const standardsLoading = isBrsCultivar ? brsStandardsLoading : false;
-  const standardsError = isBrsCultivar ? brsStandardsError : null;
+  // The BRS endpoint resolves to the session brand when it holds the licence, so a
+  // licensed brand is already looking at the right list.
+  const useBrsStandards = isBrsCultivar && brand?.can_sell_brs !== true;
+  const activeStandards = useBrsStandards ? brsStandards : standards;
+  const standardsLoading = useBrsStandards ? brsStandardsLoading : false;
+  const standardsError = useBrsStandards ? brsStandardsError : null;
 
   useEffect(() => {
     if (!writeSession(FORM_STORAGE_KEY, form)) warnPersistenceFailed(t);

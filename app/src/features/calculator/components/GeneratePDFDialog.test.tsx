@@ -97,6 +97,7 @@ vi.mock('@/features/standards/api', () => ({
 // BRS standards are fetched whenever the selected cultivar is is_brs.
 vi.mock('@/features/standards/brsApi', () => ({
     getBrsStandards: getBrsStandardsMock,
+    getCachedBrsStandards: vi.fn().mockResolvedValue([]),
 }))
 
 vi.mock('@/features/brs/api', () => ({

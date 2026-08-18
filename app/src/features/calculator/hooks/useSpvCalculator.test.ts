@@ -1,14 +1,16 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { renderHook, act, waitFor } from '@testing-library/react'
+import { renderHook, act } from '@testing-library/react'
 import type { SSEEvent } from '@/features/events'
 import { useSPVCalculator } from './useSpvCalculator'
 
 // Mutated directly so a plain rerender picks up a new SSE event, as the real
 // provider would.
-const { eventsState, getBrsStandardsMock } = vi.hoisted(() => ({
+const { eventsState, authState } = vi.hoisted(() => ({
   eventsState: { lastEvent: null as SSEEvent | null },
-  getBrsStandardsMock: vi.fn(),
+  authState: { brand: { id: 'brand-1', can_sell_brs: false } },
 }))
+
+vi.mock('@/features/auth', () => ({ useAuth: () => authState }))
 
 // Both hooks fetch and touch IndexedDB, so they are stubbed; a BRS cultivar is
 // included for the tests below.
@@ -22,8 +24,15 @@ vi.mock('@/features/cultivars', () => ({
   }),
 }))
 vi.mock('@/features/standards', () => ({
-  useStandards: () => ({ standards: [{ id: 's1', name: 'Podium', pms: { c1: 8 } }], isLoading: false, error: null, refetch: () => {} }),
-  getBrsStandards: (...args: unknown[]) => getBrsStandardsMock(...args),
+  useStandards: () => ({
+    standards: [{ id: 's1', name: 'Podium', pms: { c1: 8 } }],
+    isLoading: false,
+    error: null,
+    refetch: () => {},
+    brsStandards: [{ id: 'b1', name: 'Ponto Alto', pms: {} }],
+    brsStandardsLoading: false,
+    brsStandardsError: null,
+  }),
 }))
 vi.mock('@/features/events', () => ({
   useEvents: () => eventsState,
@@ -129,72 +138,46 @@ describe('useSPVCalculator BRS standards', () => {
   beforeEach(() => {
     sessionStorage.clear()
     eventsState.lastEvent = null
-    getBrsStandardsMock.mockReset()
+    authState.brand = { id: 'brand-1', can_sell_brs: false }
   })
 
-  // Guards the stale licence: without the partner_brands SSE effect the fetch runs
-  // once and the standards never notice a mid-session can_sell_brs flip.
-  it('refetches BRS standards when a partner_brands SSE event arrives', async () => {
-    getBrsStandardsMock.mockResolvedValue([{ id: 'podium', name: 'Podium', pms: {} }])
-    const { result, rerender } = renderHook(() => useSPVCalculator())
-
-    selectBrsCultivar(result)
-    await waitFor(() => expect(getBrsStandardsMock).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(result.current.standards).toEqual([{ id: 'podium', name: 'Podium', pms: {} }]))
-
-    getBrsStandardsMock.mockResolvedValue([{ id: 'golden', name: 'Golden', pms: {} }])
-    eventsState.lastEvent = { id: 1, type: 'update', entity: 'partner_brands', created_by: '', created_at: '' }
-    rerender()
-
-    await waitFor(() => expect(getBrsStandardsMock).toHaveBeenCalledTimes(2))
-    await waitFor(() => expect(result.current.standards).toEqual([{ id: 'golden', name: 'Golden', pms: {} }]))
-  })
-
-  it('does not refetch on an SSE event for an unrelated entity', async () => {
-    getBrsStandardsMock.mockResolvedValue([{ id: 'podium', name: 'Podium', pms: {} }])
-    const { result, rerender } = renderHook(() => useSPVCalculator())
-
-    selectBrsCultivar(result)
-    await waitFor(() => expect(getBrsStandardsMock).toHaveBeenCalledTimes(1))
-
-    eventsState.lastEvent = { id: 2, type: 'update', entity: 'brand_standards', created_by: '', created_at: '' }
-    rerender()
-    await act(async () => {})
-
-    expect(getBrsStandardsMock).toHaveBeenCalledTimes(1)
-  })
-
-  // Guards a failed fetch collapsing to an empty list, indistinguishable from a
-  // genuinely unconfigured BRS brand.
-  it('surfaces a failed fetch as an error, not an indistinguishable empty list', async () => {
-    let rejectFetch!: (e: unknown) => void
-    getBrsStandardsMock.mockImplementation(
-      () => new Promise((_resolve, reject) => { rejectFetch = reject }),
-    )
-
+  it('shows the BRS list for a BRS cultivar when the brand cannot sell BRS', () => {
     const { result } = renderHook(() => useSPVCalculator())
+
     selectBrsCultivar(result)
 
-    await waitFor(() => expect(result.current.standardsLoading).toBe(true))
-    expect(result.current.standardsError).toBeNull()
+    expect(result.current.standards).toEqual([{ id: 'b1', name: 'Ponto Alto', pms: {} }])
+  })
 
-    await act(async () => {
-      rejectFetch(new Error('network down'))
+  // The endpoint would resolve to this brand itself, so its own standards already
+  // are the BRS standards — and they are already in memory.
+  it('shows its own standards for a BRS cultivar when the brand can sell BRS', () => {
+    authState.brand = { id: 'brand-1', can_sell_brs: true }
+    const { result } = renderHook(() => useSPVCalculator())
+
+    selectBrsCultivar(result)
+
+    expect(result.current.standards).toEqual([{ id: 's1', name: 'Podium', pms: { c1: 8 } }])
+  })
+
+  it('leaves a non-BRS cultivar on its own standards either way', () => {
+    const { result } = renderHook(() => useSPVCalculator())
+
+    act(() => {
+      result.current.setForm({ ...result.current.form, cultivarName: 'Marandu' })
     })
 
-    await waitFor(() => expect(result.current.standardsLoading).toBe(false))
-    expect(result.current.standardsError).not.toBeNull()
-    expect(result.current.standards).toEqual([])
+    expect(result.current.standards).toEqual([{ id: 's1', name: 'Podium', pms: { c1: 8 } }])
   })
 
-  it('a genuinely empty BRS standards response is not reported as an error', async () => {
-    getBrsStandardsMock.mockResolvedValue([])
-
+  // A licensed brand never waits on, or fails at, a fetch it does not make.
+  it('reports neither loading nor error for a licensed brand', () => {
+    authState.brand = { id: 'brand-1', can_sell_brs: true }
     const { result } = renderHook(() => useSPVCalculator())
+
     selectBrsCultivar(result)
 
-    await waitFor(() => expect(result.current.standardsLoading).toBe(false))
+    expect(result.current.standardsLoading).toBe(false)
     expect(result.current.standardsError).toBeNull()
-    expect(result.current.standards).toEqual([])
   })
 })
