@@ -133,7 +133,9 @@ the replacement. Boot styles must stay inside `@layer boot`.
 ### Bundling
 `__vitePreload` needs its own `manualChunks` entry (`vendor-interop`) in
 `app/vite.config.ts`. The chakra/zag/emotion grouping is measured —
-`git log --grep '^perf(app)'`.
+`git log --grep '^perf(app)'`. A `manualChunks` rule matching a bare
+`node_modules/<prefix>` also catches every package sharing that prefix and drags
+its whole dep tree into that chunk — anchor the match at the package boundary.
 
 ### admin/ specifics
 A page does not render its own actions: `usePageHeader(titleKey)` plus
@@ -141,3 +143,6 @@ A page does not render its own actions: `usePageHeader(titleKey)` plus
 slots omitted. Below `md` they collapse into icon triggers over the 52px header
 row. Branch with `useBreakpointValue(..., { ssr: false })` and one early return,
 never a CSS `display` toggle. Every select is `components/ui/AppSelect.tsx`.
+`boxSizing="content-box"` on anything that also sets `w="full"` adds the
+horizontal padding *on top* of 100% — carry a safe-area inset in the height
+instead.

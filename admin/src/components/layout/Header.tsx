@@ -69,14 +69,14 @@ export function Header() {
             position="relative"
             flexShrink={0}
             w="full"
-            h="52px"
+            // A notched phone must grow the 52px row, not eat into it — but in the
+            // height, never via content-box: with w="full" that added px on both
+            // sides and clipped the avatar off the right edge.
+            h="calc(52px + env(safe-area-inset-top))"
             align="center"
             justify="space-between"
             px={{ base: 4, md: 6 }}
-            // Standalone on a notched phone puts the viewport under the status
-            // bar, so the 52px row has to grow by the inset, not absorb it.
             pt="env(safe-area-inset-top)"
-            boxSizing="content-box"
             bg="surface"
             borderBottom="1px solid"
             borderColor="border"
