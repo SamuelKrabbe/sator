@@ -13,6 +13,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     const [lastEvent, setLastEvent] = useState<SSEEvent | null>(null);
     const [error, setError] = useState<Error | null>(null);
     const [revokedAt, setRevokedAt] = useState(0);
+    const [refreshAt, setRefreshAt] = useState(0);
 
     const esRef = useRef<EventSource | null>(null);
     const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -64,6 +65,12 @@ export function EventsProvider({ children }: { children: ReactNode }) {
                     setRevokedAt(Date.now());
                 });
 
+                // Not a change to catch up on either: an order to refetch this
+                // session's own brand and the standards resolved under it.
+                es.addEventListener("session_refresh", () => {
+                    setRefreshAt(Date.now());
+                });
+
                 es.onerror = () => {
                     es.close();
                     esRef.current = null;
@@ -101,7 +108,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     }, []);
 
     return (
-        <EventsContext.Provider value={{ lastEvent, error, revokedAt }}>
+        <EventsContext.Provider value={{ lastEvent, error, revokedAt, refreshAt }}>
             {children}
         </EventsContext.Provider>
     );
