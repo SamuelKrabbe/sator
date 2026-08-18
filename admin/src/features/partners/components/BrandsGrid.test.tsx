@@ -15,7 +15,6 @@ const {
     getCultivarsWithDetailsMock,
     getUsersMock,
     getImageURLsMock,
-    revokeBrandSessionsMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getMeMock: vi.fn(),
@@ -28,7 +27,6 @@ const {
     getCultivarsWithDetailsMock: vi.fn(),
     getUsersMock: vi.fn(),
     getImageURLsMock: vi.fn(),
-    revokeBrandSessionsMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -50,11 +48,6 @@ vi.mock('@/features/partners/api', () => ({
     deletePartnerBrand: deletePartnerBrandMock,
     suggestPartnerBrandCode: suggestPartnerBrandCodeMock,
     getDefaultBrsBrandInfo: vi.fn().mockResolvedValue(null),
-    revokeBrandSessions: revokeBrandSessionsMock,
-}))
-vi.mock('@/features/partners/api/partnerBrands', async (importOriginal) => ({
-    ...(await importOriginal<object>()),
-    revokeBrandSessions: revokeBrandSessionsMock,
 }))
 vi.mock('@/features/cultivars/api', () => ({
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
@@ -121,7 +114,6 @@ beforeEach(() => {
     getMeMock.mockResolvedValue(null)
     getPartnersMock.mockImplementation(async () => serverPartners)
     getAllPartnerBrandsMock.mockImplementation(async () => serverBrands)
-    revokeBrandSessionsMock.mockResolvedValue(undefined)
     getImageURLsMock.mockResolvedValue({})
     // The dialog calls onSuggestCode().then the instant it opens, so a bare vi.fn()
     // returning undefined crashes it.
@@ -344,46 +336,6 @@ describe('BrandsGrid flow', () => {
         // Read off the DOM rather than guessed. Asserting the variable, not a computed
         // colour, is what catches a regression to a hardcoded gray.
         expect(plate).toHaveStyle({ background: 'var(--chakra-colors-logo-plate)' })
-    })
-})
-
-// Rotating a code and signing everyone out are different intents: the first is
-// usually a typo fix, the second is always deliberate.
-describe('BrandsGrid session revocation', () => {
-    it('explains the action in a dialog before ending sessions', async () => {
-        acceptLegalTerms()
-        serverPartners = [partner()]
-        serverBrands = [brand({
-            id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111', active_sessions: 2,
-        })]
-
-        const { testUser } = await loginAndGoToBrands()
-        await screen.findByText('Nova Safra')
-
-        await pickCardAction(testUser, 'Encerrar sessões desta marca')
-        expect(revokeBrandSessionsMock).not.toHaveBeenCalled()
-
-        expect(await screen.findByText('Encerrar as sessões de Nova Safra?')).toBeInTheDocument()
-        expect(screen.getByText('2 sessões abertas serão encerradas.')).toBeInTheDocument()
-        expect(screen.getByText(/O código continua 1111/)).toBeInTheDocument()
-
-        await testUser.click(screen.getByRole('button', { name: 'Sim, encerrar' }))
-        await waitFor(() => expect(revokeBrandSessionsMock).toHaveBeenCalledWith('brand-1'))
-    })
-
-    it('offers nothing to end when the brand has no open session', async () => {
-        acceptLegalTerms()
-        serverPartners = [partner()]
-        serverBrands = [brand({
-            id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111', active_sessions: 0,
-        })]
-
-        const { testUser } = await loginAndGoToBrands()
-        await screen.findByText('Nova Safra')
-
-        await testUser.click(screen.getByRole('button', { name: 'Mais ações' }))
-        expect(await screen.findByRole('menuitem', { name: 'Encerrar sessões desta marca' }))
-            .toHaveAttribute('data-disabled')
     })
 })
 

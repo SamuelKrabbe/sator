@@ -12,7 +12,7 @@ import {
     Separator,
     Skeleton,
 } from "@chakra-ui/react";
-import { MdDeleteOutline, MdEdit, MdHideImage, MdLogout, MdStraighten, MdAdd, MdList, MdSearch, MdFilterList, MdOutlineInsights } from "react-icons/md";
+import { MdDeleteOutline, MdEdit, MdHideImage, MdStraighten, MdAdd, MdList, MdSearch, MdFilterList, MdOutlineInsights } from "react-icons/md";
 import { CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
@@ -23,7 +23,6 @@ import {
     PartnerBrandFormDialog,
     BrandAnalyticsDialog,
 } from "@/features/partners";
-import { revokeBrandSessions } from "@/features/partners/api/partnerBrands";
 import { useImageURLs } from "@/features/images";
 import { useLanguage } from "@/i18n";
 
@@ -73,10 +72,6 @@ export function BrandsGrid() {
     const [analyticsBrand, setAnalyticsBrand] = useState<PartnerBrand | null>(null);
     const [deletingBrand, setDeletingBrand] = useState<PartnerBrand | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
-    // A dialog, not the row's two-click confirm: signing out every customer of a
-    // brand is not undoable and the action row has no room to say what it does.
-    const [revokingBrand, setRevokingBrand] = useState<PartnerBrand | null>(null);
-    const [isRevoking, setIsRevoking] = useState(false);
 
     const partnerFilter = searchParams.get("partner") ?? "";
 
@@ -147,34 +142,6 @@ export function BrandsGrid() {
                 closable: true,
             });
             throw err;
-        }
-    };
-
-    const handleRevokeConfirm = async () => {
-        if (!revokingBrand) return;
-        setIsRevoking(true);
-        try {
-            await revokeBrandSessions(revokingBrand.id);
-            setRevokingBrand(null);
-            toaster.create({
-                title: t('partnersBrandsDialog.sessionsRevokedToast'),
-                description: t('partnersBrandsDialog.sessionsRevokedDescription'),
-                type: "success",
-                duration: 4000,
-                closable: true,
-            });
-            // The card shows the session count, so it is stale the moment this lands.
-            refetch();
-        } catch {
-            setRevokingBrand(null);
-            toaster.create({
-                title: t('partnersBrandsDialog.sessionsRevokeErrorToast'),
-                type: "error",
-                duration: 4000,
-                closable: true,
-            });
-        } finally {
-            setIsRevoking(false);
         }
     };
 
@@ -379,13 +346,6 @@ export function BrandsGrid() {
                                                                 onSelect: () => setAnalyticsBrand(brand),
                                                             },
                                                             {
-                                                                key: 'revoke',
-                                                                label: t('partnersBrandsDialog.revokeSessionsAria'),
-                                                                icon: <MdLogout />,
-                                                                disabled: brand.active_sessions === 0,
-                                                                onSelect: () => setRevokingBrand(brand),
-                                                            },
-                                                            {
                                                                 key: 'edit',
                                                                 label: t('partnersBrandsDialog.editAria'),
                                                                 icon: <MdEdit />,
@@ -432,24 +392,6 @@ export function BrandsGrid() {
             />
 
             <BrandAnalyticsDialog brand={analyticsBrand} onClose={() => setAnalyticsBrand(null)} />
-
-            <ConfirmDialog
-                open={!!revokingBrand}
-                tone="warning"
-                title={t('partnersBrandsDialog.revokeDialogTitle', { name: revokingBrand?.name ?? '' })}
-                description={
-                    revokingBrand?.active_sessions === 1
-                        ? t('partnersBrandsDialog.revokeDialogCountOne')
-                        : t('partnersBrandsDialog.revokeDialogCount', {
-                            count: String(revokingBrand?.active_sessions ?? 0),
-                        })
-                }
-                detail={`${t('partnersBrandsDialog.revokeDialogBody')} ${t('partnersBrandsDialog.revokeDialogCodeNote', { code: revokingBrand?.code ?? '' })}`}
-                confirmLabel={t('partnersBrandsDialog.revokeConfirmButton')}
-                isLoading={isRevoking}
-                onConfirm={handleRevokeConfirm}
-                onClose={() => setRevokingBrand(null)}
-            />
 
             <ConfirmDialog
                 open={!!deletingBrand}
