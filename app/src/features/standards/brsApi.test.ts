@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getBrsStandards } from './brsApi'
+import { getBrsStandards, getCachedBrsStandards } from './brsApi'
 import type { StandardWithPms } from './types'
 import { openDB } from '@/lib/db'
 import { SessionExpiredError } from '@/features/auth'
@@ -71,20 +71,13 @@ describe('getBrsStandards', () => {
         expect(byId(cached)).toEqual(byId(STANDARDS.map((s) => ({ ...s, sessionBrandId: 'brand-1' }))))
     })
 
-    it('falls back to the cached standards when the cached sessionBrandId matches', async () => {
+    // The caller holds the cached list already; swallowing the failure here would
+    // make an offline sync indistinguishable from a brand with no standards.
+    it('propagates a network failure instead of silently answering from cache', async () => {
         await seedCache(STANDARDS.map((s) => ({ ...s, sessionBrandId: 'brand-1' })))
         fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
 
-        const result = await getBrsStandards('brand-1')
-        expect(byId(result)).toEqual(byId(STANDARDS))
-    })
-
-    it('returns [] on a network failure when the cached sessionBrandId belongs to a different brand', async () => {
-        // A previous brand's cache must never surface as this brand's offline fallback.
-        await seedCache(STANDARDS.map((s) => ({ ...s, sessionBrandId: 'brand-2' })))
-        fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-
-        await expect(getBrsStandards('brand-1')).resolves.toEqual([])
+        await expect(getBrsStandards('brand-1')).rejects.toThrow()
     })
 
     it('returns [] on a 404 (no default BRS brand configured) rather than throwing', async () => {
@@ -101,5 +94,30 @@ describe('getBrsStandards', () => {
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
 
         await expect(getBrsStandards('brand-1')).rejects.toBeInstanceOf(SessionExpiredError)
+    })
+})
+
+// Exported so the provider can paint from cache before the network answers, and
+// decide for itself what a failed sync means.
+describe('getCachedBrsStandards', () => {
+    beforeEach(async () => {
+        await clearCache()
+    })
+
+    it('returns this brand\'s cached rows without their session stamp', async () => {
+        await seedCache(STANDARDS.map((s) => ({ ...s, sessionBrandId: 'brand-1' })))
+
+        expect(byId(await getCachedBrsStandards('brand-1'))).toEqual(byId(STANDARDS))
+    })
+
+    // A previous brand's cache must never surface as this brand's data.
+    it('treats a cache written by a different session brand as a miss', async () => {
+        await seedCache(STANDARDS.map((s) => ({ ...s, sessionBrandId: 'brand-2' })))
+
+        await expect(getCachedBrsStandards('brand-1')).resolves.toEqual([])
+    })
+
+    it('returns [] when nothing is cached', async () => {
+        await expect(getCachedBrsStandards('brand-1')).resolves.toEqual([])
     })
 })

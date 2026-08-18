@@ -1,5 +1,5 @@
 import { API_BASE, jsonFetch, parseResponse } from "@/lib/api";
-import { withRefresh, SessionExpiredError } from "@/features/auth";
+import { withRefresh } from "@/features/auth";
 import { openDB } from "@/lib/db";
 import type { StandardWithPms } from "./types";
 
@@ -32,8 +32,9 @@ export async function deleteAllBrsStandards(): Promise<void> {
   });
 }
 
-// Another brand's cache is no cache at all — treat the mismatch as a miss.
-async function getCachedBrsStandards(sessionBrandId: string): Promise<StandardWithPms[]> {
+// Another brand's cache is no cache at all — treat the mismatch as a miss. Exported
+// so the caller can paint from cache before the network answers.
+export async function getCachedBrsStandards(sessionBrandId: string): Promise<StandardWithPms[]> {
   const db = await openDB();
   const cached = await new Promise<CachedBrsStandard[]>((resolve, reject) => {
     const tx = db.transaction(STORE, "readonly");
@@ -47,16 +48,11 @@ async function getCachedBrsStandards(sessionBrandId: string): Promise<StandardWi
   return cached.map((s) => ({ id: s.id, name: s.name, pms: s.pms }));
 }
 
-// Network-first: the resolved brand depends on can_sell_brs, so a cached copy may
-// be resolved under a licence the brand no longer holds.
+// Network only: the caller already holds the cached list and is the one that knows
+// whether falling back to it is right. The licence a copy was resolved under can
+// change, which is what the session_refresh frame exists to announce.
 export async function getBrsStandards(sessionBrandId: string): Promise<StandardWithPms[]> {
-  let res: Response;
-  try {
-    res = await withRefresh(() => jsonFetch(ENDPOINT, "GET"));
-  } catch (e) {
-    if (e instanceof SessionExpiredError) throw e;
-    return getCachedBrsStandards(sessionBrandId);
-  }
+  const res = await withRefresh(() => jsonFetch(ENDPOINT, "GET"));
   // No default BRS brand configured: an empty dropdown that falls through to
   // the "Other" custom-PMS option, not an error state.
   if (res.status === 404) return [];
