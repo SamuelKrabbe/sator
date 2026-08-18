@@ -19,5 +19,6 @@ type AuthBrandResponse struct {
 	LogoImage   *image.ImageSummaryResponse `json:"logo_image,omitempty"`
 	Name        string                      `json:"name"`
 	Code        string                      `json:"code"`
+	CanSellBrs  bool                        `json:"can_sell_brs"`
 	CreatedAt   time.Time                   `json:"created_at"`
 }

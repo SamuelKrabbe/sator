@@ -14,6 +14,7 @@ type AuthBrandModel struct {
 	LogoImage   *image.ImageSummaryModel
 	Name        string
 	Code        string
+	CanSellBrs  bool
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }

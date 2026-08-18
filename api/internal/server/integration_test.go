@@ -416,10 +416,15 @@ func TestAuth_BrandLoginAndMe(t *testing.T) {
 		t.Fatalf("brand /auth/brand/me failed: %d %s", resp.StatusCode, body.Error)
 	}
 	me := mustField[struct {
-		ID string `json:"id"`
+		ID         string `json:"id"`
+		CanSellBrs bool   `json:"can_sell_brs"`
 	}](t, body.Data)
 	if me.ID != brand.ID {
 		t.Fatalf("expected brand identity %s, got %s", brand.ID, me.ID)
+	}
+	// app/ branches on this to decide whether to fetch BRS standards at all.
+	if me.CanSellBrs {
+		t.Fatal("a brand created without the BRS licence reported can_sell_brs true")
 	}
 
 	// Dev deploys share one API host, so a leftover cookie from the other app must not
