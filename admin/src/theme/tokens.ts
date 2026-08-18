@@ -121,6 +121,9 @@ export const tokens = {
     // M3's bottom-sheet corner (28dp), separate from the nav indicator so the
     // two can move apart.
     sheet: { value: "28px" },
+    // The floating banner corner. Deliberately rounder than `surface`: a toast
+    // is a free-floating capsule, not a panel docked to anything.
+    toast: { value: "22px" },
   },
 
   // For hover, focus and colour transitions that should stay CSS. Anything

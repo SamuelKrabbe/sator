@@ -325,6 +325,17 @@ describe('theme system', () => {
     // M3's specified indicator shapes: 16dp bar/rail, 28dp drawer.
     expect(system.token('radii.indicator')).toBe('16px')
     expect(system.token('radii.indicatorLarge')).toBe('28px')
+    expect(system.token('radii.toast')).toBe('22px')
+  })
+
+  it('keeps one material under every toast type', () => {
+    // Chakra's own recipe fills success/error/warning solid, which is what the
+    // glass override has to beat — severity belongs to the glyph.
+    const root = (slotRecipes.toast.base as Record<string, Record<string, unknown>>).root
+    const typed = root['&[data-type=success], &[data-type=error], &[data-type=warning], &[data-type=info]'] as Record<string, unknown>
+    expect(typed).toBeDefined()
+    expect(typed.bg).toEqual(root.bg)
+    expect(root.backdropFilter).toContain('blur')
   })
 
   it('leaves Chakra\'s radii resolvable so the migration can be gradual', () => {

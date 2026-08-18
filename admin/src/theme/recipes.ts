@@ -136,20 +136,43 @@ export const slotRecipes = {
         color: "text",
         borderWidth: "1px",
         borderColor: { _light: "whiteAlpha.400", _dark: "whiteAlpha.100" },
-        borderRadius: "surface",
+        borderRadius: "toast",
         boxShadow: {
           _light: "0 10px 40px -10px rgba(0,0,0,0.25), 0 2px 8px rgba(0,0,0,0.08)",
           _dark: "0 10px 40px -10px rgba(0,0,0,0.6)",
         },
         px: "4",
-        py: "3.5",
+        py: "4",
+        gap: 3,
+        alignItems: "center",
+        // Chakra's own recipe fills success/error/warning with a solid brand
+        // colour, which beat the material above and left 55 of 60 toasts opaque.
+        // Severity rides the glyph instead — one material, like an iOS banner.
+        "&[data-type=success], &[data-type=error], &[data-type=warning], &[data-type=info]": {
+          bg: { _light: "whiteAlpha.800", _dark: "blackAlpha.600" },
+          color: "text",
+          "--toast-trigger-bg": "colors.surfaceContainer",
+          "--toast-border-color": "colors.border",
+        },
       },
       title: {
-        textStyle: "body",
+        // A banner title has to outweigh its description, and a bare fontWeight
+        // loses to textStyle. cardTitle rather than an eighth type role.
+        textStyle: "cardTitle",
       },
       description: {
         textStyle: "bodySm",
-        color: "colorPalette.contrast",
+        color: "muted",
+      },
+      indicator: {
+        alignSelf: "center",
+        "[data-type=success] &": { color: "success" },
+        "[data-type=error] &": { color: "danger" },
+        "[data-type=warning] &": { color: "warning" },
+        "[data-type=info] &": { color: "info" },
+      },
+      closeTrigger: {
+        color: "muted",
       },
     },
   },
