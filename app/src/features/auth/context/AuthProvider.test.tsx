@@ -183,6 +183,66 @@ describe('AuthProvider session revocation', () => {
         expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull()
     })
 
+    // The SSE frame only reaches a live stream. A phone that was backgrounded or
+    // offline through the revoke hears nothing, so the 403 is the real kick.
+    it('signs out when a call reports the sessions were revoked', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
+        getMeMock.mockRejectedValue(
+            new ApiError("this brand's sessions were ended by staff", 403, 'sessions_revoked'),
+        )
+
+        renderApp('/')
+
+        await waitFor(() => {
+            expect(navigateMock).toHaveBeenCalledWith('/sign-in', {
+                state: { reason: 'sessions_revoked' },
+            })
+        })
+        expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+    })
+
+    it('signs out when the partner sync reports the sessions were revoked', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        getPartnerByIDMock.mockRejectedValue(
+            new ApiError("this brand's sessions were ended by staff", 403, 'sessions_revoked'),
+        )
+
+        renderApp('/')
+
+        await waitFor(() => {
+            expect(navigateMock).toHaveBeenCalledWith('/sign-in', {
+                state: { reason: 'sessions_revoked' },
+            })
+        })
+        expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+    })
+
+    // An offline-first client can sit for hours making no request at all, so
+    // returning to the foreground has to ask the server whether it still exists.
+    it('re-checks the session when the app returns to the foreground', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
+
+        renderApp('/')
+        await waitFor(() => expect(getMeMock).toHaveBeenCalledTimes(1))
+
+        getMeMock.mockRejectedValue(
+            new ApiError("this brand's sessions were ended by staff", 403, 'sessions_revoked'),
+        )
+        vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+        document.dispatchEvent(new Event('visibilitychange'))
+
+        await waitFor(() => {
+            expect(navigateMock).toHaveBeenCalledWith('/sign-in', {
+                state: { reason: 'sessions_revoked' },
+            })
+        })
+    })
+
     it('does nothing when no revocation has arrived', async () => {
         acceptLegalTerms()
         seedBrand()

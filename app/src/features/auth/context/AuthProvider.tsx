@@ -50,6 +50,17 @@ function clearCultivarStandardFromSession(): void {
     }
 }
 
+type SessionEndReason = "partner_inactive" | "sessions_revoked";
+
+// The two server codes that mean this session is over. Both are separately
+// maintained literals — auth.CodePartnerInactive and auth.CodeSessionsRevoked.
+function sessionEndingReason(err: unknown): SessionEndReason | null {
+    if (!(err instanceof ApiError)) return null;
+    if (err.code === "partner_inactive") return "partner_inactive";
+    if (err.code === "sessions_revoked") return "sessions_revoked";
+    return null;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const navigate = useNavigate();
     const [brand, setBrandState] = useState<AuthBrandResponse | null>(() => getCachedBrand());
@@ -67,7 +78,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setBrandState(newBrand);
     }, []);
 
-    const clearSession = useCallback((reason?: "partner_inactive" | "sessions_revoked") => {
+    const clearSession = useCallback((reason?: SessionEndReason) => {
         setBrand(null);
         void deleteAllStandards();
         void deleteAllBrsStandards();
@@ -87,8 +98,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
         } catch (err) {
             // The re-sync this catch already runs doubles as the deactivation check.
-            if (err instanceof ApiError && err.code === "partner_inactive") {
-                clearSession("partner_inactive");
+            const reason = sessionEndingReason(err);
+            if (reason) {
+                clearSession(reason);
                 return;
             }
             console.error("[AuthProvider] Failed to background-sync partner:", err);
@@ -138,6 +150,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         void syncPartnerToDB(brand.partner_id);
     }, [lastEvent, brand?.partner_id, syncPartnerToDB]);
 
+    // An offline-first client can sit for hours issuing no request, so a revoke it
+    // slept through would never be felt. Coming back to the foreground asks.
+    const [foregroundAt, setForegroundAt] = useState(0);
+    useEffect(() => {
+        const onVisible = () => {
+            if (document.visibilityState === "visible") setForegroundAt(Date.now());
+        };
+        document.addEventListener("visibilitychange", onVisible);
+        return () => document.removeEventListener("visibilitychange", onVisible);
+    }, []);
+
     // getMe is the only thing that updates a brand cached at login: the licence
     // flag, the name and the logo would otherwise be frozen for the session's life.
     useEffect(() => {
@@ -152,13 +175,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 if (fresh.can_sell_brs !== cachedLicence) void deleteCachedBrsBrand();
                 setBrand(fresh);
             } catch (err) {
+                const reason = sessionEndingReason(err);
+                if (reason) {
+                    clearSession(reason);
+                    return;
+                }
                 // Offline is the common case here; the cached brand stays usable.
                 console.warn("[AuthProvider] Brand refresh failed:", err);
             }
         })();
 
         return () => { isMounted = false; };
-    }, [brand?.id, brand?.can_sell_brs, refreshAt, setBrand]);
+    }, [brand?.id, brand?.can_sell_brs, refreshAt, foregroundAt, setBrand, clearSession]);
 
     const handleLogout = async () => {
         try {
