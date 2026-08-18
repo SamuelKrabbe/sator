@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext, getMe, logout } from "@/features/auth";
 import { useEvents } from "@/features/events";
@@ -120,8 +120,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Staff ended this brand's sessions. The refresh token is already dead
     // server-side; this only spares the user the wait for it to matter.
+    // One sign-out per signal: revokedAt only moves forward, so without this a
+    // sign-in on the same page is torn down by the revoke that preceded it.
+    const handledRevokeRef = useRef(0);
     useEffect(() => {
-        if (!revokedAt || !brand) return;
+        if (!revokedAt || revokedAt === handledRevokeRef.current) return;
+        handledRevokeRef.current = revokedAt;
+        if (!brand) return;
         clearSession("sessions_revoked");
     }, [revokedAt, brand, clearSession]);
 

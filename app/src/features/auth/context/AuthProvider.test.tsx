@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthBrandResponse } from '@/features/partners'
 import { ApiError } from '@/lib/api'
-import { renderApp, waitFor, acceptLegalTerms } from '@/test/utils'
+import { renderApp, waitFor, acceptLegalTerms, screen, userEvent } from '@/test/utils'
 
 declare const __APP_NAME__: string
 
@@ -23,8 +23,10 @@ const {
     getCultivarsWithDetailsMock,
     getStandardsMock,
     getMeMock,
+    loginMock,
 } = vi.hoisted(() => ({
     getMeMock: vi.fn(),
+    loginMock: vi.fn(),
     navigateMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
     getPartnersMock: vi.fn(),
@@ -54,11 +56,12 @@ vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
 }))
 
-// Only getMe is replaced: login, logout and the refresh wrapper are used across the
-// app that renderApp mounts.
+// Only getMe and login are replaced: logout and the refresh wrapper are used across
+// the app that renderApp mounts.
 vi.mock('@/features/auth/api', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/features/auth/api')>()),
     getMe: getMeMock,
+    login: loginMock,
 }))
 
 // Spies on the real cache clearing rather than replacing it, so other tests keep
@@ -153,6 +156,31 @@ describe('AuthProvider session revocation', () => {
             })
         })
         expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+    })
+
+    // revokedAt only ever moves forward, so a second sign-in in the same page sees
+    // the same stale timestamp. Signing out again would lock the brand out of its
+    // own code until a full reload.
+    it('lets the brand sign in again while the revoke timestamp still stands', async () => {
+        acceptLegalTerms()
+        getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
+        loginMock.mockResolvedValue(brandWithPartner())
+
+        const user = userEvent.setup()
+        renderApp('/sign-in', { revokedAt: Date.now() })
+
+        // Zag's auto-advance drops characters under jsdom, so each cell is typed alone.
+        const cells = screen.getAllByRole('textbox') as HTMLInputElement[]
+        for (let i = 0; i < 4; i++) {
+            await user.click(cells[i])
+            await user.keyboard('1234'[i])
+        }
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/'))
+        expect(navigateMock).not.toHaveBeenCalledWith('/sign-in', {
+            state: { reason: 'sessions_revoked' },
+        })
+        expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull()
     })
 
     it('does nothing when no revocation has arrived', async () => {
