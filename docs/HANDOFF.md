@@ -104,9 +104,15 @@ resolution picks the standards, so standards and logo cannot disagree.
   strips the current holder in the same transaction.
 - A check constraint forbids default-without-licence; `admin/`'s form mirrors it
   so unchecking the licence cannot produce a state the backend rejects.
-- `app/` fetches BRS standards **network-first**, alone among its data, because a
-  licence revocation must never come from cache. Licence changes broadcast on the
-  `partner_brands` SSE entity — not `brand_standards`.
+- The licence rides the brand auth response as `can_sell_brs`, so `app/` decides
+  locally: a licensed brand never calls `GET /standards/brs` or `GET /brs-brand`
+  at all, because both resolve to the session brand it already holds. Only an
+  unlicensed brand fetches, and `StandardsProvider` prefetches that at boot and
+  caches it.
+- Licence changes cannot ride an SSE *entity*: `partner_brands` is not in
+  `brandVisibleEntities`, so a brand session never receives it. They ride the
+  `session_refresh` control frame instead — targeted at the edited brand, or
+  fanned out to every brand session when the default holder moves.
 
 ### 2.4 Species
 
@@ -229,6 +235,15 @@ fired never catches up, so anything that must survive a disconnect needs its own
 reconciliation on mount. And the backend's broadcast string and the frontend's
 check string are maintained separately and easy to typo apart — a mismatch fails
 silently, nothing errors, the screen just never updates.
+
+Beside the numbered stream run two unnumbered control frames, neither persisted
+nor replayed: `session_revoked` ends a session, and `session_refresh` tells one
+brand — or every brand, when the default BRS holder moves — to refetch its own
+brand and the standards resolved under it. They exist so brand-management changes
+can reach a brand session without putting `partner_brands` on the visible-entity
+allowlist: a brand is reachable with a guessed four-digit code and must not
+observe staff activity. Because they are never replayed, `AuthProvider` also
+refreshes the brand with `getMe()` on boot.
 
 ### 3.4 Images
 

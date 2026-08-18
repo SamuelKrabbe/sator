@@ -28,6 +28,42 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   at branch finish if clean history is wanted.
 - **Nothing is merged to `main`**, which still sits at `0eb8c4f`.
 
+## Landed: BRS standards prefetch, 2026-08-18
+
+Spec `docs/superpowers/specs/2026-08-18-brs-standards-prefetch-design.md`, plan
+`docs/superpowers/plans/2026-08-18-brs-standards-prefetch.md`.
+
+Selecting a BRS cultivar used to block on a live `GET /standards/brs`. Three
+things were wrong, and the second is the one nobody had noticed:
+
+- The fetch was network-first and only started *after* the user picked the
+  cultivar, so the whole wait was in front of them.
+- `resolveBrsBrand` returns the **session brand itself** when it holds the
+  licence, so a licensed brand was paying a round trip for rows `/standards`
+  had already cached. The client could not tell, because the licence was not on
+  the auth response. It is now: `can_sell_brs`, required, not optional.
+- The refetch effect in `useSpvCalculator` listened for the `partner_brands`
+  entity, which **is not in `brandVisibleEntities`** — a brand session never
+  receives it. The effect was dead, and its jsdom test passed only because the
+  test injected the event itself. Deleted.
+
+What replaced it: `StandardsProvider` above the router owns both standards lists
+and prefetches the BRS one at boot for unlicensed brands only, collapsing the two
+independent bootstraps `useStandards` used to run (calculator and cultivar list).
+Licence changes reach live sessions through a new `session_refresh` control
+frame rather than by widening the visible-entity allowlist — a brand is reachable
+with a guessed four-digit code, so it must not observe brand-management activity.
+`usePdfWatermark` got the same short-circuit, but note its shape: it synthesises
+the resolved brand from the session rather than falling through to the non-BRS
+path, because `brsUnavailable` disables Generate whenever `brsWatermarkData` is
+null and `GeneratePDFDialog` names `brsBrand.name` in the licence warning.
+
+Verified end to end against a real API and Postgres, not just jsdom: the login
+payload carries the flag, a staff licence flip lands on `/auth/brand/me`, and the
+brand's SSE stream receives exactly one `session_refresh` frame and no
+`partner_brands` event. Still owed: a browser pass on the app itself, confirming
+no `/standards/brs` request fires for a licensed brand.
+
 ## Verification techniques that actually work here
 
 - **Browser:** Chromium through the `playwright-chromium` skill; install builds
