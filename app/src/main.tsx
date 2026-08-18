@@ -10,6 +10,7 @@ import { Provider, Toaster } from "@/components/ui"
 import { UpdatePrompt } from "@/components/common"
 import { EventsProvider } from "@/features/events";
 import { CultivarsProvider } from "@/features/cultivars";
+import { StandardsProvider } from "@/features/standards";
 import { AuthProvider } from '@/features/auth/index.ts'
 import { FeedbackSyncProvider } from "@/features/feedback";
 import { LanguageProvider } from "@/i18n"
@@ -20,19 +21,21 @@ createRoot(document.getElementById('root')!).render(
         <LanguageProvider>
           <EventsProvider>
             <AuthProvider>
-              <CultivarsProvider>
-                <FeedbackSyncProvider>
-                  <Provider>
-                    <MotionConfig reducedMotion="user">
-                      <App />
-                      <Analytics />
-                      <SpeedInsights />
-                      <Toaster />
-                      <UpdatePrompt />
-                    </MotionConfig>
-                  </Provider>
-                </FeedbackSyncProvider>
-              </CultivarsProvider>
+              <StandardsProvider>
+                <CultivarsProvider>
+                  <FeedbackSyncProvider>
+                    <Provider>
+                      <MotionConfig reducedMotion="user">
+                        <App />
+                        <Analytics />
+                        <SpeedInsights />
+                        <Toaster />
+                        <UpdatePrompt />
+                      </MotionConfig>
+                    </Provider>
+                  </FeedbackSyncProvider>
+                </CultivarsProvider>
+              </StandardsProvider>
             </AuthProvider>
           </EventsProvider>
         </LanguageProvider>

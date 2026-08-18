@@ -1,0 +1,83 @@
+import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { render, waitFor } from '@testing-library/react'
+import { StandardsProvider } from './StandardsProvider'
+import { useStandards } from '../useStandards'
+
+const { authState, eventsState, getStandardsMock, getBrsStandardsMock } = vi.hoisted(() => ({
+    authState: { brand: null as { id: string; can_sell_brs: boolean } | null },
+    eventsState: { lastEvent: null, error: null, revokedAt: 0, refreshAt: 0 },
+    getStandardsMock: vi.fn(),
+    getBrsStandardsMock: vi.fn(),
+}))
+
+vi.mock('@/features/auth', () => ({ useAuth: () => authState }))
+vi.mock('@/features/events', () => ({ useEvents: () => eventsState }))
+vi.mock('../api', () => ({ getStandards: getStandardsMock }))
+vi.mock('../brsApi', () => ({
+    getBrsStandards: getBrsStandardsMock,
+    getCachedBrsStandards: vi.fn().mockResolvedValue([]),
+}))
+
+function Probe() {
+    const { standards, brsStandards } = useStandards()
+    return <span data-testid="counts">{standards.length}:{brsStandards.length}</span>
+}
+
+const renderProvider = () => render(<StandardsProvider><Probe /></StandardsProvider>)
+
+beforeEach(() => {
+    getStandardsMock.mockReset().mockResolvedValue([{ id: 's1', name: 'Podium', pms: {} }])
+    getBrsStandardsMock.mockReset().mockResolvedValue([{ id: 'b1', name: 'Ponto Alto', pms: {} }])
+    eventsState.refreshAt = 0
+})
+
+describe('StandardsProvider', () => {
+    // The endpoint resolves to the session brand itself for a licensed brand, so the
+    // request would return rows the plain standards store already holds.
+    it('never fetches BRS standards for a brand that can sell BRS', async () => {
+        authState.brand = { id: 'brand-1', can_sell_brs: true }
+
+        const { getByTestId } = renderProvider()
+
+        await waitFor(() => expect(getByTestId('counts').textContent).toBe('1:0'))
+        expect(getBrsStandardsMock).not.toHaveBeenCalled()
+    })
+
+    it('prefetches BRS standards at boot for a brand that cannot', async () => {
+        authState.brand = { id: 'brand-2', can_sell_brs: false }
+
+        const { getByTestId } = renderProvider()
+
+        await waitFor(() => expect(getBrsStandardsMock).toHaveBeenCalledTimes(1))
+        await waitFor(() => expect(getByTestId('counts').textContent).toBe('1:1'))
+    })
+
+    // No cultivar is selected here: the point is that the list is already warm when
+    // the user finally picks one.
+    it('resyncs the BRS list on a session_refresh, because the licence may have moved', async () => {
+        authState.brand = { id: 'brand-2', can_sell_brs: false }
+        const { rerender } = renderProvider()
+        await waitFor(() => expect(getBrsStandardsMock).toHaveBeenCalledTimes(1))
+
+        eventsState.refreshAt = 1
+        rerender(<StandardsProvider><Probe /></StandardsProvider>)
+
+        await waitFor(() => expect(getBrsStandardsMock).toHaveBeenCalledTimes(2))
+    })
+
+    // A failed sync must not collapse into an empty list, which reads as a brand
+    // with no standards at all.
+    it('keeps the cached BRS list when the sync fails', async () => {
+        authState.brand = { id: 'brand-2', can_sell_brs: false }
+        const { getCachedBrsStandards } = await import('../brsApi')
+        vi.mocked(getCachedBrsStandards).mockResolvedValueOnce([{ id: 'b1', name: 'Ponto Alto', pms: {} }])
+        getBrsStandardsMock.mockRejectedValue(new TypeError('Failed to fetch'))
+        const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+        const { getByTestId } = renderProvider()
+
+        await waitFor(() => expect(consoleErrorSpy).toHaveBeenCalled())
+        expect(getByTestId('counts').textContent).toBe('1:1')
+        consoleErrorSpy.mockRestore()
+    })
+})

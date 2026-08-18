@@ -8,6 +8,7 @@ import { LanguageProvider } from '@/i18n'
 import { EventsContext } from '@/features/events'
 import { AuthProvider } from '@/features/auth'
 import { CultivarsProvider } from '@/features/cultivars'
+import { StandardsProvider } from '@/features/standards'
 import { FeedbackSyncProvider } from '@/features/feedback'
 import { LEGAL_VERSION } from '@/features/legal'
 import App from '@/App'
@@ -43,11 +44,13 @@ export function renderApp(
         <MemoryRouter initialEntries={[initialRoute]}>
             <EventsContext.Provider value={{ lastEvent: null, error: null, revokedAt: 0, refreshAt: 0, ...events }}>
                 <AuthProvider>
-                    <CultivarsProvider>
-                        <FeedbackSyncProvider>
-                            <App />
-                        </FeedbackSyncProvider>
-                    </CultivarsProvider>
+                    <StandardsProvider>
+                        <CultivarsProvider>
+                            <FeedbackSyncProvider>
+                                <App />
+                            </FeedbackSyncProvider>
+                        </CultivarsProvider>
+                    </StandardsProvider>
                 </AuthProvider>
             </EventsContext.Provider>
         </MemoryRouter>,
