@@ -28,6 +28,26 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   at branch finish if clean history is wanted.
 - **Nothing is merged to `main`**, which still sits at `0eb8c4f`.
 
+## Landed: revoked sessions locked a brand out of its own code, 2026-08-18
+
+Samuel hit this on the deploy: after staff revoked a brand's sessions, signing in
+again with the same code either bounced straight back to sign-in or looked like it
+never happened. Clearing the browser cache fixed it — which is the tell, because a
+cache clear is also a full reload.
+
+`revokedAt` is a `Date.now()` stamp that only ever moves forward and is never
+cleared, and `AuthProvider`'s effect read it as a live condition rather than as a
+signal: `if (!revokedAt || !brand) return`. Signing out set `brand` to null, so the
+effect went quiet — until the next sign-in set a brand again, at which point the
+same stale stamp tore the new session down. Both providers sit above the router in
+`main.tsx`, so only a reload reset the state.
+
+The effect now records each stamp before acting and ignores one it has already
+handled. A revoke that arrives while signed out is consumed, not held against the
+next session. The server side was never wrong: revocation deletes refresh tokens
+and signals live SSE clients only — there is no persistent revoked-subject set, so
+a re-login was always meant to succeed.
+
 ## Landed: BRS standards prefetch, 2026-08-18
 
 Spec `docs/superpowers/specs/2026-08-18-brs-standards-prefetch-design.md`, plan
@@ -61,8 +81,15 @@ null and `GeneratePDFDialog` names `brsBrand.name` in the licence warning.
 Verified end to end against a real API and Postgres, not just jsdom: the login
 payload carries the flag, a staff licence flip lands on `/auth/brand/me`, and the
 brand's SSE stream receives exactly one `session_refresh` frame and no
-`partner_brands` event. Still owed: a browser pass on the app itself, confirming
-no `/standards/brs` request fires for a licensed brand.
+`partner_brands` event.
+
+Confirmed in Chromium on 2026-08-18, against a seeded local stack with a licensed
+brand (`1111`, default BRS holder) and an unlicensed one (`2222`). Signing in and
+selecting a BRS cultivar, the licensed brand issued zero `/standards/brs` and zero
+`/brs-brand` requests and offered its own standard in the dropdown; the unlicensed
+brand issued exactly one `/standards/brs`, at boot, before any cultivar was picked.
+One trap for whoever repeats it: `/standards/brs` as a substring also matches
+Vite's dev request for `standards/brsApi.ts`, so count API requests only.
 
 ## Verification techniques that actually work here
 
