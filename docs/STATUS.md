@@ -28,6 +28,29 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   at branch finish if clean history is wanted.
 - **Nothing is merged to `main`**, which still sits at `0eb8c4f`.
 
+## Landed: the light toast material is tinted, 2026-08-18
+
+Samuel reported the glass banner looking solid in light mode and glassy in dark.
+The recipe was the same in both; the material was `whiteAlpha.800`, and white at
+any alpha composites to white over a white page — so the blur had nothing to
+reveal. Rendering four alphas over a blank page produced four identical panels,
+which is the proof: **lowering the alpha changes nothing.** Rendering the same
+alphas over real content showed all of them bleeding through, including the
+shipped one. His screenshot had simply caught the banner over empty page.
+
+The light material is now `rgba(242, 245, 243, 0.7)` — gray.100 at 70%, tinted so
+it reads as a material even over blank white, mirroring dark mode where the
+banner is darker than its page. Title contrast 14.6:1, description 7.3:1.
+Comparison render: `docs/superpowers/specs/2026-08-18-toast-light-material.png`.
+
+A literal, not `gray.100/70`: Chakra's opacity modifier resolves at style-prop
+level, not inside a recipe, and a silent miss paints the banner transparent with
+nothing in jsdom to catch it. `theme.test.ts` now pins the light value to an
+`rgba(` that is not white, and was confirmed red against the old value.
+
+Not yet seen in a browser on the real apps — only in an isolated render that
+reproduces the recipe.
+
 ## Landed: revocation is durable, and the standalone button is gone, 2026-08-18
 
 Version 5.0.0 — `POST /partnerbrands/{id}/revoke-sessions` is deleted, so the
