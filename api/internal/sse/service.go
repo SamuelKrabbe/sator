@@ -25,8 +25,11 @@ var brandVisibleEntities = map[string]bool{
 // One connected stream. The subject id is what lets a revocation reach exactly
 // one brand rather than every brand session on the server.
 type client struct {
-	events      chan sqlc.Event
-	revoked     chan struct{}
+	events  chan sqlc.Event
+	revoked chan struct{}
+	// Capacity 1 for the same reason as revoked: a queued signal already says
+	// everything a second one would.
+	refresh     chan struct{}
 	subjectType string
 	subjectID   string
 }
@@ -68,6 +71,7 @@ func (s *EventService) RegisterClient(
 		// Capacity 1: a second revocation for a session already told to go adds
 		// nothing, and must not block the caller.
 		revoked:     make(chan struct{}, 1),
+		refresh:     make(chan struct{}, 1),
 		subjectType: subjectType,
 		subjectID:   subjectID,
 	}
@@ -111,6 +115,11 @@ func (s *EventService) RegisterClient(
 			fmt.Fprintf(w, "event: session_revoked\ndata: {}\n\n")
 			flusher.Flush()
 			return
+		case <-c.refresh:
+			// Unnumbered like the revoke frame, but the stream stays open: this only
+			// tells the session to refetch its own brand and the standards under it.
+			fmt.Fprintf(w, "event: session_refresh\ndata: {}\n\n")
+			flusher.Flush()
 		case e, ok := <-c.events:
 			if !ok {
 				return
@@ -168,6 +177,34 @@ func (s *EventService) RevokeSessions(subjectType, subjectID string) {
 		}
 		select {
 		case c.revoked <- struct{}{}:
+		default:
+		}
+	}
+}
+
+// Tells one subject's live streams to refetch their own session data. Used when a
+// brand's row changes under it — a licence flip, a rename, a new logo.
+func (s *EventService) RefreshSessions(subjectType, subjectID string) {
+	for _, c := range s.snapshotClients() {
+		if c.subjectType != subjectType || c.subjectID != subjectID {
+			continue
+		}
+		select {
+		case c.refresh <- struct{}{}:
+		default:
+		}
+	}
+}
+
+// The default BRS brand is the fallback for every brand that cannot sell BRS, so
+// moving it invalidates data held by all of them, not just the edited brand.
+func (s *EventService) RefreshAllSessions(subjectType string) {
+	for _, c := range s.snapshotClients() {
+		if c.subjectType != subjectType {
+			continue
+		}
+		select {
+		case c.refresh <- struct{}{}:
 		default:
 		}
 	}

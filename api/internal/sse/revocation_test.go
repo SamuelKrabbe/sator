@@ -15,6 +15,7 @@ func (s *EventService) addTestClient(subjectType, subjectID string) *client {
 	c := &client{
 		events:      make(chan sqlc.Event, 1),
 		revoked:     make(chan struct{}, 1),
+		refresh:     make(chan struct{}, 1),
 		subjectType: subjectType,
 		subjectID:   subjectID,
 	}
