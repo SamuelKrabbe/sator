@@ -7,42 +7,56 @@
     name="viewport"
     content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content, viewport-fit=cover"
   >
+
+  <title>%VITE_APP_NAME%</title>
   <meta name="description" content="Calculadora para análise de sementes forrageiras puras e viáveis - %VITE_APP_NAME%" />
+  <!-- Lot codes and SPV figures are long digit strings; iOS turns them into tel: links. -->
+  <meta name="format-detection" content="telephone=no" />
+
   <meta name="theme-color" content="#ffffff" />
   <script>
-    // React mounts too late to paint the status bar on a cold start, so the bar
-    // flashed white behind a dark app. Reads next-themes' own storage key;
-    // ColorModeProvider keeps the tag in sync from here on.
+    // React mounts too late for a cold start: the status bar flashed white behind
+    // a dark app, and <html lang> shipped pt-BR to every locale.
     (function () {
-      var stored = null;
+      var theme = null;
+      var language = null;
       try {
-        stored = localStorage.getItem('theme');
+        theme = localStorage.getItem('theme');
+        language = localStorage.getItem('sator-app-language');
       } catch (e) {
         // Storage blocked (private mode, third-party cookie policy). The OS
-        // preference below is the correct fallback, so this is not an error.
-        stored = null;
+        // preferences below are the correct fallback, so this is not an error.
       }
-      var dark = stored === 'dark' ||
-        ((!stored || stored === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+      var dark = theme === 'dark' ||
+        ((!theme || theme === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document
         .querySelector('meta[name="theme-color"]')
         .setAttribute('content', dark ? '#232924' : '#FFFFFF');
       // Same source of truth drives the boot screen's palette, so the first
       // paint of a dark session is never a white flash.
       document.documentElement.setAttribute('data-boot', dark ? 'dark' : 'light');
+
+      if (language !== 'pt' && language !== 'en' && language !== 'es') {
+        // Mirrors detectLanguage() in src/i18n/LanguageContext.ts.
+        var nav = (navigator.language || '').toLowerCase();
+        language = nav.indexOf('es') === 0 ? 'es' : nav.indexOf('pt') === 0 ? 'pt' : 'en';
+      }
+      // LanguageProvider keeps this in sync once it mounts.
+      document.documentElement.lang =
+        language === 'pt' ? 'pt-BR' : language === 'es' ? 'es-ES' : 'en-US';
     })();
   </script>
 
   <!-- PWA -->
-  <link rel="manifest" href="/manifest.webmanifest?v=20260819" />
-  <link rel="icon" type="image/png" href="/favicon-96x96.png?v=20260819" sizes="96x96" />
-  <link rel="shortcut icon" href="/favicon.ico?v=20260819" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20260819" />
+  <link rel="manifest" href="/manifest.webmanifest?v=20260826" />
+  <link rel="icon" href="/favicon.ico?v=20260826" sizes="32x32" />
+  <link rel="icon" type="image/png" href="/favicon-96x96.png?v=20260826" sizes="96x96" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20260826" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="%VITE_APP_SHORT_NAME%" />
-
-  <title>%VITE_APP_NAME%</title>
 
   <style>
     /* Boot screen, in its own cascade layer. Unlayered CSS outranks every
@@ -54,15 +68,16 @@
        this paints before any token can be read; if the ramps move, so do these. */
     @layer boot {
       :root {
+        /* Paints UA scrollbars and form controls before Chakra loads. */
+        color-scheme: light;
         --boot-bg: #FFFFFF;
-        --boot-text: #4E554F;
         --boot-track: #F2F5F3;
         --boot-indicator: #146430;
       }
 
       [data-boot="dark"] {
+        color-scheme: dark;
         --boot-bg: #151A16;
-        --boot-text: #D1D6D2;
         --boot-track: #232924;
         --boot-indicator: #61BA77;
       }
@@ -110,16 +125,6 @@
         border-radius: 16px;
       }
 
-      .boot-text {
-        color: var(--boot-text);
-        /* Inter is not loaded yet at boot, and bare system-ui resolves to a serif
-           on some Linux/Firefox setups, so the fallbacks are named explicitly. */
-        font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-        font-size: 0.9375rem;
-        line-height: 1.375rem;
-        font-weight: 400;
-      }
-
       /* M3 indeterminate linear progress: a full-width track with one bar that
          traverses it. The stock spec runs two staggered bars; one carries the
          same meaning here and costs a single keyframe. */
@@ -163,10 +168,11 @@
 
 <body>
   <div id="root">
-    <div class="boot">
-      <img class="boot-icon" src="/web-app-manifest-192x192.png" alt="" width="72" height="72" />
-      <p class="boot-text">Carregando…</p>
-      <div class="boot-progress" role="progressbar" aria-label="Carregando">
+    <!-- Decorative placeholder React replaces; nothing here is worth announcing,
+         and any label would be a hardcoded language. -->
+    <div class="boot" aria-hidden="true">
+      <img class="boot-icon" src="/web-app-manifest-192x192.png?v=20260826" alt="" width="72" height="72" />
+      <div class="boot-progress">
         <div class="boot-progress-bar"></div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useState, type ReactNode } from "react"
 import {
   LanguageContext,
   LANGUAGE_STORAGE_KEY,
@@ -23,6 +23,12 @@ function getInitialLanguage(): Language {
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(getInitialLanguage)
+
+  // index.html's boot script sets this for the first paint; this keeps it true
+  // after a switch, so screen readers and translation prompts follow the choice.
+  useEffect(() => {
+    document.documentElement.lang = LOCALE_BY_LANGUAGE[language]
+  }, [language])
 
   const setLanguage = useCallback((next: Language) => {
     setLanguageState(next)
