@@ -2,6 +2,7 @@ export * from './BottomSheet';
 export * from './FormSelect';
 export * from './LoadingSpinner';
 export * from './UpdatePrompt';
+export * from './BootHandoff';
 export * from './EmptyState';
 export * from './ErrorState';
 export * from './LoadingState';

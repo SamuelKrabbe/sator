@@ -13,10 +13,12 @@
   <!-- Lot codes and SPV figures are long digit strings; iOS turns them into tel: links. -->
   <meta name="format-detection" content="telephone=no" />
 
-  <meta name="theme-color" content="#ffffff" />
+  <!-- Matches the manifest's theme_color, so the status bar carries the splash
+       colour straight into the boot overlay. ColorModeProvider takes it over. -->
+  <meta name="theme-color" content="#151A16" />
   <script>
-    // React mounts too late for a cold start: the status bar flashed white behind
-    // a dark app, and <html lang> shipped pt-BR to every locale.
+    // React mounts too late for a cold start: the surface under the boot overlay
+    // flashed white behind a dark app, and <html lang> shipped pt-BR to every locale.
     (function () {
       var theme = null;
       var language = null;
@@ -30,11 +32,8 @@
 
       var dark = theme === 'dark' ||
         ((!theme || theme === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      document
-        .querySelector('meta[name="theme-color"]')
-        .setAttribute('content', dark ? '#232924' : '#FFFFFF');
-      // Same source of truth drives the boot screen's palette, so the first
-      // paint of a dark session is never a white flash.
+      // Paints the surface the boot overlay fades away to, so the handoff never
+      // lands on white in a dark session.
       document.documentElement.setAttribute('data-boot', dark ? 'dark' : 'light');
 
       if (language !== 'pt' && language !== 'en' && language !== 'es') {
@@ -71,15 +70,16 @@
         /* Paints UA scrollbars and form controls before Chakra loads. */
         color-scheme: light;
         --boot-bg: #FFFFFF;
-        --boot-track: #F2F5F3;
-        --boot-indicator: #146430;
+        /* Equal to the manifest's background_color: the OS splash and this
+           overlay are one continuous surface, so it cannot follow the theme. */
+        --boot-brand: #151A16;
+        --boot-track: #232924;
+        --boot-indicator: #61BA77;
       }
 
       [data-boot="dark"] {
         color-scheme: dark;
         --boot-bg: #151A16;
-        --boot-track: #232924;
-        --boot-indicator: #61BA77;
       }
 
       * {
@@ -106,23 +106,33 @@
         padding: 0;
       }
 
+      /* Sits above #root rather than inside it, so React's first commit paints
+         underneath and the overlay can fade out instead of being swapped away. */
       .boot {
-        width: 100%;
-        min-height: 100dvh;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
         display: flex;
         flex-direction: column;
         justify-content: center;
         align-items: center;
         gap: 32px;
         padding: 24px;
-        background: var(--boot-bg);
+        background: var(--boot-brand);
+        transition: opacity 240ms ease;
       }
 
+      .boot[data-leaving="true"] {
+        opacity: 0;
+      }
+
+      /* Sized to the icon Chrome paints on the splash (~53% of the viewport's
+         width), so the handoff does not pop. No radius: the PNG's own background
+         is --boot-brand, so only the glyph is visible and the corners never are. */
       .boot-icon {
-        width: 72px;
-        height: 72px;
+        width: min(53vw, 224px);
+        height: auto;
         display: block;
-        border-radius: 16px;
       }
 
       /* M3 indeterminate linear progress: a full-width track with one bar that
@@ -167,14 +177,23 @@
 </head>
 
 <body>
-  <div id="root">
-    <!-- Decorative placeholder React replaces; nothing here is worth announcing,
-         and any label would be a hardcoded language. -->
-    <div class="boot" aria-hidden="true">
-      <img class="boot-icon" src="/web-app-manifest-192x192.png?v=20260826" alt="" width="72" height="72" />
-      <div class="boot-progress">
-        <div class="boot-progress-bar"></div>
-      </div>
+  <div id="root"></div>
+  <!-- Decorative overlay main.tsx fades out; nothing here is worth announcing,
+       and any label would be a hardcoded language. -->
+  <div class="boot" id="boot" aria-hidden="true">
+    <!-- srcset so a 2x phone gets the 512: at this size the 192 upscales soft,
+         and the OS splash next to it is crisp. -->
+    <img
+      class="boot-icon"
+      src="/web-app-manifest-192x192.png?v=20260826"
+      srcset="/web-app-manifest-192x192.png?v=20260826 192w, /web-app-manifest-512x512.png?v=20260826 512w"
+      sizes="min(53vw, 224px)"
+      alt=""
+      width="192"
+      height="192"
+    />
+    <div class="boot-progress">
+      <div class="boot-progress-bar"></div>
     </div>
   </div>
   <script type="module" src="/src/main.tsx"></script>

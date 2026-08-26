@@ -2,7 +2,7 @@ import './styles/inter.css'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { Provider, Toaster } from '@/components/ui'
-import { UpdatePrompt } from '@/components/common'
+import { BootHandoff, UpdatePrompt } from '@/components/common'
 import { AuthProvider } from "@/features/auth";
 import { EventsProvider } from "@/features/events";
 import { CultivarsProvider } from "@/features/cultivars";
@@ -30,6 +30,7 @@ createRoot(document.getElementById('root')!).render(
                 <UsersProvider>
                   <Provider>
                     <MotionConfig reducedMotion="user">
+                      <BootHandoff />
                       <App />
                       <Toaster />
                       <UpdatePrompt />
