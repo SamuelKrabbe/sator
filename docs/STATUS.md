@@ -32,6 +32,50 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   for browser tabs, and it is why the seed on the mark is still a plain circle
   rather than the teardrop it should be. See the 2026-08-26 entry.
 
+## Landed: a seamless splash-to-app handoff, 2026-08-26
+
+On a real device the Android install splash showed the icon's background as a
+**visible circle** on white — `background_color` was `#ffffff` while the icon
+artwork is full-bleed `#146430` (`app/`) / `#151A16` (`admin/`), and Android
+masks a maskable icon to a circle. Both manifests now set `background_color`
+*and* `theme_color` to the icon's own background, so the splash is one flat
+surface and the circle disappears.
+
+That reverses the reasoning in the 2026-08-26 icon entry below, which kept both
+at `#ffffff` to avoid a green flash followed by a white one. The flash was real;
+the fix is that the boot screen no longer follows the theme. There is no
+per-theme manifest colour in Chrome — `background_color` is a single static
+value — so seamless in *both* themes requires the boot screen to commit to the
+splash colour and hand off from there:
+
+- `--boot-brand` is the manifest colour, identical in light and dark, and paints
+  the boot layer. `--boot-bg` stays theme-aware and paints `body` *underneath*,
+  which is what the fade lands on. `--boot-track`/`--boot-indicator` are picked
+  for the brand surface, so they no longer switch on `data-boot` either.
+- The boot markup moved **out of `#root`** to a fixed sibling `#boot`. Inside
+  `#root`, React's first commit swapped it away in one paint — a hard colour cut.
+  As an overlay the app renders underneath it and `BootHandoff` fades it out.
+- `BootHandoff` (`components/common/`, one copy per app) runs under `Provider`,
+  sets `data-leaving`, and removes the node on `transitionend` **with a 600ms
+  timeout fallback** — `transitionend` never fires on a backgrounded tab, and
+  without the fallback the overlay would sit over a working app forever. It was
+  inline in `main.tsx` first; `react-refresh/only-export-components` rejects a
+  component in a file with no exports.
+- The boot script no longer writes `theme-color`; the static `<meta>` carries the
+  manifest colour until `ColorModeProvider` takes over at mount, which is the
+  same moment the overlay leaves. `data-boot` stays — it still drives `body` and
+  `color-scheme`. **Both `sha256-` pins were replaced** from `check:csp`.
+- `.boot-icon` is `min(53vw, 224px)`, matched to the icon Chrome paints on the
+  splash (≈53% of viewport width, measured off the device screenshot), with a
+  `srcset` so a 2x phone takes the 512 — at that size the 192 upscaled soft next
+  to a crisp OS splash. The radius went: the PNG's background *is* `--boot-brand`,
+  so only the glyph is ever visible.
+
+Verified in Chromium at 412×915: overlay `rgb(20, 100, 48)` full-viewport in both
+schemes, `body` white/`#151A16` underneath, `theme-color` `#146430` during boot
+and `#FFFFFF`/`#232924` after, `#boot` gone once mounted. Splash itself still
+needs a device look — Android caches it at install, so it takes a reinstall.
+
 ## Landed: new app icons, a textless boot screen and a real `<html lang>`, 2026-08-26
 
 The old icons were the full **SATOR** logo — wordmark, seed-and-gear device and a
@@ -66,9 +110,11 @@ approximated them (`#125A28` for `#146430`).
 Both manifests now carry four icon entries, an `any` pair beside the `maskable`
 pair, pointing at the same files — legitimate here because the artwork is
 full-bleed with all content inside the safe circle. `theme_color` and
-`background_color` stay `#ffffff` on purpose: `background_color` paints the
+`background_color` stayed `#ffffff` on purpose: `background_color` paints the
 Android install splash, and the boot screen paints `--boot-bg: #FFFFFF` in light
 mode, so a green splash would buy a green flash followed by a white one.
+**Superseded** — see the handoff entry above; white made the icon's background
+read as a circle on the splash, and the flash was solved instead.
 
 The boot screen lost its `Carregando…` paragraph and the `aria-label` that
 matched it. The interface ships in three languages and static markup can only

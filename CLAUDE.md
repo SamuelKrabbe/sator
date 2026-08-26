@@ -104,8 +104,13 @@ Byte-identical and CI-diffed: `theme/{tokens,semantic,springs,theme.test}.ts`.
 Per-app on purpose: `recipes.ts`, `density.ts`. Both ramps are OKLCH hue 150 and
 `gray` is declared in `tokens.ts`, not inherited. Palette hexes are hand-copied
 into each `index.html` boot screen and `CultivarDetails.tsx` — move a ramp, move
-those. Each `vercel.json` pins the boot script by `sha256-`; `check:csp` prints
-the replacement. The two boot scripts read different language keys, so the two
+those. A manifest's `background_color`/`theme_color`, that app's `--boot-brand`
+and its icon PNG background are **one colour** (`#146430` app, `#151A16` admin);
+split them and the Android splash shows the icon as a circle again. `--boot-brand`
+never follows the theme — Chrome has no per-theme manifest colour — so the boot
+markup is a fixed sibling of `#root`, not a child, and `BootHandoff` fades it out
+over a theme-aware `body`. Each `vercel.json` pins the boot script by `sha256-`;
+`check:csp` prints the replacement. The two boot scripts read different language keys, so the two
 hashes differ — never copy one app's across. Boot styles must stay inside
 `@layer boot`.
 
