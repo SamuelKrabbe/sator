@@ -150,11 +150,20 @@ Portuguese-first; all three dictionaries need every key. `src/test/utils.tsx`'s
 `render` does **not** wrap in `LanguageProvider` — assertions match Portuguese
 only because the default `t` is bound to the pt dictionary.
 
+`<html lang>` is resolved twice: `index.html`'s boot script mirrors
+`detectLanguage()` so the first paint is already correct, then `LanguageProvider`
+keeps it current. Both must move together if the resolution order changes. The
+boot screen deliberately carries **no text** — a string there could only be one
+hardcoded language, so the mark and the progress bar carry the whole message and
+the block is `aria-hidden`.
+
 ## Deployment
 
 Vercel (`vercel.json`), against the Go API in `../api`.
 
 `vercel.json`'s CSP pins `index.html`'s inline boot script by `sha256-` of the
 *built* file, so editing that script white-screens the deploy until the hash is
-recomputed — `npm run check:csp` catches it and prints the replacement. A new
-external host needs its own `connect-src`/`img-src` entry there too.
+recomputed — `npm run check:csp` catches it and prints the replacement. The two
+apps' scripts differ (each reads its own language storage key), so the hashes
+differ too; never copy `admin/`'s across. A new external host needs its own
+`connect-src`/`img-src` entry there too.

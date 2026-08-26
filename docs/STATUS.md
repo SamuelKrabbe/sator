@@ -27,6 +27,77 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   sibling agent's broad `git add`. Tree content is correct; worth one squash pass
   at branch finish if clean history is wanted.
 - **Nothing is merged to `main`**, which still sits at `0eb8c4f`.
+- **The app icon has no vector master.** Everything in `public/` is raster,
+  generated and then corrected by hand. That blocks a transparent `favicon.svg`
+  for browser tabs, and it is why the seed on the mark is still a plain circle
+  rather than the teardrop it should be. See the 2026-08-26 entry.
+
+## Landed: new app icons, a textless boot screen and a real `<html lang>`, 2026-08-26
+
+The old icons were the full **SATOR** logo — wordmark, seed-and-gear device and a
+tagline — declared in both manifests as `purpose: "maskable"` and nothing else.
+Android crops a maskable icon to a circle of 80% of the canvas, so the wordmark
+and the tagline were being eaten on every launcher, and because no entry declared
+`purpose: "any"`, nothing had a plain icon to fall back on either. The tagline
+would have been illegible at 48px regardless.
+
+The replacement is a calculator with a seedling growing out of its top edge: body,
+a cut-out display, four cut-out keys (`+` and `=` on `app/`, `+` and a gear on
+`admin/`) and two grass blades breaking the rectangle's silhouette. It keeps the
+concept of the very first favicon Samuel drew — the thing this product is *is* a
+calculator for seed — and drops what killed it: twelve keys, an illustrated
+plant, gradients, an inner frame and a small object floating on white.
+
+Two decisions worth keeping. **The mark is compact on a flat field, not a
+full-bleed scene**, because Android adaptive icons are a foreground and a
+background layer and a single bleed composition fights that model; the broken
+silhouette is also the only thing distinguishing it from every other rounded
+rectangle on a home screen. **The two apps differ by field colour** — `#146430`
+against `#151A16` — because at 48px the gear-versus-equals key is about four
+pixels and nothing carried by detail survives.
+
+Every candidate was measured rather than eyeballed: ink bounding box against the
+safe circle, the maskable crop applied, then 48px and 32px. That is what caught
+the shipped pair overflowing at 81.6% of canvas height against a 78% allowance,
+decapitating the tall blade; it was corrected locally by rescaling, and the
+backgrounds were snapped to the exact token hexes because the generator had
+approximated them (`#125A28` for `#146430`).
+
+Both manifests now carry four icon entries, an `any` pair beside the `maskable`
+pair, pointing at the same files — legitimate here because the artwork is
+full-bleed with all content inside the safe circle. `theme_color` and
+`background_color` stay `#ffffff` on purpose: `background_color` paints the
+Android install splash, and the boot screen paints `--boot-bg: #FFFFFF` in light
+mode, so a green splash would buy a green flash followed by a white one.
+
+The boot screen lost its `Carregando…` paragraph and the `aria-label` that
+matched it. The interface ships in three languages and static markup can only
+hardcode one, so the mark and the progress bar now carry the whole message and
+the block is `aria-hidden` — it is a decorative placeholder React replaces, not
+something worth announcing. `--boot-text` and `.boot-text` went with it.
+
+That exposed a real bug next to it: **`<html lang>` was `pt-BR` permanently.**
+Nothing ever set it, so an English or Spanish session told screen readers and
+translation prompts the wrong language. The boot script now resolves it the same
+way `detectLanguage()` does — stored key, then `navigator.language`, then a
+fallback — and `LanguageProvider` keeps it current after a switch. Those two must
+move together.
+
+Consequence for deploys: the two apps' inline boot scripts are **no longer
+byte-identical**, because each reads its own language storage key. They shared one
+`sha256-` before; each `vercel.json` now pins its own, and `docs/SECURITY-REVIEW.md`
+said otherwise until this entry. Both were re-pinned from `check:csp`'s output.
+
+Also folded in while the file was open: `color-scheme` on the boot layer so UA
+scrollbars and form controls match before Chakra loads, `format-detection` off
+because iOS turns lot codes and SPV figures into `tel:` links, the standard
+`mobile-web-app-capable` beside the Apple-prefixed one, and `rel="shortcut icon"`
+replaced by plain `rel="icon"`.
+
+Left undone deliberately: the seed on the mark is a circle rather than a teardrop
+— invisible below about 128px, mildly unresolved at 512 — and 16px in the `.ico`
+is a blur, which is the price of a calculator with four keys at that size. Both
+want a vectorised master that does not exist yet.
 
 ## Landed: the light toast material is tinted, 2026-08-18
 

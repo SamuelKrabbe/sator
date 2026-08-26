@@ -153,10 +153,12 @@ frame-ancestors 'none'
 What each awkward part is forced by:
 
 - **The inline boot script is pinned by hash.** Each `index.html` runs an inline
-  `<script>` that reads next-themes' storage key and sets `data-boot` before React
-  mounts; deleting it reintroduces the white flash on a cold dark start, and
+  `<script>` that reads next-themes' storage key to set `data-boot`, and the app's
+  language key to set `<html lang>`, before React mounts; deleting it reintroduces
+  the white flash on a cold dark start and ships `pt-BR` to every locale, and
   `'unsafe-inline'` would make the directive decorative. Vite does not minify or
-  rewrite it, so both apps' built scripts are byte-identical and share one hash.
+  rewrite it, but the two apps read different language keys
+  (`sator-app-language`, `sator-admin-language`), so each pins its own hash.
   **The hash is of the built file and changes whenever that script changes** —
   which is what `npm run check:csp` (`scripts/check-csp-hashes.mjs`, per app,
   run in CI after the build) exists to catch. It recomputes every inline script's

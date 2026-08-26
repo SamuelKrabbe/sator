@@ -134,5 +134,7 @@ Vercel (`vercel.json`), against the Go API in `../api`.
 
 `vercel.json`'s CSP pins `index.html`'s inline boot script by `sha256-` of the
 *built* file, so editing that script white-screens the deploy until the hash is
-recomputed — `npm run check:csp` catches it and prints the replacement. A new
-external host needs its own `connect-src`/`img-src` entry there too.
+recomputed — `npm run check:csp` catches it and prints the replacement. The two
+apps' scripts differ (each reads its own language storage key), so the hashes
+differ too; never copy `app/`'s across. A new external host needs its own
+`connect-src`/`img-src` entry there too.

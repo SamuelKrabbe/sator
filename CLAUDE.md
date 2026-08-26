@@ -90,6 +90,9 @@ Config `.env` (copy `example.env`). After editing
   (`check:sw`); reload only once the new worker reports `activated`.
 - i18n is Portuguese-first and all three of `{pt,en,es}.ts` need every key.
   `app/`'s test `render` does **not** wrap `LanguageProvider`; `admin/`'s does.
+  `<html lang>` is set twice — `index.html`'s boot script for the first paint,
+  `LanguageProvider` after a switch. The boot screen itself carries **no text**,
+  so nothing there needs translating; keep it that way.
 
 ### Theme and tokens
 Use roles from `theme/semantic.ts`, `textStyle` names and role radii — never
@@ -102,7 +105,9 @@ Per-app on purpose: `recipes.ts`, `density.ts`. Both ramps are OKLCH hue 150 and
 `gray` is declared in `tokens.ts`, not inherited. Palette hexes are hand-copied
 into each `index.html` boot screen and `CultivarDetails.tsx` — move a ramp, move
 those. Each `vercel.json` pins the boot script by `sha256-`; `check:csp` prints
-the replacement. Boot styles must stay inside `@layer boot`.
+the replacement. The two boot scripts read different language keys, so the two
+hashes differ — never copy one app's across. Boot styles must stay inside
+`@layer boot`.
 
 ### Overlays, portals and motion
 - `motion` parses `borderRadius` as a number every projection frame, so

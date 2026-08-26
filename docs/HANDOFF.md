@@ -30,6 +30,9 @@ scope unless someone puts them back in.
 
 Product text is Portuguese; code and engineering docs are English. The interface
 ships in Portuguese, English and Spanish, Portuguese being the source language.
+`<html lang>` follows the chosen language, not the source one: `index.html`'s
+boot script resolves it for the first paint, `LanguageProvider` keeps it current
+after a switch.
 
 ---
 
