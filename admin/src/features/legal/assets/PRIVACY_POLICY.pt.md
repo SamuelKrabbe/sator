@@ -22,8 +22,8 @@ O Controlador é quem define as finalidades e os meios do tratamento, nos termos
 
 O **Encarregado pelo Tratamento de Dados Pessoais** (art. 41 da LGPD), responsável por receber comunicações dos titulares e da Autoridade Nacional de Proteção de Dados (ANPD), é:
 
-**[NOME DO ENCARREGADO]**
-**E-mail:** [encarregado@dominio.com.br]
+**Samuel de Oliveira Krabbe**
+**E-mail:** [suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)
 
 Os aplicativos Sator e Sator Admin são sistemas desenvolvidos para auxiliar processos relacionados ao gerenciamento e à utilização de informações sobre sementes forrageiras, marcas, parceiros e cultivares.
 
@@ -269,9 +269,9 @@ Quando houver alterações relevantes, a versão atualizada será apresentada ao
 
 Para dúvidas sobre esta Política, para exercer qualquer dos direitos da seção 10 ou para tratar de qualquer assunto relativo a dados pessoais, entre em contato com o Encarregado:
 
-**E-mail:** [encarregado@dominio.com.br]
+**E-mail:** [suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)
 
-Para assuntos gerais de suporte: **[suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)**
+O mesmo endereço atende assuntos gerais de suporte.
 
 ---
 

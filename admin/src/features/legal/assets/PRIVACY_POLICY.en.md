@@ -22,8 +22,8 @@ The Controller is the party that determines the purposes and means of processing
 
 The **Data Protection Officer** (*Encarregado*, art. 41 of the LGPD), responsible for receiving communications from data subjects and from the Brazilian data protection authority (ANPD), is:
 
-**[OFFICER NAME]**
-**Email:** [officer@domain.com]
+**Samuel de Oliveira Krabbe**
+**Email:** [suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)
 
 Sator and Sator Admin are systems built to support processes relating to the management and use of information about forage seeds, brands, partners and cultivars.
 
@@ -269,9 +269,9 @@ Where changes are material, the updated version will be presented to users insid
 
 For questions about this Policy, to exercise any of the rights in section 10, or for any matter concerning personal data, contact the Data Protection Officer:
 
-**Email:** [officer@domain.com]
+**Email:** [suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)
 
-For general support matters: **[suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)**
+The same address handles general support matters.
 
 ---
 

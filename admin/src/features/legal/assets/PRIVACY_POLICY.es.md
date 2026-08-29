@@ -22,8 +22,8 @@ El Responsable es quien determina las finalidades y los medios del tratamiento, 
 
 El **Encargado de la Protección de Datos Personales** (*Encarregado*, art. 41 de la LGPD), responsable de recibir comunicaciones de los titulares y de la autoridad brasileña de protección de datos (ANPD), es:
 
-**[NOMBRE DEL ENCARGADO]**
-**Correo electrónico:** [encargado@dominio.com]
+**Samuel de Oliveira Krabbe**
+**Correo electrónico:** [suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)
 
 Sator y Sator Admin son sistemas desarrollados para apoyar procesos relacionados con la gestión y el uso de información sobre semillas forrajeras, marcas, socios y cultivares.
 
@@ -269,9 +269,9 @@ Cuando haya cambios relevantes, la versión actualizada se presentará a los usu
 
 Para dudas sobre esta Política, para ejercer cualquiera de los derechos de la sección 10 o para cualquier asunto relativo a datos personales, contacte con el Encargado:
 
-**Correo electrónico:** [encargado@dominio.com]
+**Correo electrónico:** [suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)
 
-Para asuntos generales de soporte: **[suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)**
+La misma dirección atiende asuntos generales de soporte.
 
 ---
 

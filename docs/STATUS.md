@@ -23,10 +23,11 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   Verified on a real Android device against a locally served build; the live
   deploy is one look away and `check:csp` covers the only part that could differ.
 - **Legal documents are not split per app**, only updated as shared content.
-- **The privacy policy carries four unfilled placeholders** — razão social, CNPJ,
-  and the Encarregado's name and address — plus a support mailbox that is still
-  personal. It must not be published until those are real. See the 2026-08-29
-  entry.
+- **The privacy policy still names no controller.** Razão social, CNPJ and
+  address are placeholders, and it must not be published until they are real.
+  The Encarregado is filled: Samuel, at `suporte.calculadoraspv@gmail.com`,
+  which also stays the general support address. Both transfer with the system —
+  whoever takes it over takes art. 41 with it. See the 2026-08-29 entry.
 - **`admin/` still eager-loads the six legal `.md` files.** `LegalPage` is
   imported directly in `admin/src/App.tsx` and re-exported from the legal barrel,
   which is the entry-chunk problem `app/` fixed by making it `lazy()` by path.
@@ -58,11 +59,16 @@ a retention table, the complete art. 18 rights list with the art. 19 deadlines,
 the art. 48 incident duty, an 18+ statement, and acceptance that is no longer
 consent-by-use. `LEGAL_VERSION` is `2026-08-29` in both apps.
 
-**Four placeholders are deliberately unfilled** — `[RAZÃO SOCIAL DA EMPRESA]`,
-`[CNPJ]`, `[NOME DO ENCARREGADO]`, `[encarregado@dominio.com.br]`. The controller
-is the father's company, and guessing a legal name into a legal document is
-worse than an obvious blank. The support address is still a personal mailbox and
-has to move to a company-owned one before this is published.
+**The controller block is deliberately unfilled** — `[RAZÃO SOCIAL DA EMPRESA]`,
+`[CNPJ]` and the address. The controller is the father's company, and guessing a
+legal name into a legal document is worse than an obvious blank.
+
+**The Encarregado is Samuel, reachable at the existing support address**
+(`suporte.calculadoraspv@gmail.com`), so §16 no longer lists a separate support
+mailbox — one address answers both. That is a named person discharging art. 41
+today, not a permanent arrangement: it moves with the system, and whoever
+inherits it inherits the duty. Republishing the policy with a new name is the
+handover step nobody will remember, so it is written down here.
 
 **`login_analytics_events` had unbounded IP retention**, which was the largest
 live exposure in the schema. `00024` adds a `created_at` index and a statement
