@@ -1,0 +1,190 @@
+samuel@adam in ~ 
+❯ nikto -h dev.admin.calculadoraspv.com.br
+- Nikto v2.6.1
+---------------------------------------------------------------------------
++ Target IP:          64.29.17.65
++ Target Hostname:    dev.admin.calculadoraspv.com.br
++ Target Port:        80
++ Platform:           Unknown
++ Start Time:         2026-08-03 14:41:34 (GMT-4)
+---------------------------------------------------------------------------
++ Server: Vercel
++ Multiple IPs found: 64.29.17.65, 216.198.79.65
++ [999100] /: Uncommon header(s) 'refresh' found, with contents: 0;url=https://dev.admin.calculadoraspv.com.br/.
++ No CGI Directories found (use '-C all' to force check all possible dirs). CGI tests skipped.
++ [013587] /: Suggested security header missing: referrer-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy
++ [013587] /: Suggested security header missing: x-content-type-options. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options
++ [013587] /: Suggested security header missing: permissions-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy
++ [013587] /: Suggested security header missing: content-security-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
++ [013587] /: Suggested security header missing: strict-transport-security. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security
++ [999100] /calculadoraspv.bz2: Uncommon header(s) 'x-vercel-id' found, with contents: gru1::lfd6f-1785782516329-81e81310b433.
++ [999979] /dev.admin.calculadoraspv.tar.bz2: IP address found in the 'x-vercel-id' header. The IP is "1::b8". See: https://portswigger.net/kb/issues/00600300_private-ip-addresses-disclosed
++ [999979] /site/'%20UNION%20ALL%20SELECT%20FileToClob('/etc/hosts','server')::html,0%20FROM%20sysusers%20WHERE%20userNikto=USER%20\-\-\/\.html: IP address found in the 'refresh' header. The IP is "29::". See: https://portswigger.net/kb/issues/00600300_private-ip-addresses-disclosed
++ [999100] /file/../../../../../../../../etc/: Uncommon header(s) 'x-vercel-challenge-token' found, with contents: 2.1785782687.60.YjA4N2YzZGY0ODcxZWRlOWVmMzk3M2QyYzAzYTMyYTM7ODc3YTMxNTM7MTVjMDY2ODVhYjkzZTJlMzNiYmFmMWRkYzRlZDhiNGQzOGM5YTdkMTszO0x3rQBaQMn5bbw9lWKqzd2IxvzMCOfw6MSPIQ5BVm4k521lZOuENThvmJbYNxuBoBl0gkiPkWkd/y+NfV5xm6Yp3PFyVEogbVV6y3D8Cg==.82e9311d4ac15521095f008a4c97fe71.
++ [999100] /file/../../../../../../../../etc/: Uncommon header(s) 'x-vercel-mitigated' found, with contents: challenge.
++ [000287] /.well-known/acme-challenge: Retrieved access-control-allow-origin header: \*.
++ [999100] /.well-known/ashrae: Uncommon header(s) 'x-vercel-cache' found, with contents: HIT.
++ [999100] /.well-known/ashrae: Uncommon header(s) 'content-disposition' found, with contents: inline; filename="index.html".
++ [007203] /userdata.json: This might be interesting.
++ [007204] /login.json: This might be interesting.
++ [007205] /master.json: This might be interesting.
++ [007206] /masters.json: This might be interesting.
++ [007207] /connections.json: This might be interesting.
++ [007208] /connection.json: This might be interesting.
++ [007210] /PasswordsData.json: This might be interesting.
++ [007211] /users.json: This might be interesting.
++ [007212] /conndb.json: This might be interesting.
++ [007213] /conn.json: This might be interesting.
++ [007215] /accounts.json: This might be interesting.
++ [999100] /dana-na/../dana/html5acc/guacamole/../../../../../../../..//etc/hosts?/dana/html5acc/guacamole/: Uncommon header(s) 'x-vercel-error' found, with contents: BAD_REQUEST.
++ [007342] /: X-Frame-Options header is deprecated and was replaced with the Content-Security-Policy HTTP header with the frame-ancestors directive. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options
++ [007352] /: The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type. See: https://www.netsparker.com/web-vulnerability-scanner/vulnerabilities/missing-content-type-header/
++ 8357 requests: 6 errors and 28 items reported on the remote host
++ End Time:           2026-08-03 14:53:30 (GMT-4) (716 seconds)
+---------------------------------------------------------------------------
++ 1 host(s) tested
+
+samuel@adam in ~ ⏱ 11m58s 
+❯ nikto -h dev.calculadoraspv.com.br
+- Nikto v2.6.1
+---------------------------------------------------------------------------
++ Target IP:          64.29.17.1
++ Target Hostname:    dev.calculadoraspv.com.br
++ Target Port:        80
++ Platform:           Unknown
++ Start Time:         2026-08-03 15:07:32 (GMT-4)
+---------------------------------------------------------------------------
++ Server: Vercel
++ Multiple IPs found: 64.29.17.1, 216.198.79.1
++ [999100] /: Uncommon header(s) 'refresh' found, with contents: 0;url=https://dev.calculadoraspv.com.br/.
++ No CGI Directories found (use '-C all' to force check all possible dirs). CGI tests skipped.
++ [013587] /: Suggested security header missing: content-security-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
++ [013587] /: Suggested security header missing: permissions-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy
++ [013587] /: Suggested security header missing: referrer-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy
++ [013587] /: Suggested security header missing: x-content-type-options. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options
++ [013587] /: Suggested security header missing: strict-transport-security. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security
++ [999100] /database.zip: Uncommon header(s) 'x-vercel-id' found, with contents: gru1::kn8w9-1785784081570-4621add72771.
++ [999979] /devcalculadoraspvcom.bz2: IP address found in the 'x-vercel-id' header. The IP is "1::fb44". See: https://portswigger.net/kb/issues/00600300_private-ip-addresses-disclosed
++ [999979] /site/'%20UNION%20ALL%20SELECT%20FileToClob('/etc/hosts','server')::html,0%20FROM%20sysusers%20WHERE%20userNikto=USER%20\-\-\/\.html: IP address found in the 'refresh' header. The IP is "29::". See: https://portswigger.net/kb/issues/00600300_private-ip-addresses-disclosed
++ [999100] /file/../../../../../../../../etc/: Uncommon header(s) 'x-vercel-challenge-token' found, with contents: 2.1785784278.60.YjA4N2YzZGY0ODcxZWRlOWVmMzk3M2QyYzAzYTMyYTM7MDBlNWY3YTg7ZWRhZWRiMzA5YzRjNjM2ZDVlNDYzZjYzNzNmYzlmMTI2NTJhODY4ZDszO1xd8qpc78giWguSetuvcV6HrUBCyc0HQK3Zm0YJwHSshPID785ug9pRAhSMVAQFhtodKCw6+mH/f6isd4bFBWN8IT18J2uJNDl6ilf1OQ==.07c44e1557d425a49453f6cfd3ea28b0.
++ [999100] /file/../../../../../../../../etc/: Uncommon header(s) 'x-vercel-mitigated' found, with contents: challenge.
++ [000287] /.well-known/acme-challenge: Retrieved access-control-allow-origin header: \*.
++ [999100] /.well-known/ashrae: Uncommon header(s) 'content-disposition' found, with contents: inline; filename="index.html".
++ [999100] /.well-known/ashrae: Uncommon header(s) 'x-vercel-cache' found, with contents: HIT.
++ [007203] /userdata.json: This might be interesting.
++ [007204] /login.json: This might be interesting.
++ [007205] /master.json: This might be interesting.
++ [007206] /masters.json: This might be interesting.
++ [007207] /connections.json: This might be interesting.
++ [007208] /connection.json: This might be interesting.
++ [007210] /PasswordsData.json: This might be interesting.
++ [007211] /users.json: This might be interesting.
++ [007212] /conndb.json: This might be interesting.
++ [007213] /conn.json: This might be interesting.
++ [007215] /accounts.json: This might be interesting.
++ [999100] /dana-na/../dana/html5acc/guacamole/../../../../../../../..//etc/hosts?/dana/html5acc/guacamole/: Uncommon header(s) 'x-vercel-error' found, with contents: BAD_REQUEST.
++ [007342] /: X-Frame-Options header is deprecated and was replaced with the Content-Security-Policy HTTP header with the frame-ancestors directive. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options
++ [007352] /: The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type. See: https://www.netsparker.com/web-vulnerability-scanner/vulnerabilities/missing-content-type-header/
++ 8267 requests: 6 errors and 28 items reported on the remote host
++ End Time:           2026-08-03 15:20:16 (GMT-4) (764 seconds)
+---------------------------------------------------------------------------
++ 1 host(s) tested
+
+samuel@adam in ~ ⏱ 12m44s 
+❯ nikto -h dev.admin.calculadoraspv.com.br -ssl
+- Nikto v2.6.1
+---------------------------------------------------------------------------
++ Target IP:          216.198.79.1
++ Target Hostname:    dev.admin.calculadoraspv.com.br
++ Target Port:        443
+---------------------------------------------------------------------------
++ SSL Info:           Subject:  /CN=dev.admin.calculadoraspv.com.br
+                      CN:       dev.admin.calculadoraspv.com.br
+                      SAN:      dev.admin.calculadoraspv.com.br
+                      Ciphers:  TLS_AES_128_GCM_SHA256
+                      Issuer:   /C=US/O=Google Trust Services/CN=WR1
++ Platform:           Unknown
++ Start Time:         2026-08-03 15:20:45 (GMT-4)
+---------------------------------------------------------------------------
++ Server: Vercel
++ Multiple IPs found: 216.198.79.1, 64.29.17.1
++ [000287] /: Retrieved access-control-allow-origin header: \*.
++ [999100] /: Uncommon header(s) 'x-vercel-cache' found, with contents: HIT.
++ [999100] /: Uncommon header(s) 'x-vercel-id' found, with contents: gru1:gru1:gru1::l7gd2-1785784845736-f553cc567e39.
++ [999100] /: Uncommon header(s) 'content-disposition' found, with contents: inline.
++ [999979] /trace.axd: IP address found in the 'x-vercel-id' header. The IP is "1::4". See: https://portswigger.net/kb/issues/00600300_private-ip-addresses-disclosed
++ No CGI Directories found (use '-C all' to force check all possible dirs). CGI tests skipped.
++ [999100] /: Uncommon header(s) 'x-vercel-error' found, with contents: INVALID_REQUEST_METHOD.
++ [999100] /authLogin.cgi: Uncommon header(s) 'x-vercel-mitigated' found, with contents: challenge.
++ [999100] /authLogin.cgi: Uncommon header(s) 'x-vercel-challenge-token' found, with contents: 2.1785784861.60.ZmQ4OWMyMTQ1MDQ5NDM3ZTRmYmYyNTkxODc0YmFjYTI7NWYzODJmYWQ7M2VjZjU4ODkxYzhjODAzZmIzYmY0MjJlNzU0OTZhMjU1OGVjNzA5MzszOx6t+ODt2Z0OGUD8N1dFtZGEtNBN6vhat1kBdp/2+VDLXNtsxhuANwDg0B3aiejsy8tiwcnzIx0+PAOvCrE6y9WlDHw=.945a9790f0a0abcefc716091aab047df.
++ ERROR: *** Error limit (20) reached for host, giving up. Last error: opening stream: ssl connect failed. ***
++ ERROR: *** Consider using mitmproxy to avoid TLS fingerprinting. ***
+- STATUS: Completed 160 requests (~2% complete, ~22.9 minutes left): currently in plugin 'HTTP Headers'
+- STATUS: Running average: Not enough data.
++ ERROR: *** Error limit (20) reached for host, giving up. Last error: opening stream: ssl connect failed. ***
++ ERROR: *** Consider using mitmproxy to avoid TLS fingerprinting. ***
+- STATUS: Completed 162 requests (~2% complete, ~22.6 minutes left): currently in plugin 'HTTP Headers'
+- STATUS: Running average: Not enough data.
++ ERROR: *** Error limit (20) reached for host, giving up. Last error: . ***
++ ERROR: *** Consider using mitmproxy to avoid TLS fingerprinting. ***
+- STATUS: Completed 163 requests (~2% complete, ~22.4 minutes left): currently in plugin 'HTTP Headers'
+- STATUS: Running average: Not enough data.
++ [013587] /: Suggested security header missing: strict-transport-security. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security
++ [013587] /: Suggested security header missing: permissions-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy
++ [013587] /: Suggested security header missing: x-content-type-options. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options
++ [013587] /: Suggested security header missing: referrer-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy
++ [013587] /: Suggested security header missing: content-security-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
++ Scan terminated: 21 errors and 13 items reported on the remote host
++ End Time:           2026-08-03 15:21:15 (GMT-4) (30 seconds)
+---------------------------------------------------------------------------
++ 1 host(s) tested
+
+samuel@adam in ~ ⏱ 30s 
+❯ nikto -h dev.calculadoraspv.com.br -ssl
+- Nikto v2.6.1
+---------------------------------------------------------------------------
++ Target IP:          216.198.79.65
++ Target Hostname:    dev.calculadoraspv.com.br
++ Target Port:        443
+---------------------------------------------------------------------------
++ SSL Info:           Subject:  /CN=dev.calculadoraspv.com.br
+                      CN:       dev.calculadoraspv.com.br
+                      SAN:      dev.calculadoraspv.com.br
+                      Ciphers:  TLS_AES_128_GCM_SHA256
+                      Issuer:   /C=US/O=Google Trust Services/CN=WR1
++ Platform:           Unknown
++ Start Time:         2026-08-03 15:21:29 (GMT-4)
+---------------------------------------------------------------------------
++ Server: Vercel
++ Multiple IPs found: 216.198.79.65, 64.29.17.65
++ [000287] /: Retrieved access-control-allow-origin header: \*.
++ [999100] /: Uncommon header(s) 'x-vercel-cache' found, with contents: HIT.
++ [999100] /: Uncommon header(s) 'content-disposition' found, with contents: inline.
++ [999100] /: Uncommon header(s) 'x-vercel-id' found, with contents: gru1:gru1:gru1::nwjsd-1785784889521-43871685f3e5.
++ [999979] /icons/: IP address found in the 'x-vercel-id' header. The IP is "1::5". See: https://portswigger.net/kb/issues/00600300_private-ip-addresses-disclosed
++ No CGI Directories found (use '-C all' to force check all possible dirs). CGI tests skipped.
++ [999100] /: Uncommon header(s) 'x-vercel-error' found, with contents: INVALID_REQUEST_METHOD.
++ [999100] /authLogin.cgi: Uncommon header(s) 'x-vercel-mitigated' found, with contents: challenge.
++ [999100] /authLogin.cgi: Uncommon header(s) 'x-vercel-challenge-token' found, with contents: 2.1785784905.60.NmIxM2IxMDQxMjc5ZmRjOTY3MDNiMjA0ZGUzY2QzMzQ7NDI2ODc4MDc7MGY1M2ViYTYxMWM1ZWU0ZjEyMmE2MWE2OTliNGVmY2NmMTYzMjM5YTszOzkmvRETx3+CuOT/SVTRWeLOPLCSAgGzDn27cgG7wHyO7yX7hRR4OjQG8acJiJGqispmwn8H8TFt0GiWEsQoHFoPKdA=.e6e99a88cfe3cddb332a0b2423e3088c.
++ ERROR: *** Error limit (20) reached for host, giving up. Last error: opening stream: ssl connect failed. ***
++ ERROR: *** Consider using mitmproxy to avoid TLS fingerprinting. ***
+- STATUS: Completed 160 requests (~2% complete, ~23.6 minutes left): currently in plugin 'HTTP Headers'
+- STATUS: Running average: Not enough data.
++ ERROR: *** Error limit (20) reached for host, giving up. Last error: opening stream: ssl connect failed. ***
++ ERROR: *** Consider using mitmproxy to avoid TLS fingerprinting. ***
+- STATUS: Completed 162 requests (~2% complete, ~23.3 minutes left): currently in plugin 'HTTP Headers'
+- STATUS: Running average: Not enough data.
++ ERROR: *** Error limit (20) reached for host, giving up. Last error: . ***
++ ERROR: *** Consider using mitmproxy to avoid TLS fingerprinting. ***
+- STATUS: Completed 163 requests (~2% complete, ~23.2 minutes left): currently in plugin 'HTTP Headers'
+- STATUS: Running average: Not enough data.
++ [013587] /: Suggested security header missing: x-content-type-options. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options
++ [013587] /: Suggested security header missing: permissions-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy
++ [013587] /: Suggested security header missing: referrer-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy
++ [013587] /: Suggested security header missing: strict-transport-security. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security
++ [013587] /: Suggested security header missing: content-security-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
++ Scan terminated: 21 errors and 13 items reported on the remote host
++ End Time:           2026-08-03 15:22:00 (GMT-4) (31 seconds)
+---------------------------------------------------------------------------
++ 1 host(s) tested
+

@@ -1,73 +1,140 @@
-# React + TypeScript + Vite
+# Sator Admin
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + TypeScript + Vite + Chakra UI 3. The administrative application:
+cultivars, partners and their brands, brand standards, staff users and superuser
+roles, plus partner/brand/user logo management.
 
-Currently, two official plugins are available:
+Repository conventions, standing rules and known traps live in the root
+`CLAUDE.md`; branch state and open debt in `docs/STATUS.md`. The whole-system
+document — domain rules, auth, events, deployment, runbook — is
+`docs/HANDOFF.md`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Commands
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm install
+npm run dev           # Vite dev server
+npm run build         # tsc -b, then vite build
+npm run lint          # eslint
+npm test              # vitest run
+npm run check:tokens  # design-token guard over scripts/migrated-files.json
+npm run check:csp     # CSP pins dist/index.html's inline boot script by hash
+npm run check:sw      # dist/sw.js is a classic script and handles SKIP_WAITING
+npm run preview       # serve the production build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+`check:csp` and `check:sw` read `dist/`, so they follow a build. CI
+(`admin-ci.yml`) runs everything above except lint — run that locally.
+`cross-app-guards-ci.yml` also diffs what this app shares byte-for-byte with
+`app/`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+To typecheck without building, use `./node_modules/.bin/tsc --noEmit -p
+tsconfig.app.json`. Plain `npx tsc --noEmit` resolves the solution-style
+`tsconfig.json` (`"files": []`) and reports success without checking anything.
+Note that `tsconfig.app.json` **excludes `src/sw.ts`** — the service worker is
+checked by `tsconfig.worker.json`, which only `npm run build` (`tsc -b`) reaches.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Configuration
+
+Copy `example.env` to `.env`:
+
+| Variable | Meaning |
+| --- | --- |
+| `VITE_APP_NAME` | PWA name and IndexedDB namespace |
+| `VITE_APP_SHORT_NAME` | PWA short name |
+| `VITE_API_BASE` | Backend origin; empty string routes through the dev proxy |
+
+The API's major version is appended to build the real base URL
+(`/api/v{major}`), read from this app's `VERSION` file, which
+`../bump-version.sh` keeps in sync with the root one. Never hand-edit it.
+
+## Structure
+
+```text
+src/
+├── App.tsx, main.tsx
+├── components/    # common/, layout/, ui/ (AppSelect, HeaderActionOverlay, …)
+├── constants/
+├── features/      # auth, cultivars, events, images, legal,
+│                  # partners, standards, users
+├── i18n/          # translations/{pt,en,es}.ts — all three need every key
+├── lib/           # api client, pwa (worker registration + update prompt)
+├── sw.ts          # the service worker itself, built by injectManifest
+├── styles/
+├── test/          # vitest setup and render helpers
+├── theme/         # tokens, semantic roles, recipes, density, springs
+└── utils/
 ```
+
+## Notes a maintainer needs
+
+### The header owns page actions
+
+A page calls `usePageHeader(titleKey)` and portals its controls through
+`PageActions`; the order is search, filter, create, and empty slots are omitted.
+Below `md` they collapse into icon triggers over the 52px header row
+(`HeaderActionOverlay.tsx`), which is why the header is `position: relative`. Only
+one overlay may be open at a time, and that is a flag on the provider rather than
+per-component state — two absolute panels on one row have no defined winner.
+
+Branch on breakpoint with `useBreakpointValue(..., { ssr: false })` and a single
+early return, never a CSS `display` toggle: two mounted surfaces stay subscribed
+to the same state and each one's `hideOthers()` marks the other `aria-hidden`, so
+they hide each other, including whichever was just clicked.
+
+Every select is `components/ui/AppSelect.tsx`. A `NativeSelect` hands Android the
+OS picker sheet, which ignores the theme entirely.
+
+### Dialogs and popovers
+
+The traps — childless `Dialog.CloseTrigger`, `size="full"` losing to the recipe's
+base geometry, the `positioner` z-index override, `Popover.Trigger asChild`
+dropping cloned props — are listed under "Overlays, portals and motion" in the
+root `CLAUDE.md`. One extra that only bites here: `Popover.Trigger` also *merges*
+onClick, so a trigger carrying its own handler fires open twice.
+
+### Data and events
+
+The three providers (`partners`, `cultivars`, `users`) mount at app root and
+bootstrap as soon as the session authenticates — sign-in is a client-side
+navigation, so they never remount and need an explicit rerun. Standards and PMS
+have no offline cache at all, so live SSE refetching is the only way a grid
+catches an edit made elsewhere.
+
+SSE matches `lastEvent.entity` against a literal per provider, and the backend's
+broadcast string is maintained separately from the frontend's check. A typo
+mismatch fails silently.
+
+### Service worker updates
+
+This app is a PWA too, and its update path is **the same implementation as
+`app/`'s**: `src/sw.ts`, `src/lib/pwa.ts` and `pwa.test.ts` are byte-identical
+across both apps and diffed in CI. Edit `app/`'s copy and `cp` it here — this app
+once ran a stale fork whose update button did nothing at all, on every device.
+`app/README.md`'s service-worker section explains the rest and applies verbatim.
+
+Per-app is the precache list in `vite.config.ts`: `admin/` precaches only
+`index.html` plus icons, enough to install and serve the SPA navigation fallback.
+It is **not** offline-capable. It does share `app/`'s runtime-caching rules, as a
+consequence of the shared worker rather than a requirement of its own.
+
+### Theme
+
+Roles from `theme/semantic.ts`, `textStyle` names and role radii only — never
+hand-picked scale steps, raw font sizes or pixel radii. `check:tokens` enforces
+this for files in `scripts/migrated-files.json`; add a file there in the commit
+that migrates it. `tokens.ts`, `semantic.ts`, `springs.ts` and `theme.test.ts` are
+byte-identical with `app/`'s copies behind the same CI diff that guards the PWA
+files — copy across, never hand-edit both. `recipes.ts` and `density.ts` are
+per-app and deliberately outside it.
+
+## Deployment
+
+Vercel (`vercel.json`), against the Go API in `../api`.
+
+`vercel.json`'s CSP pins `index.html`'s inline boot script by `sha256-` of the
+*built* file, so editing that script white-screens the deploy until the hash is
+recomputed — `npm run check:csp` catches it and prints the replacement. The two
+apps' scripts differ (each reads its own language storage key), so the hashes
+differ too; never copy `app/`'s across. A new external host needs its own
+`connect-src`/`img-src` entry there too.

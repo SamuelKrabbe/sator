@@ -1,0 +1,149 @@
+package user
+
+import (
+	"context"
+	"testing"
+
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+)
+
+// Nil embed: any unstubbed method panics loudly. Only the read paths are stubbed.
+type fakeQuerier struct {
+	sqlc.Querier
+	byID    map[uuid.UUID]sqlc.GetUserByIDRow
+	byEmail map[string]sqlc.GetUserByEmailRow
+	list    []sqlc.ListUsersRow
+}
+
+func (f *fakeQuerier) GetUserByID(_ context.Context, id uuid.UUID) (sqlc.GetUserByIDRow, error) {
+	row, ok := f.byID[id]
+	if !ok {
+		return sqlc.GetUserByIDRow{}, pgx.ErrNoRows
+	}
+	return row, nil
+}
+
+func (f *fakeQuerier) GetUserByEmail(_ context.Context, email string) (sqlc.GetUserByEmailRow, error) {
+	row, ok := f.byEmail[email]
+	if !ok {
+		return sqlc.GetUserByEmailRow{}, pgx.ErrNoRows
+	}
+	return row, nil
+}
+
+func (f *fakeQuerier) ListUsers(_ context.Context) ([]sqlc.ListUsersRow, error) {
+	return f.list, nil
+}
+
+func newTestUserService(q *fakeQuerier) *UserService {
+	return NewUserService(nil, q, nil, nil, nil, nil)
+}
+
+func TestGetUserByID_NotFound(t *testing.T) {
+	s := newTestUserService(&fakeQuerier{byID: map[uuid.UUID]sqlc.GetUserByIDRow{}})
+
+	_, err := s.GetUserByID(context.Background(), uuid.New())
+	if err != myerrors.ErrUserNotFound {
+		t.Fatalf("expected ErrUserNotFound, got %v", err)
+	}
+}
+
+func TestGetUserByID_Found_NoAvatar(t *testing.T) {
+	id := uuid.New()
+	q := &fakeQuerier{byID: map[uuid.UUID]sqlc.GetUserByIDRow{
+		id: {ID: id, Email: "a@example.com"},
+	}}
+	s := newTestUserService(q)
+
+	u, err := s.GetUserByID(context.Background(), id)
+	if err != nil {
+		t.Fatalf("GetUserByID: %v", err)
+	}
+	if u.Email != "a@example.com" {
+		t.Fatalf("got email %q", u.Email)
+	}
+	if u.AvatarImage != nil {
+		t.Fatalf("expected nil AvatarImage when no avatar storage key is set, got %+v", u.AvatarImage)
+	}
+}
+
+func TestGetUserByID_Found_WithAvatar(t *testing.T) {
+	id := uuid.New()
+	key, mime := "avatars/x.png", "image/png"
+	var w, h int32 = 100, 200
+	hash := "deadbeef"
+	q := &fakeQuerier{byID: map[uuid.UUID]sqlc.GetUserByIDRow{
+		id: {
+			ID: id, Email: "b@example.com",
+			AvatarStorageKey: &key, AvatarMimeType: &mime,
+			AvatarWidth: &w, AvatarHeight: &h, AvatarHash: &hash,
+		},
+	}}
+	s := newTestUserService(q)
+
+	u, err := s.GetUserByID(context.Background(), id)
+	if err != nil {
+		t.Fatalf("GetUserByID: %v", err)
+	}
+	if u.AvatarImage == nil {
+		t.Fatal("expected a populated AvatarImage")
+	}
+	if u.AvatarImage.StorageKey != key || u.AvatarImage.MimeType != mime {
+		t.Fatalf("avatar summary mismatch: %+v", u.AvatarImage)
+	}
+}
+
+func TestGetUserByEmail_NotFound(t *testing.T) {
+	s := newTestUserService(&fakeQuerier{byEmail: map[string]sqlc.GetUserByEmailRow{}})
+
+	_, err := s.GetUserByEmail(context.Background(), "missing@example.com")
+	if err != myerrors.ErrUserNotFound {
+		t.Fatalf("expected ErrUserNotFound, got %v", err)
+	}
+}
+
+func TestGetUserByEmail_Found(t *testing.T) {
+	q := &fakeQuerier{byEmail: map[string]sqlc.GetUserByEmailRow{
+		"c@example.com": {ID: uuid.New(), Email: "c@example.com"},
+	}}
+	s := newTestUserService(q)
+
+	u, err := s.GetUserByEmail(context.Background(), "c@example.com")
+	if err != nil {
+		t.Fatalf("GetUserByEmail: %v", err)
+	}
+	if u.Email != "c@example.com" {
+		t.Fatalf("got %q", u.Email)
+	}
+}
+
+func TestListUsers(t *testing.T) {
+	q := &fakeQuerier{list: []sqlc.ListUsersRow{
+		{ID: uuid.New(), Email: "one@example.com"},
+		{ID: uuid.New(), Email: "two@example.com"},
+	}}
+	s := newTestUserService(q)
+
+	users, err := s.ListUsers(context.Background())
+	if err != nil {
+		t.Fatalf("ListUsers: %v", err)
+	}
+	if len(users) != 2 {
+		t.Fatalf("expected 2 users, got %d", len(users))
+	}
+}
+
+func TestListUsers_Empty(t *testing.T) {
+	s := newTestUserService(&fakeQuerier{})
+
+	users, err := s.ListUsers(context.Background())
+	if err != nil {
+		t.Fatalf("ListUsers: %v", err)
+	}
+	if len(users) != 0 {
+		t.Fatalf("expected 0 users, got %d", len(users))
+	}
+}

@@ -1,0 +1,1460 @@
+# Branch status and open debt
+
+**How to read this file.** `CLAUDE.md` carries the rules; this carries the
+narrative behind them and the record of what is unfinished. Nobody needs to read
+it end to end — the section below is the whole of what is currently open, and
+everything after it is history you can search when a rule stops making sense.
+Check `git status` and `git log` rather than trusting a hash recorded here.
+
+## Open right now
+
+- **Browser verification owed** on a list of surfaces — see "Open debt" below.
+  Ten defects on this branch appeared only in a real browser after every jsdom
+  suite was green, so this is a requirement, not polish. Owed as of 2026-08-17:
+  the tonal add-to-comparison button, count rounding on both screens, the
+  reworked action row at the end of `/comparison`, and both bottom sheets on the
+  shared shell — the cultivar sheet lost its footer close, so that one is a
+  regression check, not a new-feature check. Drag-to-dismiss on the trace sheet
+  was confirmed on a real device on 2026-08-17.
+- **A PDF appendix for the calculation trace is not built.** The trace builder is
+  pure and locale-aware precisely so `lib/pdf` can consume it; the client keeps
+  the PDF, so that is where the derivation ultimately belongs.
+- **The `injectManifest` service-worker work has not been seen on Vercel yet.**
+  Verified on a real Android device against a locally served build; the live
+  deploy is one look away and `check:csp` covers the only part that could differ.
+- **Legal documents are not split per app**, only updated as shared content.
+- **Two commits carry the wrong attribution** (`351e6ac`, `8d52769`) from a
+  sibling agent's broad `git add`. Tree content is correct; worth one squash pass
+  at branch finish if clean history is wanted.
+- **Nothing is merged to `main`**, which still sits at `0eb8c4f`.
+- **The app icon has no vector master.** Everything in `public/` is raster,
+  generated and then corrected by hand. That blocks a transparent `favicon.svg`
+  for browser tabs, and it is why the seed on the mark is still a plain circle
+  rather than the teardrop it should be. See the 2026-08-26 entry.
+
+## Landed: a seamless splash-to-app handoff, 2026-08-26
+
+On a real device the Android install splash showed the icon's background as a
+**visible circle** on white — `background_color` was `#ffffff` while the icon
+artwork is full-bleed `#146430` (`app/`) / `#151A16` (`admin/`), and Android
+masks a maskable icon to a circle. Both manifests now set `background_color`
+*and* `theme_color` to the icon's own background, so the splash is one flat
+surface and the circle disappears.
+
+That reverses the reasoning in the 2026-08-26 icon entry below, which kept both
+at `#ffffff` to avoid a green flash followed by a white one. The flash was real;
+the fix is that the boot screen no longer follows the theme. There is no
+per-theme manifest colour in Chrome — `background_color` is a single static
+value — so seamless in *both* themes requires the boot screen to commit to the
+splash colour and hand off from there:
+
+- `--boot-brand` is the manifest colour, identical in light and dark, and paints
+  the boot layer. `--boot-bg` stays theme-aware and paints `body` *underneath*,
+  which is what the fade lands on. `--boot-track`/`--boot-indicator` are picked
+  for the brand surface, so they no longer switch on `data-boot` either.
+- The boot markup moved **out of `#root`** to a fixed sibling `#boot`. Inside
+  `#root`, React's first commit swapped it away in one paint — a hard colour cut.
+  As an overlay the app renders underneath it and `BootHandoff` fades it out.
+- `BootHandoff` (`components/common/`, one copy per app) runs under `Provider`,
+  sets `data-leaving`, and removes the node on `transitionend` **with a 600ms
+  timeout fallback** — `transitionend` never fires on a backgrounded tab, and
+  without the fallback the overlay would sit over a working app forever. It was
+  inline in `main.tsx` first; `react-refresh/only-export-components` rejects a
+  component in a file with no exports.
+- The boot script no longer writes `theme-color`; the static `<meta>` carries the
+  manifest colour until `ColorModeProvider` takes over at mount, which is the
+  same moment the overlay leaves. `data-boot` stays — it still drives `body` and
+  `color-scheme`. **Both `sha256-` pins were replaced** from `check:csp`.
+- `.boot-icon` is `min(53vw, 224px)`, matched to the icon Chrome paints on the
+  splash (≈53% of viewport width, measured off the device screenshot), with a
+  `srcset` so a 2x phone takes the 512 — at that size the 192 upscaled soft next
+  to a crisp OS splash. The radius went: the PNG's background *is* `--boot-brand`,
+  so only the glyph is ever visible.
+
+Verified in Chromium at 412×915: overlay `rgb(20, 100, 48)` full-viewport in both
+schemes, `body` white/`#151A16` underneath, `theme-color` `#146430` during boot
+and `#FFFFFF`/`#232924` after, `#boot` gone once mounted. Splash itself still
+needs a device look — Android caches it at install, so it takes a reinstall.
+
+## Landed: new app icons, a textless boot screen and a real `<html lang>`, 2026-08-26
+
+The old icons were the full **SATOR** logo — wordmark, seed-and-gear device and a
+tagline — declared in both manifests as `purpose: "maskable"` and nothing else.
+Android crops a maskable icon to a circle of 80% of the canvas, so the wordmark
+and the tagline were being eaten on every launcher, and because no entry declared
+`purpose: "any"`, nothing had a plain icon to fall back on either. The tagline
+would have been illegible at 48px regardless.
+
+The replacement is a calculator with a seedling growing out of its top edge: body,
+a cut-out display, four cut-out keys (`+` and `=` on `app/`, `+` and a gear on
+`admin/`) and two grass blades breaking the rectangle's silhouette. It keeps the
+concept of the very first favicon Samuel drew — the thing this product is *is* a
+calculator for seed — and drops what killed it: twelve keys, an illustrated
+plant, gradients, an inner frame and a small object floating on white.
+
+Two decisions worth keeping. **The mark is compact on a flat field, not a
+full-bleed scene**, because Android adaptive icons are a foreground and a
+background layer and a single bleed composition fights that model; the broken
+silhouette is also the only thing distinguishing it from every other rounded
+rectangle on a home screen. **The two apps differ by field colour** — `#146430`
+against `#151A16` — because at 48px the gear-versus-equals key is about four
+pixels and nothing carried by detail survives.
+
+Every candidate was measured rather than eyeballed: ink bounding box against the
+safe circle, the maskable crop applied, then 48px and 32px. That is what caught
+the shipped pair overflowing at 81.6% of canvas height against a 78% allowance,
+decapitating the tall blade; it was corrected locally by rescaling, and the
+backgrounds were snapped to the exact token hexes because the generator had
+approximated them (`#125A28` for `#146430`).
+
+Both manifests now carry four icon entries, an `any` pair beside the `maskable`
+pair, pointing at the same files — legitimate here because the artwork is
+full-bleed with all content inside the safe circle. `theme_color` and
+`background_color` stayed `#ffffff` on purpose: `background_color` paints the
+Android install splash, and the boot screen paints `--boot-bg: #FFFFFF` in light
+mode, so a green splash would buy a green flash followed by a white one.
+**Superseded** — see the handoff entry above; white made the icon's background
+read as a circle on the splash, and the flash was solved instead.
+
+The boot screen lost its `Carregando…` paragraph and the `aria-label` that
+matched it. The interface ships in three languages and static markup can only
+hardcode one, so the mark and the progress bar now carry the whole message and
+the block is `aria-hidden` — it is a decorative placeholder React replaces, not
+something worth announcing. `--boot-text` and `.boot-text` went with it.
+
+That exposed a real bug next to it: **`<html lang>` was `pt-BR` permanently.**
+Nothing ever set it, so an English or Spanish session told screen readers and
+translation prompts the wrong language. The boot script now resolves it the same
+way `detectLanguage()` does — stored key, then `navigator.language`, then a
+fallback — and `LanguageProvider` keeps it current after a switch. Those two must
+move together.
+
+Consequence for deploys: the two apps' inline boot scripts are **no longer
+byte-identical**, because each reads its own language storage key. They shared one
+`sha256-` before; each `vercel.json` now pins its own, and `docs/SECURITY-REVIEW.md`
+said otherwise until this entry. Both were re-pinned from `check:csp`'s output.
+
+Also folded in while the file was open: `color-scheme` on the boot layer so UA
+scrollbars and form controls match before Chakra loads, `format-detection` off
+because iOS turns lot codes and SPV figures into `tel:` links, the standard
+`mobile-web-app-capable` beside the Apple-prefixed one, and `rel="shortcut icon"`
+replaced by plain `rel="icon"`.
+
+Left undone deliberately: the seed on the mark is a circle rather than a teardrop
+— invisible below about 128px, mildly unresolved at 512 — and 16px in the `.ico`
+is a blur, which is the price of a calculator with four keys at that size. Both
+want a vectorised master that does not exist yet.
+
+## Landed: the light toast material is tinted, 2026-08-18
+
+Samuel reported the glass banner looking solid in light mode and glassy in dark.
+The recipe was the same in both; the material was `whiteAlpha.800`, and white at
+any alpha composites to white over a white page — so the blur had nothing to
+reveal. Rendering four alphas over a blank page produced four identical panels,
+which is the proof: **lowering the alpha changes nothing.** Rendering the same
+alphas over real content showed all of them bleeding through, including the
+shipped one. His screenshot had simply caught the banner over empty page.
+
+The light material is now `rgba(242, 245, 243, 0.7)` — gray.100 at 70%, tinted so
+it reads as a material even over blank white, mirroring dark mode where the
+banner is darker than its page. Title contrast 14.6:1, description 7.3:1.
+Comparison render: `docs/superpowers/specs/2026-08-18-toast-light-material.png`.
+
+A literal, not `gray.100/70`: Chakra's opacity modifier resolves at style-prop
+level, not inside a recipe, and a silent miss paints the banner transparent with
+nothing in jsdom to catch it. `theme.test.ts` now pins the light value to an
+`rgba(` that is not white, and was confirmed red against the old value.
+
+Not yet seen in a browser on the real apps — only in an isolated render that
+reproduces the recipe.
+
+## Landed: revocation is durable, and the standalone button is gone, 2026-08-18
+
+Version 5.0.0 — `POST /partnerbrands/{id}/revoke-sessions` is deleted, so the
+route prefix moves to `/api/v5` and both frontends must redeploy with the API.
+
+Samuel revoked a brand's sessions from the deployed `admin/`, and his phone,
+signed in as that brand, kept working. Not stale cache — the expected behaviour of
+what was there. Revocation deleted refresh tokens and pushed an SSE
+`session_revoked` frame, and that frame is unnumbered, unpersisted and never
+replayed, so it only ever reached a *live* stream. A backgrounded PWA, a dropped
+mobile connection or a proxy idle-timeout meant it was never delivered, and
+nothing told the client on reconnect. The documented fallback — "stopped by its
+next failed refresh" — does not bite either, because the access token is stateless
+and valid for its whole `JWT_EXPIRATION`, and an offline-first client rendering
+from IndexedDB can go a long time making no request at all.
+
+`partner_brands.sessions_revoked_at` (migration `00023`) is the durable half.
+`RequireActivePartner` already ran a per-request brand query, so it now reads
+`is_active` and the stamp together (`GetBrandSessionGuardByID`) and refuses any
+token whose `iat` predates the stamp with **403 `sessions_revoked`**. 403, not
+401, on purpose: `withRefresh` retries a 401 through the refresh endpoint and
+swallows the failure as `SessionExpiredError`, which would have signed nobody out.
+The stamp is written `date_trunc('second', NOW())` because a JWT `iat` is
+second-precision — a sub-second stamp would kill the sign-in that follows the
+revoke inside the same second, which is the lockout class of bug directly below.
+A token carrying no `iat` fails closed.
+
+`app/` handles the new code beside `partner_inactive` through one
+`sessionEndingReason` helper, in both the partner re-sync and the `getMe` refresh.
+And because an offline-first client may issue no request for hours,
+`AuthProvider` now re-runs `getMe` when the document becomes visible — that is
+what makes a phone picked up after the fact sign itself out.
+
+The standalone revoke action is deleted — endpoint, service method, `admin/`
+menu item, confirm dialog and ten i18n keys. It never made sense: a brand's code
+is its only credential, so ending sessions without rotating the code just made
+everyone retype the same four digits. The checkbox in the code-edit dialog, which
+defaults to revoking, is now the whole surface.
+
+## Landed: revoked sessions locked a brand out of its own code, 2026-08-18
+
+Samuel hit this on the deploy: after staff revoked a brand's sessions, signing in
+again with the same code either bounced straight back to sign-in or looked like it
+never happened. Clearing the browser cache fixed it — which is the tell, because a
+cache clear is also a full reload.
+
+`revokedAt` is a `Date.now()` stamp that only ever moves forward and is never
+cleared, and `AuthProvider`'s effect read it as a live condition rather than as a
+signal: `if (!revokedAt || !brand) return`. Signing out set `brand` to null, so the
+effect went quiet — until the next sign-in set a brand again, at which point the
+same stale stamp tore the new session down. Both providers sit above the router in
+`main.tsx`, so only a reload reset the state.
+
+The effect now records each stamp before acting and ignores one it has already
+handled. A revoke that arrives while signed out is consumed, not held against the
+next session. The server side was never wrong: revocation deletes refresh tokens
+and signals live SSE clients only — there is no persistent revoked-subject set, so
+a re-login was always meant to succeed.
+
+## Landed: BRS standards prefetch, 2026-08-18
+
+Spec `docs/superpowers/specs/2026-08-18-brs-standards-prefetch-design.md`, plan
+`docs/superpowers/plans/2026-08-18-brs-standards-prefetch.md`.
+
+Selecting a BRS cultivar used to block on a live `GET /standards/brs`. Three
+things were wrong, and the second is the one nobody had noticed:
+
+- The fetch was network-first and only started *after* the user picked the
+  cultivar, so the whole wait was in front of them.
+- `resolveBrsBrand` returns the **session brand itself** when it holds the
+  licence, so a licensed brand was paying a round trip for rows `/standards`
+  had already cached. The client could not tell, because the licence was not on
+  the auth response. It is now: `can_sell_brs`, required, not optional.
+- The refetch effect in `useSpvCalculator` listened for the `partner_brands`
+  entity, which **is not in `brandVisibleEntities`** — a brand session never
+  receives it. The effect was dead, and its jsdom test passed only because the
+  test injected the event itself. Deleted.
+
+What replaced it: `StandardsProvider` above the router owns both standards lists
+and prefetches the BRS one at boot for unlicensed brands only, collapsing the two
+independent bootstraps `useStandards` used to run (calculator and cultivar list).
+Licence changes reach live sessions through a new `session_refresh` control
+frame rather than by widening the visible-entity allowlist — a brand is reachable
+with a guessed four-digit code, so it must not observe brand-management activity.
+`usePdfWatermark` got the same short-circuit, but note its shape: it synthesises
+the resolved brand from the session rather than falling through to the non-BRS
+path, because `brsUnavailable` disables Generate whenever `brsWatermarkData` is
+null and `GeneratePDFDialog` names `brsBrand.name` in the licence warning.
+
+Verified end to end against a real API and Postgres, not just jsdom: the login
+payload carries the flag, a staff licence flip lands on `/auth/brand/me`, and the
+brand's SSE stream receives exactly one `session_refresh` frame and no
+`partner_brands` event.
+
+Confirmed in Chromium on 2026-08-18, against a seeded local stack with a licensed
+brand (`1111`, default BRS holder) and an unlicensed one (`2222`). Signing in and
+selecting a BRS cultivar, the licensed brand issued zero `/standards/brs` and zero
+`/brs-brand` requests and offered its own standard in the dropdown; the unlicensed
+brand issued exactly one `/standards/brs`, at boot, before any cultivar was picked.
+One trap for whoever repeats it: `/standards/brs` as a substring also matches
+Vite's dev request for `standards/brsApi.ts`, so count API requests only.
+
+## Verification techniques that actually work here
+
+- **Browser:** Chromium through the `playwright-chromium` skill; install builds
+  via the driver's own CLI, never `npx playwright install`. A Playwright
+  *element* screenshot clips at the scroll container, so a half-painted canvas in
+  one is an artifact, not a bug.
+- **PDFs:** dump the bytes and render with `pdftoppm` rather than trusting the
+  in-app viewer.
+- **Service workers:** a real Android device is the only honest test. Serve a
+  built `dist/` over `adb reverse` (localhost is a secure context, so the worker
+  is real), attach with `adb forward tcp:9222 localabstract:chrome_devtools_remote`
+  plus Playwright's `connectOverCDP`, and use CDP `ServiceWorker.stopWorker` to
+  reproduce the stopped-worker condition on demand.
+
+## Why three theme rules read the way they do
+
+`CLAUDE.md` states these as bare rules; the reasons are here.
+
+- **Boot styles must stay inside `@layer boot`.** Unlayered CSS outranks *every*
+  cascade layer, so an unlayered boot rule froze `body`'s background at whatever
+  `data-boot` was at load time and no theme could move it afterwards.
+  `theme.test.ts` pins the layer.
+- **`gray` is declared in `tokens.ts`, not inherited from Chakra.** Both ramps are
+  OKLCH at hue 150; Chakra's default Zinc is hue 286, which reads visibly cold
+  beside them. Reasoning and the measured comparison:
+  `docs/superpowers/specs/2026-08-03-palette-revision-design.md`.
+- **`size="full"` is not a full-screen dialog.** `theme/recipes.ts`'s dialog
+  `base` sets positioner `pt` 10vh/20vh, 4-unit side padding and `maxH`
+  `calc(80vh - 2rem)`/`76vh`, and that beats the size variant. Set the geometry
+  explicitly on positioner *and* content — `PdfPreviewDialog.tsx` is the worked
+  example.
+
+`development` is pushed to `origin/development` and nothing has been merged to
+`main`, which still sits at `0eb8c4f`. Never merge to `main` unasked.
+
+**Pushing now has consequences it did not have before.** Railway auto-deploys,
+so a migration reaching `origin/development` applies against whatever database
+that service points at, and it applies before any human looks at it. Settle the
+environment variables and any data backfill a migration depends on *before* the
+push, not after.
+
+## Program: navigation and design system
+
+Spec: `docs/superpowers/specs/2026-08-02-navigation-and-design-system-design.md`
+— seven phases, approved 2026-08-02, assumes no prior conversation context.
+
+Order: P0 BRS restricted-sell · P1 bug fixes · P2 token foundation ·
+P3 shell + adaptive nav · P4 AccountMenu · P4.5 Lucide → Material Symbols ·
+P5 component sweep · P6 comparison rework. P5–P6 plans are authored just before
+each phase.
+
+P0, P1, P2, P2.5 (visual foundation), P3 and P4 are all landed on `development`.
+P4 ran all 13 tasks via subagent-driven-development plus a final whole-branch
+review; its browser verification lives in the `## Outcome` section of
+`specs/2026-08-07-navigation-p4-account-menu-design.md`, which is the authority
+on what was checked and at which widths.
+
+Four P4 defects surfaced only in a browser, after every jsdom suite was green.
+Treat that as the standing expectation for this area, not a one-off:
+
+- Chakra 3.33 moved the drawer/dialog backdrop's z-index onto a var that zag
+  syncs from the *content*, so a `positioner: { zIndex: "modal" }` override left
+  the backdrop above the panel and blurred it.
+- `app/`'s Suporte row opened the feedback dialog in the same tick it closed the
+  surface, so both sat on Ark's dismissable-layer stack and the closing
+  surface's outgoing focus dismissed the dialog before it painted.
+- Returning to the account panel's root pane *pushed* a third history entry, so
+  back went forward into the pane just left.
+- `Popover.Trigger asChild` wrapping the real button in a `<div>` made zag's
+  focus-restore a silent no-op.
+
+All four are fixed.
+
+## In flight: the partner-status/species batch
+
+`plans/2026-08-08-partner-status-species-and-fixes.md` — eleven tasks plus three
+added mid-batch from Samuel's own browser findings.
+
+Landed: machine-readable error `code` on API error responses; partner
+deactivation ending every brand session, not just the presented refresh token;
+`admin/` partner status legibility and a responsive active/inactive toggle;
+`app/` keeping the standard select focusable while BRS standards load; `app/`
+forcing sign-out with a `/sign-in` banner when its partner is deactivated; the
+cultivar `species` field end to end in `api/`; `app/`'s footer/nav-bar gap and
+AccountPanel logo plate; `admin/`'s header page actions collapsing to icon
+triggers below `md`.
+
+Also landed since: `admin/` species editing and the genus filter
+(`CultivarDialog`, `CultivarsTable`), and `app/`'s genus-grouped cultivar select
+(`SPVCalculator` passes `cultivarGroups` to `FormSelect`, whose subheader was
+then reshaped in P5b).
+
+Open: the whole-branch browser pass.
+
+Version 3.1.0 — the species column is additive and nullable, so no API major
+bump and no forced frontend redeploy.
+
+### History note
+
+`351e6ac` ("feat(api): add a species field") also contains
+`app/src/features/auth/components/SignIn.tsx`, swept in from the shared index by
+a subagent's broad `git add`. `71a4288` then reverted that file believing it was
+uncommitted work; it was reviewed Task 4 work, restored in `9d823c4`. Content on
+`development` is correct; only the attribution is wrong. Worth one reword/squash
+pass at branch finish if clean history is wanted.
+
+## In flight: browser-found fixes, 2026-08-09
+
+From Samuel's own device screenshots, all fixed on `development`:
+
+- `admin/`'s 52px header dropped the brand block below `md` (M3 top app bar:
+  page title left, actions right) — name + version + shield no longer fight
+  the title and three actions on a 360px viewport.
+- The account surface's trigger was passed to `Popover.Trigger asChild`, which
+  clones it and hands the id/ref/onClick down as props — `ProfileLink` and
+  `AccountFooterRow` dropped them, so the sidebar account row (and the header
+  avatar between `md` and `lg`) opened nothing. Both now spread. Sign out is
+  back as its own icon button at the right of the sidebar footer row.
+- Every `NativeSelect` in `admin/` is now one `AppSelect`
+  (`components/ui/AppSelect.tsx`), a Chakra Select mirroring `app/`'s
+  `FormSelect`: Android was rendering the OS picker sheet in its own palette.
+  It portals its listbox (a Dialog's `overflow: auto` clipped it) and carries a
+  sentinel empty item so a filter can go back to "all".
+- Group headers in both selects are tinted, uppercase and sticky — the muted
+  line read as one more option.
+- `app/`'s page content gets bottom padding so the footer border stops reading
+  as a hairline under the last card; theme/language rows in both account panels
+  carry icons like Suporte does.
+- Standards gained a search over the cross-brand list, and Partners/Brands'
+  create buttons use the `primary` token instead of a hardcoded `pasture.500`
+  — page actions are now search, filter, create in that order everywhere, with
+  slots simply omitted where they have no data.
+
+Verified in a browser at 1440x900 and 360x780 against the full stack.
+
+### PWA updates now prompt instead of silently not landing
+
+Both apps registered a Workbox worker with `skipWaiting`/`clientsClaim` and
+`registerType: 'autoUpdate'`, so a deploy needed two refreshes to show: the
+first was still served by the outgoing worker's precached `index.html`. Both
+now use `registerType: 'prompt'` with `injectRegister: null` and register
+through their own `src/lib/pwa.ts`, which polls hourly and on tab focus and
+raises a toast with an "update" action. **The `controllerchange` reload this
+originally relied on never fires** — `clientsClaim` is `false`, so a worker that
+skips waiting does not claim the open page. `app/` was rewritten to wait for
+`activated` and reload explicitly; `admin/` kept the original and did nothing at
+all until 2026-08-16. See the update bullets under `## Open debt`.
+
+## Landed: P4.5, Lucide → Material
+
+Done 2026-08-09 per `plans/2026-08-08-p4.5-material-icon-sweep.md`. Delivery is
+`react-icons/md`, already a dependency of both apps — no new package, no build
+plugin, no icon font (a 200KB+ variable font on an offline-first PWA means
+precaching it and eating FOIT/FOUT on a boot screen that already hand-duplicates
+the palette). 49 glyphs, not the 45 the plan listed: `LuFilter`, `LuUser`,
+`LuSunMoon` and `LuLanguages` landed after it was approved and are mapped in the
+same table.
+
+What decided it: Lucide has no pasture glyph, and Sator's cultivars are forage
+grasses — `LuSprout` is a germinating seedling, `LuWheat` a cereal head.
+Material has `grass`.
+
+The fill axis is now real. `NavItem` carries `icon` (outlined) and `iconActive`
+(filled); `app/`'s bar, rail and drawer and `admin/`'s mobile nav and sidebar
+pick by active state, and each has a test comparing rendered path geometry
+(`src/test/glyph.tsx`, duplicated per app) — filled and outlined share size,
+colour and role, so the drawn path is the only thing a test can assert on. The
+sliding pill stays; the fill supplements it.
+
+Sizes were deliberately left alone. Material sits on a 24dp grid and reads
+heavier than Lucide's 2px stroke at the same nominal size; retuning is P5's job.
+`MdStraighten` at the sidebar's 18px reads a little like a battery — worth one
+look during P5 rather than a drive-by third glyph now.
+
+## P5, component sweep and screen migration
+
+Spec: `specs/2026-08-09-navigation-p5-component-sweep-design.md`, approved
+2026-08-09. Its brief is `specs/2026-08-03-visual-direction-design.md`.
+
+P5 is an *adoption* phase, not a style debate: P2/P2.5 shipped the tokens and
+almost nothing consumes them (108 legacy radius call sites against 19 new, 194
+raw `fontSize` against 46 `textStyle`). Three sub-phases — P5a foundations
+(one cleanup task, five primitives, per-app density recipes), P5b `app/`
+screens one at a time with a Chromium approval gate per screen, P5c `admin/`
+screens with its plan authored after P5b lands.
+
+`DataTable` and `Sheet` are out of scope by decision, not deferred.
+
+### Landed: P5a, foundations
+
+Done 2026-08-09 per `plans/2026-08-09-p5a-foundations.md`, all 13 tasks on
+`development`. **P5a built the primitives; it migrated no screen onto them.**
+Not one of the five has a call site yet — "the primitives exist" is not "the
+screens are migrated", and the screen work is exactly what P5b and P5c are.
+
+The Chakra version skew the spec listed as a P5c precondition was cleared first,
+before any plan task: both apps are now pinned to `3.36.1` exactly. The old
+carets (`^3.31.0` / `^3.33.0`) let each app resolve a different version under
+`npm ci`, which the byte-identical token guard structurally cannot detect.
+
+Cleanup: `ColorModeButton` deleted from both apps and `ScrollToTopButton`
+outright, one stray Sidebar fragment unwrapped; `app/`'s AccountPanel now
+reports a clipboard failure instead of toasting success unconditionally and
+cleans up its timer on unmount; `admin/` mounts `MotionConfig
+reducedMotion="user"`; `admin/`'s `components/layout` → `AccountSurface` →
+`features/auth` → `ProfilePage` cycle is broken at the `ProfilePage` end, and
+the same back edge in `UsersTable.tsx`; nine shell-nested `minH="100vh"` became
+`minH="full"` across seven files.
+
+Foundations: `recipes.ts` in both apps now reads the `control`/`surface` radii
+instead of Chakra's legacy keys, and each app has its own `src/theme/density.ts`.
+`density.ts` and `recipes.ts` are per-app and deliberately **outside** the CI
+byte-identical guard; `tokens.ts`, `semantic.ts`, `springs.ts` and
+`theme.test.ts` are inside it and all four `diff` clean.
+
+Primitives, each with tests: `EmptyState`, `ErrorState`, `LoadingState` and
+`FormField` in **both** apps; `MetricRow` in **`app/` only**. `MetricRow` is
+app-only by design — `admin/` has no metric surface, and a primitive with no
+consumer is the dead-token problem P5 exists to fix. It is the first consumer of
+the `metric` textStyle.
+
+`LoadingSpinner` stays for full-app boot, before any layout is known. In `app/`
+that is now its only remaining use, in `GuestRoute` and `ProtectedRoute`. In
+`admin/` those two plus five grid call sites (`CultivarsTable`, `PartnersGrid`,
+`BrandsGrid`, `StandardsPage`, `UsersTable`) that move to `LoadingState` in P5c,
+screen by screen.
+
+Verified 2026-08-09: `app/` 38 files / 217 tests, `admin/` 28 / 178, tsc and
+build clean in both, `app/` lint at its two known `AuthProvider.tsx` warnings.
+**That is jsdom and build green only — nothing in P5a has been opened in a
+browser.** These are non-visual primitives with no live call sites, so the risk
+is low, but per `CLAUDE.md` jsdom green is not evidence, and the browser gate is
+owed to P5b/P5c.
+
+### Landed: P5b, `app/` screens
+
+Done 2026-08-09 per `plans/2026-08-09-p5b-app-screen-migration.md`, all 10 tasks
+on `development`, one commit per unit. Every screen, dialog and shell component
+in `app/` now reads the token vocabulary: `/legal/:document`, `AcceptTerms`,
+`/sign-in`, `/cultivars`, `/comparison`, `/`, and the overlays-and-shell unit
+(feedback, PDF generate/preview, `AccountPanel`, `AccountSurface`, header,
+footer, the three navigation variants, `PartnerBanner`).
+
+The guard is `app/scripts/check-migrated-tokens.mjs` plus the
+`app/scripts/migrated-files.json` allowlist, run as `npm run check:tokens`: it
+rejects raw `fontSize`, legacy and raw-px radii, off-scale spacing and
+directional radius shorthands, but only inside listed files. The allowlist was 25
+files at the end of P5b — every screen in `app/`, plus `FormSelect`, the one
+shared control P5b reshaped rather than merely token-migrated — and is 31 now,
+after P6 and P6.1 added the comparison and PDF surfaces. **Keep the mechanism**;
+a repo-wide version would still fail against unmigrated files.
+
+Decisions taken inside the phase: `CultivarDetails` was **not** split (~430
+lines, no split reduced anything); the calculator's single `metric` headline is
+the SPV result; a modal overlay counts as its own four-role surface, separate
+from the screen hosting it. Two tokens were added to both apps behind the
+byte-identical guard — `sheet` (28px, M3's bottom-sheet corner) and the
+`logoPlate` colour role for the fixed-ink partner logos.
+
+Browser findings, all from Samuel on a real phone after jsdom was green — the
+fifth, sixth and seventh of the pattern `CLAUDE.md` warns about, after P4's
+four:
+
+- The nav indicator rendered square. `motion` rewrites `borderRadius` inline on
+  every layout-projection frame and parses it as a number, so the
+  `var(--chakra-radii-indicator)` it was given read as 0. `NavigationIndicator`
+  now resolves the token through `useToken` to its px value.
+- The select's sticky genus band let scrolled options paint through it. Band and
+  items are now explicitly stacked (`zIndex` 2 against 0).
+- The header title sat a type step below the card titles beneath it. Task 9 had
+  moved it from `<Heading size>` to `cardTitle`; it is `sectionTitle` now. Unlike
+  the other two this one was assertable in jsdom — no test asserted it.
+
+Follow-ups after P5b closed, all from Samuel on a real device, all committed:
+
+- The select's genus subheader was reshaped to M3's list subheader — options
+  were `py={1}` (~30px, under the 44px target) and are now `minH` `density.control`;
+  label and option text both sit at 12px, with the band bleeding past the menu's
+  own inset so its divider runs edge to edge; type went from 700/0.08em in
+  `text` to 600/0.06em in `muted`; fill is `surfaceContainer.low`, one tonal
+  step, after `surface` proved too hard to spot a genus in and
+  `surfaceContainer.high` too heavy.
+- The comparison destination reads as a balance (`MdBalance`/`MdOutlineBalance`)
+  rather than columns, in the nav and in `ComparisonPage`'s `EmptyState`.
+- The footer's partner logos share **one** plate instead of one each — two
+  light patches of different widths in a dark footer read as a defect. The
+  divider on it uses the new `onLogoPlate` role. **The real cure is artwork:**
+  dark-mode logo variants from MHM and Basso would remove the plate entirely.
+
+Still owed:
+
+- ~~**The `GeneratePDFDialog` → `PdfPreviewDialog` same-tick handoff was not
+  driven in a browser**~~ — driven 2026-08-16 in Chromium at 1440 against the
+  full stack, incidentally, during the CSP verification: a real brand session
+  and a completed calculation, generate closing its dialog and the preview
+  opening in the same tick, pages rendered. It survives the dismissable-layer
+  stack.
+- The Task 9 screenshot gate (390/1440 × light/dark of each dialog, the account
+  panel, and the nav in bar/rail/drawer) was not produced for the same reason.
+- ~~`src/theme/recipes.ts`'s t-shirt `fontSize` values~~ — done in P5c Task 4,
+  in both apps.
+- ~~`admin/`'s `AppSelect` subheader~~ — mirrored onto the `app/` shape the same
+  day it was found. Its options are on `admin/`'s own `density.control` (36px),
+  not `app/`'s 48px; its type moved onto `textStyle="label"` in P5c.
+- ~~`Header.tsx` and `AccountPanel.tsx`'s raw grey plates~~ — the role kept its
+  `logoPlate` name (P5c Task 3) and is adopted in `PartnersGrid`/`BrandsGrid`;
+  the two account avatars are not uploaded brand art and read
+  `primaryContainer` and `surfaceContainer` instead.
+- ~~P5c has no plan yet~~ — written and executed, see below.
+
+## Landed: P5c, `admin/` screens
+
+Plan: `plans/2026-08-14-p5c-admin-screen-migration.md`, all 14 tasks on
+`development`, one commit per unit. Every screen, dialog and shell component in
+`admin/` now reads the token vocabulary, and `admin/scripts/check-migrated-tokens.mjs`
+guards it through `npm run check:tokens` against a 41-file allowlist — the same
+mechanism `app/` uses, deliberately not a repo-wide check.
+
+What shipped, beyond the mechanical migration:
+
+- `admin/`'s test harness is wrapped in `LanguageProvider` (Task 1), which
+  unblocked every i18n-sensitive assertion in the nine screen units.
+- `AuthCard` was extracted from six-fold repetition across the out-of-shell
+  pages; the legal screen got one `h1` and a real heading hierarchy.
+- The users screen's fourteen surviving raw ramp steps went onto roles — hand-picked
+  scale steps are a repeat review finding in this app.
+- `LoadingState` replaced the five remaining grid `LoadingSpinner` call sites.
+  `LoadingSpinner` survives only in `GuestRoute` and `ProtectedRoute`, before any
+  layout is known, exactly as in `app/`.
+- `ProfilePage` was **not** split (642 lines): its three blocks all thread the
+  same `user`, `update` and `refetchUser`, so extracting them adds prop drilling
+  without reducing what a reader holds. Its identity band was a hand-picked
+  `pasture.600/700` gradient with `whiteAlpha` text and now reads
+  `primaryContainer`/`onPrimaryContainer`; the danger zone is outlined rather
+  than filled, because `dangerContainer` in dark resolves to a saturated
+  `danger.800` slab for a section that is always on screen. Sign out sits
+  outside the account rows group (`data-account-rows`), matching `app/`.
+- `NavigationIndicator` in `admin/` now mirrors `app/`'s: it takes a radii token
+  name and resolves it with `useToken` before handing it to `motion`.
+  `MobileNav`'s `borderRadius="16px"` was the P5b defect's *workaround*, not its
+  fix. The `indicator` token measures exactly 16px, so nothing moved visually.
+- The header's page title is an `h1` at `sectionTitle`; it was `cardTitle`, the
+  same step-too-small slip `app/` shipped in P5b. `Header.test.tsx` pins the
+  resolved size against the real system, not `defaultSystem`, and was checked
+  red against `cardTitle` before being kept.
+
+Browser gates ran in Chromium against a temporary fixture harness
+(`admin/gate.html` + `src/gate.tsx`, never committed, deleted once Samuel
+approved the gates on 2026-08-15):
+390/1440 light and dark for the profile page and its three dialogs, with the
+password meter driven through all four steps, and 390/768/1024/1440 light and
+dark for the shell, including the header's collapsing action overlay and the
+sidebar's account surface.
+
+Two defects Samuel found on a real device during the phase, both fixed: the
+standards row's "shared with" badge painted its full brand list at `nowrap` and
+ran under the PMS chip (and under the wider Confirm button once delete was
+armed); the PMS grid's table carried a hard 360px min width against a ~264px
+dialog body and clipped the value input off the right edge. The delete button
+also had no accessible name outside its armed state.
+
+Still owed from P5c:
+
+- ~~`admin/src/components/common/WorkInProgress.tsx`~~ — deleted with its barrel
+  line in `271b318`.
+- `MdStraighten` was looked at per spec §6: at the sidebar's 18px it still reads
+  a little like a battery, but at the mobile bar's 24px it reads as a ruler.
+  Left alone rather than swapped for a third glyph or resized in one place only.
+
+P5c does **not** touch the two P5b items above. The
+`GeneratePDFDialog` → `PdfPreviewDialog` handoff has since been driven in a
+browser (see P5b's list); the P5b Task 9 screenshot gate is still open.
+
+## Landed: P6, comparison rework
+
+Spec `docs/superpowers/specs/2026-08-15-p6-comparison-rework-design.md`, plan
+`docs/superpowers/plans/2026-08-15-p6-comparison-rework.md`, brief
+`docs/superpowers/comparison-system-refactor.md` (recovered from `ffafa46`).
+Nine commits, `3d7d61f`..`HEAD`.
+
+`/comparison` was a list of calculation cards; it is now a two-product sales
+argument: subject chips, a verdict headline with three hero deltas and an
+optional hectare projection, eight indicator rows, a generated report, and the
+two original cards behind a collapsed disclosure.
+
+**Rounding left the calculation.** `calculateResults` used to `Math.round` four
+counts before storing them, so any percentage derived from displayed numbers
+was not the true one. `computeRawResults` was extracted from its body, the
+rounding moved to the views (`SPVResult.tsx`, `ComparisonCard.tsx`,
+`lib/pdf/pdf.ts`, all via `toDisplayFormat(..., 0, 1)`), and `Result` now holds
+full precision — including strings like `40.400000000000006` in
+`sessionStorage`. `formatValue`/`formatCurrency`/`toDisplayFormat` also gained
+null/undefined guards: a snapshot missing a field used to crash the card.
+
+**Rules worth keeping in mind:**
+- Every metric recomputes from the snapshot's `form` plus its stored
+  `result.pms`. `getPMS` is unreachable there — the snapshot carries no
+  standards list, which is why `result.pms` exists.
+- Comparison is on the m² basis, which is spacing-free in `calculateResults`,
+  so broadcast vs inline is valid. The two per-linear-metre rows appear only
+  when **both** entries are inline; the "different methods" note keys on
+  `metrics.methodsDiffer`, not on the absence of those rows (the browser gate
+  caught that: two broadcast entries were being told their methods differed).
+- Only the winner is marked — tint, arrow, percentage and the word "melhor".
+  The other side stays plain: both entries can be Sator cultivars, and the
+  redundant text keeps the signal under colour blindness or grayscale print.
+- The `pvsAdvantage`/`plantsAdvantage` indicators exist in the metrics but are
+  filtered out of the dashboard: they restated the PVS/m² and plants/m² rows
+  verbatim, two rows above.
+- `ComparisonDetails` needs **both** `lazyMount` and `unmountOnExit` on
+  `Collapsible.Root`. With neither, the collapsed cards are in the DOM, merely
+  hidden; with only `unmountOnExit` they still render on first paint.
+
+**Deliberately not built:** the brief's `md`-and-up `Table` variant. The
+stacked pair reads at every width, and pulling in Chakra's `Table` (unused
+elsewhere in `app/`) buys layout, not comprehension. The page is capped at
+`maxW="900px"` instead — past that the two value cells stop reading as a pair.
+
+**Accepted risk:** `formatCurrency` prints `US$` on the same unconverted number
+outside Portuguese, so the area projection and the report assert an exchange
+rate nobody applied in `en`/`es`. Pre-existing app-wide behaviour, one-place
+fix in `utils/formatting.ts` when real currency support matters.
+
+**Browser gate:** Chromium at 390 and 1440, light and dark. Measured: no
+horizontal overflow at any of the four, exactly one marked cell per row, hero
+order cost/1 000 → plants/ha → PVS/m², area projection appearing only on a
+positive number, disclosure holding 0 cards closed and 2 open, linear rows
+present for an inline pair and absent for a mixed one, and the single-entry
+state showing the hint with the disclosure open. The temporary
+`app/gate.html` + `app/src/gate.tsx` harness was deleted afterwards.
+
+**Still owed:** nothing from P6 itself. `ComparisonPage` is a static import in
+`App.tsx`, not a lazy route, so there is no chunk to verify in `dist/assets/` —
+the plan's step assuming one was wrong.
+
+## Landed: P6.1, attribution, full-screen preview, comparison export
+
+Five commits, `cf451ac`..`4eb1caa`, from a screenshot review of the shipped
+P6 screen. Not planned in advance; each item was a defect or a stated request.
+
+**Every figure now names its owner.** The indicator cells held two bare
+numbers and the only surface naming A and B scrolls away above them. Cells and
+hero deltas carry the label, and `features/calculator/utils/entryLabel.ts` is the
+single place that builds it — cultivar *and* standard, because two entries of the
+same cultivar under different padrões read identically without it.
+
+**Mixed plantation methods were already correct.** `computeRawResults` derives
+the per-m² figures without touching `plantationLineSpacing`, the linear rows
+are pushed only when both sides are inline, and `methodsDiffer` drives the
+basis note. Verified, not changed.
+
+**The PDF preview is full screen.** `size="full"` does not work in this app:
+`theme/recipes.ts`'s dialog `base` sets a 10vh top inset, 4-unit side padding
+and a 76vh height cap, and base beat the size variant — measured 358×844 at
+x=16, y=84. The geometry is set explicitly on the positioner and content
+instead. Page canvases cap at 820px, pages are separated, and sharing is the
+only solid button on the screen.
+
+**`Dialog.CloseTrigger` renders an empty square** when given no child. It was
+bare in both PDF dialogs; both now wrap a real `CloseButton`. Worth checking
+before adding a third.
+
+**The comparison exports as a PDF.** `lib/pdf/comparisonPdf.ts` renders the
+same argument in the same order as the screen, through the chrome every report
+already wears — which moved to `lib/pdf/chrome.ts` so the two builders cannot
+drift. `features/calculator/hooks/usePdfWatermark.ts` holds the licensed-brand rules for
+both surfaces: one BRS cultivar on either side puts the whole document under
+them. `comparisonFormat.ts` moved from `features/calculator/components/` to
+`features/calculator/utils/` because `lib/` must not import a components
+directory.
+
+**Browser gate.** The PDF was dumped from Chromium and rendered with poppler
+rather than trusted to the in-app viewer — two pages, watermark, footer,
+correct method labels, spacing row only for the inline entry, winner cell
+tinted. Two lessons: a Playwright *element* screenshot clips at the scroll
+container, so a half-painted canvas in a screenshot is an artifact, not a
+defect; and the viewer's `ResizeObserver` was never constructed at all,
+because Ark portals dialog content a commit after `open` flips and an effect
+keyed on `open` found the ref still null. Measured: container 390 → 788 with
+the canvas stuck at 390. A callback ref fixes it. **jsdom passed that whole
+time** — the stub only proved the wiring it stubbed.
+
+**Still owed:** the export dialog has only been exercised in jsdom; its real
+path (`useCultivars`, `useAuth`, a live brand logo) has never run in a browser,
+so a BRS comparison's watermark is unproven end to end.
+
+## Landed: cultivar detail text in three languages
+
+`plans/2026-08-01-cultivar-details-i18n.md`, all six tasks, `d581e33`..`a109c09`.
+The plan was listed here as parked; it was executed anyway on 2026-08-15, so
+treat the section below as the record rather than the plan file.
+
+The two free-text fields on `cultivar_details` — `growth_form` and `usage` —
+are now stored per locale. Migration `00021` renames the old columns to
+`*_pt` and adds `*_en`, `*_es` and a `*_source_lang` (`NOT NULL DEFAULT 'pt'`,
+CHECK-constrained to the three locales). Existing rows are therefore correct
+Portuguese with empty EN/ES until the backfill runs.
+
+**The source language is stored because the admin form edits the original
+words, not a translation of them.** `admin/`'s `DetailsForm` loads
+`source_lang`'s text; `app/`'s `CultivarDetails` renders the viewer's language
+via `localizedText()` (`features/cultivars/types/cultivarDetails.ts`), which
+falls back to the source locale for a row mid-backfill and treats a bare string
+as a pre-feature IndexedDB record — always Portuguese, per the convention those
+rows were written under. It is the only consumer of either field in `app/`.
+
+**Translation is DeepL, called before the transaction opens.** `internal/
+translation` holds the client and `Localize`, the policy: the first call
+(to EN) doubles as language detection, since DeepL reports the source on the
+same response, so a two-locale fill costs two requests and no detection call.
+A source DeepL reports that has no column here is parked in PT. `localizeDetails`
+in `internal/cultivar/service.go` is split out of the service precisely so it is
+testable without a database, and both callers run it **before** `s.db.Begin` —
+a pgx transaction held open across an external HTTP call pins a pool connection
+for the round-trip. A nil field pointer stays nil so `COALESCE` leaves the
+columns alone; a non-nil empty string clears them and makes no network call.
+A failed translation fails the save with `ErrTranslationFailed` → 502.
+
+**Backfill is `api backfill-translations`**, a subcommand of the same binary
+(`--dry-run` supported), not a separate program. It skips every row that
+already has translations, logs and counts per-field failures rather than
+aborting, and leaves failures for the next run. With `DEEPL_API_KEY` unset it
+logs a warning and does nothing.
+
+Config: `DEEPL_API_KEY`, `DEEPL_BASE_URL` and a timeout, all in `example.env`.
+**Free keys only authenticate against `api-free.deepl.com` and paid keys only
+against `api.deepl.com`; the wrong host returns 403**, which is why the base
+URL is configurable at all.
+
+**Exercised against the real DeepL API on 2026-08-16** (reported by Samuel): a
+real key, a real save, and `backfill-translations` run against the database.
+Translation and the backfill both worked. The automated tests still all fake the
+`Translator`, so the auth-host rule and the live request path rest on that one
+run rather than on CI.
+
+## Landed: login telemetry, 2026-08-16
+
+`plans/2026-08-01-login-analytics.md`, Tasks 1-10, one commit per task.
+
+Every `partner_brand` login writes a `login_analytics_events` row: IP,
+approximate geo, browser, OS, device type and the browser's timezone (sent by
+`app/` on the login request). Recording is best-effort and post-commit — a
+failure there must never fail a login that already succeeded. `admin/`'s brands
+grid shows a labelled active-session count per brand and opens a breakdown
+dialog; below `sm` the five-column table becomes stacked rows, which a Chromium
+gate at 390 caught.
+
+Geo comes from `internal/geoip`: a MaxMind GeoLite2 database downloaded at
+startup and refreshed weekly, read locally with `geoip2-golang/v2`. Private,
+loopback and CGNAT addresses short-circuit to empty rather than erroring, so
+behind a proxy `TRUST_PROXY_HEADERS=true` is what makes any of it resolve.
+
+Three things the plan got wrong and the tree settled: sqlc emits `*string`, not
+`pgtype.Text`; `geoip2-golang/v2` takes `netip.Addr` and a `Names` struct, not
+v1's `net.IP` and map; and four `NewPartnerAuthService` call sites in
+`handler_test.go` the plan never listed.
+
+Task 11 (legal) is done as a content update, **not** as the per-app split the
+plan describes: the privacy policy's automatic-collection section now lists
+device type and timezone, a new §4.1 states that login records are retained
+historically for aggregate per-brand statistics and that geo is resolved locally
+from a downloaded MaxMind database, the vendor list names Resend and MaxMind and
+scopes Vercel Analytics to `app/`, and `LEGAL_VERSION` is `2026-08-16` in both
+apps. Splitting each document per app is still open.
+
+## Landed: real-device fixes, 2026-08-16
+
+All from Samuel's own phone, and all invisible to DevTools device emulation:
+
+- **Pull-to-refresh ate the sheet drag.** `overscroll-behavior-y: none` on
+  `html, body` in `app/`'s theme.
+- **The sheet only dragged from its header.** The non-passive `touchmove` that
+  holds the gesture hung off a plain `useRef` on portalled `Drawer.Content`, so
+  the effect ran once against `null` and never again — no listener, and the
+  browser won every gesture over the body. State-backed callback ref now. The
+  header worked only because `touch-action: none` there needs no `preventDefault`.
+- **Releasing into a dismissal zeroed the drag offset first**, snapping the sheet
+  back to full height for a frame before the close animation. The offset is held
+  until the sheet unmounts.
+- **The update button reloaded on a 3s timer** regardless of the worker. When the
+  handover missed that window the page came back on the old precache, found the
+  same build waiting and re-offered it — a loop that looked like an update and
+  changed nothing until the cache was cleared by hand. It now waits for
+  `installed`, posts `SKIP_WAITING`, and reloads only on `activated`; a failed
+  handover keeps the prompt instead of faking a refresh. Verified end to end in
+  Chromium against a real generated worker and a published second build.
+- **The sheet closed but never followed the finger.** Not a CSS or transform
+  problem, as first assumed: Ark hands `Drawer.Content` a freshly composed ref
+  on every render, React detaches and reattaches it, and the callback ref
+  treated that `null` as an unmount and reset `dragY` — once per pointermove.
+  The ref now ignores `null`, and the held-open offset is cleared on the
+  reopening edge instead, adjusted during render rather than in an effect.
+  Measured in Chromium through a throwaway harness: `rectTop` 16 → 36 → 76 →
+  136 tracking the pointer 1:1, transform on `Drawer.Content` and on an inner
+  wrapper both work, so no structural change was needed.
+- **Geo resolved to nothing on Railway** — not the proxy header. The image runs
+  as `appuser` in a root-owned `/app`, so the startup download died on
+  `mkdir geoip: permission denied`. The `Dockerfile` creates and chowns the
+  directory; verified by probing the built image.
+- **The two report dialogs' headers had drifted.** The comparison one lost the
+  badge icon and the "not stored" tooltip the calculator's carries, though both
+  ask for the same two fields under the same promise. One
+  `ClientDataHeader.tsx` is now the header for both, so they cannot drift again.
+- **Changing a brand's code did not sign anyone out.** `UpdatePartnerBrand` now
+  deletes that brand's refresh tokens in the same transaction when the code
+  actually changes, covered by integration tests against real Postgres.
+
+## Landed: `injectManifest`, 2026-08-16
+
+Both apps now build their service worker from a hand-written `src/sw.ts` instead
+of Workbox's `generateSW`. The point is one line: the `message` listener is
+attached synchronously at the top of the file, so a worker Android has stopped
+restarts and receives `SKIP_WAITING`. `generateSW` put that listener inside the
+async `define(["./workbox-…"], …)` callback, which a stopped worker never
+reaches — the defect recorded above. `pwa.ts` is untouched, still byte-identical
+across the two apps, and `discardAndReload()` and its tests stay as the last
+resort.
+
+- **The two `sw.ts` are byte-identical**, which means `admin/` gained `app/`'s
+  runtime-caching rules (API `NetworkFirst`, fonts/images `CacheFirst`, scripts
+  and styles `StaleWhileRevalidate`). That is a deliberate behaviour change,
+  chosen over a gated single file or two divergent workers. What stayed per-app
+  is the precache `globPatterns`, which live in each `vite.config.ts`: `app/`
+  precaches everything, `admin/` still only `index.html` plus icons.
+- The API route's origin now comes from `import.meta.env.VITE_API_BASE` read
+  inside `sw.ts`. The old "self-contained RegExp literal" rule existed because
+  `generateSW` serialized `urlPattern` functions through `toString()`; under
+  `injectManifest` the worker is really bundled and the plugin passes `envDir`
+  and `envPrefix` through to that build, so the workaround is gone.
+- **`sw.ts` needs the `WebWorker` lib, which cannot share a program with `DOM`.**
+  Each app has a `tsconfig.worker.json` referenced from its solution
+  `tsconfig.json`, and `tsconfig.app.json` excludes `src/sw.ts`. So
+  `tsc --noEmit -p tsconfig.app.json` does *not* check the worker — `npm run
+  build` (`tsc -b`) does.
+- `rollupFormat` is left at the plugin's `es` default and the built `sw.js`
+  contains **zero** `import`/`export` statements (workbox is bundled,
+  `inlineDynamicImports` is on), so it still registers as a classic script and
+  `pwa.ts`'s `register(SW_URL, { scope: '/' })` needs no `{ type: 'module' }`.
+  A top-level import in `sw.ts` would break that silently, on devices only, so
+  `npm run check:sw` now asserts it after every build — along with the presence
+  of a `SKIP_WAITING` handler. Both failure modes were confirmed red before the
+  check was wired into CI.
+- `workbox-{precaching,routing,strategies,expiration,cacheable-response}` are now
+  explicit dependencies in both apps. They were only present by hoisting from
+  `workbox-build`.
+- **The byte-identity of the update path is now enforced**, not just documented:
+  `design-tokens-ci.yml` became `cross-app-guards-ci.yml` and gained a job that
+  diffs `lib/pwa.ts`, `lib/pwa.test.ts` and `sw.ts`. `admin/` running a stale
+  fork of `pwa.ts` is exactly what that guard exists to prevent.
+- `npm run check:csp` passes in both apps after a build; nothing about the boot
+  script or `worker-src 'self' blob:` changed.
+
+**Verified on the real device (2026-08-16)**, since jsdom proves nothing here.
+Each app's `dist/` served over `adb reverse` to Chrome on the phone (localhost is
+a secure context, so the worker is real), driven through
+`adb forward tcp:9222 localabstract:chrome_devtools_remote` + `connectOverCDP`.
+Sequence per app: load, reload to get a controlled page, rebuild with a different
+`VERCEL_GIT_COMMIT_SHA`, `registration.update()`, wait for the *Nova versão
+disponível* toast, then **stop the waiting worker outright** with CDP
+`ServiceWorker.stopWorker` — the exact condition that used to be fatal — and tap
+*Atualizar*. Both apps: `waiting` cleared, the document came back on a new entry
+chunk, and **no `Service worker ignored SKIP_WAITING` line**, so the fallback
+never fired. `admin/`'s run logged nothing at all after the tap.
+
+Two things found in passing:
+
+- **`__BUILD_ID__` barely changed locally — fixed.** It was
+  `(VERCEL_GIT_COMMIT_SHA ?? String(Date.now())).slice(0, 7)`, and the first
+  seven digits of a 13-digit millisecond timestamp only move every ~2.8 hours, so
+  two local builds inside that window were byte-identical and there was no update
+  to offer. It silently wasted the first device run. Now
+  `VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? Date.now().toString(36)`, verified by two
+  consecutive builds emitting different entry hashes. Vercel behaviour is
+  unchanged.
+- Under `vite preview`, `/_vercel/insights/script.js` falls through to
+  `index.html` and throws `Unexpected token '<'`. Not fixed: a preview-only
+  artifact of the SPA fallback, and those files exist on Vercel.
+
+**Still not verified:** no real Vercel deploy of any of this. The device runs
+above went against a local `dist/` over `adb reverse`, which exercises the worker
+but not Vercel's headers. `npm run check:csp` covers the part that could
+plausibly differ.
+
+## Before handoff: document the whole system
+
+Samuel intends to **sell the system and hand it off** once the program is
+finished. The last step of all, after the phases above, is documentation of the
+whole thing end to end — `api/`, `app/` and `admin/` — written for someone with
+no access to this branch's history and no conversation context: domain rules
+(SPV, BRS restrictions, brand standards, species), the two auth systems, the
+event/SSE model, deployment and environment, and the operational runbook.
+
+**The test is a new developer, or a team of them, reading it and then being able
+to maintain and change the system on their own.** That fixes both dimensions:
+coverage spans the whole codebase, no corner left as folklore, but depth is only
+what someone has to know to work on a part safely — orientation and reasoning,
+not a line-by-line transcription of code they can read themselves. Prose that
+restates a function is padding; the rule it enforces and the trap it avoids are
+the deliverable.
+
+## Landed: documentation and the comment sweep, 2026-08-16
+
+Both halves of the pre-handoff documentation step are done.
+
+**`docs/HANDOFF.md`** is the whole-system document: what the product is, the
+domain rules (SPV arithmetic, PMS and shared/copied standards, BRS watermark
+licensing, species trade names, per-locale detail text), the backend shape, the
+two auth systems, the event model, images, `app/`'s offline constraints,
+`admin/`'s header structure, how to run and verify, deployment, an operational
+runbook, and the three habits that matter most. It assumes no branch history and
+no conversation context. Each component now has a README carrying its own
+commands, behaviour-changing environment variables and traps — `api/README.md`
+is new, `app/` and `admin/`'s gained a "Notes a maintainer needs" section.
+
+**The comment sweep ran across all three components**, one commit each, to the
+standard below plus a hard limit Samuel set during the pass: **one line, two at
+most**, with anything longer moved into the component's README. Roughly 880
+comment lines came out of `api/` alone. Block and JSDoc comments of two lines or
+fewer became line comments so the physical shape matches the rule.
+
+Each commit's diff was checked to carry no non-comment line, and each suite was
+re-run against its pre-sweep count: `api/` 271, `app/` 327, `admin/` 215, all
+unchanged. Three lint directives that had been embedded in the prose around them
+were swept up and restored explicitly — `useSpvCalculator`'s and both admin
+providers' `set-state-in-effect`, and `CultivarDialog`'s `only-export-components`.
+`app/` and `admin/`'s four byte-identical theme files were re-synced after the
+pass, since the CI diff guard covers them.
+
+The standard the sweep applied, kept here because it also governs new code:
+
+
+- **Short and useful.** No AI-artifact comments, no narrated walkthroughs, no
+  restating the signature above the function.
+- **Why and what, not how.** The how is the code; a comment earns its line by
+  carrying the reason, the constraint or the trap.
+- **Full explanations only where the logic is genuinely intricate** — and there,
+  say what makes it intricate.
+- **Delete anything that only bloats the reader.** A removed comment is a
+  positive result, not a gap.
+
+A comment that has drifted from its code is worse than none for a reader who
+cannot ask why, so drift gets corrected in the same pass rather than trusted.
+`plans/2026-08-01-comment-cleanup.md` encoded this standard; the sweep executed
+against it on 2026-08-16 and the plan is now history rather than an instruction.
+
+`CLAUDE.md` and this file remain working notes for agents, **not** the handoff
+document — `docs/HANDOFF.md` is that, and the two must not be confused. The
+surfaces are still moving, so the handoff document is written against what
+`development` does today and has to be re-read whenever behaviour changes.
+
+### `spring-api/`, decided and gone
+
+Samuel abandoned the Go→Spring Boot move on 2026-08-16 and the scaffold from
+`e2a6560` was deleted. Go stays. This was the one open decision that could have
+invalidated a finished handoff document wholesale, so the documentation step is
+now unblocked — it describes the Go backend, and nothing is waiting on a stack
+choice.
+
+## Landed: comparison flow, verifiability and display rounding, 2026-08-17
+
+Four complaints from one walkthrough, plus the audit they prompted.
+
+**The flow abandoned the user mid-comparison.** Adding the first calculation
+cleared the result and said nothing about wanting a second; adding the second
+left them on the calculator with the finished comparison a tab away. The first
+add now returns to the top of `/`, the second navigates to `/comparison`. The
+count is read *before* the add — the hook's state is stale for the rest of that
+render. Refusals still only raise their toast.
+
+**The add-to-comparison button read as disabled.** An outline control beside a
+solid green one is not "secondary", it is "off". Now a filled tonal button on
+`secondaryContainer` at the PDF trigger's size; label contrast 11.7:1 light,
+8.3:1 dark. The tonal fill itself measures 1.23:1 against the card in light and
+1.66:1 in dark — that is inherent to M3 filled-tonal, where the label carries the
+contrast, and is why the fill was chosen over darkening a raw ramp step.
+
+**"How can I trust this?" had no answer in the product.** `/comparison` now opens
+a bottom sheet — same shell and `useSheetDragDismiss` as the cultivar drawer —
+that re-derives every step from the entry's stored form through
+`computeRawResults`, states the two invisible rules (percentage over the lower
+value; a two-of-three majority picks the winner), and is written for a farmer:
+the step is named, one plain sentence says what it means in the field, and the
+formula follows as proof rather than as the explanation. The builder is pure, so
+the PDF appendix that should follow will not create a second source of truth.
+
+**Counts round for display only.** `formatCount` — whole from 10 up, one decimal
+below, where rounding 0.4 plants/m² to "0" would read as none. Applied to the two
+headline results, the comparison cards, the count indicators and the PDF table;
+`efficiencyIndex` keeps its tenth because it is a ratio, not a count. This does
+*not* undo "rounding left the calculation" under P6 above: every percentage,
+verdict and projection still runs on the unrounded value. The visible
+consequence, which is correct and looks wrong: two entries can both display
+"127" while carrying a sub-1% delta computed on 127.4 against 126.4.
+
+**Silent-failure audit of `app/`.** Every user-facing flow was checked for a path
+that fails without telling the user. Already covered: PDF generate/share/
+download, feedback send and offline queue, clipboard copy, sign-out reason,
+cultivar load failure, PDF preview failure, native-share fallback to download.
+Fixed here: `sessionStorage` write failures across the calculator form, result
+and comparisons only reached `console.warn`, so a user could lose their work on
+reload with no warning — `src/lib/sessionStore.ts` reports the failure and
+`warnPersistenceFailed` raises one toast per session, since the form persists per
+keystroke and would otherwise raise one per character. Corrupt stored comparison
+entries were dropped silently on load; the count is now returned and reported
+once per mount. Left alone deliberately: `usePartners` never surfaces its error,
+but it feeds decorative footer logos only.
+
+## Landed: one sheet shell, sheet actions, and the scroll that never happened, 2026-08-17
+
+**`window.scrollTo` does nothing in this app.** The boot stylesheet in
+`index.html` gives `html, body` `height: 100%; overflow: auto`, which makes the
+body the scrolling box; `window.scrollTo` addresses a viewport that has no
+overflow of its own. Both add-to-comparison scrolls were silently no-ops from the
+day they were written, and jsdom cannot catch it — there is no layout. What hid
+it for so long is that `scrollIntoView`, used everywhere else on the same
+screens, does not care which box scrolls. `scrollPageToTop` in `utils/dom.ts`
+scrolls whichever box holds the offset. The post-navigation scroll also moved
+into a `requestAnimationFrame`: scrolling the outgoing page to the top leaves the
+incoming one wherever the browser put it.
+
+**The comparison's actions moved to the end of the comparison.** Export, explain
+and clear sat split — two in the page header, one at the bottom — so the page
+opened with two controls for something the user had not read yet. They are now
+one row after the detail cards, ordered export, explain, clear: leading solid
+primary, outline, ghost.
+
+**One shell for every bottom sheet**, `components/common/BottomSheet.tsx`, with
+`useSheetDragDismiss` moved beside it. There were two sheets and they had already
+drifted: the cultivar sheet dismissed through a full-width footer button, the
+trace sheet through a header X.
+
+The resolution follows M3 and Google's own sheets (Maps place card, Photos info):
+**drag handle plus a close button in the header, no footer close.** A footer is
+for the sheet's primary action; one spent entirely on "Close" burns a persistent
+band on the least valuable control while duplicating three dismiss routes that
+already exist. And a gesture must never be the only way out — drag is the fast
+path for whoever knows it, the button is what makes the sheet usable for whoever
+does not, backdrop tap and Escape cover the rest. The header's trailing cluster
+reads "what this sheet does, then how to leave it", so the cultivar sheet's
+export-image icon sits left of the close.
+
+The known tradeoff: a top-right close is a thumb stretch on a tall phone. The
+drag handle and the backdrop are both reachable, which is why the footer button
+was not kept as a second bottom-of-screen affordance.
+
+## Parked, do not execute without asking
+
+Nothing is parked. (`plans/2026-08-01-login-analytics.md` and
+`plans/2026-08-01-cultivar-details-i18n.md` were both parked here and have since
+been executed — see the landed sections above.)
+
+## Open debt
+
+From the 2026-08-16 security review (`docs/SECURITY-REVIEW.md`), all findings are
+now closed — the JSON body cap and the frontend headers were fixed in that pass,
+the three below afterwards. Two leave standing constraints:
+
+- ~~**Image presign has no ownership check** (F-3)~~ — fixed. Presign takes an
+  `image.Viewer`; staff stay unscoped for `admin/`'s grids, a brand session is
+  scoped to its own brand logo, its partner's logo and the BRS brand's pair
+  (`IsImageVisibleToBrand`). Denials are 404, not 403. Unit tests in
+  `internal/image/authz_test.go`, integration tests
+  `TestSecurity_BrandPresignIsScopedToWhatItMaySee` /
+  `TestSecurity_StaffPresignIsNotScoped` run against real Postgres.
+- ~~**Brand-login global backstop is also a global lockout** (F-4)~~ — fixed. The
+  global bucket is charged once per *exhausted* IP, so ordinary mistyping never
+  approaches it and the lockout needs 50 burnt-out IPs (~300 failed attempts) in
+  one window. **The limiters are still in-memory per process, which is now a
+  documented single-replica assumption**: scaling `dev-sator-api` or the
+  production API past one replica multiplies both budgets and must be preceded by
+  moving `internal/auth/ratelimit.go` onto shared state.
+- ~~**No full CSP** (F-5)~~ — shipped 2026-08-16. Both `vercel.json` files carry
+  the full policy, verified against a real build of each app driven in Chromium
+  against the local full stack, zero violations; the policy and the procedure to
+  re-verify are in `docs/SECURITY-REVIEW.md`. **The standing constraint is the
+  hash:** `script-src` pins the inline boot script in each `index.html` by
+  `sha256-`, taken from the *built* file, so editing that script and not
+  recomputing ships a blank page. `npm run check:csp`
+  (`scripts/check-csp-hashes.mjs`, in CI after the build in both apps) fails with
+  the replacement hash when they drift. Three things only the browser found: the
+  PDF preview fetches its own `blob:` URL and needs it in `connect-src`;
+  presigned images come from the *bucket* subdomain, not the account host, so the
+  draft's account-level entry would have blocked every logo; and html2canvas
+  resolves stylesheet URLs through a `<base>`, so `base-uri` is `'self'`, not
+  `'none'`.
+
+From P4's final review, deferred to P5. `ColorModeButton`, the `admin/` circular
+import and the clipboard toast were all closed by P5a; what is left:
+
+- A toast-fires-unconditionally guard, unreachable today but not co-located with
+  its precondition.
+- ~~`GeneratePDFDialog` → `PdfPreviewDialog`~~ — the one other place in either
+  app where a dismissable layer opens in the same tick another closes, the same
+  shape as the Suporte bug. Confirmed working in Chromium on 2026-08-16 at 1440
+  against the full stack.
+
+From the partner-status/species batch, all owed a real browser or a real
+Postgres before this branch is trusted:
+
+- `api/`'s `TestCultivarSpecies` is build-tagged `integration` and has never run
+  against a live database, so the DB round-trip coverage the plan asked for is
+  in practice zero.
+- Whether `clearSession`'s imperative `navigate` beats `ProtectedRoute`'s
+  reactive redirect when deactivation lands while the user is on a protected
+  route. (Its `/sign-in` banner's rendered contrast is confirmed fine, 390/1440
+  × light/dark, via P5b Task 5's GATE.)
+- `app/`'s footer `calc()`/`env(safe-area-inset-bottom)` on a real 390px phone,
+  and whether the collapsed padding still reads right at rail/drawer widths.
+- The AccountPanel logo plate's contrast under real uploaded brand art.
+- ~~`admin/`'s new header overlay~~ — driven in Chromium at 390 during P5c's
+  Task 13 gate: opened, photographed, dismissed with Escape, header restored.
+- The desktop/popover Suporte click, never re-confirmed in isolation (batch
+  Task 1).
+- ~~`app/`'s `CultivarList.test.tsx` "renders cultivar cards and opens details"
+  fails intermittently under full-suite load~~ — fixed in passing by `109b9db`.
+  The cause was a real missing wait, not load: the drawer's subtitle is static
+  chrome and renders immediately, but the spec rows under it wait on the
+  per-cultivar details fetch, and the assertions on those rows sat outside any
+  `waitFor`. They are wrapped now. Three consecutive full-suite runs on
+  2026-08-15 were green, which is consistent with the fix but not proof on its
+  own for a 1-in-3 flake — the argument is the missing wait, not the runs.
+- **`admin/` never got the update fix `app/` got.** Its `src/lib/pwa.ts` was a
+  stale copy whose activate handler only posted `SKIP_WAITING` and relied on
+  `controllerchange` to reload — but `clientsClaim` is `false`, so a worker that
+  skips waiting never claims the open page, `controllerchange` never fires and
+  **nothing reloads**. Tapping "update" in `admin/` did nothing at all, on any
+  device. Found by reading the two files side by side on 2026-08-16 while
+  chasing the report below; `app/`'s implementation and its nine tests are now
+  copied across verbatim, and seven of those nine fail against the old file.
+- **Verified on the device, 2026-08-16.** With the phone on the fix build and
+  its page uncontrolled (`controller: false`, the state that used to be
+  hopeless), an update check produced `updatefound`, `waiting: "installed"` and
+  **`promptOnScreen: true`** — the prompt now reaches a page no worker controls.
+  The recovery path was then run by hand on the device: `unregister() -> true`,
+  reload, and the document came up on the newest bundle. The automatic sequence
+  was then watched end to end on the device against a real deploy: `app/` on an
+  uncontrolled page showed the prompt, the tap left the worker ignoring the
+  message for the full 15 seconds, the console reported *Service worker ignored
+  SKIP_WAITING; dropping it and reloading*, and at t+18s the document was
+  running the new bundle. `admin/` — whose button previously did nothing at all
+  — prompted and landed the new build in under two seconds, its worker still
+  running. **The cost is real:** every time the fallback fires the device
+  re-precaches ~5MB, which is why `injectManifest` was worth doing rather than
+  leaving this as the permanent answer — it landed later the same day.
+- **A stopped waiting worker never receives `SKIP_WAITING`.** Second defect,
+  measured on the same device: posting the message straight to
+  `registration.waiting` (state `installed`) produced no state change in 30
+  seconds. The generated `sw.js` registers its `message` listener inside the
+  async `define(["./workbox-…"], …)` callback, so a worker Android has already
+  stopped misses the wake-up — locally it always worked because the waiting
+  worker was still running. The user was left on the old build with the prompt
+  already dismissed, recoverable only by clearing site data. `activateWaitingWorker`
+  now falls back to `registration.unregister()` + reload when the worker ignores
+  the message: the next load fetches from the network and precaches again, so it
+  costs one download rather than offline support. **The proper fix,
+  `injectManifest`, landed later the same day** — see the section below. The
+  fallback is kept and still tested; it is now the last resort it was meant to
+  be, not the normal path.
+- **The update prompt was gated on `navigator.serviceWorker.controller`, and
+  that is why nothing ever updated.** Caught on Samuel's own phone on
+  2026-08-16 over adb + CDP (`adb forward tcp:9222 localabstract:chrome_devtools_remote`,
+  then Playwright's `connectOverCDP`), which is the technique to reach for the
+  next time only one device shows a defect. The device reported `updatefound`,
+  `waiting: "installed"`, the precache already holding the **new**
+  `index.html`, the document still running the **old** bundle — and
+  `controller: false`, so the toast never fired. **A page loaded while the very
+  first worker is still installing is uncontrolled for its whole life**, which
+  is the state right after clearing site data, and a standalone PWA can keep
+  that document alive for days. So the app could never be offered an update,
+  clearing storage produced another uncontrolled document, and the trap
+  re-armed itself. The gate is gone: a waiting worker is offered on its own,
+  since with `skipWaiting: false` a first install never produces one. A worker
+  that *took over* without waiting (no controlled client to wait for) is also
+  offered, because nothing else would report it.
+- **Superseded — kept for the method.** The PWA update did not land on Samuel's
+  installed Android app
+  (reported 2026-08-16, after the CSP shipped): the prompt appears, tapping it
+  leaves him on the old build, and only clearing site data fixes it. Not
+  reproduced anywhere else. What *was* measured against the live Vercel
+  deployment: the worker installs, activates, precaches all 63 entries,
+  controls later navigations (`workerStart` > 0) and serves the app offline —
+  so registration, control and offline are fine in production, and the CSP is
+  not implicated. Locally, against two builds on one origin behind the shipped
+  CSP header, the whole flow works in Chromium: same-tab poll, throttled
+  (400kbps/400ms) and cold start all end on the new build. **Do not trust a
+  measurement taken before precaching finishes** — a page loaded while the
+  worker is still installing is legitimately uncontrolled, which reads as "the
+  worker never controls anything" and sent this investigation down a false
+  trail. Diagnosis shipped rather than a guessed fix: `pwa.ts` now reports
+  `install-timeout` / `activate-timeout` / `error` to a callback and the app
+  raises a visible toast, so a button that changes nothing says why; and every
+  build carries a `__BUILD_ID__` (Vercel's commit sha, else a timestamp) shown
+  next to the version in the account panel, so "still the old build" is a fact
+  to read rather than an impression. Next step is one real deploy with those
+  two in place.
+- **The sheet drag has not been retested on a real phone since the callback-ref
+  fix.** Neither DevTools emulation nor CDP-synthesized touch contends for a
+  gesture, so nothing local can stand in for that check.
+- **Geolocation resolves on `dev-sator-api`** as of 2026-08-16 (reported by
+  Samuel), with `TRUST_PROXY_HEADERS=true` and the MaxMind credentials set. The
+  quota shape is unchanged and still worth watching: the GeoIP database lives in
+  the container filesystem, so every deploy re-downloads ~60MB against MaxMind's
+  30/day free tier. A Railway volume would fix it; a crash-looping service would
+  burn the quota first.
+- A brand whose code changed keeps its already-issued access token until it
+  expires, so the sign-out lands at the next refresh, not instantly.
+- P4.5's browser pass covered `admin/` fully in both Firefox and Chromium
+  (1440x900 light and dark, 390x800, fill axis confirmed on both nav
+  variants, no empty or oversized `svg`) but
+  `app/` only as far as the brand-code screen — signing in needs a brand code
+  that is not in `api/.env`. `app/`'s authenticated icon surfaces are unchecked
+  in a browser.
+- The mobile cultivar card's species line is covered by a test but was never
+  seen rendered: the local database has no cultivar with a species set.
+
+Found while refreshing these docs on 2026-08-15, not fixed:
+
+- ~~**Nine `admin/` dialogs render a bare `<Dialog.CloseTrigger />`**~~ — swept
+  2026-08-15. It was **ten**, not nine: `users/UserDialog.tsx` was missed when
+  this item was written. Each now wraps a real `CloseButton` with `asChild`,
+  carrying `aria-label={t('common.close')}` and the same `disabled` flag the
+  dialog's own cancel button already used, so the X can't be clicked mid-save
+  while cancel is disabled. `PmsGrid`'s footer button has no such flag, so its
+  X has none either. Verified in Chromium at 1440 and 390 on
+  `RemoveAvatarDialog` and `UserDialog` through a temporary entry-point
+  harness: one 36×36 `<button>` containing an `svg`, no page errors, and the
+  dialog actually closes on click (`dialogAfterClick: 0`) — the markup is
+  identical across all ten, so the other eight ride on that.
+
+From the cultivar-detail i18n work:
+
+- ~~**Nothing has run against the real DeepL API.**~~ — done 2026-08-16. A real
+  key and a real save went through, and `backfill-translations` ran against the
+  database. Every automated test still fakes the `Translator`, so CI does not
+  cover the live request path; that one run is the evidence.
+- **Deployment order still applies to the next environment.** Migration `00021`
+  applies on push, and `DEEPL_API_KEY` / `DEEPL_BASE_URL` must be set on the
+  target service *before* the push or every cultivar-details save fails 502 the
+  moment the new code is live. Run `backfill-translations` (`--dry-run` first)
+  after, or existing rows keep empty EN/ES.
+- Still owed: `app/` rendering the localized fields **seen in a browser** in EN
+  or ES. The code path is exercised by tests, the rendering is not.
+
+Found during P5a, deliberately not fixed there:
+
+- `admin/` has many pre-existing intra-feature barrel cycles — a feature's files
+  importing their own `index.ts` — in cultivars, partners, standards, legal and
+  `utils`. Unrelated to P5, untouched, and none of them is the layout cycle
+  Task 4 broke.
+- `app/src/test/utils.tsx`'s `render` never wraps in `LanguageProvider`. It works
+  only because `LanguageContext`'s default `t` is bound to the pt dictionary, so
+  every test asserts Portuguese copy by accident rather than by choice. Same in
+  `admin/`. Worth knowing before P5b writes an i18n-sensitive assertion.
+- The P5a plan's own `git add` lines used directory pathspecs, contradicting the
+  shared-tree rule stated in the same document. Implementers committed by exact
+  path instead. Fix the template, not the history.
+
+### History note
+
+Commit `8d52769` ("`admin/` MotionConfig") also carries the
+`ScrollToTopButton.tsx` deletion hunk, which belongs to `adcfaa8`: a sibling
+agent's staged `git rm` was swept in by an otherwise correctly-scoped `git add`.
+Tree state on `development` is correct; only the attribution is wrong. Nothing
+is pushed and no rebase was attempted — same disposition as the `351e6ac` note
+above, worth one squash pass at branch finish if clean history is wanted.
+
+Browser verification is Chromium now, not Firefox — most users are on Blink.
+The skill moved to `~/.claude/skills/playwright-chromium`; install browser
+builds through the driver's own CLI, never `npx playwright install`, which
+deletes other versions' builds.
+
+
+## Comparison labels, image loading, and brand session revocation
+
+Three problems found while using the app, and what each turned into.
+
+**Two comparison entries could be indistinguishable.** `entryLabel` named an
+entry by cultivar plus standard, so two quotes for the same cultivar under the
+same custom standard rendered as one string twice — the verdict, the indicator
+columns and the PDF all attributed numbers to a name that named both.
+
+The rule now is *the shortest unambiguous form*, in `comparisonLabels`: a bare
+cultivar name when it is unique, name plus standard when the name collides, and
+an `A`/`B` chip when the full label collides. Only the last case switches the
+chips on, so the common case still reads as prose. The subjects list is the
+legend — chip, name, standard, and the first input that differs between the pair
+(price, then seed rate, then PMS, purity, viability, germination, method,
+spacing). Because the chips are the only identity below the fold, a compact
+fixed bar fades in once the legend scrolls out; it is `position: fixed`, not
+sticky, because an in-flow bar reserved a blank strip under the legend it
+duplicates. Verified in Chromium at 412px. The PDF never shows a bare letter —
+it is read with no legend to scroll back to, so the letter always travels with
+what it stands for. Adding a calculation identical to one already held is now
+refused rather than rendering a 0% verdict between two identical rows.
+
+**Partner logos flickered while loading.** `PartnersGrid` pointed `<img src>` at
+`ui-avatars.com` with `background=random` whenever the real URL had not resolved
+yet, so every card painted a third-party avatar in a random colour and then
+swapped. `useImageURLs` returned a plain map, which cannot distinguish "still in
+flight" from "there is no image", so it now returns `{ urls, isResolving }`
+backed by an `attempted` set and the logo has three states.
+
+**Images arrived late everywhere**, which was two separate faults. The
+service worker's `CacheFirst` image route keyed on the full presigned URL, whose
+`X-Amz-Signature` changes on every presign — the cache never hit once, it only
+accumulated duplicates. It now keys on `origin + pathname`. Separately the
+presign cache was a module-level `Map` that died on every reload, so a page load
+always paid a round trip per image before the browser could even start fetching
+the bytes; it is now persisted in `localStorage`. Both caches outlive the session
+that was allowed to read them, so sign-out clears the stored URLs, the in-memory
+map, and tells the worker to delete its image cache — through `lib/imageCache.ts`,
+which is standalone because importing the images feature into `AuthProvider`
+would close an `auth → images → auth` cycle through `fetchWithRefresh`.
+
+**Changing a brand code did not visibly sign anyone out.** It did revoke the
+brand's refresh tokens, but nothing checks an issued access token against that,
+and `app/` renders from IndexedDB regardless — so the user worked on for up to
+the full `JWT_EXPIRATION`. The two intents are now separate. A code edit is
+usually a typo fix and asks, defaulting to revoke, because the 4-digit code is
+the brand's entire credential and a rotation after a leak must not leave old
+sessions alive for the 7-day refresh window. (The standalone "end sessions"
+action that once sat beside it is gone — see 2026-08-18, below.)
+
+For the kick to land now rather than in fifteen minutes, the SSE registry had to
+learn who each client is. It tracked only subject *type*, so a revocation would
+have signed out every brand in the system; it now carries the subject id and
+delivers an unnumbered, unpersisted `session_revoked` frame to matching clients
+only, which keeps it out of the catch-up replay. SSE is live-only, so an offline
+client hears nothing and is stopped instead by its next failed refresh — the
+confirm text says so rather than promising everyone is out immediately.
+
+
+## What was verified outside jsdom, and how
+
+**The image cache key, on a real Android device** (Chrome 151, served over
+`adb reverse` so localhost is a secure context and the worker is real). The
+worker has no `clientsClaim` by design, so the first load is never controlled —
+register, then reload into it, or `navigator.serviceWorker.controller` stays
+null and the test looks broken.
+
+An `<img>`, never `fetch()`: only a real element carries
+`request.destination === 'image'`, which is what the route matches on. After
+loading `presigned-object.png?X-Amz-Signature=AAAA`, `images-v2` held exactly one
+entry, keyed `.../presigned-object.png` with the query gone. The object was then
+**deleted from the server** and loaded again under a *different* signature: it
+still painted, and the cache still held one entry. On the old full-URL key that
+was a miss and would have 404'd. `CLEAR_IMAGE_CACHE` dropped the cache entirely.
+
+Two controls, because the first attempt's control was wrong — a `?cache-buster=`
+URL also loaded, which proves the stripping rather than proving the server was
+empty. A never-cached, absent object fails to load (the worker is not inventing
+responses) and a never-cached, present one loads from the network and is then
+cached under its own stripped key.
+
+**Brand session revocation, end to end against `./run up`.** Run against the
+since-deleted `POST /partnerbrands/{id}/revoke-sessions`; the SSE half of what it
+proves still holds for a code rotation. A brand signs in, a second bystander
+brand signs in, both open `/events`, and staff revoke: 204, the target's stream
+receives
+`event: session_revoked`, the bystander's receives nothing, and the refresh-token
+count goes to 0 for the target while the bystander keeps its 1. That control is
+the point — before the registry carried the subject id, this would have signed
+out every brand on the server.
+
+**The `admin/` update hang, reproduced and then disproved on the same device.**
+Clicking "Atualizar" left the app on its boot screen forever. Root cause:
+`admin/`'s `injectManifest` precached only six entries — the shell and its icons,
+no JS. A precached `index.html` therefore outlives the assets it names, and
+`vercel.json` rewrites a missing asset to `index.html` with a `200 text/html`
+(checked live against a fabricated `/assets/index-DOESNOTEXIST.js`). The module
+script then fails strict MIME checking and React never mounts. The trigger is a
+*second* deploy landing between the prompt appearing and the click; `app/` was
+never affected because it precaches all of its JS.
+
+Reproduced with three successive builds served through a script that mimics
+Vercel's rewrite: `Failed to load module script: Expected a
+JavaScript-or-Wasm module script but the server responded with a MIME type of
+"text/html"`, `rootChildren: 1`. With `globPatterns` widened to match `app/`
+(42 entries, 2.3 MiB, largest chunk 607 KB — under Workbox's 2 MiB per-file
+limit), the identical sequence mounts. Reset the device between runs: the first
+re-run inherited the broken worker and looked like a failure that was really
+leftover state.
+
+Two things cost time and are worth knowing: the API prefix is `/api/v4` (root
+`VERSION` is truth, so it moves with a major), and every unsafe method needs an
+`Origin` header from `ALLOWED_ORIGINS` or `csrfProtect` answers 403. `./run up`
+also refuses to start with pending migrations, and `./run migrate` needs postgres
+already up — start the compose `postgres` service alone first.

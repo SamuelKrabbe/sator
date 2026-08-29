@@ -1,0 +1,267 @@
+import React, { memo, useMemo, useEffect, useRef, useState } from 'react';
+import {
+    Box,
+    Stack,
+    HStack,
+    Flex,
+    Text,
+    Grid,
+    IconButton,
+    Separator,
+} from '@chakra-ui/react';
+import { MdImage } from 'react-icons/md';
+import { localizedText, useCultivars } from '@/features/cultivars';
+import { useLanguage, type DictKey } from '@/i18n';
+import { toaster, useColorMode } from '@/components/ui';
+import { BottomSheet, ErrorState, LoadingState } from '@/components/common';
+import { shareOrDownloadFile, sanitizeForFilename } from '@/lib/share';
+import { buildCultivarSpecsImageBlob } from './exportCultivarSpecsImage';
+
+declare const __APP_NAME__: string
+
+interface CultivarDetailsProps {
+    selectedCultivarId: string | null;
+    isOpen: boolean;
+    onOpenChange: (open: boolean) => void;
+}
+
+// Role names, not hexes, so the badge is tinted from the same role as its dots.
+const getIndicatorLevelKey = (
+    value: number | null | undefined
+): { key: DictKey; color: string; badgeBg: string; badgeFg: string } => {
+    if (value == null) {
+        return { key: 'cultivars.levelNA', color: 'muted', badgeBg: 'surfaceContainer.high', badgeFg: 'muted' };
+    }
+    if (value >= 15) {
+        return { key: 'cultivars.levelHigh', color: 'success', badgeBg: 'successContainer', badgeFg: 'onSuccessContainer' };
+    }
+    if (value >= 10) {
+        return { key: 'cultivars.levelMedium', color: 'warning', badgeBg: 'warningContainer', badgeFg: 'onWarningContainer' };
+    }
+    return { key: 'cultivars.levelLow', color: 'danger', badgeBg: 'dangerContainer', badgeFg: 'onDangerContainer' };
+};
+
+const IndicatorBar = memo(({ label, value }: { label: string; value: number | null | undefined }) => {
+    const { t } = useLanguage();
+    const safeValue = value ?? 0;
+    const { key: levelKey, color, badgeBg, badgeFg } = getIndicatorLevelKey(value);
+    const levelLabel = t(levelKey);
+
+    return (
+        <Box>
+            <HStack justify="space-between" alignItems="center" gap={3} mb={2}>
+                <Text textStyle="body" color="text">{label}</Text>
+                {/* A tonal badge, not loose coloured caps: the level is a value
+                    like the dots below it, and bare red text on a white row
+                    reads as an error message instead. */}
+                <Box
+                    px={2}
+                    py="2px"
+                    flexShrink={0}
+                    borderRadius="indicator"
+                    bg={badgeBg}
+                >
+                    <Text textStyle="label" color={badgeFg} textTransform="uppercase">
+                        {levelLabel}
+                    </Text>
+                </Box>
+            </HStack>
+            <Box display="grid" gridTemplateColumns="repeat(20, 1fr)" gap="3px" height="14px">
+                {Array.from({ length: 20 }).map((_, i) => (
+                    <Box
+                        key={i}
+                        height="100%"
+                        borderRadius="full"
+                        bg={i < safeValue ? color : "border"}
+                        transition="background-color 0.2s"
+                        style={{ transitionDelay: `${i * 20}ms` }}
+                    />
+                ))}
+            </Box>
+        </Box>
+    );
+});
+
+const SectionHeader = memo(({ children }: { children: React.ReactNode }) => (
+    <Text textStyle="sectionTitle" color="text" mb={6}>
+        {children}
+    </Text>
+));
+
+const DetailRow = memo(({ label, value }: { label: string; value: string | null | undefined }) => (
+    <Box py={4}>
+        <Text textStyle="label" color="muted" mb={2} textTransform="uppercase">
+            {label}
+        </Text>
+        <Text textStyle="body" color="text">
+            {value ?? '—'}
+        </Text>
+    </Box>
+));
+
+export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: CultivarDetailsProps) {
+    const { t, language } = useLanguage();
+    const { colorMode } = useColorMode();
+    const { cultivars, details, isLoading, error, setCultivarId } = useCultivars();
+    const [isExporting, setIsExporting] = useState(false);
+    const specsRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        setCultivarId(selectedCultivarId);
+    }, [selectedCultivarId, setCultivarId]);
+
+
+    const selectedCultivar = useMemo(
+        () => cultivars.find((c) => c.id === selectedCultivarId),
+        [cultivars, selectedCultivarId]
+    );
+
+    const handleExportImage = async () => {
+        if (!specsRef.current || !details) return;
+
+        const cultivarName = selectedCultivar?.name ?? t('pdf.cultivarFilenameFallback');
+
+        try {
+            setIsExporting(true);
+
+            const blob = await buildCultivarSpecsImageBlob({
+                specsElement: specsRef.current,
+                cultivarName,
+                subtitle: t('cultivars.detailsSubtitle'),
+                isDark: colorMode === 'dark',
+            });
+
+            const filename = `${sanitizeForFilename(__APP_NAME__)}_${sanitizeForFilename(cultivarName)}_specs.png`;
+
+            await shareOrDownloadFile({
+                blob,
+                filename,
+                mimeType: 'image/png',
+                shareTitle: t('cultivars.exportImageShareTitle', { appName: __APP_NAME__, cultivar: cultivarName }),
+                shareText: t('cultivars.exportImageShareText', { appName: __APP_NAME__, cultivar: cultivarName }),
+            });
+
+            toaster.create({
+                title: t('cultivars.exportImageSuccessToast'),
+                type: 'success',
+                duration: 3000,
+                closable: true,
+            });
+        } catch (error) {
+            toaster.create({
+                title: t('cultivars.exportImageErrorToast'),
+                description: t('common.tryAgain'),
+                type: 'error',
+                duration: 4000,
+                closable: true,
+            });
+            console.error(error);
+        } finally {
+            setIsExporting(false);
+        }
+    };
+
+    return (
+        <BottomSheet
+            open={isOpen}
+            onOpenChange={onOpenChange}
+            title={selectedCultivar?.name ?? '—'}
+            subtitle={t('cultivars.detailsSubtitle')}
+            actions={
+                <IconButton
+                    aria-label={t('cultivars.exportImageAriaLabel')}
+                    size="md"
+                    variant="ghost"
+                    borderRadius="full"
+                    color="primary"
+                    _hover={{ bg: 'border' }}
+                    loading={isExporting}
+                    disabled={!details || isExporting}
+                    onClick={handleExportImage}
+                >
+                    <MdImage />
+                </IconButton>
+            }
+            // Every section below pads itself; the shell's gutters would double them.
+            bodyProps={{ p: 0 }}
+        >
+            {isLoading ? (
+                <Box p={6}>
+                    <LoadingState rows={4} />
+                </Box>
+            ) : error ? (
+                <ErrorState message={t('cultivars.loadFailedBody')} />
+            ) : !details ? (
+                <Flex justify="center" align="center" h="200px">
+                    <Text textStyle="body" color="muted">{t('cultivars.noDetails')}</Text>
+                </Flex>
+            ) : (
+                <Stack ref={specsRef} gap={0} maxW="1200px" mx="auto">
+                    <Box p={6}>
+                        <SectionHeader>{t('cultivars.performanceIndicators')}</SectionHeader>
+                        <Stack gap={6}>
+                            <IndicatorBar label={t('cultivars.soilFertility')} value={details.ind_soil_fertility} />
+                            <IndicatorBar label={t('cultivars.digestibility')} value={details.ind_digestibility} />
+                            <IndicatorBar label={t('cultivars.palatability')} value={details.ind_palatability} />
+                            <IndicatorBar label={t('cultivars.droughtTolerance')} value={details.ind_drought_tolerance} />
+                            <IndicatorBar label={t('cultivars.coldTolerance')} value={details.ind_cold_tolerance} />
+                            <IndicatorBar label={t('cultivars.spittlebugTolerance')} value={details.ind_spittlebug_tolerance} />
+                        </Stack>
+                    </Box>
+
+                    <Separator />
+
+                    <Box p={6}>
+                        <SectionHeader>{t('cultivars.technicalSpecs')}</SectionHeader>
+                        <Grid
+                            templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }}
+                            gap={6}
+                            divideX={{ md: '1px' }}
+                            divideColor={{ md: 'border' }}
+                        >
+                            <Stack gap={0} divideY="1px" divideColor="border">
+                                <DetailRow label={t('cultivars.growthForm')} value={localizedText(details.growth_form, language)} />
+                                <DetailRow label={t('cultivars.usage')} value={localizedText(details.usage, language)} />
+                                <DetailRow
+                                    label={t('cultivars.growthCycle')}
+                                    value={details.growth_cycle
+                                        ? t(details.growth_cycle === 'anual'
+                                            ? 'cultivars.growthCycleAnnual'
+                                            : 'cultivars.growthCyclePerennial')
+                                        : undefined}
+                                />
+                                <DetailRow label={t('cultivars.height')} value={t('cultivars.rangeCm', { lower: details.height_cm?.lower ?? '', upper: details.height_cm?.upper ?? '' })} />
+                                <DetailRow label={t('cultivars.rainfall')} value={t('cultivars.rainfallAbove', { value: details.rainfall_min_mm ?? '' })} />
+                                <DetailRow label={t('cultivars.protein')} value={t('cultivars.rangePercent', { lower: details.dry_matter_protein_percent?.lower ?? '', upper: details.dry_matter_protein_percent?.upper ?? '' })} />
+                                <DetailRow label={t('cultivars.sowingDepth')} value={t('cultivars.rangeCm', { lower: details.sowing_depth_cm?.lower ?? '', upper: details.sowing_depth_cm?.upper ?? '' })} />
+                                <DetailRow label={t('cultivars.forageProduction')} value={t('cultivars.rangeTonMsHaYear', { lower: details.forage_production_ton_ms_ha_year?.lower ?? '', upper: details.forage_production_ton_ms_ha_year?.upper ?? '' })} />
+                            </Stack>
+                        </Grid>
+                    </Box>
+                    <Box px={4} py={3} borderTopWidth="1px" borderColor="border">
+                        <HStack justify="space-between" align="center" w="full">
+                            <HStack gap={2} opacity={0.5}>
+                                <Text textStyle="label" color="muted">{t('cultivars.source')}</Text>
+                                <Text textStyle="label" color="muted">EMBRAPA</Text>
+                            </HStack>
+                            <HStack gap={4} opacity={0.6}>
+                                <img
+                                    src="/logos/embrapa/embrapa_28.svg"
+                                    alt="EMBRAPA"
+                                    loading="lazy"
+                                    style={{ height: "28px", width: "auto" }}
+                                />
+                                <img
+                                    src="/logos/unipasto/unipasto_28.svg"
+                                    alt="Unipasto"
+                                    loading="lazy"
+                                    style={{ height: "28px", width: "auto" }}
+                                />
+                            </HStack>
+                        </HStack>
+                    </Box>
+                </Stack>
+            )}
+        </BottomSheet>
+    );
+}

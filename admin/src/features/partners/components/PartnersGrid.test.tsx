@@ -1,0 +1,362 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AuthUserResponse } from '@/features/users'
+import type { PartnerResponse } from '@/features/partners'
+import { screen, userEvent, waitFor, fireEvent, loginAs, acceptLegalTerms } from '@/test/utils'
+
+const {
+    loginMock,
+    getMeMock,
+    getPartnersMock,
+    createPartnerMock,
+    updatePartnerMock,
+    deletePartnerMock,
+    getCultivarsWithDetailsMock,
+    getUsersMock,
+    getImageURLsMock,
+} = vi.hoisted(() => ({
+    loginMock: vi.fn(),
+    getMeMock: vi.fn(),
+    getPartnersMock: vi.fn(),
+    createPartnerMock: vi.fn(),
+    updatePartnerMock: vi.fn(),
+    deletePartnerMock: vi.fn(),
+    getCultivarsWithDetailsMock: vi.fn(),
+    getUsersMock: vi.fn(),
+    getImageURLsMock: vi.fn(),
+}))
+
+vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    login: loginMock,
+    // getMe runs on mount and on every route change, so this must stay resolvable.
+    getMe: getMeMock,
+}))
+
+// All three providers bootstrap as soon as isAuthenticated flips. The brand stubs
+// ride along because the barrel is imported wholesale.
+vi.mock('@/features/partners/api', () => ({
+    getPartners: getPartnersMock,
+    getPartnerByID: vi.fn(),
+    createPartner: createPartnerMock,
+    updatePartner: updatePartnerMock,
+    deletePartner: deletePartnerMock,
+    getPartnerBrandByID: vi.fn(),
+    getAllPartnerBrands: vi.fn().mockResolvedValue([]),
+    createPartnerBrand: vi.fn(),
+    updatePartnerBrand: vi.fn(),
+    deletePartnerBrand: vi.fn(),
+    suggestPartnerBrandCode: vi.fn(),
+}))
+vi.mock('@/features/cultivars/api', () => ({
+    getCultivarsWithDetails: getCultivarsWithDetailsMock,
+}))
+vi.mock('@/features/users/api', () => ({
+    getUsers: getUsersMock,
+}))
+vi.mock('@/features/images/api', () => ({
+    getImageURL: vi.fn().mockResolvedValue({ url: '', expires_at: '' }),
+    getImageURLs: (ids: string[]) => getImageURLsMock(ids),
+}))
+
+function authUser(): AuthUserResponse {
+    return {
+        id: 'user-1',
+        email: 'owner@example.com',
+        name: 'Owner',
+        is_superuser: true,
+        avatar_image_id: '',
+        created_at: '',
+    }
+}
+
+// logo_image_id: '' is safe here — useImageURL/useImageURLs guard on a
+// falsy id and never actually fetch.
+function partner(overrides: Partial<PartnerResponse> = {}): PartnerResponse {
+    return {
+        id: 'partner-1',
+        name: 'Acme Seeds',
+        slug: 'acme-seeds',
+        logo_image_id: '',
+        website_url: '',
+        description: '',
+        is_active: true,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        metadata: { brandsCount: 0 },
+        ...overrides,
+    }
+}
+
+async function loginToPartners() {
+    loginMock.mockResolvedValue(authUser())
+    getMeMock.mockResolvedValueOnce(null)
+    getMeMock.mockResolvedValue(authUser())
+    return loginAs()
+}
+
+// The fire-and-forget refetch would race a static mock and wipe the new card, so
+// the mutation mocks keep this in-memory server array in sync.
+let serverPartners: PartnerResponse[] = []
+
+beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    serverPartners = []
+    getMeMock.mockResolvedValue(null)
+    getPartnersMock.mockImplementation(async () => serverPartners)
+    getCultivarsWithDetailsMock.mockResolvedValue([])
+    getUsersMock.mockResolvedValue([])
+    getImageURLsMock.mockResolvedValue({})
+})
+
+
+// Card actions live behind a ⋮ menu now: open it, then pick the named item.
+async function pickCardAction(
+    testUser: ReturnType<typeof userEvent.setup>,
+    name: string | RegExp,
+    triggerIndex = 0,
+) {
+    const triggers = await screen.findAllByRole('button', { name: 'Mais ações' })
+    await testUser.click(triggers[triggerIndex])
+    await testUser.click(await screen.findByRole('menuitem', { name }))
+}
+
+describe('PartnersGrid flow', () => {
+    it('renders an empty partners grid after login', async () => {
+        acceptLegalTerms()
+
+        await loginToPartners()
+
+        expect(await screen.findByText('Nenhum parceiro encontrado.')).toBeInTheDocument()
+    })
+
+    it('marks an inactive partner with a filled chip and a dimmed info block', async () => {
+        acceptLegalTerms()
+
+        const activePartner = partner({ id: 'partner-active', name: 'Active Seeds', is_active: true })
+        const inactivePartner = partner({ id: 'partner-inactive', name: 'Inactive Seeds', is_active: false })
+        serverPartners = [inactivePartner, activePartner]
+
+        await loginToPartners()
+
+        const inactiveChip = await screen.findByTestId(`partner-status-${inactivePartner.id}`)
+        expect(inactiveChip).toHaveTextContent('Inativo')
+        expect(screen.getByTestId(`partner-info-${inactivePartner.id}`)).toHaveStyle({ opacity: '0.6' })
+        expect(screen.getByTestId(`partner-info-${activePartner.id}`)).not.toHaveStyle({ opacity: '0.6' })
+    })
+
+    it('runs a full create -> update -> delete cycle on a partner', async () => {
+        acceptLegalTerms()
+
+        const created = partner()
+        createPartnerMock.mockImplementation(async () => {
+            serverPartners = [...serverPartners, created]
+            return created
+        })
+
+        const { container } = await loginToPartners()
+        const testUser = userEvent.setup()
+
+        // PartnersGrid renders a LoadingState skeleton in place of the whole
+        // header/grid until the bootstrap sync (mocked getPartners) resolves.
+        await screen.findByText('Nenhum parceiro encontrado.')
+
+        // The label is responsive-hidden at jsdom's base breakpoint, so the accessible
+        // name is empty — find the text, then click its button ancestor.
+        await testUser.click(screen.getByText('Adicionar parceiro').closest('button') as HTMLButtonElement)
+
+        const nameInput = await screen.findByPlaceholderText('Nome do parceiro')
+        await testUser.type(nameInput, created.name)
+
+        const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
+        const logoFile = new File(['logo-bytes'], 'logo.png', { type: 'image/png' })
+        fireEvent.change(fileInput, { target: { files: [logoFile] } })
+
+        await testUser.click(screen.getByRole('button', { name: 'Adicionar' }))
+
+        expect(await screen.findByText(created.name)).toBeInTheDocument()
+        await waitFor(() =>
+            expect(createPartnerMock).toHaveBeenCalledWith(
+                expect.objectContaining({ name: created.name, slug: created.slug, logo: logoFile }),
+            ),
+        )
+
+        // --- Update ---
+        const updated = { ...created, name: 'Acme Seeds Renamed' }
+        updatePartnerMock.mockImplementation(async () => {
+            serverPartners = serverPartners.map((p) => (p.id === created.id ? updated : p))
+            return updated
+        })
+
+        await pickCardAction(testUser, 'Editar')
+
+        const editNameInput = await screen.findByDisplayValue(created.name)
+        await testUser.clear(editNameInput)
+        await testUser.type(editNameInput, updated.name)
+        await testUser.click(screen.getByRole('button', { name: 'Salvar' }))
+
+        expect(await screen.findByText(updated.name)).toBeInTheDocument()
+        expect(screen.queryByText(created.name)).not.toBeInTheDocument()
+        await waitFor(() =>
+            expect(updatePartnerMock).toHaveBeenCalledWith(
+                created.id,
+                expect.objectContaining({ name: updated.name }),
+            ),
+        )
+
+        // The unnamed trash button toggles to Confirm; the second click deletes.
+        deletePartnerMock.mockImplementation(async () => {
+            serverPartners = serverPartners.filter((p) => p.id !== created.id)
+        })
+
+        await pickCardAction(testUser, 'Excluir parceiro')
+        expect(await screen.findByRole('button', { name: 'Confirmar' })).toBeInTheDocument()
+
+        await testUser.click(screen.getByRole('button', { name: 'Confirmar' }))
+
+        await waitFor(() => expect(deletePartnerMock).toHaveBeenCalledWith(created.id))
+        expect(screen.queryByText(updated.name)).not.toBeInTheDocument()
+        expect(await screen.findByText('Nenhum parceiro encontrado.')).toBeInTheDocument()
+    })
+
+    it('flips the status chip immediately, before the write resolves', async () => {
+        acceptLegalTerms()
+
+        const activePartner = partner({ id: 'partner-active', is_active: true })
+        serverPartners = [activePartner]
+
+        let resolveUpdate: (v: PartnerResponse) => void = () => {}
+        updatePartnerMock.mockImplementation(
+            () => new Promise<PartnerResponse>((resolve) => { resolveUpdate = resolve }),
+        )
+
+        await loginToPartners()
+        const testUser = userEvent.setup()
+
+        await pickCardAction(testUser, 'Desativar')
+
+        expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Inativo')
+
+        // Let the in-flight write settle so it doesn't leak into the next test.
+        resolveUpdate!({ ...activePartner, is_active: false })
+        await waitFor(() => expect(updatePartnerMock).toHaveBeenCalled())
+    })
+
+    it('reverts the chip when the write fails', async () => {
+        acceptLegalTerms()
+
+        const activePartner = partner({ id: 'partner-active', is_active: true })
+        serverPartners = [activePartner]
+        updatePartnerMock.mockRejectedValue(new Error('nope'))
+
+        await loginToPartners()
+        const testUser = userEvent.setup()
+
+        await pickCardAction(testUser, 'Desativar')
+
+        await waitFor(() => {
+            expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Ativo')
+        })
+    })
+
+    it('ignores a second click while the write is in flight', async () => {
+        acceptLegalTerms()
+
+        const activePartner = partner({ id: 'partner-active', is_active: true })
+        serverPartners = [activePartner]
+
+        let resolveUpdate: (v: PartnerResponse) => void = () => {}
+        updatePartnerMock.mockImplementation(
+            () => new Promise<PartnerResponse>((resolve) => { resolveUpdate = resolve }),
+        )
+
+        await loginToPartners()
+        const testUser = userEvent.setup()
+
+        await pickCardAction(testUser, 'Desativar')
+
+        // The card flipped optimistically, so the item now reads "Ativar" — and
+        // it stays disabled until the write settles, which is what stops a second
+        // request going out.
+        await testUser.click((await screen.findAllByRole('button', { name: 'Mais ações' }))[0])
+        expect(await screen.findByRole('menuitem', { name: 'Ativar' })).toHaveAttribute('data-disabled')
+
+        expect(updatePartnerMock).toHaveBeenCalledTimes(1)
+        resolveUpdate!({ ...activePartner, is_active: false })
+        await waitFor(() => expect(updatePartnerMock).toHaveBeenCalledTimes(1))
+    })
+
+    it('does not refetch the whole list after a toggle', async () => {
+        acceptLegalTerms()
+
+        const activePartner = partner({ id: 'partner-active', is_active: true })
+        serverPartners = [activePartner]
+        updatePartnerMock.mockImplementation(async (id: string, data: Partial<PartnerResponse>) => {
+            const updatedPartner = { ...activePartner, ...data }
+            serverPartners = serverPartners.map((p) => (p.id === id ? updatedPartner : p))
+            return updatedPartner
+        })
+
+        await loginToPartners()
+        const testUser = userEvent.setup()
+
+        // getPartners is only ever called during the initial bootstrap sync
+        // here: a second call would mean the deleted refetch() came back.
+        getPartnersMock.mockClear()
+
+        await pickCardAction(testUser, 'Desativar')
+
+        await waitFor(() => expect(screen.getAllByText(/inativo/i).length).toBeGreaterThan(0))
+        expect(getPartnersMock).not.toHaveBeenCalled()
+    })
+})
+
+// The old fallback pointed <img src> at ui-avatars.com while the real URL was
+// still resolving, so every card painted a stranger's avatar and then swapped.
+describe('PartnersGrid logo states', () => {
+    it('never requests a third-party avatar', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ id: 'p-third-party', logo_image_id: 'img-third-party' })]
+        getImageURLsMock.mockResolvedValue({
+            'img-third-party': { url: 'https://cdn/logo.png', expires_at: futureISO() },
+        })
+
+        await loginToPartners()
+        await screen.findByAltText('Acme Seeds')
+
+        for (const img of screen.getAllByRole('img')) {
+            expect(img.getAttribute('src') ?? '').not.toContain('ui-avatars.com')
+        }
+    })
+
+    it('holds a skeleton instead of an image while the logo resolves', async () => {
+        acceptLegalTerms()
+        let settle: (value: Record<string, { url: string; expires_at: string }>) => void = () => { }
+        getImageURLsMock.mockReturnValue(new Promise((resolve) => { settle = resolve }))
+        serverPartners = [partner({ id: 'p-pending', name: 'Pending Seeds', logo_image_id: 'img-pending' })]
+
+        await loginToPartners()
+
+        expect(await screen.findByText('Pending Seeds')).toBeInTheDocument()
+        expect(screen.queryByAltText('Pending Seeds')).not.toBeInTheDocument()
+
+        settle({ 'img-pending': { url: 'https://cdn/pending.png', expires_at: futureISO() } })
+
+        await waitFor(() => expect(screen.getByAltText('Pending Seeds')).toBeInTheDocument())
+    })
+
+    it('falls back without an image when the logo cannot be resolved', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ id: 'p-missing', name: 'Missing Seeds', logo_image_id: 'img-missing' })]
+        getImageURLsMock.mockResolvedValue({})
+
+        await loginToPartners()
+
+        expect(await screen.findByText('Missing Seeds')).toBeInTheDocument()
+        await waitFor(() => expect(screen.queryByAltText('Missing Seeds')).not.toBeInTheDocument())
+    })
+})
+
+function futureISO() {
+    return new Date(Date.now() + 60 * 60 * 1000).toISOString()
+}

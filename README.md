@@ -1,0 +1,94 @@
+# Sator
+
+Sator calculates **SPV — Sementes Puras Viáveis** (pure viable seeds) for forage
+seed buyers in Brazilian agriculture: a fast, accurate and standardised answer to
+what a seed lot actually delivers per square metre and what a hectare costs.
+
+There is a customer application and an administrative one, over a shared backend.
+
+> **Status:** in development, not yet released to production.
+
+## Layout
+
+```text
+admin/            # staff console (React + Vite)
+api/              # REST API and business rules (Go)
+app/              # customer application (React + Vite)
+docs/             # HANDOFF.md, STATUS.md, legal documents, specs and plans
+run               # brings up Postgres, api/, app/ and admin/ together
+bump-version.sh   # propagates the root version to every component
+VERSION           # current version
+```
+
+Each component is independent. There is no shared package between `app/` and
+`admin/` — the conventions are parallel, not common, and that is deliberate.
+
+## The three components
+
+**`api/`** — Go, Postgres, JWT, SSE. The source of truth for every business rule;
+the two frontends mirror rules for the sake of the interface but never own one.
+
+**`app/`** — what customers use: the SPV calculator, the cultivar catalogue, a
+side-by-side comparison of two calculations, and PDF reports. Installable,
+offline-capable, phone-first.
+
+**`admin/`** — what staff use: cultivars and their agronomic details, partners and
+their brands, per-brand PMS standards, users, roles, and brand logo management.
+
+## Running it
+
+```sh
+./run           # Postgres + api/ + app/ + admin/
+./run down      # stop everything; port 8080 stays squatted otherwise
+```
+
+Each component also runs alone — `api/run.sh`, and `npm run dev` in `app/` and
+`admin/`. See the README in each folder.
+
+Versions come from the root `VERSION` file:
+
+```sh
+./bump-version.sh patch    # or minor | major, and the negative forms
+```
+
+An API major changes the route prefix (`/api/v{major}`), so it is breaking and
+forces a frontend redeploy.
+
+## Stack
+
+React 19, TypeScript, Vite and Chakra UI 3 on the frontends; Go, PostgreSQL,
+sqlc, Goose and JWT on the backend. Deployed to Railway (API and database) and
+Vercel (both frontends), with Cloudflare R2 for images, Resend for email, DeepL
+for translation and MaxMind for geolocation.
+
+## Documentation
+
+Engineering documentation is in English; product and legal text is Portuguese.
+
+* **`docs/HANDOFF.md` — the whole system.** Business rules, the two auth systems,
+  the event model, deployment and the operational runbook, written for someone
+  arriving with no context. Start here.
+* `api/README.md`, `app/README.md`, `admin/README.md` — commands, configuration
+  and the traps specific to each component.
+* `docs/STATUS.md` — branch state, open debt and parked plans.
+* `docs/COMMENTS.md` — the comment rule the whole codebase follows.
+* `docs/relatorio-tecnico-sator.md` — stakeholder-facing technical report, in
+  Portuguese.
+* `docs/superpowers/{specs,plans}/` — historical design specs and implementation
+  plans.
+* `CLAUDE.md` — repository conventions and standing rules.
+
+## Security
+
+To report a vulnerability, email
+**[suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)**.
+Please do not disclose publicly before it has been reviewed. Details in
+`docs/SECURITY.md`.
+
+## Licence
+
+Proprietary. All rights in the source code, documentation, visual identity and
+remaining components belong to the rights holder. Reproduction, modification and
+distribution without prior authorisation are prohibited.
+
+© 2026. All rights reserved.

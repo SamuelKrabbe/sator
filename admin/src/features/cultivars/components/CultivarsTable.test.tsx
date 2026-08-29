@@ -1,0 +1,348 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AuthUserResponse } from '@/features/users'
+import type { CultivarResponse } from '@/features/cultivars'
+import { screen, waitFor, within, loginAs, acceptLegalTerms, userEvent, fireEvent } from '@/test/utils'
+import { pt } from '@/i18n/translations/pt'
+
+const {
+    loginMock,
+    getMeMock,
+    getPartnersMock,
+    getUsersMock,
+    getCultivarsWithDetailsMock,
+    getCultivarSpeciesMock,
+    createCultivarMock,
+    updateCultivarMock,
+    deleteCultivarMock,
+} = vi.hoisted(() => ({
+    loginMock: vi.fn(),
+    getMeMock: vi.fn(),
+    getPartnersMock: vi.fn(),
+    getUsersMock: vi.fn(),
+    getCultivarsWithDetailsMock: vi.fn(),
+    getCultivarSpeciesMock: vi.fn(),
+    createCultivarMock: vi.fn(),
+    updateCultivarMock: vi.fn(),
+    deleteCultivarMock: vi.fn(),
+}))
+
+vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    login: loginMock,
+    // getMe runs on mount and on every route change, so this must stay resolvable.
+    getMe: getMeMock,
+}))
+
+// All three providers bootstrap as soon as isAuthenticated flips, whatever route
+// is rendered, so every authenticated render needs all three mocked.
+vi.mock('@/features/partners/api', () => ({
+    getPartners: getPartnersMock,
+    getAllPartnerBrands: vi.fn().mockResolvedValue([]),
+}))
+vi.mock('@/features/users/api', () => ({
+    getUsers: getUsersMock,
+}))
+vi.mock('@/features/cultivars/api', () => ({
+    getCultivarsWithDetails: getCultivarsWithDetailsMock,
+    getCultivarSpecies: getCultivarSpeciesMock,
+    createCultivar: createCultivarMock,
+    updateCultivar: updateCultivarMock,
+    deleteCultivar: deleteCultivarMock,
+    createCultivarDetails: vi.fn(),
+    updateCultivarDetails: vi.fn(),
+    deleteCultivarDetails: vi.fn(),
+}))
+
+function authUser(): AuthUserResponse {
+    return {
+        id: 'user-1',
+        email: 'owner@example.com',
+        name: 'Owner',
+        is_superuser: true,
+        avatar_image_id: '',
+        created_at: '',
+    }
+}
+
+function cultivar(overrides: Partial<CultivarResponse> = {}): CultivarResponse {
+    return {
+        id: 'cult-1',
+        name: 'Xaraes',
+        created_by: 'user-1',
+        updated_by: 'user-1',
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        is_brs: false,
+        species: null,
+        species_genus: null,
+        species_label: null,
+        ...overrides,
+    }
+}
+
+beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    getMeMock.mockResolvedValue(null)
+    getPartnersMock.mockResolvedValue([])
+    getUsersMock.mockResolvedValue([])
+    getCultivarsWithDetailsMock.mockResolvedValue([])
+    getCultivarSpeciesMock.mockResolvedValue([])
+})
+
+// matchMedia is stubbed narrow, where the overlay hides these controls behind an
+// icon — force the wide branch or the filter and search never mount.
+function mockWide() {
+    return vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+        matches: true,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+    } as unknown as MediaQueryList))
+}
+
+// Navigates by href because MobileNav's links are anchors; the lookup retries
+// since MobileNav is not mounted the instant loginAs resolves.
+async function loginAndGoToCultivars() {
+    loginMock.mockResolvedValue(authUser())
+    getMeMock.mockResolvedValueOnce(null)
+    getMeMock.mockResolvedValue(authUser())
+
+    const { container } = await loginAs('owner@example.com', 'password')
+
+    const testUser = userEvent.setup()
+    const cultivarsLink = await waitFor(() => {
+        const el = document.querySelector('a[href="/cultivars"]')
+        if (!el) throw new Error('cultivars nav link not mounted yet')
+        return el as HTMLAnchorElement
+    })
+    fireEvent.click(cultivarsLink)
+
+    // The page title lives in the app bar as text, so scope to the banner — the same
+    // word is also a nav link label.
+    await waitFor(() =>
+        expect(within(screen.getByRole('banner')).getByText('Cultivares')).toBeInTheDocument(),
+    )
+
+    return { container, testUser }
+}
+
+// Both the card list and the table stay mounted: the split is a CSS media query
+// jsdom never evaluates, so every assertion is scoped to the table role.
+function getTable() {
+    return screen.getByRole('table', { hidden: true })
+}
+
+describe('CultivarsTable flow', () => {
+    it('renders the table with the seeded cultivars', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue([{ ...cultivar(), details: null }])
+
+        await loginAndGoToCultivars()
+
+        // The header title arrives before the fetch resolves, so it no longer implies the
+        // skeleton has been replaced.
+        const table = await waitFor(() => getTable())
+        await waitFor(() => expect(within(table).getByText('Xaraes')).toBeInTheDocument())
+    })
+
+    it('shows the empty state when there are no cultivars', async () => {
+        acceptLegalTerms()
+
+        await loginAndGoToCultivars()
+
+        // The header title arrives before the fetch resolves, and the empty state renders
+        // no table to scope queries to.
+        await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
+    })
+
+    it('renders exactly one empty state when no cultivars match', async () => {
+        acceptLegalTerms()
+
+        await loginAndGoToCultivars()
+
+        expect(await screen.findAllByText(pt.cultivars.emptyState)).toHaveLength(1)
+    })
+
+    it('runs a full create -> update -> delete cycle', async () => {
+        acceptLegalTerms()
+        const { container, testUser } = await loginAndGoToCultivars()
+
+        // No table while the list is empty, so there is nothing to scope a query to.
+        await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
+
+        // ---- CREATE ----
+        const created = cultivar({ id: 'cult-new', name: 'Marandu' })
+        createCultivarMock.mockResolvedValue(created)
+
+        // jsdom never matches the sm override, so the label stays hidden and the button's
+        // accessible name is empty — find it by text instead.
+        // Async: PageActions portals into the header slot a commit after the page renders.
+        const addButton = (await screen.findByText('Adicionar cultivar')).closest('button') as HTMLButtonElement
+        await testUser.click(addButton)
+
+        // Scoped to the container: the BRS ToggleTip portals to body with the same role.
+        const dialog = await waitFor(() => within(container).getByRole('dialog', { hidden: true }))
+        await testUser.type(within(dialog).getByPlaceholderText('Nome da cultivar'), 'Marandu')
+        await testUser.click(within(dialog).getByRole('button', { name: 'Adicionar' }))
+
+        await waitFor(() => expect(createCultivarMock).toHaveBeenCalledWith({
+            name: 'Marandu',
+            is_brs: false,
+        }))
+        const table = await waitFor(() => getTable())
+        await waitFor(() => expect(within(table).getByText('Marandu')).toBeInTheDocument())
+
+        // ---- UPDATE ----
+        const updated = { ...created, name: 'Marandu Atualizada' }
+        updateCultivarMock.mockResolvedValue(updated)
+
+        const row = within(table).getByText('Marandu').closest('tr') as HTMLTableRowElement
+        // Role-query visibility is inherited, so descendants need hidden:true too, not
+        // just the table lookup.
+        await testUser.click(within(row).getByRole('button', { name: 'Editar', hidden: true }))
+
+        const editDialog = await waitFor(() => within(container).getByRole('dialog', { hidden: true }))
+        const nameInput = within(editDialog).getByPlaceholderText('Nome da cultivar') as HTMLInputElement
+        await waitFor(() => expect(nameInput.value).toBe('Marandu'))
+        await testUser.clear(nameInput)
+        await testUser.type(nameInput, 'Marandu Atualizada')
+        await testUser.click(within(editDialog).getByRole('button', { name: 'Salvar' }))
+
+        await waitFor(() => expect(updateCultivarMock).toHaveBeenCalledWith('cult-new', {
+            name: 'Marandu Atualizada',
+            is_brs: false,
+        }))
+        await waitFor(() => expect(within(table).getByText('Marandu Atualizada')).toBeInTheDocument())
+        expect(within(table).queryByText('Marandu')).not.toBeInTheDocument()
+
+        // ---- DELETE ----
+        deleteCultivarMock.mockResolvedValue(undefined)
+
+        const updatedRow = within(table).getByText('Marandu Atualizada').closest('tr') as HTMLTableRowElement
+        // The trash icon opens a confirmation dialog, which is outside the row.
+        await testUser.click(within(updatedRow).getByRole('button', { name: 'Excluir cultivar', hidden: true }))
+        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+
+        await waitFor(() => expect(deleteCultivarMock).toHaveBeenCalledWith('cult-new'))
+        // Back to zero cultivars: the table unmounts in favour of the single
+        // EmptyState, so this assertion is unscoped rather than `within(table)`.
+        await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
+        expect(screen.queryByText('Marandu Atualizada')).not.toBeInTheDocument()
+    })
+})
+
+const SPECIES_FIXTURE = [
+    { value: 'Urochloa brizantha', genus: 'Brachiaria', label: 'Brachiaria brizantha' },
+    { value: 'Urochloa decumbens', genus: 'Brachiaria', label: 'Brachiaria decumbens' },
+    { value: 'Megathyrsus maximus', genus: 'Panicum', label: 'Panicum maximum' },
+]
+
+// A Chakra listbox, not a native select: open the trigger, click the option, and
+// let it close before asserting.
+async function pickGenus(testUser: ReturnType<typeof userEvent.setup>, genus: string) {
+    await testUser.click(screen.getByRole('combobox', { name: /gênero/i }))
+    await testUser.click(await screen.findByRole('option', { name: genus }))
+    await waitFor(() => expect(screen.queryByRole('option', { name: genus })).not.toBeInTheDocument())
+}
+
+describe('CultivarsTable genus filter', () => {
+    // Force the wide branch so the select and search mount directly.
+    let matchMediaSpy: ReturnType<typeof mockWide>
+
+    beforeEach(() => {
+        matchMediaSpy = mockWide()
+    })
+
+    afterEach(() => {
+        matchMediaSpy.mockRestore()
+    })
+
+    function threeCultivars(): CultivarResponse[] {
+        return [
+            cultivar({ id: '1', name: 'Marandu', species: 'Urochloa brizantha', species_genus: 'Brachiaria', species_label: 'Brachiaria brizantha' }),
+            cultivar({ id: '2', name: 'Basilisk', species: 'Urochloa decumbens', species_genus: 'Brachiaria', species_label: 'Brachiaria decumbens' }),
+            cultivar({ id: '3', name: 'Mombaça', species: 'Megathyrsus maximus', species_genus: 'Panicum', species_label: 'Panicum maximum' }),
+        ]
+    }
+
+    it('filters cultivars by the displayed trade genus, not the stored binomial', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue(threeCultivars().map((c) => ({ ...c, details: null })))
+        getCultivarSpeciesMock.mockResolvedValue(SPECIES_FIXTURE)
+
+        const { testUser } = await loginAndGoToCultivars()
+        const table = await waitFor(() => getTable())
+        await waitFor(() => expect(within(table).getByText('Marandu')).toBeInTheDocument())
+
+        // "Brachiaria", never "Urochloa" — the stored binomial is not a
+        // user-facing string; the genus dropdown is built from `species_genus`.
+        await testUser.click(screen.getByRole('combobox', { name: /gênero/i }))
+        expect(await screen.findByRole('option', { name: 'Brachiaria' })).toBeInTheDocument()
+        expect(screen.queryByRole('option', { name: 'Urochloa' })).not.toBeInTheDocument()
+        await testUser.keyboard('{Escape}')
+
+        await pickGenus(testUser, 'Brachiaria')
+
+        expect(within(table).getByText('Marandu')).toBeInTheDocument()
+        expect(within(table).getByText('Basilisk')).toBeInTheDocument()
+        expect(within(table).queryByText('Mombaça')).not.toBeInTheDocument()
+    })
+
+    it('names the species on the mobile card, not only in the desktop table', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue(threeCultivars().map((c) => ({ ...c, details: null })))
+        getCultivarSpeciesMock.mockResolvedValue(SPECIES_FIXTURE)
+
+        await loginAndGoToCultivars()
+        await waitFor(() => expect(within(getTable()).getByText('Marandu')).toBeInTheDocument())
+
+        // Both layouts are mounted at once and hidden by CSS, so the card has
+        // to be found by its own role rather than by the text it shares.
+        const card = screen.getAllByRole('button').find((el) => within(el).queryByText('Marandu'))
+        expect(card).toBeDefined()
+        expect(within(card!).getByText('Brachiaria brizantha (Urochloa brizantha)')).toBeInTheDocument()
+    })
+
+    it('composes the genus filter with the search box', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue(threeCultivars().map((c) => ({ ...c, details: null })))
+        getCultivarSpeciesMock.mockResolvedValue(SPECIES_FIXTURE)
+
+        const { testUser } = await loginAndGoToCultivars()
+        const table = await waitFor(() => getTable())
+        await waitFor(() => expect(within(table).getByText('Marandu')).toBeInTheDocument())
+
+        await pickGenus(testUser, 'Brachiaria')
+
+        const searchBox = screen.getByPlaceholderText('Buscar cultivar...')
+        await testUser.type(searchBox, 'Maran')
+
+        expect(within(table).getByText('Marandu')).toBeInTheDocument()
+        expect(within(table).queryByText('Basilisk')).not.toBeInTheDocument()
+    })
+
+    it('resets to page 1 when the genus filter changes', async () => {
+        acceptLegalTerms()
+        const many = Array.from({ length: 11 }, (_, i) =>
+            cultivar({ id: `c-${i}`, name: `Cultivar ${i}`, species: 'Urochloa brizantha', species_genus: 'Brachiaria', species_label: 'Brachiaria brizantha' }),
+        )
+        getCultivarsWithDetailsMock.mockResolvedValue(many.map((c) => ({ ...c, details: null })))
+        getCultivarSpeciesMock.mockResolvedValue(SPECIES_FIXTURE)
+
+        const { testUser } = await loginAndGoToCultivars()
+        const table = await waitFor(() => getTable())
+        await waitFor(() => expect(within(table).getByText('Cultivar 0')).toBeInTheDocument())
+
+        await testUser.click(screen.getByRole('button', { name: 'Próxima' }))
+        await waitFor(() => expect(screen.getByText('2 / 2')).toBeInTheDocument())
+
+        await pickGenus(testUser, 'Panicum')
+
+        await waitFor(() => expect(screen.getByText('1 / 1')).toBeInTheDocument())
+    })
+})

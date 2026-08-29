@@ -12,7 +12,7 @@ go.work.sum
 back/internal/db/backups/
 
 # Binary output
-main
+/main
 
 # Node / Vite
 node_modules/
@@ -32,3 +32,15 @@ dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# Runtime state
+.sator.pids
+
+# Scratch (superpowers brainstorming mockups)
+.superpowers/
+
+# Chromium gate screenshots, reviewed then discarded
+.gates/
+
+# Downloaded MaxMind GeoLite2 database (~60MB, refetched weekly at runtime)
+api/geoip/

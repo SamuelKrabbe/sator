@@ -1,0 +1,171 @@
+# Sator — API
+
+Go REST API: Postgres through `pgx` and `sqlc`, Goose migrations, JWT sessions,
+SSE broadcasts. It is the source of truth for the platform's business rules —
+`app/` and `admin/` mirror them, they don't own them.
+
+Repository conventions, standing rules and known traps live in the root
+`CLAUDE.md`; branch state and open debt in `docs/STATUS.md`. The whole-system
+document — domain rules, auth, events, deployment, runbook — is
+`docs/HANDOFF.md`.
+
+## Commands
+
+```sh
+./run.sh                # Podman postgres, then go run ./cmd/api/main.go
+./run.sh migrate        # apply pending migrations
+./run.sh migrate-status # exit 0 up to date, 1 pending, 2 error
+go build ./...
+go vet ./...
+go test ./...           # add -tags=integration for the Postgres-backed suite
+gofmt -l .
+sqlc generate           # after editing internal/db/{migrations,queries}
+```
+
+`internal/db/sqlc/` is generated. Never hand-edit it, and never include it in a
+refactor's search-and-replace.
+
+## Configuration
+
+Copy `example.env` to `.env` — every variable is documented inline there. The
+ones that change behaviour rather than credentials:
+
+| Variable | Effect |
+| --- | --- |
+| `TRUST_PROXY_HEADERS` | Reads `X-Forwarded-For`. Only true behind a proxy that overwrites it, or the value is attacker-controlled and the brand-login rate limiter is defeated |
+| `ALLOWED_ORIGINS` | CORS *and* CSRF origin allowlist |
+| `INVITE_ALLOWED_ORIGINS` | Origins allowed to supply their own `appURL` on an invite, so no deploy's domain is hardcoded here |
+| `DEEPL_BASE_URL` | Must match the key's tier: `:fx` keys only reach `api-free.deepl.com`, paid keys only `api.deepl.com`, either crossed returns 403 |
+| `MAXMIND_ACCOUNT_ID` / `MAXMIND_LICENSE_KEY` | Both empty disables geo lookup; it is not a startup failure |
+
+## Structure
+
+```text
+cmd/api/main.go        # entrypoint and every operator subcommand
+config/                # env loading
+internal/
+├── auth/              # shared JWT, middleware, CSRF, rate limiting
+├── cultivar/          # cultivars, details, the accepted species list
+├── db/                # migrations, queries, generated sqlc
+├── image/             # S3-compatible storage for partner/brand/user images
+├── loginanalytics/    # per-login telemetry rows
+├── my_errors/         # domain errors and their HTTP status mapping
+├── partner/           # partners
+├── partner_brands/    # brands, brand codes, and the brand auth system
+├── server/            # composition root, routes, SSE wiring
+├── standard/          # per-brand standards and PMS values
+├── translation/       # DeepL client and the localize step
+└── user/              # staff users and the staff auth system
+```
+
+`cmd/api/main.go` → `server.InitServer` → `MapHandlers` is the composition root.
+Everything is wired by hand; there is no DI container. Each domain package is
+handler / service / model+mapper / dto.
+
+## Notes a maintainer needs
+
+### Two auth systems, one secret
+
+Staff sessions (`internal/user/auth`) and brand sessions
+(`internal/partner_brands/auth`) are separate systems built on the same
+`internal/auth`, and they sign with the same JWT secret. Nothing about a valid
+signature therefore proves *which* system issued a token: the `subject_type`
+claim does, and `RequireSubjectType` is the check that enforces it. Without it a
+brand session — obtainable with a guessed 4-digit code — would reach every
+admin-only route.
+
+Cookies are scoped to the API host, not the frontend origin, so one browser can
+hold a staff and a brand session at the same time against the same API. That is
+why `staffOnly` and `brandOnly` build on `RequireAuth` with a *single* cookie
+name each: a two-cookie `RequireAuth` resolves whichever it checks first and then
+403s a still-valid session of the other type. It is also why `/auth/me` and both
+logout routes are subject-scoped rather than merely authenticated, and why
+`handleSessionLogout` clears only the cookie pair matching its own subject type.
+
+Adding a third subject type means extending the branching in `routes.go`,
+`handleSessionRefresh` and `handleSessionMe` — there is no registry to add to.
+
+### Writes, events and broadcasts
+
+A write is: open a pgx transaction, build a `sqlc.New(tx)` querier, write,
+`CreateEvent` in the same transaction, commit, and only then `Broadcast`. A
+broadcast before the commit advertises a row that may never exist. Never hold a
+transaction open across an external HTTP call — DeepL translation happens in
+`localizeDetails`, deliberately before `s.db.Begin`.
+
+Domain errors belong in `internal/my_errors` and must be added to the
+`HTTPStatus` switch. Responses carry a machine-readable `code`; both frontends
+branch on that and never on message text.
+
+### Brand codes are credentials
+
+A brand's 4-digit `code` is its only credential, so changing it revokes that
+brand's refresh tokens and stamps `partner_brands.sessions_revoked_at` in the
+same transaction. `RequireActivePartner` refuses any access token issued before
+that stamp with 403 `sessions_revoked`, so an already-issued token dies at its
+next request instead of running out its expiry. The stamp is truncated to the
+second to match a JWT `iat`, so a sign-in in the revoke's own second is kept.
+
+On refresh, `RefreshAccessToken` deletes the presented token and mints a new one.
+A subject that fails its post-refresh check therefore cannot be revoked by
+presenting cookie value alone — that row is already gone. Revoking *all* of the
+subject's tokens is what actually ends access, and it has to end on every device,
+not just the one that happened to hit the endpoint.
+
+### Species are not parsed
+
+`internal/cultivar/species.go` holds the 19 accepted binomials. `species_genus`
+is a trade name, not the binomial's first word — it diverges for
+Urochloa/Brachiaria and Megathyrsus/Panicum. Never parse the binomial; read the
+field, or `GET /cultivars/species`. Genus and label come from `LookupSpecies` at
+map time and are never stored. `species: ""` normalizes to `NULL` on both writes.
+
+### Translation backfill
+
+`cultivar_details.growth_form` and `.usage` are stored per locale (`*_pt`,
+`*_en`, `*_es`, plus `*_source_lang`) and filled by DeepL on every write. A nil
+field pointer leaves the columns alone via `COALESCE`; a non-nil empty string
+clears them.
+
+`backfill-translations` exists for the rows that predate those columns. It runs
+as a Railway Pre-deploy Command, where a non-zero exit aborts the deploy, so it
+exits 0 on any translation or per-row write failure: those rows keep their null
+target columns, and the idempotence filter re-attempts exactly them on the next
+run. Do not "fix" this into `os.Exit(1)`. For the same reason a row counts as
+failed when any one of its fields failed, even though a sibling field's write
+already landed and is not undone.
+
+It must also stay in `main.go`. The Dockerfile and `./run` build the single file
+`./cmd/api/main.go`, not the `./cmd/api` package, so a sibling file compiles
+under `go build ./...` and still never reaches the deployed binary.
+
+### Operator commands
+
+`sync-cors` writes the bucket's CORS policy and needs an R2 token with "Admin
+Read & Write", one tier above the "Object Read & Write" scope the running server
+uses. Swap in elevated `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` for that
+invocation only.
+
+### GeoIP on a read-only image
+
+The container runs as `appuser` in a root-owned `/app`, so anything that writes
+to disk needs its directory created and chowned in the `Dockerfile`.
+`internal/geoip` downloads a MaxMind database at startup and refreshes it weekly;
+without that chown it fails silently. Private, loopback and CGNAT addresses
+short-circuit to empty rather than erroring, so behind a proxy
+`TRUST_PROXY_HEADERS=true` is what makes any of it resolve.
+
+### Testing reach
+
+There is no fake querier and no pgx-transaction harness. Anything past
+`s.db.Begin` is testable only through the `integration`-tagged
+`internal/testutil` harness against a real Postgres; unit tests target extracted
+pure functions instead. Treat an untagged green suite as covering the pure layer
+only.
+
+## Deployment
+
+Railway, from `Dockerfile`. Migrations run on deploy, so settle environment keys
+and any backfill before pushing. API major version drives the route prefix
+`/api/v{major}`, which means a major bump is breaking and forces a frontend
+redeploy.

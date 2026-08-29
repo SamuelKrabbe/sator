@@ -5,7 +5,7 @@ import {
     ColorModeProvider,
     type ColorModeProviderProps,
 } from "./color-mode"
-import { system } from "@/theme.ts"
+import { system } from "@/theme"
 
 export function Provider(props: ColorModeProviderProps) {
     return (

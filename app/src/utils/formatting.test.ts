@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest'
+import { formatCount, formatCountValue } from './formatting'
+
+describe('formatCount', () => {
+  it('drops the decimal once the count is worth counting whole', () => {
+    expect(formatCount(127.4, 'pt-BR')).toBe('127')
+    expect(formatCount(127.6, 'pt-BR')).toBe('128')
+    expect(formatCount(10, 'pt-BR')).toBe('10')
+  })
+
+  it('keeps one decimal below ten, where the tenth is the whole signal', () => {
+    expect(formatCount(9.94, 'pt-BR')).toBe('9,9')
+    expect(formatCount(0.4, 'pt-BR')).toBe('0,4')
+  })
+
+  it('groups thousands in the active locale', () => {
+    expect(formatCount(12345.6, 'pt-BR')).toBe('12.346')
+    expect(formatCount(12345.6, 'en-US')).toBe('12,346')
+  })
+
+  it('never prints NaN or Infinity', () => {
+    expect(formatCount(NaN, 'pt-BR')).toBe('-')
+    expect(formatCount(Infinity, 'pt-BR')).toBe('-')
+  })
+})
+
+describe('formatCountValue', () => {
+  it('reads the stored string form a snapshot carries', () => {
+    expect(formatCountValue('127.4', 'pt-BR')).toBe('127')
+  })
+
+  it('dashes a field an older snapshot never wrote', () => {
+    expect(formatCountValue(undefined, 'pt-BR')).toBe('-')
+    expect(formatCountValue('', 'pt-BR')).toBe('-')
+  })
+})

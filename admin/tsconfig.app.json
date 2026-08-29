@@ -5,7 +5,7 @@
     "useDefineForClassFields": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
-    "types": ["vite/client"],
+    "types": ["vite/client", "vitest/globals"],
     "skipLibCheck": true,
 
     /* Bundler mode */
@@ -29,5 +29,7 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src"]
+  // sw.ts needs the WebWorker lib, which collides with DOM in one program.
+  "include": ["src"],
+  "exclude": ["src/sw.ts"]
 }

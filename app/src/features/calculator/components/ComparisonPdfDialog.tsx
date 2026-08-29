@@ -1,0 +1,277 @@
+import { Box, Button, CloseButton, Dialog, Field, Input, Portal, Stack, Text } from '@chakra-ui/react';
+import { useRef, useState } from 'react';
+import { MdDescription } from 'react-icons/md';
+import { toaster } from '@/components/ui';
+import { useCultivars } from '@/features/cultivars';
+import { useLanguage } from '@/i18n';
+import { downloadFile } from '@/lib/share';
+import type { BuiltPdf } from '@/lib/pdf';
+import { brsErrorMessageKey, usePdfWatermark } from '../hooks/usePdfWatermark';
+import { ClientDataHeader } from './ClientDataHeader';
+import { PdfPreviewDialog } from './PdfPreviewDialog';
+import type { ClientData } from './GeneratePDFDialog';
+import type { ComparisonEntry } from '../types';
+
+interface ComparisonPdfDialogProps {
+    entries: ComparisonEntry[];
+}
+
+const emptyClientData: ClientData = { clientName: '', farmName: '' };
+
+export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
+    const { t, language } = useLanguage();
+    const { cultivars } = useCultivars();
+
+    const [isOpen, setIsOpen] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [isSharing, setIsSharing] = useState(false);
+    const [isDownloading, setIsDownloading] = useState(false);
+    const [clientData, setClientData] = useState<ClientData>(emptyClientData);
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const builtPdfRef = useRef<BuiltPdf | null>(null);
+
+    const [a, b] = entries;
+    // One BRS cultivar on either side puts the whole document under the
+    // licensed-brand rules; there is no half-licensed report.
+    const isBrs = entries.some(
+        (entry) => cultivars.find((c) => c.name === entry.cultivarName)?.is_brs ?? false,
+    );
+    const { brsError, isBrsLoading, brsUnavailable, resolveForGeneration } = usePdfWatermark(isBrs);
+
+    const handleInputChange =
+        (field: keyof ClientData) => (e: React.ChangeEvent<HTMLInputElement>) => {
+            setClientData((prev) => ({ ...prev, [field]: e.target.value }));
+        };
+
+    const closePreview = () => {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(null);
+        builtPdfRef.current = null;
+    };
+
+    const resetForm = () => {
+        closePreview();
+        setClientData(emptyClientData);
+        setIsOpen(false);
+    };
+
+    const reportFailure = (title: string) => {
+        toaster.create({
+            title,
+            description: t('common.tryAgain'),
+            type: 'error',
+            duration: 4000,
+            closable: true,
+        });
+    };
+
+    const handleGenerate = async () => {
+        if (!a || !b) return;
+
+        if (brsUnavailable) {
+            toaster.create({
+                title: t(brsErrorMessageKey(brsError)),
+                type: 'error',
+                duration: 4000,
+                closable: true,
+            });
+            return;
+        }
+
+        try {
+            setIsLoading(true);
+
+            const { buildComparisonPdf } = await import('@/lib/pdf');
+            const { watermarkData, watermarkFallbacks } = await resolveForGeneration();
+
+            const built = await buildComparisonPdf(
+                a,
+                b,
+                clientData,
+                watermarkData,
+                watermarkFallbacks,
+                language,
+            );
+
+            if (!built) {
+                toaster.create({
+                    title: t('calculator.brsUnavailable'),
+                    type: 'error',
+                    duration: 4000,
+                    closable: true,
+                });
+                return;
+            }
+
+            builtPdfRef.current = built;
+            setPreviewUrl(URL.createObjectURL(built.doc.output('blob')));
+            setIsOpen(false);
+        } catch (error) {
+            reportFailure(t('calculator.pdfErrorToast'));
+            console.error(error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleShare = async () => {
+        if (!builtPdfRef.current) return;
+
+        try {
+            setIsSharing(true);
+            const { shareOrDownloadPdf } = await import('@/lib/pdf');
+            await shareOrDownloadPdf(builtPdfRef.current);
+
+            toaster.create({
+                title: t('calculator.pdfSuccessToast'),
+                type: 'success',
+                duration: 3000,
+                closable: true,
+            });
+            resetForm();
+        } catch (error) {
+            reportFailure(t('calculator.pdfErrorToast'));
+            console.error(error);
+        } finally {
+            setIsSharing(false);
+        }
+    };
+
+    const handleDownload = () => {
+        if (!builtPdfRef.current) return;
+
+        try {
+            setIsDownloading(true);
+            const { doc, filename } = builtPdfRef.current;
+            downloadFile(doc.output('blob'), filename);
+
+            toaster.create({
+                title: t('calculator.pdfSuccessToast'),
+                type: 'success',
+                duration: 3000,
+                closable: true,
+            });
+            resetForm();
+        } catch (error) {
+            reportFailure(t('calculator.pdfErrorToast'));
+            console.error(error);
+        } finally {
+            setIsDownloading(false);
+        }
+    };
+
+    return (
+        <>
+            <Button
+                size="sm"
+                bg="primary"
+                color="onPrimary"
+                borderRadius="control"
+                _hover={{ bg: 'primaryHover' }}
+                disabled={!a || !b}
+                onClick={() => setIsOpen(true)}
+            >
+                <MdDescription />
+                {t('comparison.pdfButton')}
+            </Button>
+
+            <Dialog.Root
+                scrollBehavior="inside"
+                open={isOpen}
+                onOpenChange={(e) => !isLoading && setIsOpen(e.open)}
+            >
+                <Portal>
+                    <Dialog.Backdrop />
+                    <Dialog.Positioner>
+                        <Dialog.Content
+                          maxH="85dvh"
+                          my="auto"
+                          overflowY="auto"
+                        >
+                            <ClientDataHeader />
+
+                            <Dialog.CloseTrigger asChild>
+                                <CloseButton
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled={isLoading}
+                                    aria-label={t('common.close')}
+                                />
+                            </Dialog.CloseTrigger>
+
+                            <Dialog.Body>
+                                <Stack gap={4}>
+                                    {brsUnavailable && (
+                                        <Box
+                                            borderWidth="1px"
+                                            borderColor="danger"
+                                            borderRadius="control"
+                                            p={3}
+                                        >
+                                            <Text textStyle="bodySm" color="danger">
+                                                {t(brsErrorMessageKey(brsError))}
+                                            </Text>
+                                        </Box>
+                                    )}
+
+                                    <Field.Root>
+                                        <Field.Label>{t('calculator.clientNameLabel')}</Field.Label>
+                                        <Input
+                                            placeholder={t('calculator.clientNamePlaceholder')}
+                                            value={clientData.clientName}
+                                            onChange={handleInputChange('clientName')}
+                                            disabled={isLoading}
+                                        />
+                                        <Field.HelperText>{t('common.optional')}</Field.HelperText>
+                                    </Field.Root>
+
+                                    <Field.Root>
+                                        <Field.Label>{t('calculator.farmNameLabel')}</Field.Label>
+                                        <Input
+                                            placeholder={t('calculator.farmNamePlaceholder')}
+                                            value={clientData.farmName}
+                                            onChange={handleInputChange('farmName')}
+                                            disabled={isLoading}
+                                        />
+                                        <Field.HelperText>{t('common.optional')}</Field.HelperText>
+                                    </Field.Root>
+                                </Stack>
+                            </Dialog.Body>
+
+                            <Dialog.Footer gap={3}>
+                                <Button
+                                    variant="ghost"
+                                    color="danger"
+                                    onClick={resetForm}
+                                    disabled={isLoading}
+                                >
+                                    {t('common.cancel')}
+                                </Button>
+
+                                <Button
+                                    variant="ghost"
+                                    color="primary"
+                                    onClick={handleGenerate}
+                                    loading={isLoading}
+                                    disabled={isBrsLoading || brsUnavailable}
+                                >
+                                    {t('calculator.generateReport')}
+                                </Button>
+                            </Dialog.Footer>
+                        </Dialog.Content>
+                    </Dialog.Positioner>
+                </Portal>
+            </Dialog.Root>
+
+            <PdfPreviewDialog
+                open={Boolean(previewUrl)}
+                blobUrl={previewUrl}
+                isSharing={isSharing}
+                isDownloading={isDownloading}
+                onCancel={closePreview}
+                onShare={handleShare}
+                onDownload={handleDownload}
+            />
+        </>
+    );
+}

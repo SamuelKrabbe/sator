@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content, viewport-fit=cover"
+  >
+
+  <title>%VITE_APP_NAME%</title>
+  <meta name="description" content="Calculadora para análise de sementes forrageiras puras e viáveis - %VITE_APP_NAME%" />
+  <!-- Lot codes and SPV figures are long digit strings; iOS turns them into tel: links. -->
+  <meta name="format-detection" content="telephone=no" />
+
+  <!-- Matches the manifest's theme_color, so the status bar carries the splash
+       colour straight into the boot overlay. ColorModeProvider takes it over. -->
+  <meta name="theme-color" content="#146430" />
+  <script>
+    // React mounts too late for a cold start: the surface under the boot overlay
+    // flashed white behind a dark app, and <html lang> shipped pt-BR to every locale.
+    (function () {
+      var theme = null;
+      var language = null;
+      try {
+        theme = localStorage.getItem('theme');
+        language = localStorage.getItem('sator-app-language');
+      } catch (e) {
+        // Storage blocked (private mode, third-party cookie policy). The OS
+        // preferences below are the correct fallback, so this is not an error.
+      }
+
+      var dark = theme === 'dark' ||
+        ((!theme || theme === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      // Paints the surface the boot overlay fades away to, so the handoff never
+      // lands on white in a dark session.
+      document.documentElement.setAttribute('data-boot', dark ? 'dark' : 'light');
+
+      if (language !== 'pt' && language !== 'en' && language !== 'es') {
+        // Mirrors detectLanguage() in src/i18n/LanguageContext.ts.
+        var nav = (navigator.language || '').toLowerCase();
+        language = nav.indexOf('es') === 0 ? 'es' : nav.indexOf('pt') === 0 ? 'pt' : 'en';
+      }
+      // LanguageProvider keeps this in sync once it mounts.
+      document.documentElement.lang =
+        language === 'pt' ? 'pt-BR' : language === 'es' ? 'es-ES' : 'en-US';
+    })();
+  </script>
+
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.webmanifest?v=20260826" />
+  <link rel="icon" href="/favicon.ico?v=20260826" sizes="32x32" />
+  <link rel="icon" type="image/png" href="/favicon-96x96.png?v=20260826" sizes="96x96" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20260826" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="%VITE_APP_SHORT_NAME%" />
+
+  <style>
+    /* Boot screen, in its own cascade layer. Unlayered CSS outranks every
+       cascade layer, so as plain rules these beat Chakra's @layer base and
+       froze body's background at whatever data-boot said on load — a theme
+       toggle then repainted only part of the page. Declared here, in static
+       head markup, so it sorts below the layers Chakra registers at runtime.
+       Palette values are duplicated from src/theme/tokens.ts by hand because
+       this paints before any token can be read; if the ramps move, so do these. */
+    @layer boot {
+      :root {
+        /* Paints UA scrollbars and form controls before Chakra loads. */
+        color-scheme: light;
+        --boot-bg: #FFFFFF;
+        /* Equal to the manifest's background_color: the OS splash and this
+           overlay are one continuous surface, so it cannot follow the theme. */
+        --boot-brand: #146430;
+        --boot-track: #104822;
+        --boot-indicator: #A6DCB0;
+      }
+
+      [data-boot="dark"] {
+        color-scheme: dark;
+        --boot-bg: #151A16;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+      }
+
+      body {
+        background: var(--boot-bg);
+        -webkit-overflow-scrolling: touch;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      #root {
+        width: 100%;
+        min-height: 100dvh;
+        padding: 0;
+      }
+
+      /* Sits above #root rather than inside it, so React's first commit paints
+         underneath and the overlay can fade out instead of being swapped away. */
+      .boot {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 32px;
+        padding: 24px;
+        background: var(--boot-brand);
+        transition: opacity 240ms ease;
+      }
+
+      .boot[data-leaving="true"] {
+        opacity: 0;
+      }
+
+      /* Sized to the icon Chrome paints on the splash (~53% of the viewport's
+         width), so the handoff does not pop. No radius: the PNG's own background
+         is --boot-brand, so only the glyph is visible and the corners never are. */
+      .boot-icon {
+        width: min(53vw, 224px);
+        height: auto;
+        display: block;
+      }
+
+      /* M3 indeterminate linear progress: a full-width track with one bar that
+         traverses it. The stock spec runs two staggered bars; one carries the
+         same meaning here and costs a single keyframe. */
+      .boot-progress {
+        width: min(240px, 60vw);
+        height: 4px;
+        background: var(--boot-track);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .boot-progress-bar {
+        width: 40%;
+        height: 100%;
+        background: var(--boot-indicator);
+        border-radius: 2px;
+        animation: boot-progress 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+      }
+
+      @keyframes boot-progress {
+        0% {
+          transform: translateX(-100%);
+        }
+
+        100% {
+          transform: translateX(250%);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .boot-progress-bar {
+          /* Not `animation: none` — a static 40% bar reads as stalled progress.
+             Filling the track states "working" without motion. */
+          width: 100%;
+          animation: none;
+        }
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="root"></div>
+  <!-- Decorative overlay main.tsx fades out; nothing here is worth announcing,
+       and any label would be a hardcoded language. -->
+  <div class="boot" id="boot" aria-hidden="true">
+    <!-- srcset so a 2x phone gets the 512: at this size the 192 upscales soft,
+         and the OS splash next to it is crisp. -->
+    <img
+      class="boot-icon"
+      src="/web-app-manifest-192x192.png?v=20260826"
+      srcset="/web-app-manifest-192x192.png?v=20260826 192w, /web-app-manifest-512x512.png?v=20260826 512w"
+      sizes="min(53vw, 224px)"
+      alt=""
+      width="192"
+      height="192"
+    />
+    <div class="boot-progress">
+      <div class="boot-progress-bar"></div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
+</html>

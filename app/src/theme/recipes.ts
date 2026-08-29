@@ -1,0 +1,207 @@
+// Per-app and deliberately outside the byte-identical guard: admin needs a compact
+// table, app needs a bottom sheet.
+
+// gray.100 at 70%. A literal, not `gray.100/70`: the opacity modifier resolves at
+// style-prop level, not inside a recipe, and a silent miss paints the banner
+// transparent — which no jsdom test would catch. White at any alpha is invisible
+// over a white page, so the light material has to be tinted to read as glass.
+const TOAST_MATERIAL_LIGHT = "rgba(242, 245, 243, 0.7)";
+
+export const slotRecipes = {
+  drawer: {
+    slots: ["backdrop", "positioner", "content", "header", "body", "footer", "closeTrigger"],
+    base: {
+      backdrop: {
+        bg: "blackAlpha.700",
+        backdropFilter: "blur(4px)",
+      },
+      // No zIndex here: zag copies content's z-index onto the backdrop, so pinning the
+      // positioner lower puts the blur on top of the drawer's own content.
+      content: {
+        bg: "bg",
+        color: "text",
+        boxShadow: "drawer",
+      },
+    },
+  },
+  select: {
+    slots: ["content", "item", "trigger"],
+    base: {
+      trigger: {
+        bg: "surface",
+        color: "text",
+      },
+      content: {
+        bg: "surface",
+        color: "text",
+        borderColor: "border",
+        boxShadow: "popover",
+      },
+      item: {
+        color: "text",
+        _hover: {
+          bg: { _light: "pasture.50", _dark: "pasture.900" },
+        },
+        _highlighted: {
+          bg: { _light: "pasture.100", _dark: "pasture.800" },
+        },
+      },
+    },
+  },
+  dialog: {
+    slots: ["backdrop", "positioner", "content", "header", "body", "footer", "closeTrigger"],
+    base: {
+      backdrop: {
+        bg: "blackAlpha.700",
+        backdropFilter: "blur(4px)",
+      },
+      // zIndex deliberately absent, same reason as the drawer above.
+      positioner: {
+        display: "flex",
+        alignItems: { base: "flex-start", sm: "center" },
+        justifyContent: "center",
+        pt: { base: "10vh", sm: "20vh" },
+        pb: { base: 4, sm: 0 },
+        px: { base: 4, sm: 6 },
+        overflowY: "auto",
+      },
+      content: {
+        bg: "surface",
+        color: "text",
+        borderRadius: "surface",
+        boxShadow: "dialog",
+        maxW: { base: "calc(100vw - 2rem)", sm: "md", md: "lg" },
+        // maxH must leave room for the positioner's top padding, or a tall dialog pushes
+        // its own footer off screen.
+        maxH: { base: "calc(80vh - 2rem)", sm: "76vh" },
+        m: { base: 0, sm: 4 },
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+      },
+      header: {
+        // The roles are not responsive; this took the desktop step.
+        textStyle: "cardTitle",
+        px: { base: 4, md: 6 },
+        py: { base: 4, md: 4 },
+        borderBottomWidth: "1px",
+        borderColor: "border",
+      },
+      body: {
+        color: "text",
+        px: { base: 4, md: 6 },
+        py: { base: 4, md: 5 },
+        textStyle: "body",
+        overflowY: "auto",
+        flex: 1,
+      },
+      footer: {
+        gap: { base: 2, md: 3 },
+        px: { base: 4, md: 6 },
+        py: { base: 3, md: 3 },
+        borderTopWidth: "1px",
+        borderColor: "border",
+        display: "flex",
+        justifyContent: "flex-end",
+        flexWrap: "wrap",
+      },
+      closeTrigger: {
+        top: { base: 3, md: 4 },
+        right: { base: 3, md: 4 },
+      },
+    },
+  },
+  tooltip: {
+    slots: ["content", "arrow", "arrowTip"],
+    base: {
+      content: {
+        bg: "surface",
+        color: "text",
+        borderWidth: "1px",
+        borderColor: "border",
+        borderRadius: "control",
+        boxShadow: "popover",
+        px: "3",
+        py: "2",
+        textStyle: "body",
+      },
+      arrow: {
+        "--arrow-background": "colors.surface",
+      },
+      arrowTip: {
+        borderColor: "border",
+      },
+    },
+  },
+  popover: {
+    slots: ["content", "arrow", "arrowTip"],
+    base: {
+      content: {
+        bg: "surface",
+        color: "text",
+        borderWidth: "1px",
+        borderColor: "border",
+        borderRadius: "surface",
+        boxShadow: "popover",
+        px: "3",
+        py: "2",
+        textStyle: "bodySm",
+      },
+      arrow: {
+        "--arrow-background": "colors.surface",
+      },
+      arrowTip: {
+        borderColor: "border",
+      },
+    },
+  },
+  toast: {
+    slots: ["root", "title", "description", "indicator", "closeTrigger", "actionTrigger"],
+    base: {
+      root: {
+        bg: { _light: TOAST_MATERIAL_LIGHT, _dark: "blackAlpha.600" },
+        backdropFilter: "blur(20px) saturate(180%)",
+        color: "text",
+        borderWidth: "1px",
+        borderColor: { _light: "whiteAlpha.400", _dark: "whiteAlpha.100" },
+        borderRadius: "toast",
+        boxShadow: {
+          _light: "0 10px 40px -10px rgba(0,0,0,0.25), 0 2px 8px rgba(0,0,0,0.08)",
+          _dark: "0 10px 40px -10px rgba(0,0,0,0.6)",
+        },
+        px: "4",
+        py: "4",
+        gap: 3,
+        alignItems: "center",
+        // Chakra's own recipe fills success/error/warning with a solid brand
+        // colour, which beat the material above and left 55 of 60 toasts opaque.
+        // Severity rides the glyph instead — one material, like an iOS banner.
+        "&[data-type=success], &[data-type=error], &[data-type=warning], &[data-type=info]": {
+          bg: { _light: TOAST_MATERIAL_LIGHT, _dark: "blackAlpha.600" },
+          color: "text",
+          "--toast-trigger-bg": "colors.surfaceContainer",
+          "--toast-border-color": "colors.border",
+        },
+      },
+      title: {
+        // A banner title has to outweigh its description, and a bare fontWeight
+        // loses to textStyle. cardTitle rather than an eighth type role.
+        textStyle: "cardTitle",
+      },
+      description: {
+        textStyle: "bodySm",
+        color: "muted",
+      },
+      indicator: {
+        alignSelf: "center",
+        "[data-type=success] &": { color: "success" },
+        "[data-type=error] &": { color: "danger" },
+        "[data-type=warning] &": { color: "warning" },
+        "[data-type=info] &": { color: "info" },
+      },
+      closeTrigger: {
+        color: "muted",
+      },
+    },
+  },
+}

@@ -1,0 +1,45 @@
+import './styles/inter.css'
+import App from './App.tsx'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
+import { Analytics } from '@vercel/analytics/react'
+import { SpeedInsights } from '@vercel/speed-insights/react'
+import { MotionConfig } from 'motion/react'
+import { Provider, Toaster } from "@/components/ui"
+import { BootHandoff, UpdatePrompt } from "@/components/common"
+import { EventsProvider } from "@/features/events";
+import { CultivarsProvider } from "@/features/cultivars";
+import { StandardsProvider } from "@/features/standards";
+import { AuthProvider } from '@/features/auth/index.ts'
+import { FeedbackSyncProvider } from "@/features/feedback";
+import { LanguageProvider } from "@/i18n"
+
+createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <BrowserRouter>
+        <LanguageProvider>
+          <EventsProvider>
+            <AuthProvider>
+              <StandardsProvider>
+                <CultivarsProvider>
+                  <FeedbackSyncProvider>
+                    <Provider>
+                      <MotionConfig reducedMotion="user">
+                        <BootHandoff />
+                        <App />
+                        <Analytics />
+                        <SpeedInsights />
+                        <Toaster />
+                        <UpdatePrompt />
+                      </MotionConfig>
+                    </Provider>
+                  </FeedbackSyncProvider>
+                </CultivarsProvider>
+              </StandardsProvider>
+            </AuthProvider>
+          </EventsProvider>
+        </LanguageProvider>
+      </BrowserRouter>
+    </StrictMode>,
+)

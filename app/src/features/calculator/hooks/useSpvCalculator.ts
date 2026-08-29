@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react';
+import {
+  type FormState,
+  type Result,
+  calculateResults
+} from '@/features/calculator';
+import {
+  type CultivarResponse,
+  useCultivars
+} from '@/features/cultivars';
+import { useStandards } from '@/features/standards';
+import { useAuth } from '@/features/auth';
+import { useLanguage } from '@/i18n';
+import { removeSession, writeSession } from '@/lib/sessionStore';
+import { warnPersistenceFailed } from './persistence';
+import { useComparisons, type AddResult } from './useComparisons';
+
+export const emptyForm: FormState = {
+  cultivarName: '',
+  cultivarStandard: '',
+  customPMS: null,
+  plantationMethod: '',
+  plantationLineSpacing: '',
+  purityPoint: '',
+  viability: '',
+  germination: '',
+  weightPerHectare: '',
+  pricePerKg: '',
+};
+
+// Android discards backgrounded PWAs, which reloads and wipes useState;
+// sessionStorage survives that but still clears when the tab closes.
+const FORM_STORAGE_KEY = 'spv-calculator-form';
+const RESULT_STORAGE_KEY = 'spv-calculator-result';
+
+function readFromStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+// Reads the standards context; StandardsProvider owns the bootstrap and the SSE
+// listener for every call site. Thread the result down as a prop.
+export function useSPVCalculator() {
+  const { t } = useLanguage();
+  const { cultivars } = useCultivars();
+  const {
+    standards,
+    brsStandards,
+    brsStandardsLoading,
+    brsStandardsError,
+  } = useStandards();
+  const { brand } = useAuth();
+  const [form, setForm] = useState<FormState>(() => readFromStorage(FORM_STORAGE_KEY, emptyForm));
+  const [result, setResult] = useState<Result | null>(() => readFromStorage(RESULT_STORAGE_KEY, null));
+  const { comparisons, isComparisonFull, addComparison, removeComparison } = useComparisons();
+
+  const selectedCultivar = cultivars.find((c: CultivarResponse) => c.name === form.cultivarName);
+  const isBrsCultivar = selectedCultivar?.is_brs ?? false;
+
+  // The BRS endpoint resolves to the session brand when it holds the licence, so a
+  // licensed brand is already looking at the right list.
+  const useBrsStandards = isBrsCultivar && brand?.can_sell_brs !== true;
+  const activeStandards = useBrsStandards ? brsStandards : standards;
+  const standardsLoading = useBrsStandards ? brsStandardsLoading : false;
+  const standardsError = useBrsStandards ? brsStandardsError : null;
+
+  useEffect(() => {
+    if (!writeSession(FORM_STORAGE_KEY, form)) warnPersistenceFailed(t);
+  }, [form, t]);
+
+  useEffect(() => {
+    const persisted = result
+      ? writeSession(RESULT_STORAGE_KEY, result)
+      : removeSession(RESULT_STORAGE_KEY);
+    if (!persisted) warnPersistenceFailed(t);
+  }, [result, t]);
+
+  const calculate = () => {
+    if (!selectedCultivar || !form.cultivarStandard) return;
+
+    const newResult = calculateResults(form, selectedCultivar, activeStandards);
+    setResult(newResult);
+    return newResult;
+  };
+
+  const addToComparison = (areaInput = ''): AddResult => {
+    if (!result) return 'full';
+    const standard = activeStandards.find((s) => s.id === form.cultivarStandard);
+    const added = addComparison({
+      id: crypto.randomUUID(),
+      addedAt: Date.now(),
+      cultivarName: form.cultivarName,
+      standardName: standard?.name ?? '',
+      form,
+      result,
+      // Omitted rather than stored empty, so a blank field is never mistaken for a value.
+      ...(areaInput ? { areaHa: areaInput } : {}),
+    });
+    // A refused add must not cost the user the calculation they just ran.
+    if (added !== 'added') return added;
+    // Same effect as editing any field: the user must Calculate again before
+    // adding, which stops an identical entry being added twice by accident.
+    setResult(null);
+    return 'added';
+  };
+
+  const clearForm = () => {
+    setForm(emptyForm);
+    setResult(null);
+  };
+
+  return {
+    form,
+    result,
+    standards: activeStandards,
+    standardsLoading,
+    standardsError,
+    comparisons,
+    isComparisonFull,
+    setForm,
+    setResult,
+    calculate,
+    addToComparison,
+    removeComparison,
+    clearForm,
+    isInline: form.plantationMethod === 'inline',
+  };
+}

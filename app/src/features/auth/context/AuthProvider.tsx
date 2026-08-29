@@ -1,0 +1,216 @@
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { AuthContext, getMe, logout } from "@/features/auth";
+import { useEvents } from "@/features/events";
+import { ApiError } from "@/lib/api";
+import {
+    type AuthBrandResponse,
+    type PartnerResponse,
+    getPartnerByID,
+    getCachedPartnerByID,
+    savePartner,
+    deletePartner
+} from "@/features/partners";
+import { deleteAllStandards, deleteAllBrsStandards } from "@/features/standards";
+import { deleteCachedBrsBrand } from "@/features/brs";
+import { clearImageCache } from '@/lib/imageCache';
+
+declare const __APP_NAME__: string;
+
+const APP_NAMESPACE = `@${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}`;
+const STORAGE_KEY = `${APP_NAMESPACE}:partner_brand`;
+
+function getCachedBrand(): AuthBrandResponse | null {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved ? JSON.parse(saved) : null;
+    } catch {
+        localStorage.removeItem(STORAGE_KEY);
+        return null;
+    }
+}
+
+// The persisted form holds a cultivarStandard id, meaningful only inside the brand
+// session that fetched it. Mirrored here to avoid a cross-feature import.
+const CALCULATOR_FORM_STORAGE_KEY = "spv-calculator-form";
+
+// Comparison entries embed brand-scoped ids and names, so a leftover would leak
+// into the next brand's comparison page.
+const CALCULATOR_COMPARISONS_STORAGE_KEY = "spv-calculator-comparisons";
+
+function clearCultivarStandardFromSession(): void {
+    try {
+        const raw = sessionStorage.getItem(CALCULATOR_FORM_STORAGE_KEY);
+        if (!raw) return;
+        const form = JSON.parse(raw);
+        delete form.cultivarStandard;
+        sessionStorage.setItem(CALCULATOR_FORM_STORAGE_KEY, JSON.stringify(form));
+    } catch {
+        sessionStorage.removeItem(CALCULATOR_FORM_STORAGE_KEY);
+    }
+}
+
+type SessionEndReason = "partner_inactive" | "sessions_revoked";
+
+// The two server codes that mean this session is over. Both are separately
+// maintained literals — auth.CodePartnerInactive and auth.CodeSessionsRevoked.
+function sessionEndingReason(err: unknown): SessionEndReason | null {
+    if (!(err instanceof ApiError)) return null;
+    if (err.code === "partner_inactive") return "partner_inactive";
+    if (err.code === "sessions_revoked") return "sessions_revoked";
+    return null;
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+    const navigate = useNavigate();
+    const [brand, setBrandState] = useState<AuthBrandResponse | null>(() => getCachedBrand());
+    const [partner, setPartner] = useState<PartnerResponse | null>(null);
+    const [isLoading] = useState<boolean>(false);
+    const { lastEvent, revokedAt, refreshAt } = useEvents();
+
+    const setBrand = useCallback((newBrand: AuthBrandResponse | null) => {
+        if (newBrand) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(newBrand));
+        } else {
+            localStorage.removeItem(STORAGE_KEY);
+            setPartner(null); // Clear partner when brand is removed
+        }
+        setBrandState(newBrand);
+    }, []);
+
+    const clearSession = useCallback((reason?: SessionEndReason) => {
+        setBrand(null);
+        void deleteAllStandards();
+        void deleteAllBrsStandards();
+        void deleteCachedBrsBrand();
+        clearCultivarStandardFromSession();
+        sessionStorage.removeItem(CALCULATOR_COMPARISONS_STORAGE_KEY);
+        navigate("/sign-in", reason ? { state: { reason } } : undefined);
+    }, [navigate, setBrand]);
+
+    const syncPartnerToDB = useCallback(async (partnerId: string) => {
+        try {
+            const data = await getPartnerByID(partnerId);
+            if (data && data.id) {
+                await deletePartner(data.id);
+                await savePartner(data);
+                setPartner(data); // Update live state with fresh server data
+            }
+        } catch (err) {
+            // The re-sync this catch already runs doubles as the deactivation check.
+            const reason = sessionEndingReason(err);
+            if (reason) {
+                clearSession(reason);
+                return;
+            }
+            console.error("[AuthProvider] Failed to background-sync partner:", err);
+        }
+    }, [clearSession]);
+
+    useEffect(() => {
+        if (!brand?.partner_id) {
+            // Clearing derived state, not syncing an external system.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setPartner(null);
+            return;
+        }
+
+        let isMounted = true;
+
+        const loadPartner = async () => {
+            const cached = await getCachedPartnerByID(brand.partner_id!);
+            if (isMounted && cached) {
+                setPartner(cached);
+            }
+            await syncPartnerToDB(brand.partner_id!);
+        };
+
+        void loadPartner();
+
+        return () => { isMounted = false; };
+    }, [brand?.partner_id, syncPartnerToDB]);
+
+    // Staff ended this brand's sessions. The refresh token is already dead
+    // server-side; this only spares the user the wait for it to matter.
+    // One sign-out per signal: revokedAt only moves forward, so without this a
+    // sign-in on the same page is torn down by the revoke that preceded it.
+    const handledRevokeRef = useRef(0);
+    useEffect(() => {
+        if (!revokedAt || revokedAt === handledRevokeRef.current) return;
+        handledRevokeRef.current = revokedAt;
+        if (!brand) return;
+        clearSession("sessions_revoked");
+    }, [revokedAt, brand, clearSession]);
+
+    useEffect(() => {
+        if (!lastEvent || lastEvent.entity !== "partners") return;
+        if (!brand?.partner_id) return;
+        // Reacting to SSE; the setState happens after the fetch resolves.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        void syncPartnerToDB(brand.partner_id);
+    }, [lastEvent, brand?.partner_id, syncPartnerToDB]);
+
+    // An offline-first client can sit for hours issuing no request, so a revoke it
+    // slept through would never be felt. Coming back to the foreground asks.
+    const [foregroundAt, setForegroundAt] = useState(0);
+    useEffect(() => {
+        const onVisible = () => {
+            if (document.visibilityState === "visible") setForegroundAt(Date.now());
+        };
+        document.addEventListener("visibilitychange", onVisible);
+        return () => document.removeEventListener("visibilitychange", onVisible);
+    }, []);
+
+    // getMe is the only thing that updates a brand cached at login: the licence
+    // flag, the name and the logo would otherwise be frozen for the session's life.
+    useEffect(() => {
+        if (!brand?.id) return;
+        const cachedLicence = brand.can_sell_brs;
+
+        let isMounted = true;
+        void (async () => {
+            try {
+                const fresh = await getMe();
+                if (!isMounted || !fresh) return;
+                if (fresh.can_sell_brs !== cachedLicence) void deleteCachedBrsBrand();
+                setBrand(fresh);
+            } catch (err) {
+                const reason = sessionEndingReason(err);
+                if (reason) {
+                    clearSession(reason);
+                    return;
+                }
+                // Offline is the common case here; the cached brand stays usable.
+                console.warn("[AuthProvider] Brand refresh failed:", err);
+            }
+        })();
+
+        return () => { isMounted = false; };
+    }, [brand?.id, brand?.can_sell_brs, refreshAt, foregroundAt, setBrand, clearSession]);
+
+    const handleLogout = async () => {
+        try {
+            await logout();
+        } finally {
+            // finally, not sequential: a failed revoke must not strand the
+            // user looking signed in with no way out.
+            clearSession();
+            clearImageCache();
+        }
+    };
+
+    return (
+        <AuthContext.Provider 
+            value={{ 
+                brand, 
+                partner,
+                isAuthenticated: !!brand, 
+                isLoading, 
+                setBrand, 
+                handleLogout
+            }}
+        >
+            {children}
+        </AuthContext.Provider>
+    );
+}

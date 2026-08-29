@@ -1,0 +1,359 @@
+import {
+    Box,
+    Flex,
+    Text,
+    Button,
+  IconButton,
+    HStack,
+    Image,
+} from "@chakra-ui/react";
+import { useState } from "react";
+import { MdVerifiedUser, MdDeleteOutline, MdAdd, MdAccountCircle, MdGroup, MdSearch } from "react-icons/md";
+import { ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
+import { HeaderActionOverlay, toaster } from "@/components/ui";
+// Direct path: the barrel re-exports AccountSurface, which reaches this file again,
+// and the cycle only resolves because every binding is a hoisted function.
+import { usePageHeader, PageActions } from "@/components/layout/PageHeaderContext";
+import { useAuth } from "@/features/auth";
+import { useImageURLs } from "@/features/images";
+import {
+  type UserResponse,
+  type CreateUserRequest,
+  useUsers,
+  UserDialog
+} from "@/features/users";
+import { useLanguage } from "@/i18n";
+import { density } from "@/theme/density";
+
+function UserAvatar({ name, email, url }: { name?: string | null; email: string; url: string | undefined }) {
+    const initials = name
+        ? name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
+        : null;
+
+    return (
+        <Flex
+            align="center"
+            justify="center"
+            w={9}
+            h={9}
+            borderRadius="full"
+            bg="secondaryContainer"
+            color="onSecondaryContainer"
+            flexShrink={0}
+            fontWeight="section"
+            textStyle="label"
+            letterSpacing="0.05em"
+            overflow="hidden"
+        >
+            {url ? (
+                <Image src={url} alt={name ?? email} w="full" h="full" objectFit="cover" borderRadius="full" />
+            ) : initials ? (
+                initials
+            ) : (
+                <MdAccountCircle size={18} />
+            )}
+        </Flex>
+    );
+}
+
+const PAGE_SIZE = 10;
+
+export function UsersTable() {
+    usePageHeader('pageTitles.users');
+    const { users, isLoading, error, create, remove, promote, refetch } = useUsers();
+    const { user: me, userIsSuperuser } = useAuth();
+    const { t } = useLanguage();
+    const [search, setSearch] = useState("");
+    const [page, setPage] = useState(1);
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const [editingUser, setEditingUser] = useState<UserResponse | null>(null);
+    const [deletingUser, setDeletingUser] = useState<UserResponse | null>(null);
+    const [promotingUser, setPromotingUser] = useState<UserResponse | null>(null);
+    const [isActing, setIsActing] = useState(false);
+
+    const isMe = (user: UserResponse) => user.id === me?.id;
+
+    const filtered: UserResponse[] = users.filter(
+        (u) =>
+            u.name?.toLowerCase().includes(search.toLowerCase()) ||
+            u.email?.toLowerCase().includes(search.toLowerCase())
+    );
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const { urls: avatarUrls } = useImageURLs(paginated.map((u) => u.avatar_image_id));
+
+    const handleSubmit = async (data: { email?: string }) => {
+        try {
+            const created = await create({ email: data.email! } as CreateUserRequest);
+            if (created.emailSent === false) {
+                toaster.create({
+                    title: t('users.inviteEmailFailedToast'),
+                    description: t('users.inviteEmailFailedDescription', { email: data.email ?? "" }),
+                    type: "warning",
+                    duration: 5000,
+                    closable: true,
+                });
+            } else {
+                toaster.create({
+                    title: t('users.inviteSentToast'),
+                    description: t('users.inviteSentDescription', { email: data.email ?? "" }),
+                    type: "success",
+                    duration: 3000,
+                    closable: true,
+                });
+            }
+        } catch (err) {
+            const message = err instanceof Error ? err.message : null;
+            const knownErrors: Record<string, string> = {
+                "email already in use": t('users.emailInUseError'),
+            };
+            toaster.create({
+                title: t('users.inviteErrorToast'),
+                description: (message && knownErrors[message]) ?? t('users.inviteErrorDescription'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+        }
+        refetch();
+    };
+
+    const handleInvite = () => { setEditingUser(null); setDialogOpen(true); };
+
+    const handlePromoteConfirm = async () => {
+        if (!promotingUser) return;
+        const user = promotingUser;
+        setIsActing(true);
+        try {
+            await promote(user.id);
+            setPromotingUser(null);
+            toaster.create({
+                title: t('users.promotedToast'),
+                description: t('users.promotedDescription', { name: user.name ?? user.email }),
+                type: "success",
+                duration: 3000,
+                closable: true,
+            });
+        } catch {
+            setPromotingUser(null);
+            toaster.create({
+                title: t('users.promoteErrorToast'),
+                description: t('users.promoteErrorDescription'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+        } finally {
+            setIsActing(false);
+        }
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!deletingUser) return;
+        const user = deletingUser;
+        setIsActing(true);
+        try {
+            await remove(user.id);
+            setDeletingUser(null);
+            toaster.create({
+                title: t('users.removedToast'),
+                description: t('users.removedDescription', { name: user.name ?? user.email }),
+                type: "success",
+                duration: 3000,
+                closable: true,
+            });
+        } catch {
+            setDeletingUser(null);
+            toaster.create({
+                title: t('users.removeErrorToast'),
+                description: t('users.removeErrorDescription'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+        } finally {
+            setIsActing(false);
+        }
+    };
+
+    if (isLoading) {
+        return (
+            <Box flex="1" minH="full" bg="bg">
+                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
+                    <LoadingState rows={5} rowHeight={density.row} columns={["36px", "1fr", "100px"]} />
+                </Box>
+            </Box>
+        );
+    }
+    if (error) {
+        return (
+            <Box flex="1" minH="full" bg="bg">
+                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
+                    <ErrorState message={t('users.loadError')} onRetry={refetch} />
+                </Box>
+            </Box>
+        );
+    }
+
+    return (
+        <>
+            <Box flex="1" minH="full" bg="bg">
+                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
+                    <PageActions>
+                        <HeaderActionOverlay icon={<MdSearch />} label={t('users.searchPlaceholder')} closeLabel={t('common.close')}>
+                            <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
+                                <SearchBar
+                                    value={search}
+                                    placeholder={t('users.searchPlaceholder')}
+                                    onChange={(val) => { setSearch(val); setPage(1); }}
+                                />
+                            </Box>
+                        </HeaderActionOverlay>
+                        {userIsSuperuser && (
+                            <Button
+                                bg="primary"
+                                color="onPrimary"
+                                size="md"
+                                textStyle="label"
+                                flexShrink={0}
+                                _hover={{ bg: "primaryHover" }}
+                                onClick={handleInvite}
+                            >
+                                <MdAdd />
+                                <Box as="span" display={{ base: "none", md: "inline" }}>
+                                    {t('users.inviteButton')}
+                                </Box>
+                            </Button>
+                        )}
+                    </PageActions>
+
+                    {paginated.length === 0 ? (
+                        <EmptyState icon={MdGroup} title={t('users.emptyState')} />
+                    ) : (
+                        <Flex direction="column" gap={3}>
+                            {paginated.map((user) => (
+                                <Box
+                                    key={user.id}
+                                    bg={isMe(user) ? "primaryContainer/40" : "surface"}
+                                    border="1px solid"
+                                    borderColor={isMe(user) ? "primaryContainer" : "border"}
+                                    borderRadius="surface"
+                                    px={4}
+                                    py={3}
+                                >
+                                    <Flex
+                                        direction={{ base: "column", sm: "row" }}
+                                        justify="space-between"
+                                        align={{ base: "stretch", sm: "center" }}
+                                        gap={3}
+                                    >
+                                        <HStack gap={3} minW={0}>
+                                            <UserAvatar name={user.name} email={user.email} url={avatarUrls[user.avatar_image_id ?? ""]} />
+                                            <Box minW={0}>
+                                                <HStack gap={2}>
+                                                    <Text textStyle="body" color="text" truncate>
+                                                        {user.name ?? "—"}
+                                                    </Text>
+                                                    {user.is_superuser && (
+                                                        <Box
+                                                            color="onSecondaryContainer"
+                                                            flexShrink={0}
+                                                            title={t('users.superuserLabel')}
+                                                            aria-label={t('users.superuserLabel')}
+                                                        >
+                                                            <MdVerifiedUser size={13} />
+                                                        </Box>
+                                                    )}
+                                                </HStack>
+                                                <Text textStyle="bodySm" color="muted" truncate>
+                                                    {user.email}
+                                                </Text>
+                                            </Box>
+                                        </HStack>
+                                        <HStack gap={2} justify={{ base: "flex-end", sm: "flex-start" }} flexShrink={0} wrap="wrap">
+                                            {!isMe(user) && (
+                                              <HStack gap={1}>
+                                                  <Box
+                                                      w="6px" h="6px" borderRadius="full"
+                                                      bg={user.pending ? "onWarningContainer" : "primary"}
+                                                  />
+                                                  <Text textStyle="label" color={user.pending ? "onWarningContainer" : "primary"}>
+                                                      {user.pending ? t('users.pendingStatus') : t('users.activeStatus')}
+                                                  </Text>
+                                              </HStack>
+                                            )}
+                                            {userIsSuperuser && !isMe(user) && !user.is_superuser && !user.pending && (
+                                                <Button
+                                                    size="xs"
+                                                    variant="ghost"
+                                                    borderRadius="control"
+                                                    px={2}
+                                                    textStyle="label"
+                                                    color="muted"
+                                                    _hover={{ color: "primary", bg: "primaryContainer" }}
+                                                    onClick={() => setPromotingUser(user)}
+                                                >
+                                                    {t('users.promoteButton')}
+                                                </Button>
+                                            )}
+                                            {userIsSuperuser && !isMe(user) && !user.is_superuser && (
+                                                <IconButton
+                                                    size="xs"
+                                                    variant="ghost"
+                                                    color="muted"
+                                                    borderRadius="control"
+                                                    aria-label={t('users.deleteAria')}
+                                                    _hover={{ color: "danger", bg: "dangerContainer" }}
+                                                    onClick={() => setDeletingUser(user)}
+                                                >
+                                                    <MdDeleteOutline />
+                                                </IconButton>
+                                            )}
+                                        </HStack>
+                                    </Flex>
+                                </Box>
+                            ))}
+                        </Flex>
+                    )}
+
+                    <TablePagination
+                        page={page}
+                        totalPages={totalPages}
+                        totalRecords={filtered.length}
+                        pageSize={PAGE_SIZE}
+                        onPageChange={setPage}
+                    />
+                </Box>
+            </Box>
+
+            <ConfirmDialog
+                open={!!promotingUser}
+                tone="warning"
+                title={t('users.promoteDialogTitle', { name: promotingUser?.name ?? promotingUser?.email ?? '' })}
+                description={t('users.promoteDialogBody')}
+                confirmLabel={t('users.confirmButton')}
+                isLoading={isActing}
+                onConfirm={handlePromoteConfirm}
+                onClose={() => setPromotingUser(null)}
+            />
+
+            <ConfirmDialog
+                open={!!deletingUser}
+                title={t('users.deleteDialogTitle', { name: deletingUser?.name ?? deletingUser?.email ?? '' })}
+                description={t('users.deleteDialogBody')}
+                confirmLabel={t('users.confirmButton')}
+                isLoading={isActing}
+                onConfirm={handleDeleteConfirm}
+                onClose={() => setDeletingUser(null)}
+            />
+
+            <UserDialog
+                open={dialogOpen}
+                onClose={() => setDialogOpen(false)}
+                onSubmit={handleSubmit}
+                user={editingUser}
+            />
+        </>
+    );
+}

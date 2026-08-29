@@ -1,0 +1,80 @@
+name: Cross-app guards
+
+on:
+  push:
+    branches: [main, v2, development]
+    paths:
+      - "app/src/**"
+      - "admin/src/**"
+      - ".github/workflows/cross-app-guards-ci.yml"
+  pull_request:
+    branches: [main, v2, development]
+    paths:
+      - "app/src/**"
+      - "admin/src/**"
+      - ".github/workflows/cross-app-guards-ci.yml"
+
+jobs:
+  drift:
+    name: Token drift guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # One step per layer so a failure names the layer that drifted. Each
+      # runs even if an earlier one failed, so a single run reports all of it.
+      - name: Primitive tokens are identical
+        if: always()
+        run: diff app/src/theme/tokens.ts admin/src/theme/tokens.ts
+
+      - name: Semantic roles are identical
+        if: always()
+        run: diff app/src/theme/semantic.ts admin/src/theme/semantic.ts
+
+      - name: Motion springs are identical
+        if: always()
+        run: diff app/src/theme/springs.ts admin/src/theme/springs.ts
+
+      - name: Theme tests are identical
+        if: always()
+        run: diff app/src/theme/theme.test.ts admin/src/theme/theme.test.ts
+
+  pwa:
+    name: PWA update path drift guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The update path is one implementation living in two trees. It took two
+      # real-device defects to get right and admin/ once ran a stale copy of it
+      # whose button did nothing at all.
+      - name: Worker registration is identical
+        if: always()
+        run: diff app/src/lib/pwa.ts admin/src/lib/pwa.ts
+
+      - name: Worker registration tests are identical
+        if: always()
+        run: diff app/src/lib/pwa.test.ts admin/src/lib/pwa.test.ts
+
+      - name: Service workers are identical
+        if: always()
+        run: diff app/src/sw.ts admin/src/sw.ts
+
+  icons:
+    name: Single icon family
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Six families shipped side by side before P2.5 — Lucide's 2px open
+      # stroke next to Material's solid fill in one view. Mixed stroke weight
+      # is the kind of drift nobody reports and everybody feels.
+      - name: Only react-icons/lu is imported
+        run: |
+          if grep -rnE 'react-icons/[a-z0-9]+' app/src admin/src | grep -v 'react-icons/lu'; then
+            echo "::error::Import icons from react-icons/lu only — see docs/superpowers/specs/2026-08-03-visual-direction-design.md section 5.1"
+            exit 1
+          fi

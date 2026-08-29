@@ -1,10 +1,6 @@
-import { parseNumber } from "@/utils/numbers"
+import { parseNumber } from "@/utils"
 
-/**
- * "1.234,56" → "1234.56"
- * "1234,56"  → "1234.56"
- * "1234.56"  → "1234.56"
- */
+/* Accepts pt-BR and plain decimals alike. */
 export function toInternationalFormat(value: string): string {
   if (!value) return ""
 
@@ -13,11 +9,9 @@ export function toInternationalFormat(value: string): string {
   const lastComma = cleaned.lastIndexOf(",")
   const lastDot = cleaned.lastIndexOf(".")
 
-  // Determine decimal separator by last occurrence
   const decimalIndex = Math.max(lastComma, lastDot)
 
   if (decimalIndex === -1) {
-    // No decimal separator at all
     return cleaned.replace(/[.,]/g, "")
   }
 
@@ -27,9 +21,6 @@ export function toInternationalFormat(value: string): string {
   return `${integerPart}.${decimalPart}`
 }
 
-/**
- * 1234.56 → "1.234,56"
- */
 export function toLocaleFormat(value: number, locale: string, minDecimals = 0, maxDecimals = 3): string {
   return new Intl.NumberFormat(locale, {
     minimumFractionDigits: minDecimals,
@@ -44,14 +35,12 @@ export function toDisplayFormat(value: string, locale: string, minDecimals = 0, 
   return toLocaleFormat(number, locale, minDecimals, maxDecimals)
 }
 
-// Helper function to safely format numeric values
 export function formatValue(value: string | number, suffix = ''): string {
   const num = typeof value === 'string' ? parseNumber(value) : value;
   if (Number.isNaN(num)) return '-';
   return toLocaleFormat(num, 'pt-BR') + suffix;
 };
 
-// Helper function to format currency
 export function formatCurrency(value: string | number): string {
   const num = typeof value === 'string' ? parseNumber(value) : value;
   if (Number.isNaN(num)) return 'R$ -';
@@ -61,7 +50,6 @@ export function formatCurrency(value: string | number): string {
   });
 };
 
-// Helper function to format percentage
 export function formatPercentage(value: string | number): string {
   const num = typeof value === 'string' ? parseNumber(value) : value;
   if (Number.isNaN(num)) return '-';

@@ -1,0 +1,429 @@
+# Sator — system handoff
+
+For a developer who has never seen this repository and has to change it safely.
+It does not transcribe code: where a file is the authority, this names it.
+
+Per-component detail: `api/README.md`, `app/README.md`, `admin/README.md`.
+Standing rules: `CLAUDE.md`. Branch state and open debt: `docs/STATUS.md`.
+
+---
+
+## 1. What the product is
+
+Sator calculates **SPV — Sementes Puras Viáveis** (pure viable seeds) for forage
+seed buyers. From a lot's label — purity, viability, germination, thousand-seed
+weight — plus a sowing rate, it answers what decides a purchase: viable seeds and
+established plants per square metre and per linear metre, and cost per hectare.
+
+- **`app/`** — customer application. Calculator, cultivar catalogue, comparison
+  of two calculations, PDF reports. Installable, offline-capable, phone-first.
+- **`admin/`** — staff application. Cultivars and agronomic details, partners and
+  brands, per-brand standards and PMS tables, users and roles, login analytics.
+- **`api/`** — Go. Source of truth for every rule below; the frontends mirror
+  rules for the interface's sake, they never own one.
+
+Customers have no accounts in the usual sense: a **partner brand** signs in with
+a four-digit code, and that brand session is the identity behind everything the
+customer application does. No public self-registration, no payments, no
+multi-tenancy beyond partner/brand, no native app — treat all four as out of
+scope unless someone puts them back in.
+
+Product text is Portuguese; code and engineering docs are English. The interface
+ships in Portuguese, English and Spanish, Portuguese being the source language.
+`<html lang>` follows the chosen language, not the source one: `index.html`'s
+boot script resolves it for the first paint, `LanguageProvider` keeps it current
+after a switch.
+
+---
+
+## 2. The domain rules
+
+Each is enforced in `api/`. Some are reproduced in the frontends for immediacy;
+that duplication is deliberate.
+
+### 2.1 The SPV calculation
+
+`app/src/features/calculator/utils/spvCalculations.ts` is the authority and is
+short enough to read in full.
+
+```
+pure seeds per gram          = (1000 / PMS) × purity
+pure viable seeds per gram   = pure seeds per gram × viability
+pure viable seeds per m²     = pure viable seeds per gram × kg/ha × 0.1
+established plants per m²    = pure viable seeds per m² × germination
+investment per hectare       = price per kg × kg/ha
+```
+
+Two properties matter more than the arithmetic. **Nothing rounds before a view
+formats it** — `computeRawResults` returns raw numbers and the comparison feature
+derives from the same function, so the table and the report cannot disagree.
+Money is the exception, fixed to two decimals, because a floating-point artefact
+in a currency string reads as a bug. Views round counts on the way to the screen
+(§2.6), which is not the same thing and must not migrate upstream. And
+**per-linear-metre figures depend on row
+spacing**, so they are comparable only between two inline sowings; the comparison
+drops them when the two sides used different methods.
+
+### 2.2 PMS, standards and where a number comes from
+
+PMS belongs to a seed lot, not a cultivar, so a brand records the values it works
+with. A **standard** is a named table of PMS values owned by a partner brand,
+holding one value per cultivar; picking one fills the calculator's PMS in.
+
+Three cases, and the third causes the bugs:
+
+1. The standard has a value for this cultivar — use it, read-only.
+2. The user picks the explicit "Other" option — editable.
+3. **The standard exists but has no value for this cultivar** — also editable,
+   and a normal state, not an error.
+
+Case 3 has broken twice. Editability must be derived fresh from the form, the
+cultivar and the standards list on every render — never from whether a typed
+value happens to be null, which only resynchronises when the *standard* changes
+and goes stale the moment the *cultivar* does.
+
+Standards can be **shared** or **copied**, and the difference is the feature:
+share points two standards at one `pms_set` so edits on either side change both;
+copy forks the values at creation and later edits never reach the copy.
+Detaching forks onto a new set and clears sharing on both sides. Deleting one
+side of a shared pair must not take the set — the set dies with the last standard
+pointing at it. Deleting a *brand* cascades in the database and bypasses the
+service's orphan cleanup, so another brand on that shared set must keep working.
+`api/internal/server/integration_test.go` enumerates these as numbered scenarios;
+read them before changing the feature.
+
+### 2.3 BRS cultivars and watermark licensing
+
+BRS cultivars are EMBRAPA-restricted. Not every brand may sell them, and a report
+for one must carry the logos of a brand that may.
+
+Resolution (`api/internal/partner_brands`): the session's own brand when it is
+licensed (`can_sell_brs`), otherwise the single brand designated default BRS
+brand. If neither exists resolution **fails** and PDF generation aborts — an
+unlicensed watermark is exactly what this feature exists to prevent. The same
+resolution picks the standards, so standards and logo cannot disagree.
+
+- At most one brand holds the default (partial unique index), so granting it
+  strips the current holder in the same transaction.
+- A check constraint forbids default-without-licence; `admin/`'s form mirrors it
+  so unchecking the licence cannot produce a state the backend rejects.
+- The licence rides the brand auth response as `can_sell_brs`, so `app/` decides
+  locally: a licensed brand never calls `GET /standards/brs` or `GET /brs-brand`
+  at all, because both resolve to the session brand it already holds. Only an
+  unlicensed brand fetches, and `StandardsProvider` prefetches that at boot and
+  caches it.
+- Licence changes cannot ride an SSE *entity*: `partner_brands` is not in
+  `brandVisibleEntities`, so a brand session never receives it. They ride the
+  `session_refresh` control frame instead — targeted at the edited brand, or
+  fanned out to every brand session when the default holder moves.
+
+### 2.4 Species
+
+`api/internal/cultivar/species.go` holds the nineteen accepted binomials. **The
+displayed genus is a trade name, not the binomial's first word**: the trade still
+says *Brachiaria* and *Panicum* where taxonomy says *Urochloa* and
+*Megathyrsus*. Never split the binomial — read the field or call
+`GET /cultivars/species`. Genus and label resolve at map time and are never
+stored; an empty species normalises to `NULL`.
+
+### 2.5 Cultivar detail text and translation
+
+Growth form and usage are stored **per locale** (`*_pt`, `*_en`, `*_es`, plus
+`*_source_lang`) and filled by DeepL on every write. Staff type one language; the
+API detects which and translates the other two. The request carries one plain
+string, deliberately never per-locale fields, so the interface cannot bypass
+detection.
+
+- A nil field pointer leaves the columns alone (`COALESCE`); a non-nil empty
+  string clears them. Sending `null` for "clear" is a bug this codebase shipped.
+- The edit form reloads the language the staff member typed, so editing
+  round-trips through their own words.
+- **Both frontends must handle a bare string** where they expect the localized
+  object — that is a record cached before the feature existed, in Portuguese.
+- Older rows are filled by `backfill-translations`; `api/README.md` explains why
+  it must never exit non-zero.
+
+### 2.6 The comparison and its verdict
+
+Two calculations, never three: a third card has no place in a verdict, so a
+further add is refused rather than silently dropping the oldest, and an identical
+pair is refused too — it would render a 0% verdict and two rows nothing can tell
+apart. Both refusals raise their own toast; the user never loses the calculation
+they just ran. Entries live in `sessionStorage` only, never on the server.
+
+Two rules decide what the client is being shown, and both are stated in the app
+because a client who cannot check them has to take the number on faith:
+
+- **The percentage is taken over the lower value** — `(high − low) / low × 100`.
+  "A is 50% better than B" means A is 1.5 × B.
+- **The winner is a two-of-three majority** across established plants per
+  hectare, cost per 1,000 established plants and the efficiency index. The
+  advantage rows restate figures that already voted, so they are excluded from
+  the tally.
+
+`utils/calculationTrace.ts` re-derives every step from the entry's stored form
+through `computeRawResults`, so the sheet that explains the verdict cannot drift
+from the arithmetic that produced it. It is pure and locale-aware: a PDF appendix
+can consume it without creating a second source of truth.
+
+**Counts round for display only.** `formatCount` prints seeds and plants whole
+from 10 up and keeps one decimal below that, where rounding 0.4 plants/m² to "0"
+would read as none at all. Nothing upstream rounds — see §2.1 — so two entries
+can legitimately both display "127" while carrying a sub-1% delta computed on
+127.4 against 126.4.
+
+---
+
+## 3. How the pieces fit
+
+### 3.1 Backend shape
+
+`cmd/api/main.go` → `server.InitServer` → `MapHandlers` is the composition root.
+Hand-wired, no DI container: a new dependency is added there. Each
+`internal/<domain>/` is handler / service / model+mapper / dto. Database access
+is `pgx` with `sqlc`-generated queries; `internal/db/sqlc/` is generated, never
+hand-edited and never swept up in a rename.
+
+Every write is: open a transaction, build a querier on it, write, record an event
+in the same transaction, commit, and only then broadcast. Broadcasting first
+advertises a row that may not exist. External HTTP calls — DeepL in practice —
+happen *before* the transaction opens.
+
+Domain errors live in `internal/my_errors` and must be added to the `HTTPStatus`
+switch. Responses carry a machine-readable `code`; both frontends branch on that,
+never on message text.
+
+### 3.2 The two auth systems
+
+Two systems, not interchangeable, sharing one JWT secret:
+
+- **Staff** (`internal/user/auth`) — email and password, used by `admin/`.
+  Superuser is a flag on the user row.
+- **Partner brand** (`internal/partner_brands/auth`) — a four-digit code, used by
+  `app/`.
+
+Because both sign with the same secret, a valid signature proves nothing about
+which system issued a token. The `subject_type` claim does, and
+`RequireSubjectType` enforces it. Without that check a brand session — obtainable
+by guessing one of ten thousand codes — reaches every admin route. **This is the
+single most important invariant in the codebase.**
+
+Cookies are scoped to the API host, not the frontend origin, so one browser can
+hold a staff and a brand session against the same API — in dev both apps do.
+Hence separate cookie names per system, middleware reading a single cookie name
+rather than trying both, and subject-scoped session endpoints. A third subject
+type means extending `routes.go`, `handleSessionRefresh` and `handleSessionMe`;
+there is no registry.
+
+A brand's code is its only credential, so rotating it revokes that brand's
+refresh tokens *and* stamps `partner_brands.sessions_revoked_at` in the same
+transaction. The stamp is what ends the sessions already out there:
+`RequireActivePartner` refuses any access token whose `iat` predates it, so a
+device that slept through the revoke is stopped at its next request rather than
+living out the token's expiry. Both sides are second-precision — the column is
+written `date_trunc('second', NOW())` — so the sign-in that follows a revoke
+inside the same second survives. There is no standalone revoke endpoint: ending
+sessions without rotating the code only made everyone retype the same code.
+Deactivating a partner ends its brands' access on every device — the rejection
+path revokes every refresh token for the subject, not just the one presented.
+
+Brute force is held off by an in-memory per-key limiter plus a global counter.
+The global one is the backstop, because `X-Forwarded-For` is attacker-controlled
+unless a trusted proxy overwrites it — which is what `TRUST_PROXY_HEADERS`
+decides. Turning it on without such a proxy makes the per-IP limit resettable.
+
+### 3.3 Events and SSE
+
+Writes record an event row and broadcast it (`internal/sse`). A payload carries
+only identifiers — id, type, entity, who, when — never data; clients use it as a
+signal to refetch what they were already authorised to read. Brand sessions see a
+restricted subset of entities, staff see everything.
+
+Two things to remember. SSE is **live-only**: a client offline when an event
+fired never catches up, so anything that must survive a disconnect needs its own
+reconciliation on mount. And the backend's broadcast string and the frontend's
+check string are maintained separately and easy to typo apart — a mismatch fails
+silently, nothing errors, the screen just never updates.
+
+Beside the numbered stream run two unnumbered control frames, neither persisted
+nor replayed: `session_revoked` ends a session, and `session_refresh` tells one
+brand — or every brand, when the default BRS holder moves — to refetch its own
+brand and the standards resolved under it. They exist so brand-management changes
+can reach a brand session without putting `partner_brands` on the visible-entity
+allowlist: a brand is reachable with a guessed four-digit code and must not
+observe staff activity. Because they are never replayed, `AuthProvider` also
+refreshes the brand with `getMe()` on boot.
+
+### 3.4 Images
+
+Partner logos, brand logos and user avatars go through `internal/image` to
+S3-compatible storage (R2 in production, MinIO locally), deduplicated by
+SHA-256 — two entities can share one object, so deleting one must not remove the
+file from under the other. There is no public URL: a client resolves an id to a
+short-lived presigned URL. Reading those bytes with `fetch`, which the PDF
+watermark does, needs a CORS policy on the bucket, and writing that policy needs
+a more privileged token than the server has. See "Operator commands" in
+`api/README.md`.
+
+### 3.5 `app/` is offline-first
+
+It renders from IndexedDB first and reconciles with the network after. That
+shapes several rules:
+
+- Bumping `DB_VERSION` is what creates a new object store; an old tab holding a
+  connection blocks the upgrade, which is why the open path handles `blocked`.
+- **Brand-scoped stores stamp the session's brand id and a mismatch is a cache
+  miss.** Devices are shared; one brand must never see another's cached
+  standards, and logout clears those stores.
+- **Cached records predate fields added since.** Handle absent and legacy shapes,
+  not only null.
+- Offline availability comes from the Workbox precache, not from what
+  `index.html` preloads.
+
+The **service worker** has cost more debugging than anything else here. It is
+hand-written (`src/sw.ts`, `injectManifest`) rather than generated, so its
+`SKIP_WAITING` listener is attached synchronously; Workbox's generated worker
+buries that listener in an async module callback a stopped Android worker never
+reaches, which made the update button do nothing at all. It never skips waiting
+on its own, because taking over mid-session swaps the precache under a page whose
+lazy chunks already resolved to old hashes — the update prompt hands over and
+reloads only once the new worker has activated, since a timed reload comes back
+on the old precache and re-offers the same update forever. The worker, its
+registration (`src/lib/pwa.ts`) and that file's tests are byte-identical across
+both apps and diffed in CI; `admin/` once ran a stale fork whose button silently
+did nothing. Only the precache list differs — `app/` precaches everything,
+`admin/` only enough to install.
+
+### 3.6 `admin/` page structure
+
+A page does not render its own header actions. It calls `usePageHeader(titleKey)`
+and portals controls into a slot the layout owns
+(`components/layout/PageHeaderContext.tsx`). Below `md` they collapse into icon
+triggers over the header row, and only one may be open at a time — a flag in the
+provider, not per-component state.
+
+Breakpoint branching is JavaScript with a single early return, never a CSS
+`display` toggle: two mounted copies of a surface stay subscribed to the same
+state and each one's `hideOthers()` marks the other `aria-hidden`, so they hide
+each other, including the one just clicked.
+
+---
+
+## 4. Running it
+
+```sh
+./run                 # postgres + api + app + admin, from the repo root
+./run down            # stop everything; port 8080 gets squatted otherwise
+```
+
+Per component see each README: `api/` is `./run.sh` (Podman Postgres plus
+`go run`) with `./run.sh migrate`; the frontends are `npm run dev`.
+
+| Component | Verification, matching CI |
+| --- | --- |
+| `api/` | `gofmt -l .`, `go vet ./...`, `go test ./...`, `go build ./...` |
+| `app/`, `admin/` | `npm run lint`, `check:tokens`, `npm test`, `npm run build`, `check:csp`, `check:sw` |
+
+`check:csp` and `check:sw` read `dist/`, so they follow the build. A fourth
+workflow, `cross-app-guards-ci.yml`, diffs what the two frontends share
+byte-for-byte (`theme/{tokens,semantic,springs,theme.test}.ts`,
+`lib/{pwa,pwa.test}.ts`, `sw.ts`) and rejects icon imports outside
+`react-icons/lu`.
+
+To typecheck a frontend without building use
+`./node_modules/.bin/tsc --noEmit -p tsconfig.app.json`; plain `npx tsc --noEmit`
+resolves the solution-style `tsconfig.json`, checks nothing and reports success.
+That project excludes `src/sw.ts`, whose `WebWorker` lib cannot share a program
+with `DOM` — only `npm run build` (`tsc -b`) reaches it.
+
+The `integration`-tagged Go suite needs a real Postgres and is skipped, not
+failed, when one is unreachable. A green `go test ./...` therefore does **not**
+mean the transactional paths ran.
+
+---
+
+## 5. Deployment and environments
+
+| Component | Platform | Notes |
+| --- | --- | --- |
+| `api/` | Railway, from `api/Dockerfile` | Migrations run on deploy |
+| `app/`, `admin/` | Vercel, `vercel.json` each | SPA rewrite plus security headers |
+| Database | Postgres on Railway | Goose migrations |
+| Object storage | Cloudflare R2 | MinIO locally |
+| Email | Resend HTTPS API | Some hosts block outbound SMTP entirely |
+| Geo | MaxMind GeoLite2 | Downloaded at startup, refreshed weekly |
+
+**Railway deploys on push and migrations apply before a human looks at them.**
+Settle environment variables and any backfill a migration depends on before
+pushing, not after.
+
+The API's major version is the route prefix, `/api/v{major}`, so a major bump is
+breaking and forces a frontend redeploy. Root `VERSION` is the source of truth
+and `./bump-version.sh` propagates it; never hand-edit the subdirectory copies.
+
+Every environment variable is documented inline in `api/example.env`; the ones
+that change behaviour rather than carry credentials are called out in
+`api/README.md`.
+
+---
+
+## 6. Operational runbook
+
+**A deploy went out but users still see the old build.** Expected for one
+navigation — the new service worker waits rather than taking over mid-session,
+and the update prompt is what hands over. Being re-offered the same update
+repeatedly means the reload is happening before the new worker activates; check
+`src/lib/pwa.ts`. The console line *Service worker ignored SKIP_WAITING; dropping
+it and reloading* means the update did land, but through the expensive fallback:
+the worker never woke for the message, which should not happen now that `sw.ts`
+is hand-written. That line is the signal to reach for a real device.
+
+**Login analytics show no location.** Geo needs `TRUST_PROXY_HEADERS=true` behind
+the proxy *and* MaxMind credentials. Private, loopback and carrier-NAT addresses
+resolve to nothing by design. The database lives in the container filesystem, so
+every deploy re-downloads roughly 60 MB against a free-tier limit of 30 a day — a
+crash-looping service will burn the quota.
+
+**Cultivar text saves but is not translated.** Check the DeepL key's tier against
+`DEEPL_BASE_URL`: free keys end in `:fx` and work only against `api-free`, paid
+keys only against `api`, either crossed returns 403.
+
+**A brand should no longer have access.** Deactivating its partner ends access at
+the next request or refresh, on every device. Changing the brand's code, with the
+dialog's revoke box left ticked, ends every session at its next request —
+including access tokens already issued.
+
+**Somebody needs a staff account.** Invites are sent from `admin/`. The first
+superuser is created at boot from `SUPERUSER_EMAIL` / `SUPERUSER_PASSWORD`; there
+is no public registration route and `Register` has no HTTP endpoint.
+
+**Images 404 or the PDF watermark is missing.** The bucket's CORS policy is what
+lets the browser read presigned bytes with `fetch`. Re-run `sync-cors` with a
+temporarily elevated storage token.
+
+---
+
+## 7. Working on this safely
+
+**A green jsdom suite is not evidence for anything involving layers.** Ten
+defects on this branch appeared only in a real browser after every test passed —
+dismissable layers, focus restoration, stacking, portal timing, paint order.
+Anything of that shape has to be driven in Chromium, and service-worker changes
+on a real Android device. `docs/STATUS.md` tracks what is still owed one.
+
+**The two frontends are parallel, not shared.** No shared package, by decision.
+Design tokens and the whole PWA update path are duplicated byte-identically and a
+CI job diffs them — edit one copy and copy it across, never hand-edit both.
+Per-app files (`recipes.ts`, `density.ts`, each precache list) are outside that
+guard on purpose. Everything else is duplicated *without* a guard and free to
+diverge; that is the design, not neglect.
+
+**Read the theme before styling anything.** Screens use semantic roles from
+`theme/semantic.ts`, `textStyle` names and role radii — never hand-picked scale
+steps, raw font sizes or pixel radii. A per-app `npm run check:tokens` enforces
+this for files listed in `scripts/migrated-files.json`; add a file there in the
+same commit that migrates it.
+
+Beyond those, `CLAUDE.md` carries the standing rules and accumulated traps and is
+worth one read end to end before the first substantial change. `docs/STATUS.md`
+carries what is unfinished, unverified or deliberately parked.

@@ -1,0 +1,99 @@
+package helpers
+
+import (
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"net/url"
+	"regexp"
+
+	"github.com/go-playground/validator/v10"
+)
+
+type Response struct {
+	Status int    `json:"status"`
+	Data   any    `json:"data,omitempty"`
+	Error  string `json:"error,omitempty"`
+	// Stable identifier a client can branch on. The Error string is prose and
+	// may be reworded; this may not.
+	Code string `json:"code,omitempty"`
+}
+
+func WriteJSON(w http.ResponseWriter, status int, data any) error {
+	w.Header().Add("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	body := Response{
+		Data:   data,
+		Status: status,
+	}
+	return json.NewEncoder(w).Encode(body)
+}
+
+func WriteError(w http.ResponseWriter, status int, err error) {
+	WriteErrorCode(w, status, err, "")
+}
+
+func WriteErrorCode(w http.ResponseWriter, status int, err error, code string) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+
+	msg := "unknown error"
+	if err != nil {
+		msg = err.Error()
+	}
+
+	if status >= http.StatusInternalServerError {
+		if err != nil {
+			log.Printf("internal error handling request: %v", err)
+		}
+		msg = "internal server error"
+		code = ""
+	}
+
+	resp := Response{Status: status, Error: msg, Code: code}
+	_ = json.NewEncoder(w).Encode(resp)
+}
+
+// Caps a JSON request body. The largest legitimate one is a 200-id batch
+// presign (~8KB); this leaves generous headroom and stops an unbounded body
+// from being read fully into memory before validation rejects it.
+const MaxJSONBodyBytes = 1 << 20 // 1MB
+
+func ParseJSON(r *http.Request, v any) error {
+	if r.Body == nil {
+		return fmt.Errorf("missing request body")
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, MaxJSONBodyBytes))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		return err
+	}
+	return validate.Struct(v)
+}
+
+// Same struct-tag rules as ParseJSON, for DTOs hand-built from multipart values.
+func ValidateStruct(v any) error {
+	return validate.Struct(v)
+}
+
+var validate = validator.New()
+
+func init() {
+	validate.RegisterValidation("slug", validateSlug)
+	validate.RegisterValidation("httpurl", validateHTTPURL)
+}
+
+func validateSlug(fl validator.FieldLevel) bool {
+	matched, _ := regexp.MatchString(`^[a-z0-9]+(?:-[a-z0-9]+)*$`, fl.Field().String())
+	return matched
+}
+
+func validateHTTPURL(fl validator.FieldLevel) bool {
+	raw := fl.Field().String()
+	if raw == "" {
+		return true
+	}
+	u, err := url.ParseRequestURI(raw)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
+}
