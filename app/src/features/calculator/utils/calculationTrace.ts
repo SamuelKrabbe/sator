@@ -25,6 +25,14 @@ export interface EntryTrace {
 const num = (value: number, locale: string, max = 3) =>
   Number.isFinite(value) ? toLocaleFormat(value, locale, 0, max) : '-'
 
+// Money never trims to "1" beside a "0,96" in the same column.
+const money = (value: number, locale: string) =>
+  Number.isFinite(value) ? toLocaleFormat(value, locale, 2, 2) : '-'
+
+// Same reason, one decimal: the indicator card formats this ratio identically.
+const ratio = (value: number, locale: string) =>
+  Number.isFinite(value) ? toLocaleFormat(value, locale, 1, 1) : '-'
+
 export function buildCalculationTrace(entry: ComparisonEntry, locale: string): EntryTrace {
   const form = entry.form
   const pms = parseNumber(entry.result?.pms ?? '')
@@ -50,7 +58,7 @@ export function buildCalculationTrace(entry: ComparisonEntry, locale: string): E
     { labelKey: 'calculator.weightPerHectareLabel', value: `${num(weightPerHectare, locale)} kg/ha` },
     // Not calculator.pricePerKgLabel: that key wants a currency symbol param the
     // trace has no reason to thread through.
-    { labelKey: 'trace.pricePerKg', value: num(pricePerKg, locale, 2) },
+    { labelKey: 'trace.pricePerKg', value: money(pricePerKg, locale) },
   ]
   if (isInline) {
     inputs.push({
@@ -107,26 +115,31 @@ export function buildCalculationTrace(entry: ComparisonEntry, locale: string): E
     {
       labelKey: 'trace.plantsPerHectare',
       helpKey: 'trace.plantsPerHectareHelp',
-      expression: `${num(raw.establishedPlantsPerM2, locale, 1)} × ${num(10000, locale, 0)}`,
+      // Four decimals, not the step's own one: ×10.000 only moves the comma, so
+      // the printed line reproduces the printed total exactly. At one decimal a
+      // client checking it on paper reads 24 × 10.000 and gets 240.000.
+      expression: `${num(raw.establishedPlantsPerM2, locale, 4)} × ${num(10000, locale, 0)}`,
       value: num(plantsPerHectare, locale, 0),
     },
     {
       labelKey: 'trace.investmentPerHectare',
       helpKey: 'trace.investmentPerHectareHelp',
-      expression: `${num(pricePerKg, locale, 2)} × ${num(weightPerHectare, locale)}`,
-      value: num(raw.investmentPerHectare, locale, 2),
+      expression: `${money(pricePerKg, locale)} × ${num(weightPerHectare, locale)}`,
+      value: money(raw.investmentPerHectare, locale),
     },
     {
       labelKey: 'trace.costPerThousandPlants',
       helpKey: 'trace.costPerThousandPlantsHelp',
-      expression: `${num(raw.investmentPerHectare, locale, 2)} ÷ (${num(plantsPerHectare, locale, 0)} ÷ ${num(1000, locale, 0)})`,
-      value: num(raw.investmentPerHectare / (plantsPerHectare / 1000), locale, 2),
+      // "Divide by the plants, then times a thousand" checks out in a client's
+      // head; a ÷ (b ÷ c) does not.
+      expression: `(${money(raw.investmentPerHectare, locale)} ÷ ${num(plantsPerHectare, locale, 0)}) × ${num(1000, locale, 0)}`,
+      value: money(raw.investmentPerHectare / (plantsPerHectare / 1000), locale),
     },
     {
       labelKey: 'trace.efficiencyIndex',
       helpKey: 'trace.efficiencyIndexHelp',
-      expression: `${num(plantsPerHectare, locale, 0)} ÷ ${num(raw.investmentPerHectare, locale, 2)}`,
-      value: num(plantsPerHectare / raw.investmentPerHectare, locale, 1),
+      expression: `${num(plantsPerHectare, locale, 0)} ÷ ${money(raw.investmentPerHectare, locale)}`,
+      value: ratio(plantsPerHectare / raw.investmentPerHectare, locale),
     },
   )
 

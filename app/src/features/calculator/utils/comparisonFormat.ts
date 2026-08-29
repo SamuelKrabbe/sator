@@ -40,5 +40,7 @@ export function formatIndicator(
   if (!Number.isFinite(value)) return '—'
   if (MONEY.includes(key)) return formatCurrency(value, language)
   if (COUNT.includes(key)) return formatCount(value, locale)
-  return toLocaleFormat(value, locale, 0, 1)
+  // Both decimals, always: a "999" beside a "1.042,4" reads as two different
+  // measurements of the same row.
+  return toLocaleFormat(value, locale, 1, 1)
 }
