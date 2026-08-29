@@ -1,7 +1,3 @@
-import { Cloudinary } from '@cloudinary/url-gen'
-import { scale } from '@cloudinary/url-gen/actions/resize'
-import { format } from '@cloudinary/url-gen/actions/delivery'
-import { png } from '@cloudinary/url-gen/qualifiers/format'
 import type { ClientData } from '@/features/calculator';
 import type { DictKey } from '@/i18n';
 import type { WatermarkData, WatermarkFallbacks } from './types';
@@ -11,20 +7,6 @@ declare const __APP_VERSION__: string
 
 type Doc = import('jspdf').jsPDF
 type Translate = (key: DictKey, params?: Record<string, string | number>) => string
-
-const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-const cld = new Cloudinary({ cloud: { cloudName: CLOUDINARY_CLOUD_NAME } })
-
-function cloudinarySvgToPngUrl(svgUrl: string, width = 1600): string {
-  const match = svgUrl.match(/\/upload\/(?:v\d+\/)?(.+?)(?:\.\w+)?$/)
-  if (!match) return svgUrl
-  const publicId = match[1]
-  return cld
-    .image(publicId)
-    .delivery(format(png()))
-    .resize(scale().width(width))
-    .toURL()
-}
 
 async function fetchImageAsDataUrl(path: string): Promise<string> {
   const res = await fetch(path)
@@ -37,12 +19,6 @@ async function fetchImageAsDataUrl(path: string): Promise<string> {
     reader.onload = () => resolve(reader.result as string)
     reader.readAsDataURL(blob)
   })
-}
-
-async function loadImage(url: string, width = 1600): Promise<string> {
-  const isSvg = url.endsWith('.svg')
-  const finalUrl = isSvg ? cloudinarySvgToPngUrl(url, width) : url
-  return fetchImageAsDataUrl(finalUrl)
 }
 
 async function getImageDimensions(dataUrl: string): Promise<{ width: number; height: number }> {
@@ -252,7 +228,7 @@ for (const wm of watermarks) {
   let data: string
   try {
     if (wm.url) {
-      data = await loadImage(wm.url, 1600)
+      data = await fetchImageAsDataUrl(wm.url)
     } else if (wm.fallback) {
       data = await fetchImageAsDataUrl(wm.fallback)
     } else {

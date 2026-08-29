@@ -88,8 +88,14 @@ Please do not disclose publicly before it has been reviewed. Details in
 
 ## Licence
 
-Proprietary. All rights in the source code, documentation, visual identity and
-remaining components belong to the rights holder. Reproduction, modification and
-distribution without prior authorisation are prohibited.
+Proprietary — see [`LICENSE`](LICENSE). All rights in the source code,
+documentation, visual identity and database schema are reserved to the copyright
+holder; no licence is granted except by separate written agreement. Reproduction,
+modification and distribution without prior authorisation are prohibited.
 
-© 2026. All rights reserved.
+Third-party components remain under their own licences, listed with their
+copyright notices in [`docs/THIRD_PARTY_LICENSES.md`](docs/THIRD_PARTY_LICENSES.md).
+That file is generated — run `node scripts/gen-third-party-licenses.mjs` after
+any dependency change.
+
+© 2026 Samuel Krabbe. All rights reserved.
