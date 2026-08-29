@@ -23,6 +23,14 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   Verified on a real Android device against a locally served build; the live
   deploy is one look away and `check:csp` covers the only part that could differ.
 - **Legal documents are not split per app**, only updated as shared content.
+- **The privacy policy carries four unfilled placeholders** — razão social, CNPJ,
+  and the Encarregado's name and address — plus a support mailbox that is still
+  personal. It must not be published until those are real. See the 2026-08-29
+  entry.
+- **`admin/` still eager-loads the six legal `.md` files.** `LegalPage` is
+  imported directly in `admin/src/App.tsx` and re-exported from the legal barrel,
+  which is the entry-chunk problem `app/` fixed by making it `lazy()` by path.
+  Not a regression, just untouched.
 - **Two commits carry the wrong attribution** (`351e6ac`, `8d52769`) from a
   sibling agent's broad `git add`. Tree content is correct; worth one squash pass
   at branch finish if clean history is wanted.
@@ -36,6 +44,67 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   generated and then corrected by hand. That blocks a transparent `favicon.svg`
   for browser tabs, and it is why the seed on the mark is still a plain circle
   rather than the teardrop it should be. See the 2026-08-26 entry.
+
+## Landed: LGPD compliance pass, 2026-08-29
+
+Four things, all driven by reading the policy against the schema rather than
+against the plan.
+
+**The policy itself** was rewritten across `{pt,en,es}` and is now seventeen
+sections: a controller and Encarregado block, a purpose-to-legal-basis table
+(art. 7º), the international transfer disclosure the schema always required
+(art. 33, II — Railway, Cloudflare R2, Resend and DeepL all sit outside Brazil),
+a retention table, the complete art. 18 rights list with the art. 19 deadlines,
+the art. 48 incident duty, an 18+ statement, and acceptance that is no longer
+consent-by-use. `LEGAL_VERSION` is `2026-08-29` in both apps.
+
+**Four placeholders are deliberately unfilled** — `[RAZÃO SOCIAL DA EMPRESA]`,
+`[CNPJ]`, `[NOME DO ENCARREGADO]`, `[encarregado@dominio.com.br]`. The controller
+is the father's company, and guessing a legal name into a legal document is
+worse than an obvious blank. The support address is still a personal mailbox and
+has to move to a company-owned one before this is published.
+
+**`login_analytics_events` had unbounded IP retention**, which was the largest
+live exposure in the schema. `00024` adds a `created_at` index and a statement
+trigger calling `prune_login_analytics_events()`, which deletes past six months
+— the window Marco Civil art. 15 obliges for access records, and now the window
+the policy states. Pruning on write rather than on a scheduler because there is
+no scheduler here to depend on.
+
+**Acceptance is now recorded server-side.** `00025` adds `legal_acceptances`
+(subject id, subject type, document version, timestamp) with a unique index on
+subject plus version; `internal/legal` exposes `POST /legal/acceptance` and
+`GET /legal/acceptance/{version}`, both `protected`, since both subject types
+accept the same documents.
+
+The wiring is the part worth remembering. The gate in `App.tsx` renders *above*
+the router and before `/sign-in`, so at the moment somebody accepts there is no
+session to attach a record to and a naive POST 401s. So `localStorage` stays the
+gate — a UX flag, not evidence — and `useLegalAcceptanceSync` posts the proof
+from `ProtectedRoute` once a session exists, guarded by a
+`legalAcceptanceSynced` marker and retried on the next mount if it fails. The
+endpoint is idempotent on `(subject, version)`, so a duplicate POST is free.
+`features/legal/api/legal.ts` imports `fetchWithRefresh` by path rather than
+from the auth barrel: `ProtectedRoute` lives *in* that barrel, and the barrel
+route closes an import cycle.
+
+## Landed: SVG uploads, 2026-08-29
+
+Three admin file pickers advertised `image/svg+xml` while the engine decoded
+through Go's image packages, which cannot read SVG. The `accept` attribute was
+a lie for however long it had been there.
+
+Rather than narrow the pickers, the engine now handles it: `internal/image/
+svg.go` sniffs the root tag in the first kilobyte (SVG has no magic number) and
+rasterizes with `oksvg` + `rasterx` — pure Go, no cgo, no network or filesystem
+access from the stream parser. It rasterizes at `maxDim` rather than at the
+`viewBox`, because the source is vector and a 24×24 icon should still upload as
+a full-size logo. Everything still lands as a transparent PNG.
+
+**`oksvg` ignores `<text>` and drops it without an error.** A logo with live
+text rasterizes with the text missing and nothing complains. Text has to be
+converted to outlines before upload. That is the whole reason to hesitate about
+this dependency, and it is in `CLAUDE.md` for that reason.
 
 ## Landed: `main` adopted as the mainline, 2026-08-28
 

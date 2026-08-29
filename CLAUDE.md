@@ -69,7 +69,9 @@ Config `.env` (copy `example.env`). After editing
 - Domain errors live in `internal/my_errors` and must be added to the
   `HTTPStatus` switch. Frontends branch on `code`, never message text.
 - Images (partner/brand/user only) via `internal/image` (R2/MinIO). No public
-  URL — `GET /images/{id}/url`.
+  URL — `GET /images/{id}/url`. Every upload is normalised to a PNG. SVG is
+  sniffed by root tag and rasterized at `maxDim` through `oksvg`, which
+  **silently drops `<text>`** — logos with live text must ship as outlines.
 - Anything that writes to disk needs its directory created and chowned in the
   `Dockerfile`; the container runs as `appuser` in a root-owned `/app`.
 - Changing a brand's `code` revokes that brand's refresh tokens in the same tx.
