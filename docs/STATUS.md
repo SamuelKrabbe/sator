@@ -24,10 +24,11 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   record silently (`[legal] acceptance sync failed`); the route answers `401`
   now, so consent is recorded again. The remaining API gap is a version file, no
   behaviour. The frontend gap is the `ignoreCommand` skip described below.
-- **The update-button fix is written and tested but not yet seen on a device.**
-  The frozen-PWA reproduction and the root cause are in the 2026-08-29 entry
-  below; the fix ships in 5.1.4 and needs one more real update cycle to confirm
-  the toast does not come back after the reload.
+- **Silent updates are unseen on a device.** The prompt is deleted and 5.1.7
+  applies a waiting build at startup only; the frozen-PWA cycles behind that
+  decision are in the 2026-08-29 entries below. What is owed is one launch after
+  5.1.7 is live, confirming the new build lands with nothing on screen and the
+  session cap holds when the frozen worker takes the unregister path.
 - **A PDF appendix for the calculation trace is not built.** The trace builder is
   pure and locale-aware precisely so `lib/pdf` can consume it; the client keeps
   the PDF, so that is where the derivation ultimately belongs.
