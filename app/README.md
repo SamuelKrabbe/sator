@@ -113,9 +113,14 @@ backgrounded PWA. That reload also starts before the new worker claims the page,
 so the document it lands on is uncontrolled and sees `registration.active` change
 under it: `pwa.ts` flags its own reload in `sessionStorage` and the next document
 swallows exactly one takeover, or the app re-offers the build that just landed
-and the button reads as broken. If the worker still ignores the message, `discardAndReload()`
-unregisters and reloads — correct but a full ~5 MB re-precache, so it is the last
-resort, not the path.
+and the button reads as broken. A worker the phone stopped drops the first
+`SKIP_WAITING` silently, so it is posted up to four times, 3 s apart, re-reading
+`registration.waiting` each attempt; without the retries the unregister fallback
+was the normal Android outcome. If the worker ignores all of them,
+`discardAndReload()` unregisters and reloads — correct but a full ~5 MB
+re-precache, so it is the last resort, not the path. The tap raises a `loading`
+toast at once, because the answer can be ten seconds away and the prompt it
+replaces is already gone.
 
 Sign-out posts `CLEAR_IMAGE_CACHE`, which sweeps the current image cache *and*
 the retired names beside it; the worker also drops those on `activate`. A

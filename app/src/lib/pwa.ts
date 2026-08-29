@@ -5,6 +5,11 @@ const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
 // Generous on purpose: a phone on mobile data may still be precaching, and
 // reloading early just serves the old build again.
 const ACTIVATION_TIMEOUT_MS = 15000
+// A worker Android has stopped drops the first SKIP_WAITING silently, so one
+// message and one long wait spent the whole budget on a worker that was never
+// listening. Four tries inside the old budget, then the fallback.
+const SKIP_WAITING_ATTEMPTS = 4
+const SKIP_WAITING_RETRY_MS = 3000
 // Our own update reload starts while the new worker is still activating, so the
 // document it lands on is uncontrolled and sees `active` change under it. Without
 // this flag the takeover check re-offered the build already on screen.
@@ -99,14 +104,20 @@ async function activateWaitingWorker(reload: () => void, onFailure: (why: Update
             return
         }
 
-        worker.postMessage({ type: 'SKIP_WAITING' })
+        // Measured on a real Android device against a frozen PWA: the first message
+        // is dropped outright and the worker answers a later one. Falling straight
+        // through to the fallback below made a full re-precache the normal path.
+        let activated: void | 'timeout' = 'timeout'
+        for (let attempt = 0; attempt < SKIP_WAITING_ATTEMPTS && activated === 'timeout'; attempt++) {
+            // The registration re-resolves waiting on each read, and the object the
+            // OS stopped is not always the one that answers.
+            ;(registration.waiting ?? worker).postMessage({ type: 'SKIP_WAITING' })
+            activated = await Promise.race([reaches(worker, 'activated'), after(SKIP_WAITING_RETRY_MS)])
+        }
 
-        const activated = await Promise.race([reaches(worker, 'activated'), after(ACTIVATION_TIMEOUT_MS)])
         if (activated === 'timeout') {
-            // Measured on a real Android device: a waiting worker the OS has stopped
-            // never receives the message, because the generated sw.js registers its
-            // listener inside an async module callback. Leaving it there stranded the
-            // app on the old build with the prompt already dismissed.
+            // A worker that answered none of them is stranded: leaving it there keeps
+            // the app on the old build with the prompt already dismissed.
             console.error('Service worker ignored SKIP_WAITING; dropping it and reloading')
             onFailure('activate-timeout')
             await discardAndReload(reload)

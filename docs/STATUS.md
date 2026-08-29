@@ -153,7 +153,24 @@ nothing waiting, fell through to a plain reload, came back controlled, and the
 toast stayed gone: the "it seems to have updated after I reopened it" part of
 the report.
 
-`pwa.ts` now flags its own reload in `sessionStorage` (`pwa-update-reload`) and
+The second cycle, against 5.1.4 on a frozen admin with the console attached at
+tap time, printed the rest of it:
+
+```
+[console.error] Service worker ignored SKIP_WAITING; dropping it and reloading
+```
+
+A worker the phone stopped drops the first message outright. One message and one
+15s wait meant the tap was followed by fifteen seconds of nothing — the toast
+already dismissed, no spinner, no reload — and then the unregister fallback,
+which does land the build but re-precaches ~5MB on mobile data. That fallback was
+written as a last resort and had quietly become the normal path on Android.
+`SKIP_WAITING` is now posted up to four times, 3s apart, re-reading
+`registration.waiting` each attempt, inside the same budget; the fallback stays
+for a worker that answers none of them. The tap also raises a `loading` toast
+(`common.updatingTitle`) immediately, so the wait is visible.
+
+`pwa.ts` also flags its own reload in `sessionStorage` (`pwa-update-reload`) and
 the next document swallows exactly one takeover, within a 30s grace window. A
 real `waiting` worker still prompts, and a takeover after the window still
 prompts — both covered by tests, and the pre-existing "stays quiet on a first
