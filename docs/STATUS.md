@@ -164,11 +164,14 @@ A worker the phone stopped drops the first message outright. One message and one
 15s wait meant the tap was followed by fifteen seconds of nothing — the toast
 already dismissed, no spinner, no reload — and then the unregister fallback,
 which does land the build but re-precaches ~5MB on mobile data. That fallback was
-written as a last resort and had quietly become the normal path on Android.
-`SKIP_WAITING` is now posted up to four times, 3s apart, re-reading
-`registration.waiting` each attempt, inside the same budget; the fallback stays
-for a worker that answers none of them. The tap also raises a `loading` toast
-(`common.updatingTitle`) immediately, so the wait is visible.
+written as a last resort and is simply where a frozen app updates.
+
+Retrying the message was tried and reverted: four posts 3s apart went unanswered
+on the device exactly like one did, so the retry bought nothing and only added
+code. What the measurement did buy is the wait — activation now gets 4s, not 15s
+(a live worker takes well under one), and the install phase keeps its own 15s.
+The tap also raises a `loading` toast (`common.updatingTitle`) immediately, so
+the seconds before the reload are visible instead of reading as a dead button.
 
 `pwa.ts` also flags its own reload in `sessionStorage` (`pwa-update-reload`) and
 the next document swallows exactly one prompt, within a 30s grace window. That

@@ -114,9 +114,9 @@ behind this way. Change the id, not the branch list.
   **byte-identical across both apps and CI-diffed**: edit `app/`'s copy and `cp`
   it across. The worker is hand-written (`injectManifest`) so `SKIP_WAITING`
   binds synchronously; `dist/sw.js` must stay free of `import`/`export`
-  (`check:sw`); reload only once the new worker reports `activated`. A stopped
-  worker still drops the first `SKIP_WAITING`, so it is posted four times before
-  the unregister fallback, which costs a full re-precache. That reload
+  (`check:sw`); reload only once the new worker reports `activated`. A frozen
+  worker answers no `SKIP_WAITING` at all (retrying was measured and reverted), so
+  a frozen app updates through the unregister fallback. That reload
   lands uncontrolled, so it is flagged in `sessionStorage` and the next document
   swallows one prompt — otherwise it re-offers the build just installed. A renamed
   runtime cache is *not* pruned by `cleanupOutdatedCaches()` — sweep retired

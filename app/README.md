@@ -114,14 +114,13 @@ so the document it lands on is uncontrolled, sees `registration.active` change
 under it, and — down the unregister path — finds a fresh worker sitting in
 `waiting`: `pwa.ts` flags its own reload in `sessionStorage` and the next
 document swallows exactly one prompt of either kind, or the app re-offers the
-build that just landed and the button reads as broken. A worker the phone stopped drops the first
-`SKIP_WAITING` silently, so it is posted up to four times, 3 s apart, re-reading
-`registration.waiting` each attempt; without the retries the unregister fallback
-was the normal Android outcome. If the worker ignores all of them,
-`discardAndReload()` unregisters and reloads — correct but a full ~5 MB
-re-precache, so it is the last resort, not the path. The tap raises a `loading`
-toast at once, because the answer can be ten seconds away and the prompt it
-replaces is already gone.
+build that just landed and the button reads as broken. A worker the phone froze answers no
+`SKIP_WAITING` at all — not the first and not a fourth twelve seconds later, both
+measured — so activation waits 4 s and then `discardAndReload()` unregisters and
+reloads. That costs a full ~5 MB re-precache and is nonetheless where a frozen
+app updates; the install phase keeps its own 15 s, since precaching really can
+take that long. The tap raises a `loading` toast at once, because the prompt it
+replaces is already gone and the reload is a few seconds away.
 
 Sign-out posts `CLEAR_IMAGE_CACHE`, which sweeps the current image cache *and*
 the retired names beside it; the worker also drops those on `activate`. A

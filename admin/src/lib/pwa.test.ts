@@ -146,24 +146,16 @@ describe('registerServiceWorker', () => {
         expect(registration.waiting!.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
     })
 
-    it('posts SKIP_WAITING again when the first message is dropped', async () => {
-        // Measured on a real device: a PWA Android froze answered nothing for the
-        // whole timeout and only the unregister fallback landed the build, which
-        // costs a full re-precache. A stopped worker takes a later message.
+    it('gives up on an unanswered worker in seconds, not in fifteen', async () => {
+        // A frozen worker answered neither one message nor four spread over twelve
+        // seconds, measured on a real device. All the long wait bought was silence
+        // after a tap that had already dismissed the prompt.
         const activate = await prompt()
-        const waiting = registration.waiting!
-        let posts = 0
-        waiting.postMessage.mockImplementation(() => {
-            posts += 1
-            if (posts >= 2) waiting.advance('activated')
-        })
+        registration.waiting!.postMessage.mockImplementation(() => { })
 
         activate()
-        await vi.advanceTimersByTimeAsync(9000)
-
-        expect(posts).toBeGreaterThan(1)
-        expect(registration.unregister).not.toHaveBeenCalled()
-        expect(reload).toHaveBeenCalled()
+        await vi.advanceTimersByTimeAsync(6000)
+        expect(registration.unregister).toHaveBeenCalled()
     })
 
     it('drops a worker that ignores SKIP_WAITING and reloads without it', async () => {
