@@ -6,7 +6,6 @@
   "src/components/layout/Footer.tsx",
   "src/components/layout/Header.tsx",
   "src/components/layout/NavigationBar.tsx",
-  "src/components/layout/NavigationDrawer.tsx",
   "src/components/layout/NavigationIndicator.tsx",
   "src/components/layout/NavigationRail.tsx",
   "src/features/auth/components/AccountPanel.tsx",

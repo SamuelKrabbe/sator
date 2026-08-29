@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Box, CloseButton, Drawer, HStack, Portal, Text, VStack, useBreakpointValue } from '@chakra-ui/react'
+import { useLanguage } from '@/i18n'
 import { useSheetDragDismiss } from './useSheetDragDismiss'
 
 interface BottomSheetProps {
@@ -40,6 +41,7 @@ export function BottomSheet({
   bodyProps,
   contentMaxW,
 }: BottomSheetProps) {
+  const { t } = useLanguage()
   const [isScrolled, setIsScrolled] = useState(false)
   // Above md this is a centred dialog: drag-to-dismiss is a thumb gesture, and a
   // full-width sheet wastes a desktop window.
@@ -139,11 +141,16 @@ export function BottomSheet({
                 <HStack gap={2} flexShrink={0}>
                   {actions}
                   {/* The dialog has no drag and no backdrop strip to aim at, so it
-                      needs the one control a pointer expects. */}
+                      needs the one control a pointer expects. Not CloseTrigger:
+                      that slot is positioned absolutely and lands on the actions. */}
                   {asDialog && (
-                    <Drawer.CloseTrigger asChild>
-                      <CloseButton size="md" variant="ghost" borderRadius="full" />
-                    </Drawer.CloseTrigger>
+                    <CloseButton
+                      size="md"
+                      variant="ghost"
+                      borderRadius="full"
+                      aria-label={t('common.close')}
+                      onClick={() => onOpenChange(false)}
+                    />
                   )}
                 </HStack>
               </HStack>
