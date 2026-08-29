@@ -200,6 +200,10 @@ describe('SignIn flow', () => {
             expect(await readCachedStandards()).toHaveLength(1)
         })
 
+        // useSpvCalculator persists its live form on mount, so a seed written before
+        // that effect lands is overwritten with the empty form.
+        await waitFor(() => expect(sessionStorage.getItem(FORM_STORAGE_KEY)).not.toBeNull())
+
         // Simulate a standard the user had picked earlier in this session.
         sessionStorage.setItem(
             FORM_STORAGE_KEY,
