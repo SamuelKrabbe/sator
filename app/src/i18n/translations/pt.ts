@@ -155,7 +155,7 @@ export const pt = {
     reportTitle: 'Relatório',
     reportLead: '{{winner}} apresentou o melhor desempenho agronômico nesta comparação.',
     reportTie: 'Os dois cálculos se equivalem: nenhum apresentou vantagem agronômica relevante.',
-    reportStand: 'São {{plants}} plantas estabelecidas por hectare a mais que {{loser}}, uma diferença de {{percent}}%.',
+    reportStand: 'São {{plants}} plantas estabelecidas por hectare a mais que {{loser}}, uma diferença de {{percent}}.',
     reportCost: 'O custo por 1.000 plantas estabelecidas é de {{winnerCost}} contra {{loserCost}}.',
     reportPremium: 'Ainda que o investimento inicial por hectare seja maior ({{winnerInvestment}} contra {{loserInvestment}}), o custo por planta estabelecida é menor.',
     reportConclusion: 'A decisão deve considerar o valor entregue no campo — plantas estabelecidas por hectare —, e não apenas o preço de compra da semente.',

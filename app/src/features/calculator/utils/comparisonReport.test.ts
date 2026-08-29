@@ -38,17 +38,20 @@ const tFor =
     interpolate(lookup(dictionaries[language], key), params)
 
 const format = (_key: string, value: number) => value.toFixed(2)
+const percent = (value: number) => `${value.toFixed(1)}%`
 
 describe('buildComparisonReport', () => {
   it('names the winner and quantifies the stand', () => {
     const a = entry('Marandu', '4', '30')
     const b = entry('Mombaça', '4', '30', '50')
-    const paragraphs = buildComparisonReport(computeComparisonMetrics(a, b), a, b, tFor('pt'), format, comparisonLabelsById([a, b], tFor('pt'), 'pt'))
+    const paragraphs = buildComparisonReport(computeComparisonMetrics(a, b), a, b, tFor('pt'), format, percent, comparisonLabelsById([a, b], tFor('pt'), 'pt'))
 
     expect(paragraphs[0]).toContain('Marandu')
     expect(paragraphs.join(' ')).toContain('Mombaça')
     // 400 000 − 200 000 established plants per hectare.
     expect(paragraphs.join(' ')).toContain('200000.00')
+    // The advantage is a percentage: it must not borrow the plant-count format.
+    expect(paragraphs.join(' ')).toContain('100.0%')
     expect(paragraphs.at(-1)).toBe(dictionaries.pt.comparison.reportConclusion)
     expect(paragraphs.join(' ')).not.toContain('{{')
   })
@@ -64,6 +67,7 @@ describe('buildComparisonReport', () => {
       cheapLoser,
       tFor('pt'),
       format,
+      percent,
       comparisonLabelsById([dearWinner, cheapLoser], tFor('pt'), 'pt'),
     ).join(' ')
     expect(withPremium).toContain('Ainda que o investimento inicial')
@@ -76,6 +80,7 @@ describe('buildComparisonReport', () => {
       dearLoser,
       tFor('pt'),
       format,
+      percent,
       comparisonLabelsById([cheapWinner, dearLoser], tFor('pt'), 'pt'),
     ).join(' ')
     expect(withoutPremium).not.toContain('Ainda que o investimento inicial')
@@ -84,7 +89,7 @@ describe('buildComparisonReport', () => {
   it('degrades to the neutral form on a tie', () => {
     const a = entry('Marandu', '4', '30')
     const b = entry('Mombaça', '4', '30')
-    const paragraphs = buildComparisonReport(computeComparisonMetrics(a, b), a, b, tFor('pt'), format, comparisonLabelsById([a, b], tFor('pt'), 'pt'))
+    const paragraphs = buildComparisonReport(computeComparisonMetrics(a, b), a, b, tFor('pt'), format, percent, comparisonLabelsById([a, b], tFor('pt'), 'pt'))
     expect(paragraphs[0]).toBe(dictionaries.pt.comparison.reportTie)
   })
 
@@ -98,6 +103,7 @@ describe('buildComparisonReport', () => {
         b,
         tFor(language),
         format,
+      percent,
         comparisonLabelsById([a, b], tFor(language), language),
       )
       expect(paragraphs.length).toBeGreaterThan(2)

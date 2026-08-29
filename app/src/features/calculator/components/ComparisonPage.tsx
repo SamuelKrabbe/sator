@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { MdOutlineBalance } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
 import { EmptyState } from '@/components/common'
+import { formatDeltaPercent } from '@/utils/formatting'
 import { buildComparisonReport, computeComparisonMetrics, useComparisons } from '@/features/calculator'
 import { formatIndicator } from '../utils/comparisonFormat'
 import { comparisonLabels, comparisonLabelsById } from '../utils/entryLabel'
@@ -56,6 +57,7 @@ export function ComparisonPage() {
                       b,
                       t,
                       (key, value) => formatIndicator(key, value, language, locale),
+                      (value) => formatDeltaPercent(value, locale),
                       labels,
                   )
                 : [],

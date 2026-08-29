@@ -1,4 +1,4 @@
-import { formatValue, formatPercentage, formatCurrency } from '@/utils/formatting';
+import { formatValue, formatPercentage, formatCurrency, formatDeltaPercent } from '@/utils/formatting';
 import { dictionaries, lookup, interpolate, LOCALE_BY_LANGUAGE, type Language, type DictKey } from '@/i18n';
 import { sanitizeForFilename } from '@/lib/share';
 import {
@@ -149,6 +149,7 @@ export async function buildComparisonPdf(
     b,
     t,
     (key, value) => formatIndicator(key, value, language, locale),
+    (value) => formatDeltaPercent(value, locale),
     pdfLabels,
   )
 

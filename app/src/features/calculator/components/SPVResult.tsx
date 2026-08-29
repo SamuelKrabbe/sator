@@ -1,7 +1,7 @@
 import { Box, Button, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { motion } from 'motion/react'
 import { lazy, Suspense, useState } from 'react'
-import { formatCountValue, formatCurrency } from '@/utils/formatting'
+import { formatCount, formatCountValue, formatCurrency } from '@/utils/formatting'
 import { parseNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
@@ -141,7 +141,7 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                             <Stack gap={2}>
                                 <MetricRow
                                     label={t('calculator.totalSeeds')}
-                                    value={currentAreaResult.totalSeeds.toLocaleString(locale, { maximumFractionDigits: 0 })}
+                                    value={formatCount(currentAreaResult.totalSeeds, locale)}
                                     unit="Kg"
                                 />
                                 <MetricRow

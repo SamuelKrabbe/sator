@@ -5,6 +5,7 @@ import type { EntryLabel } from './entryLabel'
 
 type Translate = (key: DictKey, params?: Record<string, string | number>) => string
 type FormatIndicator = (key: IndicatorKey, value: number) => string
+type FormatPercent = (value: number) => string
 
 // One template per sentence: fragments concatenated in Portuguese clause order do
 // not survive translation.
@@ -14,6 +15,7 @@ export function buildComparisonReport(
   b: ComparisonEntry,
   t: Translate,
   format: FormatIndicator,
+  formatPercent: FormatPercent,
   labels: Record<string, EntryLabel>,
 ): string[] {
   const conclusion = t('comparison.reportConclusion')
@@ -36,7 +38,9 @@ export function buildComparisonReport(
       t('comparison.reportStand', {
         plants: format('plantsPerHectare', Math.abs(plants.a - plants.b)),
         loser: labels[loser.id].short,
-        percent: format('plantsAdvantage', plants.deltaPercent),
+        // Not format('plantsAdvantage', ...): that key formats a plant count, so
+        // a 12,3% advantage was reading as "12%" beside the card's "12,3%".
+        percent: formatPercent(plants.deltaPercent),
       }),
     )
   }

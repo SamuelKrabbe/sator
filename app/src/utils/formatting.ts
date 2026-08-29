@@ -58,6 +58,13 @@ export function formatCurrency(value: string | number | null | undefined, langua
   });
 };
 
+// A derived advantage, not a typed input: the tenth always shows, so a "5,0%"
+// never sits beside a "4,2%" looking like a coarser measurement.
+export function formatDeltaPercent(value: number, locale: string): string {
+  if (!Number.isFinite(value)) return '-'
+  return toLocaleFormat(value, locale, 1, 1) + '%'
+}
+
 export function formatPercentage(value: string | number, locale: string): string {
   const num = typeof value === 'string' ? parseNumber(value) : value;
   if (Number.isNaN(num)) return '-';

@@ -157,7 +157,7 @@ export const en = {
     reportTitle: 'Report',
     reportLead: '{{winner}} delivered the better agronomic performance in this comparison.',
     reportTie: 'The two calculations are equivalent: neither showed a relevant agronomic advantage.',
-    reportStand: 'That is {{plants}} more established plants per hectare than {{loser}}, a difference of {{percent}}%.',
+    reportStand: 'That is {{plants}} more established plants per hectare than {{loser}}, a difference of {{percent}}.',
     reportCost: 'The cost per 1,000 established plants is {{winnerCost}} against {{loserCost}}.',
     reportPremium: 'Even though the initial investment per hectare is higher ({{winnerInvestment}} against {{loserInvestment}}), the cost per established plant is lower.',
     reportConclusion: 'The decision should weigh the value delivered in the field — established plants per hectare — not the seed purchase price alone.',

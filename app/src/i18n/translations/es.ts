@@ -157,7 +157,7 @@ export const es = {
     reportTitle: 'Informe',
     reportLead: '{{winner}} presentó el mejor desempeño agronómico en esta comparación.',
     reportTie: 'Los dos cálculos son equivalentes: ninguno mostró una ventaja agronómica relevante.',
-    reportStand: 'Son {{plants}} plantas establecidas por hectárea más que {{loser}}, una diferencia de {{percent}}%.',
+    reportStand: 'Son {{plants}} plantas establecidas por hectárea más que {{loser}}, una diferencia de {{percent}}.',
     reportCost: 'El costo por 1.000 plantas establecidas es de {{winnerCost}} frente a {{loserCost}}.',
     reportPremium: 'Aunque la inversión inicial por hectárea sea mayor ({{winnerInvestment}} frente a {{loserInvestment}}), el costo por planta establecida es menor.',
     reportConclusion: 'La decisión debe considerar el valor entregado en el campo — plantas establecidas por hectárea — y no solo el precio de compra de la semilla.',

@@ -1,7 +1,7 @@
 import { Box, Flex, Stack, Text } from '@chakra-ui/react'
 import { MdArrowDownward, MdArrowUpward } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
-import { formatCurrency } from '@/utils/formatting'
+import { formatCurrency, formatDeltaPercent } from '@/utils/formatting'
 import { breakEvenPricePerKg, type ComparisonMetrics, type Indicator } from '../utils/comparisonMetrics'
 import type { EntryLabel } from '../utils/entryLabel'
 import { INDICATOR_LABEL_KEY, formatIndicator } from '../utils/comparisonFormat'
@@ -157,7 +157,7 @@ function IndicatorValue({
                 <Flex align="center" gap={1} mt={1}>
                     <Arrow size={14} />
                     <Text textStyle="label">
-                        {delta.toLocaleString(locale, { maximumFractionDigits: 1 })}% {better}
+                        {formatDeltaPercent(delta, locale)} {better}
                     </Text>
                 </Flex>
             )}

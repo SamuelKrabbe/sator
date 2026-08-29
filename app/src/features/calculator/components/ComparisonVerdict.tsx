@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Box, Flex, Stack, Text } from '@chakra-ui/react'
 import { MdArrowDownward, MdArrowUpward } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
-import { formatCurrency, toLocaleFormat } from '@/utils/formatting'
+import { formatCount, formatCurrency, formatDeltaPercent, toLocaleFormat } from '@/utils/formatting'
 import { parseNumber } from '@/utils/numbers'
 import { projectOverArea, type ComparisonMetrics, type IndicatorKey } from '../utils/comparisonMetrics'
 import type { EntryLabel } from '../utils/entryLabel'
@@ -55,7 +55,7 @@ export function ComparisonVerdict({ metrics, a, b, labels }: ComparisonVerdictPr
                             <Flex align="center" gap={1}>
                                 <Arrow size={16} />
                                 <Text textStyle="metric" color="text" fontVariantNumeric="tabular-nums">
-                                    {toLocaleFormat(indicator.deltaPercent, locale, 0, 1)}%
+                                    {formatDeltaPercent(indicator.deltaPercent, locale)}
                                 </Text>
                             </Flex>
                             <Text textStyle="label" color="muted">
@@ -92,7 +92,7 @@ export function ComparisonVerdict({ metrics, a, b, labels }: ComparisonVerdictPr
                         area: toLocaleFormat(projection.areaHa, locale, 0, 1),
                         money: formatCurrency(projection.investmentDifference, language),
                         cheaper: nameOf(projection.cheaperSide === 'a' ? a : b),
-                        plants: toLocaleFormat(projection.plantsDifference, locale, 0, 0),
+                        plants: formatCount(projection.plantsDifference, locale),
                         stronger: nameOf(projection.morePlantsSide === 'a' ? a : b),
                     })}
                 </Text>
