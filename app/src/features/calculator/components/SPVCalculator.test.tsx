@@ -179,11 +179,12 @@ async function renderCalculatedResult() {
 }
 
 describe('SPVCalculator flow', () => {
+    // Runs the same heaviest sequence as the tests below, so it needs their timeout.
     it('emphasises exactly one metric in the result', async () => {
         await renderCalculatedResult()
         const emphasised = document.querySelectorAll('[data-emphasis="true"]')
         expect(emphasised).toHaveLength(1)
-    })
+    }, 15000)
 
     // Heaviest interaction in the suite; 5000ms is too tight on a slow runner.
     it('calculates and displays SPV results for a filled-in form', async () => {

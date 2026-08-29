@@ -72,9 +72,9 @@ jobs:
       # Six families shipped side by side before P2.5 — Lucide's 2px open
       # stroke next to Material's solid fill in one view. Mixed stroke weight
       # is the kind of drift nobody reports and everybody feels.
-      - name: Only react-icons/lu is imported
+      - name: Only react-icons/md is imported
         run: |
-          if grep -rnE 'react-icons/[a-z0-9]+' app/src admin/src | grep -v 'react-icons/lu'; then
-            echo "::error::Import icons from react-icons/lu only — see docs/superpowers/specs/2026-08-03-visual-direction-design.md section 5.1"
+          if grep -rnE 'react-icons/[a-z0-9]+' app/src admin/src | grep -v 'react-icons/md'; then
+            echo "::error::Import icons from react-icons/md only — see docs/superpowers/specs/2026-08-03-visual-direction-design.md section 5.1"
             exit 1
           fi
