@@ -171,11 +171,16 @@ for a worker that answers none of them. The tap also raises a `loading` toast
 (`common.updatingTitle`) immediately, so the wait is visible.
 
 `pwa.ts` also flags its own reload in `sessionStorage` (`pwa-update-reload`) and
-the next document swallows exactly one takeover, within a 30s grace window. A
-real `waiting` worker still prompts, and a takeover after the window still
-prompts — both covered by tests, and the pre-existing "stays quiet on a first
-install" test was fixed while adding them: it fired `updatefound` before the
-registration promise resolved, so it never exercised anything.
+the next document swallows exactly one prompt, within a 30s grace window. That
+started as takeovers only, which the third device cycle proved too narrow: the
+unregister fallback reloads into a *fresh* registration whose worker sits in
+`waiting` for a moment, so the prompt came back through the `held` branch on a
+document already running the newest build. Both branches are suppressed now.
+Anything after the window still prompts.
+
+The pre-existing "stays quiet on a first install" test was fixed while adding
+these: it fired `updatefound` before the registration promise resolved, so the
+listener it meant to trigger was not attached and the assertion could not fail.
 
 ## Landed: documentation refresh and repo cleanup, 2026-08-29
 

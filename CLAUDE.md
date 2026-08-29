@@ -118,7 +118,7 @@ behind this way. Change the id, not the branch list.
   worker still drops the first `SKIP_WAITING`, so it is posted four times before
   the unregister fallback, which costs a full re-precache. That reload
   lands uncontrolled, so it is flagged in `sessionStorage` and the next document
-  swallows one takeover — otherwise it re-offers the build just installed. A renamed
+  swallows one prompt — otherwise it re-offers the build just installed. A renamed
   runtime cache is *not* pruned by `cleanupOutdatedCaches()` — sweep retired
   names on sign-out and `activate`, or they go on serving private images.
 - i18n is Portuguese-first; all three of `{pt,en,es}.ts` need every key. `app/`'s

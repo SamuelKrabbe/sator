@@ -160,10 +160,10 @@ export function registerServiceWorker(
         }
     })()
 
-    // Swallows exactly the takeover this document's own update reload was waiting
-    // for. A takeover after the grace window is a genuinely newer build.
-    let ignoreTakeover = consumeUpdateReload()
-    if (ignoreTakeover) window.setTimeout(() => { ignoreTakeover = false }, UPDATE_RELOAD_GRACE_MS)
+    // Swallows exactly one prompt on the document our own update reload produced.
+    // Anything after the grace window is a genuinely newer build.
+    let ignoreUpdateReload = consumeUpdateReload()
+    if (ignoreUpdateReload) window.setTimeout(() => { ignoreUpdateReload = false }, UPDATE_RELOAD_GRACE_MS)
 
     navigator.serviceWorker.addEventListener('controllerchange', reloadOnce)
 
@@ -185,8 +185,11 @@ export function registerServiceWorker(
                 // With no controlled client to wait for, a new worker activates instead
                 // of waiting — the page is just as stale, and nothing else reports it.
                 const tookOver = workerAtLoad && registration.active !== workerAtLoad ? registration.active : null
-                if (tookOver && !held && ignoreTakeover) {
-                    ignoreTakeover = false
+                // Our own update reload lands with the new worker still settling — held
+                // behind the unregister fallback's fresh registration, or taking over a
+                // moment later. Both describe the build already on screen.
+                if ((held || tookOver) && ignoreUpdateReload) {
+                    ignoreUpdateReload = false
                     return
                 }
                 if (held || tookOver) {

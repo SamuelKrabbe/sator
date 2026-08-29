@@ -248,6 +248,20 @@ describe('registerServiceWorker', () => {
         expect(activate).toBeNull()
     })
 
+    it('stays quiet about a worker left waiting by its own update reload', async () => {
+        // The unregister fallback reloads into a fresh registration, and the worker it
+        // installs can sit in `waiting` for a moment. On the device that raised the
+        // prompt again on a document already running the newest build.
+        sessionStorage.setItem('pwa-update-reload', '1')
+        ;(navigator.serviceWorker as unknown as { controller: unknown }).controller = null
+        let activate: (() => void) | null = null
+        vi.stubEnv('DEV', false)
+        registerServiceWorker((fn) => { activate = fn })
+
+        await vi.advanceTimersByTimeAsync(1000)
+        expect(activate).toBeNull()
+    })
+
     it('still offers a build that lands after the update reload has settled', async () => {
         sessionStorage.setItem('pwa-update-reload', '1')
         ;(navigator.serviceWorker as unknown as { controller: unknown }).controller = null

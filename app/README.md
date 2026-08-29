@@ -110,10 +110,11 @@ over and reloads **only once the new worker reports activated**; a timed reload
 comes back on the old precache and re-offers the same update forever. The
 registration is looked up again at click time, because Android freezes a
 backgrounded PWA. That reload also starts before the new worker claims the page,
-so the document it lands on is uncontrolled and sees `registration.active` change
-under it: `pwa.ts` flags its own reload in `sessionStorage` and the next document
-swallows exactly one takeover, or the app re-offers the build that just landed
-and the button reads as broken. A worker the phone stopped drops the first
+so the document it lands on is uncontrolled, sees `registration.active` change
+under it, and — down the unregister path — finds a fresh worker sitting in
+`waiting`: `pwa.ts` flags its own reload in `sessionStorage` and the next
+document swallows exactly one prompt of either kind, or the app re-offers the
+build that just landed and the button reads as broken. A worker the phone stopped drops the first
 `SKIP_WAITING` silently, so it is posted up to four times, 3 s apart, re-reading
 `registration.waiting` each attempt; without the retries the unregister fallback
 was the normal Android outcome. If the worker ignores all of them,
