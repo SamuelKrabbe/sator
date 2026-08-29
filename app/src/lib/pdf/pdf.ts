@@ -22,9 +22,12 @@ export interface BuiltPdf {
 
 // Bundled fallbacks, only where an approximate watermark is harmless — never for
 // the BRS case.
+// Full-size sources on purpose: the watermark is stamped far larger than the
+// 160px footer asset, which upsampled into a blur. It is resampled before it is
+// embedded, so the bigger file never reaches the PDF.
 export const BUNDLED_WATERMARK_FALLBACKS: WatermarkFallbacks = {
-  partnerLogo: '/logos/mhm/mhm_160.png',
-  partnerBrandLogo: '/logos/basso/basso_160.png',
+  partnerLogo: '/logos/mhm/mhm.png',
+  partnerBrandLogo: '/logos/basso/basso.png',
 }
 
 // Standard names are admin-entered data, not translation keys — return them
@@ -62,7 +65,9 @@ export async function buildPdfDocument(
     import('jspdf-autotable'),
   ])
 
-  const doc = new jsPDF()
+  // Measured on the Mombaça report: 1.6MB of uncompressed streams against 110KB.
+  // These are shared over WhatsApp from a phone on rural mobile data.
+  const doc = new jsPDF({ compress: true })
 
   const colors = PDF_COLORS
 

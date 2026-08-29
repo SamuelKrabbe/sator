@@ -163,7 +163,7 @@ describe('PartnersGrid flow', () => {
 
         // The label is responsive-hidden at jsdom's base breakpoint, so the accessible
         // name is empty — find the text, then click its button ancestor.
-        await testUser.click(screen.getByText('Adicionar parceiro').closest('button') as HTMLButtonElement)
+        await testUser.click((await screen.findByText('Adicionar parceiro')).closest('button') as HTMLButtonElement)
 
         const nameInput = await screen.findByPlaceholderText('Nome do parceiro')
         await testUser.type(nameInput, created.name)

@@ -9,6 +9,12 @@ import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategi
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | PrecacheEntry)[] }
 
 const IMAGE_CACHE = 'images-v2'
+// Renamed once, and cleanupOutdatedCaches() only prunes workbox's own precaches:
+// the old bucket outlived every sign-out with its private images still in it.
+const RETIRED_IMAGE_CACHES = ['images']
+
+const clearImageCaches = () =>
+    Promise.all([IMAGE_CACHE, ...RETIRED_IMAGE_CACHES].map((name) => caches.delete(name)))
 
 // The reason this worker is hand-written rather than generated: a worker Android
 // has stopped only restarts for `message` if the listener is attached at top level.
@@ -17,7 +23,11 @@ self.addEventListener('message', (event) => {
     if (data?.type === 'SKIP_WAITING') void self.skipWaiting()
     // Private images stay readable from cache long after the session that was
     // allowed to see them, so sign-out has to evict them.
-    if (data?.type === 'CLEAR_IMAGE_CACHE') void caches.delete(IMAGE_CACHE)
+    if (data?.type === 'CLEAR_IMAGE_CACHE') void clearImageCaches()
+})
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(Promise.all(RETIRED_IMAGE_CACHES.map((name) => caches.delete(name))))
 })
 
 // Deliberately no skipWaiting()/clientsClaim() at install: taking over mid-session

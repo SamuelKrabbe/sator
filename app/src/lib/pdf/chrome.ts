@@ -32,15 +32,21 @@ async function getImageDimensions(dataUrl: string): Promise<{ width: number; hei
 
 // Alpha baked into the pixels rather than ExtGState opacity: some renderers,
 // WhatsApp's preview among them, paint the transparency group as an opaque block.
+// Resampled to the size it is actually stamped at: a 1024px brand logo embedded
+// whole put a 3.9MB watermark in a report nobody can share over WhatsApp.
 async function loadImageWithOpacity(
   dataUrl: string,
-  opacity: number
+  opacity: number,
+  targetPxHeight?: number
 ): Promise<{ dataUrl: string; width: number; height: number }> {
   const { width, height } = await getImageDimensions(dataUrl)
+  const scale = targetPxHeight ? Math.min(1, targetPxHeight / height) : 1
+  const pxHeight = Math.max(1, Math.round(height * scale))
+  const pxWidth = Math.max(1, Math.round(width * scale))
 
   const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
+  canvas.width = pxWidth
+  canvas.height = pxHeight
   const ctx = canvas.getContext('2d')
   if (!ctx) {
     return { dataUrl, width, height }
@@ -53,8 +59,9 @@ async function loadImageWithOpacity(
     img.src = dataUrl
   })
 
+  ctx.imageSmoothingQuality = 'high'
   ctx.globalAlpha = opacity
-  ctx.drawImage(img, 0, 0, width, height)
+  ctx.drawImage(img, 0, 0, pxWidth, pxHeight)
 
   return { dataUrl: canvas.toDataURL('image/png'), width, height }
 }
@@ -206,19 +213,21 @@ type WatermarkConfig = {
   fallback: string | null
 }
 
-const WATERMARK_TARGET_HEIGHT = 28
-const WATERMARK_MAX_WIDTH = 90
-const WATERMARK_SPACING = 20
-const WATERMARK_OPACITY = 0.07
+// Sized by ink area rather than by height: a near-square partner mark and a wide
+// wordmark set to the same height read as two very different logos.
+const WATERMARK_TARGET_AREA = 2200
+const WATERMARK_MAX_WIDTH = 120
+const WATERMARK_MAX_HEIGHT = 60
+const WATERMARK_SPACING = 18
+const WATERMARK_OPACITY = 0.09
+// A ghost at 9% alpha needs no more; 300dpi only inflated the file.
+const WATERMARK_DPI = 200
+const MM_PER_INCH = 25.4
 
 const watermarks: WatermarkConfig[] = [
   { url: watermarkData.partnerLogoUrl || null, fallback: watermarkFallbacks.partnerLogo },
   { url: watermarkData.partnerBrandLogoUrl || null, fallback: watermarkFallbacks.partnerBrandLogo },
 ]
-
-const totalWatermarkH = (
-  watermarks.length * WATERMARK_TARGET_HEIGHT + (watermarks.length - 1) * WATERMARK_SPACING
-)
 
 // Decoded once and stamped per page: a two-page report would otherwise pay for the
 // fetch and alpha bake twice.
@@ -251,16 +260,27 @@ for (const wm of watermarks) {
   }
 
   try {
-    const { dataUrl: faded, width: naturalW, height: naturalH } =
-      await loadImageWithOpacity(data, WATERMARK_OPACITY)
-    const renderH = WATERMARK_TARGET_HEIGHT
-    const renderW = Math.min((naturalW / naturalH) * renderH, WATERMARK_MAX_WIDTH)
+    const { width: naturalW, height: naturalH } = await getImageDimensions(data)
+    const aspect = naturalW / naturalH
+    const idealH = Math.sqrt(WATERMARK_TARGET_AREA / aspect)
+    const fit = Math.min(1, WATERMARK_MAX_WIDTH / (idealH * aspect), WATERMARK_MAX_HEIGHT / idealH)
+    const renderH = idealH * fit
+    const renderW = renderH * aspect
+
+    const { dataUrl: faded } = await loadImageWithOpacity(
+      data,
+      WATERMARK_OPACITY,
+      Math.round((renderH / MM_PER_INCH) * WATERMARK_DPI),
+    )
 
     stamps.push({ dataUrl: faded, width: renderW, height: renderH })
   } catch (e) {
     console.warn(`Could not render watermark (${wm.fallback}):`, e)
   }
 }
+
+const totalWatermarkH = stamps.reduce((sum, stamp) => sum + stamp.height, 0)
+  + Math.max(0, stamps.length - 1) * WATERMARK_SPACING
 
 const footerY = pageHeight - 15
 

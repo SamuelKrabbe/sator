@@ -1,6 +1,18 @@
 import 'fake-indexeddb/auto'
 import '@testing-library/jest-dom'
 
+// No test may reach the network. Left unstubbed, provider bootstraps fetch
+// VITE_API_BASE for real, and a rejection landing after its file finished is an
+// unhandled rejection — which Node turns into an uncaughtException and takes the
+// whole worker down with. A test that needs a response stubs fetch itself.
+globalThis.fetch = (() =>
+  Promise.resolve(
+    new Response(JSON.stringify({ error: 'network disabled in tests' }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  )) as typeof fetch
+
 // zag calls scroll and pointer-capture APIs jsdom lacks; same shim set app/ keeps.
 if (typeof Element.prototype.scrollTo !== 'function') {
   Element.prototype.scrollTo = () => { }

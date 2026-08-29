@@ -253,7 +253,7 @@ describe('BrandsGrid flow', () => {
         await screen.findByText('Nenhuma marca encontrada.')
 
         // --- Create ---
-        await testUser.click(screen.getByText('Adicionar marca').closest('button') as HTMLButtonElement)
+        await testUser.click((await screen.findByText('Adicionar marca')).closest('button') as HTMLButtonElement)
 
         // Every dialog field is skeleton-gated on onSuggestCode, so wait for the name
         // input before looking for the dialog's own picker.

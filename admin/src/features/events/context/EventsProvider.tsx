@@ -1,9 +1,15 @@
 import { type ReactNode, useState, useEffect  } from "react";
 import { type SSEEvent, EventsContext } from "@/features/events";
 import { useAuth } from "@/features/auth";
+// Imported by path, not through the auth barrel: that barrel pulls in
+// AuthProvider, which imports this module back.
+import { refreshSession } from "@/features/auth/api/auth";
 import { apiURL } from "@/lib/api";
 
 const API_URL = apiURL("");
+
+const RETRY_BASE_MS = 3000;
+const RETRY_MAX_MS = 60000;
 
 export function EventsProvider({ children }: { children: ReactNode }) {
     const [lastEvent, setLastEvent] = useState<SSEEvent | null>(null);
@@ -16,16 +22,32 @@ export function EventsProvider({ children }: { children: ReactNode }) {
 
         let es: EventSource | null = null;
         let cancelled = false;
+        let attempts = 0;
+        let retryTimeout: ReturnType<typeof setTimeout> | null = null;
 
-        function connect() {
+        function retryLater() {
+            const delay = Math.min(RETRY_BASE_MS * 2 ** attempts, RETRY_MAX_MS);
+            attempts += 1;
+            retryTimeout = setTimeout(connect, delay);
+        }
+
+        async function connect() {
             if (cancelled) return;
 
             try {
+                // A stream that died on an expired access cookie stays dead:
+                // EventSource sends no header and cannot renew one itself.
+                if (attempts > 0) await refreshSession();
+                if (cancelled) return;
+
                 es = new EventSource(`${API_URL}/events`, {
                     withCredentials: true,
                 });
 
-                es.onopen = () => setError(null);
+                es.onopen = () => {
+                    attempts = 0;
+                    setError(null);
+                };
 
                 es.onmessage = (e) => {
                     try {
@@ -43,21 +65,22 @@ export function EventsProvider({ children }: { children: ReactNode }) {
                     es?.close();
                     if (!cancelled) {
                         setError(new Error("Conexão com o servidor perdida. Reconectando…"));
-                        setTimeout(connect, 3000);
+                        retryLater();
                     }
                 };
             } catch (err) {
                 if (!cancelled) {
                     setError(err instanceof Error ? err : new Error(String(err)));
-                    setTimeout(connect, 3000);
+                    retryLater();
                 }
             }
         }
 
-        connect();
+        void connect();
 
         return () => {
             cancelled = true;
+            if (retryTimeout) clearTimeout(retryTimeout);
             es?.close();
         };
     }, [isAuthenticated, authLoading]);

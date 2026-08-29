@@ -73,6 +73,19 @@ describe('computeComparisonMetrics', () => {
     expect(m.overallWinner).toBe('b')
   })
 
+  it('reports a cost advantage as the saving, which can never pass 100%', () => {
+    // 30 vs 20 per kg over the same stand: the winner costs a third less, and
+    // "33,3% cheaper" is the only reading of that a buyer can act on. As a ratio
+    // it would read 50%, which is the loser's surcharge, not the saving.
+    const m = computeComparisonMetrics(
+      entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
+      entry({ id: 'b', weightPerHectare: '4', pricePerKg: '20' }),
+    )
+    const cost = find(m, 'costPerThousandPlants')
+    expect(cost.deltaPercent).toBeCloseTo(33.3333, 3)
+    expect(find(m, 'costPerHectare').deltaPercent).toBeCloseTo(33.3333, 3)
+  })
+
   it('takes no winner and no percentage when a value is unusable', () => {
     const m = computeComparisonMetrics(
       entry({ id: 'a', weightPerHectare: '0', pricePerKg: '30' }),

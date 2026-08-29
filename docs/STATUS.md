@@ -16,6 +16,16 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   shared shell — the cultivar sheet lost its footer close, so that one is a
   regression check, not a new-feature check. Drag-to-dismiss on the trace sheet
   was confirmed on a real device on 2026-08-17.
+- **The production API is a minor version behind both frontends.**
+  `api.calculadoraspv.com.br/health` answers `5.0.0` while the apps are 5.1.x, so
+  `POST /legal/acceptance` 404s and no consent has been recorded server-side
+  since that deploy. The frontend degrades quietly (`[legal] acceptance sync
+  failed`), so nothing surfaces it. A push to `main` did not move that service —
+  whatever deploys it is not watching the branch.
+- **The PWA update button is unverified on a frozen app.** It works on a warm
+  foreground document (checked on a real device, 2026-08-29). The reported
+  failure is on a PWA Android has frozen in the background, which needs
+  `Page.setWebLifecycleState` against a genuine waiting worker.
 - **A PDF appendix for the calculation trace is not built.** The trace builder is
   pure and locale-aware precisely so `lib/pdf` can consume it; the client keeps
   the PDF, so that is where the derivation ultimately belongs.
@@ -45,6 +55,79 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   generated and then corrected by hand. That blocks a transparent `favicon.svg`
   for browser tabs, and it is why the seed on the mark is still a plain circle
   rather than the teardrop it should be. See the 2026-08-26 entry.
+
+## Landed: a production sweep on a real device, 2026-08-29
+
+The installed PWA on a real Android phone was driven over the DevTools protocol
+(`adb forward tcp:9222 localabstract:chrome_devtools_remote`) against
+`www.calculadoraspv.com.br`, not a dev server. Every flow a client uses was
+walked: cultivar → padrão → PMS, the SPV maths, area scaling, comparison with
+two entries, the cultivar sheet, the PDF, the account sheet, theme, all three
+languages, and an offline reload. The maths and the offline path were right.
+Five things were not.
+
+**The partner watermark never once reached a report.** R2 answered the presigned
+GET `200` with no `Access-Control-Allow-Origin` header at all, so
+`fetchImageAsDataUrl` threw and `chrome.ts` stamped the bundled MHM and Basso
+logos instead — working exactly as coded, never as intended. The `<img>` in the
+header always rendered, which is what hid it: a no-CORS image load needs no
+header, `fetch` does. Fixed by bucket configuration, not code. The origin list
+must carry **`www.`** — that is the origin the app runs on, and CORS matching is
+exact string.
+
+**Watermarks were also mis-sized and enormous.** A fixed 28mm height sized a
+near-square partner mark at 32×28mm next to a 67×28mm wordmark, and the 1024px
+logo was embedded whole: 3.9MB for a one-page report that gets shared over
+WhatsApp from rural mobile data. They are now sized by equal ink area
+(2200mm², capped 120×60mm), resampled to 200dpi before the alpha bake, and the
+document is built with `compress: true`. Same page, 110KB — measured, both
+halves rendered side by side in `docs/superpowers/specs/2026-08-29-pdf-watermark.png`.
+The bundled fallbacks moved from the 160px footer assets to the full-size logos,
+which the resample step now takes down rather than up.
+
+**SSE died for minutes at a time and hammered while dead.** ~90 consecutive
+`401`s on `/events` in one buffered log. `EventSource` sends no header and
+cannot renew an expired access cookie, and the provider retried every 3s
+forever, so the stream stayed dead until some ordinary fetch happened to
+refresh. Both providers now call `refreshSession()` before any retry and back
+off 3s → 60s, resetting on `open`. `refresh` is exported as `refreshSession`
+from each app's `auth.ts` and imported **by path**, not through the auth
+barrel, which imports the provider back.
+
+**Sign-out left private images cached.** `caches.keys()` on the device still
+held `images` beside `images-v2`; `CLEAR_IMAGE_CACHE` only deleted the current
+name and `cleanupOutdatedCaches()` only prunes workbox's own precaches. The
+worker now sweeps the retired names too, and drops them on `activate` so it
+happens without waiting for a sign-out.
+
+**The app CI failure was not a test failure.** `64 passed (65)` with
+`[vitest-pool]: Worker forks emitted error`. Nothing asserted wrong — a worker
+process died. The suite had no `fetch` stub, so provider bootstraps really
+resolved `VITE_API_BASE` (`api.example.com.br` on CI, and `localhost:8080`
+here, which is a live dev API). A rejection landing after its file finished is
+an unhandled rejection, Node turns that into an `uncaughtException`, and
+`setup.ts` rethrows anything it does not recognise — which takes the worker
+down. `fetch` is now stubbed to a 503 in both apps' setup; a test that needs a
+response stubs it itself. Peak RSS locally is 675MB, so this was never memory.
+
+**A cost advantage was reported as a ratio.** Cost per 1.000 plantas showed
+`↓ 488,3%` — arithmetically `(high-low)/low`, the loser's surcharge, printed
+under an arrow that reads as a saving. Nothing is 488% cheaper. `indicator()`
+now divides by `high` when `higherIsBetter` is false, so a cost advantage is the
+saving off the higher price and cannot pass 100%. Higher-is-better metrics keep
+the ratio, which is the right reading for stand per hectare.
+
+**The results panel does clear, but not from navigating.** Results already
+persist under `spv-calculator-result` and survive tab switches — confirmed on
+the device. What clears them is `addToComparison`, on purpose
+(`useSpvCalculator.ts`), so the same entry cannot be added twice by accident.
+No change made.
+
+**The PWA update button, the thing that started the sweep, could not be
+reproduced.** A real 5.1.1 build was deployed to fire a genuine waiting worker;
+on a warm foreground document the button reloaded onto the new build correctly.
+The failing case is a phone that has had the PWA backgrounded — Android freezes
+it — which is still owed a test with `Page.setWebLifecycleState`.
 
 ## Landed: LGPD compliance pass, 2026-08-29
 

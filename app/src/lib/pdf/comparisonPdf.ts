@@ -38,7 +38,7 @@ export async function buildComparisonPdf(
     import('jspdf-autotable'),
   ])
 
-  const doc = new jsPDF()
+  const doc = new jsPDF({ compress: true })
   const colors = PDF_COLORS
 
   const labels = comparisonLabelsById([a, b], t, language)

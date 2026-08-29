@@ -56,9 +56,14 @@ describe('RenameStandardDialog name field', () => {
         const nameInput = await screen.findByLabelText('Name');
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-        await waitFor(() => expect(nameInput).toHaveAttribute('aria-invalid', 'true'));
-        const describedBy = nameInput.getAttribute('aria-describedby');
-        expect(describedBy).toBeTruthy();
+        // aria-invalid flips a commit before the error text mounts, so the id has
+        // to be read inside the wait rather than after it.
+        let describedBy: string | null = null;
+        await waitFor(() => {
+            expect(nameInput).toHaveAttribute('aria-invalid', 'true');
+            describedBy = nameInput.getAttribute('aria-describedby');
+            expect(describedBy).toBeTruthy();
+        });
         expect(document.getElementById(describedBy!)).toHaveTextContent(
             'A standard with this name already exists for this brand.',
         );

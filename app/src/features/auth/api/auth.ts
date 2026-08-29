@@ -25,6 +25,12 @@ async function refresh(): Promise<boolean> {
   return refreshPromise;
 }
 
+// For callers that cannot carry a 401 of their own — EventSource, which sends
+// no header and cannot retry a handshake.
+export function refreshSession(): Promise<boolean> {
+  return refresh();
+}
+
 export async function withRefresh(fn: () => Promise<Response>): Promise<Response> {
   const res = await fn();
   if (res.status !== 401) return res;

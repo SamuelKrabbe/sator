@@ -49,12 +49,18 @@ function indicator(key: IndicatorKey, a: number, b: number, higherIsBetter: bool
   const aWins = higherIsBetter ? a > b : a < b
   const [high, low] = a > b ? [a, b] : [b, a]
 
+  // Both read as the winner's advantage over the loser, but a cost advantage is
+  // a saving off the higher price — no purchase is ever 488% cheaper.
+  const deltaPercent = higherIsBetter
+    ? ((high - low) / low) * 100
+    : ((high - low) / high) * 100
+
   return {
     key,
     a,
     b,
     winner: aWins ? 'a' : 'b',
-    deltaPercent: ((high - low) / low) * 100,
+    deltaPercent,
     higherIsBetter,
   }
 }

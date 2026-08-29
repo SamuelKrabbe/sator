@@ -5,9 +5,15 @@ import {
   getLastEventID, 
   EventsContext 
 } from "@/features/events";
+// Imported by path, not through the auth barrel: that barrel pulls in
+// AuthProvider, which imports this module back.
+import { refreshSession } from "@/features/auth/api/auth";
 import { apiURL } from "@/lib/api";
 
 const API_URL = apiURL("");
+
+const RETRY_BASE_MS = 3000;
+const RETRY_MAX_MS = 60000;
 
 export function EventsProvider({ children }: { children: ReactNode }) {
     const [lastEvent, setLastEvent] = useState<SSEEvent | null>(null);
@@ -18,9 +24,16 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     const esRef = useRef<EventSource | null>(null);
     const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const cancelledRef = useRef(false);
+    const attemptsRef = useRef(0);
 
     useEffect(() => {
         cancelledRef.current = false;
+
+        function retryLater(connect: () => void) {
+            const delay = Math.min(RETRY_BASE_MS * 2 ** attemptsRef.current, RETRY_MAX_MS);
+            attemptsRef.current += 1;
+            retryTimeoutRef.current = setTimeout(connect, delay);
+        }
 
         async function connect() {
             if (cancelledRef.current) return;
@@ -37,6 +50,11 @@ export function EventsProvider({ children }: { children: ReactNode }) {
             setError(null);
 
             try {
+                // A stream that died on an expired access cookie stays dead:
+                // EventSource sends no header and cannot renew one itself.
+                if (attemptsRef.current > 0) await refreshSession();
+                if (cancelledRef.current) return;
+
                 const lastID = await getLastEventID();
                 if (cancelledRef.current) return;
 
@@ -45,6 +63,11 @@ export function EventsProvider({ children }: { children: ReactNode }) {
 
                 const es = new EventSource(url.toString(), { withCredentials: true });
                 esRef.current = es;
+
+                es.onopen = () => {
+                    attemptsRef.current = 0;
+                    setError(null);
+                };
 
                 es.onmessage = async (e) => {
                     try {
@@ -76,13 +99,13 @@ export function EventsProvider({ children }: { children: ReactNode }) {
                     esRef.current = null;
                     if (!cancelledRef.current) {
                         setError(new Error("Conexão com o servidor perdida. Reconectando…"));
-                        retryTimeoutRef.current = setTimeout(connect, 3000);
+                        retryLater(connect);
                     }
                 };
             } catch (err) {
                 if (!cancelledRef.current) {
                     setError(err instanceof Error ? err : new Error(String(err)));
-                    retryTimeoutRef.current = setTimeout(connect, 3000);
+                    retryLater(connect);
                 }
             }
         }
@@ -92,6 +115,9 @@ export function EventsProvider({ children }: { children: ReactNode }) {
                 clearTimeout(retryTimeoutRef.current);
                 retryTimeoutRef.current = null;
             }
+            // The wait was for the network, not for a server that keeps refusing:
+            // don't make a device that just came back sit through a long backoff.
+            attemptsRef.current = Math.min(attemptsRef.current, 1);
             connect();
         };
 
