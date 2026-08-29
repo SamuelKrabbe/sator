@@ -39,6 +39,13 @@ Never hand-edit generated code; if a test only fails because of a UI text
 change you made on purpose, update the assertion — don't loosen it to make
 it pass blind.
 
+**A green run here does not fully mirror CI for one shape of test.** CI's
+runner is slower, so it loses races this machine wins: four tests have failed
+there while passing locally, every one a synchronous query or assertion against
+something a fetch, a portal commit or an effect writes asynchronously. If CI
+fails and local doesn't, find the write being raced — don't rerun and don't
+add a retry. `docs/STATUS.md`'s 2026-08-28 entry lists all four.
+
 ## Full stack: `./run` (repo root)
 
 `./run` starts postgres (via podman/docker compose), the API (`:8080`), app

@@ -126,7 +126,8 @@ this for files in `scripts/migrated-files.json`; add a file there in the commit
 that migrates it. `tokens.ts`, `semantic.ts`, `springs.ts` and `theme.test.ts` are
 byte-identical with `app/`'s copies behind the same CI diff that guards the PWA
 files — copy across, never hand-edit both. `recipes.ts` and `density.ts` are
-per-app and deliberately outside it.
+per-app and deliberately outside it. Icons come from **`react-icons/md` only**,
+and `cross-app-guards-ci.yml` rejects any other family.
 
 ## Deployment
 

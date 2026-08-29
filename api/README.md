@@ -127,13 +127,15 @@ map time and are never stored. `species: ""` normalizes to `NULL` on both writes
 field pointer leaves the columns alone via `COALESCE`; a non-nil empty string
 clears them.
 
-`backfill-translations` exists for the rows that predate those columns. It runs
-as a Railway Pre-deploy Command, where a non-zero exit aborts the deploy, so it
-exits 0 on any translation or per-row write failure: those rows keep their null
-target columns, and the idempotence filter re-attempts exactly them on the next
-run. Do not "fix" this into `os.Exit(1)`. For the same reason a row counts as
-failed when any one of its fields failed, even though a sibling field's write
-already landed and is not undone.
+`backfill-translations` exists for the rows that predate those columns. It is
+written to run as a Railway Pre-deploy Command, where a non-zero exit aborts the
+deploy, so it exits 0 on any translation or per-row write failure: those rows
+keep their null target columns, and the idempotence filter re-attempts exactly
+them on the next run. Do not "fix" this into `os.Exit(1)`. For the same reason a
+row counts as failed when any one of its fields failed, even though a sibling
+field's write already landed and is not undone. A service holds **one**
+pre-deploy command, and the one configured is `./main migrate`; run the backfill
+by hand from the service console, or chain it, rather than assuming a deploy did.
 
 It must also stay in `main.go`. The Dockerfile and `./run` build the single file
 `./cmd/api/main.go`, not the `./cmd/api` package, so a sibling file compiles
@@ -169,3 +171,12 @@ Railway, from `Dockerfile`. Migrations run on deploy, so settle environment keys
 and any backfill before pushing. API major version drives the route prefix
 `/api/v{major}`, which means a major bump is breaking and forces a frontend
 redeploy.
+
+They run because the service is configured with the pre-deploy command
+`./main migrate` — not because the image does it. `CMD` is `["serve"]`, and
+`serve` never calls `runMigrations`. Provisioning a new environment means setting
+that command, the `POSTGRES_*` and `GOOSE_*` variables, and `JWT_SECRET`, which
+is the only variable whose absence is fatal (`config.go`, `minJWTSecretBytes`).
+Everything else degrades silently: no `STORAGE_*` means images fail, no
+`DEEPL_API_KEY` means text saves untranslated, no MaxMind credentials means no
+geo. A healthcheck stays green through all of it.

@@ -6,7 +6,8 @@ what a seed lot actually delivers per square metre and what a hectare costs.
 
 There is a customer application and an administrative one, over a shared backend.
 
-> **Status:** in development, not yet released to production.
+> **Status:** first production deploy 2026-08-28. Active development continues on
+> `development`, which merges into `main`.
 
 ## Layout
 
