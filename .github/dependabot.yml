@@ -12,6 +12,9 @@ updates:
       go-deps:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+      go-majors:
+        patterns: ["*"]
+        update-types: ["major"]
 
   - package-ecosystem: "docker"
     directory: "/api"
@@ -37,6 +40,10 @@ updates:
       app-deps:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+      # Ungrouped majors open one PR each, and each PR is a Vercel build.
+      app-majors:
+        patterns: ["*"]
+        update-types: ["major"]
 
   - package-ecosystem: "npm"
     directory: "/admin"
@@ -53,6 +60,9 @@ updates:
       admin-deps:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+      admin-majors:
+        patterns: ["*"]
+        update-types: ["major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
