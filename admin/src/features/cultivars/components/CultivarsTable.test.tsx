@@ -181,7 +181,8 @@ describe('CultivarsTable flow', () => {
 
         // jsdom never matches the sm override, so the label stays hidden and the button's
         // accessible name is empty — find it by text instead.
-        const addButton = screen.getByText('Adicionar cultivar').closest('button') as HTMLButtonElement
+        // Async: PageActions portals into the header slot a commit after the page renders.
+        const addButton = (await screen.findByText('Adicionar cultivar')).closest('button') as HTMLButtonElement
         await testUser.click(addButton)
 
         // Scoped to the container: the BRS ToggleTip portals to body with the same role.
