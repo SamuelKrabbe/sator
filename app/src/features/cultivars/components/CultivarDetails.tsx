@@ -184,6 +184,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
             }
             // Every section below pads itself; the shell's gutters would double them.
             bodyProps={{ p: 0 }}
+            contentMaxW="1200px"
         >
             {isLoading ? (
                 <Box p={6}>
@@ -196,7 +197,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                     <Text textStyle="body" color="muted">{t('cultivars.noDetails')}</Text>
                 </Flex>
             ) : (
-                <Stack ref={specsRef} gap={0} maxW="1200px" mx="auto">
+                <Stack ref={specsRef} gap={0}>
                     <Box p={6}>
                         <SectionHeader>{t('cultivars.performanceIndicators')}</SectionHeader>
                         <Stack gap={6}>

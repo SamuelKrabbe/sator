@@ -1,4 +1,4 @@
-import { Flex, Heading, Text, HStack, Image } from "@chakra-ui/react"
+import { Flex, Heading, Text, HStack, Image, type FlexProps } from "@chakra-ui/react"
 import { MdAccountCircle } from "react-icons/md"
 import { ToggleTip } from '@/components/ui'
 import { useLanguage } from '@/i18n'
@@ -9,7 +9,9 @@ import { AccountSurface } from './AccountSurface'
 
 declare const __APP_NAME__: string
 
-function AccountTrigger() {
+// `Popover.Trigger asChild` clones id, ref and onClick onto its child: dropping
+// them left the account panel dead on desktop, where the surface is a popover.
+function AccountTrigger(props: FlexProps) {
     const { t } = useLanguage()
     const { brand } = useAuth()
     const { url: brandLogoUrl } = useImageURL(brand?.logo_image_id)
@@ -18,6 +20,7 @@ function AccountTrigger() {
     return (
         <Flex
             as="button"
+            {...props}
             aria-label={t('account.trigger')}
             align="center"
             justify="center"

@@ -24,18 +24,14 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   record silently (`[legal] acceptance sync failed`); the route answers `401`
   now, so consent is recorded again. The remaining API gap is a version file, no
   behaviour. The frontend gap is the `ignoreCommand` skip described below.
-- **Two desktop-only defects in `app/`, reported 2026-08-29 at full browser
-  width** (screenshot came from `www.calculadoraspv.com.br/cultivars` on a wide
-  window, so reproduce there, not in a narrow one):
-  1. **The account panel does not open at all.** The avatar trigger top-right
-     does nothing. Below `md` the same surface works, so suspect the desktop
-     branch of the adaptive account surface rather than the trigger.
-  2. **The cultivar details sheet is misaligned.** Title and subtitle sit hard
-     against the left edge while every section below is centred in a narrower
-     column, and the indicator rows stretch the full window with their
-     MEDIUM/HIGH badges landing at different x positions per row. One container
-     is missing the max-width the rest of the sheet uses.
-  Deliberately parked until the PWA update work is finished.
+- **The two desktop defects are fixed but unseen in a browser.** `AccountTrigger`
+  now takes props, so `Popover.Trigger asChild` can clone id, ref and onClick
+  onto it — it dropped them, which is why the account panel opened below `md`
+  (drawer, own wrapper) and never at `md` and up. `BottomSheet` gained
+  `contentMaxW`, applied to header *and* body, so the cultivar sheet's title no
+  longer sits hard left of a column the rest of the sheet centres. Both are
+  jsdom-green only, and jsdom is not evidence for portals or popovers: check
+  `www.calculadoraspv.com.br` at full width before the conference.
 - **Silent updates are unseen on a device.** The prompt is deleted and 5.1.7
   applies a waiting build at startup only; the frozen-PWA cycles behind that
   decision are in the 2026-08-29 entries below. What is owed is one launch after

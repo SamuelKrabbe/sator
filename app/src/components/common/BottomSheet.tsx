@@ -13,6 +13,9 @@ interface BottomSheetProps {
   footer?: ReactNode
   /** Sheets that pad their own sections pass p={0} and take the gutters back. */
   bodyProps?: Record<string, unknown>
+  /** Caps header and body on one column; capping only the body left the title
+   * hard left on a wide window while everything under it was centred. */
+  contentMaxW?: string
 }
 
 // One shell for every bottom sheet in the app. They drifted apart the moment
@@ -35,6 +38,7 @@ export function BottomSheet({
   children,
   footer,
   bodyProps,
+  contentMaxW,
 }: BottomSheetProps) {
   const [isScrolled, setIsScrolled] = useState(false)
 
@@ -112,7 +116,7 @@ export function BottomSheet({
               transition="border-color var(--chakra-durations-quick) var(--chakra-easings-m3Standard)"
               bg="surface"
             >
-              <HStack justify="space-between" w="full" align="start" gap={3}>
+              <HStack justify="space-between" w="full" align="start" gap={3} maxW={contentMaxW} mx="auto">
                 <VStack align="start" gap={1} minW={0}>
                   <Drawer.Title>
                     <Text textStyle="pageTitle" color="text">{title}</Text>
@@ -138,7 +142,9 @@ export function BottomSheet({
               onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 0)}
               {...bodyProps}
             >
-              {children}
+              <Box maxW={contentMaxW} mx="auto" w="full">
+                {children}
+              </Box>
             </Drawer.Body>
 
             {footer && (
