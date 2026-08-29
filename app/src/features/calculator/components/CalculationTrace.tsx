@@ -4,6 +4,7 @@ import { MdHelpOutline } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
 import { BottomSheet } from '@/components/common'
 import { buildCalculationTrace } from '../utils/calculationTrace'
+import { SubjectChip } from './ComparisonSubjects'
 import type { EntryLabel } from '../utils/entryLabel'
 import type { ComparisonEntry } from '@/features/calculator'
 
@@ -48,6 +49,7 @@ export function CalculationTrace({ entries, labels }: CalculationTraceProps) {
                     <SimpleGrid columns={{ base: 1, md: entries.length > 1 ? 2 : 1 }} gap={4}>
                         {traces.map((trace, index) => {
                             const entry = entries[index]
+                            const label = labels[entry.id]
                             return (
                                 <Stack
                                     key={trace.entryId}
@@ -58,9 +60,21 @@ export function CalculationTrace({ entries, labels }: CalculationTraceProps) {
                                     borderWidth="1px"
                                     borderColor="border"
                                 >
-                                    <Text textStyle="cardTitle" color="text" translate="no">
-                                        {labels[entry.id]?.short ?? entry.cultivarName}
-                                    </Text>
+                                    {/* The sheet covers the legend that maps A and B to
+                                        their entries, so each column names itself. */}
+                                    <Stack gap={1}>
+                                        <Flex align="center" gap={2} minW={0}>
+                                            {label?.chip && <SubjectChip chip={label.chip} />}
+                                            <Text textStyle="cardTitle" color="text" truncate translate="no">
+                                                {entry.cultivarName}
+                                            </Text>
+                                        </Flex>
+                                        <Text textStyle="bodySm" color="muted" translate="no">
+                                            {[entry.standardName || t('calculator.standardOther'), label?.detail]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                        </Text>
+                                    </Stack>
 
                                     <Stack gap={1}>
                                         <Text textStyle="label" color="muted">{t('trace.inputsTitle')}</Text>

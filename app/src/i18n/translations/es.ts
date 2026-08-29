@@ -124,7 +124,7 @@ export const es = {
     inputsTitle: 'Valores informados',
     stepsTitle: 'Paso a paso',
     deltaTitle: 'De dónde sale el porcentaje',
-    deltaRule: 'El porcentaje siempre compara con el menor de los dos. Decir que A es 50% mejor que B significa que A entrega una vez y media lo que entrega B.',
+    deltaRule: 'En ganancia — plantas, semillas — el porcentaje compara con el menor de los dos: A 50% mejor que B entrega una vez y media lo que entrega B. En costo es el ahorro sobre el más caro: 4% más barato significa que paga 4% menos de lo que pagaría en el otro.',
     verdictTitle: 'Cómo elegimos al ganador',
     verdictRule: 'Nadie elige al ganador a ojo. Miramos tres cosas: cuántas plantas quedan de pie por hectárea, cuánto cuesta cada 1.000 plantas de pie y cuántas plantas se lleva por cada unidad invertida. Gana quien gane al menos dos de las tres.',
     pricePerKg: 'Precio por Kg',
