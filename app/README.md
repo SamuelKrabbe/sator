@@ -92,9 +92,18 @@ their bootstrap on the session brand id, or they fire unauthenticated on
 
 ### Service worker updates
 
-`src/sw.ts` is the worker; `src/lib/pwa.ts` is the page-side registration and
-update prompt. Both, and `pwa.test.ts`, are **byte-identical with `admin/`'s
-copies and diffed in CI** — edit here and `cp` across, never hand-edit both.
+`src/sw.ts` is the worker; `src/lib/pwa.ts` is the page-side registration. Both,
+and `pwa.test.ts`, are **byte-identical with `admin/`'s copies and diffed in CI**
+— edit here and `cp` across, never hand-edit both.
+
+**Updates are silent and only happen at startup.** `main.tsx` calls
+`registerServiceWorker()` outside React; if a build is already waiting it takes
+over while the boot screen is still up, and if one arrives later it sits there
+until the next launch. There is no prompt and no toast: the people using this are
+mid-visit with a farmer, a reload under them drops the screen they are showing,
+and the state of the service worker is not something they should be asked about.
+The cost is that a phone left open all day runs yesterday's build until it is
+opened again, which is the trade we chose.
 
 The worker is hand-written (`strategies: 'injectManifest'`) because Workbox's
 `generateSW` attaches its `message` listener inside an async module callback that
@@ -105,22 +114,17 @@ lives on `tsconfig.worker.json`; and `dist/sw.js` must contain no
 `import`/`export`, since `pwa.ts` registers it classic. `check:sw` guards both.
 
 The worker never skips waiting on its own — taking over mid-session swaps the
-precache under a page whose lazy chunks resolved to old hashes. The prompt hands
+precache under a page whose lazy chunks resolved to old hashes. `pwa.ts` hands
 over and reloads **only once the new worker reports activated**; a timed reload
-comes back on the old precache and re-offers the same update forever. The
-registration is looked up again at click time, because Android freezes a
-backgrounded PWA. That reload also starts before the new worker claims the page,
-so the document it lands on is uncontrolled, sees `registration.active` change
-under it, and — down the unregister path — finds a fresh worker sitting in
-`waiting`: `pwa.ts` flags its own reload in `sessionStorage` and the next
-document swallows exactly one prompt of either kind, or the app re-offers the
-build that just landed and the button reads as broken. A worker the phone froze answers no
-`SKIP_WAITING` at all — not the first and not a fourth twelve seconds later, both
-measured — so activation waits 4 s and then `discardAndReload()` unregisters and
-reloads. That costs a full ~5 MB re-precache and is nonetheless where a frozen
-app updates; the install phase keeps its own 15 s, since precaching really can
-take that long. The tap raises a `loading` toast at once, because the prompt it
-replaces is already gone and the reload is a few seconds away.
+comes back on the old precache and offers the same update forever.
+
+A worker the phone froze answers no `SKIP_WAITING` at all — not the first and not
+a fourth twelve seconds later, both measured on a real device — so activation
+waits 4 s and then `discardAndReload()` unregisters and reloads. That costs a
+full ~5 MB re-precache and is nonetheless how a frozen app updates. The install
+phase keeps its own 15 s, since precaching really can take that long, and a
+`sessionStorage` flag caps the whole thing at one reload per session: a worker
+that can never activate would otherwise charge that price on every launch.
 
 Sign-out posts `CLEAR_IMAGE_CACHE`, which sweeps the current image cache *and*
 the retired names beside it; the worker also drops those on `activate`. A

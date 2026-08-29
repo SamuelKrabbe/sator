@@ -1,12 +1,5 @@
 export const pt = {
   common: {
-    updateAvailableTitle: 'Nova versão disponível',
-    updateAvailableDescription: 'Atualize para receber as últimas melhorias.',
-    updateAction: 'Atualizar',
-    updatingTitle: 'Atualizando…',
-    updatingDescription: 'Isso pode levar alguns segundos.',
-    updateFailedTitle: 'A atualização não foi concluída',
-    updateFailedDescription: 'Feche e abra o aplicativo novamente. ({{reason}})',
     selectOption: 'Selecione uma opção',
     cancel: 'Cancelar',
     optional: 'Opcional',

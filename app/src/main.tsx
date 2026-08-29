@@ -7,13 +7,18 @@ import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { MotionConfig } from 'motion/react'
 import { Provider, Toaster } from "@/components/ui"
-import { BootHandoff, UpdatePrompt } from "@/components/common"
+import { BootHandoff } from "@/components/common"
+import { registerServiceWorker } from "@/lib/pwa"
 import { EventsProvider } from "@/features/events";
 import { CultivarsProvider } from "@/features/cultivars";
 import { StandardsProvider } from "@/features/standards";
 import { AuthProvider } from '@/features/auth/index.ts'
 import { FeedbackSyncProvider } from "@/features/feedback";
 import { LanguageProvider } from "@/i18n"
+
+// Outside React on purpose: a new build is applied while the boot screen is still
+// up, and nothing about it belongs in the UI.
+registerServiceWorker()
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
@@ -31,7 +36,6 @@ createRoot(document.getElementById('root')!).render(
                         <Analytics />
                         <SpeedInsights />
                         <Toaster />
-                        <UpdatePrompt />
                       </MotionConfig>
                     </Provider>
                   </FeedbackSyncProvider>

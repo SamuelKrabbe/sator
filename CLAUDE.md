@@ -112,15 +112,17 @@ behind this way. Change the id, not the branch list.
   Providers above the router must gate their bootstrap on `sessionBrandId`.
 - The PWA update path — `src/lib/pwa.ts`, `pwa.test.ts`, `src/sw.ts` — is
   **byte-identical across both apps and CI-diffed**: edit `app/`'s copy and `cp`
-  it across. The worker is hand-written (`injectManifest`) so `SKIP_WAITING`
-  binds synchronously; `dist/sw.js` must stay free of `import`/`export`
-  (`check:sw`); reload only once the new worker reports `activated`. A frozen
-  worker answers no `SKIP_WAITING` at all (retrying was measured and reverted), so
-  a frozen app updates through the unregister fallback. That reload
-  lands uncontrolled, so it is flagged in `sessionStorage` and the next document
-  swallows one prompt — otherwise it re-offers the build just installed. A renamed
-  runtime cache is *not* pruned by `cleanupOutdatedCaches()` — sweep retired
-  names on sign-out and `activate`, or they go on serving private images.
+  it across. Updates are **silent and applied only at startup**, from `main.tsx`
+  outside React: no prompt, no toast, and never mid-session — the users are
+  selling with the app open. A build that installs later takes over on the next
+  launch. The worker is hand-written (`injectManifest`) so `SKIP_WAITING` binds
+  synchronously; `dist/sw.js` must stay free of `import`/`export` (`check:sw`);
+  reload only once the new worker reports `activated`. A frozen worker answers no
+  `SKIP_WAITING` at all (retrying was measured and reverted), so a frozen app
+  updates through the unregister fallback — capped at one reload per session by a
+  `sessionStorage` flag, or a worker that cannot activate costs one per launch. A
+  renamed runtime cache is *not* pruned by `cleanupOutdatedCaches()` — sweep
+  retired names on sign-out and `activate`, or they go on serving private images.
 - i18n is Portuguese-first; all three of `{pt,en,es}.ts` need every key. `app/`'s
   test `render` does **not** wrap `LanguageProvider`; `admin/`'s does. `<html
   lang>` is set twice — `index.html`'s boot script for first paint,

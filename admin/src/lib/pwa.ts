@@ -5,40 +5,30 @@ const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
 // Generous on purpose: a phone on mobile data may still be precaching, and
 // reloading early just serves the old build again.
 const INSTALL_TIMEOUT_MS = 15000
-// A live worker activates in well under a second; a frozen one never does, and
-// fifteen seconds of silence was the whole reason the button read as dead.
+// A live worker activates in well under a second; a frozen one never answers at
+// all, measured on a real device against both one message and four.
 const ACTIVATION_TIMEOUT_MS = 4000
-// Our own update reload starts while the new worker is still activating, so the
-// document it lands on is uncontrolled and sees `active` change under it. Without
-// this flag the takeover check re-offered the build already on screen.
+// One attempt per document: a worker that cannot activate would otherwise cost a
+// reload on every launch of the same session.
 const UPDATE_RELOAD_KEY = 'pwa-update-reload'
-// The activation being covered for lands in seconds; anything later is a real build.
-const UPDATE_RELOAD_GRACE_MS = 30000
 
 function markUpdateReload(): void {
     try {
         sessionStorage.setItem(UPDATE_RELOAD_KEY, '1')
     } catch (error) {
-        // Storage can be refused outright; the cost is one repeated prompt.
+        // Storage can be refused outright; the cost is one extra reload.
         console.warn('Could not flag the update reload', error)
     }
 }
 
-function consumeUpdateReload(): boolean {
+function alreadyReloadedThisSession(): boolean {
     try {
-        const flagged = sessionStorage.getItem(UPDATE_RELOAD_KEY) !== null
-        sessionStorage.removeItem(UPDATE_RELOAD_KEY)
-        return flagged
+        return sessionStorage.getItem(UPDATE_RELOAD_KEY) !== null
     } catch (error) {
         console.warn('Could not read the update reload flag', error)
         return false
     }
 }
-
-export type ActivateUpdate = () => void
-
-/** Why an update the user asked for did not land, reported so it is not silent. */
-export type UpdateFailure = 'install-timeout' | 'activate-timeout' | 'error'
 
 // Last resort when the waiting worker will not take over: drop the registration
 // and reload, which is what clearing site data by hand used to do. The next load
@@ -72,33 +62,15 @@ function after(ms: number): Promise<'timeout'> {
     return new Promise((resolve) => window.setTimeout(() => resolve('timeout'), ms))
 }
 
-// Reloads only once the new worker has taken over: a timed reload came back on
-// the old precache and re-offered the same update forever.
-async function activateWaitingWorker(reload: () => void, onFailure: (why: UpdateFailure) => void): Promise<void> {
+// Hands over to the build already downloaded and reloads onto it. Reloading only
+// once the worker reports `activated` matters: a timed reload came back on the
+// old precache and re-offered the same update forever.
+async function applyWaitingWorker(worker: ServiceWorker, reload: () => void): Promise<void> {
     try {
-        const registration = await navigator.serviceWorker.getRegistration('/')
-        if (!registration) {
-            reload()
-            return
-        }
-
-        // A frozen tab can miss the updatefound that would have surfaced a
-        // newer worker, so ask once before giving up on finding one.
-        if (!registration.waiting && !registration.installing) {
-            await registration.update()
-        }
-
-        const worker = registration.waiting ?? registration.installing
-        if (!worker) {
-            reload()
-            return
-        }
-
         // A worker still precaching cannot skip waiting yet.
         const installed = await Promise.race([reaches(worker, 'installed'), after(INSTALL_TIMEOUT_MS)])
         if (installed === 'timeout') {
-            console.error('Service worker did not finish installing; keeping the update prompt')
-            onFailure('install-timeout')
+            console.error('Service worker did not finish installing; staying on this build')
             return
         }
 
@@ -106,11 +78,9 @@ async function activateWaitingWorker(reload: () => void, onFailure: (why: Update
 
         const activated = await Promise.race([reaches(worker, 'activated'), after(ACTIVATION_TIMEOUT_MS)])
         if (activated === 'timeout') {
-            // A worker the phone froze answers nothing — not the first message and not
-            // a fourth one twelve seconds later, both measured on a real device. So the
-            // wait is short and the fallback is where a frozen app actually updates.
+            // Measured on a real Android device: a worker the OS froze receives
+            // nothing, so this is the path a frozen app actually updates through.
             console.error('Service worker ignored SKIP_WAITING; dropping it and reloading')
-            onFailure('activate-timeout')
             await discardAndReload(reload)
             return
         }
@@ -120,19 +90,19 @@ async function activateWaitingWorker(reload: () => void, onFailure: (why: Update
         reload()
     } catch (error) {
         console.error('Service worker activation failed', error)
-        onFailure('error')
         reload()
     }
 }
 
 // The worker never skips waiting on its own: taking over mid-session swaps the
 // precache under a page whose lazy chunks resolve to the old hashes.
-export function registerServiceWorker(
-    onUpdateReady: (activate: ActivateUpdate) => void,
-    // Both timeouts below leave the app on the old build with the prompt still
-    // up, which reads as the button doing nothing unless it is reported.
-    onUpdateFailed: (why: UpdateFailure) => void = () => { },
-): () => void {
+//
+// So a new build is applied at startup and never later. The people using this are
+// selling to a farmer with the app open; a reload mid-visit would drop the screen
+// they are showing, and a prompt would ask them to care about something that is
+// not their job. Whatever installs while the app is open takes over on the next
+// launch, which on a phone comes soon enough.
+export function registerServiceWorker(): () => void {
     if (!('serviceWorker' in navigator)) return () => { }
     // The dev server serves no /sw.js, so registering there only logs a 404.
     if (import.meta.env.DEV) return () => { }
@@ -151,11 +121,6 @@ export function registerServiceWorker(
         }
     })()
 
-    // Swallows exactly one prompt on the document our own update reload produced.
-    // Anything after the grace window is a genuinely newer build.
-    let ignoreUpdateReload = consumeUpdateReload()
-    if (ignoreUpdateReload) window.setTimeout(() => { ignoreUpdateReload = false }, UPDATE_RELOAD_GRACE_MS)
-
     navigator.serviceWorker.addEventListener('controllerchange', reloadOnce)
 
     void navigator.serviceWorker
@@ -163,41 +128,13 @@ export function registerServiceWorker(
         .then((registration) => {
             if (disposed) return
 
-            // The worker this document is running against. Anything newer than it
-            // means what is on screen is already stale.
-            const workerAtLoad = registration.active
+            // The reload this would perform already happened once in this session:
+            // a worker that cannot activate must not cost one on every launch.
+            const waiting = registration.waiting
+            if (waiting && !alreadyReloadedThisSession()) void applyWaitingWorker(waiting, reloadOnce)
 
-            const notifyIfWaiting = () => {
-                // Deliberately not gated on navigator.serviceWorker.controller: a page
-                // loaded while the first worker was still installing is uncontrolled for
-                // its whole life, and on a standalone PWA that document lives for days.
-                // Gating on it left such a page unable to ever be offered an update.
-                const held = registration.waiting
-                // With no controlled client to wait for, a new worker activates instead
-                // of waiting — the page is just as stale, and nothing else reports it.
-                const tookOver = workerAtLoad && registration.active !== workerAtLoad ? registration.active : null
-                // Our own update reload lands with the new worker still settling — held
-                // behind the unregister fallback's fresh registration, or taking over a
-                // moment later. Both describe the build already on screen.
-                if ((held || tookOver) && ignoreUpdateReload) {
-                    ignoreUpdateReload = false
-                    return
-                }
-                if (held || tookOver) {
-                    onUpdateReady(() => void activateWaitingWorker(reloadOnce, onUpdateFailed))
-                }
-            }
-
-            notifyIfWaiting()
-
-            registration.addEventListener('updatefound', () => {
-                const installing = registration.installing
-                if (!installing) return
-                installing.addEventListener('statechange', () => {
-                    if (installing.state === 'installed' || installing.state === 'activated') notifyIfWaiting()
-                })
-            })
-
+            // Downloads the next build in the background so the next launch has it
+            // ready. Nothing here takes over the running document.
             intervalId = window.setInterval(() => void registration.update(), UPDATE_CHECK_INTERVAL_MS)
 
             onVisibilityChange = () => {

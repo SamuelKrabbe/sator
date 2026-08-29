@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerServiceWorker } from './pwa'
 
-// Covers what broke on a real phone: the worker captured when the prompt was
-// raised is gone by the time the button is pressed.
+// Covers what broke on a real phone: a build that is downloaded but never taken
+// over, and a worker the OS froze that answers nothing at all.
 
 interface FakeWorker {
     state: string
@@ -75,274 +75,65 @@ afterEach(() => {
     vi.unstubAllEnvs()
 })
 
-let failures: string[]
-
-async function prompt(): Promise<() => void> {
+function register(): () => void {
     vi.stubEnv('DEV', false)
-    failures = []
-    let activate: (() => void) | null = null
-    registerServiceWorker((fn) => { activate = fn }, (why) => failures.push(why))
-    await vi.waitFor(() => {
-        if (!activate) throw new Error('no update prompt yet')
-    })
-    return activate!
-}
-
-// One waiting at prompt time, one installing at click time — the only way to reach
-// the installing branch.
-async function promptFromInstalling(installing: FakeWorker): Promise<() => void> {
-    const waitingAtPromptTime = worker()
-    registration.waiting = waitingAtPromptTime
-    const activate = await prompt()
-    registration.waiting = null
-    registration.installing = installing
-    return activate
+    return registerServiceWorker()
 }
 
 describe('registerServiceWorker', () => {
-    it('offers the update when a build is waiting behind a live controller', async () => {
-        await expect(prompt()).resolves.toBeTypeOf('function')
-    })
+    it('takes over a build that is already waiting when the app starts', async () => {
+        const waiting = registration.waiting!
+        register()
 
-    it('posts to the worker waiting at click time, not the one captured at prompt time', async () => {
-        const activate = await prompt()
-
-        // A frozen PWA can detach the whole captured registration, so the stale object
-        // keeps a worker that must never be used.
-        const stale = registration.waiting!
-        const fresh = worker()
-        ;(navigator.serviceWorker.getRegistration as ReturnType<typeof vi.fn>).mockResolvedValue({
-            ...registration,
-            waiting: fresh,
-        })
-
-        activate()
-        await vi.waitFor(() => {
-            if (fresh.postMessage.mock.calls.length === 0) throw new Error('not posted yet')
-        })
-
-        expect(fresh.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
-        expect(stale.postMessage).not.toHaveBeenCalled()
-    })
-
-    it('asks for an update before giving up when nothing is waiting', async () => {
-        const activate = await prompt()
-        registration.waiting = null
-
-        activate()
-        await vi.waitFor(() => {
-            if (registration.update.mock.calls.length === 0) throw new Error('not asked yet')
-        })
-        expect(registration.update).toHaveBeenCalled()
-    })
-
-    it('reloads once the worker has actually taken over', async () => {
-        const activate = await prompt()
-
-        activate()
         await vi.waitFor(() => {
             if (reload.mock.calls.length === 0) throw new Error('not reloaded yet')
         })
-        expect(registration.waiting!.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+        expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
     })
 
-    it('gives up on an unanswered worker in seconds, not in fifteen', async () => {
-        // A frozen worker answered neither one message nor four spread over twelve
-        // seconds, measured on a real device. All the long wait bought was silence
-        // after a tap that had already dismissed the prompt.
-        const activate = await prompt()
-        registration.waiting!.postMessage.mockImplementation(() => { })
+    it('leaves a build that arrives while the app is open for the next launch', async () => {
+        // A salesman is showing this screen to a farmer: nothing reloads under them.
+        registration.waiting = null
+        register()
+        await vi.advanceTimersByTimeAsync(100)
 
-        activate()
-        await vi.advanceTimersByTimeAsync(6000)
-        expect(registration.unregister).toHaveBeenCalled()
+        registration.waiting = worker()
+        await vi.advanceTimersByTimeAsync(10000)
+
+        expect(registration.waiting.postMessage).not.toHaveBeenCalled()
+        expect(reload).not.toHaveBeenCalled()
     })
 
     it('drops a worker that ignores SKIP_WAITING and reloads without it', async () => {
-        const activate = await prompt()
-        // Measured on a real device: a stopped waiting worker never receives the
-        // message. Leaving it there stranded the app on the old build with the
-        // prompt already dismissed, and only clearing site data recovered it.
-        registration.waiting!.postMessage.mockImplementation(() => { })
+        // Measured on a real device: a worker Android froze receives nothing, so
+        // this is the path a frozen app updates through.
+        const waiting = registration.waiting!
+        waiting.postMessage.mockImplementation(() => { })
+        register()
 
-        activate()
         await vi.waitFor(() => {
-            if (registration.waiting!.postMessage.mock.calls.length === 0) throw new Error('not posted yet')
+            if (waiting.postMessage.mock.calls.length === 0) throw new Error('not posted yet')
         })
+        await vi.advanceTimersByTimeAsync(6000)
 
-        await vi.advanceTimersByTimeAsync(20000)
         expect(registration.unregister).toHaveBeenCalled()
         expect(reload).toHaveBeenCalled()
     })
 
-    it('offers the update on a page that no worker controls', async () => {
-        // A page loaded while the very first worker was installing never gets a
-        // controller. Gating the prompt on one left it stuck on that build forever,
-        // which on a real phone read as "the app never updates".
-        ;(navigator.serviceWorker as unknown as { controller: unknown }).controller = null
-        await expect(prompt()).resolves.toBeTypeOf('function')
-    })
+    it('gives up on an unanswered worker in seconds, not in fifteen', async () => {
+        const waiting = registration.waiting!
+        waiting.postMessage.mockImplementation(() => { })
+        register()
 
-    it('offers the update when a new worker took over without waiting', async () => {
-        // With no controlled client to wait for, the new worker activates straight
-        // away: nothing is left in `waiting` to notice it by.
-        const wasActive = worker('activated')
-        registration.waiting = null
-        registration.active = wasActive
-        let activate: (() => void) | null = null
-        vi.stubEnv('DEV', false)
-        failures = []
-        registerServiceWorker((fn) => { activate = fn }, (why) => failures.push(why))
-        await vi.waitFor(() => {
-            if (registration.addEventListener.mock.calls.length === 0) throw new Error('not registered yet')
-        })
-        expect(activate).toBeNull()
-
-        // A newer worker replaces it, and the installing worker reports its own states.
-        const installing = worker('installing')
-        registration.installing = installing
-        const updatefound = registration.addEventListener.mock.calls.find(([e]) => e === 'updatefound')?.[1]
-        updatefound?.()
-        registration.active = worker('activated')
-        installing.advance('activated')
-
-        await vi.waitFor(() => {
-            if (!activate) throw new Error('no prompt yet')
-        })
-        expect(activate).toBeTypeOf('function')
-    })
-
-    it('stays quiet about the takeover its own update reload was waiting for', async () => {
-        // Measured on a real device: the reload the update button triggers starts
-        // while the new worker is still activating, so the fresh document is
-        // uncontrolled and its active worker changes under it. The takeover check
-        // then re-offered the build already on screen, which reads as a button that
-        // dismissed the toast and did nothing.
-        sessionStorage.setItem('pwa-update-reload', '1')
-        ;(navigator.serviceWorker as unknown as { controller: unknown }).controller = null
-        registration.waiting = null
-        registration.active = worker('activated')
-        let activate: (() => void) | null = null
-        vi.stubEnv('DEV', false)
-        registerServiceWorker((fn) => { activate = fn })
-        await vi.waitFor(() => {
-            if (registration.addEventListener.mock.calls.length === 0) throw new Error('not registered yet')
-        })
-
-        const installing = worker('installing')
-        registration.installing = installing
-        const updatefound = registration.addEventListener.mock.calls.find(([e]) => e === 'updatefound')?.[1]
-        updatefound?.()
-        registration.active = worker('activated')
-        installing.advance('activated')
-
-        await vi.advanceTimersByTimeAsync(1000)
-        expect(activate).toBeNull()
-    })
-
-    it('stays quiet about a worker left waiting by its own update reload', async () => {
-        // The unregister fallback reloads into a fresh registration, and the worker it
-        // installs can sit in `waiting` for a moment. On the device that raised the
-        // prompt again on a document already running the newest build.
-        sessionStorage.setItem('pwa-update-reload', '1')
-        ;(navigator.serviceWorker as unknown as { controller: unknown }).controller = null
-        let activate: (() => void) | null = null
-        vi.stubEnv('DEV', false)
-        registerServiceWorker((fn) => { activate = fn })
-
-        await vi.advanceTimersByTimeAsync(1000)
-        expect(activate).toBeNull()
-    })
-
-    it('still offers a build that lands after the update reload has settled', async () => {
-        sessionStorage.setItem('pwa-update-reload', '1')
-        ;(navigator.serviceWorker as unknown as { controller: unknown }).controller = null
-        registration.waiting = null
-        registration.active = worker('activated')
-        let activate: (() => void) | null = null
-        vi.stubEnv('DEV', false)
-        registerServiceWorker((fn) => { activate = fn })
-        await vi.waitFor(() => {
-            if (registration.addEventListener.mock.calls.length === 0) throw new Error('not registered yet')
-        })
-
-        // Long past the reload it was covering for: this one is a real new build.
-        await vi.advanceTimersByTimeAsync(60000)
-
-        const installing = worker('installing')
-        registration.installing = installing
-        const updatefound = registration.addEventListener.mock.calls.find(([e]) => e === 'updatefound')?.[1]
-        updatefound?.()
-        registration.active = worker('activated')
-        installing.advance('activated')
-
-        await vi.waitFor(() => {
-            if (!activate) throw new Error('no prompt yet')
-        })
-        expect(activate).toBeTypeOf('function')
-    })
-
-    it('flags the reload it performs, so the next document knows why it started', async () => {
-        const activate = await prompt()
-
-        activate()
-        await vi.waitFor(() => {
-            if (reload.mock.calls.length === 0) throw new Error('not reloaded yet')
-        })
-        expect(sessionStorage.getItem('pwa-update-reload')).toBe('1')
-    })
-
-    it('stays quiet on a first install, when nothing on screen is stale', async () => {
-        ;(navigator.serviceWorker as unknown as { controller: unknown }).controller = null
-        registration.waiting = null
-        registration.active = null
-        let activate: (() => void) | null = null
-        vi.stubEnv('DEV', false)
-        registerServiceWorker((fn) => { activate = fn })
-        await vi.waitFor(() => {
-            if (registration.addEventListener.mock.calls.length === 0) throw new Error('not registered yet')
-        })
-
-        const installing = worker('installing')
-        registration.installing = installing
-        const updatefound = registration.addEventListener.mock.calls.find(([e]) => e === 'updatefound')?.[1]
-        updatefound?.()
-        registration.active = installing
-        installing.advance('activated')
-
-        await vi.advanceTimersByTimeAsync(1000)
-        expect(activate).toBeNull()
-    })
-
-    it('reports the timeout, so a button that changes nothing is not silent', async () => {
-        const activate = await prompt()
-        registration.waiting!.postMessage.mockImplementation(() => { })
-
-        activate()
-        await vi.advanceTimersByTimeAsync(20000)
-        expect(failures).toEqual(['activate-timeout'])
-    })
-
-    it('reports a worker that never finishes precaching', async () => {
-        registration.waiting = null
-        const installing = worker('installing')
-        registration.installing = installing
-        const activate = await promptFromInstalling(installing)
-
-        activate()
-        await vi.advanceTimersByTimeAsync(20000)
-        expect(failures).toEqual(['install-timeout'])
-        expect(installing.postMessage).not.toHaveBeenCalled()
+        await vi.advanceTimersByTimeAsync(5000)
+        expect(registration.unregister).toHaveBeenCalled()
     })
 
     it('waits for a worker that is still precaching before telling it to take over', async () => {
-        registration.waiting = null
         const installing = worker('installing')
-        registration.installing = installing
+        registration.waiting = installing
+        register()
 
-        const activate = await promptFromInstalling(installing)
-
-        activate()
         await vi.advanceTimersByTimeAsync(1000)
         expect(installing.postMessage).not.toHaveBeenCalled()
 
@@ -352,14 +143,34 @@ describe('registerServiceWorker', () => {
         })
     })
 
-    it('reloads when there is no registration left to talk to', async () => {
-        const activate = await prompt()
-        ;(navigator.serviceWorker.getRegistration as ReturnType<typeof vi.fn>).mockResolvedValue(undefined)
+    it('stays put when a worker never finishes precaching', async () => {
+        const installing = worker('installing')
+        registration.waiting = installing
+        register()
 
-        activate()
-        await vi.waitFor(() => {
-            if (reload.mock.calls.length === 0) throw new Error('not reloaded yet')
-        })
-        expect(reload).toHaveBeenCalled()
+        await vi.advanceTimersByTimeAsync(20000)
+        expect(installing.postMessage).not.toHaveBeenCalled()
+        expect(reload).not.toHaveBeenCalled()
+        expect(registration.unregister).not.toHaveBeenCalled()
+    })
+
+    it('reloads at most once per session, however stuck the worker is', async () => {
+        // Without this a worker that cannot activate costs a reload, and a full
+        // re-precache, on every launch of the same session.
+        sessionStorage.setItem('pwa-update-reload', '1')
+        const waiting = registration.waiting!
+        register()
+
+        await vi.advanceTimersByTimeAsync(20000)
+        expect(waiting.postMessage).not.toHaveBeenCalled()
+        expect(reload).not.toHaveBeenCalled()
+    })
+
+    it('registers nothing in dev, where there is no worker to talk to', async () => {
+        vi.stubEnv('DEV', true)
+        registerServiceWorker()
+
+        await vi.advanceTimersByTimeAsync(1000)
+        expect(navigator.serviceWorker.register).not.toHaveBeenCalled()
     })
 })

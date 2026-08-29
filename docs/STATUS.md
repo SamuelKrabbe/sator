@@ -131,6 +131,26 @@ on a warm foreground document the button reloaded onto the new build correctly.
 The failing case is a phone that has had the PWA backgrounded — Android freezes
 it — which is still owed a test with `Page.setWebLifecycleState`.
 
+## Landed: the update prompt is gone, 2026-08-29
+
+Three device cycles in, the conclusion was that the whole prompt was the wrong
+shape for these users. They are salespeople standing in front of a farmer with
+the app open; a reload under them drops the screen they are showing, and the
+state of a service worker is not something to ask them about. So there is no
+toast, no button and no decision.
+
+`main.tsx` calls `registerServiceWorker()` outside React. A build that is
+already waiting takes over while the boot screen is still up; one that arrives
+while the app is open sits in `waiting` until the next launch. The hourly poll
+and the visibility check still run, so the next build is downloaded ahead of
+time — they just never take over a running document. The `sessionStorage` flag
+that used to suppress a phantom prompt now caps the startup path at one reload
+per session, so a worker that can never activate cannot charge a re-precache on
+every launch. `UpdatePrompt.tsx` and seven i18n keys per dictionary are deleted.
+
+The trade, stated plainly: a phone left open all day runs yesterday's build
+until it is opened again. Everything below is the investigation that led here.
+
 ## Landed: the update button was never dead, 2026-08-29
 
 Reproduced on the real phone, on a genuinely frozen PWA: both apps were left on

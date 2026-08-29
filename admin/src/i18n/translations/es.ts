@@ -3,13 +3,6 @@ import type { pt } from './pt'
 export const es = {
   common: {
     moreActions: 'Más acciones',
-    updateAvailableTitle: 'Nueva versión disponible',
-    updateAvailableDescription: 'Actualiza para recibir las últimas mejoras.',
-    updateAction: 'Actualizar',
-    updatingTitle: 'Actualizando…',
-    updatingDescription: 'Esto puede tardar unos segundos.',
-    updateFailedTitle: 'La actualización no se completó',
-    updateFailedDescription: 'Cierra la aplicación y ábrela de nuevo. ({{reason}})',
     cancel: 'Cancelar',
     save: 'Guardar',
     close: 'Cerrar',
