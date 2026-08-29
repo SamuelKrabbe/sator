@@ -24,10 +24,10 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   record silently (`[legal] acceptance sync failed`); the route answers `401`
   now, so consent is recorded again. The remaining API gap is a version file, no
   behaviour. The frontend gap is the `ignoreCommand` skip described below.
-- **The PWA update button is unverified on a frozen app.** It works on a warm
-  foreground document (checked on a real device, 2026-08-29). The reported
-  failure is on a PWA Android has frozen in the background, which needs
-  `Page.setWebLifecycleState` against a genuine waiting worker.
+- **The update-button fix is written and tested but not yet seen on a device.**
+  The frozen-PWA reproduction and the root cause are in the 2026-08-29 entry
+  below; the fix ships in 5.1.4 and needs one more real update cycle to confirm
+  the toast does not come back after the reload.
 - **A PDF appendix for the calculation trace is not built.** The trace builder is
   pure and locale-aware precisely so `lib/pdf` can consume it; the client keeps
   the PDF, so that is where the derivation ultimately belongs.
@@ -130,6 +130,35 @@ reproduced.** A real 5.1.1 build was deployed to fire a genuine waiting worker;
 on a warm foreground document the button reloaded onto the new build correctly.
 The failing case is a phone that has had the PWA backgrounded — Android freezes
 it — which is still owed a test with `Page.setWebLifecycleState`.
+
+## Landed: the update button was never dead, 2026-08-29
+
+Reproduced on the real phone, on a genuinely frozen PWA: both apps were left on
+5.1.1, backgrounded with a HOME intent, frozen with CDP
+`Page.setWebLifecycleState: frozen`, and 5.1.3 was deployed while they sat
+there. Resuming the customer app produced a waiting worker in state `installed`
+and the toast. Tapping **Atualizar** did everything it was supposed to:
+`SKIP_WAITING`, activation, reload. The document that came back was running
+`assets/index-Cwd8s0Q2.js` — the new build — with `performance.now()` at 3.2s.
+
+It also came back **uncontrolled** (`navigator.serviceWorker.controller` null),
+with no waiting and no installing worker, and with the toast up again. That is
+the whole bug. The reload starts while the new worker is still activating, so
+the fresh document has no controller; `registration.active` then changes under
+it, `notifyIfWaiting`'s takeover branch fires, and the app offers an update for
+the build already on screen. Nothing on the screen changes across the reload
+either — same route, same empty form — so from the outside the button dismissed
+a toast, did nothing, and the toast returned. Tapping it a second time found
+nothing waiting, fell through to a plain reload, came back controlled, and the
+toast stayed gone: the "it seems to have updated after I reopened it" part of
+the report.
+
+`pwa.ts` now flags its own reload in `sessionStorage` (`pwa-update-reload`) and
+the next document swallows exactly one takeover, within a 30s grace window. A
+real `waiting` worker still prompts, and a takeover after the window still
+prompts — both covered by tests, and the pre-existing "stays quiet on a first
+install" test was fixed while adding them: it fired `updatefound` before the
+registration promise resolved, so it never exercised anything.
 
 ## Landed: documentation refresh and repo cleanup, 2026-08-29
 

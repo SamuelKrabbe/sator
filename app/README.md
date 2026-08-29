@@ -109,7 +109,11 @@ precache under a page whose lazy chunks resolved to old hashes. The prompt hands
 over and reloads **only once the new worker reports activated**; a timed reload
 comes back on the old precache and re-offers the same update forever. The
 registration is looked up again at click time, because Android freezes a
-backgrounded PWA. If the worker still ignores the message, `discardAndReload()`
+backgrounded PWA. That reload also starts before the new worker claims the page,
+so the document it lands on is uncontrolled and sees `registration.active` change
+under it: `pwa.ts` flags its own reload in `sessionStorage` and the next document
+swallows exactly one takeover, or the app re-offers the build that just landed
+and the button reads as broken. If the worker still ignores the message, `discardAndReload()`
 unregisters and reloads — correct but a full ~5 MB re-precache, so it is the last
 resort, not the path.
 

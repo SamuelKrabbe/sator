@@ -5,6 +5,32 @@ const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
 // Generous on purpose: a phone on mobile data may still be precaching, and
 // reloading early just serves the old build again.
 const ACTIVATION_TIMEOUT_MS = 15000
+// Our own update reload starts while the new worker is still activating, so the
+// document it lands on is uncontrolled and sees `active` change under it. Without
+// this flag the takeover check re-offered the build already on screen.
+const UPDATE_RELOAD_KEY = 'pwa-update-reload'
+// The activation being covered for lands in seconds; anything later is a real build.
+const UPDATE_RELOAD_GRACE_MS = 30000
+
+function markUpdateReload(): void {
+    try {
+        sessionStorage.setItem(UPDATE_RELOAD_KEY, '1')
+    } catch (error) {
+        // Storage can be refused outright; the cost is one repeated prompt.
+        console.warn('Could not flag the update reload', error)
+    }
+}
+
+function consumeUpdateReload(): boolean {
+    try {
+        const flagged = sessionStorage.getItem(UPDATE_RELOAD_KEY) !== null
+        sessionStorage.removeItem(UPDATE_RELOAD_KEY)
+        return flagged
+    } catch (error) {
+        console.warn('Could not read the update reload flag', error)
+        return false
+    }
+}
 
 export type ActivateUpdate = () => void
 
@@ -118,9 +144,15 @@ export function registerServiceWorker(
         return () => {
             if (reloading) return
             reloading = true
+            markUpdateReload()
             window.location.reload()
         }
     })()
+
+    // Swallows exactly the takeover this document's own update reload was waiting
+    // for. A takeover after the grace window is a genuinely newer build.
+    let ignoreTakeover = consumeUpdateReload()
+    if (ignoreTakeover) window.setTimeout(() => { ignoreTakeover = false }, UPDATE_RELOAD_GRACE_MS)
 
     navigator.serviceWorker.addEventListener('controllerchange', reloadOnce)
 
@@ -142,6 +174,10 @@ export function registerServiceWorker(
                 // With no controlled client to wait for, a new worker activates instead
                 // of waiting — the page is just as stale, and nothing else reports it.
                 const tookOver = workerAtLoad && registration.active !== workerAtLoad ? registration.active : null
+                if (tookOver && !held && ignoreTakeover) {
+                    ignoreTakeover = false
+                    return
+                }
                 if (held || tookOver) {
                     onUpdateReady(() => void activateWaitingWorker(reloadOnce, onUpdateFailed))
                 }
