@@ -321,14 +321,15 @@ Per component see each README: `api/` is `./run.sh` (Podman Postgres plus
 
 | Component | Verification, matching CI |
 | --- | --- |
-| `api/` | `gofmt -l .`, `go vet ./...`, `go test ./...`, `go build ./...` |
+| `api/` | `gofmt -l .`, `go vet ./...`, `go test -race ./...`, `go build ./...` |
 | `app/`, `admin/` | `npm run lint`, `check:tokens`, `npm test`, `npm run build`, `check:csp`, `check:sw` |
 
-`check:csp` and `check:sw` read `dist/`, so they follow the build. A fourth
+`check:csp` and `check:sw` read `dist/`, so they follow the build. Note that
+`lint` is **not** in either frontend workflow — run it locally. A fourth
 workflow, `cross-app-guards-ci.yml`, diffs what the two frontends share
 byte-for-byte (`theme/{tokens,semantic,springs,theme.test}.ts`,
 `lib/{pwa,pwa.test}.ts`, `sw.ts`) and rejects icon imports outside
-`react-icons/lu`.
+`react-icons/md`.
 
 To typecheck a frontend without building use
 `./node_modules/.bin/tsc --noEmit -p tsconfig.app.json`; plain `npx tsc --noEmit`
@@ -346,7 +347,7 @@ mean the transactional paths ran.
 
 | Component | Platform | Notes |
 | --- | --- | --- |
-| `api/` | Railway, from `api/Dockerfile` | Migrations run on deploy |
+| `api/` | Railway, from `api/Dockerfile` | Migrations run as a pre-deploy command |
 | `app/`, `admin/` | Vercel, `vercel.json` each | SPA rewrite plus security headers |
 | Database | Postgres on Railway | Goose migrations |
 | Object storage | Cloudflare R2 | MinIO locally |
@@ -356,6 +357,21 @@ mean the transactional paths ran.
 **Railway deploys on push and migrations apply before a human looks at them.**
 Settle environment variables and any backfill a migration depends on before
 pushing, not after.
+
+Migrations are **not** automatic in the image. The Dockerfile is
+`ENTRYPOINT ["./main"]` with `CMD ["serve"]`, and `runMigrations` is reachable
+only from the `migrate` subcommand — `serve` never migrates. What applies them is
+the Railway service's **pre-deploy command**, `./main migrate`. A service without
+one boots happily against an unmigrated schema, so that setting is part of
+provisioning a new environment, not an optimisation.
+
+Two branches feed deploys. Railway's own branch watcher gives each API service
+its branch — `sator-api` on `main`, `dev-sator-api` on `development`. On top of
+that, `api-ci.yml`'s `deploy` job POSTs a redeploy on every push to `main`, `v2`
+or `development` with `serviceId` hardcoded to `dev-sator-api`, so a push to
+`main` also redeploys dev. Each Vercel project builds its own directory; a
+`vercel.json` `ignoreCommand` skips `dependabot/*` branches and commits that
+touch nothing inside the project's root directory.
 
 The API's major version is the route prefix, `/api/v{major}`, so a major bump is
 breaking and forces a frontend redeploy. Root `VERSION` is the source of truth
@@ -410,6 +426,15 @@ defects on this branch appeared only in a real browser after every test passed �
 dismissable layers, focus restoration, stacking, portal timing, paint order.
 Anything of that shape has to be driven in Chromium, and service-worker changes
 on a real Android device. `docs/STATUS.md` tracks what is still owed one.
+
+**A green local suite is not evidence either, for one specific shape.** Four
+tests here have failed on CI while passing locally, every one of them a
+synchronous query or assertion racing an async write: a per-item fetch, the
+commit that portals `admin/`'s page actions into the header slot, a heavy
+sequence left on the 5000ms default, and a `sessionStorage` seed overwritten by
+the hook that owns that key. CI's runner is slower, so it loses races the local
+machine wins. When a test fails only on CI, find the write it is racing — do not
+reach for a retry.
 
 **The two frontends are parallel, not shared.** No shared package, by decision.
 Design tokens and the whole PWA update path are duplicated byte-identically and a

@@ -10,7 +10,8 @@ debt, and the *why* behind the rules below), `docs/COMMENTS.md`. Keep them true
 when behaviour changes.
 
 ## Hard rules
-- Never merge to `main`, never push, never `--force`, never commit unasked.
+- Never merge, push, `--force` or commit unasked. `main` is the deploy branch:
+  a push to it redeploys the API and both frontends, so ask every time.
 - Multiple agents share one working tree: scope every `git add` to exact paths.
   Found a foreign staged file? Report and stop.
 - Comments one line, two max — why, not how. No `TODO` in delivered work.
@@ -26,13 +27,30 @@ when behaviour changes.
 `/profile` deleted in `app/`, a real page in `admin/`. No shared package — design
 tokens and the PWA update path are byte-identical copies behind a CI `diff`.
 `app/` uses M3 adaptive navigation (bar → rail → drawer). The account surface is
-one shape in both apps; content differs, structure doesn't. Never deployed to
-production, so rename and delete freely — no back-compat shims.
+one shape in both apps; content differs, structure doesn't. No back-compat shims
+— there is no released client on a version you must keep serving, so rename and
+delete freely. That is not the same as "not deployed": both frontends have been
+live on Vercel since at least 2026-08-03 and the API answers on
+`api.calculadoraspv.com.br`, so a schema change meets real data.
 
 ## Versioning
 Root `VERSION` is truth; `./bump-version.sh [major|minor|patch]` copies it down —
 never hand-edit subdir copies. API major = route prefix `/api/v{major}` =
 breaking, forces a frontend redeploy. Bump when the change lands, not at ship.
+
+## Branches and deploys
+Work lands on `development`, then merges to `main`. The two had **unrelated
+histories** until 2026-08-28 — `main` was a separate root commit frozen at
+`0eb8c4f` — so they were joined once with a merge commit carrying
+`development`'s tree and both roots as parents. Plain `git merge` works from here
+on; if one ever refuses with *unrelated histories* again, something recreated a
+branch rather than branching it.
+
+`api-ci.yml`'s `deploy` job POSTs a Railway redeploy on **every** push to `main`,
+`v2` or `development`, and its `serviceId` is hardcoded to `dev-sator-api`. So a
+push to `main` redeploys *dev*, on top of whatever Railway's own branch watcher
+does for `sator-api`. Change the id, not the branch list, if that ever needs to
+follow the branch.
 
 ## api/ (Go)
 `./run.sh` · `./run.sh migrate` · `go build|vet|test ./...` · `gofmt -l .`.
@@ -79,6 +97,12 @@ Config `.env` (copy `example.env`). After editing
   in `dist/assets/`, not by reading source.
 - SSE entity strings are maintained separately in backend and frontend and
   typo-mismatch silently. SSE is live-only — an offline client never catches up.
+- **A sync query or assertion that races an async write passes locally and fails
+  only on CI's slower runner.** Four instances so far: a fetch (`109b9db`), the
+  portalled `PageActions` commit, the 5000ms default on a heavy sequence whose
+  ten neighbours carry `}, 15000)`, and a `sessionStorage` seed clobbered by
+  `useSpvCalculator`'s own persist effect. A green local suite is not evidence;
+  ask what write the assertion is racing.
 - `app/` is offline-first (IndexedDB, `src/lib/db`). A `DB_VERSION` bump is what
   creates a store. Brand-scoped stores stamp `sessionBrandId` and treat a
   mismatch as a cache miss. **Cached records predate fields added since.**
@@ -99,6 +123,10 @@ Use roles from `theme/semantic.ts`, `textStyle` names and role radii — never
 scale steps, `fontSize`, `<Heading size>` or raw px. Spacing is `1·2·3·4·6·8·12`
 or `gutter`/`stack`/`section`. `check:tokens` enforces this per app for files in
 `scripts/migrated-files.json`; add a file there in the commit that migrates it.
+
+One icon family: **`react-icons/md`** only, guarded by `cross-app-guards-ci.yml`.
+Lucide was swapped out in `78afda3`; the guard spent its first fortnight still
+naming `lu` and failed every run until 2026-08-28.
 
 Byte-identical and CI-diffed: `theme/{tokens,semantic,springs,theme.test}.ts`.
 Per-app on purpose: `recipes.ts`, `density.ts`. Both ramps are OKLCH hue 150 and

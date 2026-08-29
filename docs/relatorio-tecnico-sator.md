@@ -76,16 +76,16 @@ O que permanece aberto:
 
 - **Verificação em navegador real** de um conjunto de telas listado em `docs/STATUS.md`. Dez defeitos deste projeto só apareceram em navegador real, depois de toda a suíte automatizada passar, o que faz dessa verificação um requisito e não um extra.
 - **A suíte automatizada de tradução usa dublês.** A integração com a DeepL foi exercitada contra a API real e o backfill dos registros antigos rodou (16/08/2026), mas nenhum teste automatizado cobre a chamada real — essa parte se apoia naquela execução única.
-- **Nada foi mesclado em `main`.** Todo o trabalho está no branch `development`.
+- **A ligação entre `main` e o restante do histórico foi refeita em 28/08/2026.** Os dois branches não tinham ancestral comum — eram históricos independentes — e foram unidos por um commit de merge que carrega a árvore de `development` e mantém as duas raízes como pais. `main` passou a ser o branch de produção; `development` segue como branch de trabalho.
 
 ---
 
 ## 7. Limitações
 
-- **Desenvolvedor único.** Todos os 781 commits são de uma pessoa só. Parte do desenvolvimento usa assistência de Inteligência Artificial (Claude Code) sob supervisão do desenvolvedor. O rastro `Co-Authored-By` no histórico do Git marca apenas 10 commits e portanto **não** é um índice confiável de onde houve assistência. Não há segunda pessoa com conhecimento profundo do sistema hoje.
+- **Desenvolvedor único.** Todos os 838 commits são de uma pessoa só. Parte do desenvolvimento usa assistência de Inteligência Artificial (Claude Code) sob supervisão do desenvolvedor. O rastro `Co-Authored-By` no histórico do Git marca apenas 11 commits e portanto **não** é um índice confiável de onde houve assistência. Não há segunda pessoa com conhecimento profundo do sistema hoje.
 - **Zero código compartilhado** entre as três aplicações — decisão deliberada, reforçada por checagem automática no CI que compara byte a byte os arquivos que precisam ser idênticos. Ainda assim implica mais esforço de manutenção do que um sistema unificado.
 - **SSE é live-only**: quem estava desconectado quando algo mudou não recebe a notificação depois, só vê o dado atualizado na próxima abertura.
-- **Deploy é automático a partir do push.** O Railway aplica migrações de banco assim que o código chega ao branch, antes de qualquer conferência humana. Variáveis de ambiente e backfills precisam estar resolvidos antes do push.
+- **Deploy é automático a partir do push.** O Railway aplica migrações de banco assim que o código chega ao branch, antes de qualquer conferência humana. Variáveis de ambiente e backfills precisam estar resolvidos antes do push. As migrações rodam pelo *pre-deploy command* configurado no serviço (`./main migrate`), não pela imagem: o `CMD` é `serve`, que nunca migra. Um serviço sem esse comando sobe normalmente contra um schema desatualizado.
 - Nenhum indício de segredo/credencial exposta no repositório; `.env` fora do versionamento.
 - Existem pastas de um protótipo antigo no ambiente de dev, fora do controle de versão — não fazem parte do que está em produção.
 

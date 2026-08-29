@@ -26,11 +26,68 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 - **Two commits carry the wrong attribution** (`351e6ac`, `8d52769`) from a
   sibling agent's broad `git add`. Tree content is correct; worth one squash pass
   at branch finish if clean history is wanted.
-- **Nothing is merged to `main`**, which still sits at `0eb8c4f`.
+- **`main` is the mainline as of 2026-08-28** and carries `development`'s tree.
+  See the entry below for how the two unrelated histories were joined.
+- **Production Railway wiring is mid-flight.** `sator-api` was still pointed at
+  the pre-rename `/back` directory, and its variable set predates the
+  `OWNER_*` → `SUPERUSER_*` rename and every `STORAGE_*`, `DEEPL_*` and MaxMind
+  key. Data moved onto a new `PostgresV2` service by `pg_dump`/`pg_restore`.
 - **The app icon has no vector master.** Everything in `public/` is raster,
   generated and then corrected by hand. That blocks a transparent `favicon.svg`
   for browser tabs, and it is why the seed on the mark is still a plain circle
   rather than the teardrop it should be. See the 2026-08-26 entry.
+
+## Landed: `main` adopted as the mainline, 2026-08-28
+
+`main` and `development` had **no common ancestor** — two separate root commits,
+`05d7ba5` and `177313a`. `main` had sat at `0eb8c4f` since 2026-05-28 with the
+backend still under `back/`; `development` carried 835 commits and the `api/`
+rename. `git merge` refuses that outright, and
+`--allow-unrelated-histories` would have produced a conflict in nearly every file,
+since both sides share paths but no ancestry.
+
+Joined instead with a merge commit built by hand, which needs no force-push and
+loses nothing:
+
+```sh
+NEW=$(git commit-tree development^{tree} -p main -p development -m "...")
+git merge --ff-only "$NEW"
+```
+
+The tree is byte-identical to `development` (both `be8b84a`) and both roots are
+parents, so `git merge development` works normally from then on — proven by the
+two follow-up merges the same day. `main`'s old history is preserved as the first
+parent rather than discarded.
+
+Three things this exposed, all pre-existing:
+
+- **The icon guard had never passed.** `cross-app-guards-ci.yml` enforced
+  `react-icons/lu`, but `78afda3` swapped both apps to Material on 2026-08-09, a
+  week *before* the guard landed on 2026-08-16. All 57 imports are
+  `react-icons/md`. It had been red on `development` too; `main` only made
+  someone look. Guard corrected, not the code.
+- **Two more instances of the assertion-races-a-write flake**, the same family as
+  `109b9db`. `SPVCalculator`'s emphasis test ran the file's heaviest sequence on
+  the 5000ms default while its ten neighbours carry `}, 15000)`. `SignIn` seeded
+  `spv-calculator-form` in `sessionStorage` while `useSpvCalculator` was mounted,
+  and that hook's persist effect overwrote the seed with the empty form — the
+  `''` CI reported is `emptyForm.cultivarName`, not an absent key. A third,
+  `admin/`'s `CultivarsTable`, raced the commit that portals `PageActions` into
+  the header slot. None reproduce locally; the argument is the mechanism, not the
+  runs.
+- **Dependabot was flooding Vercel.** The per-ecosystem groups covered only
+  `["minor", "patch"]`, so every major opened its own PR and every PR was a
+  preview build. Majors are grouped now, and each `vercel.json` carries an
+  `ignoreCommand` skipping `dependabot/*` and commits that touch nothing in the
+  project's root directory. Existing PR branches predate the file and keep
+  building until closed — the dashboard's Ignored Build Step is the immediate
+  stop.
+
+Also worth knowing: `api-ci.yml`'s `deploy` job fires on every push to `main`,
+`v2` or `development` and its `serviceId` is hardcoded to `dev-sator-api`, so a
+push to `main` redeploys *dev*. And `Design Tokens` in the Actions sidebar is a
+deleted workflow — `design-tokens-ci.yml`, folded into `cross-app-guards-ci.yml`
+by `bcb0d91`. GitHub keeps the entry for any workflow with historical runs.
 
 ## Landed: a seamless splash-to-app handoff, 2026-08-26
 
@@ -302,8 +359,9 @@ Vite's dev request for `standards/brsApi.ts`, so count API requests only.
   explicitly on positioner *and* content — `PdfPreviewDialog.tsx` is the worked
   example.
 
-`development` is pushed to `origin/development` and nothing has been merged to
-`main`, which still sits at `0eb8c4f`. Never merge to `main` unasked.
+`development` is pushed to `origin/development`. *(Superseded 2026-08-28: `main`
+no longer sits at `0eb8c4f` — it carries `development`'s tree and is the deploy
+branch. See the 2026-08-28 entry. Never merge or push unasked either way.)*
 
 **Pushing now has consequences it did not have before.** Railway auto-deploys,
 so a migration reaching `origin/development` applies against whatever database
@@ -1191,6 +1249,11 @@ Postgres before this branch is trusted:
   `waitFor`. They are wrapped now. Three consecutive full-suite runs on
   2026-08-15 were green, which is consistent with the fix but not proof on its
   own for a 1-in-3 flake — the argument is the missing wait, not the runs.
+  **Not an isolated case.** Three more of the same family surfaced by 2026-08-28
+  — `admin/`'s `CultivarsTable`, and `app/`'s `SPVCalculator` and `SignIn`. See
+  the 2026-08-28 entry. Treat this as a standing pattern in this suite, not a
+  one-off: a synchronous query against anything a portal, fetch or effect writes
+  will pass locally and lose the race on CI.
 - **`admin/` never got the update fix `app/` got.** Its `src/lib/pwa.ts` was a
   stale copy whose activate handler only posted `SKIP_WAITING` and relied on
   `controllerchange` to reload — but `clientsClaim` is `false`, so a worker that
