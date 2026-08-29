@@ -80,8 +80,8 @@ near-square partner mark at 32×28mm next to a 67×28mm wordmark, and the 1024px
 logo was embedded whole: 3.9MB for a one-page report that gets shared over
 WhatsApp from rural mobile data. They are now sized by equal ink area
 (2200mm², capped 120×60mm), resampled to 200dpi before the alpha bake, and the
-document is built with `compress: true`. Same page, 110KB — measured, both
-halves rendered side by side in `docs/superpowers/specs/2026-08-29-pdf-watermark.png`.
+document is built with `compress: true`. Same page, 110KB — measured by
+rendering both geometries side by side through pdf.js before either was kept.
 The bundled fallbacks moved from the 160px footer assets to the full-size logos,
 which the resample step now takes down rather than up.
 
@@ -372,8 +372,8 @@ shipped one. His screenshot had simply caught the banner over empty page.
 
 The light material is now `rgba(242, 245, 243, 0.7)` — gray.100 at 70%, tinted so
 it reads as a material even over blank white, mirroring dark mode where the
-banner is darker than its page. Title contrast 14.6:1, description 7.3:1.
-Comparison render: `docs/superpowers/specs/2026-08-18-toast-light-material.png`.
+banner is darker than its page. Title contrast 14.6:1, description 7.3:1,
+both read off a rendered comparison at the time.
 
 A literal, not `gray.100/70`: Chakra's opacity modifier resolves at style-prop
 level, not inside a recipe, and a silent miss paints the banner transparent with
