@@ -9,8 +9,13 @@ const INSTALL_TIMEOUT_MS = 15000
 // all, measured on a real device against both one message and four.
 const ACTIVATION_TIMEOUT_MS = 4000
 // One attempt per document: a worker that cannot activate would otherwise cost a
-// reload on every launch of the same session.
+// reload on every launch of the same session. Cleared as soon as a startup finds
+// nothing waiting, or a document Android keeps alive for days is capped forever.
 const UPDATE_RELOAD_KEY = 'pwa-update-reload'
+// Android resumes a frozen PWA into the same document, so "startup" alone never
+// comes round again. Coming back after this long is someone opening the app for
+// the next visit, not switching away from WhatsApp mid-demo.
+const RESUME_APPLY_AFTER_MS = 30 * 60 * 1000
 
 function markUpdateReload(): void {
     try {
@@ -27,6 +32,14 @@ function alreadyReloadedThisSession(): boolean {
     } catch (error) {
         console.warn('Could not read the update reload flag', error)
         return false
+    }
+}
+
+function clearUpdateReload(): void {
+    try {
+        sessionStorage.removeItem(UPDATE_RELOAD_KEY)
+    } catch {
+        // Unreadable storage already reported by the reader above.
     }
 }
 
@@ -97,11 +110,11 @@ async function applyWaitingWorker(worker: ServiceWorker, reload: () => void): Pr
 // The worker never skips waiting on its own: taking over mid-session swaps the
 // precache under a page whose lazy chunks resolve to the old hashes.
 //
-// So a new build is applied at startup and never later. The people using this are
-// selling to a farmer with the app open; a reload mid-visit would drop the screen
-// they are showing, and a prompt would ask them to care about something that is
-// not their job. Whatever installs while the app is open takes over on the next
-// launch, which on a phone comes soon enough.
+// So a new build is applied at startup, and on a resume from a long absence —
+// Android brings a frozen PWA back into the *same* document, so startup alone can
+// be days away. The people using this are selling to a farmer with the app open:
+// a reload mid-visit would drop the screen they are showing, and a prompt would
+// ask them to care about something that is not their job.
 export function registerServiceWorker(): () => void {
     if (!('serviceWorker' in navigator)) return () => { }
     // The dev server serves no /sw.js, so registering there only logs a 404.
@@ -128,17 +141,44 @@ export function registerServiceWorker(): () => void {
         .then((registration) => {
             if (disposed) return
 
-            // The reload this would perform already happened once in this session:
-            // a worker that cannot activate must not cost one on every launch.
-            const waiting = registration.waiting
-            if (waiting && !alreadyReloadedThisSession()) void applyWaitingWorker(waiting, reloadOnce)
+            const apply = () => {
+                const waiting = registration.waiting
+                if (!waiting) {
+                    // Nothing pending: this document is current, so the next one is
+                    // free to spend a reload again.
+                    clearUpdateReload()
+                    return
+                }
+                // The reload this would perform already happened once in this session:
+                // a worker that cannot activate must not cost one every time.
+                if (!alreadyReloadedThisSession()) void applyWaitingWorker(waiting, reloadOnce)
+            }
 
-            // Downloads the next build in the background so the next launch has it
-            // ready. Nothing here takes over the running document.
+            apply()
+
+            // Downloads the next build in the background. Nothing here takes over a
+            // document that is on screen.
             intervalId = window.setInterval(() => void registration.update(), UPDATE_CHECK_INTERVAL_MS)
 
+            let hiddenSince: number | null = null
             onVisibilityChange = () => {
-                if (document.visibilityState === 'visible') void registration.update()
+                if (document.visibilityState === 'hidden') {
+                    hiddenSince = Date.now()
+                    return
+                }
+                // Android resumes a frozen PWA into the same document, so waiting for
+                // the next startup can mean waiting for days. Coming back after a long
+                // absence is the same moment as opening the app, so treat it as one.
+                const away = hiddenSince === null ? 0 : Date.now() - hiddenSince
+                hiddenSince = null
+                void registration
+                    .update()
+                    // The check runs on whatever the phone had a moment ago; offline it
+                    // fails and the worker already downloaded is still the one to apply.
+                    .catch((error: unknown) => console.warn('Update check failed', error))
+                    .then(() => {
+                        if (away >= RESUME_APPLY_AFTER_MS) apply()
+                    })
             }
             document.addEventListener('visibilitychange', onVisibilityChange)
         })

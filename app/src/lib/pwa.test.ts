@@ -80,6 +80,11 @@ function register(): () => void {
     return registerServiceWorker()
 }
 
+function setVisibility(state: 'visible' | 'hidden'): void {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: state })
+    document.dispatchEvent(new Event('visibilitychange'))
+}
+
 describe('registerServiceWorker', () => {
     it('takes over a build that is already waiting when the app starts', async () => {
         const waiting = registration.waiting!
@@ -162,6 +167,55 @@ describe('registerServiceWorker', () => {
         register()
 
         await vi.advanceTimersByTimeAsync(20000)
+        expect(waiting.postMessage).not.toHaveBeenCalled()
+        expect(reload).not.toHaveBeenCalled()
+    })
+
+    it('clears the session cap once a startup finds nothing waiting', async () => {
+        // Android keeps a PWA document alive for days, so a cap that is never
+        // cleared stops that install from ever updating again.
+        sessionStorage.setItem('pwa-update-reload', '1')
+        registration.waiting = null
+        register()
+
+        await vi.advanceTimersByTimeAsync(100)
+        expect(sessionStorage.getItem('pwa-update-reload')).toBeNull()
+    })
+
+    it('applies a waiting build when the app comes back after a long absence', async () => {
+        // Resuming a frozen PWA reuses the document, so "at startup" would never
+        // come round again on a phone that is only ever backgrounded.
+        registration.waiting = null
+        register()
+        await vi.advanceTimersByTimeAsync(100)
+
+        setVisibility('hidden')
+        await vi.advanceTimersByTimeAsync(31 * 60 * 1000)
+
+        const waiting = worker()
+        registration.waiting = waiting
+        setVisibility('visible')
+
+        await vi.waitFor(() => {
+            if (waiting.postMessage.mock.calls.length === 0) throw new Error('not posted yet')
+        })
+        expect(reload).toHaveBeenCalled()
+    })
+
+    it('leaves the build alone on a quick switch away and back', async () => {
+        // Checking WhatsApp mid-visit must not reload the screen being shown.
+        registration.waiting = null
+        register()
+        await vi.advanceTimersByTimeAsync(100)
+
+        setVisibility('hidden')
+        await vi.advanceTimersByTimeAsync(60 * 1000)
+
+        const waiting = worker()
+        registration.waiting = waiting
+        setVisibility('visible')
+
+        await vi.advanceTimersByTimeAsync(10000)
         expect(waiting.postMessage).not.toHaveBeenCalled()
         expect(reload).not.toHaveBeenCalled()
     })

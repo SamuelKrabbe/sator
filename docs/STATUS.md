@@ -24,6 +24,18 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   record silently (`[legal] acceptance sync failed`); the route answers `401`
   now, so consent is recorded again. The remaining API gap is a version file, no
   behaviour. The frontend gap is the `ignoreCommand` skip described below.
+- **Two desktop-only defects in `app/`, reported 2026-08-29 at full browser
+  width** (screenshot came from `www.calculadoraspv.com.br/cultivars` on a wide
+  window, so reproduce there, not in a narrow one):
+  1. **The account panel does not open at all.** The avatar trigger top-right
+     does nothing. Below `md` the same surface works, so suspect the desktop
+     branch of the adaptive account surface rather than the trigger.
+  2. **The cultivar details sheet is misaligned.** Title and subtitle sit hard
+     against the left edge while every section below is centred in a narrower
+     column, and the indicator rows stretch the full window with their
+     MEDIUM/HIGH badges landing at different x positions per row. One container
+     is missing the max-width the rest of the sheet uses.
+  Deliberately parked until the PWA update work is finished.
 - **Silent updates are unseen on a device.** The prompt is deleted and 5.1.7
   applies a waiting build at startup only; the frozen-PWA cycles behind that
   decision are in the 2026-08-29 entries below. What is owed is one launch after
@@ -143,7 +155,12 @@ toast, no button and no decision.
 
 `main.tsx` calls `registerServiceWorker()` outside React. A build that is
 already waiting takes over while the boot screen is still up; one that arrives
-while the app is open sits in `waiting` until the next launch. The hourly poll
+while the app is open sits in `waiting` until the next launch — or until the app
+comes back from being away 30 minutes, which the device forced into the design:
+Android resumes a frozen PWA into the *same* document, so a build that landed
+while it slept was never applied and the flag capping the reload never cleared.
+Both were watched happening on the phone: 5.1.8 waiting, `performance.now()` at
+654s, still serving 5.1.7. The hourly poll
 and the visibility check still run, so the next build is downloaded ahead of
 time — they just never take over a running document. The `sessionStorage` flag
 that used to suppress a phantom prompt now caps the startup path at one reload
