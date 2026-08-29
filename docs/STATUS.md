@@ -36,11 +36,12 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   Verified on a real Android device against a locally served build; the live
   deploy is one look away and `check:csp` covers the only part that could differ.
 - **Legal documents are not split per app**, only updated as shared content.
-- **The privacy policy still names no controller.** Razão social, CNPJ and
-  address are placeholders, and it must not be published until they are real.
-  The Encarregado is filled: Samuel, at `suporte.calculadoraspv@gmail.com`,
-  which also stays the general support address. Both transfer with the system —
-  whoever takes it over takes art. 41 with it. See the 2026-08-29 entry.
+- **The Encarregado is a person, not a role.** Samuel, at
+  `suporte.calculadoraspv@gmail.com`, which also stays the general support
+  address. The controller block is now filled (ALEXANDRE AULER KRABBE LTDA, CNPJ
+  35.340.897/0001-87). Both transfer with the system — whoever takes it over
+  takes art. 41 with it, and republishing the policy with the new name is the
+  handover step nobody will remember. See the 2026-08-29 entry.
 - **`admin/` still eager-loads the six legal `.md` files.** `LegalPage` is
   imported directly in `admin/src/App.tsx` and re-exported from the legal barrel,
   which is the entry-chunk problem `app/` fixed by making it `lazy()` by path.
@@ -244,9 +245,13 @@ a retention table, the complete art. 18 rights list with the art. 19 deadlines,
 the art. 48 incident duty, an 18+ statement, and acceptance that is no longer
 consent-by-use. `LEGAL_VERSION` is `2026-08-29` in both apps.
 
-**The controller block is deliberately unfilled** — `[RAZÃO SOCIAL DA EMPRESA]`,
-`[CNPJ]` and the address. The controller is the father's company, and guessing a
-legal name into a legal document is worse than an obvious blank.
+**The controller block is filled** as of 2026-08-29, from the CNPJ card Samuel
+supplied: ALEXANDRE AULER KRABBE LTDA (AK Soluções Integradas), CNPJ
+35.340.897/0001-87, Rua Cinderela 152, Carandá Bosque, Campo Grande/MS,
+79032-520. All nine copies carry it — `docs/` plus each app's
+`features/legal/assets/`. `LEGAL_VERSION` stayed `2026-08-29`: naming the
+controller filled a blank the same day the document was published rather than
+changing any term, so nobody is asked to accept twice.
 
 **The Encarregado is Samuel, reachable at the existing support address**
 (`suporte.calculadoraspv@gmail.com`), so §16 no longer lists a separate support

@@ -14,9 +14,9 @@ Ela é redigida em conformidade com a Lei Geral de Proteção de Dados (Lei nº 
 
 O **Controlador** dos dados pessoais tratados pelos aplicativos é:
 
-**[RAZÃO SOCIAL DA EMPRESA]**
-CNPJ [00.000.000/0000-00]
-[Endereço completo]
+**ALEXANDRE AULER KRABBE LTDA** (nome fantasia: AK Soluções Integradas)
+CNPJ 35.340.897/0001-87
+Rua Cinderela, 152 — Carandá Bosque, Campo Grande/MS, CEP 79032-520
 
 O Controlador é quem define as finalidades e os meios do tratamento, nos termos do art. 5º, VI, da LGPD.
 

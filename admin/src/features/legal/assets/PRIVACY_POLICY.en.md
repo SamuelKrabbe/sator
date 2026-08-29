@@ -14,9 +14,9 @@ It is written to comply with the Brazilian General Data Protection Law (Lei nº 
 
 The **Controller** of the personal data processed by these applications is:
 
-**[COMPANY LEGAL NAME]**
-CNPJ [00.000.000/0000-00]
-[Full address]
+**ALEXANDRE AULER KRABBE LTDA** (trading as AK Soluções Integradas)
+CNPJ 35.340.897/0001-87
+Rua Cinderela, 152 — Carandá Bosque, Campo Grande/MS, 79032-520, Brazil
 
 The Controller is the party that determines the purposes and means of processing, under art. 5, VI of the LGPD.
 

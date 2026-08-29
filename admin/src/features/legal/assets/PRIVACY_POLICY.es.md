@@ -14,9 +14,9 @@ Está redactada conforme a la Ley General de Protección de Datos de Brasil (Lei
 
 El **Responsable del tratamiento** (*Controlador*) de los datos personales tratados por las aplicaciones es:
 
-**[RAZÓN SOCIAL DE LA EMPRESA]**
-CNPJ [00.000.000/0000-00]
-[Dirección completa]
+**ALEXANDRE AULER KRABBE LTDA** (nombre comercial: AK Soluções Integradas)
+CNPJ 35.340.897/0001-87
+Rua Cinderela, 152 — Carandá Bosque, Campo Grande/MS, CEP 79032-520, Brasil
 
 El Responsable es quien determina las finalidades y los medios del tratamiento, conforme al art. 5, VI, de la LGPD.
 
