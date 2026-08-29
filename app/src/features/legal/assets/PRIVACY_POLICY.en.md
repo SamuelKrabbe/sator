@@ -1,22 +1,31 @@
 # Privacy Policy
 
-**Last updated:** August 16, 2026
+**Last updated:** 29 August 2026
 
 ## 1. Introduction
 
-This Privacy Policy describes how the **Sator** and **Sator Admin** applications (formerly known as **Calculadora SPV** and **Calculadora SPV Admin**) collect, use, store, and protect their users' personal data.
+This Privacy Policy describes how the **Sator** and **Sator Admin** applications (formerly **Calculadora SPV** and **Calculadora SPV Admin**) collect, use, store and protect their users' personal data.
 
-By using either application, you acknowledge that you are aware of this Privacy Policy.
+It is written to comply with the Brazilian General Data Protection Law (Lei nº 13.709/2018 — "LGPD").
 
 ---
 
-## 2. Who we are
+## 2. Controller and Data Protection Officer
 
-Sator and Sator Admin are systems developed to support internal processes related to managing and using information about forage seeds, brands, partners, and cultivars.
+The **Controller** of the personal data processed by these applications is:
 
-Data processing is carried out by the **Controller**, identified as the company responsible for operating the system.
+**[COMPANY LEGAL NAME]**
+CNPJ [00.000.000/0000-00]
+[Full address]
 
-Until the company's final name is provided, references to the **Controller** in this Policy should be understood as the company responsible for making the system available.
+The Controller is the party that determines the purposes and means of processing, under art. 5, VI of the LGPD.
+
+The **Data Protection Officer** (*Encarregado*, art. 41 of the LGPD), responsible for receiving communications from data subjects and from the Brazilian data protection authority (ANPD), is:
+
+**[OFFICER NAME]**
+**Email:** [officer@domain.com]
+
+Sator and Sator Admin are systems built to support processes relating to the management and use of information about forage seeds, brands, partners and cultivars.
 
 ---
 
@@ -24,7 +33,7 @@ Until the company's final name is provided, references to the **Controller** in 
 
 ### 3.1 Data provided by the user
 
-Depending on which application is used, the following may be collected:
+Depending on the application, the following may be collected:
 
 #### Sator Admin
 
@@ -32,199 +41,242 @@ Depending on which application is used, the following may be collected:
 * Email address
 * Password (stored protected)
 * Profile photo (optional)
-* User role within the system (Owner or User)
+* The user's role within the system (Owner or User)
 
-In addition, users with appropriate permissions may register:
+Users with the appropriate permission may additionally register:
 
 * Brands
 * Partners
 * Cultivars
 * Brand and partner logos
-* Other users authorized to use the administrative system
+* Other users authorised to use the administrative system
 
 #### Sator
 
-The Sator application uses its own access-code authentication system.
+Sator uses its own access-code authentication system.
 
-During use, data such as the following may be used:
+The following may be entered during use:
 
-* Farm name provided by the user for report generation;
-* Data related to selected cultivars;
-* Information required to issue PDF reports.
+* A client name and a farm name, typed by the user to appear on the report;
+* Data relating to the selected cultivars;
+* Information needed to produce PDF reports.
 
-This data is used exclusively on the user's device to assemble the PDF and is never sent to or stored on the Controller's servers.
+This data is used **exclusively on the user's own device** to assemble the PDF. It is neither transmitted to nor stored on the Controller's servers. Where a user enters a client's name, they do so on their own responsibility and that data remains only on their device.
 
-### 3.2 Sending feedback
+### 3.2 Feedback
 
-Authenticated users may send feedback, suggestions, or issue reports directly from either application.
+Authenticated users may send feedback, suggestions or problem reports from within the applications.
 
-These messages include the selected category, the text entered by the user, and the identity of the sender (name and email, in Sator Admin; or brand and access code, in Sator).
+These messages include the selected category, the text the user wrote, and the sender's identification (the email address in Sator Admin; the brand name and its access code in Sator).
 
-Feedback is forwarded by email to the support team and is not permanently stored in the system's database.
+Feedback is forwarded by email to the support team and is **not stored in the system's database**.
 
-When submitted without an internet connection, feedback may be temporarily stored on the user's device until connectivity is restored, at which point it is sent automatically.
+When sent without an internet connection, feedback may be held temporarily on the user's device until connectivity returns, at which point it is sent automatically.
 
 ---
 
 ## 4. Data collected automatically
 
-To ensure the system functions properly and to increase its security, information such as the following may be collected automatically:
+To keep the system working correctly and to improve its security, the following may be collected automatically:
 
 * IP address;
-* Approximate location derived from the IP address (such as country, state and, when available, city);
+* Approximate location derived from the IP address (country, state and, where available, city);
 * Device language;
 * Operating system;
-* Browser used;
-* Device type (mobile, tablet, or desktop);
-* Timezone reported by the browser;
+* Browser;
+* Device type (phone, tablet or computer);
+* Time zone reported by the browser;
 * Date and time of access;
-* Technical information required for error diagnosis;
-* Authentication and session logs;
-* Cookies or equivalent technologies, when applicable.
+* Technical information needed to diagnose errors;
+* Authentication and session records;
+* Strictly necessary cookies (section 14).
 
-### 4.1 Login records
+### 4.1 Access records
 
-Every sign-in to the Sator app produces a record containing the IP address, the approximate location derived from it, the browser, the operating system, the device type, the timezone reported by the browser, and the date and time of access, associated with the brand whose access code was used.
+Each sign-in to Sator produces a record containing the IP address, the approximate location derived from it, the browser, the operating system, the device type, the time zone reported by the browser, and the date and time of access, associated with the brand whose access code was used.
 
-These records are retained historically — not only for the duration of the session — and used to produce aggregate usage statistics per brand (for example, the share of sign-ins from mobile devices or from a given region), under the statistical usage analysis purpose set out in section 5.
+These records are retained for the period stated in section 7 and used for security, fraud prevention and the production of aggregate usage statistics per brand (for example, the proportion of sign-ins from phones, or by region).
 
-The approximate location is resolved on the Controller's own server from a previously downloaded MaxMind GeoLite2 database. No user data is sent to MaxMind for this lookup.
-
-New technical data may be collected in the future to improve the performance, security, and user experience of the system.
+The approximate location is resolved on the Controller's own server from a MaxMind GeoLite2 database downloaded in advance. **No user data is sent to MaxMind for this lookup.**
 
 ---
 
-## 5. Purpose of data use
+## 5. Purposes and legal bases
 
-Collected data is used exclusively for legitimate purposes related to the operation of the system, including:
+Under arts. 7 and 9 of the LGPD, each purpose rests on a specific legal basis:
 
-* user authentication;
-* permission control;
-* access recovery;
-* session maintenance;
-* fraud and unauthorized access prevention;
-* auditing and security;
-* report generation;
-* continuous improvement of the applications;
-* technical support;
-* statistical usage analysis;
-* business and strategic planning, preferably using aggregated information.
+| Purpose | Legal basis |
+| --- | --- |
+| Authentication, permission control, session maintenance and access recovery | Performance of a contract (art. 7, V) |
+| Report generation and other contracted functionality | Performance of a contract (art. 7, V) |
+| Retention of internet application access logs | Compliance with a legal obligation (art. 7, II), under art. 15 of Lei nº 12.965/2014 (Brazilian Internet Civil Framework) |
+| Fraud prevention, security of the data subject, and audit | Legitimate interests (art. 7, IX) and fraud prevention (art. 11, II, "g", where applicable) |
+| Technical support and continuous improvement | Legitimate interests (art. 7, IX) |
+| Statistical usage analysis and commercial planning | Legitimate interests (art. 7, IX), using aggregated information wherever possible |
+
+Where processing rests on **legitimate interests**, the Controller carries out the balancing assessment required by art. 10 of the LGPD, weighing its legitimate purposes, the necessity of the processing, and the reasonable expectations and rights of the data subject. Data subjects may request information about that assessment through the channel in section 16.
+
+Data is **not** used for behavioural advertising, is not sold, and is not transferred to third parties for those third parties' own purposes.
 
 Data will not be used for purposes incompatible with those described in this Policy.
 
 ---
 
-## 6. Data sharing
+## 6. Sharing and international transfer
 
-Data may be processed by service providers necessary for the platform's operation.
+Data is processed by service providers necessary to operate the platform. They act as **processors** and receive only the information required to deliver their service:
 
-The system may currently use services such as:
+| Provider | Purpose |
+| --- | --- |
+| Railway | Application and database hosting |
+| Vercel | Interface hosting and, in the Sator application, usage metrics via Vercel Analytics |
+| Cloudflare R2 | Storage of logos and authorised images |
+| Resend | Delivery of access invitations and feedback/support messages by email |
+| MaxMind | Supply of the GeoLite2 database; lookups happen locally and no user data is sent to MaxMind |
 
-* Railway (hosting and database);
-* Vercel (application hosting and, in the Sator app, aggregated anonymous usage metrics, via Vercel Analytics);
-* Cloudflare R2 (storage of authorized logos and images, S3-compatible);
-* Resend (delivery of access invites and feedback/support messages by email);
-* MaxMind (supplier of the GeoLite2 database used for approximate location; the lookup runs locally and no user data is transmitted to MaxMind).
+### 6.1 International data transfer
 
-These providers receive only the information necessary to perform their respective services.
+**All of the providers above are established in the United States of America.** Operating the platform therefore involves an international transfer of personal data under Chapter V of the LGPD.
 
-The Controller may replace these providers with equivalent ones whenever necessary, maintaining an adequate level of protection for personal data.
+That transfer rests on art. 33, II of the LGPD: the Controller maintains a data processing agreement with each processor containing contractual clauses that guarantee compliance with the principles and data subject rights set out in the LGPD.
+
+Data subjects may request information about the safeguards in place through the channel in section 16.
+
+The Controller may replace these providers with equivalent ones where necessary, maintaining an adequate level of data protection.
 
 ---
 
-## 7. Storage
+## 7. Storage and retention periods
 
 Data is stored in a PostgreSQL database hosted on infrastructure contracted by the Controller.
 
-Reasonable technical and administrative measures are adopted to reduce the risk of unauthorized access, alteration, disclosure, or destruction of data.
+Retention periods are as follows:
 
-Although no system is completely immune to security incidents, we strive to adopt good information protection practices.
+| Data | Period |
+| --- | --- |
+| Administrative user accounts | For the duration of the relationship with the Controller, and for up to 5 years after it ends, for the defence of legal claims |
+| Application access records (section 4.1) | 6 months, the minimum required by art. 15 of Lei nº 12.965/2014, after which the records are deleted |
+| Aggregate statistics, with no identification of a data subject | Indefinite, as these do not constitute personal data (art. 12 of the LGPD) |
+| Brands, partners, cultivars and standards | For the duration of the corresponding commercial relationship |
+| Feedback messages | Not stored in the system; they remain only in the support mailbox |
 
-The Sator application also keeps a local copy of operational data on the user's device (such as the cultivar catalog and feedback messages pending submission) to allow it to function even without an internet connection. This local copy is synced automatically with the server once connectivity is restored and does not constitute additional collection of personal data.
+Once processing ends, data is deleted under art. 15 of the LGPD, save for the retention grounds in art. 16.
+
+Reasonable technical and administrative measures are taken to reduce the risk of unauthorised access, alteration, disclosure or destruction. No system is entirely immune to security incidents, but we work to apply good information protection practice.
+
+Sator also keeps a local copy of operational data on the user's device (such as the cultivar catalogue and feedback pending delivery) so it can work without an internet connection. That local copy is cleared when the user signs out.
 
 ---
 
 ## 8. Passwords
 
-User passwords are not stored in plain text.
+User passwords are never stored in plain text.
 
-Secure protection mechanisms are used to prevent them from being read directly, even by system administrators.
+A cryptographic key derivation function (bcrypt) is used, which prevents them from being read directly, including by system administrators.
 
 ---
 
-## 9. Data deletion
+## 9. Deleting data
 
-The user may request the permanent deletion of their account.
+A user may request permanent deletion of their account through the channel in section 16.
 
-Once deletion is carried out, the personal data associated with the account will be removed from the system, except where legal requirements exist that require its retention.
+Where deletion is carried out, the personal data associated with the account is removed from the system, save for the grounds in art. 16 of the LGPD, in particular compliance with a legal obligation to retain records.
+
+In the Sator application, access is by brand code rather than by individual account. Requests concerning the access records associated with a brand should be sent through the same channel.
 
 ---
 
 ## 10. Data subject rights
 
-Under Brazil's General Data Protection Law (Lei Geral de Proteção de Dados, Law No. 13,709/2018), the data subject may request, when applicable:
+Under art. 18 of the LGPD, a data subject may at any time request:
 
-* confirmation that processing exists;
-* access to personal data;
-* correction of inaccurate information;
-* updating of data;
-* account deletion;
-* information about the processing carried out.
+* **confirmation that processing exists** (item I);
+* **access** to the data (item II);
+* **correction** of incomplete, inaccurate or out-of-date data (item III);
+* **anonymisation, blocking or deletion** of unnecessary or excessive data, or data processed in breach of the LGPD (item IV);
+* **portability** of the data to another service or product provider (item V);
+* **deletion** of data processed on the basis of consent (item VI);
+* **information about the entities** with which the Controller has shared data (item VII);
+* **information about the possibility of withholding consent** and the consequences of doing so (item VIII);
+* **withdrawal of consent**, where consent is the applicable legal basis (item IX);
+* to **object** to processing carried out on one of the grounds that dispense with consent, where the LGPD has not been complied with (art. 18, § 2).
 
-Requests may be sent to the email address provided in this Policy.
+Data subjects also have the right to **petition the ANPD** against the Controller (art. 18, § 1).
 
----
+The system makes **no automated decisions** affecting a data subject's interests within the meaning of art. 20 of the LGPD; the calculations it performs are support tools operated by the user.
 
-## 11. Children and teenagers
+### 10.1 How to exercise these rights, and our response time
 
-The system has no specific age restriction.
+Requests should be sent to the Data Protection Officer at the address in section 2. Under art. 19 of the LGPD, the Controller responds:
 
-However, it is a platform intended primarily for use by individuals authorized by the Controller's client companies.
+* **immediately**, in simplified form; or
+* within **15 (fifteen) days** of the request, by way of a clear and complete statement.
 
-When required by applicable law, use by minors must occur with the involvement or authorization of their legal guardians.
-
----
-
-## 12. Security
-
-Measures are adopted to protect the information handled by the system, including authentication controls, permission management, and logs of relevant activity.
-
-Users who make malicious use of the system may have their access suspended or revoked.
+The Controller may request further information to confirm the requester's identity, as a security measure.
 
 ---
 
-## 13. Cookies and sessions
+## 11. Security incidents
 
-The applications may use cookies or equivalent technologies for:
+In the event of a security incident that may create relevant risk or harm to data subjects, the Controller will notify the **ANPD** and the **affected data subjects** within a reasonable period, under art. 48 of the LGPD, stating at least:
+
+* the nature of the personal data affected;
+* information about the data subjects involved;
+* the technical and security measures used to protect the data;
+* the risks arising from the incident;
+* the measures taken to reverse or mitigate its effects.
+
+---
+
+## 12. Children and adolescents
+
+These applications are intended **exclusively for people aged 18 or over**, authorised by the Controller's client companies or by the Controller itself, in the course of professional activity.
+
+The Controller does not knowingly collect data from children or adolescents. If such processing is identified, the data will be deleted, subject to art. 14 of the LGPD.
+
+---
+
+## 13. Security
+
+Measures are in place to protect the information the system processes, including authentication control, permission management, rate limiting on access attempts, encrypted traffic, and logging of relevant activity.
+
+Users who use the system maliciously may have their access suspended or revoked.
+
+---
+
+## 14. Cookies and sessions
+
+The applications use **strictly necessary** cookies for:
 
 * authentication;
 * session maintenance;
-* security;
-* prevention of unauthorized access;
-* proper functioning of the system.
+* security and prevention of unauthorised access;
+* correct operation of the system.
 
-These technologies are not used for behavioral advertising.
-
----
-
-## 14. Changes to this Policy
-
-This Policy may be updated periodically to reflect system improvements, legal changes, or operational changes.
-
-When there are significant changes, the updated version will be made available to users.
-
-The date of the last update will always be shown at the beginning of this document.
+Because they are indispensable to delivering the service the user requested, these cookies do not require consent. **No behavioural advertising or cross-site tracking cookies are used.**
 
 ---
 
-## 15. Contact
+## 15. Changes to this Policy
 
-If you have questions about this Policy or about the processing of personal data, please contact:
+This Policy may be updated from time to time to reflect improvements to the system, legal changes or operational changes.
 
-**Email:** [suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)
+Where changes are material, the updated version will be presented to users inside the applications for fresh review. The date of the last update always appears at the top of this document.
 
 ---
 
-## 16. Acceptance
+## 16. Contact
 
-By using the Sator or Sator Admin applications, the user declares to have read this Privacy Policy and to agree to the processing of their data as described herein.
+For questions about this Policy, to exercise any of the rights in section 10, or for any matter concerning personal data, contact the Data Protection Officer:
+
+**Email:** [officer@domain.com]
+
+For general support matters: **[suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)**
+
+---
+
+## 17. Acceptance
+
+By using Sator or Sator Admin, the user confirms that they have read and understood this Privacy Policy.
+
+The processing described above rests on the legal bases set out in section 5, and not on consent alone. Where consent is the applicable legal basis, it will be collected specifically and prominently, and may be withdrawn at any time under art. 8, § 5 of the LGPD.

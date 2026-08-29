@@ -74,6 +74,8 @@ var (
 
 	ErrFeedbackDeliveryFailed = errors.New("failed to deliver feedback email")
 
+	ErrLegalAcceptanceNotFound = errors.New("no acceptance recorded for this document version")
+
 	// 502 is honest (the failure is upstream) but helpers.WriteError masks every 5xx,
 	// so no machine-readable code reaches the client — the status is the only signal.
 	ErrTranslationFailed = errors.New("failed to translate cultivar text")
@@ -148,7 +150,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrImageNotFound),
 		errors.Is(err, ErrNoBrsBrandConfigured),
 		errors.Is(err, ErrStandardNotFound),
-		errors.Is(err, ErrSourceStandardNotFound):
+		errors.Is(err, ErrSourceStandardNotFound),
+		errors.Is(err, ErrLegalAcceptanceNotFound):
 		return http.StatusNotFound
 
 	// 409: state conflicts, mostly uniqueness constraints.

@@ -124,6 +124,14 @@ type Image struct {
 	CreatedAt  time.Time `json:"created_at"`
 }
 
+type LegalAcceptance struct {
+	ID              uuid.UUID `json:"id"`
+	SubjectID       uuid.UUID `json:"subject_id"`
+	SubjectType     string    `json:"subject_type"`
+	DocumentVersion string    `json:"document_version"`
+	AcceptedAt      time.Time `json:"accepted_at"`
+}
+
 type LoginAnalyticsEvent struct {
 	ID             uuid.UUID `json:"id"`
 	SubjectID      uuid.UUID `json:"subject_id"`

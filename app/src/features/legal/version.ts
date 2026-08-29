@@ -3,4 +3,4 @@
 //
 // Its own module because every screen checks acceptance: living in documents.ts
 // it dragged all six raw .md files into the entry chunk.
-export const LEGAL_VERSION = "2026-08-16";
+export const LEGAL_VERSION = "2026-08-29";

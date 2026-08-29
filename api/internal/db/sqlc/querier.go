@@ -56,6 +56,7 @@ type Querier interface {
 	GetDefaultBrsBrand(ctx context.Context) (GetDefaultBrsBrandRow, error)
 	GetImageByHash(ctx context.Context, hash string) (Image, error)
 	GetImageByID(ctx context.Context, id uuid.UUID) (Image, error)
+	GetLegalAcceptance(ctx context.Context, arg GetLegalAcceptanceParams) (GetLegalAcceptanceRow, error)
 	GetLoginAnalyticsBreakdown(ctx context.Context, arg GetLoginAnalyticsBreakdownParams) ([]GetLoginAnalyticsBreakdownRow, error)
 	GetPartnerActiveByBrandID(ctx context.Context, id uuid.UUID) (bool, error)
 	GetPartnerBrandByCode(ctx context.Context, code string) (GetPartnerBrandByCodeRow, error)
@@ -98,6 +99,7 @@ type Querier interface {
 	ListStandardsWithPmsByBrand(ctx context.Context, partnerBrandID uuid.UUID) ([]ListStandardsWithPmsByBrandRow, error)
 	ListSuperuserIDsForUpdate(ctx context.Context) ([]uuid.UUID, error)
 	ListUsers(ctx context.Context) ([]ListUsersRow, error)
+	RecordLegalAcceptance(ctx context.Context, arg RecordLegalAcceptanceParams) error
 	ResetUserPassword(ctx context.Context, arg ResetUserPasswordParams) (uuid.UUID, error)
 	RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUserParams) (User, error)
 	// Second precision on purpose: compared against a JWT iat, which has no finer.

@@ -1,22 +1,31 @@
 # Política de Privacidad
 
-**Última actualización:** 16 de agosto de 2026
+**Última actualización:** 29 de agosto de 2026
 
 ## 1. Presentación
 
 Esta Política de Privacidad describe cómo las aplicaciones **Sator** y **Sator Admin** (anteriormente conocidas como **Calculadora SPV** y **Calculadora SPV Admin**) recopilan, utilizan, almacenan y protegen los datos personales de sus usuarios.
 
-Al utilizar cualquiera de las aplicaciones, usted declara ser consciente de esta Política de Privacidad.
+Está redactada conforme a la Ley General de Protección de Datos de Brasil (Lei nº 13.709/2018 — LGPD).
 
 ---
 
-## 2. Quiénes somos
+## 2. Responsable del tratamiento y Encargado
 
-Las aplicaciones Sator y Sator Admin son sistemas desarrollados para apoyar procesos internos relacionados con la gestión y utilización de información sobre semillas forrajeras, marcas, socios y cultivares.
+El **Responsable del tratamiento** (*Controlador*) de los datos personales tratados por las aplicaciones es:
 
-El tratamiento de los datos es realizado por el **Responsable**, identificado como la empresa responsable de la operación del sistema.
+**[RAZÓN SOCIAL DE LA EMPRESA]**
+CNPJ [00.000.000/0000-00]
+[Dirección completa]
 
-Mientras no se informe el nombre definitivo de la empresa, las referencias al **Responsable** en esta Política deben entenderse como la empresa responsable de la puesta a disposición del sistema.
+El Responsable es quien determina las finalidades y los medios del tratamiento, conforme al art. 5, VI, de la LGPD.
+
+El **Encargado de la Protección de Datos Personales** (*Encarregado*, art. 41 de la LGPD), responsable de recibir comunicaciones de los titulares y de la autoridad brasileña de protección de datos (ANPD), es:
+
+**[NOMBRE DEL ENCARGADO]**
+**Correo electrónico:** [encargado@dominio.com]
+
+Sator y Sator Admin son sistemas desarrollados para apoyar procesos relacionados con la gestión y el uso de información sobre semillas forrajeras, marcas, socios y cultivares.
 
 ---
 
@@ -34,7 +43,7 @@ Según la aplicación utilizada, podrán recopilarse:
 * Foto de perfil (opcional)
 * Función del usuario dentro del sistema (Owner o User)
 
-Además, los usuarios con permisos adecuados podrán registrar:
+Además, los usuarios con permiso adecuado podrán registrar:
 
 * Marcas
 * Socios
@@ -46,32 +55,32 @@ Además, los usuarios con permisos adecuados podrán registrar:
 
 La aplicación Sator utiliza un sistema propio de autenticación mediante código de acceso.
 
-Durante su uso podrán utilizarse datos como:
+Durante su uso podrán introducirse datos como:
 
-* Nombre de la finca informado por el usuario para la generación de informes;
+* Nombre del cliente y nombre de la finca, escritos por el usuario para figurar en el informe;
 * Datos relacionados con los cultivares seleccionados;
 * Información necesaria para la emisión de informes en PDF.
 
-Estos datos se utilizan exclusivamente en el dispositivo del usuario para el armado del PDF y no se envían ni almacenan en los servidores del Responsable.
+Estos datos se utilizan **exclusivamente en el dispositivo del usuario** para componer el PDF y no se envían ni se almacenan en los servidores del Responsable. Cuando el usuario introduce el nombre de un cliente, lo hace bajo su propia responsabilidad y ese dato permanece únicamente en su dispositivo.
 
-### 3.2 Envío de comentarios (feedback)
+### 3.2 Envío de comentarios
 
-Los usuarios autenticados pueden enviar mensajes de comentarios, sugerencias o reportes de problemas directamente desde las aplicaciones.
+Los usuarios autenticados pueden enviar comentarios, sugerencias o informes de problemas directamente desde las aplicaciones.
 
-Estos mensajes incluyen la categoría seleccionada, el texto ingresado por el usuario y la identificación del autor (nombre y correo electrónico, en Sator Admin; o marca y código de acceso, en Sator).
+Estos mensajes incluyen la categoría seleccionada, el texto escrito por el usuario y la identificación del remitente (la dirección de correo electrónico, en Sator Admin; el nombre de la marca y su código de acceso, en Sator).
 
-Los comentarios se envían por correo electrónico al equipo de soporte y no se almacenan de forma permanente en la base de datos del sistema.
+Los comentarios se envían por correo electrónico al equipo de soporte y **no se almacenan en la base de datos del sistema**.
 
-Cuando se envían sin conexión a internet, los comentarios podrán quedar almacenados temporalmente en el dispositivo del usuario hasta que se restablezca la conexión, momento en el que se enviarán automáticamente.
+Cuando se envían sin conexión a internet, podrán quedar almacenados temporalmente en el dispositivo del usuario hasta que se restablezca la conexión, momento en que se enviarán automáticamente.
 
 ---
 
 ## 4. Datos recopilados automáticamente
 
-Para garantizar el correcto funcionamiento del sistema y aumentar su seguridad, podrán recopilarse automáticamente datos como:
+Para garantizar el funcionamiento adecuado del sistema y aumentar su seguridad, podrán recopilarse automáticamente informaciones como:
 
 * Dirección IP;
-* Ubicación aproximada derivada de la dirección IP (como país, estado y, cuando esté disponible, ciudad);
+* Ubicación aproximada derivada de la dirección IP (país, estado y, cuando esté disponible, ciudad);
 * Idioma del dispositivo;
 * Sistema operativo;
 * Navegador utilizado;
@@ -80,67 +89,82 @@ Para garantizar el correcto funcionamiento del sistema y aumentar su seguridad, 
 * Fecha y hora de acceso;
 * Información técnica necesaria para el diagnóstico de errores;
 * Registros de autenticación y sesiones;
-* Cookies o tecnologías equivalentes, cuando corresponda.
+* Cookies estrictamente necesarias (sección 14).
 
 ### 4.1 Registros de acceso
 
-Cada inicio de sesión en la aplicación Sator genera un registro con la dirección IP, la ubicación aproximada derivada de ella, el navegador, el sistema operativo, el tipo de dispositivo, la zona horaria informada por el navegador y la fecha y hora del acceso, asociado a la marca cuyo código de acceso se utilizó.
+Cada entrada en la aplicación Sator genera un registro que contiene la dirección IP, la ubicación aproximada derivada de ella, el navegador, el sistema operativo, el tipo de dispositivo, la zona horaria informada por el navegador y la fecha y hora del acceso, asociado a la marca cuyo código de acceso se utilizó.
 
-Estos registros se conservan de forma histórica —y no solo durante la sesión— y se utilizan para producir estadísticas agregadas de uso por marca (por ejemplo, la proporción de accesos desde teléfonos o desde una región determinada), conforme a la finalidad de análisis estadístico prevista en la sección 5.
+Estos registros se conservan durante el plazo indicado en la sección 7 y se utilizan para seguridad, prevención del fraude y elaboración de estadísticas agregadas de uso por marca (por ejemplo, la proporción de accesos desde teléfonos o por región).
 
-La ubicación aproximada se resuelve en el propio servidor del Responsable a partir de una base de datos MaxMind GeoLite2 descargada previamente. Ningún dato de usuario se envía a MaxMind para esa consulta.
-
-En el futuro podrán recopilarse nuevos datos técnicos para mejorar el rendimiento, la seguridad y la experiencia de uso del sistema.
+La ubicación aproximada se obtiene en el propio servidor del Responsable, a partir de una base de datos MaxMind GeoLite2 descargada previamente. **Ningún dato de usuario se envía a MaxMind para esa consulta.**
 
 ---
 
-## 5. Finalidad del uso de los datos
+## 5. Finalidades y bases legales
 
-Los datos recopilados se utilizan exclusivamente para finalidades legítimas relacionadas con el funcionamiento del sistema, incluyendo:
+Conforme a los arts. 7 y 9 de la LGPD, cada finalidad se apoya en una base legal específica:
 
-* autenticación de usuarios;
-* control de permisos;
-* recuperación de acceso;
-* mantenimiento de sesiones;
-* prevención de fraudes y accesos indebidos;
-* auditoría y seguridad;
-* generación de informes;
-* mejora continua de las aplicaciones;
-* soporte técnico;
-* análisis estadístico de uso;
-* planificación comercial y estratégica, utilizando preferentemente información agregada.
+| Finalidad | Base legal |
+| --- | --- |
+| Autenticación, control de permisos, mantenimiento de sesiones y recuperación de acceso | Ejecución de contrato (art. 7, V) |
+| Generación de informes y demás funcionalidades contratadas | Ejecución de contrato (art. 7, V) |
+| Conservación de registros de acceso a aplicaciones de internet | Cumplimiento de obligación legal (art. 7, II), conforme al art. 15 de la Lei nº 12.965/2014 (Marco Civil de Internet) |
+| Prevención del fraude, seguridad del titular y auditoría | Interés legítimo (art. 7, IX) y prevención del fraude (art. 11, II, "g", cuando corresponda) |
+| Soporte técnico y mejora continua de las aplicaciones | Interés legítimo (art. 7, IX) |
+| Análisis estadístico de uso y planificación comercial | Interés legítimo (art. 7, IX), utilizando preferentemente información agregada |
 
-Los datos no serán utilizados para finalidades incompatibles con las descritas en esta Política.
+Cuando el tratamiento se apoya en el **interés legítimo**, el Responsable realiza la evaluación prevista en el art. 10 de la LGPD, ponderando sus finalidades legítimas, la necesidad del tratamiento y las expectativas razonables y los derechos del titular. El titular puede solicitar información sobre esa evaluación por el canal indicado en la sección 16.
 
----
+Los datos **no** se utilizan para publicidad comportamental, no se venden y no se ceden a terceros para finalidades propias de estos.
 
-## 6. Compartición de datos
-
-Los datos podrán ser procesados por proveedores de servicios necesarios para el funcionamiento de la plataforma.
-
-Actualmente, el sistema podrá utilizar servicios como:
-
-* Railway (alojamiento y base de datos);
-* Vercel (alojamiento de la aplicación y, en la aplicación Sator, métricas de uso agregadas y anónimas, mediante Vercel Analytics);
-* Cloudflare R2 (almacenamiento de logotipos e imágenes autorizadas, compatible con el protocolo S3);
-* Resend (envío de invitaciones de acceso y de mensajes de feedback/soporte por correo electrónico);
-* MaxMind (proveedor de la base de datos GeoLite2 utilizada para la ubicación aproximada; la consulta se realiza localmente y ningún dato de usuario se transmite a MaxMind).
-
-Estos proveedores reciben únicamente la información necesaria para la prestación de sus respectivos servicios.
-
-El Responsable podrá sustituir a estos proveedores por otros equivalentes cuando sea necesario, manteniendo un nivel adecuado de protección de los datos personales.
+Los datos no se utilizarán para finalidades incompatibles con las descritas en esta Política.
 
 ---
 
-## 7. Almacenamiento
+## 6. Comunicación de datos y transferencia internacional
+
+Los datos son tratados por proveedores de servicios necesarios para el funcionamiento de la plataforma, que actúan como **encargados del tratamiento** y reciben únicamente la información indispensable para prestar su servicio:
+
+| Proveedor | Finalidad |
+| --- | --- |
+| Railway | Alojamiento de la aplicación y de la base de datos |
+| Vercel | Alojamiento de las interfaces y, en la aplicación Sator, métricas de uso mediante Vercel Analytics |
+| Cloudflare R2 | Almacenamiento de logotipos e imágenes autorizadas |
+| Resend | Envío de invitaciones de acceso y de mensajes de comentarios y soporte por correo electrónico |
+| MaxMind | Suministro de la base de datos GeoLite2; la consulta ocurre localmente y ningún dato de usuario se transmite a MaxMind |
+
+### 6.1 Transferencia internacional de datos
+
+**Todos los proveedores anteriores están establecidos en los Estados Unidos de América.** El funcionamiento de la plataforma implica, por tanto, una transferencia internacional de datos personales, conforme al Capítulo V de la LGPD.
+
+Esa transferencia se apoya en el art. 33, II, de la LGPD: el Responsable mantiene con cada encargado un contrato de tratamiento de datos que contiene cláusulas contractuales que ofrecen garantías de cumplimiento de los principios y de los derechos del titular previstos en la LGPD.
+
+El titular puede solicitar información sobre las garantías adoptadas por el canal indicado en la sección 16.
+
+El Responsable podrá sustituir a estos proveedores por otros equivalentes siempre que sea necesario, manteniendo un nivel adecuado de protección de los datos personales.
+
+---
+
+## 7. Almacenamiento y plazos de conservación
 
 Los datos se almacenan en una base de datos PostgreSQL alojada en infraestructura contratada por el Responsable.
 
-Se adoptan medidas técnicas y administrativas razonables para reducir los riesgos de acceso no autorizado, alteración, divulgación o destrucción de los datos.
+Los plazos de conservación son los siguientes:
 
-Aunque ningún sistema es completamente inmune a incidentes de seguridad, procuramos adoptar buenas prácticas de protección de la información.
+| Dato | Plazo |
+| --- | --- |
+| Cuentas de usuarios administrativos | Mientras dure la relación con el Responsable, y hasta 5 años después de su finalización, para la defensa frente a eventuales reclamaciones |
+| Registros de acceso a la aplicación (sección 4.1) | 6 meses, plazo mínimo exigido por el art. 15 de la Lei nº 12.965/2014, tras lo cual los registros se eliminan |
+| Estadísticas agregadas, sin identificación del titular | Plazo indeterminado, por no constituir datos personales (art. 12 de la LGPD) |
+| Marcas, socios, cultivares y estándares | Mientras dure la relación comercial correspondiente |
+| Mensajes de comentarios | No se almacenan en el sistema; permanecen únicamente en el buzón de soporte |
 
-La aplicación Sator también mantiene, en el dispositivo del usuario, una copia local de datos operativos (como el catálogo de cultivares y los mensajes de feedback pendientes de envío) para permitir su funcionamiento incluso sin conexión a internet. Esta copia local se sincroniza automáticamente con el servidor cuando se restablece la conexión y no constituye un almacenamiento adicional de datos personales.
+Finalizado el tratamiento, los datos se eliminan conforme al art. 15 de la LGPD, salvo los supuestos de conservación previstos en el art. 16.
+
+Se adoptan medidas técnicas y administrativas razonables para reducir los riesgos de acceso no autorizado, alteración, divulgación o destrucción de los datos. Aunque ningún sistema es completamente inmune a incidentes de seguridad, procuramos aplicar buenas prácticas de protección de la información.
+
+La aplicación Sator también mantiene, en el dispositivo del usuario, una copia local de datos operativos (como el catálogo de cultivares y los comentarios pendientes de envío) para permitir su funcionamiento sin conexión a internet. Esa copia local se elimina cuando el usuario cierra la sesión.
 
 ---
 
@@ -148,83 +172,111 @@ La aplicación Sator también mantiene, en el dispositivo del usuario, una copia
 
 Las contraseñas de los usuarios no se almacenan en texto plano.
 
-Se utilizan mecanismos seguros de protección para impedir su lectura directa, incluso por administradores del sistema.
+Se utiliza una función de derivación criptográfica (bcrypt) que impide su lectura directa, incluso por parte de los administradores del sistema.
 
 ---
 
 ## 9. Eliminación de datos
 
-El usuario podrá solicitar la eliminación definitiva de su cuenta.
+El usuario podrá solicitar la eliminación definitiva de su cuenta por el canal indicado en la sección 16.
 
-Una vez realizada la eliminación, los datos personales asociados a la cuenta serán eliminados del sistema, salvo en los casos legales que exijan su conservación.
+Cuando se realice la eliminación, los datos personales asociados a la cuenta se retirarán del sistema, salvo los supuestos del art. 16 de la LGPD, en particular el cumplimiento de una obligación legal de conservación de registros.
+
+En la aplicación Sator el acceso se realiza mediante un código de marca, y no mediante una cuenta individual. Las solicitudes relativas a los registros de acceso asociados a una marca deben enviarse por el mismo canal.
 
 ---
 
 ## 10. Derechos del titular
 
-De conformidad con la Ley General de Protección de Datos de Brasil (Lei Geral de Proteção de Dados, Ley n.º 13.709/2018), el titular podrá solicitar, cuando corresponda:
+Conforme al art. 18 de la LGPD, el titular puede, en cualquier momento y mediante solicitud:
 
-* confirmación de la existencia de tratamiento;
-* acceso a los datos personales;
-* corrección de información incorrecta;
-* actualización de datos;
-* eliminación de la cuenta;
-* información sobre el tratamiento realizado.
+* obtener **confirmación de la existencia** del tratamiento (inciso I);
+* obtener **acceso** a los datos (inciso II);
+* solicitar la **corrección** de datos incompletos, inexactos o desactualizados (inciso III);
+* solicitar la **anonimización, el bloqueo o la eliminación** de datos innecesarios, excesivos o tratados en incumplimiento de la LGPD (inciso IV);
+* solicitar la **portabilidad** de los datos a otro proveedor de servicio o producto (inciso V);
+* solicitar la **eliminación** de los datos tratados con base en el consentimiento (inciso VI);
+* obtener **información sobre las entidades** con las que el Responsable ha compartido datos (inciso VII);
+* obtener **información sobre la posibilidad de no otorgar el consentimiento** y sobre las consecuencias de la negativa (inciso VIII);
+* **revocar el consentimiento**, cuando esa sea la base legal aplicable (inciso IX);
+* **oponerse** a un tratamiento realizado con fundamento en uno de los supuestos que dispensan del consentimiento, en caso de incumplimiento de la LGPD (art. 18, § 2).
 
-Las solicitudes podrán enviarse a la dirección de correo electrónico indicada en esta Política.
+El titular tiene además derecho a **presentar una petición ante la ANPD** contra el Responsable (art. 18, § 1).
 
----
+El sistema **no toma decisiones automatizadas** que afecten a los intereses del titular en el sentido del art. 20 de la LGPD; los cálculos que realiza son herramientas de apoyo operadas por el propio usuario.
 
-## 11. Niños, niñas y adolescentes
+### 10.1 Cómo ejercerlos y en cuánto tiempo respondemos
 
-El sistema no cuenta con una restricción específica de edad.
+Las solicitudes deben dirigirse al Encargado, a la dirección indicada en la sección 2. Conforme al art. 19 de la LGPD, el Responsable responde:
 
-Sin embargo, se trata de una plataforma destinada principalmente al uso por personas autorizadas por las empresas clientes del Responsable.
+* **inmediatamente**, en formato simplificado; o
+* en un plazo de **15 (quince) días** contados desde la solicitud, mediante declaración clara y completa.
 
-Cuando la legislación aplicable lo exija, el uso por parte de menores deberá contar con la participación o autorización de sus responsables legales.
-
----
-
-## 12. Seguridad
-
-Se adoptan medidas destinadas a proteger la información tratada por el sistema, incluyendo controles de autenticación, gestión de permisos y registros de actividades relevantes.
-
-Los usuarios que utilicen el sistema de forma maliciosa podrán tener su acceso suspendido o revocado.
+El Responsable podrá solicitar información adicional para confirmar la identidad del solicitante, como medida de seguridad.
 
 ---
 
-## 13. Cookies y sesiones
+## 11. Incidentes de seguridad
 
-Las aplicaciones podrán utilizar cookies o tecnologías equivalentes para:
+En caso de incidente de seguridad que pueda acarrear riesgo o daño relevante a los titulares, el Responsable comunicará el hecho a la **ANPD** y a los **titulares afectados** en un plazo razonable, conforme al art. 48 de la LGPD, informando al menos:
+
+* la naturaleza de los datos personales afectados;
+* la información sobre los titulares involucrados;
+* las medidas técnicas y de seguridad utilizadas para la protección de los datos;
+* los riesgos relacionados con el incidente;
+* las medidas adoptadas para revertir o mitigar sus efectos.
+
+---
+
+## 12. Niños y adolescentes
+
+Las aplicaciones están destinadas **exclusivamente a mayores de 18 años**, autorizados por las empresas clientes del Responsable o por él mismo, en el ejercicio de una actividad profesional.
+
+El Responsable no recopila intencionadamente datos de niños o adolescentes. Si identifica un tratamiento de esa naturaleza, los datos serán eliminados, sin perjuicio de lo dispuesto en el art. 14 de la LGPD.
+
+---
+
+## 13. Seguridad
+
+Se adoptan medidas destinadas a proteger la información tratada por el sistema, incluyendo control de autenticación, gestión de permisos, limitación de intentos de acceso, tráfico cifrado y registro de actividades relevantes.
+
+Los usuarios que utilicen el sistema de forma maliciosa podrán ver su acceso suspendido o revocado.
+
+---
+
+## 14. Cookies y sesiones
+
+Las aplicaciones utilizan cookies **estrictamente necesarias** para:
 
 * autenticación;
 * mantenimiento de sesiones;
-* seguridad;
-* prevención de accesos indebidos;
+* seguridad y prevención de accesos indebidos;
 * funcionamiento adecuado del sistema.
 
-Estas tecnologías no se utilizan para publicidad conductual.
+Por ser indispensables para la prestación del servicio solicitado por el usuario, estas cookies no requieren consentimiento. **No se utilizan cookies de publicidad comportamental ni de rastreo entre sitios.**
 
 ---
 
-## 14. Cambios en esta Política
+## 15. Cambios en esta Política
 
 Esta Política podrá actualizarse periódicamente para reflejar mejoras del sistema, cambios legales o cambios operativos.
 
-Cuando existan cambios relevantes, la versión actualizada estará disponible para los usuarios.
-
-La fecha de la última actualización siempre se indicará al inicio de este documento.
+Cuando haya cambios relevantes, la versión actualizada se presentará a los usuarios dentro de las aplicaciones para una nueva lectura. La fecha de la última actualización siempre se indica al inicio de este documento.
 
 ---
 
-## 15. Contacto
+## 16. Contacto
 
-Si tiene dudas sobre esta Política o sobre el tratamiento de datos personales, comuníquese a través del siguiente correo electrónico:
+Para dudas sobre esta Política, para ejercer cualquiera de los derechos de la sección 10 o para cualquier asunto relativo a datos personales, contacte con el Encargado:
 
-**Correo electrónico:** [suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)
+**Correo electrónico:** [encargado@dominio.com]
+
+Para asuntos generales de soporte: **[suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)**
 
 ---
 
-## 16. Aceptación
+## 17. Aceptación
 
-Al utilizar las aplicaciones Sator o Sator Admin, el usuario declara haber leído esta Política de Privacidad y estar de acuerdo con el tratamiento de sus datos en la forma aquí descrita.
+Al utilizar las aplicaciones Sator o Sator Admin, el usuario declara haber leído y comprendido esta Política de Privacidad.
+
+El tratamiento descrito anteriormente se apoya en las bases legales indicadas en la sección 5, y no exclusivamente en el consentimiento. Cuando el consentimiento sea la base legal aplicable, se recabará de forma específica y destacada, y podrá revocarse en cualquier momento, conforme al art. 8, § 5, de la LGPD.

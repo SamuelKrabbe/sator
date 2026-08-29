@@ -48,6 +48,7 @@ internal/
 ├── cultivar/          # cultivars, details, the accepted species list
 ├── db/                # migrations, queries, generated sqlc
 ├── image/             # S3-compatible storage for partner/brand/user images
+├── legal/             # server-side record of accepted document versions
 ├── loginanalytics/    # per-login telemetry rows
 ├── my_errors/         # domain errors and their HTTP status mapping
 ├── partner/           # partners

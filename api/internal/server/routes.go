@@ -15,6 +15,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/geoip"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/legal"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/loginanalytics"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner"
@@ -61,6 +62,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	cultivarService := cultivar.NewCultivarService(s.pool, s.queries, eventService, translator)
 	standardService := standard.NewStandardService(s.pool, s.queries, eventService)
 	feedbackService := feedback.NewFeedbackService(s.queries, feedbackEmailService)
+	legalService := legal.NewLegalService(s.queries)
 
 	if err := systemService.InitializeSystem(ctx); err != nil {
 		return fmt.Errorf("system initialization failed: %w", err)
@@ -77,6 +79,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	standardHandler := standard.NewStandardHandler(standardService, partnerBrandsService)
 	imageHandler := image.NewImageHandler(imageService, s.cfg.ImagePresignExpiry)
 	feedbackHandler := feedback.NewFeedbackHandler(feedbackService)
+	legalHandler := legal.NewLegalHandler(legalService)
 
 	requireAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName, partnerauth.AuthCookieName)
 	// One cookie each: a browser holding both sessions against the same API host
@@ -136,6 +139,10 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	// No SSE broadcast: only the submitter cares.
 	handle("POST "+api+"/feedback", protected(feedbackHandler.CreateFeedback))
+
+	// Both subject types accept the same documents, so this is `protected`.
+	handle("POST   "+api+"/legal/acceptance", protected(legalHandler.RecordAcceptance))
+	handle("GET    "+api+"/legal/acceptance/{version}", protected(legalHandler.GetAcceptance))
 
 	handle("GET    "+api+"/cultivars", protected(cultivarHandler.ListCultivars))
 	handle("GET    "+api+"/cultivars/species", protected(cultivarHandler.ListSpecies))
