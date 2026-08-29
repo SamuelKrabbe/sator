@@ -40,18 +40,26 @@ func ProcessLogo(raw io.Reader, maxDim int) (*ProcessedImage, error) {
 	hashBytes := sha256.Sum256(data)
 	hashStr := hex.EncodeToString(hashBytes[:])
 
-	// Peek at the declared size before decoding; see maxSourceDim.
-	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
-	if err != nil {
-		return nil, fmt.Errorf("invalid or unsupported image format: %w", err)
-	}
-	if cfg.Width > maxSourceDim || cfg.Height > maxSourceDim {
-		return nil, myerrors.ErrImageDimensionsTooLarge
-	}
+	var img image.Image
+	if isSVG(data) {
+		img, err = rasterizeSVG(data, maxDim)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		// Peek at the declared size before decoding; see maxSourceDim.
+		cfg, _, cfgErr := image.DecodeConfig(bytes.NewReader(data))
+		if cfgErr != nil {
+			return nil, fmt.Errorf("invalid or unsupported image format: %w", cfgErr)
+		}
+		if cfg.Width > maxSourceDim || cfg.Height > maxSourceDim {
+			return nil, myerrors.ErrImageDimensionsTooLarge
+		}
 
-	img, _, err := image.Decode(bytes.NewReader(data))
-	if err != nil {
-		return nil, fmt.Errorf("invalid or unsupported image format: %w", err)
+		img, _, err = image.Decode(bytes.NewReader(data))
+		if err != nil {
+			return nil, fmt.Errorf("invalid or unsupported image format: %w", err)
+		}
 	}
 
 	bounds := img.Bounds()
