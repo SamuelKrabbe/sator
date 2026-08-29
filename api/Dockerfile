@@ -19,7 +19,7 @@ RUN ACTUAL_VERSION="${APP_VERSION}"; \
     -ldflags="-s -w -X 'github.com/SamuelKrabbe/calculadora-spv/back/internal/server.appVersion=${ACTUAL_VERSION}'" \
     -o main ./cmd/api/main.go
 
-FROM alpine:3.20
+FROM alpine:3.24
 
 RUN apk --no-cache add ca-certificates tzdata
 
