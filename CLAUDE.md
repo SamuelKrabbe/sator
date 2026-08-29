@@ -4,87 +4,87 @@ Sator: SPV (Sementes Puras Viáveis) calculator for agri clients. Monorepo, **no
 shared package** — `api/` (Go, source of truth for business rules), `app/`
 (customer PWA), `admin/` (staff console), `docs/`.
 
-Docs, all English: **`docs/HANDOFF.md`** (whole system, written for someone with
-no context), a README per component, **`docs/STATUS.md`** (branch state, open
-debt, and the *why* behind the rules below), `docs/COMMENTS.md`. Keep them true
-when behaviour changes.
+Docs are English: `docs/HANDOFF.md` (whole system), a README per component,
+`docs/STATUS.md` (branch state, open debt, the *why* behind these rules),
+`docs/COMMENTS.md`. Keep them true when behaviour changes.
 
 ## Hard rules
-- Never merge, push, `--force` or commit unasked. `main` is the deploy branch:
-  a push to it redeploys the API and both frontends, so ask every time.
-- Multiple agents share one working tree: scope every `git add` to exact paths.
-  Found a foreign staged file? Report and stop.
+- Never merge, push, `--force` or commit unasked. `main` deploys.
+- Agents share one working tree: scope every `git add` to exact paths. A foreign
+  staged file means report and stop.
 - Comments one line, two max — why, not how. No `TODO` in delivered work.
 - Run tests red first and check *why* they failed.
 - **jsdom green is not evidence** for layers, focus, stacking, portal timing or
-  paint order. Chromium via the `playwright-chromium` skill; a real Android
-  device for service workers.
+  paint order: use Chromium (`playwright-chromium` skill), and a real Android
+  device for service workers (`docs/STATUS.md` has the adb + CDP recipe).
+- **No test may reach the network.** Both setups stub `fetch` to a 503; a test
+  needing a response stubs its own. Unstubbed, a rejection landing after its file
+  finished killed the CI worker — `64 passed (65)`, nothing failing to look at.
 - Product text Portuguese, code and docs English. Out of scope unless asked:
   payments, public self-registration, native mobile, multi-tenancy.
 - Go is the backend. Spring Boot was abandoned; don't scaffold a replacement.
 
 ## Locked, do not relitigate
-`/profile` deleted in `app/`, a real page in `admin/`. No shared package — design
-tokens and the PWA update path are byte-identical copies behind a CI `diff`.
-`app/` uses M3 adaptive navigation (bar → rail → drawer). The account surface is
-one shape in both apps; content differs, structure doesn't. No back-compat shims
-— there is no released client on a version you must keep serving, so rename and
-delete freely. That is not the same as "not deployed": both frontends have been
-live on Vercel since at least 2026-08-03 and the API answers on
-`api.calculadoraspv.com.br`, so a schema change meets real data.
+`/profile` deleted in `app/`, a real page in `admin/`. No shared package. `app/`
+uses M3 adaptive navigation (bar, rail, drawer). The account surface is one shape
+in both apps; content differs, structure doesn't. No back-compat shims — no
+released client depends on an old shape, so rename and delete freely. That is not
+"not deployed": both frontends are live and the API answers on
+`api.calculadoraspv.com.br`, so a schema change meets real rows.
 
 ## Versioning
 Root `VERSION` is truth; `./bump-version.sh [major|minor|patch]` copies it down —
 never hand-edit subdir copies. API major = route prefix `/api/v{major}` =
-breaking, forces a frontend redeploy. Bump when the change lands, not at ship.
+breaking, forces a frontend redeploy. Bump when the change lands.
 
 ## Branches and deploys
-Work lands on `development`, then merges to `main`. The two had **unrelated
-histories** until 2026-08-28 — `main` was a separate root commit frozen at
-`0eb8c4f` — so they were joined once with a merge commit carrying
-`development`'s tree and both roots as parents. Plain `git merge` works from here
-on; if one ever refuses with *unrelated histories* again, something recreated a
-branch rather than branching it.
+Work lands on `development`, then merges to `main`; their two roots were joined
+by one merge commit on 2026-08-28, so a merge refusing with *unrelated histories*
+again means a branch was recreated rather than branched.
 
-`api-ci.yml`'s `deploy` job POSTs a Railway redeploy on **every** push to `main`,
-`v2` or `development`, and its `serviceId` is hardcoded to `dev-sator-api`. So a
-push to `main` redeploys *dev*, on top of whatever Railway's own branch watcher
-does for `sator-api`. Change the id, not the branch list, if that ever needs to
-follow the branch.
+Each `vercel.json`'s `ignoreCommand` diffs **only the head commit** (`HEAD^ HEAD`)
+— push app changes with a docs-only commit on top and the build is skipped
+silently. Land the deployable commit last.
+
+`api-ci.yml`'s `deploy` job POSTs a Railway redeploy on every push to `main`,
+`v2` or `development`, with `serviceId` hardcoded to `dev-sator-api` — so a push
+to `main` redeploys *dev*. Production `sator-api` follows no branch and drifts
+behind this way. Change the id, not the branch list.
 
 ## api/ (Go)
-`./run.sh` · `./run.sh migrate` · `go build|vet|test ./...` · `gofmt -l .`.
-Config `.env` (copy `example.env`). After editing
-`internal/db/{migrations,queries}/` run `sqlc generate`; never hand-edit
-`internal/db/sqlc/`.
+`./run.sh` · `./run.sh migrate` · `go build|vet|test ./...` · `gofmt -l .`. Config
+`.env` (copy `example.env`). After editing `internal/db/{migrations,queries}/` run
+`sqlc generate`; never hand-edit `internal/db/sqlc/`.
 
 - `cmd/api/main.go` → `server.InitServer` → `MapHandlers` is the composition
   root. Hand-wired, no DI. Each `internal/<domain>/` is handler/service/model/dto.
 - Writes: pgx tx → `sqlc.New(tx)` → write → `CreateEvent` in the same tx →
   commit → `Broadcast`. Never hold a tx across an external HTTP call.
 - Two non-interchangeable auth systems (`internal/user/auth` staff,
-  `internal/partner_brands/auth`) sharing one JWT secret. `subject_type` +
-  `RequireSubjectType` is the entire boundary. A new subject type means editing
-  `routes.go`, `handleSessionRefresh` and `handleSessionMe`.
+  `internal/partner_brands/auth`) share one JWT secret; `subject_type` +
+  `RequireSubjectType` is the entire boundary. A third means editing `routes.go`,
+  `handleSessionRefresh` and `handleSessionMe`.
 - Domain errors live in `internal/my_errors` and must be added to the
   `HTTPStatus` switch. Frontends branch on `code`, never message text.
-- Images (partner/brand/user only) via `internal/image` (R2/MinIO). No public
-  URL — `GET /images/{id}/url`. Every upload is normalised to a PNG. SVG is
-  sniffed by root tag and rasterized at `maxDim` through `oksvg`, which
-  **silently drops `<text>`** — logos with live text must ship as outlines.
-- Anything that writes to disk needs its directory created and chowned in the
-  `Dockerfile`; the container runs as `appuser` in a root-owned `/app`.
+- Images (partner/brand/user only) via `internal/image` (R2/MinIO). No public URL
+  — `GET /images/{id}/url`. Uploads normalise to PNG; SVG is rasterized through
+  `oksvg`, which **silently drops `<text>`** — logos ship as outlines.
+- **Bucket CORS is what lets a browser `fetch` a presigned URL** — the PDF
+  watermark does. `sync-cors` writes `ALLOWED_ORIGINS` verbatim, GET only,
+  overwriting the dashboard; origins match as exact strings and `app/` runs on
+  **`www.`**. Miss it and every report silently carries the bundled logos.
+- Anything writing to disk needs its directory chowned in the `Dockerfile` — the
+  container runs as `appuser` in a root-owned `/app`.
 - Changing a brand's `code` revokes that brand's refresh tokens in the same tx.
-- **`species_genus` is a trade name, not the binomial's first word.** Never parse
-  the binomial — read the field or `GET /cultivars/species`.
-- `cultivar_details.growth_form`/`.usage` are stored per locale
-  (`*_pt`/`*_en`/`*_es` + `*_source_lang`), DeepL-filled in `localizeDetails`
-  *before* `s.db.Begin`. Nil pointer leaves the columns alone; an empty string
-  clears them. Both frontends must handle a bare string — an old cached record,
-  in Portuguese.
-- No fake querier and no tx harness: anything past `s.db.Begin` is testable only
-  through the `integration`-tagged `internal/testutil` harness. Unit tests target
-  extracted pure functions.
+- **`species_genus` is a trade name, not the binomial's first word.** Read the
+  field or `GET /cultivars/species`; never parse the binomial.
+- `cultivar_details.growth_form`/`.usage` are per locale (`*_pt`/`*_en`/`*_es` +
+  `*_source_lang`), DeepL-filled in `localizeDetails` *before* `s.db.Begin`. Nil
+  pointer leaves the columns alone; empty string clears them. Both frontends must
+  handle a bare string — an old cached record, in Portuguese.
+- No fake querier, no tx harness: past `s.db.Begin` is testable only through the
+  `integration`-tagged `internal/testutil` harness; unit tests target extracted
+  pure functions.
 
 ## app/ & admin/ (Vite + React 19 + TS + Chakra 3, pinned `3.36.1`)
 `npm run dev|build|lint|test|check:tokens|check:csp|check:sw`. Feature modules
@@ -92,43 +92,43 @@ Config `.env` (copy `example.env`). After editing
 
 - **Typecheck with `./node_modules/.bin/tsc --noEmit -p tsconfig.app.json`** or
   `npm run build`. Bare `npx tsc --noEmit` checks nothing and reports success.
-  `src/sw.ts` is excluded from that project — it lives on
-  `tsconfig.worker.json`, reached only by `tsc -b`.
-- **Anything behind `lazy()` must be imported by path and never re-exported from
-  a barrel.** Bitten four times: it emits no chunk while still compiling. Verify
-  in `dist/assets/`, not by reading source.
-- SSE entity strings are maintained separately in backend and frontend and
+  `src/sw.ts` sits on `tsconfig.worker.json`, reached only by `tsc -b`.
+- **Anything behind `lazy()` must be imported by path, never re-exported from a
+  barrel** — it then emits no chunk while still compiling. Bitten four times;
+  verify in `dist/assets/`, not in source.
+- SSE entity strings are maintained separately backend and frontend and
   typo-mismatch silently. SSE is live-only — an offline client never catches up.
-- **A sync query or assertion that races an async write passes locally and fails
-  only on CI's slower runner.** Four instances so far: a fetch (`109b9db`), the
-  portalled `PageActions` commit, the 5000ms default on a heavy sequence whose
-  ten neighbours carry `}, 15000)`, and a `sessionStorage` seed clobbered by
-  `useSpvCalculator`'s own persist effect. A green local suite is not evidence;
-  ask what write the assertion is racing.
-- `app/` is offline-first (IndexedDB, `src/lib/db`). A `DB_VERSION` bump is what
+  `EventSource` sends no header and cannot renew an expired access cookie, so
+  `EventsProvider` calls `refreshSession()` before each reconnect and backs off
+  3s → 60s; import it **by path** (the auth barrel imports the provider back).
+- **A sync query or assertion racing an async write passes locally and fails only
+  on CI's slower runner** — six so far (a fetch, a portalled `PageActions` commit
+  twice, a 5000ms default on a heavy sequence, a `sessionStorage` seed clobbered
+  by a persist effect, an `aria-describedby` read before its text mounts; listed
+  in `docs/STATUS.md`). Ask what write the assertion races; never add a retry.
+- `app/` is offline-first (IndexedDB, `src/lib/db`); a `DB_VERSION` bump is what
   creates a store. Brand-scoped stores stamp `sessionBrandId` and treat a
   mismatch as a cache miss. **Cached records predate fields added since.**
   Providers above the router must gate their bootstrap on `sessionBrandId`.
 - The PWA update path — `src/lib/pwa.ts`, `pwa.test.ts`, `src/sw.ts` — is
-  **byte-identical across both apps and CI-diffed**. Edit `app/`'s copy and `cp`
+  **byte-identical across both apps and CI-diffed**: edit `app/`'s copy and `cp`
   it across. The worker is hand-written (`injectManifest`) so `SKIP_WAITING`
   binds synchronously; `dist/sw.js` must stay free of `import`/`export`
-  (`check:sw`); reload only once the new worker reports `activated`.
-- i18n is Portuguese-first and all three of `{pt,en,es}.ts` need every key.
-  `app/`'s test `render` does **not** wrap `LanguageProvider`; `admin/`'s does.
-  `<html lang>` is set twice — `index.html`'s boot script for the first paint,
-  `LanguageProvider` after a switch. The boot screen itself carries **no text**,
-  so nothing there needs translating; keep it that way.
+  (`check:sw`); reload only once the new worker reports `activated`. A renamed
+  runtime cache is *not* pruned by `cleanupOutdatedCaches()` — sweep retired
+  names on sign-out and `activate`, or they go on serving private images.
+- i18n is Portuguese-first; all three of `{pt,en,es}.ts` need every key. `app/`'s
+  test `render` does **not** wrap `LanguageProvider`; `admin/`'s does. `<html
+  lang>` is set twice — `index.html`'s boot script for first paint,
+  `LanguageProvider` after a switch. The boot screen carries **no text**; keep it
+  so.
 
 ### Theme and tokens
-Use roles from `theme/semantic.ts`, `textStyle` names and role radii — never
-scale steps, `fontSize`, `<Heading size>` or raw px. Spacing is `1·2·3·4·6·8·12`
-or `gutter`/`stack`/`section`. `check:tokens` enforces this per app for files in
+Use roles from `theme/semantic.ts`, `textStyle` names and role radii — never scale
+steps, `fontSize`, `<Heading size>` or raw px. Spacing is `1·2·3·4·6·8·12` or
+`gutter`/`stack`/`section`. `check:tokens` enforces this per app for files in
 `scripts/migrated-files.json`; add a file there in the commit that migrates it.
-
-One icon family: **`react-icons/md`** only, guarded by `cross-app-guards-ci.yml`.
-Lucide was swapped out in `78afda3`; the guard spent its first fortnight still
-naming `lu` and failed every run until 2026-08-28.
+One icon family: **`react-icons/md`**, guarded by `cross-app-guards-ci.yml`.
 
 Byte-identical and CI-diffed: `theme/{tokens,semantic,springs,theme.test}.ts`.
 Per-app on purpose: `recipes.ts`, `density.ts`. Both ramps are OKLCH hue 150 and
@@ -137,53 +137,52 @@ into each `index.html` boot screen and `CultivarDetails.tsx` — move a ramp, mo
 those. A manifest's `background_color`/`theme_color`, that app's `--boot-brand`
 and its icon PNG background are **one colour** (`#146430` app, `#151A16` admin);
 split them and the Android splash shows the icon as a circle again. `--boot-brand`
-never follows the theme — Chrome has no per-theme manifest colour — so the boot
-markup is a fixed sibling of `#root`, not a child, and `BootHandoff` fades it out
-over a theme-aware `body`. Each `vercel.json` pins the boot script by `sha256-`;
-`check:csp` prints the replacement. The two boot scripts read different language keys, so the two
-hashes differ — never copy one app's across. Boot styles must stay inside
-`@layer boot`.
+never follows the theme (Chrome has no per-theme manifest colour), so the boot
+markup is a fixed sibling of `#root` that `BootHandoff` fades out; its styles stay
+in `@layer boot`. Each `vercel.json` pins the boot script by `sha256-`
+(`check:csp` prints the replacement) and the two hashes differ — never copy one
+app's across.
 
 ### Overlays, portals and motion
-- `motion` parses `borderRadius` as a number every projection frame, so
-  `var(--chakra-radii-*)` paints square — `useToken` first
-  (`NavigationIndicator.tsx`).
-- `size="full"` is not a full-screen dialog: `recipes.ts`'s dialog `base` beats
-  the size variant. Set geometry on positioner *and* content
-  (`PdfPreviewDialog.tsx`).
-- A childless `Dialog.CloseTrigger` renders an empty square. Wrap a real
+- `motion` re-parses `borderRadius` as a number every projection frame, so
+  `var(--chakra-radii-*)` paints square — `useToken` first.
+- `size="full"` is not full-screen: `recipes.ts`'s dialog `base` beats the size
+  variant. Set geometry on positioner *and* content.
+- A childless `Dialog.CloseTrigger` renders an empty square; wrap a real
   `CloseButton` with `asChild`.
-- Ark portals dialog content a commit *after* `open` flips. Measure it with a
-  state-backed callback ref that **ignores `null`** — Ark recomposes refs every
-  render (`useSheetDragDismiss.ts`).
+- Ark portals dialog content a commit *after* `open` flips and recomposes refs
+  every render: measure with a state-backed callback ref that ignores `null`.
 - Drag gestures need `touch-action` on the zone *and* a non-passive `touchmove`.
 - Every bottom sheet goes through `components/common/BottomSheet.tsx` — handle,
-  header, on-scroll rule, no close button. Two hand-built sheets drifted apart
-  immediately; don't build a third. Out is drag, backdrop or Escape, so the
-  sheet leaves a tappable strip of backdrop (`SHEET_TOP_GAP`).
-- `window.scrollTo` is a **no-op**: the boot stylesheet gives `html, body`
-  `height: 100%; overflow: auto`, so the body is the scrolling box. Use
-  `scrollPageToTop` in `utils/dom.ts`. `scrollIntoView` is unaffected.
+  header, on-scroll rule, no close button, and a tappable backdrop strip
+  (`SHEET_TOP_GAP`), since out is drag, backdrop or Escape. Never hand-roll one.
+- `window.scrollTo` is a **no-op** — the boot stylesheet makes `body` the
+  scrolling box. Use `scrollPageToTop` in `utils/dom.ts`; `scrollIntoView` works.
 - A dismissable layer opened in the same tick another closes is dismissed before
-  it paints.
-- `Popover.Trigger asChild` passes id/ref/onClick to its child; a child that
-  drops them opens nothing, and a wrapping `<div>` silently kills focus-restore.
-- Don't override `positioner: { zIndex: "modal" }` — it leaves the backdrop above
-  the panel.
+  it paints, and a select swallows the first tap aimed at another trigger while
+  it is still closing.
+- `Popover.Trigger asChild` passes id/ref/onClick down; a child that drops them
+  opens nothing, and a wrapping `<div>` silently kills focus-restore. Don't
+  override `positioner: { zIndex: "modal" }` — the backdrop lands above the panel.
+
+### PDF reports (`app/src/lib/pdf`)
+Watermarks are sized by **equal ink area** (2200mm², capped 120×60mm), not fixed
+height — a square mark and a wide wordmark at one height read as two sizes — and
+resampled to 200dpi before their alpha is baked into the pixels (PDF opacity
+paints as an opaque block in WhatsApp). `compress: true`: 3.9MB → 110KB.
 
 ### Bundling
 `__vitePreload` needs its own `manualChunks` entry (`vendor-interop`) in
-`app/vite.config.ts`. The chakra/zag/emotion grouping is measured —
-`git log --grep '^perf(app)'`. A `manualChunks` rule matching a bare
+`app/vite.config.ts`; the chakra/zag/emotion grouping is measured
+(`git log --grep '^perf(app)'`). A `manualChunks` rule matching a bare
 `node_modules/<prefix>` also catches every package sharing that prefix and drags
-its whole dep tree into that chunk — anchor the match at the package boundary.
+its dep tree in — anchor the match at the package boundary.
 
 ### admin/ specifics
 A page does not render its own actions: `usePageHeader(titleKey)` plus
-`PageActions` into `PAGE_ACTIONS_SLOT_ID`. Order is search, filter, create, empty
-slots omitted. Below `md` they collapse into icon triggers over the 52px header
+`PageActions` into `PAGE_ACTIONS_SLOT_ID`, ordered search, filter, create, empty
+slots omitted; below `md` they collapse into icon triggers over the 52px header
 row. Branch with `useBreakpointValue(..., { ssr: false })` and one early return,
 never a CSS `display` toggle. Every select is `components/ui/AppSelect.tsx`.
-`boxSizing="content-box"` on anything that also sets `w="full"` adds the
-horizontal padding *on top* of 100% — carry a safe-area inset in the height
-instead.
+`boxSizing="content-box"` plus `w="full"` adds the padding *on top* of 100% —
+carry a safe-area inset in the height instead.

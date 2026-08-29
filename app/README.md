@@ -53,7 +53,7 @@ The API's major version is appended to build the real base URL
 ```text
 src/
 ├── App.tsx, main.tsx
-├── assets/        # static imports
+├── assets/        # icon masters; the shipped icons live in public/
 ├── components/    # shared primitives (common/, layout/, ui/)
 ├── constants/
 ├── features/      # auth, brs, calculator, cultivars, events,
@@ -113,8 +113,29 @@ backgrounded PWA. If the worker still ignores the message, `discardAndReload()`
 unregisters and reloads — correct but a full ~5 MB re-precache, so it is the last
 resort, not the path.
 
+Sign-out posts `CLEAR_IMAGE_CACHE`, which sweeps the current image cache *and*
+the retired names beside it; the worker also drops those on `activate`. A
+renamed cache is not pruned by `cleanupOutdatedCaches()`, which only knows about
+Workbox's own precaches, so it went on serving private images after logout.
+
 **jsdom proves nothing here**; every defect in this code appeared only on a real
 Android device. `docs/STATUS.md` records how to drive one over adb + CDP.
+
+### PDF reports
+
+`lib/pdf` builds them with jsPDF. Two things there are measured, not chosen by
+eye. Watermarks are sized by **equal ink area** (2200 mm², capped 120×60 mm)
+rather than a fixed height, because a near-square partner mark and a wide
+wordmark set to the same height read as two different sizes; each is resampled
+to 200 dpi before its alpha is baked in. And the document is built with
+`compress: true` — the same one-page report is 3.9 MB without it and 110 KB
+with, and these are shared over WhatsApp from rural mobile data.
+
+Alpha is baked into the pixels rather than set as PDF opacity because some
+renderers, WhatsApp's preview among them, paint a transparency group as an
+opaque block. The partner and brand logos are fetched from presigned R2 URLs, so
+this is the code that depends on the bucket's CORS policy; when that fetch
+fails, `chrome.ts` falls back to the bundled logos and only warns.
 
 ### Code splitting
 

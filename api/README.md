@@ -149,6 +149,12 @@ Read & Write", one tier above the "Object Read & Write" scope the running server
 uses. Swap in elevated `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` for that
 invocation only.
 
+It writes `ALLOWED_ORIGINS` verbatim, GET only, and replaces whatever the
+dashboard holds — so a policy edited by hand survives only until the next run.
+Origins match as exact strings: `app/` is served from
+`www.calculadoraspv.com.br`, and an allowlist with just the apex leaves the PDF
+watermark falling back to the bundled logos with nothing but a console warning.
+
 ### GeoIP on a read-only image
 
 The container runs as `appuser` in a root-owned `/app`, so anything that writes

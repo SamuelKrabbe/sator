@@ -16,12 +16,14 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   shared shell — the cultivar sheet lost its footer close, so that one is a
   regression check, not a new-feature check. Drag-to-dismiss on the trace sheet
   was confirmed on a real device on 2026-08-17.
-- **The production API is a minor version behind both frontends.**
-  `api.calculadoraspv.com.br/health` answers `5.0.0` while the apps are 5.1.x, so
-  `POST /legal/acceptance` 404s and no consent has been recorded server-side
-  since that deploy. The frontend degrades quietly (`[legal] acceptance sync
-  failed`), so nothing surfaces it. A push to `main` did not move that service —
-  whatever deploys it is not watching the branch.
+- **Production runs three different versions.** As of 2026-08-29 the repo is
+  5.1.2, `api.calculadoraspv.com.br/health` answers `5.1.0` and
+  `www.calculadoraspv.com.br` still serves the 5.1.1 bundle
+  (`assets/index-CIXyaylb.js`). The API caught up on its own — it was 5.0.0
+  earlier that day, which 404'd `POST /legal/acceptance` and lost every consent
+  record silently (`[legal] acceptance sync failed`); the route answers `401`
+  now, so consent is recorded again. The remaining API gap is a version file, no
+  behaviour. The frontend gap is the `ignoreCommand` skip described below.
 - **The PWA update button is unverified on a frozen app.** It works on a warm
   foreground document (checked on a real device, 2026-08-29). The reported
   failure is on a PWA Android has frozen in the background, which needs
@@ -128,6 +130,31 @@ reproduced.** A real 5.1.1 build was deployed to fire a genuine waiting worker;
 on a warm foreground document the button reloaded onto the new build correctly.
 The failing case is a phone that has had the PWA backgrounded — Android freezes
 it — which is still owed a test with `Page.setWebLifecycleState`.
+
+## Landed: documentation refresh and repo cleanup, 2026-08-29
+
+Every rule the sweep above produced was written into the docs it belongs in:
+`CLAUDE.md` (no test reaches the network, the Vercel `ignoreCommand` trap, the
+`www.` CORS origin, the SSE refresh-and-backoff, retired caches, the PDF
+watermark geometry), `HANDOFF.md` §3.3, §3.4, §6 and §7, `api/README.md`'s
+operator commands, `app/README.md`'s service-worker and new PDF sections, and
+`admin/README.md`'s events section. `CLAUDE.md` absorbed six new rules and came
+out roughly its old length; the READMEs carry the detail it points at.
+
+`docs/superpowers/plans/` (23 landed execution checklists, 1.3MB) and
+`comparison-system-refactor.md` were deleted — `specs/` stays, since it is the
+design record and CI's icon-family error cites one. `docs/superpowers/README.md`
+now says so, because older specs still name plan paths. Also removed:
+`app/src/assets/{splash,adaptive-icon,icon-foreground-1024}.png` and
+`react.svg`, 2.2MB of native-app and Vite-template leftovers referenced by
+nothing — the shipped icons are in `app/public/`, and `icon.png`/`favicon.png`
+stay as masters.
+
+**A push to `main` does not necessarily deploy.** Each `vercel.json`'s
+`ignoreCommand` runs `git diff --quiet HEAD^ HEAD -- .`, which sees only the
+head commit: a push whose last commit is docs-only skips the build for both
+apps, silently, however much app code the push carried underneath. Land the
+deployable commit last, or redeploy from the dashboard.
 
 ## Landed: LGPD compliance pass, 2026-08-29
 
@@ -444,8 +471,7 @@ a re-login was always meant to succeed.
 
 ## Landed: BRS standards prefetch, 2026-08-18
 
-Spec `docs/superpowers/specs/2026-08-18-brs-standards-prefetch-design.md`, plan
-`docs/superpowers/plans/2026-08-18-brs-standards-prefetch.md`.
+Spec `docs/superpowers/specs/2026-08-18-brs-standards-prefetch-design.md`.
 
 Selecting a BRS cultivar used to block on a live `GET /standards/brs`. Three
 things were wrong, and the second is the one nobody had noticed:
@@ -861,9 +887,7 @@ browser (see P5b's list); the P5b Task 9 screenshot gate is still open.
 
 ## Landed: P6, comparison rework
 
-Spec `docs/superpowers/specs/2026-08-15-p6-comparison-rework-design.md`, plan
-`docs/superpowers/plans/2026-08-15-p6-comparison-rework.md`, brief
-`docs/superpowers/comparison-system-refactor.md` (recovered from `ffafa46`).
+Spec `docs/superpowers/specs/2026-08-15-p6-comparison-rework-design.md`.
 Nine commits, `3d7d61f`..`HEAD`.
 
 `/comparison` was a list of calculation cards; it is now a two-product sales

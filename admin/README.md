@@ -105,6 +105,12 @@ SSE matches `lastEvent.entity` against a literal per provider, and the backend's
 broadcast string is maintained separately from the frontend's check. A typo
 mismatch fails silently.
 
+The stream also dies whenever the access cookie expires: `EventSource` sends no
+header and cannot renew one. `EventsProvider` calls `refreshSession()` before
+each reconnect and backs off 3s → 60s, resetting on `open`. Without the refresh
+it retried into a `401` every three seconds indefinitely — seen ninety times in
+one production log.
+
 ### Service worker updates
 
 This app is a PWA too, and its update path is **the same implementation as

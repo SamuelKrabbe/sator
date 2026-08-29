@@ -245,6 +245,15 @@ reconciliation on mount. And the backend's broadcast string and the frontend's
 check string are maintained separately and easy to typo apart — a mismatch fails
 silently, nothing errors, the screen just never updates.
 
+A stream can also die on authentication. `EventSource` sends no header and
+carries no way to retry a handshake, so once the access cookie expires the
+server answers `401` and the stream stays dead — in production it stayed dead
+for minutes while retrying every three seconds and logging ninety consecutive
+401s. Both providers now call `refreshSession()` before any reconnect and back
+off from 3s to 60s, resetting on `open`. `refresh` is exported as
+`refreshSession` from each app's `auth.ts` and imported **by path**, because the
+auth barrel imports the provider back.
+
 Beside the numbered stream run two unnumbered control frames, neither persisted
 nor replayed: `session_revoked` ends a session, and `session_refresh` tells one
 brand — or every brand, when the default BRS holder moves — to refetch its own
@@ -264,6 +273,16 @@ short-lived presigned URL. Reading those bytes with `fetch`, which the PDF
 watermark does, needs a CORS policy on the bucket, and writing that policy needs
 a more privileged token than the server has. See "Operator commands" in
 `api/README.md`.
+
+That policy is the one piece of this that has already failed in production, and
+it failed silently: the bucket answered `200` with no `Access-Control-Allow-Origin`
+at all, so every report fell back to the bundled logos while the same object kept
+rendering fine in an `<img>` — a no-CORS image load needs no header, `fetch`
+does. Two things make it easy to re-break. Origins match as exact strings, and
+`app/` is served from **`www.calculadoraspv.com.br`**, so an allowlist holding
+only the apex covers nothing. And `sync-cors` overwrites whatever is in the
+dashboard with `ALLOWED_ORIGINS`, so a hand-written policy that disagrees with
+that variable lasts until the next run.
 
 Whatever is uploaded comes back as a transparent PNG, because that is what the
 PDF watermark and the web banners need. PNG, JPEG, GIF and WebP decode through
@@ -438,9 +457,13 @@ including access tokens already issued.
 superuser is created at boot from `SUPERUSER_EMAIL` / `SUPERUSER_PASSWORD`; there
 is no public registration route and `Register` has no HTTP endpoint.
 
-**Images 404 or the PDF watermark is missing.** The bucket's CORS policy is what
-lets the browser read presigned bytes with `fetch`. Re-run `sync-cors` with a
-temporarily elevated storage token.
+**A report carries the bundled MHM and Basso logos instead of the partner's
+own.** Nothing errors — `chrome.ts` catches the failed fetch and stamps the
+fallback, and the console line is a `warn`. It is the bucket's CORS policy:
+check for `access-control-allow-origin` on a presigned URL with
+`curl -D - -H 'Origin: https://www.calculadoraspv.com.br'`, then re-run
+`sync-cors` with a temporarily elevated storage token. Confirm `ALLOWED_ORIGINS`
+lists the `www.` host first — that is where `app/` actually runs.
 
 ---
 
@@ -460,6 +483,15 @@ sequence left on the 5000ms default, and a `sessionStorage` seed overwritten by
 the hook that owns that key. CI's runner is slower, so it loses races the local
 machine wins. When a test fails only on CI, find the write it is racing — do not
 reach for a retry.
+
+**No test may reach the network.** Both setups stub `fetch` to a 503; a test
+that needs a response stubs it itself. Left unstubbed, provider bootstraps
+resolved `VITE_API_BASE` for real — `api.example.com.br` on CI, and
+`localhost:8080` here, which is a live dev API. A rejection landing after its
+file finished is an unhandled rejection, Node turns that into an
+`uncaughtException`, and `setup.ts` rethrows what it does not recognise, so the
+worker dies: CI reported `64 passed (65)` with every assertion green and no
+failing test to look at.
 
 **The two frontends are parallel, not shared.** No shared package, by decision.
 Design tokens and the whole PWA update path are duplicated byte-identically and a
