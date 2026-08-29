@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Box, Drawer, HStack, Portal, Text, VStack } from '@chakra-ui/react'
+import { Box, CloseButton, Drawer, HStack, Portal, Text, VStack, useBreakpointValue } from '@chakra-ui/react'
 import { useSheetDragDismiss } from './useSheetDragDismiss'
 
 interface BottomSheetProps {
@@ -41,6 +41,9 @@ export function BottomSheet({
   contentMaxW,
 }: BottomSheetProps) {
   const [isScrolled, setIsScrolled] = useState(false)
+  // Above md this is a centred dialog: drag-to-dismiss is a thumb gesture, and a
+  // full-width sheet wastes a desktop window.
+  const asDialog = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const { dragY, isDragging, sheetRef, dragHandlers } = useSheetDragDismiss({
@@ -64,17 +67,25 @@ export function BottomSheet({
     >
       <Portal>
         <Drawer.Backdrop />
-        <Drawer.Positioner>
+        <Drawer.Positioner
+          display={asDialog ? 'flex' : undefined}
+          alignItems={asDialog ? 'center' : undefined}
+          justifyContent={asDialog ? 'center' : undefined}
+          p={asDialog ? 6 : undefined}
+        >
           <Drawer.Content
             ref={sheetRef}
-            mt={SHEET_TOP_GAP}
-            h={`calc(100dvh - ${SHEET_TOP_GAP})`}
-            pb="env(safe-area-inset-bottom)"
-            pl="env(safe-area-inset-left)"
-            pr="env(safe-area-inset-right)"
+            mt={asDialog ? 0 : SHEET_TOP_GAP}
+            w={asDialog ? 'min(1100px, 92vw)' : undefined}
+            maxW={asDialog ? 'min(1100px, 92vw)' : undefined}
+            h={asDialog ? 'min(820px, 84dvh)' : `calc(100dvh - ${SHEET_TOP_GAP})`}
+            pb={asDialog ? undefined : 'env(safe-area-inset-bottom)'}
+            pl={asDialog ? undefined : 'env(safe-area-inset-left)'}
+            pr={asDialog ? undefined : 'env(safe-area-inset-right)'}
             borderTopRadius="sheet"
+            borderBottomRadius={asDialog ? 'sheet' : undefined}
             overflow="hidden"
-            {...dragHandlers}
+            {...(asDialog ? {} : dragHandlers)}
             style={{
               transform: dragY ? `translate3d(0, ${dragY}px, 0)` : undefined,
               // No transition while dragging or the sheet lags the finger; it eases on release.
@@ -91,24 +102,26 @@ export function BottomSheet({
                 phone: anywhere the browser is allowed to scroll, it can claim a
                 drag mid-gesture and cancel the pointer, which looked like the
                 sheet twitching and snapping back. */}
-            <Box
-              pt={2}
-              pb={1}
-              bg="surface"
-              flexShrink={0}
-              display="flex"
-              justifyContent="center"
-              touchAction="none"
-            >
-              <Box w="36px" h="4px" borderRadius="full" bg="border" />
-            </Box>
+            {!asDialog && (
+              <Box
+                pt={2}
+                pb={1}
+                bg="surface"
+                flexShrink={0}
+                display="flex"
+                justifyContent="center"
+                touchAction="none"
+              >
+                <Box w="36px" h="4px" borderRadius="full" bg="border" />
+              </Box>
+            )}
 
             {/* The rule under the title earns its place only once content scrolls
                 beneath it — M3's on-scroll app bar. */}
             <Drawer.Header
               // Part of the drag zone: nothing here scrolls, and it is the natural grab point.
               touchAction="none"
-              pt={2}
+              pt={asDialog ? 6 : 2}
               pb={6}
               px={6}
               borderBottomWidth="1px"
@@ -125,6 +138,13 @@ export function BottomSheet({
                 </VStack>
                 <HStack gap={2} flexShrink={0}>
                   {actions}
+                  {/* The dialog has no drag and no backdrop strip to aim at, so it
+                      needs the one control a pointer expects. */}
+                  {asDialog && (
+                    <Drawer.CloseTrigger asChild>
+                      <CloseButton size="md" variant="ghost" borderRadius="full" />
+                    </Drawer.CloseTrigger>
+                  )}
                 </HStack>
               </HStack>
             </Drawer.Header>

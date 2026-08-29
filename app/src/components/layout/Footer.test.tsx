@@ -82,7 +82,7 @@ describe('Footer bottom padding', () => {
         expect(getComputedStyle(screen.getByRole('contentinfo')).paddingBottom).toContain('env(safe-area-inset-bottom)')
     })
 
-    it.each(['rail', 'drawer'] as const)('does not add nav-bar clearance in the %s variant', (variant) => {
+    it.each(['rail'] as const)('does not add nav-bar clearance in the %s variant', (variant) => {
         usePartnersMock.mockReturnValue({ partners: [] })
         useNavigationVariantMock.mockReturnValue(variant)
         render(

@@ -26,7 +26,8 @@ Docs are English: `docs/HANDOFF.md` (whole system), a README per component,
 
 ## Locked, do not relitigate
 `/profile` deleted in `app/`, a real page in `admin/`. No shared package. `app/`
-uses M3 adaptive navigation (bar, rail, drawer). The account surface is one shape
+uses M3 adaptive navigation: bar below md, rail above — three destinations never
+filled a 360px drawer, so there is no drawer. The account surface is one shape
 in both apps; content differs, structure doesn't. No back-compat shims — no
 released client depends on an old shape, so rename and delete freely. That is not
 "not deployed": both frontends are live and the API answers on
@@ -162,6 +163,8 @@ app's across.
 - Every bottom sheet goes through `components/common/BottomSheet.tsx` — handle,
   header, on-scroll rule, no close button, and a tappable backdrop strip
   (`SHEET_TOP_GAP`), since out is drag, backdrop or Escape. Never hand-roll one.
+  Above `md` the same component is a centred dialog instead: no handle, no drag,
+  a real close button — a pointer does not flick a sheet shut.
 - `window.scrollTo` is a **no-op** — the boot stylesheet makes `body` the
   scrolling box. Use `scrollPageToTop` in `utils/dom.ts`; `scrollIntoView` works.
 - A dismissable layer opened in the same tick another closes is dismissed before

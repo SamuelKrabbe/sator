@@ -60,8 +60,10 @@ export const slotRecipes = {
         display: "flex",
         alignItems: { base: "flex-start", sm: "center" },
         justifyContent: "center",
-        pt: { base: "10vh", sm: "20vh" },
-        pb: { base: 4, sm: 0 },
+        // Centred means centred above sm: the 20vh top pad stacked on top of it and
+        // parked every desktop dialog well below the middle of the window.
+        pt: { base: "10vh", sm: 6 },
+        pb: { base: 4, sm: 6 },
         px: { base: 4, sm: 6 },
         overflowY: "auto",
       },

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { IconButton } from "@chakra-ui/react";
 import { render, screen } from "@/test/utils";
 import { BottomSheet } from "./BottomSheet";
@@ -10,7 +10,27 @@ const open = (props: Partial<React.ComponentProps<typeof BottomSheet>> = {}) =>
         </BottomSheet>,
     );
 
+const phoneMatchMedia = window.matchMedia;
+
+// Chakra reads the variant off matchMedia, so a desktop window is one stub away.
+function stubWideWindow() {
+    window.matchMedia = ((query: string) => ({
+        matches: /min-width/.test(query),
+        media: query,
+        onchange: null,
+        addListener: () => { },
+        removeListener: () => { },
+        addEventListener: () => { },
+        removeEventListener: () => { },
+        dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+}
+
 describe("BottomSheet", () => {
+    afterEach(() => {
+        window.matchMedia = phoneMatchMedia;
+    });
+
     it("carries no close button — the drag, the backdrop and Escape are the ways out", () => {
         open({ actions: <IconButton aria-label="Exportar imagem">i</IconButton> });
 
@@ -33,5 +53,12 @@ describe("BottomSheet", () => {
     it("renders no footer band when the sheet has no footer action", () => {
         open();
         expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
+    });
+
+    it("becomes a dialog with a close button on a wide window", () => {
+        stubWideWindow();
+        open();
+
+        expect(screen.getByRole("button", { name: /fechar|close/i })).toBeInTheDocument();
     });
 });

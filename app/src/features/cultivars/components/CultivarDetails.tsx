@@ -220,6 +220,8 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                             divideX={{ md: '1px' }}
                             divideColor={{ md: 'border' }}
                         >
+                            {/* Two columns, two children: one Stack under a two-column
+                                grid left the whole right half of a wide sheet empty. */}
                             <Stack gap={0} divideY="1px" divideColor="border">
                                 <DetailRow label={t('cultivars.growthForm')} value={localizedText(details.growth_form, language)} />
                                 <DetailRow label={t('cultivars.usage')} value={localizedText(details.usage, language)} />
@@ -232,6 +234,8 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                         : undefined}
                                 />
                                 <DetailRow label={t('cultivars.height')} value={t('cultivars.rangeCm', { lower: details.height_cm?.lower ?? '', upper: details.height_cm?.upper ?? '' })} />
+                            </Stack>
+                            <Stack gap={0} divideY="1px" divideColor="border" pl={{ md: 6 }}>
                                 <DetailRow label={t('cultivars.rainfall')} value={t('cultivars.rainfallAbove', { value: details.rainfall_min_mm ?? '' })} />
                                 <DetailRow label={t('cultivars.protein')} value={t('cultivars.rangePercent', { lower: details.dry_matter_protein_percent?.lower ?? '', upper: details.dry_matter_protein_percent?.upper ?? '' })} />
                                 <DetailRow label={t('cultivars.sowingDepth')} value={t('cultivars.rangeCm', { lower: details.sowing_depth_cm?.lower ?? '', upper: details.sowing_depth_cm?.upper ?? '' })} />

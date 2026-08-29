@@ -9,7 +9,6 @@ export const NAV_BAR_TOTAL_HEIGHT = `calc(${NAV_BAR_HEIGHT} + env(safe-area-inse
 // M3 navigation rail and standard drawer widths. Both are in-flow, so unlike
 // the bar these are the whole story — no inset arithmetic.
 export const NAV_RAIL_WIDTH = "80px";
-export const NAV_DRAWER_WIDTH = "360px";
 
 // Shared by the Header that owns the height and the rail/drawer that stick below
 // it, so the two cannot drift apart again.

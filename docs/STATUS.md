@@ -24,6 +24,19 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   record silently (`[legal] acceptance sync failed`); the route answers `401`
   now, so consent is recorded again. The remaining API gap is a version file, no
   behaviour. The frontend gap is the `ignoreCommand` skip described below.
+- **Desktop pass for the conference, 2026-08-29 (5.1.11), unseen in a browser
+  except where noted.** The account panel was confirmed open at 1920 on the live
+  5.1.10 build. Landed after it, verified only locally: the cultivar sheet's
+  technical specs sat in the left half of a two-column grid that had one child,
+  so the eight rows now split 4/4; `BottomSheet` is a centred 1100px dialog above
+  `md` with a close button and no drag (drag-to-dismiss re-proved at 390px with
+  real touch events in Chromium, dialog shape at 1920); `ClientDataHeader` sizes
+  its two icons and its title off one scale instead of three; the dialog
+  positioner's `20vh` top pad stacked on top of `alignItems: center` and parked
+  every desktop dialog ~110px below the middle (measured 415–881 in a 1080
+  window), now `6`; and `app/` drops the 360px navigation drawer — three
+  destinations, so the rail runs from `md` up. Check all five on
+  `www.calculadoraspv.com.br` once 5.1.11 deploys.
 - **The two desktop defects are fixed but unseen in a browser.** `AccountTrigger`
   now takes props, so `Popover.Trigger asChild` can clone id, ref and onClick
   onto it — it dropped them, which is why the account panel opened below `md`
