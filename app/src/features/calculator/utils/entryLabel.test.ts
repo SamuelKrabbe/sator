@@ -32,8 +32,11 @@ const full = (id: string, formOverrides: Partial<FormState> = {}) =>
   }) as unknown as ComparisonEntry
 
 describe('entryLabel', () => {
-  it('names the cultivar and its standard', () => {
-    expect(entryLabel(entry('Marandu', 'Revestida'), t)).toBe('Marandu (Revestida)')
+  it('names the cultivar and its standard without bracketing the standard', () => {
+    // "Golden" and "Podium" are how the seed is sold; parentheses read as an
+    // aside and kill the name.
+    expect(entryLabel(entry('Marandu', 'Golden'), t)).toBe('Marandu Golden')
+    expect(entryLabel(entry('Marandu', 'Podium'), t)).toBe('Marandu Podium')
   })
 
   it('falls back to the "other" standard label when the snapshot carries none', () => {
@@ -139,8 +142,8 @@ describe('comparisonLabels', () => {
     )
 
     expect(labels.map((l) => l.chip)).toEqual([null, null])
-    expect(labels[0].short).toBe('Marandu (Revestida)')
-    expect(labels[1].short).toBe('Marandu (Nua)')
+    expect(labels[0].short).toBe('Marandu Revestida')
+    expect(labels[1].short).toBe('Marandu Nua')
   })
 
   it('handles a lone entry', () => {
