@@ -7,9 +7,11 @@ import type { ComparisonEntry } from '@/features/calculator'
 interface ComparisonCardProps {
     entry: ComparisonEntry;
     onRemove: (id: string) => void;
+    /** Largest seed figure across the sibling cards, so all of them round alike. */
+    countScale?: number;
 }
 
-export function ComparisonCard({ entry, onRemove }: ComparisonCardProps) {
+export function ComparisonCard({ entry, onRemove, countScale }: ComparisonCardProps) {
     const { t, language, locale } = useLanguage()
     const isThrow = entry.form.plantationMethod === 'throw'
     const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
@@ -40,7 +42,7 @@ export function ComparisonCard({ entry, onRemove }: ComparisonCardProps) {
                     <CardRow label={t('calculator.pmsLabel')} value={entry.result.pms} />
                     <CardRow
                         label={t('calculator.pureSeedsPerUnit', { unit })}
-                        value={formatCountValue(seedsPerUnit, locale)}
+                        value={formatCountValue(seedsPerUnit, locale, countScale)}
                     />
                     <CardRow
                         label={t('calculator.weightPerHectareLabel')}

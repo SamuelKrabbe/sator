@@ -4,7 +4,7 @@ import { useLanguage } from '@/i18n'
 import { formatCurrency, formatDeltaPercent } from '@/utils/formatting'
 import { breakEvenPricePerKg, type ComparisonMetrics, type Indicator } from '../utils/comparisonMetrics'
 import type { EntryLabel } from '../utils/entryLabel'
-import { INDICATOR_LABEL_KEY, formatIndicator } from '../utils/comparisonFormat'
+import { INDICATOR_LABEL_KEY, formatIndicator, rowScale } from '../utils/comparisonFormat'
 import type { ComparisonEntry } from '@/features/calculator'
 
 interface ComparisonDashboardProps {
@@ -46,7 +46,9 @@ export function ComparisonDashboard({ metrics, a, b, labels }: ComparisonDashboa
                         better={t('comparison.betterLabel')}
                         nameA={nameOf(a)}
                         nameB={nameOf(b)}
-                        format={(value: number) => formatIndicator(indicator.key, value, language, locale)}
+                        format={(value: number) =>
+                            formatIndicator(indicator.key, value, language, locale, rowScale(indicator.a, indicator.b))
+                        }
                         footnote={
                             indicator.key === 'costPerThousandPlants' && breakEven
                                 ? t('comparison.breakEvenNote', {

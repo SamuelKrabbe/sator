@@ -1,6 +1,7 @@
 import { Collapsible, Flex, SimpleGrid, Text } from '@chakra-ui/react'
 import { MdExpandMore } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
+import { parseNumber } from '@/utils/numbers'
 import { ComparisonCard } from './ComparisonCard'
 import type { ComparisonEntry } from '@/features/calculator'
 
@@ -14,6 +15,19 @@ interface ComparisonDetailsProps {
 // costing no height above the verdict.
 export function ComparisonDetails({ entries, onRemove, defaultOpen = false }: ComparisonDetailsProps) {
     const { t } = useLanguage()
+    // The cards sit side by side showing the same quantity, so the decimals are
+    // decided across all of them rather than per card. An entry whose snapshot
+    // carries no figure simply does not vote.
+    const seedFigures = entries
+        .map((entry) =>
+            parseNumber(
+                (entry.form.plantationMethod === 'throw'
+                    ? entry.result?.pureAndViableSeedsPerM2
+                    : entry.result?.pureAndViableSeedsPerLinearM) ?? '',
+            ),
+        )
+        .filter((value) => Number.isFinite(value))
+    const countScale = seedFigures.length > 0 ? Math.max(...seedFigures.map(Math.abs)) : undefined
 
     // lazyMount + unmountOnExit: without both, the collapsed content is still
     // in the DOM (just hidden), so the cards render and stay query-visible.
@@ -38,7 +52,7 @@ export function ComparisonDetails({ entries, onRemove, defaultOpen = false }: Co
             <Collapsible.Content>
                 <SimpleGrid columns={{ base: 1, md: 2 }} gap={4} pt={4}>
                     {entries.map((entry) => (
-                        <ComparisonCard key={entry.id} entry={entry} onRemove={onRemove} />
+                        <ComparisonCard key={entry.id} entry={entry} onRemove={onRemove} countScale={countScale} />
                     ))}
                 </SimpleGrid>
             </Collapsible.Content>

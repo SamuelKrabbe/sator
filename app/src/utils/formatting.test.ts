@@ -18,9 +18,20 @@ describe('formatCount', () => {
     expect(formatCount(12345.6, 'en-US')).toBe('12,346')
   })
 
+  it('lets the row scale decide, so neighbours never round differently', () => {
+    // 8,4 beside 240 read as two different measurements of one row.
+    expect(formatCount(8.4, 'pt-BR', 240)).toBe('8')
+    expect(formatCount(240, 'pt-BR', 240)).toBe('240')
+    // Small row: the whole number keeps the tenth its neighbour needs.
+    expect(formatCount(8, 'pt-BR', 9.4)).toBe('8,0')
+    expect(formatCount(9.4, 'pt-BR', 9.4)).toBe('9,4')
+  })
+
   it('never prints NaN or Infinity', () => {
     expect(formatCount(NaN, 'pt-BR')).toBe('-')
     expect(formatCount(Infinity, 'pt-BR')).toBe('-')
+    // A broken neighbour must not turn a good number into a dash.
+    expect(formatCount(8.4, 'pt-BR', NaN)).toBe('8')
   })
 })
 

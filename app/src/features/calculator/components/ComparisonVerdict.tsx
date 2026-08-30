@@ -6,7 +6,7 @@ import { formatCount, formatCurrency, formatDeltaPercent, toLocaleFormat } from 
 import { parseNumber } from '@/utils/numbers'
 import { projectOverArea, type ComparisonMetrics, type IndicatorKey } from '../utils/comparisonMetrics'
 import type { EntryLabel } from '../utils/entryLabel'
-import { INDICATOR_LABEL_KEY, formatIndicator } from '../utils/comparisonFormat'
+import { INDICATOR_LABEL_KEY, formatIndicator, rowScale } from '../utils/comparisonFormat'
 import { NumericField } from './NumericField'
 import type { ComparisonEntry } from '@/features/calculator'
 
@@ -62,7 +62,7 @@ export function ComparisonVerdict({ metrics, a, b, labels }: ComparisonVerdictPr
                                 {t(INDICATOR_LABEL_KEY[key])}
                             </Text>
                             <Text textStyle="bodySm" color="muted" fontVariantNumeric="tabular-nums">
-                                {formatIndicator(key, winningValue, language, locale)}
+                                {formatIndicator(key, winningValue, language, locale, rowScale(indicator.a, indicator.b))}
                             </Text>
                             {/* A hero can be won by the entry that loses overall, so the
                                 headline's name is not enough to attribute it. */}

@@ -29,6 +29,11 @@ const COUNT: IndicatorKey[] = [
   'plantsAdvantage',
 ]
 
+// The scale a two-cell row rounds by: the bigger side decides for both.
+export function rowScale(a: number, b: number): number {
+  return Math.max(Math.abs(a), Math.abs(b))
+}
+
 // An unusable indicator prints an em dash rather than NaN or Infinity — one
 // broken row must never look like a real number.
 export function formatIndicator(
@@ -36,10 +41,12 @@ export function formatIndicator(
   value: number,
   language: Language,
   locale: string,
+  // The other side of the same row, so both cells round alike.
+  scale?: number,
 ): string {
   if (!Number.isFinite(value)) return '—'
   if (MONEY.includes(key)) return formatCurrency(value, language)
-  if (COUNT.includes(key)) return formatCount(value, locale)
+  if (COUNT.includes(key)) return formatCount(value, locale, scale ?? value)
   // Both decimals, always: a "999" beside a "1.042,4" reads as two different
   // measurements of the same row.
   return toLocaleFormat(value, locale, 1, 1)

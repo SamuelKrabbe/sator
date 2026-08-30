@@ -17,15 +17,23 @@ export function toDisplayFormat(value: string | null | undefined, locale: string
 
 // Seeds and plants are things you can count: a tenth of a plant is noise on
 // screen. Below 10 the tenth is the whole signal, so it stays — rounding 0,4
-// plants/m² to "0" would read as none at all.
-export function formatCount(value: number, locale: string): string {
+// plants/m² to "0" would read as none at all. Pass `scale` — the largest value
+// shown alongside this one — so that call is made once for the whole row: a
+// "8,4" beside a "240" would otherwise read as two different measurements.
+export function formatCount(value: number, locale: string, scale = value): string {
   if (!Number.isFinite(value)) return '-'
-  return toLocaleFormat(value, locale, 0, Math.abs(value) < 10 ? 1 : 0)
+  const decimals = Number.isFinite(scale) && Math.abs(scale) < 10 ? 1 : 0
+  return toLocaleFormat(value, locale, decimals, decimals)
 }
 
-export function formatCountValue(value: string | number | null | undefined, locale: string): string {
+export function formatCountValue(
+  value: string | number | null | undefined,
+  locale: string,
+  scale?: number,
+): string {
   if (value === null || value === undefined || value === '') return '-'
-  return formatCount(typeof value === 'string' ? parseNumber(value) : value, locale)
+  const num = typeof value === 'string' ? parseNumber(value) : value
+  return formatCount(num, locale, scale ?? num)
 }
 
 // Snapshots persisted by an older build can be missing a field entirely, and a

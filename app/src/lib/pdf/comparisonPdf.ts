@@ -7,6 +7,7 @@ import {
   computeComparisonMetrics,
   comparisonLabelsById,
   formatIndicator,
+  rowScale,
   breakEvenPricePerKg,
   type ComparisonEntry,
   type ClientData,
@@ -100,8 +101,8 @@ export async function buildComparisonPdf(
     head: [[t('comparison.indicatorsTitle'), labelA, labelB]],
     body: rows.map((indicator) => [
       t(INDICATOR_LABEL_KEY[indicator.key]),
-      formatIndicator(indicator.key, indicator.a, language, locale),
-      formatIndicator(indicator.key, indicator.b, language, locale),
+      formatIndicator(indicator.key, indicator.a, language, locale, rowScale(indicator.a, indicator.b)),
+      formatIndicator(indicator.key, indicator.b, language, locale, rowScale(indicator.a, indicator.b)),
     ]),
     theme: 'plain',
     headStyles: { fontSize: 8.5, textColor: colors.textLight, fontStyle: 'bold', cellPadding: 2.5 },
