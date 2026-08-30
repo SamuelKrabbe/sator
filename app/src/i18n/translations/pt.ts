@@ -122,7 +122,7 @@ export const pt = {
     inputsTitle: 'Valores informados',
     stepsTitle: 'Passo a passo',
     deltaTitle: 'De onde vem a porcentagem',
-    deltaRule: 'Em ganho — plantas, sementes — a porcentagem compara com o menor dos dois: A 50% melhor que B entrega uma vez e meia o que B entrega. Em custo, ela é a economia sobre o mais caro: 4% mais barato quer dizer que você paga 4% a menos do que pagaria no outro.',
+    deltaRule: 'Em ganho — plantas, sementes — a porcentagem compara com o menor dos dois: {{a}} 50% melhor que {{b}} entrega uma vez e meia o que {{b}} entrega. Em custo, ela é a economia sobre o mais caro: 4% mais barato quer dizer que você paga 4% a menos do que pagaria no outro.',
     verdictTitle: 'Como escolhemos o vencedor',
     verdictRule: 'Ninguém escolhe o vencedor no olho. Olhamos três coisas: quantas plantas ficam de pé por hectare, quanto custa cada 1.000 plantas de pé e quantas plantas você leva por real investido. Vence quem ganhar em pelo menos duas das três.',
     pricePerKg: 'Preço por Kg',

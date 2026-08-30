@@ -124,7 +124,7 @@ export const en = {
     inputsTitle: 'Values entered',
     stepsTitle: 'Step by step',
     deltaTitle: 'Where the percentage comes from',
-    deltaRule: 'For gains — plants, seeds — the percentage compares against the lower of the two: A being 50% better than B means A delivers one and a half times what B delivers. For costs it is the saving off the dearer one: 4% cheaper means you pay 4% less than you would on the other.',
+    deltaRule: 'For gains — plants, seeds — the percentage compares against the lower of the two: {{a}} being 50% better than {{b}} means {{a}} delivers one and a half times what {{b}} delivers. For costs it is the saving off the dearer one: 4% cheaper means you pay 4% less than you would on the other.',
     verdictTitle: 'How we pick the winner',
     verdictRule: 'Nobody picks the winner by eye. We look at three things: how many plants stand per hectare, what each 1,000 standing plants cost, and how many plants you get per unit of money. Whoever wins at least two of the three wins overall.',
     pricePerKg: 'Price per Kg',

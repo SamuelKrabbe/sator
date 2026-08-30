@@ -20,6 +20,10 @@ export function CalculationTrace({ entries, labels }: CalculationTraceProps) {
     const { t, locale } = useLanguage()
     const [isOpen, setIsOpen] = useState(false)
 
+    // Falls back to the bare name: a labels map that has not caught up with a
+    // new pair must not blank the rule.
+    const nameOf = (entry: ComparisonEntry) => labels[entry.id]?.short ?? entry.cultivarName
+
     const traces = useMemo(
         () => entries.map((entry) => buildCalculationTrace(entry, locale)),
         [entries, locale],
@@ -130,7 +134,11 @@ export function CalculationTrace({ entries, labels }: CalculationTraceProps) {
                         <Stack gap={4}>
                             <Box>
                                 <Text textStyle="label" color="muted">{t('trace.deltaTitle')}</Text>
-                                <Text textStyle="body" color="text">{t('trace.deltaRule')}</Text>
+                                {/* Named, like the columns above: the rule is read as a
+                                    statement about these two entries, not about A and B. */}
+                                <Text textStyle="body" color="text">
+                                    {t('trace.deltaRule', { a: nameOf(entries[0]), b: nameOf(entries[1]) })}
+                                </Text>
                             </Box>
                             <Box>
                                 <Text textStyle="label" color="muted">{t('trace.verdictTitle')}</Text>
