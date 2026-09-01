@@ -8,14 +8,6 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
-- **Browser verification owed** on a list of surfaces — see "Open debt" below.
-  Ten defects on this branch appeared only in a real browser after every jsdom
-  suite was green, so this is a requirement, not polish. Owed as of 2026-08-17:
-  the tonal add-to-comparison button, count rounding on both screens, the
-  reworked action row at the end of `/comparison`, and both bottom sheets on the
-  shared shell — the cultivar sheet lost its footer close, so that one is a
-  regression check, not a new-feature check. Drag-to-dismiss on the trace sheet
-  was confirmed on a real device on 2026-08-17.
 - **Production API owes one redeploy.** Measured 2026-09-01: both frontends serve
   5.1.11, matching `main`; `api.calculadoraspv.com.br/health` answers `5.1.8`.
   The gap is the `VERSION` file only — nothing in `api/internal` or `api/cmd` has
@@ -42,11 +34,6 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   longer sits hard left of a column the rest of the sheet centres. Both are
   jsdom-green only, and jsdom is not evidence for portals or popovers: check
   `www.calculadoraspv.com.br` at full width before the conference.
-- **Silent updates are unseen on a device.** The prompt is deleted and 5.1.7
-  applies a waiting build at startup only; the frozen-PWA cycles behind that
-  decision are in the 2026-08-29 entries below. What is owed is one launch after
-  5.1.7 is live, confirming the new build lands with nothing on screen and the
-  session cap holds when the frozen worker takes the unregister path.
 - **A PDF appendix for the calculation trace is not built.** The trace builder is
   pure and locale-aware precisely so `lib/pdf` can consume it; the client keeps
   the PDF, so that is where the derivation ultimately belongs.
@@ -77,6 +64,27 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   generated and then corrected by hand. That blocks a transparent `favicon.svg`
   for browser tabs, and it is why the seed on the mark is still a plain circle
   rather than the teardrop it should be. See the 2026-08-26 entry.
+
+## Landed: the owed browser and device pass, 2026-09-01
+
+Samuel drove the two checks this file had carried open since 2026-08-17 and
+reported both clean, so they leave "Open right now".
+
+**Browser pass**, on the list owed since 2026-08-17: the tonal
+add-to-comparison button, count rounding on both screens, the reworked action
+row at the end of `/comparison`, and both bottom sheets on the shared shell —
+the last a regression check, since the cultivar sheet lost its footer close.
+Drag-to-dismiss on the trace sheet had already been confirmed on a real device
+on 2026-08-17.
+
+**Silent update, on a device.** The prompt is deleted and 5.1.7 applies a
+waiting build at startup only; the frozen-PWA cycles behind that decision are in
+the 2026-08-29 entries below. What was owed was one launch after 5.1.7 went
+live, and it landed with nothing on screen — which is the whole behaviour, since
+the users are selling with the app open.
+
+Still open and *not* covered by this pass: the 2026-08-29 desktop items below,
+which name specific checks against `www.calculadoraspv.com.br` at full width.
 
 ## Landed: why the API stopped deploying, 2026-09-01
 

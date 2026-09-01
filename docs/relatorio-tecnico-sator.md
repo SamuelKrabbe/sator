@@ -15,7 +15,7 @@ visual de cada uma nos relatórios que gera.
 
 | Aplicação | O que é | Quem usa |
 |---|---|---|
-| **Backend** (`api/`) | Serviço Go + PostgreSQL. Fonte da verdade das regras de negócio. | — |
+| **Backend** (`api/`) | Serviço Go + PostgreSQL. Fonte da verdade das regras de negócio. | As duas aplicações abaixo |
 | **App do cliente** (`app/`) | Progressive Web App, funciona offline | Vendedores em campo |
 | **Painel** (`admin/`) | Progressive Web App, sem modo offline | Equipe interna |
 
@@ -82,7 +82,7 @@ passa por loja de aplicativos. Não existe versão nativa.
 | — produção | 39.791 |
 | — teste | 19.348 |
 | Código gerado por ferramenta (sqlc), fora da conta | 3.703 |
-| Documentação em Markdown | 13.851 linhas |
+| Documentação em Markdown | 13.859 linhas |
 | Migrações de banco | 25 |
 | Rotas de API registradas | 61 |
 | Arquivos de teste | 147 |
@@ -226,18 +226,15 @@ O plano de reformulação de navegação e sistema visual está concluído, e co
 dois planos antes despriorizados: internacionalização dos detalhes de cultivar e
 telemetria de login.
 
-1. **Verificação em navegador real** de um conjunto de telas listado em
-   `docs/STATUS.md`, e uma abertura em dispositivo confirmando a atualização
-   silenciosa. Conferência, não construção — mas obrigatório, pelo motivo da seção 5.
-2. **Apêndice em PDF da memória de cálculo.** O gerador já é uma função pura e ciente
+1. **Apêndice em PDF da memória de cálculo.** O gerador já é uma função pura e ciente
    de idioma, escrita para o PDF poder consumi-la; falta ligar as duas.
-3. **Teste automatizado da tradução contra a API real** — hoje a evidência é uma
+2. **Teste automatizado da tradução contra a API real** — hoje a evidência é uma
    execução única.
-4. **Original vetorial do ícone do app** — o conjunto de ícones é todo raster (PNG e
+3. **Original vetorial do ícone do app** — o conjunto de ícones é todo raster (PNG e
    ICO), sem master vetorial, o que impede um favicon SVG transparente.
-5. **Carregamento sob demanda dos documentos legais no painel**, como o app já faz.
+4. **Carregamento sob demanda dos documentos legais no painel**, como o app já faz.
    Custo de tamanho inicial, não defeito.
-6. **A designação de Encarregado acompanha o sistema.** Hoje é o próprio desenvolvedor.
+5. **A designação de Encarregado acompanha o sistema.** Hoje é o próprio desenvolvedor.
    Quem assumir a manutenção assume o encargo do art. 41, e a política precisa ser
    republicada com o novo nome na transferência. Nada no código lembra disso.
 
@@ -255,7 +252,6 @@ telemetria de login.
   por verificação automática byte a byte. Ainda assim, uma correção nos dois frontends
   é feita duas vezes.
 - **SSE é ao vivo** — quem estava desconectado não recebe a notificação depois.
-- **Migração de banco aplicada sem conferência humana** entre o push e o banco.
 - **A base de geolocalização é baixada de novo a cada deploy** — vive no contêiner,
   então cada deploy puxa ~60MB contra a cota gratuita de 30 downloads por dia. A
   correção é um volume persistente.
