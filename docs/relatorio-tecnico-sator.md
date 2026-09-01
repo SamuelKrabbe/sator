@@ -82,7 +82,7 @@ passa por loja de aplicativos. Não existe versão nativa.
 | — produção | 39.791 |
 | — teste | 19.348 |
 | Código gerado por ferramenta (sqlc), fora da conta | 3.703 |
-| Documentação em Markdown | 13.859 linhas |
+| Documentação em Markdown | 13.858 linhas |
 | Migrações de banco | 25 |
 | Rotas de API registradas | 61 |
 | Arquivos de teste | 147 |

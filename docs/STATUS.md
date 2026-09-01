@@ -8,11 +8,6 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
-- **Production API owes one redeploy.** Measured 2026-09-01: both frontends serve
-  5.1.11, matching `main`; `api.calculadoraspv.com.br/health` answers `5.1.8`.
-  The gap is the `VERSION` file only — nothing in `api/internal` or `api/cmd` has
-  changed since `0ad1947`, which is inside 5.1.8. A *Deploy Latest Commit* on
-  `sator-api` closes it; see the 2026-09-01 entry for why no push will.
 - **Desktop pass for the conference, 2026-08-29 (5.1.11), unseen in a browser
   except where noted.** The account panel was confirmed open at 1920 on the live
   5.1.10 build. Landed after it, verified only locally: the cultivar sheet's
@@ -124,6 +119,10 @@ Two fixes landed with this:
 - **`development` fast-forwarded to `main`** — it was 208 commits behind, still
   on 5.0.0, which is the whole reason `dev.api.calculadoraspv.com.br` answered
   5.0.0. It is not a staging branch; it is what `dev-sator-api` deploys.
+
+Closed by a manual *Deploy Latest Commit* on `sator-api`, 2026-09-01:
+`api.calculadoraspv.com.br/health` now answers 5.1.11, matching both frontends
+and `main`.
 
 ## Landed: a production sweep on a real device, 2026-08-29
 
