@@ -1,4 +1,4 @@
-name: API CI/CD
+name: API CI
 
 on:
   push:
@@ -47,26 +47,5 @@ jobs:
       - name: Build
         run: go build ./...
 
-  deploy:
-    name: Deploy
-    needs: ci
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Trigger Railway redeploy
-        run: |
-          curl -fsS -X POST https://backboard.railway.com/graphql/v2 \
-            -H "Content-Type: application/json" \
-            -H "Project-Access-Token: $RAILWAY_TOKEN" \
-            -d '{
-              "query": "mutation($input: EnvironmentTriggersDeployInput!) { environmentTriggersDeploy(input: $input) }",
-              "variables": {
-                "input": {
-                  "projectId": "fc88d562-10f0-467e-bb6c-57cd0467b3d9",
-                  "environmentId": "726e727e-0aca-4b44-abff-6e050bd7a9ea",
-                  "serviceId": "52f31fd2-c837-4eb1-9e2c-ac0fe4740ed0"
-                }
-              }
-            }'
-        env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+# Sem job de deploy: cada serviço Railway publica do seu próprio branch, e um POST
+# daqui furava os dois portões (watch paths, Wait for CI) que barram um build vermelho.

@@ -39,18 +39,27 @@ never hand-edit subdir copies. API major = route prefix `/api/v{major}` =
 breaking, forces a frontend redeploy. Bump when the change lands.
 
 ## Branches and deploys
-Work lands on `development`, then merges to `main`; their two roots were joined
-by one merge commit on 2026-08-28, so a merge refusing with *unrelated histories*
-again means a branch was recreated rather than branched.
+`main` is the mainline and is what work lands on; their two roots were joined by
+one merge commit on 2026-08-28, so a merge refusing with *unrelated histories*
+again means a branch was recreated rather than branched. `development` is not a
+staging branch — it is what `dev-sator-api` deploys, so leaving it behind is what
+put dev on 5.0.0 while `main` was on 5.1.11. Fast-forward it after landing work.
 
 Each `vercel.json`'s `ignoreCommand` diffs **only the head commit** (`HEAD^ HEAD`)
 — push app changes with a docs-only commit on top and the build is skipped
 silently. Land the deployable commit last.
 
-`api-ci.yml`'s `deploy` job POSTs a Railway redeploy on every push to `main`,
-`v2` or `development`, with `serviceId` hardcoded to `dev-sator-api` — so a push
-to `main` redeploys *dev*. Production `sator-api` follows no branch and drifts
-behind this way. Change the id, not the branch list.
+Each Railway service deploys from its own branch — `sator-api` from `main`,
+`dev-sator-api` from `development`, both rooted at `/api` with watch path
+`/api/**`. `api-ci.yml` has **no deploy job**: the one it had POSTed a redeploy
+with `serviceId` hardcoded to *dev* on every branch, and bypassed both gates
+below. Don't add it back.
+
+`sator-api` has **Wait for CI** on, so *any* red workflow on the commit marks its
+deploy `SKIPPED` — a failing `app-ci` silently blocks the API. Nothing alarms;
+the only trace is a `SKIPPED` deployment record. Combined with the watch path,
+an `api/` change that lands on a red commit needs a later `api/` commit, or a
+manual *Deploy Latest Commit*, to ever ship.
 
 ## api/ (Go)
 `./run.sh` · `./run.sh migrate` · `go build|vet|test ./...` · `gofmt -l .`. Config

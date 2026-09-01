@@ -410,12 +410,22 @@ one boots happily against an unmigrated schema, so that setting is part of
 provisioning a new environment, not an optimisation.
 
 Two branches feed deploys. Railway's own branch watcher gives each API service
-its branch — `sator-api` on `main`, `dev-sator-api` on `development`. On top of
-that, `api-ci.yml`'s `deploy` job POSTs a redeploy on every push to `main`, `v2`
-or `development` with `serviceId` hardcoded to `dev-sator-api`, so a push to
-`main` also redeploys dev. Each Vercel project builds its own directory; a
-`vercel.json` `ignoreCommand` skips `dependabot/*` branches and commits that
-touch nothing inside the project's root directory.
+its branch — `sator-api` on `main`, `dev-sator-api` on `development` — each
+rooted at `/api` with watch path `/api/**`. That watcher is the whole mechanism:
+`api-ci.yml` has no deploy job. It had one, POSTing a redeploy with `serviceId`
+hardcoded to `dev-sator-api` on every branch; besides the wrong target, a forced
+redeploy skips both gates below, so it was removed rather than repointed.
+
+`sator-api` also has **Wait for CI** on, so a deployment sits in `WAITING` until
+the commit's GitHub Actions finish and is marked `SKIPPED` if *any* of them
+fails — a red `app-ci` blocks the API deploy, and nothing alarms. Combined with
+the watch path, an `api/` change that lands on a red commit ships only on a later
+`api/` commit or a manual **Deploy Latest Commit**. Keep `development`
+fast-forwarded to `main` after landing work, or dev serves an old build.
+
+Each Vercel project builds its own directory; a `vercel.json` `ignoreCommand`
+skips `dependabot/*` branches and commits that touch nothing inside the project's
+root directory.
 
 The API's major version is the route prefix, `/api/v{major}`, so a major bump is
 breaking and forces a frontend redeploy. Root `VERSION` is the source of truth

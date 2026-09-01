@@ -16,14 +16,11 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   shared shell — the cultivar sheet lost its footer close, so that one is a
   regression check, not a new-feature check. Drag-to-dismiss on the trace sheet
   was confirmed on a real device on 2026-08-17.
-- **Production runs three different versions.** As of 2026-08-29 the repo is
-  5.1.2, `api.calculadoraspv.com.br/health` answers `5.1.0` and
-  `www.calculadoraspv.com.br` still serves the 5.1.1 bundle
-  (`assets/index-CIXyaylb.js`). The API caught up on its own — it was 5.0.0
-  earlier that day, which 404'd `POST /legal/acceptance` and lost every consent
-  record silently (`[legal] acceptance sync failed`); the route answers `401`
-  now, so consent is recorded again. The remaining API gap is a version file, no
-  behaviour. The frontend gap is the `ignoreCommand` skip described below.
+- **Production API owes one redeploy.** Measured 2026-09-01: both frontends serve
+  5.1.11, matching `main`; `api.calculadoraspv.com.br/health` answers `5.1.8`.
+  The gap is the `VERSION` file only — nothing in `api/internal` or `api/cmd` has
+  changed since `0ad1947`, which is inside 5.1.8. A *Deploy Latest Commit* on
+  `sator-api` closes it; see the 2026-09-01 entry for why no push will.
 - **Desktop pass for the conference, 2026-08-29 (5.1.11), unseen in a browser
   except where noted.** The account panel was confirmed open at 1920 on the live
   5.1.10 build. Landed after it, verified only locally: the cultivar sheet's
@@ -80,6 +77,45 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   generated and then corrected by hand. That blocks a transparent `favicon.svg`
   for browser tabs, and it is why the seed on the mark is still a plain circle
   rather than the teardrop it should be. See the 2026-08-26 entry.
+
+## Landed: why the API stopped deploying, 2026-09-01
+
+`api.calculadoraspv.com.br` answered `5.1.8` against a `main` on 5.1.11. Nothing
+was misconfigured — two independent gates each did their job, and the
+intersection of the two is what stalled it.
+
+`sator-api` deploys from `main`, root `/api`, watch path `/api/**`, **Wait for CI
+on**. Every deployment record after the last success (`402897c`) came back
+`SKIPPED`, in two shapes worth telling apart: five instant skips with no `reason`
+field — the watch path correctly ignoring app-only commits — and three that sat
+in `WAITING` for minutes first (`234bcf3`, `00f896d`, `49f4d74`). Those three are
+exactly the commits that carried `api/VERSION`. Railway's rule: *"If any workflow
+fails, the deployments will be `SKIPPED`."*
+
+So **a red frontend workflow blocks the backend deploy**, because Wait for CI
+watches the commit's whole check suite, not the `api/` workflow. `49f4d74` is the
+reproducible case: it deleted `NavigationDrawer.tsx` and left it in
+`app/scripts/migrated-files.json`, so `check:tokens` failed and took `app-ci`
+down with it — fixed in `8957adc`. The other two could not be pinned from here
+(private repo, no `gh`) and no deterministic failure reproduces at those commits;
+the CI-race class is the likely answer. After `8957adc` every commit touched only
+`app/`, so the watch path skipped them all and nothing recalled the backend.
+
+The trap to remember: **an `api/` change that lands on a red commit needs a later
+`api/` commit, or a manual deploy, to ever ship.** Nothing alarms — the only
+trace is a deployment row you have to click "Show Skipped" to see.
+
+Two fixes landed with this:
+
+- **`api-ci.yml`'s `deploy` job is gone.** It POSTed `environmentTriggersDeploy`
+  with `serviceId` hardcoded to `dev-sator-api` on every branch, so a push to
+  `main` asked *dev* to republish its own source. Worse than the wrong target: a
+  forced redeploy bypasses both the watch path and Wait for CI, which is to say
+  it exists to defeat the gate that just stopped a red build. Railway's native
+  per-branch deploy already covers the job. Don't add it back.
+- **`development` fast-forwarded to `main`** — it was 208 commits behind, still
+  on 5.0.0, which is the whole reason `dev.api.calculadoraspv.com.br` answered
+  5.0.0. It is not a staging branch; it is what `dev-sator-api` deploys.
 
 ## Landed: a production sweep on a real device, 2026-08-29
 
