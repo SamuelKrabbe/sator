@@ -20,11 +20,12 @@ export async function getPartnerByID(id: string): Promise<PartnerResponse> {
   return fetchWithRefresh<PartnerResponse>(`${ENDPOINT}/${id}`, "GET");
 }
 
-function toPartnerFormData(data: CreatePartnerRequest | UpdatePartnerRequest): FormData {
+export function toPartnerFormData(data: CreatePartnerRequest | UpdatePartnerRequest): FormData {
   const form = new FormData();
   if (data.name !== undefined) form.set("name", data.name);
   if (data.slug !== undefined) form.set("slug", data.slug);
   if (data.logo) form.set("logo", data.logo);
+  if (data.logo_plate !== undefined) form.set("logo_plate", data.logo_plate);
   if (data.website_url !== undefined) form.set("website_url", data.website_url);
   if (data.description !== undefined) form.set("description", data.description);
   if (data.metadata !== undefined) form.set("metadata", JSON.stringify(data.metadata));

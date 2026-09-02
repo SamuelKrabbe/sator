@@ -150,6 +150,18 @@ opaque block. The partner and brand logos are fetched from presigned R2 URLs, so
 this is the code that depends on the bucket's CORS policy; when that fetch
 fails, `chrome.ts` falls back to the bundled logos and only warns.
 
+### The logo plate
+
+The session brand carries `logo_plate` (`'light'` or `'dark'`), and `Header` and
+`AccountPanel` paint its logo on the plate it names via `logoPlateBg` in
+`utils/logoPlate.ts`. Uploaded artwork is fixed ink, so a brand whose wordmark is
+white needs the dark plate; staff choose it in `admin/`, where the contrast is
+measured, and this app only reads it. A brand cached before the field existed
+carries no value, which reads as `light` — the same plate it was already drawn
+on, so no `DB_VERSION` bump was needed.
+
+The watermark takes no plate: it bakes at 9% alpha onto white paper regardless.
+
 ### Code splitting
 
 Anything behind `lazy()` must be imported by path and must not be re-exported

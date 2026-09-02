@@ -355,6 +355,26 @@ describe('PartnersGrid logo states', () => {
         expect(await screen.findByText('Missing Seeds')).toBeInTheDocument()
         await waitFor(() => expect(screen.queryByAltText('Missing Seeds')).not.toBeInTheDocument())
     })
+    it('opens the logo preview from the card plate', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ id: 'p-1', name: 'Sementes Germano', logo_image_id: 'img-germano' })]
+        getImageURLsMock.mockResolvedValue({
+            'img-germano': { url: 'https://cdn/germano.png', expires_at: futureISO() },
+        })
+
+        const testUser = userEvent.setup()
+        await loginToPartners()
+        await screen.findByText('Sementes Germano')
+
+        await testUser.click(screen.getByRole('button', { name: /Ver o logo de Sementes Germano/i }))
+
+        expect(await screen.findByRole('radio', { name: /escuro/i })).toBeInTheDocument()
+
+        // The focus trap restores focus on a timer; leaving the dialog open lets
+        // that fire after jsdom has torn the document down.
+        await testUser.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
+    })
 })
 
 function futureISO() {

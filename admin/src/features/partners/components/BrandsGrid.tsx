@@ -13,7 +13,7 @@ import {
     Skeleton,
 } from "@chakra-ui/react";
 import { MdDeleteOutline, MdEdit, MdHideImage, MdStraighten, MdAdd, MdList, MdSearch, MdFilterList, MdOutlineInsights } from "react-icons/md";
-import { CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
+import { CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, LogoPreviewDialog, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
@@ -24,6 +24,7 @@ import {
     BrandAnalyticsDialog,
 } from "@/features/partners";
 import { useImageURLs } from "@/features/images";
+import { logoPlateBg, type LogoPlate } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
 
 const PAGE_SIZE = 12;
@@ -70,6 +71,7 @@ export function BrandsGrid() {
     const [formOpen, setFormOpen] = useState(false);
     const [editingBrand, setEditingBrand] = useState<PartnerBrand | null>(null);
     const [analyticsBrand, setAnalyticsBrand] = useState<PartnerBrand | null>(null);
+    const [previewBrandId, setPreviewBrandId] = useState<string | null>(null);
     const [deletingBrand, setDeletingBrand] = useState<PartnerBrand | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -100,6 +102,25 @@ export function BrandsGrid() {
     // logo, in two batched requests rather than one request per card.
     const { urls: logoUrls, isResolving: isLogoResolving } = useImageURLs(paginated.map((b) => b.logo_image_id));
     const { urls: partnerLogoUrls } = useImageURLs(paginated.map((b) => partnersById.get(b.partner_id)?.logo_image_id));
+
+    // Derived, not held: a saved plate has to repaint the open preview, and a
+    // captured copy would go on showing the old one.
+    const previewBrand = allBrands.find((b) => b.id === previewBrandId) ?? null;
+
+    const handlePlateChange = async (plate: LogoPlate) => {
+        if (!previewBrand) return;
+        try {
+            await updateBrand(previewBrand.id, { logo_plate: plate });
+            refetch();
+        } catch {
+            toaster.create({
+                title: t('partnersBrandsDialog.updateErrorToast'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+        }
+    };
 
     const handleAdd = () => { setEditingBrand(null); setFormOpen(true); };
     const handleEdit = (brand: PartnerBrand) => { setEditingBrand(brand); setFormOpen(true); };
@@ -240,12 +261,16 @@ export function BrandsGrid() {
                                                 _hover={{ shadow: "md", borderColor: "primary" }}
                                             >
                                                 <Flex
+                                                    as="button"
                                                     data-testid="brand-logo-plate"
+                                                    aria-label={t('logoPreview.openAria', { name: brand.name })}
+                                                    onClick={() => setPreviewBrandId(brand.id)}
+                                                    cursor="pointer"
                                                     align="center"
                                                     justify="center"
-                                                    // A fixed light plate in both modes: brand artwork is dark ink that cannot be
-                                                    // recoloured and vanishes on a dark plate.
-                                                    bg="logoPlate"
+                                                    // Which plate is the brand's own choice: artwork is fixed ink that cannot be
+                                                    // recoloured, and a light wordmark disappears on the light one.
+                                                    bg={logoPlateBg(brand.logo_plate)}
                                                     w={{ base: "90px", sm: "auto" }}
                                                     h={{ base: "auto", sm: "100px" }}
                                                     p={3}
@@ -292,7 +317,7 @@ export function BrandsGrid() {
                                                                 <Box
                                                                     w="16px" h="16px" flexShrink={0}
                                                                     borderRadius="control" overflow="hidden"
-                                                                    bg="logoPlate" display="flex" alignItems="center" justifyContent="center"
+                                                                    bg={logoPlateBg(partner.logo_plate)} display="flex" alignItems="center" justifyContent="center"
                                                                 >
                                                                     <Image
                                                                         src={partnerLogoUrls[partner.logo_image_id]}
@@ -389,6 +414,15 @@ export function BrandsGrid() {
                 onSubmit={handleFormSubmit}
                 onSuggestCode={suggestBrandCode}
                 onGetDefaultBrsBrandInfo={getDefaultBrsBrandInfo}
+            />
+
+            <LogoPreviewDialog
+                open={!!previewBrand}
+                name={previewBrand?.name ?? ''}
+                imageId={previewBrand?.logo_image_id}
+                plate={previewBrand?.logo_plate ?? 'light'}
+                onClose={() => setPreviewBrandId(null)}
+                onPlateChange={handlePlateChange}
             />
 
             <BrandAnalyticsDialog brand={analyticsBrand} onClose={() => setAnalyticsBrand(null)} />

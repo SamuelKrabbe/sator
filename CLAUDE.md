@@ -80,9 +80,15 @@ manual *Deploy Latest Commit*, to ever ship.
   — `GET /images/{id}/url`. Uploads normalise to PNG; SVG is rasterized through
   `oksvg`, which **silently drops `<text>`** — logos ship as outlines.
 - **Bucket CORS is what lets a browser `fetch` a presigned URL** — the PDF
-  watermark does. `sync-cors` writes `ALLOWED_ORIGINS` verbatim, GET only,
+  watermark does, and so does `admin/`'s logo-contrast sample, so **both** origins
+  belong in it. `sync-cors` writes `ALLOWED_ORIGINS` verbatim, GET only,
   overwriting the dashboard; origins match as exact strings and `app/` runs on
-  **`www.`**. Miss it and every report silently carries the bundled logos.
+  **`www.`**. Miss it and every report silently carries the bundled logos, and the
+  logo preview shows no numbers.
+- `logo_plate` (`light`/`dark`) on partner and brand is the entity's own choice,
+  not the theme's: artwork is fixed ink. Validate via `image.ResolveLogoPlate`
+  **before** the upload, and carry it in every projection — the `partner_brands/auth`
+  DTO is a separate mapper and `app/` reads the session brand through it.
 - Anything writing to disk needs its directory chowned in the `Dockerfile` — the
   container runs as `appuser` in a root-owned `/app`.
 - Changing a brand's `code` revokes that brand's refresh tokens in the same tx.
@@ -111,6 +117,10 @@ manual *Deploy Latest Commit*, to ever ship.
   `EventSource` sends no header and cannot renew an expired access cookie, so
   `EventsProvider` calls `refreshSession()` before each reconnect and backs off
   3s → 60s; import it **by path** (the auth barrel imports the provider back).
+- **A dialog unmounted at a test file's end crashes the worker**: zag's focus trap
+  schedules a return-focus timer that then fires against a torn-down `document`,
+  and vitest blames whichever file was running. `admin/`'s `test/setup.ts` calls
+  `cleanup()` then yields one macrotask; `app/` has no such hook yet.
 - **A sync query or assertion racing an async write passes locally and fails only
   on CI's slower runner** — six so far (a fetch, a portalled `PageActions` commit
   twice, a 5000ms default on a heavy sequence, a `sessionStorage` seed clobbered

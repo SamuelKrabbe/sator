@@ -1,6 +1,6 @@
 # Relatório Técnico — Sator
 
-**Data:** 01/09/2026 · **Código analisado:** branch `main`, versão `5.1.11`
+**Data:** 02/09/2026 · **Código analisado:** branch `development`, versão `5.2.0`
 
 Todo número foi medido no repositório nessa data, com ferramentas de linha de comando
 padrão, e é reproduzível por qualquer pessoa com acesso ao código.
@@ -48,6 +48,11 @@ passa por loja de aplicativos. Não existe versão nativa.
 - **Padrões de marca:** conjuntos de valores de PMS por cultivar, copiáveis ou
   compartilháveis entre marcas.
 - **Espécies:** lista fixa de 19 binômios de forrageiras brasileiras, no código.
+- **Fundo do logo:** cada parceiro e cada marca escolhe entre fundo claro e escuro,
+  porque a arte enviada é tinta fixa e não pode ser recolorida. O painel abre o logo
+  ampliado, mostra onde ele vai aparecer — app, marca d'água do PDF, fundo
+  transparente —, mede o contraste de cada fundo e recomenda um. Foi o que resolveu
+  uma marca cuja palavra branca era invisível em produção.
 
 **Comum às duas aplicações**
 
@@ -58,7 +63,8 @@ passa por loja de aplicativos. Não existe versão nativa.
   aparece nas telas abertas sem recarregar.
 - Imagens (parceiro, marca, usuário) em storage compatível com S3, sem URL pública —
   acesso só por link assinado e temporário. Aceita PNG, JPEG, GIF, WebP e SVG, e
-  converte tudo para PNG.
+  converte tudo para PNG. O fundo sobre o qual cada logo é pintado é gravado junto,
+  e vale para as duas aplicações.
 - Textos agronômicos traduzidos automaticamente (DeepL) e gravados por idioma.
 - Telemetria de login por marca, com geolocalização resolvida por base MaxMind
   baixada pelo próprio servidor — nenhum IP sai para terceiros.
@@ -78,28 +84,28 @@ passa por loja de aplicativos. Não existe versão nativa.
 
 | Métrica | Valor |
 |---|---|
-| Linhas de código versionado | **59.139** |
-| — produção | 39.791 |
-| — teste | 19.348 |
-| Código gerado por ferramenta (sqlc), fora da conta | 3.703 |
-| Documentação em Markdown | 13.858 linhas |
-| Migrações de banco | 25 |
+| Linhas de código versionado | **60.227** |
+| — produção | 40.732 |
+| — teste | 19.495 |
+| Código gerado por ferramenta (sqlc), fora da conta | 3.735 |
+| Documentação em Markdown | 14.993 linhas |
+| Migrações de banco | 26 |
 | Rotas de API registradas | 61 |
-| Arquivos de teste | 147 |
-| Casos de teste | 969 |
+| Arquivos de teste | 153 |
+| Casos de teste | 1.005 |
 | Pipelines de CI | 4 |
-| Commits em `main` | 1.048 |
-| Período | 10/01/2026 → 29/08/2026 (~7,5 meses) |
+| Commits em `main` | 1.052 |
+| Período | 10/01/2026 → 02/09/2026 (~7,7 meses) |
 
 | | Produção | Teste | Arquivos de teste | Casos de teste |
 |---|---|---|---|---|
-| `api/` | 11.985 | 6.550 | 43 | 313 |
-| `app/` | 13.433 | 7.619 | 65 | 406 |
-| `admin/` | 14.373 | 5.179 | 39 | 250 |
+| `api/` | 12.105 | 6.692 | 46 | 323 |
+| `app/` | 13.591 | 7.469 | 65 | 407 |
+| `admin/` | 15.036 | 5.334 | 42 | 275 |
 
 Excluídos da contagem: dependências, arquivos de lock e o código gerado pelo sqlc.
-Os 313 casos do backend incluem subtestes de tabela — são 204 funções de teste. Uma
-linha de teste para cada duas de produção.
+Os 323 casos do backend incluem subtestes de tabela. Uma linha de teste para cada
+duas de produção.
 
 ---
 
@@ -135,7 +141,7 @@ hospedagem bloqueia saída SMTP.
 
 ## 5. Testes e CI
 
-- **969 casos automatizados, todos passando em 01/09/2026.** O backend roda com
+- **1.005 casos automatizados, todos passando em 02/09/2026.** O backend roda com
   detector de concorrência (`-race`).
 - **Quatro pipelines no GitHub Actions**, por push e por pull request, filtrados por
   caminho: `api-ci` (formatação, `go vet`, testes, build), `app-ci` e `admin-ci`
@@ -152,7 +158,7 @@ hospedagem bloqueia saída SMTP.
 - **A chamada real à API de tradução.** Todos os testes usam dublê; a DeepL foi
   exercitada uma vez contra a API real em 16/08/2026, e essa execução é a evidência.
 - **Comportamento visual.** Os testes de tela rodam em jsdom, que não pinta nada, e
-  não valem como evidência para camadas, foco, portais ou ordem de pintura. Dez
+  não valem como evidência para camadas, foco, portais ou ordem de pintura. Doze
   defeitos deste projeto apareceram só em navegador real, com a suíte verde — por
   isso a verificação em navegador é tratada como requisito.
 - **Service workers**, que exigem um telefone Android físico.
@@ -267,11 +273,11 @@ produto e os documentos legais permanecem em português.
 
 | Arquivo | Conteúdo | Linhas |
 |---|---|---|
-| `docs/HANDOFF.md` | O sistema inteiro: regras de negócio, autenticação, modelo de eventos, deploy, runbook. Ponto de partida. | 521 |
-| `docs/STATUS.md` | Estado do branch, dívidas abertas, histórico das decisões — inclusive as revertidas, com a medição que motivou a reversão. | 1.847 |
+| `docs/HANDOFF.md` | O sistema inteiro: regras de negócio, autenticação, modelo de eventos, deploy, runbook. Ponto de partida. | 543 |
+| `docs/STATUS.md` | Estado do branch, dívidas abertas, histórico das decisões — inclusive as revertidas, com a medição que motivou a reversão. | 1.925 |
 | `docs/SECURITY-REVIEW.md` | O que foi testado, o que resistiu, o que foi corrigido, o que ficou. | 225 |
-| `CLAUDE.md` | Regras fixas e armadilhas conhecidas do repositório. | 206 |
-| `api/`, `app/`, `admin/` READMEs | Comandos, configuração e armadilhas de cada componente. | 189 / 204 / 149 |
+| `CLAUDE.md` | Regras fixas e armadilhas conhecidas do repositório. | 216 |
+| `api/`, `app/`, `admin/` READMEs | Comandos, configuração e armadilhas de cada componente. | 209 / 216 / 170 |
 | Políticas, termos e licenças de terceiros | Documentos legais nos três idiomas; atribuição gerada automaticamente. | — |
 
 13.851 linhas ao todo, sem contar este relatório nem o arquivo de licenças de

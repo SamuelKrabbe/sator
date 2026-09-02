@@ -4,6 +4,7 @@ import { ToggleTip } from '@/components/ui'
 import { useLanguage } from '@/i18n'
 import { useAuth } from '@/features/auth'
 import { useImageURL } from '@/features/images'
+import { logoPlateBg } from '@/utils'
 import { HEADER_HEIGHT } from '@/constants/layout'
 import { AccountSurface } from './AccountSurface'
 
@@ -35,9 +36,9 @@ function AccountTrigger(props: FlexProps) {
                 boxSize="36px"
                 borderRadius="full"
                 overflow="hidden"
-                // Brand artwork is dark ink for light backgrounds, so a logo gets a fixed light
-                // plate; initials and the fallback icon keep the tonal chip.
-                bg={brandLogoUrl ? 'logoPlate' : 'secondaryContainer'}
+                // Which plate is the brand's own choice, measured in admin/; initials and
+                // the fallback icon keep the tonal chip.
+                bg={brandLogoUrl ? logoPlateBg(brand?.logo_plate) : 'secondaryContainer'}
                 color="onSecondaryContainer"
                 borderWidth={brandLogoUrl ? '1px' : undefined}
                 borderColor="border"

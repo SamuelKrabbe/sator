@@ -66,6 +66,9 @@ func (h *PartnerBrandHandler) CreatePartnerBrand(w http.ResponseWriter, r *http.
 		}
 		req.IsDefaultBrsBrand = b
 	}
+	if val := r.FormValue("logo_plate"); val != "" {
+		req.LogoPlate = &val
+	}
 
 	if err := helpers.ValidateStruct(&req); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, err)
@@ -136,6 +139,9 @@ func (h *PartnerBrandHandler) UpdatePartnerBrand(w http.ResponseWriter, r *http.
 			return
 		}
 		req.IsDefaultBrsBrand = &b
+	}
+	if val := r.FormValue("logo_plate"); val != "" {
+		req.LogoPlate = &val
 	}
 
 	if err := helpers.ValidateStruct(&req); err != nil {

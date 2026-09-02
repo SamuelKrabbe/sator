@@ -155,6 +155,26 @@ Origins match as exact strings: `app/` is served from
 `www.calculadoraspv.com.br`, and an allowlist with just the apex leaves the PDF
 watermark falling back to the bundled logos with nothing but a console warning.
 
+The policy has a second consumer since 5.2.0. `admin/`'s logo preview samples a
+logo's pixels through a canvas to measure contrast, so the console's own origin
+belongs in `ALLOWED_ORIGINS` too. Left out, the preview still opens and the plate
+is still selectable — only the measured numbers go missing.
+
+### The logo plate
+
+`partners.logo_plate` and `partner_brands.logo_plate` are `'light'` or `'dark'`,
+`NOT NULL DEFAULT 'light'`, because uploaded artwork is fixed ink: a wordmark
+drawn in white vanishes on the light plate every surface used before. Validate
+through `image.ResolveLogoPlate`, never a struct tag — the frontends branch on
+`ErrInvalidLogoPlate`'s code, and a validator failure carries none. Call it
+**before** `s.img.UploadAndSave` in both create paths, or a rejected plate leaves
+an orphan object in the bucket.
+
+A nil pointer means the field was omitted and the existing value stands; an empty
+string is a malformed request, not an omission. The column also rides the
+`partner_brands/auth` DTO, which is a separate mapper from the admin one — `app/`
+reads the session brand there and would otherwise never learn the plate.
+
 ### GeoIP on a read-only image
 
 The container runs as `appuser` in a root-owned `/app`, so anything that writes

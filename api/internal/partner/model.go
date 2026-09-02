@@ -27,6 +27,7 @@ type PartnerModel struct {
 	WebsiteURL  *string                  `json:"website_url,omitempty"`
 	Description *string                  `json:"description,omitempty"`
 	IsActive    bool                     `json:"is_active"`
+	LogoPlate   string                   `json:"logo_plate"`
 	CreatedAt   time.Time                `json:"created_at"`
 	UpdatedAt   time.Time                `json:"updated_at"`
 	Metadata    json.RawMessage          `json:"metadata,omitempty"`

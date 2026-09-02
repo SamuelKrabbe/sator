@@ -274,6 +274,17 @@ describe('theme system', () => {
     expect(system.tokens.getByName('colors.brandPlate')).toBeUndefined()
   })
 
+  // The plate an entity opts into is a property of its artwork, not of the
+  // viewer's theme, so this one resolves to the same colour in both modes.
+  it('holds the dark plate steady across modes', () => {
+    expect(system.tokens.getByName('colors.logoPlateDark')).toBeDefined()
+    // A lone `base` and no _light/_dark pair is what keeps it steady; every
+    // theme-following role, logoPlate included, carries both conditions.
+    expect(conditionsOf(system.tokens.getByName('colors.logoPlateDark'))).toEqual({
+      base: '{colors.gray.900}',
+    })
+  })
+
   it('retires the card shadow and keeps the floating ones', () => {
     // Cards read as depth through tonal surface plus a hairline. A shadow role
     // with no consumer is how the numeric ones survived P2.

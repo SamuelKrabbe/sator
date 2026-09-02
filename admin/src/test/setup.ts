@@ -1,5 +1,16 @@
 import 'fake-indexeddb/auto'
 import '@testing-library/jest-dom'
+import { afterEach } from 'vitest'
+import { cleanup } from '@testing-library/react'
+
+// Unmounting a dialog schedules a return-focus timer inside zag's focus trap. Left
+// pending when a file ends, it fires against a torn-down document and kills the
+// worker, blamed on whichever file was running. Unmount here rather than leaving it
+// to Testing Library's own hook, which runs after this one and would re-arm it.
+afterEach(async () => {
+  cleanup()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+})
 
 // No test may reach the network. Left unstubbed, provider bootstraps fetch
 // VITE_API_BASE for real, and a rejection landing after its file finished is an

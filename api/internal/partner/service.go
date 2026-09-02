@@ -44,6 +44,12 @@ func (s *PartnerService) CreatePartner(
 		return PartnerModel{}, myerrors.ErrPartnerLogoRequired
 	}
 
+	// Ahead of the upload: a rejected plate must not leave an orphan image in R2.
+	logoPlate, err := image.ResolveLogoPlate(image.LogoPlateLight, req.LogoPlate)
+	if err != nil {
+		return PartnerModel{}, err
+	}
+
 	imgModel, err := s.img.UploadAndSave(ctx, logoFile)
 	if err != nil {
 		return PartnerModel{}, fmt.Errorf("processing partner logo: %w", err)
@@ -64,6 +70,7 @@ func (s *PartnerService) CreatePartner(
 		WebsiteUrl:  req.WebsiteURL,
 		Description: req.Description,
 		IsActive:    true,
+		LogoPlate:   logoPlate,
 		Metadata:    req.Metadata,
 	})
 	if err != nil {
@@ -115,6 +122,12 @@ func (s *PartnerService) UpdatePartner(
 			return PartnerModel{}, myerrors.ErrPartnerNotFound
 		}
 		return PartnerModel{}, fmt.Errorf("getting partner by id for update: %w", err)
+	}
+
+	// Ahead of the upload: a rejected plate must not leave an orphan image in R2.
+	logoPlate, err := image.ResolveLogoPlate(existing.LogoPlate, req.LogoPlate)
+	if err != nil {
+		return PartnerModel{}, err
 	}
 
 	logoImageID := existing.LogoImageID
@@ -173,6 +186,7 @@ func (s *PartnerService) UpdatePartner(
 		WebsiteUrl:  req.WebsiteURL,
 		Description: req.Description,
 		IsActive:    isActive,
+		LogoPlate:   logoPlate,
 		Metadata:    req.Metadata,
 	})
 	if err != nil {

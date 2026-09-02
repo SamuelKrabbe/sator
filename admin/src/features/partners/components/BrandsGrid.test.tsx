@@ -391,4 +391,56 @@ describe('PartnerBrandFormDialog code rotation', () => {
             ),
         )
     })
+    it('opens the logo preview from the card plate', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ name: 'Sementes Germano Golden', logo_image_id: 'img-golden' })]
+        getImageURLsMock.mockResolvedValue({
+            'img-golden': { url: 'https://cdn/golden.png', expires_at: futureISO() },
+        })
+
+        const { testUser } = await loginAndGoToBrands()
+        await screen.findByText('Sementes Germano Golden')
+
+        await testUser.click(screen.getByRole('button', { name: /Ver o logo de Sementes Germano Golden/i }))
+
+        expect(await screen.findByRole('radio', { name: /escuro/i })).toBeInTheDocument()
+
+        // The focus trap restores focus on a timer; leaving the dialog open lets
+        // that fire after jsdom has torn the document down.
+        await testUser.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
+    })
+
+    it('saves the plate picked in the preview', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ id: 'brand-1', name: 'Golden', logo_image_id: 'img-golden' })]
+        getImageURLsMock.mockResolvedValue({
+            'img-golden': { url: 'https://cdn/golden.png', expires_at: futureISO() },
+        })
+        updatePartnerBrandMock.mockImplementation(async () => serverBrands[0])
+
+        const { testUser } = await loginAndGoToBrands()
+        await screen.findByText('Golden')
+
+        await testUser.click(screen.getByRole('button', { name: /Ver o logo de Golden/i }))
+        await testUser.click(await screen.findByRole('radio', { name: /escuro/i }))
+
+        await waitFor(() =>
+            expect(updatePartnerBrandMock).toHaveBeenCalledWith(
+                'brand-1',
+                expect.objectContaining({ logo_plate: 'dark' }),
+            ),
+        )
+
+        // The focus trap restores focus on a timer; leaving the dialog open lets
+        // that fire after jsdom has torn the document down.
+        await testUser.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
+    })
 })
+
+function futureISO() {
+    return new Date(Date.now() + 60 * 60 * 1000).toISOString()
+}

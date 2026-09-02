@@ -49,6 +49,12 @@ func (s *PartnerBrandService) CreatePartnerBrand(
 		return PartnerBrandModel{}, myerrors.ErrDefaultBrsBrandMustSellBrs
 	}
 
+	// Ahead of the upload: a rejected plate must not leave an orphan image in R2.
+	logoPlate, err := image.ResolveLogoPlate(image.LogoPlateLight, req.LogoPlate)
+	if err != nil {
+		return PartnerBrandModel{}, err
+	}
+
 	imgModel, err := s.img.UploadAndSave(ctx, logoFile)
 	if err != nil {
 		return PartnerBrandModel{}, fmt.Errorf("processing brand logo: %w", err)
@@ -79,6 +85,7 @@ func (s *PartnerBrandService) CreatePartnerBrand(
 		Code:              req.Code,
 		CanSellBrs:        req.CanSellBrs,
 		IsDefaultBrsBrand: req.IsDefaultBrsBrand,
+		LogoPlate:         logoPlate,
 	})
 	if err != nil {
 		_ = s.img.DeleteImage(ctx, imgModel.ID) // Undo storage save on constraint failures
@@ -150,6 +157,12 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 			return PartnerBrandModel{}, errors.New("partner brand not found")
 		}
 		return PartnerBrandModel{}, fmt.Errorf("getting current brand: %w", err)
+	}
+
+	// Ahead of the upload: a rejected plate must not leave an orphan image in R2.
+	logoPlate, err := image.ResolveLogoPlate(existingBrand.LogoPlate, req.LogoPlate)
+	if err != nil {
+		return PartnerBrandModel{}, err
 	}
 
 	logoImageID := existingBrand.LogoImageID
@@ -245,6 +258,7 @@ func (s *PartnerBrandService) UpdatePartnerBrand(
 		Code:              code,
 		CanSellBrs:        canSellBrs,
 		IsDefaultBrsBrand: isDefaultBrsBrand,
+		LogoPlate:         logoPlate,
 	})
 	if err != nil {
 		if newImgModel != nil {

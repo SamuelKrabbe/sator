@@ -158,6 +158,7 @@ type Partner struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 	Metadata    []byte    `json:"metadata"`
 	LogoImageID uuid.UUID `json:"logo_image_id"`
+	LogoPlate   string    `json:"logo_plate"`
 }
 
 type PartnerBrand struct {
@@ -171,6 +172,7 @@ type PartnerBrand struct {
 	CanSellBrs        bool       `json:"can_sell_brs"`
 	IsDefaultBrsBrand bool       `json:"is_default_brs_brand"`
 	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
+	LogoPlate         string     `json:"logo_plate"`
 }
 
 type PmsSet struct {

@@ -14,9 +14,9 @@ import (
 )
 
 const createPartner = `-- name: CreatePartner :one
-INSERT INTO partners (name, slug, logo_image_id, website_url, description, is_active, metadata)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, name, slug, website_url, description, is_active, created_at, updated_at, metadata, logo_image_id
+INSERT INTO partners (name, slug, logo_image_id, website_url, description, is_active, metadata, logo_plate)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, name, slug, website_url, description, is_active, created_at, updated_at, metadata, logo_image_id, logo_plate
 `
 
 type CreatePartnerParams struct {
@@ -27,6 +27,7 @@ type CreatePartnerParams struct {
 	Description *string   `json:"description"`
 	IsActive    bool      `json:"is_active"`
 	Metadata    []byte    `json:"metadata"`
+	LogoPlate   string    `json:"logo_plate"`
 }
 
 func (q *Queries) CreatePartner(ctx context.Context, arg CreatePartnerParams) (Partner, error) {
@@ -38,6 +39,7 @@ func (q *Queries) CreatePartner(ctx context.Context, arg CreatePartnerParams) (P
 		arg.Description,
 		arg.IsActive,
 		arg.Metadata,
+		arg.LogoPlate,
 	)
 	var i Partner
 	err := row.Scan(
@@ -51,6 +53,7 @@ func (q *Queries) CreatePartner(ctx context.Context, arg CreatePartnerParams) (P
 		&i.UpdatedAt,
 		&i.Metadata,
 		&i.LogoImageID,
+		&i.LogoPlate,
 	)
 	return i, err
 }
@@ -72,7 +75,7 @@ WITH brand_counts AS (
 )
 SELECT
     p.id, p.name, p.slug, p.logo_image_id, p.website_url, p.description, 
-    p.is_active, p.created_at, p.updated_at,
+    p.is_active, p.logo_plate, p.created_at, p.updated_at,
     (
       COALESCE(p.metadata, '{}'::jsonb) || 
       jsonb_build_object('brandsCount', COALESCE(bc.brands_count, 0))
@@ -96,6 +99,7 @@ type GetPartnerByIDRow struct {
 	WebsiteUrl     *string         `json:"website_url"`
 	Description    *string         `json:"description"`
 	IsActive       bool            `json:"is_active"`
+	LogoPlate      string          `json:"logo_plate"`
 	CreatedAt      time.Time       `json:"created_at"`
 	UpdatedAt      time.Time       `json:"updated_at"`
 	Metadata       json.RawMessage `json:"metadata"`
@@ -117,6 +121,7 @@ func (q *Queries) GetPartnerByID(ctx context.Context, id uuid.UUID) (GetPartnerB
 		&i.WebsiteUrl,
 		&i.Description,
 		&i.IsActive,
+		&i.LogoPlate,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Metadata,
@@ -137,7 +142,7 @@ WITH brand_counts AS (
 )
 SELECT
     p.id, p.name, p.slug, p.logo_image_id, p.website_url, p.description, 
-    p.is_active, p.created_at, p.updated_at,
+    p.is_active, p.logo_plate, p.created_at, p.updated_at,
     (
       COALESCE(p.metadata, '{}'::jsonb) || 
       jsonb_build_object('brandsCount', COALESCE(bc.brands_count, 0))
@@ -161,6 +166,7 @@ type GetPartnerBySlugRow struct {
 	WebsiteUrl     *string         `json:"website_url"`
 	Description    *string         `json:"description"`
 	IsActive       bool            `json:"is_active"`
+	LogoPlate      string          `json:"logo_plate"`
 	CreatedAt      time.Time       `json:"created_at"`
 	UpdatedAt      time.Time       `json:"updated_at"`
 	Metadata       json.RawMessage `json:"metadata"`
@@ -182,6 +188,7 @@ func (q *Queries) GetPartnerBySlug(ctx context.Context, slug string) (GetPartner
 		&i.WebsiteUrl,
 		&i.Description,
 		&i.IsActive,
+		&i.LogoPlate,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Metadata,
@@ -202,7 +209,7 @@ WITH brand_counts AS (
 )
 SELECT
     p.id, p.name, p.slug, p.logo_image_id, p.website_url, p.description, 
-    p.is_active, p.created_at, p.updated_at,
+    p.is_active, p.logo_plate, p.created_at, p.updated_at,
     (
       COALESCE(p.metadata, '{}'::jsonb) || 
       jsonb_build_object('brandsCount', COALESCE(bc.brands_count, 0))
@@ -227,6 +234,7 @@ type ListPartnersRow struct {
 	WebsiteUrl     *string         `json:"website_url"`
 	Description    *string         `json:"description"`
 	IsActive       bool            `json:"is_active"`
+	LogoPlate      string          `json:"logo_plate"`
 	CreatedAt      time.Time       `json:"created_at"`
 	UpdatedAt      time.Time       `json:"updated_at"`
 	Metadata       json.RawMessage `json:"metadata"`
@@ -254,6 +262,7 @@ func (q *Queries) ListPartners(ctx context.Context, isActive *bool) ([]ListPartn
 			&i.WebsiteUrl,
 			&i.Description,
 			&i.IsActive,
+			&i.LogoPlate,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Metadata,
@@ -281,7 +290,7 @@ WITH brand_counts AS (
 )
 SELECT
     p.id, p.name, p.slug, p.logo_image_id, p.website_url, p.description, 
-    p.is_active, p.created_at, p.updated_at,
+    p.is_active, p.logo_plate, p.created_at, p.updated_at,
     (
       COALESCE(p.metadata, '{}'::jsonb) || 
       jsonb_build_object('brandsCount', COALESCE(bc.brands_count, 0))
@@ -313,6 +322,7 @@ type ListPartnersWithBrandsRow struct {
 	WebsiteUrl       *string         `json:"website_url"`
 	Description      *string         `json:"description"`
 	IsActive         bool            `json:"is_active"`
+	LogoPlate        string          `json:"logo_plate"`
 	CreatedAt        time.Time       `json:"created_at"`
 	UpdatedAt        time.Time       `json:"updated_at"`
 	Metadata         json.RawMessage `json:"metadata"`
@@ -346,6 +356,7 @@ func (q *Queries) ListPartnersWithBrands(ctx context.Context, isActive *bool) ([
 			&i.WebsiteUrl,
 			&i.Description,
 			&i.IsActive,
+			&i.LogoPlate,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Metadata,
@@ -381,9 +392,10 @@ SET
     description   = COALESCE($6, description),
     is_active     = COALESCE($7, is_active),
     metadata      = COALESCE($8, metadata),
+    logo_plate    = COALESCE($9, logo_plate),
     updated_at    = NOW()
 WHERE id = $1
-RETURNING id, name, slug, website_url, description, is_active, created_at, updated_at, metadata, logo_image_id
+RETURNING id, name, slug, website_url, description, is_active, created_at, updated_at, metadata, logo_image_id, logo_plate
 `
 
 type UpdatePartnerParams struct {
@@ -395,6 +407,7 @@ type UpdatePartnerParams struct {
 	Description *string   `json:"description"`
 	IsActive    bool      `json:"is_active"`
 	Metadata    []byte    `json:"metadata"`
+	LogoPlate   string    `json:"logo_plate"`
 }
 
 func (q *Queries) UpdatePartner(ctx context.Context, arg UpdatePartnerParams) (Partner, error) {
@@ -407,6 +420,7 @@ func (q *Queries) UpdatePartner(ctx context.Context, arg UpdatePartnerParams) (P
 		arg.Description,
 		arg.IsActive,
 		arg.Metadata,
+		arg.LogoPlate,
 	)
 	var i Partner
 	err := row.Scan(
@@ -420,6 +434,7 @@ func (q *Queries) UpdatePartner(ctx context.Context, arg UpdatePartnerParams) (P
 		&i.UpdatedAt,
 		&i.Metadata,
 		&i.LogoImageID,
+		&i.LogoPlate,
 	)
 	return i, err
 }

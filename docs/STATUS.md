@@ -42,6 +42,10 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   35.340.897/0001-87). Both transfer with the system — whoever takes it over
   takes art. 41 with it, and republishing the policy with the new name is the
   handover step nobody will remember. See the 2026-08-29 entry.
+- **`admin`'s origin may not be in the bucket's `ALLOWED_ORIGINS`.** Without it
+  the logo preview still opens and still lets staff pick a plate, but the
+  measured contrast never appears. Check it on the production bucket after
+  5.2.0 deploys; `sync-cors` in `api/README.md` is what writes the policy.
 - **`admin/` still eager-loads the six legal `.md` files.** `LegalPage` is
   imported directly in `admin/src/App.tsx` and re-exported from the legal barrel,
   which is the entry-chunk problem `app/` fixed by making it `lazy()` by path.
@@ -59,6 +63,73 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   generated and then corrected by hand. That blocks a transparent `favicon.svg`
   for browser tabs, and it is why the seed on the mark is still a plain circle
   rather than the teardrop it should be. See the 2026-08-26 entry.
+
+## Landed: the logo plate, 2026-09-02
+
+A brand's logo can be light ink. `Sementes Germano Golden` ships a dark-green
+mark plus a near-white "GOLDEN", and the white half was invisible everywhere the
+product paints a logo — the admin cards, `app/`'s header, the account panel. The
+plate was the same in both themes (`logoPlate` is `transparent` in light and
+`gray.200` in dark, so it is light either way), which is correct for dark ink and
+fatal for light.
+
+Measured before deciding anything. Splitting the artwork's non-transparent pixels
+into a dark and a light population and computing WCAG contrast against each
+candidate plate: the green mark reads 4.33:1 on white and 4.07:1 on `gray.900`;
+the wordmark reads 1.03:1 on white and 10.29:1 on `gray.900`. There is no
+compromise tone — on `gray.400` the two measure 1.70:1 and 1.49:1. So one flat
+dark plate serves the whole mark, and the file was never the problem.
+
+What landed:
+
+- `logo_plate` on `partners` and `partner_brands` (`00026`), `TEXT NOT NULL
+  DEFAULT 'light'` with a `CHECK`, so no read site in either frontend handles a
+  null. `image.ResolveLogoPlate` validates it **before** the upload in both
+  create paths — a rejected value must not leave an orphan object in the bucket —
+  and `myerrors.ErrInvalidLogoPlate` carries a code the frontends can branch on.
+- The field rides every projection: five partner constructors, six brand ones,
+  and the separate `partner_brands/auth` DTO that `app/` reads at `/auth/me`.
+  Each got its own test first; two brand mappers and the auth DTO were caught
+  dropping it silently, which is exactly the failure a joined-row mapper makes.
+- `admin/`'s `LogoPreviewDialog`: click a card's logo plate and the logo opens
+  large, on the plate it will really use, above a labelled preview of each
+  destination — the app surfaces, the PDF watermark at its real 9% alpha, and a
+  checkerboard that exposes a baked white background. It samples the pixels in a
+  canvas and prints the measured contrast per plate with a recommendation. The
+  plate is chosen here, not in the create form: at create time the logo has not
+  been uploaded yet, so a light/dark radio there is a blind guess.
+- Both frontends read the field through a small per-app `logoPlateBg`; the new
+  `logoPlateDark` role is byte-identical in both `semantic.ts` copies and is the
+  one colour token with no `_light`/`_dark` pair, because the plate must not
+  follow the viewer's theme.
+
+Two things worth remembering:
+
+- **The measurement needs bucket CORS.** The canvas sample loads the presigned
+  URL with `crossOrigin`, so `admin`'s origin has to be in `ALLOWED_ORIGINS` or
+  the panel shows the logo and no numbers. Verified in Chromium: against the dev
+  bucket, which does not list `localhost`, the preview renders and the
+  measurement block is absent; with a CORS-permissive intercept the same run
+  printed `1.03:1` light, `4.07:1` dark, "Recomendado: fundo Escuro". Deliberately
+  a second `Image`, never the one on screen — a bucket that answers without the
+  header must cost the numbers, never the preview.
+- **A dialog left open at the end of a test file crashes the worker.** Zag's focus
+  trap schedules a return-focus timer; if the file ends first, it fires against a
+  torn-down `document` and vitest reports `ReferenceError: document is not
+  defined` attributed to whatever file happened to be running. It moved between
+  `PartnersGrid.test.tsx` and `RenameStandardDialog.test.tsx` across runs, which
+  is what gave it away. Closing the dialog inside the test is not enough on its
+  own — Testing Library's own cleanup hook runs *after* a file's `afterEach` and
+  re-arms the timer — so `admin/src/test/setup.ts` now calls `cleanup()` itself
+  and yields one macrotask. Four consecutive full runs clean; before it, one run
+  in three failed and the blame moved between three different files. Not a retry:
+  the timer is drained while the document still exists. `app/` has the same
+  library and no such hook, and has not shown the failure — left alone.
+
+Verified: 323 Go tests, 275 in `admin/`, 407 in `app/`, `gofmt`/`go vet` clean,
+both frontends type-checked and built, `check:tokens`/`check:csp`/`check:sw`
+clean, and the whole flow driven in Chromium against the real API — plate saved,
+card repainted, both directions.
 
 ## Landed: the owed browser and device pass, 2026-09-01
 

@@ -28,3 +28,25 @@ func TestCanSellBrsSurvivesTheSessionMapper(t *testing.T) {
 		t.Fatal("can_sell_brs was invented between the session row and the response")
 	}
 }
+
+// app/ paints the session brand's logo on this plate; without it every brand
+// falls back to light and a pale wordmark stays invisible where it started.
+func TestAuthBrandCarriesTheLogoPlate(t *testing.T) {
+	byCode := FromGetPartnerBrandByCodeRowToAuthBrandModel(
+		sqlc.GetPartnerBrandByCodeRow{ID: uuid.New(), LogoPlate: "dark"},
+	)
+	if byCode.LogoPlate != "dark" {
+		t.Errorf("login row dropped the plate: got %q, want %q", byCode.LogoPlate, "dark")
+	}
+
+	byID := FromGetPartnerBrandByIDRowToAuthBrandModel(
+		sqlc.GetPartnerBrandByIDRow{ID: uuid.New(), LogoPlate: "dark"},
+	)
+	if byID.LogoPlate != "dark" {
+		t.Errorf("/auth/me row dropped the plate: got %q, want %q", byID.LogoPlate, "dark")
+	}
+
+	if got := ToAuthBrandResponse(byID).LogoPlate; got != "dark" {
+		t.Errorf("response dropped the plate: got %q, want %q", got, "dark")
+	}
+}

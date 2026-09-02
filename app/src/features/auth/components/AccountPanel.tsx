@@ -14,6 +14,7 @@ import {
 } from 'react-icons/md'
 import { useAuth } from '@/features/auth/context/AuthContext'
 import { useImageURL } from '@/features/images'
+import { logoPlateBg } from '@/utils'
 import { toaster, useThemePreference, type ThemePreference } from '@/components/ui'
 import { useLanguage, type Language, type DictKey } from '@/i18n'
 
@@ -171,9 +172,9 @@ function BrandIdentity() {
         justify="center"
         boxSize="72px"
         borderRadius="surface"
-        // Brand artwork is dark ink that cannot be recoloured, so dark mode needs a light
-        // plate. The fallback icon has no such constraint.
-        bg={brandLogoUrl ? 'logoPlate' : 'surfaceContainer'}
+        // Which plate is the brand's own choice, measured in admin/. The fallback
+        // icon has no such constraint.
+        bg={brandLogoUrl ? logoPlateBg(brand?.logo_plate) : 'surfaceContainer'}
         border="1px solid"
         borderColor="border"
         overflow="hidden"

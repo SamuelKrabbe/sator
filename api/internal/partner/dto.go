@@ -9,11 +9,14 @@ import (
 )
 
 type PartnerCreateRequest struct {
-	Name        string          `json:"name"          validate:"required"`
-	Slug        string          `json:"slug"          validate:"required,slug"`
-	WebsiteURL  *string         `json:"website_url"   validate:"omitempty,httpurl"`
-	Description *string         `json:"description"`
-	Metadata    json.RawMessage `json:"metadata"      validate:"omitempty,json"`
+	Name        string  `json:"name"          validate:"required"`
+	Slug        string  `json:"slug"          validate:"required,slug"`
+	WebsiteURL  *string `json:"website_url"   validate:"omitempty,httpurl"`
+	Description *string `json:"description"`
+	// Validated by image.ResolveLogoPlate, not a struct tag: the frontends branch
+	// on the error code, and a tag failure carries none.
+	LogoPlate *string         `json:"logo_plate"`
+	Metadata  json.RawMessage `json:"metadata"      validate:"omitempty,json"`
 }
 
 type PartnerUpdateRequest struct {
@@ -22,6 +25,7 @@ type PartnerUpdateRequest struct {
 	WebsiteURL  *string         `json:"website_url"   validate:"omitempty,httpurl"`
 	Description *string         `json:"description"`
 	IsActive    *bool           `json:"is_active"`
+	LogoPlate   *string         `json:"logo_plate"`
 	Metadata    json.RawMessage `json:"metadata"      validate:"omitempty,json"`
 }
 
@@ -34,6 +38,7 @@ type PartnerResponse struct {
 	WebsiteURL  *string                     `json:"website_url,omitempty"`
 	Description *string                     `json:"description,omitempty"`
 	IsActive    bool                        `json:"is_active"`
+	LogoPlate   string                      `json:"logo_plate"`
 	CreatedAt   string                      `json:"created_at"`
 	UpdatedAt   string                      `json:"updated_at"`
 	Metadata    json.RawMessage             `json:"metadata,omitempty"`

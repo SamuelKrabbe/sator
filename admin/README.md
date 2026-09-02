@@ -93,6 +93,27 @@ dropping cloned props — are listed under "Overlays, portals and motion" in the
 root `CLAUDE.md`. One extra that only bites here: `Popover.Trigger` also *merges*
 onClick, so a trigger carrying its own handler fires open twice.
 
+### The logo preview
+
+Clicking a card's logo plate opens `components/common/LogoPreviewDialog.tsx`. It
+shows the logo large on the plate the entity actually uses, then one labelled
+preview per destination — the app surfaces, the PDF watermark at its real 9%
+alpha, and a checkerboard that exposes a white background baked into the file.
+`utils/logoPlate.ts` holds the pure half: `contrastRatio`, and `analyseInk`,
+which splits the artwork's non-transparent pixels into a dark and a light
+population and scores each candidate plate by its **worst** population, since a
+plate that serves one half and kills the other is the defect this exists to
+catch.
+
+The sample is taken from a second `Image` with `crossOrigin`, never the one on
+screen: a bucket whose CORS policy omits this origin must cost the numbers, not
+the preview. Both failures — a blocked load and a tainted canvas — warn and
+degrade to no measurement.
+
+The plate is chosen here and nowhere else. A radio in the create form would be a
+guess: at create time the file has not been uploaded, so there is nothing to look
+at.
+
 ### Data and events
 
 The three providers (`partners`, `cultivars`, `users`) mount at app root and

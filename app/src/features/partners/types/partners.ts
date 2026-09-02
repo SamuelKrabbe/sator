@@ -1,4 +1,5 @@
 import type { ImageSummary } from "@/features/images";
+import type { LogoPlate } from "@/utils/logoPlate";
 
 export interface PartnerResponse {
   id: string;
@@ -6,6 +7,7 @@ export interface PartnerResponse {
   slug: string;
   logo_image_id: string;
   logo_image?: ImageSummary;
+  logo_plate?: LogoPlate;
   website_url?: string;
   description?: string;
   is_active: boolean;
