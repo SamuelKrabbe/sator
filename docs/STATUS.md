@@ -42,10 +42,13 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   35.340.897/0001-87). Both transfer with the system — whoever takes it over
   takes art. 41 with it, and republishing the policy with the new name is the
   handover step nobody will remember. See the 2026-08-29 entry.
-- **`admin`'s origin may not be in the bucket's `ALLOWED_ORIGINS`.** Without it
-  the logo preview still opens and still lets staff pick a plate, but the
-  measured contrast never appears. Check it on the production bucket after
-  5.2.0 deploys; `sync-cors` in `api/README.md` is what writes the policy.
+- **`admin`'s origin needs to reach the *bucket*, not just the variable.** Samuel
+  confirmed on 2026-09-02 that `ALLOWED_ORIGINS` lists both origins, but the R2
+  policy only changes when `sync-cors` runs, and it needs an elevated storage
+  token (`api/README.md`). Until that run, the logo preview still opens and still
+  lets staff pick a plate; only the measured contrast is missing, and only where
+  the artwork comes from the bucket — the upload forms measure a local file and
+  are unaffected. Confirm the numbers appear in the console once 5.2.0 is live.
 - **`admin/` still eager-loads the six legal `.md` files.** `LegalPage` is
   imported directly in `admin/src/App.tsx` and re-exported from the legal barrel,
   which is the entry-chunk problem `app/` fixed by making it `lazy()` by path.
@@ -63,6 +66,26 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   generated and then corrected by hand. That blocks a transparent `favicon.svg`
   for browser tabs, and it is why the seed on the mark is still a plain circle
   rather than the teardrop it should be. See the 2026-08-26 entry.
+
+## Merged to main: 5.2.0, 2026-09-02
+
+`development` → `main` as a **`--no-ff` merge, deliberately, on a branch that
+could have fast-forwarded**. Each `vercel.json`'s `ignoreCommand` diffs only
+`HEAD^ HEAD`, and the last of the four commits touches `admin/` and `docs/` only.
+A fast-forward would therefore have built `admin` and **skipped `app`**, leaving
+`Header.tsx`, `AccountPanel.tsx` and the `logoPlateDark` role in the repository
+but not in the deploy — every brand still painted on the light plate for real
+users, which is the whole defect this release fixes. The merge commit's first
+parent is the old `main`, so the diff spans all four commits and every project
+builds.
+
+For the same reason the documentation update landed **before** the merge rather
+than on top of it: a docs-only commit at `main`'s head would have skipped both
+frontends just as thoroughly.
+
+Watch after the push: migration `00026` runs on deploy, and `sator-api` has
+*Wait for CI* on, so any red workflow on the merge commit marks its deploy
+`SKIPPED` with nothing but a deployment record to show for it.
 
 ## Landed: the logo plate, 2026-09-02
 
