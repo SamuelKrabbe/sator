@@ -15,6 +15,9 @@ import { MdClose, MdHideImage } from "react-icons/md";
 import { type PartnerResponse } from "@/features/partners";
 import { useImageURL } from "@/features/images";
 import { FormField } from "@/components/common";
+import { LogoInkReadout, LogoPlateField } from "@/components/common/logoArtwork";
+import { useLogoFacts } from "@/components/common/logoInk";
+import type { LogoPlate } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
 
 const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
@@ -36,6 +39,7 @@ interface PartnerFormData {
 
 export interface PartnerSubmitData extends PartnerFormData {
     logo?: File;
+    logo_plate?: LogoPlate;
 }
 
 interface Props {
@@ -63,6 +67,7 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
 
     const [form, setForm] = useState<PartnerFormData>(EMPTY_FORM);
     const [logoFile, setLogoFile] = useState<File | null>(null);
+    const [logoPlate, setLogoPlate] = useState<LogoPlate>("light");
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
@@ -83,6 +88,7 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
 
         setUploadError(null);
         setLogoFile(null);
+        setLogoPlate(partner?.logo_plate ?? "light");
 
         if (partner) {
             setForm({
@@ -156,14 +162,15 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
     const handleSubmit = useCallback(async () => {
         setIsLoading(true);
         try {
-            await onSubmit({ ...form, logo: logoFile ?? undefined });
+            await onSubmit({ ...form, logo: logoFile ?? undefined, logo_plate: logoPlate });
             onClose();
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }
-    }, [form, logoFile, onSubmit, onClose]);
+    }, [form, logoFile, logoPlate, onSubmit, onClose]);
 
     const displayUrl = previewUrl ?? existingLogoUrl;
+    const logoFacts = useLogoFacts(displayUrl ?? null);
 
     // A name of only symbols or emoji derives an empty slug though the field is
     // non-empty — catch it before the server does.
@@ -264,6 +271,21 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
                                     )}
                                 </Box>
                             </FormField>
+
+                            {/* Only once there is artwork: a light/dark choice with
+                                nothing on screen is a guess. A local file measures
+                                same-origin, so the numbers need no bucket CORS here. */}
+                            {displayUrl && (
+                                <Stack gap={4}>
+                                    <LogoPlateField
+                                        name={form.name || t('partnersDialog.logoLabel')}
+                                        url={displayUrl}
+                                        plate={logoPlate}
+                                        onPlateChange={setLogoPlate}
+                                    />
+                                    <LogoInkReadout ink={logoFacts?.ink} />
+                                </Stack>
+                            )}
 
                             <FormField label={t('partnersDialog.websiteLabel')}>
                                 <Input

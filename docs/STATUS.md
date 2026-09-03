@@ -96,9 +96,16 @@ What landed:
   at its real 9% alpha. Each preview is labelled with the deploy it stands for,
   by the configured app names rather than the folder names `app` and `admin`,
   which mean nothing to the staff reading them. It samples the pixels in a canvas
-  and prints the measured contrast per plate with a recommendation. The plate is
-  chosen here, not in the create form: at create time the logo has not been
-  uploaded yet, so a light/dark radio there is a blind guess.
+  and prints the measured contrast per plate with a recommendation.
+- The same field is in both upload forms, and the earlier reasoning for leaving it
+  out was wrong. "At create time the logo has not been uploaded yet" is true of the
+  *bucket*, not of the browser: the chosen `File` already has an object URL, which
+  is same-origin, so it renders large and its canvas sample needs no bucket CORS at
+  all. The contrast numbers are therefore available at the one moment they are most
+  useful — before the brand exists. `components/common/logoArtwork.tsx` (`LogoPlateField`,
+  `LogoInkReadout`) and `logoInk.ts` (`useLogoFacts`) are shared by the panel and both
+  forms so the three cannot drift. The field appears only once there is artwork on
+  screen; with none, a light/dark radio really is a guess.
 - Two panes above `md`, one column below, in a `3xl` dialog: this is a
   comparison, and stacked in a `md` window the numbers sat a scroll away from the
   art. The plate picker stays in the first pane under the preview it repaints, so

@@ -43,5 +43,6 @@
   "src/features/partners/components/BrandAnalyticsDialog.tsx",
   "src/components/common/ConfirmDialog.tsx",
   "src/components/common/LogoPreviewDialog.tsx",
+  "src/components/common/logoArtwork.tsx",
   "src/components/common/CardActions.tsx"
 ]

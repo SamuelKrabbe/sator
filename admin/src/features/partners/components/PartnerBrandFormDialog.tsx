@@ -21,6 +21,9 @@ import { type PartnerBrand, type PartnerResponse, type DefaultBrsBrandInfo } fro
 import { useImageURL } from "@/features/images";
 import { AppSelect } from "@/components/ui";
 import { FormField } from "@/components/common";
+import { LogoInkReadout, LogoPlateField } from "@/components/common/logoArtwork";
+import { useLogoFacts } from "@/components/common/logoInk";
+import type { LogoPlate } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
 
 const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
@@ -39,6 +42,7 @@ const EMPTY_FORM: BrandFormData = {
 export interface PartnerBrandSubmitData extends BrandFormData {
     partner_id: string;
     logo?: File;
+    logo_plate?: LogoPlate;
     can_sell_brs?: boolean;
     is_default_brs_brand?: boolean;
     revoke_sessions?: boolean;
@@ -76,6 +80,7 @@ export function PartnerBrandFormDialog({
     const [form, setForm] = useState<BrandFormData>(EMPTY_FORM);
     const [partnerId, setPartnerId] = useState("");
     const [logoFile, setLogoFile] = useState<File | null>(null);
+    const [logoPlate, setLogoPlate] = useState<LogoPlate>("light");
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [isInitializing, setIsInitializing] = useState(true);
     const [isSuggestingCode, setIsSuggestingCode] = useState(false);
@@ -106,6 +111,7 @@ export function PartnerBrandFormDialog({
         setUploadError(null);
         setCodeError(null);
         setLogoFile(null);
+        setLogoPlate(brand?.logo_plate ?? "light");
         setDefaultBrsBrandInfo(null);
         setPartnerId(brand ? brand.partner_id : (defaultPartnerId ?? ""));
 
@@ -242,6 +248,7 @@ export function PartnerBrandFormDialog({
     }, []);
 
     const displayUrl = previewUrl ?? existingLogoUrl;
+    const logoFacts = useLogoFacts(displayUrl ?? null);
 
     const isValid =
         form.name.trim() !== "" &&
@@ -262,6 +269,7 @@ export function PartnerBrandFormDialog({
                 ...form,
                 partner_id: partnerId,
                 logo: logoFile ?? undefined,
+                logo_plate: logoPlate,
                 can_sell_brs: canSellBrs,
                 is_default_brs_brand: isDefaultBrsBrand,
                 ...(codeIsChanging ? { revoke_sessions: revokeOnCodeChange } : {}),
@@ -271,7 +279,7 @@ export function PartnerBrandFormDialog({
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }
-    }, [form, partnerId, logoFile, isValid, canSellBrs, isDefaultBrsBrand, codeIsChanging, revokeOnCodeChange, onSubmit, onClose, onChange]);
+    }, [form, partnerId, logoFile, logoPlate, isValid, canSellBrs, isDefaultBrsBrand, codeIsChanging, revokeOnCodeChange, onSubmit, onClose, onChange]);
 
     return (
         <Dialog.Root
@@ -397,6 +405,7 @@ export function PartnerBrandFormDialog({
                                     <input
                                         ref={fileInputRef}
                                         type="file"
+                                        data-testid="brand-logo-input"
                                         accept="image/png,image/svg+xml,image/webp,image/jpeg"
                                         style={{ display: "none" }}
                                         onChange={handleFileChange}
@@ -474,6 +483,21 @@ export function PartnerBrandFormDialog({
                                     </Box>
                                 </FormField>
                             </Skeleton>
+
+                            {/* Only once there is artwork: a light/dark choice with
+                                nothing on screen is a guess. A local file measures
+                                same-origin, so the numbers need no bucket CORS here. */}
+                            {displayUrl && (
+                                <Stack gap={4}>
+                                    <LogoPlateField
+                                        name={form.name || t('partnersBrandFormDialog.logoLabel')}
+                                        url={displayUrl}
+                                        plate={logoPlate}
+                                        onPlateChange={setLogoPlate}
+                                    />
+                                    <LogoInkReadout ink={logoFacts?.ink} />
+                                </Stack>
+                            )}
 
                             <Skeleton loading={isInitializing}>
                                 <Field.Root>

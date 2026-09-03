@@ -49,10 +49,11 @@ passa por loja de aplicativos. Não existe versão nativa.
   compartilháveis entre marcas.
 - **Espécies:** lista fixa de 19 binômios de forrageiras brasileiras, no código.
 - **Fundo do logo:** cada parceiro e cada marca escolhe entre fundo claro e escuro,
-  porque a arte enviada é tinta fixa e não pode ser recolorida. O painel abre o logo
-  ampliado, mostra onde ele vai aparecer — nas duas aplicações e como marca d'água
-  do PDF —, mede o contraste de cada fundo e recomenda um. Foi o que resolveu uma
-  marca cuja palavra branca era invisível em produção.
+  porque a arte enviada é tinta fixa e não pode ser recolorida. Já no envio do
+  arquivo o painel mostra o logo ampliado sobre o fundo escolhido, mede o contraste
+  de cada fundo e recomenda um; depois o mesmo exame pode ser reaberto pelo cadastro,
+  com a marca d'água do PDF ao lado. Foi o que resolveu uma marca cuja palavra branca
+  era invisível em produção.
 
 **Comum às duas aplicações**
 
@@ -84,15 +85,15 @@ passa por loja de aplicativos. Não existe versão nativa.
 
 | Métrica | Valor |
 |---|---|
-| Linhas de código versionado | **60.275** |
-| — produção | 40.760 |
-| — teste | 19.515 |
+| Linhas de código versionado | **60.459** |
+| — produção | 40.828 |
+| — teste | 19.631 |
 | Código gerado por ferramenta (sqlc), fora da conta | 3.735 |
-| Documentação em Markdown | 15.025 linhas |
+| Documentação em Markdown | 15.042 linhas |
 | Migrações de banco | 26 |
 | Rotas de API registradas | 61 |
-| Arquivos de teste | 153 |
-| Casos de teste | 1.008 |
+| Arquivos de teste | 154 |
+| Casos de teste | 1.012 |
 | Pipelines de CI | 4 |
 | Commits em `main` | 1.052 |
 | Período | 10/01/2026 → 02/09/2026 (~7,7 meses) |
@@ -101,7 +102,7 @@ passa por loja de aplicativos. Não existe versão nativa.
 |---|---|---|---|---|
 | `api/` | 12.105 | 6.692 | 46 | 323 |
 | `app/` | 13.592 | 7.469 | 65 | 407 |
-| `admin/` | 15.063 | 5.354 | 42 | 278 |
+| `admin/` | 15.131 | 5.470 | 43 | 282 |
 
 Excluídos da contagem: dependências, arquivos de lock e o código gerado pelo sqlc.
 Os 323 casos do backend incluem subtestes de tabela. Uma linha de teste para cada
@@ -141,7 +142,7 @@ hospedagem bloqueia saída SMTP.
 
 ## 5. Testes e CI
 
-- **1.008 casos automatizados, todos passando em 02/09/2026.** O backend roda com
+- **1.012 casos automatizados, todos passando em 02/09/2026.** O backend roda com
   detector de concorrência (`-race`).
 - **Quatro pipelines no GitHub Actions**, por push e por pull request, filtrados por
   caminho: `api-ci` (formatação, `go vet`, testes, build), `app-ci` e `admin-ci`
@@ -274,11 +275,11 @@ produto e os documentos legais permanecem em português.
 | Arquivo | Conteúdo | Linhas |
 |---|---|---|
 | `docs/HANDOFF.md` | O sistema inteiro: regras de negócio, autenticação, modelo de eventos, deploy, runbook. Ponto de partida. | 543 |
-| `docs/STATUS.md` | Estado do branch, dívidas abertas, histórico das decisões — inclusive as revertidas, com a medição que motivou a reversão. | 1.947 |
+| `docs/STATUS.md` | Estado do branch, dívidas abertas, histórico das decisões — inclusive as revertidas, com a medição que motivou a reversão. | 1.954 |
 | `docs/SECURITY-REVIEW.md` | O que foi testado, o que resistiu, o que foi corrigido, o que ficou. | 225 |
 | `CLAUDE.md` | Regras fixas e armadilhas conhecidas do repositório. | 216 |
-| `api/`, `app/`, `admin/` READMEs | Comandos, configuração e armadilhas de cada componente. | 209 / 216 / 180 |
+| `api/`, `app/`, `admin/` READMEs | Comandos, configuração e armadilhas de cada componente. | 209 / 216 / 189 |
 | Políticas, termos e licenças de terceiros | Documentos legais nos três idiomas; atribuição gerada automaticamente. | — |
 
-14.046 linhas ao todo, sem contar este relatório nem o arquivo de licenças de
+14.062 linhas ao todo, sem contar este relatório nem o arquivo de licenças de
 terceiros.

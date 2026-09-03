@@ -115,6 +115,15 @@ The dialog is two panes above `md` and one column below. The plate picker rides
 in the first pane, under the preview it repaints, so the phone layout does not
 put a second preview between the art and its control.
 
+The preview and the picker are one shared pair — `LogoPlateField` and
+`LogoInkReadout` in `components/common/logoArtwork.tsx`, over `useLogoFacts` in
+`logoInk.ts` — used by this panel and by both upload forms
+(`PartnerDialog`, `PartnerBrandFormDialog`), so a change lands in all three. In the
+forms it hangs off the newly chosen `File`'s object URL, which is same-origin: the
+enlarged artwork **and** its contrast numbers work there with no bucket CORS
+involved, which is why the plate is decided at upload time and not only afterwards.
+It renders only once there is artwork to look at.
+
 The sample is taken from a second `Image` with `crossOrigin`, never the one on
 screen: a bucket whose CORS policy omits this origin must cost the numbers, not
 the preview. Both failures — a blocked load and a tainted canvas — warn and
