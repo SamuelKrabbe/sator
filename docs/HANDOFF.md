@@ -284,6 +284,13 @@ only the apex covers nothing. And `sync-cors` overwrites whatever is in the
 dashboard with `ALLOWED_ORIGINS`, so a hand-written policy that disagrees with
 that variable lasts until the next run.
 
+Two consumers of that CORS policy exist now, not one. Besides the PDF watermark
+in `app/`, `admin/`'s logo preview samples the logo's pixels through a canvas to
+measure contrast, so **admin's own origin has to be in `ALLOWED_ORIGINS` too** or
+the preview still shows the logo and silently shows no numbers. That is the
+designed degradation, not a bug, but it means the panel is only useful where the
+policy lists the console.
+
 Whatever is uploaded comes back as a transparent PNG, because that is what the
 PDF watermark and the web banners need. PNG, JPEG, GIF and WebP decode through
 Go's own image packages; SVG has no magic number, so it is sniffed by its root
@@ -292,6 +299,21 @@ instead of at its nominal `viewBox`, which for vector art is usually tiny. The
 one gap worth knowing: `oksvg` renders paths, shapes and gradients but **ignores
 `<text>` and drops it without an error**, so a logo with live text has to be
 uploaded with its text converted to outlines, or as a raster file.
+
+Uploaded artwork is fixed ink: it cannot be recoloured to suit a theme, and a
+logo whose wordmark is white disappears on the light plate every surface used
+before. So the plate is a property of the entity, not of the viewer's theme —
+`partners.logo_plate` and `partner_brands.logo_plate`, `'light'` or `'dark'`,
+`NOT NULL DEFAULT 'light'` so no read site handles a null. `image.ResolveLogoPlate`
+validates it ahead of the upload in both create paths, so a rejected value cannot
+leave an orphan object in the bucket. Both frontends read it through their own
+`logoPlateBg` helper; `admin/` is where it is chosen, in the preview dialog that
+measures the contrast on each plate and names the one that clears AA.
+
+The PDF watermark does not take a plate. It bakes the logo at 9% alpha onto white
+paper, so it is a ghost by design and no plate would change that — the preview
+shows that panel too, captioned, because "why is my logo so faint in the report"
+is otherwise a support question.
 
 ### 3.5 Recording acceptance of the legal documents
 

@@ -19,11 +19,12 @@ export async function getAllPartnerBrands(): Promise<PartnerBrand[]> {
   return fetchWithRefresh<PartnerBrand[]>(`${BRANDS_ENDPOINT}`, "GET");
 }
 
-function toBrandFormData(data: CreatePartnerBrandRequest | UpdatePartnerBrandRequest): FormData {
+export function toBrandFormData(data: CreatePartnerBrandRequest | UpdatePartnerBrandRequest): FormData {
   const form = new FormData();
   if (data.name !== undefined) form.set("name", data.name);
   if (data.code !== undefined) form.set("code", data.code);
   if (data.logo) form.set("logo", data.logo);
+  if (data.logo_plate !== undefined) form.set("logo_plate", data.logo_plate);
   if ("can_sell_brs" in data && data.can_sell_brs !== undefined) {
     form.set("can_sell_brs", String(data.can_sell_brs));
   }

@@ -13,7 +13,7 @@ import {
     Skeleton,
 } from "@chakra-ui/react";
 import { MdDeleteOutline, MdEdit, MdHideImage, MdOpenInNew, MdPowerSettingsNew, MdPowerOff, MdLocalOffer, MdAdd, MdList, MdSearch } from "react-icons/md";
-import { CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
+import { CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, LogoPreviewDialog, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
@@ -23,6 +23,7 @@ import {
   PartnerDialog,
 } from "@/features/partners";
 import { useImageURLs } from "@/features/images";
+import { logoPlateBg, type LogoPlate } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
 
 const PAGE_SIZE = 12;
@@ -68,6 +69,7 @@ export function PartnersGrid() {
     const [page, setPage] = useState(1);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingPartner, setEditingPartner] = useState<PartnerResponse | null>(null);
+    const [previewPartnerId, setPreviewPartnerId] = useState<string | null>(null);
     const [deletingPartner, setDeletingPartner] = useState<PartnerResponse | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -86,6 +88,25 @@ export function PartnersGrid() {
     // Resolve every visible partner's logo in one batched request rather than
     // one request per card.
     const { urls: logoUrls, isResolving: isLogoResolving } = useImageURLs(paginated.map((p) => p.logo_image_id));
+
+    // Derived, not held: a saved plate has to repaint the open preview, and a
+    // captured copy would go on showing the old one.
+    const previewPartner = partners.find((p) => p.id === previewPartnerId) ?? null;
+
+    const handlePlateChange = async (plate: LogoPlate) => {
+        if (!previewPartner) return;
+        try {
+            await update(previewPartner.id, { logo_plate: plate });
+            refetch();
+        } catch {
+            toaster.create({
+                title: t('partners.updateErrorToast'),
+                type: "error",
+                duration: 4000,
+                closable: true,
+            });
+        }
+    };
 
     const handleSubmit = async (data: PartnerSubmitData) => {
         const payload = {
@@ -255,11 +276,15 @@ export function PartnersGrid() {
                                         >
                                             {/* Logo area */}
                                             <Flex
+                                                as="button"
+                                                aria-label={t('logoPreview.openAria', { name: partner.name })}
+                                                onClick={() => setPreviewPartnerId(partner.id)}
+                                                cursor="pointer"
                                                 align="center"
                                                 justify="center"
-                                                // A fixed light plate in both modes: partner artwork is dark ink that cannot be
-                                                // recoloured and vanishes on a dark plate.
-                                                bg="logoPlate"
+                                                // Which plate is the partner's own choice: artwork is fixed ink that cannot be
+                                                // recoloured, and a light wordmark disappears on the light one.
+                                                bg={logoPlateBg(partner.logo_plate)}
                                                 w={{ base: "90px", sm: "auto" }}
                                                 h={{ base: "auto", sm: "100px" }}
                                                 p={3}
@@ -398,6 +423,15 @@ export function PartnersGrid() {
                     )}
                 </Box>
             </Box>
+
+            <LogoPreviewDialog
+                open={!!previewPartner}
+                name={previewPartner?.name ?? ''}
+                imageId={previewPartner?.logo_image_id}
+                plate={previewPartner?.logo_plate ?? 'light'}
+                onClose={() => setPreviewPartnerId(null)}
+                onPlateChange={handlePlateChange}
+            />
 
             <ConfirmDialog
                 open={!!deletingPartner}

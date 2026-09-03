@@ -50,6 +50,9 @@ func (h *PartnerHandler) CreatePartner(w http.ResponseWriter, r *http.Request) {
 	if val := r.FormValue("description"); val != "" {
 		req.Description = &val
 	}
+	if val := r.FormValue("logo_plate"); val != "" {
+		req.LogoPlate = &val
+	}
 	if val := r.FormValue("metadata"); val != "" {
 		req.Metadata = json.RawMessage(val)
 	}
@@ -112,6 +115,9 @@ func (h *PartnerHandler) UpdatePartner(w http.ResponseWriter, r *http.Request) {
 		if parsed, err := strconv.ParseBool(val); err == nil {
 			req.IsActive = &parsed
 		}
+	}
+	if val := r.FormValue("logo_plate"); val != "" {
+		req.LogoPlate = &val
 	}
 	if val := r.FormValue("metadata"); val != "" {
 		req.Metadata = json.RawMessage(val)

@@ -11,6 +11,7 @@ func ToAuthBrandResponse(b AuthBrandModel) AuthBrandResponse {
 		PartnerID:   b.PartnerID.String(),
 		LogoImageID: b.LogoImageID.String(),
 		LogoImage:   image.ToSummaryResponse(b.LogoImage),
+		LogoPlate:   b.LogoPlate,
 		Name:        b.Name,
 		Code:        b.Code,
 		CanSellBrs:  b.CanSellBrs,
@@ -28,6 +29,7 @@ func FromGetPartnerBrandByCodeRowToAuthBrandModel(row sqlc.GetPartnerBrandByCode
 		LogoImage: image.SummaryFromJoinFields(
 			row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
 		),
+		LogoPlate:  row.LogoPlate,
 		Name:       row.Name,
 		Code:       row.Code,
 		CanSellBrs: row.CanSellBrs,
@@ -46,6 +48,7 @@ func FromGetPartnerBrandByIDRowToAuthBrandModel(row sqlc.GetPartnerBrandByIDRow)
 		LogoImage: image.SummaryFromJoinFields(
 			row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
 		),
+		LogoPlate:  row.LogoPlate,
 		Name:       row.Name,
 		Code:       row.Code,
 		CanSellBrs: row.CanSellBrs,

@@ -13,6 +13,7 @@ type PartnerBrandModel struct {
 	Name              string                   `json:"name"`
 	LogoImageID       uuid.UUID                `json:"logo_image_id"`
 	LogoImage         *image.ImageSummaryModel `json:"-"`
+	LogoPlate         string                   `json:"logo_plate"`
 	Code              string                   `json:"code"`
 	CanSellBrs        bool                     `json:"can_sell_brs"`
 	IsDefaultBrsBrand bool                     `json:"is_default_brs_brand"`

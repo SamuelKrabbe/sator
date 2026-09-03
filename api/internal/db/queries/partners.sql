@@ -1,6 +1,6 @@
 -- name: CreatePartner :one
-INSERT INTO partners (name, slug, logo_image_id, website_url, description, is_active, metadata)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO partners (name, slug, logo_image_id, website_url, description, is_active, metadata, logo_plate)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING *;
 
 -- name: GetPartnerByID :one
@@ -11,7 +11,7 @@ WITH brand_counts AS (
 )
 SELECT
     p.id, p.name, p.slug, p.logo_image_id, p.website_url, p.description, 
-    p.is_active, p.created_at, p.updated_at,
+    p.is_active, p.logo_plate, p.created_at, p.updated_at,
     (
       COALESCE(p.metadata, '{}'::jsonb) || 
       jsonb_build_object('brandsCount', COALESCE(bc.brands_count, 0))
@@ -34,7 +34,7 @@ WITH brand_counts AS (
 )
 SELECT
     p.id, p.name, p.slug, p.logo_image_id, p.website_url, p.description, 
-    p.is_active, p.created_at, p.updated_at,
+    p.is_active, p.logo_plate, p.created_at, p.updated_at,
     (
       COALESCE(p.metadata, '{}'::jsonb) || 
       jsonb_build_object('brandsCount', COALESCE(bc.brands_count, 0))
@@ -57,7 +57,7 @@ WITH brand_counts AS (
 )
 SELECT
     p.id, p.name, p.slug, p.logo_image_id, p.website_url, p.description, 
-    p.is_active, p.created_at, p.updated_at,
+    p.is_active, p.logo_plate, p.created_at, p.updated_at,
     (
       COALESCE(p.metadata, '{}'::jsonb) || 
       jsonb_build_object('brandsCount', COALESCE(bc.brands_count, 0))
@@ -81,7 +81,7 @@ WITH brand_counts AS (
 )
 SELECT
     p.id, p.name, p.slug, p.logo_image_id, p.website_url, p.description, 
-    p.is_active, p.created_at, p.updated_at,
+    p.is_active, p.logo_plate, p.created_at, p.updated_at,
     (
       COALESCE(p.metadata, '{}'::jsonb) || 
       jsonb_build_object('brandsCount', COALESCE(bc.brands_count, 0))
@@ -114,6 +114,7 @@ SET
     description   = COALESCE($6, description),
     is_active     = COALESCE($7, is_active),
     metadata      = COALESCE($8, metadata),
+    logo_plate    = COALESCE($9, logo_plate),
     updated_at    = NOW()
 WHERE id = $1
 RETURNING *;

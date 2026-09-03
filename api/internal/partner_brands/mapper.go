@@ -14,6 +14,7 @@ func ToResponse(m PartnerBrandModel) PartnerBrandResponse {
 		Name:              m.Name,
 		LogoImageID:       m.LogoImageID,
 		LogoImage:         image.ToSummaryResponse(m.LogoImage),
+		LogoPlate:         m.LogoPlate,
 		Code:              m.Code,
 		CanSellBrs:        m.CanSellBrs,
 		IsDefaultBrsBrand: m.IsDefaultBrsBrand,
@@ -39,6 +40,7 @@ func FromCreateOrUpdateRow(db sqlc.PartnerBrand) PartnerBrandModel {
 		PartnerID:         db.PartnerID,
 		Name:              db.Name,
 		LogoImageID:       db.LogoImageID,
+		LogoPlate:         db.LogoPlate,
 		Code:              db.Code,
 		CanSellBrs:        db.CanSellBrs,
 		IsDefaultBrsBrand: db.IsDefaultBrsBrand,
@@ -57,6 +59,7 @@ func FromGetByIDRow(row sqlc.GetPartnerBrandByIDRow) PartnerBrandModel {
 		LogoImage: image.SummaryFromJoinFields(
 			row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
 		),
+		LogoPlate:         row.LogoPlate,
 		Code:              row.Code,
 		CanSellBrs:        row.CanSellBrs,
 		IsDefaultBrsBrand: row.IsDefaultBrsBrand,
@@ -75,6 +78,7 @@ func FromGetByCodeRow(row sqlc.GetPartnerBrandByCodeRow) PartnerBrandModel {
 		LogoImage: image.SummaryFromJoinFields(
 			row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
 		),
+		LogoPlate:         row.LogoPlate,
 		Code:              row.Code,
 		CanSellBrs:        row.CanSellBrs,
 		IsDefaultBrsBrand: row.IsDefaultBrsBrand,
@@ -114,6 +118,7 @@ func FromListRows(rows []sqlc.ListPartnerBrandsByPartnerIDRow) []PartnerBrandMod
 			LogoImage: image.SummaryFromJoinFields(
 				row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
 			),
+			LogoPlate:         row.LogoPlate,
 			Code:              row.Code,
 			CanSellBrs:        row.CanSellBrs,
 			IsDefaultBrsBrand: row.IsDefaultBrsBrand,
@@ -137,6 +142,7 @@ func FromListAllRows(rows []sqlc.ListPartnerBrandsRow) []PartnerBrandModel {
 			LogoImage: image.SummaryFromJoinFields(
 				row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
 			),
+			LogoPlate:         row.LogoPlate,
 			Code:              row.Code,
 			CanSellBrs:        row.CanSellBrs,
 			IsDefaultBrsBrand: row.IsDefaultBrsBrand,

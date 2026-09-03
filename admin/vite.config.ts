@@ -21,6 +21,9 @@ export default defineConfig(({ mode }) => {
       __APP_VERSION__: JSON.stringify(version),
       __BUILD_ID__: JSON.stringify(buildId),
       __APP_NAME__: JSON.stringify(env.VITE_APP_NAME),
+      // The console names the customer app in staff-facing copy, and there is no
+      // shared package to read its own VITE_APP_NAME from.
+      __CLIENT_APP_NAME__: JSON.stringify(env.VITE_CLIENT_APP_NAME || 'Sator'),
     },
     assetsInclude: ["**/*.md"],
     plugins: [

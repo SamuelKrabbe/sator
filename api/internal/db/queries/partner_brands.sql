@@ -1,11 +1,11 @@
 -- name: CreatePartnerBrand :one
-INSERT INTO partner_brands (partner_id, name, logo_image_id, code, can_sell_brs, is_default_brs_brand)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO partner_brands (partner_id, name, logo_image_id, code, can_sell_brs, is_default_brs_brand, logo_plate)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: ListPartnerBrands :many
 SELECT
-    pb.id, pb.partner_id, pb.name, pb.logo_image_id, pb.code, pb.created_at, pb.updated_at, pb.can_sell_brs, pb.is_default_brs_brand,
+    pb.id, pb.partner_id, pb.name, pb.logo_image_id, pb.code, pb.created_at, pb.updated_at, pb.can_sell_brs, pb.is_default_brs_brand, pb.logo_plate,
     i.storage_key AS logo_storage_key,
     i.mime_type   AS logo_mime_type,
     i.width       AS logo_width,
@@ -81,6 +81,7 @@ SET
     code                  = COALESCE($4, code),
     can_sell_brs          = COALESCE($5, can_sell_brs),
     is_default_brs_brand  = COALESCE($6, is_default_brs_brand),
+    logo_plate            = COALESCE($7, logo_plate),
     updated_at            = NOW()
 WHERE id = $1
 RETURNING *;

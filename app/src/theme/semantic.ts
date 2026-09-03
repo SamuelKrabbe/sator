@@ -21,6 +21,10 @@ export const semanticTokens = {
     // Uploaded logo artwork — partner or brand — is fixed dark ink that cannot
     // be recoloured, so dark mode needs a light plate and light mode needs none.
     logoPlate: { value: { _light: "transparent", _dark: "{colors.gray.200}" } },
+    // Opted into per entity, for artwork whose ink is light: the same wordmark
+    // measures 1.7:1 on the light plate and 10.3:1 here. Fixed in both modes —
+    // the plate follows the logo, not the viewer.
+    logoPlateDark: { value: "{colors.gray.900}" },
     // Hairlines and text sitting on that plate, which is light in both modes.
     onLogoPlate: { value: { _light: "{colors.gray.200}", _dark: "{colors.gray.400}" } },
 

@@ -36,9 +36,9 @@ func (q *Queries) ClearDefaultBrsBrand(ctx context.Context) error {
 }
 
 const createPartnerBrand = `-- name: CreatePartnerBrand :one
-INSERT INTO partner_brands (partner_id, name, logo_image_id, code, can_sell_brs, is_default_brs_brand)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, partner_id, name, code, created_at, updated_at, logo_image_id, can_sell_brs, is_default_brs_brand, sessions_revoked_at
+INSERT INTO partner_brands (partner_id, name, logo_image_id, code, can_sell_brs, is_default_brs_brand, logo_plate)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, partner_id, name, code, created_at, updated_at, logo_image_id, can_sell_brs, is_default_brs_brand, sessions_revoked_at, logo_plate
 `
 
 type CreatePartnerBrandParams struct {
@@ -48,6 +48,7 @@ type CreatePartnerBrandParams struct {
 	Code              string    `json:"code"`
 	CanSellBrs        bool      `json:"can_sell_brs"`
 	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
+	LogoPlate         string    `json:"logo_plate"`
 }
 
 func (q *Queries) CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrandParams) (PartnerBrand, error) {
@@ -58,6 +59,7 @@ func (q *Queries) CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrand
 		arg.Code,
 		arg.CanSellBrs,
 		arg.IsDefaultBrsBrand,
+		arg.LogoPlate,
 	)
 	var i PartnerBrand
 	err := row.Scan(
@@ -71,6 +73,7 @@ func (q *Queries) CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrand
 		&i.CanSellBrs,
 		&i.IsDefaultBrsBrand,
 		&i.SessionsRevokedAt,
+		&i.LogoPlate,
 	)
 	return i, err
 }
@@ -173,7 +176,7 @@ func (q *Queries) GetPartnerActiveByBrandID(ctx context.Context, id uuid.UUID) (
 
 const getPartnerBrandByCode = `-- name: GetPartnerBrandByCode :one
 SELECT
-    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id, pb.can_sell_brs, pb.is_default_brs_brand, pb.sessions_revoked_at,
+    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id, pb.can_sell_brs, pb.is_default_brs_brand, pb.sessions_revoked_at, pb.logo_plate,
     p.is_active AS partner_is_active,
     i.storage_key AS logo_storage_key,
     i.mime_type   AS logo_mime_type,
@@ -197,6 +200,7 @@ type GetPartnerBrandByCodeRow struct {
 	CanSellBrs        bool       `json:"can_sell_brs"`
 	IsDefaultBrsBrand bool       `json:"is_default_brs_brand"`
 	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
+	LogoPlate         string     `json:"logo_plate"`
 	PartnerIsActive   bool       `json:"partner_is_active"`
 	LogoStorageKey    *string    `json:"logo_storage_key"`
 	LogoMimeType      *string    `json:"logo_mime_type"`
@@ -219,6 +223,7 @@ func (q *Queries) GetPartnerBrandByCode(ctx context.Context, code string) (GetPa
 		&i.CanSellBrs,
 		&i.IsDefaultBrsBrand,
 		&i.SessionsRevokedAt,
+		&i.LogoPlate,
 		&i.PartnerIsActive,
 		&i.LogoStorageKey,
 		&i.LogoMimeType,
@@ -231,7 +236,7 @@ func (q *Queries) GetPartnerBrandByCode(ctx context.Context, code string) (GetPa
 
 const getPartnerBrandByID = `-- name: GetPartnerBrandByID :one
 SELECT 
-    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id, pb.can_sell_brs, pb.is_default_brs_brand, pb.sessions_revoked_at,
+    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id, pb.can_sell_brs, pb.is_default_brs_brand, pb.sessions_revoked_at, pb.logo_plate,
     i.storage_key AS logo_storage_key,
     i.mime_type   AS logo_mime_type,
     i.width       AS logo_width,
@@ -253,6 +258,7 @@ type GetPartnerBrandByIDRow struct {
 	CanSellBrs        bool       `json:"can_sell_brs"`
 	IsDefaultBrsBrand bool       `json:"is_default_brs_brand"`
 	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
+	LogoPlate         string     `json:"logo_plate"`
 	LogoStorageKey    *string    `json:"logo_storage_key"`
 	LogoMimeType      *string    `json:"logo_mime_type"`
 	LogoWidth         *int32     `json:"logo_width"`
@@ -274,6 +280,7 @@ func (q *Queries) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPar
 		&i.CanSellBrs,
 		&i.IsDefaultBrsBrand,
 		&i.SessionsRevokedAt,
+		&i.LogoPlate,
 		&i.LogoStorageKey,
 		&i.LogoMimeType,
 		&i.LogoWidth,
@@ -285,7 +292,7 @@ func (q *Queries) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPar
 
 const listPartnerBrands = `-- name: ListPartnerBrands :many
 SELECT
-    pb.id, pb.partner_id, pb.name, pb.logo_image_id, pb.code, pb.created_at, pb.updated_at, pb.can_sell_brs, pb.is_default_brs_brand,
+    pb.id, pb.partner_id, pb.name, pb.logo_image_id, pb.code, pb.created_at, pb.updated_at, pb.can_sell_brs, pb.is_default_brs_brand, pb.logo_plate,
     i.storage_key AS logo_storage_key,
     i.mime_type   AS logo_mime_type,
     i.width       AS logo_width,
@@ -313,6 +320,7 @@ type ListPartnerBrandsRow struct {
 	UpdatedAt         time.Time `json:"updated_at"`
 	CanSellBrs        bool      `json:"can_sell_brs"`
 	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
+	LogoPlate         string    `json:"logo_plate"`
 	LogoStorageKey    *string   `json:"logo_storage_key"`
 	LogoMimeType      *string   `json:"logo_mime_type"`
 	LogoWidth         *int32    `json:"logo_width"`
@@ -340,6 +348,7 @@ func (q *Queries) ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow
 			&i.UpdatedAt,
 			&i.CanSellBrs,
 			&i.IsDefaultBrsBrand,
+			&i.LogoPlate,
 			&i.LogoStorageKey,
 			&i.LogoMimeType,
 			&i.LogoWidth,
@@ -359,7 +368,7 @@ func (q *Queries) ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow
 
 const listPartnerBrandsByPartnerID = `-- name: ListPartnerBrandsByPartnerID :many
 SELECT 
-    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id, pb.can_sell_brs, pb.is_default_brs_brand, pb.sessions_revoked_at,
+    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id, pb.can_sell_brs, pb.is_default_brs_brand, pb.sessions_revoked_at, pb.logo_plate,
     i.storage_key AS logo_storage_key,
     i.mime_type   AS logo_mime_type,
     i.width       AS logo_width,
@@ -389,6 +398,7 @@ type ListPartnerBrandsByPartnerIDRow struct {
 	CanSellBrs        bool       `json:"can_sell_brs"`
 	IsDefaultBrsBrand bool       `json:"is_default_brs_brand"`
 	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
+	LogoPlate         string     `json:"logo_plate"`
 	LogoStorageKey    *string    `json:"logo_storage_key"`
 	LogoMimeType      *string    `json:"logo_mime_type"`
 	LogoWidth         *int32     `json:"logo_width"`
@@ -417,6 +427,7 @@ func (q *Queries) ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uu
 			&i.CanSellBrs,
 			&i.IsDefaultBrsBrand,
 			&i.SessionsRevokedAt,
+			&i.LogoPlate,
 			&i.LogoStorageKey,
 			&i.LogoMimeType,
 			&i.LogoWidth,
@@ -454,9 +465,10 @@ SET
     code                  = COALESCE($4, code),
     can_sell_brs          = COALESCE($5, can_sell_brs),
     is_default_brs_brand  = COALESCE($6, is_default_brs_brand),
+    logo_plate            = COALESCE($7, logo_plate),
     updated_at            = NOW()
 WHERE id = $1
-RETURNING id, partner_id, name, code, created_at, updated_at, logo_image_id, can_sell_brs, is_default_brs_brand, sessions_revoked_at
+RETURNING id, partner_id, name, code, created_at, updated_at, logo_image_id, can_sell_brs, is_default_brs_brand, sessions_revoked_at, logo_plate
 `
 
 type UpdatePartnerBrandParams struct {
@@ -466,6 +478,7 @@ type UpdatePartnerBrandParams struct {
 	Code              string    `json:"code"`
 	CanSellBrs        bool      `json:"can_sell_brs"`
 	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
+	LogoPlate         string    `json:"logo_plate"`
 }
 
 func (q *Queries) UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrandParams) (PartnerBrand, error) {
@@ -476,6 +489,7 @@ func (q *Queries) UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrand
 		arg.Code,
 		arg.CanSellBrs,
 		arg.IsDefaultBrsBrand,
+		arg.LogoPlate,
 	)
 	var i PartnerBrand
 	err := row.Scan(
@@ -489,6 +503,7 @@ func (q *Queries) UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrand
 		&i.CanSellBrs,
 		&i.IsDefaultBrsBrand,
 		&i.SessionsRevokedAt,
+		&i.LogoPlate,
 	)
 	return i, err
 }

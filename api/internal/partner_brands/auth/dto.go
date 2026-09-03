@@ -17,6 +17,7 @@ type AuthBrandResponse struct {
 	PartnerID   string                      `json:"partner_id"`
 	LogoImageID string                      `json:"logo_image_id"`
 	LogoImage   *image.ImageSummaryResponse `json:"logo_image,omitempty"`
+	LogoPlate   string                      `json:"logo_plate"`
 	Name        string                      `json:"name"`
 	Code        string                      `json:"code"`
 	CanSellBrs  bool                        `json:"can_sell_brs"`

@@ -6,15 +6,19 @@ import (
 )
 
 type PartnerBrandCreateRequest struct {
-	Name              string `json:"name"          validate:"required,min=1"`
-	Code              string `json:"code"          validate:"required,numeric,len=4"`
-	CanSellBrs        bool   `json:"can_sell_brs"`
-	IsDefaultBrsBrand bool   `json:"is_default_brs_brand"`
+	Name string `json:"name"          validate:"required,min=1"`
+	Code string `json:"code"          validate:"required,numeric,len=4"`
+	// Validated by image.ResolveLogoPlate, not a struct tag: the frontends branch
+	// on the error code, and a tag failure carries none.
+	LogoPlate         *string `json:"logo_plate"`
+	CanSellBrs        bool    `json:"can_sell_brs"`
+	IsDefaultBrsBrand bool    `json:"is_default_brs_brand"`
 }
 
 type PartnerBrandUpdateRequest struct {
 	Name              *string `json:"name"          validate:"omitempty,min=1"`
 	Code              *string `json:"code"          validate:"omitempty,numeric,len=4"`
+	LogoPlate         *string `json:"logo_plate"`
 	CanSellBrs        *bool   `json:"can_sell_brs"`
 	IsDefaultBrsBrand *bool   `json:"is_default_brs_brand"`
 	// Only consulted when the code actually changes. Absent means revoke: a code
@@ -28,6 +32,7 @@ type PartnerBrandResponse struct {
 	Name              string                      `json:"name"`
 	LogoImageID       uuid.UUID                   `json:"logo_image_id"`
 	LogoImage         *image.ImageSummaryResponse `json:"logo_image,omitempty"`
+	LogoPlate         string                      `json:"logo_plate"`
 	Code              string                      `json:"code"`
 	CanSellBrs        bool                        `json:"can_sell_brs"`
 	IsDefaultBrsBrand bool                        `json:"is_default_brs_brand"`

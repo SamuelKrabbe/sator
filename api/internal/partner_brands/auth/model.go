@@ -11,6 +11,7 @@ type AuthBrandModel struct {
 	ID          uuid.UUID
 	PartnerID   uuid.UUID
 	LogoImageID uuid.UUID
+	LogoPlate   string
 	LogoImage   *image.ImageSummaryModel
 	Name        string
 	Code        string

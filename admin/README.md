@@ -93,6 +93,46 @@ dropping cloned props — are listed under "Overlays, portals and motion" in the
 root `CLAUDE.md`. One extra that only bites here: `Popover.Trigger` also *merges*
 onClick, so a trigger carrying its own handler fires open twice.
 
+### The logo preview
+
+Clicking a card's logo plate opens `components/common/LogoPreviewDialog.tsx`. It
+shows the logo large on the plate the entity actually uses, beside the PDF
+watermark at its real 9% alpha. Each preview names its destination by the
+configured app name — `__CLIENT_APP_NAME__` (a define, defaulting to `Sator`,
+since there is no shared package to read the customer app's own
+`VITE_APP_NAME` from) and `__APP_NAME__` — never the folder names `app` and
+`admin`, which are ours and not the staff's.
+
+`utils/logoPlate.ts` holds the pure half: `contrastRatio`, and `analyseInk`,
+which splits the artwork's non-transparent pixels into a dark and a light
+population and scores each candidate plate by its **worst** population, since a
+plate that serves one half and kills the other is the defect this exists to
+catch. It also reports `hasTransparency`, which prints as one line rather than a
+checkerboard preview: the dark plate already shows a baked-in white box, so the
+missing part was the explanation, not another picture.
+
+The dialog is two panes above `md` and one column below. The plate picker rides
+in the first pane, under the preview it repaints, so the phone layout does not
+put a second preview between the art and its control.
+
+The preview and the picker are one shared pair — `LogoPlateField` and
+`LogoInkReadout` in `components/common/logoArtwork.tsx`, over `useLogoFacts` in
+`logoInk.ts` — used by this panel and by both upload forms
+(`PartnerDialog`, `PartnerBrandFormDialog`), so a change lands in all three. In the
+forms it hangs off the newly chosen `File`'s object URL, which is same-origin: the
+enlarged artwork **and** its contrast numbers work there with no bucket CORS
+involved, which is why the plate is decided at upload time and not only afterwards.
+It renders only once there is artwork to look at.
+
+The sample is taken from a second `Image` with `crossOrigin`, never the one on
+screen: a bucket whose CORS policy omits this origin must cost the numbers, not
+the preview. Both failures — a blocked load and a tainted canvas — warn and
+degrade to no measurement.
+
+The plate is chosen here and nowhere else. A radio in the create form would be a
+guess: at create time the file has not been uploaded, so there is nothing to look
+at.
+
 ### Data and events
 
 The three providers (`partners`, `cultivars`, `users`) mount at app root and

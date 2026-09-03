@@ -71,6 +71,7 @@ var (
 	ErrImageInUse              = errors.New("image is still referenced by a partner, brand, or user and cannot be deleted")
 	ErrImageHashExists         = errors.New("an image with this hash already exists")
 	ErrImageDimensionsTooLarge = errors.New("image dimensions exceed the maximum allowed size")
+	ErrInvalidLogoPlate        = errors.New("logo plate must be either light or dark")
 
 	ErrFeedbackDeliveryFailed = errors.New("failed to deliver feedback email")
 
@@ -114,6 +115,7 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrPasswordRequired),
 		errors.Is(err, ErrPasswordTooShort),
 		errors.Is(err, ErrImageDimensionsTooLarge),
+		errors.Is(err, ErrInvalidLogoPlate),
 		errors.Is(err, ErrInviteOriginNotAllowed),
 		errors.Is(err, ErrDefaultBrsBrandMustSellBrs),
 		errors.Is(err, ErrStandardNameRequired),
