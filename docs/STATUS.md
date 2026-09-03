@@ -67,6 +67,41 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   for browser tabs, and it is why the seed on the mark is still a plain circle
   rather than the teardrop it should be. See the 2026-08-26 entry.
 
+## CI went red on the 5.2.0 merge, and production split, 2026-09-02
+
+`app-ci` failed on the merge commit with `64 passed (65)`, `Worker exited
+unexpectedly`, and nothing failing to look at. `sator-api` has *Wait for CI*, so
+its deploy went `WAITING` and then `SKIPPED`; Vercel does not wait for Actions, so
+**`app` shipped 5.2.0 while the API stayed on 5.1.11** — confirmed by pulling the
+live bundle (`logo_plate` present) against `GET /health` (`5.1.11`). Migration
+`00026` did not run.
+
+What that cost while it lasted: `app` fell back to the light plate for every brand,
+which is what it did before, so no regression. `admin` was the sharp edge — the
+plate picker POSTs `logo_plate` to an API that ignores the field, so a save reports
+success and the plate silently does not stick.
+
+Two defects, not one, and the second is the real cause:
+
+- `app/src/test/setup.ts` had no `cleanup()` + macrotask hook, the one `admin/`
+  gained earlier the same day. Added.
+- **`app/` never shimmed `ResizeObserver`.** `admin/`'s setup shims it and its
+  comment claimed the shim set was "the same one `app/` keeps"; that was false.
+  zag's popper drives `@floating-ui`'s `autoUpdate` from a rAF that outlives the
+  test, so the throw arrives with no test to attach it to, becomes an unhandled
+  rejection, and `app/`'s `uncaughtException` handler rethrows it and takes the
+  worker down. Reproduced locally in `AccountSurface.test.tsx` — the account
+  popover, which this release touched.
+
+Three clean local runs before the fix proved nothing: the crash needs CI's slower
+runner. What proved it was reproducing the *rejection* locally after adding the
+cleanup hook, which widened the window enough for the rAF to fire. Four clean full
+runs after both fixes, 65 files / 407 tests, zero unhandled errors.
+
+The API still needs a *Deploy Latest Commit* by hand: the fix touches no `api/`
+file, and `sator-api`'s watch path is `/api/**`, so a green CI alone will not
+trigger it.
+
 ## Merged to main: 5.2.0, 2026-09-02
 
 `development` → `main` as a **`--no-ff` merge, deliberately, on a branch that

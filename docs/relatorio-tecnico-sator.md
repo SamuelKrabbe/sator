@@ -89,7 +89,7 @@ passa por loja de aplicativos. Não existe versão nativa.
 | — produção | 40.828 |
 | — teste | 19.631 |
 | Código gerado por ferramenta (sqlc), fora da conta | 3.735 |
-| Documentação em Markdown | 15.065 linhas |
+| Documentação em Markdown | 15.104 linhas |
 | Migrações de banco | 26 |
 | Rotas de API registradas | 61 |
 | Arquivos de teste | 154 |
@@ -275,11 +275,11 @@ produto e os documentos legais permanecem em português.
 | Arquivo | Conteúdo | Linhas |
 |---|---|---|
 | `docs/HANDOFF.md` | O sistema inteiro: regras de negócio, autenticação, modelo de eventos, deploy, runbook. Ponto de partida. | 543 |
-| `docs/STATUS.md` | Estado do branch, dívidas abertas, histórico das decisões — inclusive as revertidas, com a medição que motivou a reversão. | 1.977 |
+| `docs/STATUS.md` | Estado do branch, dívidas abertas, histórico das decisões — inclusive as revertidas, com a medição que motivou a reversão. | 2.012 |
 | `docs/SECURITY-REVIEW.md` | O que foi testado, o que resistiu, o que foi corrigido, o que ficou. | 225 |
-| `CLAUDE.md` | Regras fixas e armadilhas conhecidas do repositório. | 216 |
+| `CLAUDE.md` | Regras fixas e armadilhas conhecidas do repositório. | 220 |
 | `api/`, `app/`, `admin/` READMEs | Comandos, configuração e armadilhas de cada componente. | 209 / 216 / 189 |
 | Políticas, termos e licenças de terceiros | Documentos legais nos três idiomas; atribuição gerada automaticamente. | — |
 
-14.085 linhas ao todo, sem contar este relatório nem o arquivo de licenças de
+14.124 linhas ao todo, sem contar este relatório nem o arquivo de licenças de
 terceiros.

@@ -120,7 +120,11 @@ manual *Deploy Latest Commit*, to ever ship.
 - **A dialog unmounted at a test file's end crashes the worker**: zag's focus trap
   schedules a return-focus timer that then fires against a torn-down `document`,
   and vitest blames whichever file was running. `admin/`'s `test/setup.ts` calls
-  `cleanup()` then yields one macrotask; `app/` has no such hook yet.
+  `cleanup()` then yields one macrotask, and `app/`'s now does the same.
+  Both `setup.ts` files must also shim `ResizeObserver` (plus `scrollTo` and the
+  pointer-capture pair): zag's popper drives `@floating-ui`'s `autoUpdate` from a
+  rAF that outlives the test, and the missing shim in `app/` is what actually
+  killed CI on the 5.2.0 merge — `64 passed (65)`, nothing failing to look at.
 - **A sync query or assertion racing an async write passes locally and fails only
   on CI's slower runner** — six so far (a fetch, a portalled `PageActions` commit
   twice, a 5000ms default on a heavy sequence, a `sessionStorage` seed clobbered

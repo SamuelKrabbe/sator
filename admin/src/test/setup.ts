@@ -24,7 +24,9 @@ globalThis.fetch = (() =>
     }),
   )) as typeof fetch
 
-// zag calls scroll and pointer-capture APIs jsdom lacks; same shim set app/ keeps.
+// zag calls scroll, pointer-capture and ResizeObserver APIs jsdom lacks. Kept in
+// step with app/'s copy by hand — it was missing ResizeObserver, and that killed a
+// CI worker from a rAF that outlived its test.
 if (typeof Element.prototype.scrollTo !== 'function') {
   Element.prototype.scrollTo = () => { }
 }
