@@ -248,7 +248,7 @@ telemetria de login.
 
 ## 10. Limitações e riscos
 
-- **Desenvolvedor único.** Os 1.048 commits de `main` são de uma pessoa (duas
+- **Desenvolvedor único.** Os 1.052 commits de `main` são de uma pessoa (duas
   identidades Git da mesma pessoa). Parte substancial do código foi escrita com
   assistência de Inteligência Artificial (Claude Code) sob supervisão e revisão do
   desenvolvedor; o rastro `Co-Authored-By` marca apenas 11 commits e **não** indica
@@ -277,8 +277,8 @@ produto e os documentos legais permanecem em português.
 | `docs/STATUS.md` | Estado do branch, dívidas abertas, histórico das decisões — inclusive as revertidas, com a medição que motivou a reversão. | 1.947 |
 | `docs/SECURITY-REVIEW.md` | O que foi testado, o que resistiu, o que foi corrigido, o que ficou. | 225 |
 | `CLAUDE.md` | Regras fixas e armadilhas conhecidas do repositório. | 216 |
-| `api/`, `app/`, `admin/` READMEs | Comandos, configuração e armadilhas de cada componente. | 209 / 216 / 170 |
+| `api/`, `app/`, `admin/` READMEs | Comandos, configuração e armadilhas de cada componente. | 209 / 216 / 180 |
 | Políticas, termos e licenças de terceiros | Documentos legais nos três idiomas; atribuição gerada automaticamente. | — |
 
-13.851 linhas ao todo, sem contar este relatório nem o arquivo de licenças de
+14.046 linhas ao todo, sem contar este relatório nem o arquivo de licenças de
 terceiros.
