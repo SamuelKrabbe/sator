@@ -61,6 +61,8 @@ export interface InkAnalysis {
     recommendedPlate: LogoPlate
     /** Whether the recommended plate clears AA for every population present. */
     passesAA: boolean
+    /** False means the file is a filled rectangle, which the dark plate frames in white. */
+    hasTransparency: boolean
 }
 
 function mean(pixels: [number, number, number][]): string | null {
@@ -76,9 +78,13 @@ function mean(pixels: [number, number, number][]): string | null {
 export function analyseInk(data: Uint8ClampedArray): InkAnalysis {
     const dark: [number, number, number][] = []
     const light: [number, number, number][] = []
+    let hasTransparency = false
 
     for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 3] < MIN_ALPHA) continue
+        if (data[i + 3] < MIN_ALPHA) {
+            hasTransparency = true
+            continue
+        }
         const pixel: [number, number, number] = [data[i], data[i + 1], data[i + 2]]
         if (relativeLuminance(...pixel) < DARK_INK_MAX_LUMINANCE) dark.push(pixel)
         else light.push(pixel)
@@ -109,5 +115,6 @@ export function analyseInk(data: Uint8ClampedArray): InkAnalysis {
         contrast,
         recommendedPlate,
         passesAA: contrast[recommendedPlate] >= AA_LARGE,
+        hasTransparency,
     }
 }

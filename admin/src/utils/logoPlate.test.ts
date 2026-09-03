@@ -67,6 +67,16 @@ describe('analyseInk', () => {
         const result = analyseInk(pixels([23, 139, 81, 255], [0, 0, 0, 255]))
         expect(result.recommendedPlate).toBe('light')
     })
+
+    // A file with no transparent pixel is a filled rectangle, so the dark plate
+    // will show it as a white box around the logo.
+    it('reports artwork that carries no transparency at all', () => {
+        expect(analyseInk(pixels([255, 255, 255, 255], [0, 0, 0, 255])).hasTransparency).toBe(false)
+    })
+
+    it('reports artwork whose background was left transparent', () => {
+        expect(analyseInk(pixels([255, 255, 255, 0], [0, 0, 0, 255])).hasTransparency).toBe(true)
+    })
 })
 
 describe('PLATE_SWATCHES', () => {

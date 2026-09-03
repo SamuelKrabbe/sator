@@ -3,6 +3,9 @@ import { render, screen, waitFor } from '@/test/utils'
 import { LogoPreviewDialog } from './LogoPreviewDialog'
 import { clearImageCache } from '@/lib/imageCache'
 
+declare const __APP_NAME__: string
+declare const __CLIENT_APP_NAME__: string
+
 const IMAGE_ID = '11111111-1111-4111-8111-111111111111'
 
 function stubImageURL() {
@@ -92,6 +95,17 @@ describe('LogoPreviewDialog', () => {
 
         expect(await screen.findByRole('img', { name: 'Golden' })).toBeInTheDocument()
         expect(screen.queryByTestId('logo-ink-measurement')).not.toBeInTheDocument()
+    })
+
+    // Staff read "app" and "admin" as our internal folder names; the panel has to
+    // call the two deploys what everyone else calls them.
+    it('names both deploys by their configured names', async () => {
+        render(
+            <LogoPreviewDialog open name="Golden" imageId={IMAGE_ID} plate="light" onClose={() => { }} />,
+        )
+
+        const heading = await screen.findByText(new RegExp(__CLIENT_APP_NAME__, 'i'))
+        expect(heading).toHaveTextContent(__APP_NAME__)
     })
 
     it('renders nothing for an entity with no logo', () => {

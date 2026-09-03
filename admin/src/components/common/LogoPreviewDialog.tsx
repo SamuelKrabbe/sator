@@ -1,5 +1,17 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Box, CloseButton, Dialog, Flex, HStack, Image, RadioGroup, Skeleton, Stack, Text } from "@chakra-ui/react";
+import {
+    Box,
+    CloseButton,
+    Dialog,
+    Flex,
+    HStack,
+    Image,
+    RadioGroup,
+    SimpleGrid,
+    Skeleton,
+    Stack,
+    Text,
+} from "@chakra-ui/react";
 import { MdHideImage, MdWarningAmber } from "react-icons/md";
 import { useImageURL } from "@/features/images";
 import {
@@ -10,6 +22,9 @@ import {
     type LogoPlate,
 } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
+
+declare const __APP_NAME__: string;
+declare const __CLIENT_APP_NAME__: string;
 
 interface Props {
     open: boolean;
@@ -78,23 +93,14 @@ function measureInk(img: HTMLImageElement): InkAnalysis | null {
     }
 }
 
-// Checkerboard rather than a flat colour: it is the only backdrop that tells a
-// transparent logo apart from one shipped with a baked white box.
-const TRANSPARENCY_TILE = {
-    backgroundImage:
-        "linear-gradient(45deg, #C9CFCA 25%, transparent 25%), linear-gradient(-45deg, #C9CFCA 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #C9CFCA 75%), linear-gradient(-45deg, transparent 75%, #C9CFCA 75%)",
-    backgroundSize: "12px 12px",
-    backgroundPosition: "0 0, 0 6px, 6px -6px, -6px 0px",
-    backgroundColor: "#FFFFFF",
-};
-
 // Kept in step by hand with WATERMARK_OPACITY in app/src/lib/pdf/chrome.ts —
 // there is no shared package, and a preview that lies about the report is worse
 // than none.
 const WATERMARK_OPACITY = 0.09;
+const WATERMARK_PERCENT = Math.round(WATERMARK_OPACITY * 100);
 
 // Each preview says where it is, or a reader has to guess why the same logo is
-// shown three times.
+// shown twice.
 function Preview({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
     return (
         <Stack gap={1}>
@@ -120,16 +126,23 @@ export function LogoPreviewDialog({ open, name, imageId, plate, onClose, onPlate
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
             <Dialog.Positioner>
                 <Dialog.Backdrop />
-                <Dialog.Content borderRadius="surface" p={2} maxW="md" w="full">
+                {/* Wide enough for two panes on a desktop: this is a comparison, and
+                    stacked in one column the numbers sat a scroll away from the art. */}
+                <Dialog.Content borderRadius="surface" p={2} maxW={{ base: "calc(100vw - 2rem)", sm: "lg", md: "3xl" }} w="full">
                     <Dialog.Header>
                         <Dialog.Title>{name}</Dialog.Title>
                     </Dialog.Header>
 
-                    {/* Four previews plus the numbers outrun a short window, and the
-                        size line was the part that fell off the bottom. */}
                     <Dialog.Body pt={4} maxH="70vh" overflowY="auto">
+                        <SimpleGrid columns={{ base: 1, md: 2 }} gap={{ base: 4, md: 6 }} alignItems="start">
                         <Stack gap={4}>
-                            <Preview label={t('logoPreview.whereApp')} hint={t('logoPreview.whereAppHint')}>
+                            <Preview
+                                label={t('logoPreview.whereApp', {
+                                    clientApp: __CLIENT_APP_NAME__,
+                                    adminApp: __APP_NAME__,
+                                })}
+                                hint={t('logoPreview.whereAppHint')}
+                            >
                                 <Flex
                                     data-testid="logo-preview-plate"
                                     align="center"
@@ -154,6 +167,8 @@ export function LogoPreviewDialog({ open, name, imageId, plate, onClose, onPlate
                                 </Flex>
                             </Preview>
 
+                            {/* The picker stays under the preview it repaints, so a phone
+                                does not scroll past a second preview to reach it. */}
                             <RadioGroup.Root
                                 value={plate}
                                 onValueChange={(e) => onPlateChange?.(e.value as LogoPlate)}
@@ -197,9 +212,14 @@ export function LogoPreviewDialog({ open, name, imageId, plate, onClose, onPlate
                                     ))}
                                 </HStack>
                             </RadioGroup.Root>
+                        </Stack>
 
+                        <Stack gap={4}>
                             {url && (
-                                <Preview label={t('logoPreview.wherePdf')} hint={t('logoPreview.wherePdfHint')}>
+                                <Preview
+                                    label={t('logoPreview.wherePdf')}
+                                    hint={t('logoPreview.wherePdfHint', { percent: WATERMARK_PERCENT })}
+                                >
                                     <Flex
                                         align="center"
                                         justify="center"
@@ -218,26 +238,6 @@ export function LogoPreviewDialog({ open, name, imageId, plate, onClose, onPlate
                                             maxW="full"
                                             objectFit="contain"
                                         />
-                                    </Flex>
-                                </Preview>
-                            )}
-
-                            {url && (
-                                <Preview
-                                    label={t('logoPreview.whereTransparency')}
-                                    hint={t('logoPreview.whereTransparencyHint')}
-                                >
-                                    <Flex
-                                        align="center"
-                                        justify="center"
-                                        borderRadius="control"
-                                        border="1px solid"
-                                        borderColor="border"
-                                        h="96px"
-                                        p={3}
-                                        css={TRANSPARENCY_TILE}
-                                    >
-                                        <Image src={url} alt="" maxH="full" maxW="full" objectFit="contain" />
                                     </Flex>
                                 </Preview>
                             )}
@@ -265,6 +265,13 @@ export function LogoPreviewDialog({ open, name, imageId, plate, onClose, onPlate
                                             <Text textStyle="bodySm">{t('logoPreview.assetHint')}</Text>
                                         </HStack>
                                     )}
+                                    {/* Replaces a checkerboard preview: the dark plate already
+                                        shows the box, and this says why it is there. */}
+                                    {!ink.hasTransparency && (
+                                        <Text textStyle="bodySm" color="muted">
+                                            {t('logoPreview.opaqueFile')}
+                                        </Text>
+                                    )}
                                 </Stack>
                             )}
 
@@ -274,6 +281,7 @@ export function LogoPreviewDialog({ open, name, imageId, plate, onClose, onPlate
                                 </Text>
                             )}
                         </Stack>
+                        </SimpleGrid>
                     </Dialog.Body>
 
                     <Dialog.CloseTrigger asChild>

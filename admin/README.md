@@ -96,14 +96,24 @@ onClick, so a trigger carrying its own handler fires open twice.
 ### The logo preview
 
 Clicking a card's logo plate opens `components/common/LogoPreviewDialog.tsx`. It
-shows the logo large on the plate the entity actually uses, then one labelled
-preview per destination — the app surfaces, the PDF watermark at its real 9%
-alpha, and a checkerboard that exposes a white background baked into the file.
+shows the logo large on the plate the entity actually uses, beside the PDF
+watermark at its real 9% alpha. Each preview names its destination by the
+configured app name — `__CLIENT_APP_NAME__` (a define, defaulting to `Sator`,
+since there is no shared package to read the customer app's own
+`VITE_APP_NAME` from) and `__APP_NAME__` — never the folder names `app` and
+`admin`, which are ours and not the staff's.
+
 `utils/logoPlate.ts` holds the pure half: `contrastRatio`, and `analyseInk`,
 which splits the artwork's non-transparent pixels into a dark and a light
 population and scores each candidate plate by its **worst** population, since a
 plate that serves one half and kills the other is the defect this exists to
-catch.
+catch. It also reports `hasTransparency`, which prints as one line rather than a
+checkerboard preview: the dark plate already shows a baked-in white box, so the
+missing part was the explanation, not another picture.
+
+The dialog is two panes above `md` and one column below. The plate picker rides
+in the first pane, under the preview it repaints, so the phone layout does not
+put a second preview between the art and its control.
 
 The sample is taken from a second `Image` with `crossOrigin`, never the one on
 screen: a bucket whose CORS policy omits this origin must cost the numbers, not

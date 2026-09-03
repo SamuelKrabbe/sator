@@ -92,12 +92,25 @@ What landed:
   Each got its own test first; two brand mappers and the auth DTO were caught
   dropping it silently, which is exactly the failure a joined-row mapper makes.
 - `admin/`'s `LogoPreviewDialog`: click a card's logo plate and the logo opens
-  large, on the plate it will really use, above a labelled preview of each
-  destination — the app surfaces, the PDF watermark at its real 9% alpha, and a
-  checkerboard that exposes a baked white background. It samples the pixels in a
-  canvas and prints the measured contrast per plate with a recommendation. The
-  plate is chosen here, not in the create form: at create time the logo has not
-  been uploaded yet, so a light/dark radio there is a blind guess.
+  large, on the plate it will really use, beside a preview of the PDF watermark
+  at its real 9% alpha. Each preview is labelled with the deploy it stands for,
+  by the configured app names rather than the folder names `app` and `admin`,
+  which mean nothing to the staff reading them. It samples the pixels in a canvas
+  and prints the measured contrast per plate with a recommendation. The plate is
+  chosen here, not in the create form: at create time the logo has not been
+  uploaded yet, so a light/dark radio there is a blind guess.
+- Two panes above `md`, one column below, in a `3xl` dialog: this is a
+  comparison, and stacked in a `md` window the numbers sat a scroll away from the
+  art. The plate picker stays in the first pane under the preview it repaints, so
+  a phone does not scroll past a second preview to reach it.
+- Two things the panel deliberately does **not** have. A checkerboard preview for
+  a baked-in white background: the dark plate already exposes that box, so it is
+  a measured line of text (`hasTransparency`) instead of a fourth preview. And a
+  watermark-opacity slider: it would move only the preview, teaching the reader a
+  number the report never prints. If per-logo watermark correction is ever
+  wanted, derive it from the measured ink the way the watermark's size is already
+  derived from ink area — do not hand-tune it against a blank white page, which
+  is not the background the mark actually lands on.
 - Both frontends read the field through a small per-app `logoPlateBg`; the new
   `logoPlateDark` role is byte-identical in both `semantic.ts` copies and is the
   one colour token with no `_light`/`_dark` pair, because the plate must not
@@ -126,10 +139,19 @@ Two things worth remembering:
   the timer is drained while the document still exists. `app/` has the same
   library and no such hook, and has not shown the failure — left alone.
 
-Verified: 323 Go tests, 275 in `admin/`, 407 in `app/`, `gofmt`/`go vet` clean,
+Observed once, not reproduced, written down rather than swept up: in one full
+`admin` run, `CultivarsTable > filters cultivars by the displayed trade genus`
+failed with `Unable to find an accessible element with the role "combobox" and
+name /gênero/i`. It has the shape of the race family above — the genus filter
+only exists above `md`, so it depends on `useBreakpointValue` resolving a tick
+after mount — but four later full runs and three runs of the file alone were all
+clean, so there is nothing yet to fix and no retry was added. If it returns, the
+write to look at is that breakpoint resolution, not the query.
+
+Verified: 323 Go tests, 278 in `admin/`, 407 in `app/`, `gofmt`/`go vet` clean,
 both frontends type-checked and built, `check:tokens`/`check:csp`/`check:sw`
 clean, and the whole flow driven in Chromium against the real API — plate saved,
-card repainted, both directions.
+card repainted, both directions, at 1280px and at 520px.
 
 ## Landed: the owed browser and device pass, 2026-09-01
 
