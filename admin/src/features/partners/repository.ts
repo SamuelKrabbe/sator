@@ -62,10 +62,7 @@ export const PartnersRepository = {
   async syncPartnersWithServer(): Promise<PartnerResponse[]> {
     const partners = await api.getPartners({});
 
-    await partnerCache.deleteCachedPartners();
-    if (partners.length > 0) {
-      await partnerCache.cachePartners(partners);
-    }
+    await partnerCache.replaceCachedPartners(partners);
 
     return partners;
   },
@@ -73,10 +70,7 @@ export const PartnersRepository = {
   async syncAllBrandsWithServer(): Promise<PartnerBrand[]> {
     const brands = await api.getAllPartnerBrands();
 
-    await brandCache.deleteCachedPartnerBrands();
-    if (brands.length > 0) {
-      await brandCache.cachePartnerBrands(brands);
-    }
+    await brandCache.replaceCachedPartnerBrands(brands);
 
     return brands;
   },

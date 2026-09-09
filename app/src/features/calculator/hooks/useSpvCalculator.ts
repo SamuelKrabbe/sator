@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import {
   type FormState,
   type Result,
-  calculateResults
+  calculateResults,
+  findStaleSelection
 } from '@/features/calculator';
+import { toaster } from '@/components/ui';
 import {
   type CultivarResponse,
   useCultivars
@@ -67,6 +69,31 @@ export function useSPVCalculator() {
   const activeStandards = useBrsStandards ? brsStandards : standards;
   const standardsLoading = useBrsStandards ? brsStandardsLoading : false;
   const standardsError = useBrsStandards ? brsStandardsError : null;
+
+  // An SSE sync can replace either list under a held selection. Leaving it costs the
+  // user a blank select with no reason given, or a result computed against a standard
+  // that no longer exists — both silent.
+  useEffect(() => {
+    const stale = findStaleSelection(form, cultivars, activeStandards, standardsLoading);
+    if (!stale) return;
+
+    // The external system here is the SSE-driven list, which reaches this hook as
+    // context, so there is no callback to clear the selection from.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setForm((current) => ({
+      ...current,
+      ...(stale === 'cultivar' ? { cultivarName: '' } : {}),
+      cultivarStandard: '',
+      customPMS: null,
+    }));
+    setResult(null);
+    toaster.create({
+      title: t(stale === 'cultivar' ? 'calculator.staleCultivarToast' : 'calculator.staleStandardToast'),
+      type: 'warning',
+      duration: 6000,
+      closable: true,
+    });
+  }, [form, cultivars, activeStandards, standardsLoading, t]);
 
   useEffect(() => {
     if (!writeSession(FORM_STORAGE_KEY, form)) warnPersistenceFailed(t);

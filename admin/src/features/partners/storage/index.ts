@@ -4,7 +4,8 @@ export {
   listCachedPartners,
   getCachedPartnerByID,
   deleteCachedPartnerByID,
-  deleteCachedPartners
+  deleteCachedPartners,
+  replaceCachedPartners
 } from './partnerStorage';
 
 export {
@@ -12,5 +13,6 @@ export {
   cachePartnerBrands,
   listCachedPartnerBrands,
   deleteCachedPartnerBrandByID,
-  deleteCachedPartnerBrands
+  deleteCachedPartnerBrands,
+  replaceCachedPartnerBrands
 } from './partnerBrandsStorage';

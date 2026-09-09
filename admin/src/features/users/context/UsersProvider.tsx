@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
-import { useEvents } from "@/features/events";
+import { SSE_ENTITIES, useEntitySync } from "@/features/events";
 import { useAuth } from "@/features/auth";
 import {
   type UserResponse,
@@ -14,7 +14,6 @@ export function UsersProvider({ children }: { children: ReactNode }) {
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | string | null>(null);
-  const { lastEvent } = useEvents();
   const { isAuthenticated } = useAuth();
 
   const runBackgroundSync = useCallback(async () => {
@@ -51,15 +50,10 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     return () => { isMounted = false; };
   }, [runBackgroundSync, isAuthenticated]);
 
-  useEffect(() => {
-    if (!lastEvent) return;
-
-    if (lastEvent.entity === "users") {
-      // Fire-and-forget background sync, same as the sibling providers.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      void runBackgroundSync();
-    }
-  }, [lastEvent, runBackgroundSync]);
+  // Fire-and-forget background sync, same as the sibling providers.
+  useEntitySync(SSE_ENTITIES.users, () => {
+    void runBackgroundSync();
+  });
 
   const create = async (data: CreateUserRequest) => {
     const fresh = await UsersRepository.createUser(data);

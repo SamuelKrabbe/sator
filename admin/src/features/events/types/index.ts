@@ -1,3 +1,4 @@
+export * from './entities';
 export interface SSEEvent {
   id: number;
   type: string;

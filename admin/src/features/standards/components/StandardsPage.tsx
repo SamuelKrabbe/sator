@@ -4,7 +4,7 @@ import { Box, Flex, Text, Stack } from "@chakra-ui/react";
 import { MdChevronRight, MdList, MdFilterList, MdSearch } from "react-icons/md";
 import { usePartners } from "@/features/partners";
 import { useLanguage } from "@/i18n";
-import { useEvents } from "@/features/events";
+import { SSE_ENTITIES, useEntitySync } from "@/features/events";
 import { EmptyState, ErrorState, LoadingState, SearchBar } from "@/components/common";
 import { AppSelect, HeaderActionOverlay } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
@@ -15,7 +15,6 @@ export function StandardsPage() {
     usePageHeader('pageTitles.standards');
     const { t } = useLanguage();
     const { partners, allBrands } = usePartners();
-    const { lastEvent } = useEvents();
     const [searchParams, setSearchParams] = useSearchParams();
 
     const brandFilter = searchParams.get("brand") ?? "";
@@ -51,10 +50,10 @@ export function StandardsPage() {
         void loadAll();
     }, [brandFilter, loadAll]);
 
-    useEffect(() => {
-        if (!lastEvent || brandFilter) return;
-        if (lastEvent.entity === "brand_standards") void loadAll();
-    }, [lastEvent, brandFilter, loadAll]);
+    useEntitySync(SSE_ENTITIES.standards, () => {
+        if (brandFilter) return;
+        void loadAll();
+    });
 
     const visibleStandards = useMemo(() => {
         const term = search.trim().toLowerCase();

@@ -99,6 +99,8 @@ export const en = {
     brsUnavailable: 'Cannot issue the report for this BRS cultivar: no licensed brand is configured. Contact support.',
     brsLogoUnavailable: "Couldn't load this BRS cultivar's licensed brand. Please try again.",
     brsStandardsLoadError: "Couldn't load this BRS cultivar's standards. Please try again.",
+    staleCultivarToast: 'This cultivar changed and is no longer available. Please select it again.',
+    staleStandardToast: 'This standard changed and is no longer available. Please select it again.',
   },
   nav: {
     ariaLabel: 'Main navigation',

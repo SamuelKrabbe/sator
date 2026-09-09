@@ -11,7 +11,13 @@ const { authState, eventsState, getStandardsMock, getBrsStandardsMock } = vi.hoi
 }))
 
 vi.mock('@/features/auth', () => ({ useAuth: () => authState }))
-vi.mock('@/features/events', () => ({ useEvents: () => eventsState }))
+// useEntitySync is a no-op here: these tests drive the session_refresh counter, not
+// entity events. Its own coverage is in features/events/hooks.
+vi.mock('@/features/events', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    useEvents: () => eventsState,
+    useEntitySync: () => {},
+}))
 vi.mock('../api', () => ({ getStandards: getStandardsMock }))
 vi.mock('../brsApi', () => ({
     getBrsStandards: getBrsStandardsMock,

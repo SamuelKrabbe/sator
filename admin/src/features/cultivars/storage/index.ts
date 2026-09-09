@@ -1,3 +1,5 @@
+export { replaceCultivarCache } from './cultivarCache';
+
 export {
   cacheCultivarDetails,
   listCachedCultivarDetails,

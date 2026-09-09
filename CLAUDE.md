@@ -113,7 +113,14 @@ manual *Deploy Latest Commit*, to ever ship.
   barrel** — it then emits no chunk while still compiling. Bitten four times;
   verify in `dist/assets/`, not in source.
 - SSE entity strings are maintained separately backend and frontend and
-  typo-mismatch silently. SSE is live-only — an offline client never catches up.
+  typo-mismatch silently; each app keeps its own list in
+  `features/events/types/entities.ts`. Subscribe through `useEntitySync` (byte
+  identical in both apps, CI-diffed), never a raw `lastEvent` effect: it throttles
+  events to one sync per 800ms (leading plus trailing), and it *defers*, never drops.
+  `session_revoked`/`session_refresh` stay unthrottled — orders, not changes.
+  A sync that replaces a cached list must clear and write in **one** transaction,
+  or a concurrent read sees an empty store and the UI shows a brand with nothing.
+  SSE is live-only — an offline client never catches up.
   `EventSource` sends no header and cannot renew an expired access cookie, so
   `EventsProvider` calls `refreshSession()` before each reconnect and backs off
   3s → 60s; import it **by path** (the auth barrel imports the provider back).

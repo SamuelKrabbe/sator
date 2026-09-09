@@ -43,10 +43,7 @@ export const UsersRepository = {
   async syncUsersWithServer(): Promise<UserResponse[]> {
     const users = await api.getUsers();
 
-    await userCache.deleteCachedUsers();
-    if (users.length > 0) {
-      await userCache.cacheUsers(users);
-    }
+    await userCache.replaceCachedUsers(users);
 
     return users;
   },

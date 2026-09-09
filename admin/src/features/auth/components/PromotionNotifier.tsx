@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { toaster } from "@/components/ui";
-import { useEvents } from "@/features/events";
+import { SSE_ENTITIES, useEntitySync } from "@/features/events";
 import { useAuth } from "@/features/auth/context";
 import { useLanguage } from "@/i18n";
 
@@ -8,17 +8,14 @@ import { useLanguage } from "@/i18n";
 // connected. Promotion is additive, so an offline one needs no persisted ack.
 export function PromotionNotifier() {
     const { userIsSuperuser, refetchUser } = useAuth();
-    const { lastEvent } = useEvents();
     const { t } = useLanguage();
 
     const hasMountedRef = useRef(false);
     const prevIsSuperuserRef = useRef(userIsSuperuser);
 
-    useEffect(() => {
-        if (lastEvent?.entity === "users") {
-            void refetchUser();
-        }
-    }, [lastEvent, refetchUser]);
+    useEntitySync(SSE_ENTITIES.users, () => {
+        void refetchUser();
+    });
 
     useEffect(() => {
         if (!hasMountedRef.current) {

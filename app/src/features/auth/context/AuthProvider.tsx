@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext, getMe, logout } from "@/features/auth";
-import { useEvents } from "@/features/events";
+import { SSE_ENTITIES, useEntitySync, useEvents } from "@/features/events";
 import { ApiError } from "@/lib/api";
 import {
     type AuthBrandResponse,
@@ -66,7 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [brand, setBrandState] = useState<AuthBrandResponse | null>(() => getCachedBrand());
     const [partner, setPartner] = useState<PartnerResponse | null>(null);
     const [isLoading] = useState<boolean>(false);
-    const { lastEvent, revokedAt, refreshAt } = useEvents();
+    const { revokedAt, refreshAt } = useEvents();
 
     const setBrand = useCallback((newBrand: AuthBrandResponse | null) => {
         if (newBrand) {
@@ -110,7 +110,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         if (!brand?.partner_id) {
             // Clearing derived state, not syncing an external system.
-            // eslint-disable-next-line react-hooks/set-state-in-effect
             setPartner(null);
             return;
         }
@@ -142,13 +141,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         clearSession("sessions_revoked");
     }, [revokedAt, brand, clearSession]);
 
-    useEffect(() => {
-        if (!lastEvent || lastEvent.entity !== "partners") return;
+    useEntitySync(SSE_ENTITIES.partners, () => {
         if (!brand?.partner_id) return;
-        // Reacting to SSE; the setState happens after the fetch resolves.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         void syncPartnerToDB(brand.partner_id);
-    }, [lastEvent, brand?.partner_id, syncPartnerToDB]);
+    });
 
     // An offline-first client can sit for hours issuing no request, so a revoke it
     // slept through would never be felt. Coming back to the foreground asks.

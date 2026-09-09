@@ -97,6 +97,8 @@ export const pt = {
     brsUnavailable: 'Não é possível emitir o relatório desta cultivar BRS: nenhuma marca licenciada está configurada. Fale com o suporte.',
     brsLogoUnavailable: 'Não foi possível carregar a marca licenciada desta cultivar BRS. Tente novamente.',
     brsStandardsLoadError: 'Não foi possível carregar os padrões desta cultivar BRS. Tente novamente.',
+    staleCultivarToast: 'Esta cultivar foi alterada e não está mais disponível. Selecione a cultivar novamente.',
+    staleStandardToast: 'Este padrão foi alterado e não está mais disponível. Selecione o padrão novamente.',
   },
   nav: {
     ariaLabel: 'Navegação principal',

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, type ReactNode } from "react";
-import { useEvents } from "@/features/events";
+import { SSE_ENTITIES, useEntitySync } from "@/features/events";
 import { useAuth } from "@/features/auth";
 import { useLanguage } from "@/i18n";
 import {
@@ -15,7 +15,7 @@ import {
   getCultivarDetailsByCultivarID,
   getCachedDetailsByCultivarID,
   saveCultivarDetails,
-  deleteAllCultivarDetails,
+  replaceCultivarCache,
   CultivarsContext
 } from "@/features/cultivars";
 import { buildCultivarGroups } from "./cultivarGroups";
@@ -29,7 +29,6 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
 
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<Error | string | null>(null);
-    const { lastEvent } = useEvents();
     // This provider mounts above the router, so without the guard in the
     // bootstrap effect below its first run happens on /sign-in and 401s.
     const { brand } = useAuth();
@@ -58,15 +57,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
                 if (details) detailsToCache.push(details);
             }
 
-            await deleteAllCultivars();
-            if (cultivarsToCache.length > 0) {
-                await saveCultivars(cultivarsToCache);
-            }
-
-            await deleteAllCultivarDetails();
-            for (const detail of detailsToCache) {
-                await saveCultivarDetails(detail);
-            }
+            await replaceCultivarCache(cultivarsToCache, detailsToCache);
         } catch (err) {
             console.error("[CultivarsProvider] Background sync failed:", err);
         }
@@ -146,25 +137,20 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         return () => { isMounted = false; };
     }, [cultivarId]);
 
-    useEffect(() => {
-        if (!lastEvent) return;
+    useEntitySync(SSE_ENTITIES.cultivars, () => {
+        void (async () => {
+            await syncDomainToIndexedDB();
 
-        if (["sync", "cultivars", "cultivar_details"].includes(lastEvent.entity)) {
-            const handleSSE = async () => {
-                await syncDomainToIndexedDB();
+            const updatedCultivars = await getAllCultivars();
+            setCultivars(updatedCultivars);
+            setCultivarsCount(updatedCultivars.length);
 
-                const updatedCultivars = await getAllCultivars();
-                setCultivars(updatedCultivars);
-                setCultivarsCount(updatedCultivars.length);
-
-                if (cultivarId) {
-                    const updatedDetail = await getCachedDetailsByCultivarID(cultivarId);
-                    setDetails(updatedDetail);
-                }
-            };
-            void handleSSE();
-        }
-    }, [lastEvent, cultivarId, syncDomainToIndexedDB]);
+            if (cultivarId) {
+                const updatedDetail = await getCachedDetailsByCultivarID(cultivarId);
+                setDetails(updatedDetail);
+            }
+        })();
+    });
 
     const handleRefetch = useCallback(async () => {
         setIsLoading(true);

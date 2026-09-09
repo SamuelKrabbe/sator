@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openDB } from '@/lib/db'
-import { getAllStandards, saveStandards, deleteAllStandards } from './storage'
+import { getAllStandards, saveStandards, deleteAllStandards, replaceAllStandards } from './storage'
 import type { StandardWithPms } from './types'
 
 const STORE = 'standards'
@@ -53,6 +53,40 @@ describe('saveStandards / getAllStandards', () => {
         await deleteAllStandards()
 
         await expect(readRawStore()).resolves.toEqual([])
+        await expect(getAllStandards('brand-1')).resolves.toEqual([])
+    })
+})
+
+describe('replaceAllStandards', () => {
+    const replacement = standard({ id: 'novo', name: 'Novo' })
+
+    it('swaps the cached list', async () => {
+        await saveStandards([standard()], 'brand-1')
+
+        await replaceAllStandards([replacement], 'brand-1')
+
+        await expect(getAllStandards('brand-1')).resolves.toEqual([replacement])
+    })
+
+    // An SSE sync that cleared the store and wrote it back left a window where a
+    // concurrent read saw no standards at all — which the UI shows as a brand with none.
+    // openDB is pre-warmed so both calls below queue their transactions in call order.
+    it('never exposes an empty store between the clear and the write', async () => {
+        await saveStandards([standard()], 'brand-1')
+        await openDB()
+
+        const replace = replaceAllStandards([replacement], 'brand-1')
+        const readDuringReplace = getAllStandards('brand-1')
+
+        await replace
+        await expect(readDuringReplace).resolves.toEqual([replacement])
+    })
+
+    it('empties the store when the server returns no standards', async () => {
+        await saveStandards([standard()], 'brand-1')
+
+        await replaceAllStandards([], 'brand-1')
+
         await expect(getAllStandards('brand-1')).resolves.toEqual([])
     })
 })

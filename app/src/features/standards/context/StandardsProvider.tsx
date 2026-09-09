@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
-import { useEvents } from "@/features/events";
+import { SSE_ENTITIES, useEntitySync, useEvents } from "@/features/events";
 import { useAuth } from "@/features/auth";
 import { getStandards } from "../api";
 import { getBrsStandards, getCachedBrsStandards } from "../brsApi";
-import { getAllStandards, saveStandards, deleteAllStandards } from "../storage";
+import { getAllStandards, replaceAllStandards } from "../storage";
 import type { StandardWithPms } from "../types";
 import { StandardsContext } from "./StandardsContext";
 
@@ -15,7 +15,7 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
   // A licensed brand resolves to itself server-side, so its own standards are the
   // BRS standards — fetching them again is a round trip for identical rows.
   const canSellBrs = brand?.can_sell_brs === true;
-  const { lastEvent, refreshAt } = useEvents();
+  const { refreshAt } = useEvents();
 
   const [standards, setStandards] = useState<StandardWithPms[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -30,10 +30,7 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
   const syncStandardsToIndexedDB = useCallback(async () => {
     try {
       const data = await getStandards();
-      await deleteAllStandards();
-      if (data.length > 0) {
-        await saveStandards(data, sessionBrandId);
-      }
+      await replaceAllStandards(data, sessionBrandId);
       setError(null);
     } catch (err) {
       console.error("[StandardsProvider] Background sync failed:", err);
@@ -54,8 +51,7 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
       const result = data ?? [];
       setStandards(result);
       if (result.length > 0) {
-        await deleteAllStandards();
-        await saveStandards(result, sessionBrandId);
+        await replaceAllStandards(result, sessionBrandId);
       }
       return false;
     } catch (err) {
@@ -89,19 +85,14 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
     return () => { isMounted = false; };
   }, [loadStandardsFromCache, syncStandardsToIndexedDB, sessionBrandId]);
 
-  useEffect(() => {
-    if (!lastEvent) return;
+  useEntitySync(SSE_ENTITIES.standards, () => {
+    void (async () => {
+      await syncStandardsToIndexedDB();
 
-    if (lastEvent.entity === "brand_standards") {
-      const handleSSE = async () => {
-        await syncStandardsToIndexedDB();
-
-        const updatedStandards = await getAllStandards(sessionBrandId);
-        setStandards(updatedStandards);
-      };
-      void handleSSE();
-    }
-  }, [lastEvent, syncStandardsToIndexedDB, sessionBrandId]);
+      const updatedStandards = await getAllStandards(sessionBrandId);
+      setStandards(updatedStandards);
+    })();
+  });
 
   const refetch = useCallback(async () => {
     setIsLoading(true);
@@ -139,11 +130,10 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
     return () => { isMounted = false; };
   }, [sessionBrandId, canSellBrs, syncBrsStandards, refreshAt]);
 
-  useEffect(() => {
-    if (!lastEvent || lastEvent.entity !== "brand_standards") return;
+  useEntitySync(SSE_ENTITIES.standards, () => {
     if (canSellBrs) return;
     void syncBrsStandards();
-  }, [lastEvent, canSellBrs, syncBrsStandards]);
+  });
 
   return (
     <StandardsContext.Provider

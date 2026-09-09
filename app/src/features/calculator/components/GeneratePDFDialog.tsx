@@ -12,7 +12,7 @@ import {
 import { useRef, useState } from 'react';
 import { MdDescription } from "react-icons/md";
 import { toaster } from '@/components/ui';
-import { useCultivars } from '@/features/cultivars';
+import { type CultivarResponse, useCultivars } from '@/features/cultivars';
 import type { StandardWithPms } from '@/features/standards';
 import { useLanguage } from '@/i18n';
 import { brsErrorMessageKey, usePdfWatermark } from '../hooks/usePdfWatermark';
@@ -66,8 +66,20 @@ export function GeneratePdfDialog({
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const builtPdfRef = useRef<BuiltPdf | null>(null);
 
-    const selectedCultivar = cultivars.find(c => c.name === spvFormState?.cultivarName);
+    // Both lists are replaced wholesale by an SSE sync. Frozen for the length of the
+    // flow, or one landing mid-dialog moves the watermark under the report being made.
+    const openSnapshotRef = useRef<{ cultivar: CultivarResponse | undefined; standards: StandardWithPms[] } | null>(null);
+    const liveCultivar = cultivars.find(c => c.name === spvFormState?.cultivarName);
+    const snapshot = isOpen || previewUrl ? openSnapshotRef.current : null;
+
+    const selectedCultivar = snapshot ? snapshot.cultivar : liveCultivar;
+    const activeStandards = snapshot ? snapshot.standards : standards;
     const isBrs = selectedCultivar?.is_brs ?? false;
+
+    const openDialog = () => {
+        openSnapshotRef.current = { cultivar: liveCultivar, standards };
+        setIsOpen(true);
+    };
     const { brsBrand, brsWatermarkData, brsError, isBrsLoading, brsUnavailable, resolveForGeneration } =
         usePdfWatermark(isBrs);
 
@@ -105,7 +117,7 @@ export function GeneratePdfDialog({
             return;
         }
 
-        if (!isFormValid(spvFormState, selectedCultivar, standards)) {
+        if (!isFormValid(spvFormState, selectedCultivar, activeStandards)) {
             toaster.create({
                 title: t('calculator.fillAllFieldsPdfToast'),
                 type: "error",
@@ -138,7 +150,7 @@ export function GeneratePdfDialog({
                 watermarkData,
                 watermarkFallbacks,
                 language,
-                standards,
+                activeStandards,
                 spvAreaResult ?? undefined,
             );
 
@@ -251,7 +263,7 @@ export function GeneratePdfDialog({
                 _hover={{ bg: { _light: "pasture.700", _dark: "pasture.300" } }}
                 _active={{ bg: { _light: "pasture.800", _dark: "pasture.500" } }}
                 disabled={disabled}
-                onClick={() => setIsOpen(true)}
+                onClick={openDialog}
             >
                 <MdDescription />
                 {t('calculator.generateReport')}

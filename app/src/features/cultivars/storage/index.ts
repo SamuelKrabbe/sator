@@ -7,6 +7,8 @@ export {
   getCultivarDetailsByCultivarID as getCachedDetailsByCultivarID
 } from './cultivarDetailsStorage';
 
+export { replaceCultivarCache } from './cultivarCache';
+
 export {
   saveCultivar,
   saveCultivars,

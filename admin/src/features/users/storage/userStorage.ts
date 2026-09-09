@@ -63,3 +63,17 @@ export async function deleteCachedUsers(): Promise<void> {
     tx.onerror = () => reject(tx.error);
   });
 }
+
+// Clear and write in one transaction: a clear that commits on its own leaves a
+// window where a concurrent read sees an empty cache.
+export async function replaceCachedUsers(users: UserResponse[]): Promise<void> {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    const store = tx.objectStore(STORE);
+    store.clear();
+    users.forEach((record) => store.put(record));
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}

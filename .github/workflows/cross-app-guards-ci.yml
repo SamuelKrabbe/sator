@@ -62,6 +62,19 @@ jobs:
         if: always()
         run: diff app/src/sw.ts admin/src/sw.ts
 
+  sse:
+    name: SSE coalescing drift guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # One throttle, two trees. The window it enforces is what stops a bulk
+      # edit upstream costing one refetch and one full cache rewrite per row on
+      # every connected device.
+      - name: Entity sync hook is identical
+        run: diff app/src/features/events/hooks/useEntitySync.ts admin/src/features/events/hooks/useEntitySync.ts
+
   icons:
     name: Single icon family
     runs-on: ubuntu-latest

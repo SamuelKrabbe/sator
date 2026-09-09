@@ -67,6 +67,65 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   for browser tabs, and it is why the seed on the mark is still a plain circle
   rather than the teardrop it should be. See the 2026-08-26 entry.
 
+## Landed: SSE no longer lands on top of the user, 2026-09-09
+
+An SSE event replaced a whole domain list under whatever the user was doing, and
+each event did it on its own. Four things came out of that, all on `development`:
+
+**Every event cost a full refetch and a full cache rewrite.** Staff saving rows
+one after another sent one event per row, and every connected device ran the
+whole sync for each — on a phone, mid-sale. `useEntitySync` (both apps, byte
+identical and now CI-diffed) throttles on the leading edge with one trailing run
+at 800ms, which bounds the work to one sync per 800ms however fast the events
+arrive — a tight burst costs two rather than N. The `session_revoked` and
+`session_refresh` frames are deliberately *not* throttled: they are orders, not
+changes to catch up on. The throttle defers, never drops — SSE is live-only, so
+a dropped event is a client that is stale until the next unrelated one.
+
+**The cache was empty for a moment on every sync.** Each sync cleared its store
+and wrote it back as two transactions, so a read landing between them — the
+details effect, a report being built — saw a brand with no cultivars at all.
+Clear and write now share one transaction (`replaceCultivarCache`,
+`replaceAllStandards`, and admin's four equivalents), which is the shape
+`cacheBrsStandards` already had. The regression test races a read against the
+replace; it fails on the two-transaction version with `expected [] to deeply
+equal [...]`, which is the defect exactly.
+
+**A held selection could stop resolving, silently.** The form keeps a standard
+*id* and a cultivar *name*. Staff editing either left the select blank with no
+message, and left a result on screen that had been computed against a row that
+no longer existed. `findStaleSelection` reports which one broke and the
+calculator clears it with a toast. Every guard in it errs toward silence: an
+empty list reads as "not loaded yet", not as a deletion, or a cold start would
+wipe the form restored from `sessionStorage` before the lists land.
+
+**A report could change brand mid-flow.** Both PDF dialogs read `cultivars` live
+to decide `is_brs`, which picks the watermark. An event landing while the user
+typed the client name flipped it under an open dialog. Both now freeze the
+cultivar and the standards list when the dialog opens and follow the live lists
+again once it closes — the pre-flight BRS resolution still needs to be live
+before Generate is pressed.
+
+No busy flag was added. Once the four above are fixed there is nothing left for
+it to guard: `calculate()` reads its lists synchronously from one render,
+comparison entries are snapshots, and a built PDF is already bytes.
+
+`"sync"` was in `app/`'s cultivar entity list and is emitted by no Go handler,
+current or historical; `sse.brandVisibleEntities` would have filtered it out of
+a brand session anyway. Dropped. The entity strings now live one file per app
+(`features/events/types/entities.ts`) so the next rename can be checked against
+`api/internal/*/service.go` in one place.
+
+Not diagnosed: **admin freezes intermittently in Firefox** — the page renders
+but no click registers. `t` is `useCallback`-stable so `PmsGrid`'s load effect
+does not loop, and every dialog is controlled by an `open` prop rather than
+conditionally unmounted, so neither of the two obvious causes holds. The event
+storm above is a plausible contributor and is now fixed, but nothing confirms
+it. Next time it happens, read `document.body.style.pointerEvents` and
+`document.body.style.overflow` from the console before reloading: a stuck
+overlay lock and a blocked main thread look identical to the user and are told
+apart in one line.
+
 ## CI went red on the 5.2.0 merge, and production split, 2026-09-02
 
 `app-ci` failed on the merge commit with `64 passed (65)`, `Worker exited

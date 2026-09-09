@@ -33,9 +33,19 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
     const [a, b] = entries;
     // One BRS cultivar on either side puts the whole document under the
     // licensed-brand rules; there is no half-licensed report.
-    const isBrs = entries.some(
+    const liveIsBrs = entries.some(
         (entry) => cultivars.find((c) => c.name === entry.cultivarName)?.is_brs ?? false,
     );
+
+    // Frozen for the length of the flow: the cultivar list is replaced wholesale by
+    // an SSE sync, and one landing mid-dialog moves the watermark under the report.
+    const openIsBrsRef = useRef(false);
+    const isBrs = isOpen || previewUrl ? openIsBrsRef.current : liveIsBrs;
+
+    const openDialog = () => {
+        openIsBrsRef.current = liveIsBrs;
+        setIsOpen(true);
+    };
     const { brsError, isBrsLoading, brsUnavailable, resolveForGeneration } = usePdfWatermark(isBrs);
 
     const handleInputChange =
@@ -169,7 +179,7 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
                 borderRadius="control"
                 _hover={{ bg: 'primaryHover' }}
                 disabled={!a || !b}
-                onClick={() => setIsOpen(true)}
+                onClick={openDialog}
             >
                 <MdDescription />
                 {t('comparison.pdfButton')}

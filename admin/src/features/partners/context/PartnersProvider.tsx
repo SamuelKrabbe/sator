@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
-import { useEvents } from "@/features/events";
+import { SSE_ENTITIES, useEntitySync } from "@/features/events";
 import { useAuth } from "@/features/auth";
 import {
   type PartnerResponse,
@@ -19,7 +19,6 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isBrandsLoading, setIsBrandsLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | string | null>(null);
-  const { lastEvent } = useEvents();
   const { isAuthenticated } = useAuth();
 
   const runBackgroundSync = useCallback(async () => {
@@ -77,19 +76,14 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     return () => { isMounted = false; };
   }, [runBackgroundSync, runBrandsSync, isAuthenticated]);
 
-  useEffect(() => {
-    if (!lastEvent) return;
+  // Fire-and-forget background sync, same as the sibling providers.
+  useEntitySync(SSE_ENTITIES.partners, () => {
+    void runBackgroundSync();
+  });
 
-    if (lastEvent.entity === "partners") {
-      // Fire-and-forget background sync, same as the sibling providers.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      void runBackgroundSync();
-    }
-
-    if (lastEvent.entity === "partner_brands") {
-      void runBrandsSync();
-    }
-  }, [lastEvent, runBackgroundSync, runBrandsSync]);
+  useEntitySync(SSE_ENTITIES.partnerBrands, () => {
+    void runBrandsSync();
+  });
 
   const create = async (data: CreatePartnerRequest) => {
     const fresh = await PartnersRepository.createPartner(data);

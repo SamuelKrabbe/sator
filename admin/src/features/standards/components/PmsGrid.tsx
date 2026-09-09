@@ -2,7 +2,7 @@ import { Box, Button, CloseButton, Dialog, Flex, HStack, Input, Spinner, Table, 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toaster } from "@/components/ui";
 import { ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
-import { useEvents } from "@/features/events";
+import { SSE_ENTITIES, useEntitySync } from "@/features/events";
 import {
     type StandardResponse,
     type PmsValueResponse,
@@ -25,7 +25,6 @@ interface Props {
 
 export function PmsGrid({ standard, onClose, onDetached }: Props) {
     const { t } = useLanguage();
-    const { lastEvent } = useEvents();
     const isMountedRef = useRef(false);
     const open = !!standard;
     const standardId = standard?.id ?? null;
@@ -69,10 +68,10 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
 
     // PMS values have no offline cache, so without this re-sync an edit made from
     // another grid on the same shared standard stays invisible until reopen.
-    useEffect(() => {
+    useEntitySync(SSE_ENTITIES.standards, () => {
         if (!standardId || !open) return;
-        if (lastEvent?.entity === "brand_standards") void load(standardId);
-    }, [lastEvent, standardId, open, load]);
+        void load(standardId);
+    });
 
     const filtered = values.filter((v) =>
         v.cultivar_name?.toLowerCase().includes(search.toLowerCase())

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
-import { useEvents } from "@/features/events";
+import { SSE_ENTITIES, useEntitySync } from "@/features/events";
 import { useAuth } from "@/features/auth";
 import {
   type CultivarResponse,
@@ -23,7 +23,6 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isDetailsLoading, setIsDetailsLoading] = useState<boolean>(false);
   const [error, setError] = useState<Error | string | null>(null);
-  const { lastEvent } = useEvents();
   const { isAuthenticated } = useAuth();
 
   const runBackgroundSync = useCallback(async () => {
@@ -79,16 +78,14 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     return () => { isMounted = false; };
   }, [isAuthenticated]);
 
-  useEffect(() => {
-    if (lastEvent && ["sync", "cultivars", "cultivar_details"].includes(lastEvent.entity)) {
-      void runBackgroundSync().then(async () => {
-        if (cultivarId) {
-          const freshDetails = await CultivarsRepository.getCachedDetailsByCultivarID(cultivarId);
-          setDetails(freshDetails);
-        }
-      });
-    }
-  }, [lastEvent, cultivarId, runBackgroundSync]);
+  useEntitySync(SSE_ENTITIES.cultivars, () => {
+    void runBackgroundSync().then(async () => {
+      if (cultivarId) {
+        const freshDetails = await CultivarsRepository.getCachedDetailsByCultivarID(cultivarId);
+        setDetails(freshDetails);
+      }
+    });
+  });
 
   useEffect(() => {
     if (!cultivarId) {

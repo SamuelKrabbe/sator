@@ -4,5 +4,6 @@ export {
   listCachedUsers,
   getCachedUserByID,
   deleteCachedUserByID,
-  deleteCachedUsers
+  deleteCachedUsers,
+  replaceCachedUsers
 } from './userStorage';

@@ -1,6 +1,7 @@
 import * as api from "@/features/cultivars/api";
 import * as detailsCache from "@/features/cultivars/storage/cultivarDetailsStorage";
 import * as cultivarCache from "@/features/cultivars/storage/cultivarStorage";
+import { replaceCultivarCache } from "@/features/cultivars/storage/cultivarCache";
 
 import type {
   CultivarCreateRequest,
@@ -71,17 +72,7 @@ export const CultivarsRepository = {
       }
     });
 
-    await cultivarCache.deleteCachedCultivars();
-    if (cultivarsToCache.length > 0) {
-      await cultivarCache.cacheCultivars(cultivarsToCache);
-    }
-
-    await detailsCache.deleteCachedCultivarDetails();
-    if (detailsToCache.length > 0) {
-      await Promise.all(
-        detailsToCache.map((detail) => detailsCache.cacheCultivarDetails(detail))
-      );
-    }
+    await replaceCultivarCache(cultivarsToCache, detailsToCache);
 
     return cultivarsToCache;
   },
