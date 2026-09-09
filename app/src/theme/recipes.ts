@@ -12,6 +12,9 @@ export const slotRecipes = {
     slots: ["backdrop", "positioner", "content", "header", "body", "footer", "closeTrigger"],
     base: {
       backdrop: {
+        // Overscanned: at a fractional device pixel ratio the top row rounded
+        // outside the backdrop and showed the header undimmed as a hairline.
+        inset: "-2px",
         bg: "blackAlpha.700",
         backdropFilter: "blur(4px)",
       },
@@ -52,6 +55,9 @@ export const slotRecipes = {
     slots: ["backdrop", "positioner", "content", "header", "body", "footer", "closeTrigger"],
     base: {
       backdrop: {
+        // Overscanned: at a fractional device pixel ratio the top row rounded
+        // outside the backdrop and showed the header undimmed as a hairline.
+        inset: "-2px",
         bg: "blackAlpha.700",
         backdropFilter: "blur(4px)",
       },
