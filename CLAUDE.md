@@ -225,3 +225,11 @@ row. Branch with `useBreakpointValue(..., { ssr: false })` and one early return,
 never a CSS `display` toggle. Every select is `components/ui/AppSelect.tsx`.
 `boxSizing="content-box"` plus `w="full"` adds the padding *on top* of 100% —
 carry a safe-area inset in the height instead.
+
+The logo ink readout reads pixels on the main thread. Keep it bounded and
+allocation-free: sample through `sampleDimensions(..., SAMPLE_MAX_DIM)` (1024,
+the box `ProcessLogo` stores) and accumulate totals, never a list per pixel — the
+two together were 3.1s and 1.5GB on a raw 5000px upload, which is what froze the
+console. **Byte size does not bound pixel count**, and the dialogs measure the
+local file *before* the API's cap. Downscale by averaging (`imageSmoothing`
+on): point sampling drops a thin wordmark and flips the plate recommendation.

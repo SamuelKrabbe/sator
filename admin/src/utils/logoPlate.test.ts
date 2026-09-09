@@ -1,5 +1,6 @@
+/// <reference types="node" />
 import { describe, it, expect } from 'vitest'
-import { logoPlateBg, contrastRatio, analyseInk, PLATE_SWATCHES } from './logoPlate'
+import { logoPlateBg, contrastRatio, analyseInk, sampleDimensions, SAMPLE_MAX_DIM, PLATE_SWATCHES } from './logoPlate'
 
 describe('logoPlateBg', () => {
     it('paints a dark-plate entity on the fixed dark plate', () => {
@@ -76,6 +77,61 @@ describe('analyseInk', () => {
 
     it('reports artwork whose background was left transparent', () => {
         expect(analyseInk(pixels([255, 255, 255, 0], [0, 0, 0, 255])).hasTransparency).toBe(true)
+    })
+})
+
+// It used to push one [r,g,b] array per ink pixel into two lists, and mean()
+// then allocated another per pixel in its reduce. A server-capped 1024x1024
+// logo cost 122MB of garbage and 173ms on the main thread; a raw 5000x5000 file
+// picked in the upload dialog cost 1.5GB and 3.1s, which is the freeze.
+// The margin here is wide on purpose: the signal is two orders of magnitude.
+it('analyses a megapixel of ink without allocating per-pixel', () => {
+    const px = 1024 * 1024
+    const data = new Uint8ClampedArray(px * 4)
+    for (let i = 0; i < px; i += 1) {
+        data[i * 4] = i % 256
+        data[i * 4 + 1] = 40
+        data[i * 4 + 2] = 90
+        data[i * 4 + 3] = 255
+    }
+
+    const before = process.memoryUsage().heapUsed
+    const result = analyseInk(data)
+    const grewMB = (process.memoryUsage().heapUsed - before) / 1024 / 1024
+
+    expect(result.inkPixels).toBe(px)
+    expect(grewMB).toBeLessThan(20)
+})
+
+// The dialogs measure the raw file the user just picked, which the server has
+// not capped yet. Sampling it at its natural size is what put seconds of frozen
+// main thread behind a logo upload.
+describe('sampleDimensions', () => {
+    // Anything already stored went through the API's 1024 bounding box, so every
+    // existing logo is measured exactly as before.
+    it('leaves artwork within the cap untouched', () => {
+        expect(sampleDimensions(1024, 1024, SAMPLE_MAX_DIM)).toEqual({ width: 1024, height: 1024 })
+        expect(sampleDimensions(300, 80, SAMPLE_MAX_DIM)).toEqual({ width: 300, height: 80 })
+    })
+
+    it('never upscales a small logo', () => {
+        expect(sampleDimensions(16, 16, SAMPLE_MAX_DIM)).toEqual({ width: 16, height: 16 })
+    })
+
+    it('fits the longer side to the cap and keeps the aspect ratio', () => {
+        expect(sampleDimensions(5000, 5000, 1024)).toEqual({ width: 1024, height: 1024 })
+        expect(sampleDimensions(4000, 1000, 1024)).toEqual({ width: 1024, height: 256 })
+        expect(sampleDimensions(1000, 4000, 1024)).toEqual({ width: 256, height: 1024 })
+    })
+
+    // A wordmark on one row still has to survive the reduction, so a side may
+    // never collapse to zero and take its ink population with it.
+    it('keeps a side of at least one pixel for extreme aspect ratios', () => {
+        expect(sampleDimensions(20000, 3, 1024)).toEqual({ width: 1024, height: 1 })
+    })
+
+    it('matches the bounding box the API stores, so a preview measures what will be uploaded', () => {
+        expect(SAMPLE_MAX_DIM).toBe(1024)
     })
 })
 

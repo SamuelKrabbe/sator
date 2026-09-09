@@ -116,15 +116,48 @@ a brand session anyway. Dropped. The entity strings now live one file per app
 (`features/events/types/entities.ts`) so the next rename can be checked against
 `api/internal/*/service.go` in one place.
 
-Not diagnosed: **admin freezes intermittently in Firefox** — the page renders
-but no click registers. `t` is `useCallback`-stable so `PmsGrid`'s load effect
-does not loop, and every dialog is controlled by an `open` prop rather than
-conditionally unmounted, so neither of the two obvious causes holds. The event
-storm above is a plausible contributor and is now fixed, but nothing confirms
-it. Next time it happens, read `document.body.style.pointerEvents` and
-`document.body.style.overflow` from the console before reloading: a stuck
-overlay lock and a blocked main thread look identical to the user and are told
-apart in one line.
+## Landed: the admin freeze was the logo ink measurement, 2026-09-09
+
+Reported as admin locking up in Firefox — page rendered, no click registered.
+Not an overlay and not a render loop: `t` is `useCallback`-stable so `PmsGrid`'s
+load effect cannot loop, and every dialog is controlled by an `open` prop rather
+than conditionally unmounted. It was the main thread, held synchronously by
+`analyseInk`.
+
+`analyseInk` pushed one `[r, g, b]` array per ink pixel into two lists, and
+`mean()` then allocated another per pixel in its `reduce`. Measured on V8, which
+is the optimistic engine for this pattern:
+
+| artwork | before | after |
+|---|---|---|
+| 1024×1024 (API-capped) | 173 ms, +122 MB | 59 ms, +0 MB |
+| 3000×3000 | 1254 ms, +674 MB | (never reached) |
+| 5000×5000 | 3107 ms, **+1535 MB** | (never reached) |
+
+Two independent defects. The allocation is one: running totals per population
+replace the pixel lists, and the arithmetic is unchanged, so every existing
+behaviour test stayed green. The other is that `ProcessLogo` caps uploads at a
+1024 box but `PartnerDialog` and `PartnerBrandFormDialog` measure
+`URL.createObjectURL(logoFile)` — the raw file, before any cap — so a designer's
+5000px PNG was read at full size. `getImageData` alone hands back 100 MB there.
+`measureInk` now draws into `sampleDimensions(w, h, SAMPLE_MAX_DIM)`, and
+`SAMPLE_MAX_DIM` is 1024 deliberately: it is the box the API stores, so every
+already-uploaded logo is measured exactly as before and a preview measures the
+artwork that will actually exist.
+
+**Downscale by averaging, never by point sampling.** The first version set
+`imageSmoothingEnabled = false`, reasoning that a blended pixel is a colour in
+neither ink population. That was wrong for this domain and the sweep caught it:
+nearest-neighbour drops a wordmark thinner than ~3 rows in a 5000px file
+outright, `lightInk` comes back `null`, and the recommendation flips from dark to
+light — the invisible-wordmark answer the panel exists to prevent. Canvas
+averaging is premultiplied, so ink over a transparent background is recovered as
+its own colour rather than a blend: `#AACEBB` survives exactly, down to a
+one-row wordmark, and an opaque two-population file holds to a 0.2% band.
+
+Bounded per-pixel work is the rule this shares with the PDF watermark, which
+resamples to 200dpi before touching alpha. Byte size does not bound pixel count —
+flat logo art compresses so well that a small PNG can carry tens of megapixels.
 
 ## CI went red on the 5.2.0 merge, and production split, 2026-09-02
 

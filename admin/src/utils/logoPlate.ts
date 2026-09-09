@@ -10,6 +10,30 @@ export const PLATE_SWATCHES: { plate: LogoPlate; hex: string }[] = [
     { plate: 'dark', hex: '#151A16' },
 ]
 
+// The bounding box image.ProcessLogo fits every upload into. Sampling at the
+// same size means a preview measures the artwork that will actually be stored,
+// and that every already-uploaded logo is measured at its full resolution.
+export const SAMPLE_MAX_DIM = 1024
+
+// Fits artwork into a square bounding box without upscaling. The dialogs measure
+// the file the user just picked, which no cap has been applied to yet.
+export function sampleDimensions(
+    width: number,
+    height: number,
+    maxDim: number,
+): { width: number; height: number } {
+    const longest = Math.max(width, height)
+    if (longest <= maxDim) return { width, height }
+
+    const scale = maxDim / longest
+    // A side that rounds to zero would drop its ink population entirely — a
+    // one-row wordmark is exactly the case this panel exists to catch.
+    return {
+        width: Math.max(1, Math.round(width * scale)),
+        height: Math.max(1, Math.round(height * scale)),
+    }
+}
+
 // Below this, a pixel is the transparent background the logo was drawn on.
 const MIN_ALPHA = 16
 // Splits ink into the population a light plate serves and the one it kills.
@@ -65,19 +89,32 @@ export interface InkAnalysis {
     hasTransparency: boolean
 }
 
-function mean(pixels: [number, number, number][]): string | null {
-    if (pixels.length === 0) return null
-    const sum = pixels.reduce(
-        (acc, [r, g, b]) => [acc[0] + r, acc[1] + g, acc[2] + b] as [number, number, number],
-        [0, 0, 0] as [number, number, number],
-    )
-    return toHex(sum[0] / pixels.length, sum[1] / pixels.length, sum[2] / pixels.length)
+// Running totals per population rather than a list of pixels: keeping one
+// [r,g,b] array per ink pixel cost 122MB and 173ms for a 1024x1024 logo, and a
+// raw file picked in the upload dialog is not capped at 1024.
+class InkPopulation {
+    count = 0
+    private r = 0
+    private g = 0
+    private b = 0
+
+    add(r: number, g: number, b: number): void {
+        this.count += 1
+        this.r += r
+        this.g += g
+        this.b += b
+    }
+
+    mean(): string | null {
+        if (this.count === 0) return null
+        return toHex(this.r / this.count, this.g / this.count, this.b / this.count)
+    }
 }
 
 // Takes raw RGBA rather than a canvas so the maths is testable without a DOM.
 export function analyseInk(data: Uint8ClampedArray): InkAnalysis {
-    const dark: [number, number, number][] = []
-    const light: [number, number, number][] = []
+    const dark = new InkPopulation()
+    const light = new InkPopulation()
     let hasTransparency = false
 
     for (let i = 0; i < data.length; i += 4) {
@@ -85,13 +122,15 @@ export function analyseInk(data: Uint8ClampedArray): InkAnalysis {
             hasTransparency = true
             continue
         }
-        const pixel: [number, number, number] = [data[i], data[i + 1], data[i + 2]]
-        if (relativeLuminance(...pixel) < DARK_INK_MAX_LUMINANCE) dark.push(pixel)
-        else light.push(pixel)
+        const r = data[i]
+        const g = data[i + 1]
+        const b = data[i + 2]
+        if (relativeLuminance(r, g, b) < DARK_INK_MAX_LUMINANCE) dark.add(r, g, b)
+        else light.add(r, g, b)
     }
 
-    const darkInk = mean(dark)
-    const lightInk = mean(light)
+    const darkInk = dark.mean()
+    const lightInk = light.mean()
     const populations = [darkInk, lightInk].filter((ink): ink is string => ink !== null)
 
     // The worst population decides: a plate that serves one half and kills the
@@ -109,7 +148,7 @@ export function analyseInk(data: Uint8ClampedArray): InkAnalysis {
     const recommendedPlate: LogoPlate = contrast.dark > contrast.light ? 'dark' : 'light'
 
     return {
-        inkPixels: dark.length + light.length,
+        inkPixels: dark.count + light.count,
         darkInk,
         lightInk,
         contrast,
