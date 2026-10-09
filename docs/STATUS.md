@@ -66,8 +66,9 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   generated and then corrected by hand. That blocks a transparent `favicon.svg`
   for browser tabs, and it is why the seed on the mark is still a plain circle
   rather than the teardrop it should be. See the 2026-08-26 entry.
-- **The `app-ci` fix below has not run on GitHub yet.** It is verified locally only;
-  push it and confirm the run is green before trusting any CI result again.
+- **`development` has not received the `app-ci` fix.** Dependabot opens its PRs
+  against `development`, so they keep failing on the old timer until it is
+  fast-forwarded to `main` and the PRs are rebased.
 - **No database backup exists**, and `dev-sator-api` was taken down on purpose on
   2026-10-07 — production is the only environment with an API.
 
@@ -87,6 +88,7 @@ Reproduced deterministically by focusing a `NumericField` and waiting 400ms; the
 same probe passes with the shim. `setup.ts` now shims `scrollIntoView` beside
 `scrollTo`, and `src/utils/dom.test.ts` pins both the deferred scroll and a timer
 firing after unmount. The two per-file `scrollIntoView` shims went with it.
+Confirmed on GitHub the same day: `7885f46`, 70 files / 440 tests, green.
 
 Two costs while it lasted. Every `sator-api` release from 2026-08-29 on — six of
 them — was a manual deploy after *Wait for CI* marked the automatic one `SKIPPED`.

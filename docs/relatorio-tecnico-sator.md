@@ -1,7 +1,8 @@
 # Relatório Técnico — Sator
 
 **Data:** 09/10/2026 · **Versão:** 5.3.0 · **Código analisado:** branch `main`,
-commit `fecb3af` (09/09/2026)
+commit `7885f46` (09/10/2026). O código do produto é o mesmo desde `fecb3af`
+(09/09/2026); o commit de hoje só corrige o ambiente de teste.
 
 Os números foram medidos no repositório e nos serviços em produção nesta data. O
 método está na seção 11, e qualquer pessoa com acesso ao código pode repetir a
@@ -19,18 +20,18 @@ e usuários.
 
 **Estado hoje.** Em produção: a API responde em `api.calculadoraspv.com.br` na
 versão 5.3.0, o app em `www.calculadoraspv.com.br` e o painel em
-`admin.calculadoraspv.com.br`. A última alteração de código é de 09/09/2026 — não
-houve desenvolvimento no último mês.
+`admin.calculadoraspv.com.br`. A última alteração do produto é de 09/09/2026; de
+lá até hoje só houve, em 09/10, a correção do CI descrita na seção 3.
 
 | Área | Situação em 09/10/2026 |
 |---|---|
 | Funcionalidade | Completa para o escopo definido: cálculo, comparação, PDF, cadastro, modo offline. |
-| Testes | 1.064 testes automatizados, todos passando quando rodados localmente. |
-| CI (verificação automática) | **O pipeline do app falha em toda execução desde 15/08/2026.** Causa encontrada em 09/10/2026 (falha do ambiente de teste, não do produto); correção pronta, ainda não publicada (seção 3). |
+| Testes | 1.066 testes automatizados, todos passando, localmente e no CI. |
+| CI (verificação automática) | Verde desde 09/10/2026. **Antes disso, o pipeline do app falhou em toda execução por oito semanas** (15/08 a 09/10), por uma falha do ambiente de teste, não do produto (seção 3). |
 | Dependências | **14 atualizações propostas pelo Dependabot sem aplicar**, a mais antiga de 29/08/2026, incluindo saltos de versão maior. |
 | Segurança | Revisão de autenticação e varredura feitas pelo próprio desenvolvedor, contra o ambiente de desenvolvimento. Sem teste de invasão externo, sem varredura contra produção. |
 | LGPD | Política, registro de aceite no servidor e retenção de 6 meses implementados. Não há registro de revisão jurídica. |
-| Propriedade do código | **Direitos autorais em nome do desenvolvedor, pessoa física.** Nenhum acordo de uso com a empresa registrado no repositório (seção 6). |
+| Propriedade do código | **Do desenvolvedor, pessoa física.** Segundo ele, feito sem contrato com a empresa e com recursos próprios, o que pela Lei 9.609/1998 (art. 4º, § 2º) lhe dá os direitos. A empresa usa o sistema com autorização do titular, ainda não formalizada em contrato (seção 6). |
 | Backup | **Não existe backup do banco de dados.** |
 | Monitoramento | Nenhum alerta de erro nem de deploy bloqueado. |
 | Ambientes | Só produção. A API de desenvolvimento foi desativada por decisão em 07/10/2026. |
@@ -42,11 +43,11 @@ stack de mercado (Go, PostgreSQL, React). Poucas dependências no backend. Uma l
 de teste para cada duas de produção. Regras de negócio, decisões e armadilhas
 conhecidas estão escritas, não só na cabeça de quem fez.
 
-**O que pesa contra.** Dependência de uma única pessoa, que também é a dona do
-código, sem acordo de uso com a empresa registrado. CI vermelho por oito semanas
-sem ninguém perceber a causa, o que tornou manual toda publicação da API desde
-29/08. Manutenção de dependências atrasada. Nenhum backup do banco e nenhum monitoramento. Segurança
-validada apenas internamente.
+**O que pesa contra.** Dependência de uma única pessoa, que também é a titular do
+código; o uso pela empresa ainda não está formalizado em contrato. CI vermelho por oito semanas
+sem diagnóstico (corrigido em 09/10), o que tornou manual toda publicação da API
+nesse período. Manutenção de dependências atrasada. Nenhum backup do banco e
+nenhum monitoramento. Segurança validada apenas internamente.
 
 **O que este relatório não cobre:** número de usuários e volume de uso em produção,
 e custo mensal de hospedagem e serviços — nada disso foi medido.
@@ -113,23 +114,23 @@ o bastante das versões anteriores para exigir experiência específica.
 | | Linhas de produção | Linhas de teste | Arquivos de teste | Testes |
 |---|---|---|---|---|
 | `api/` | 12.105 | 6.692 | 46 | 324 |
-| `app/` | 13.802 | 8.042 | 69 | 438 |
+| `app/` | 13.807 | 8.061 | 70 | 440 |
 | `admin/` | 15.300 | 5.823 | 46 | 302 |
-| **Total** | **41.207** | **20.557** | **161** | **1.064** |
+| **Total** | **41.212** | **20.576** | **162** | **1.066** |
 
-Mais: 61 rotas de API, 26 migrações de banco, 4 pipelines de CI, 1.062 commits entre
-10/01/2026 e 09/09/2026 (~8 meses).
+Mais: 61 rotas de API, 26 migrações de banco, 4 pipelines de CI, 1.064 commits entre
+10/01/2026 e 09/10/2026 (~9 meses).
 
 ---
 
 ## 3. Testes e CI
 
-- **1.064 testes, todos passando em 09/10/2026** quando rodados localmente. O backend
+- **1.066 testes, todos passando em 09/10/2026**, localmente e no CI. O backend
   roda com o detector de concorrência do Go (`-race`).
 - **Quatro pipelines no GitHub Actions**: backend, app, painel, e um que compara os
   arquivos que precisam ser idênticos entre os dois frontends.
-- **O pipeline do app falha em toda execução desde 15/08/2026** — a última verde
-  foi nesse dia. Desde 29/08 o motivo é sempre o mesmo: `Worker exited
+- **O pipeline do app falhou em toda execução de 15/08 a 09/10/2026** — oito
+  semanas. Desde 29/08 o motivo é sempre o mesmo: `Worker exited
   unexpectedly`, com um arquivo de teste a menos no total e nenhum teste apontado
   como falho.
 - **Causa, encontrada em 09/10/2026:** ao receber foco, um campo numérico agenda uma
@@ -141,14 +142,15 @@ Mais: 61 rotas de API, 26 migrações de banco, 4 pipelines de CI, 1.062 commits
 - **Como passou despercebido:** em 02/09 uma falha com o mesmo sintoma foi atribuída
   a outra causa, corrigida e conferida só com execuções locais, que nunca reproduziam
   o problema. O CI continuou vermelho.
-- **Correção:** pronta e verificada localmente (inclusive simulando o atraso do CI),
-  mas ainda não publicada. Até ela rodar no GitHub, o CI continua vermelho.
-- **Consequência prática:** a API de produção só é publicada sozinha com o CI verde.
-  Desde 29/08/2026 nenhuma publicação da API foi automática: as seis foram feitas à
-  mão depois de a automática ficar `SKIPPED`. Nada avisa quando isso acontece.
-- As atualizações do Dependabot que tocam o app também ficam vermelhas por esse
-  motivo; nas duas conferidas (13/09) a falha não vem das dependências. As demais não
-  foram analisadas.
+- **Correção publicada em 09/10/2026** (commit `7885f46`), com um teste que reproduz
+  a falha. O pipeline do app passou no GitHub no mesmo dia: 70 arquivos, 440 testes.
+- **Consequência enquanto durou:** a API de produção só é publicada sozinha com o CI
+  verde. De 29/08 a 09/10/2026 nenhuma publicação da API foi automática: as seis
+  foram feitas à mão depois de a automática ficar `SKIPPED`. Nada avisa quando isso
+  acontece — e isso continua valendo para a próxima vez.
+- As atualizações do Dependabot que tocam o app ficaram vermelhas pelo mesmo motivo;
+  nas duas conferidas (13/09) a falha não vinha das dependências. Elas precisam ser
+  refeitas sobre o código corrigido para mostrar o resultado real.
 
 **O que os testes não cobrem:**
 
@@ -215,17 +217,26 @@ fronteira.
 
 ## 6. Propriedade do código e licenças
 
-- **Titular dos direitos.** O arquivo `LICENSE` do repositório declara o código, a
-  documentação, a identidade visual e o esquema do banco como propriedade de
-  **Samuel de Oliveira Krabbe, pessoa física**, com todos os direitos reservados.
-  Qualquer uso por outra pessoa ou empresa depende de acordo escrito assinado por ele.
-- **A empresa.** A controladora dos dados perante a LGPD é ALEXANDRE AULER KRABBE
-  LTDA, mas o repositório não registra nenhum acordo que dê à empresa o direito de
-  usar, alterar ou transferir o sistema. Se esse acordo existe, está fora do
-  repositório. Sem ele, o direito da empresa sobre o sistema depende só da relação
-  com o titular — o que precisa estar resolvido por escrito antes de qualquer decisão
-  que dependa do valor do sistema: compra, transferência da manutenção ou
-  investimento.
+- **Titular dos direitos: o desenvolvedor.** O arquivo `LICENSE` do repositório
+  declara o código, a documentação, a identidade visual e o esquema do banco como
+  propriedade de **Samuel de Oliveira Krabbe, pessoa física**, com todos os direitos
+  reservados.
+- **Base legal.** Pela Lei nº 9.609/1998 (Lei do Software), art. 4º, o programa
+  pertence ao empregador ou contratante quando é desenvolvido dentro de contrato de
+  trabalho ou de prestação de serviços que tenha esse desenvolvimento por objeto; e
+  pertence com exclusividade a quem o desenvolveu quando é criado sem relação com
+  contrato desse tipo e sem uso de recursos, informações, materiais ou equipamentos
+  da empresa (§ 2º). Segundo o desenvolvedor, o Sator se enquadra no segundo caso:
+  não houve contrato de trabalho nem de prestação de serviços com a empresa para
+  desenvolvê-lo, ele não foi pago pela empresa para isso, e usou computador, contas
+  e tempo próprios. A proteção não depende de registro (art. 2º, § 3º); o registro
+  no INPI é opcional e serve como prova de data e autoria.
+- **A empresa.** ALEXANDRE AULER KRABBE LTDA é a controladora dos dados perante a
+  LGPD e opera o sistema com autorização do titular. Essa autorização ainda não está
+  formalizada em contrato. Um contrato de licença de uso, ou de cessão, dá segurança
+  às duas partes: à empresa, para continuar usando e evoluindo o sistema mesmo que a
+  manutenção mude de mãos; ao titular, para deixar claros os termos. É também o
+  documento que uma avaliação de valor, uma compra ou um investimento vão pedir.
 - **Contas.** O repositório no GitHub (privado) e o projeto na Railway estão em contas
   pessoais do desenvolvedor. As contas da Vercel, Cloudflare, Resend, DeepL e MaxMind
   e o registro do domínio não foram verificados.
@@ -238,8 +249,6 @@ fronteira.
   frontends, uma é MPL-2.0 (`@vercel/analytics`), que só obriga a publicar alterações
   feitas nos arquivos dela, e nenhuma foi alterada. Não há GPL nem AGPL. Nada nelas
   impede o uso comercial de um sistema fechado.
-- **Pendência menor:** existe uma segunda cópia da licença em `docs/LICENSE` que não
-  nomeia o titular; deve ser removida ou igualada à da raiz.
 
 Este relatório descreve o que está registrado; não é parecer jurídico.
 
@@ -284,10 +293,11 @@ Este relatório descreve o que está registrado; não é parecer jurídico.
    (Claude Code), sob sua supervisão e revisão; a marcação `Co-Authored-By` aparece
    em só 10 commits e não indica onde houve assistência. Não existe hoje segunda
    pessoa capaz de manter o sistema. Nenhuma métrica de código compensa isso.
-2. **Propriedade do código em nome de uma pessoa física**, sem acordo de uso com a
-   empresa registrado (seção 6). A mesma pessoa detém o código e o conhecimento.
-3. **Nenhum backup do banco de dados** (seção 7). Uma perda na Railway não tem
+2. **Nenhum backup do banco de dados** (seção 7). Uma perda na Railway não tem
    recuperação.
+3. **Uso pela empresa ainda não formalizado em contrato** (seção 6). Hoje funciona
+   pela autorização do titular; o contrato dá segurança às duas partes,
+   principalmente se a manutenção mudar de mãos.
 4. **CI vermelho por oito semanas sem diagnóstico**, com deploys bloqueados em
    silêncio (seção 3). A causa está corrigida; o risco que fica é que nada avisa.
 5. **Dependências atrasadas**, com atualizações maiores acumulando (seção 7).
@@ -304,10 +314,10 @@ Este relatório descreve o que está registrado; não é parecer jurídico.
 
 **Operacionais (afetam a manutenção hoje):**
 
-- Publicar a correção do CI do app e confirmar que o pipeline fica verde no GitHub.
-- Avaliar e aplicar as 14 atualizações de dependência.
+- Refazer as 14 atualizações de dependência sobre o código com a correção do CI, e
+  então avaliá-las e aplicá-las.
 - Criar backup do banco de dados.
-- Formalizar por escrito o direito da empresa de usar o sistema (seção 6).
+- Formalizar em contrato o uso do sistema pela empresa — licença ou cessão (seção 6).
 - Definir alertas mínimos (erro em produção, deploy bloqueado).
 - Tirar do ar os frontends de desenvolvimento, que ficaram sem backend.
 - Volume persistente para a base de geolocalização.
@@ -334,7 +344,7 @@ documentos legais em português.
 | Arquivo | Conteúdo | Linhas |
 |---|---|---|
 | `docs/HANDOFF.md` | O sistema inteiro: regras de negócio, autenticação, eventos, deploy, procedimentos. Ponto de partida. | 543 |
-| `docs/STATUS.md` | Pendências abertas e histórico das decisões, inclusive as revertidas e por quê. | 2.138 |
+| `docs/STATUS.md` | Pendências abertas e histórico das decisões, inclusive as revertidas e por quê. | 2.140 |
 | `docs/SECURITY-REVIEW.md` | O que foi testado, o que resistiu, o que foi corrigido, o que ficou. | 225 |
 | `CLAUDE.md` | Regras fixas e armadilhas conhecidas do repositório. | 237 |
 | READMEs de `api/`, `app/`, `admin/` | Comandos, configuração e armadilhas de cada parte. | 209 / 216 / 189 |
@@ -352,6 +362,6 @@ resto é histórico para consulta.
   `_test.go` e `.test.ts(x)`; o resto conta como produção.
 - **Testes:** backend = linhas `--- PASS` de `go test -v ./...` (inclui subtestes de
   tabela); frontends = total do Vitest. Rodados em 09/10/2026.
-- **Commits:** `git rev-list --count main`, incluindo 20 commits de merge.
+- **Commits:** `git rev-list --count 7885f46`, incluindo 20 commits de merge.
 - **Produção:** `GET /health` da API, cabeçalhos HTTP dos três hosts, registros de
   deploy da Railway e histórico do GitHub Actions, consultados em 09/10/2026.
