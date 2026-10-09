@@ -9,13 +9,7 @@ import { LanguageProvider } from '@/i18n'
 import { render, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
 import { GeneratePdfDialog } from './GeneratePDFDialog'
 
-// jsdom lacks the DOM APIs zag's Select touches; mirrors SPVCalculator.test.tsx.
-if (typeof Element.prototype.scrollIntoView !== 'function') {
-    Element.prototype.scrollIntoView = vi.fn()
-}
-if (typeof Element.prototype.scrollTo !== 'function') {
-    Element.prototype.scrollTo = vi.fn()
-}
+// jsdom lacks the DOM APIs zag's Select touches.
 if (typeof Element.prototype.hasPointerCapture !== 'function') {
     Element.prototype.hasPointerCapture = () => false
 }

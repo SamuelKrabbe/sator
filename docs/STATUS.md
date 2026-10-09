@@ -66,6 +66,37 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   generated and then corrected by hand. That blocks a transparent `favicon.svg`
   for browser tabs, and it is why the seed on the mark is still a plain circle
   rather than the teardrop it should be. See the 2026-08-26 entry.
+- **The `app-ci` fix below has not run on GitHub yet.** It is verified locally only;
+  push it and confirm the run is green before trusting any CI result again.
+- **No database backup exists**, and `dev-sator-api` was taken down on purpose on
+  2026-10-07 — production is the only environment with an API.
+
+## Found: `app-ci` was red on every run from 2026-08-15, 2026-10-09
+
+The last green `app-ci` run is `a0d3d51` on 2026-08-15. From 2026-08-29 every run
+died the same way: `Worker exited unexpectedly`, one file short of the total,
+nothing failing to look at, and the log carrying `TypeError: el.scrollIntoView is
+not a function` at `src/utils/dom.ts:17`. Every `NumericField` focus calls
+`focusAndScrollIntoView`, which defers a `scrollIntoView` by 300ms, and jsdom has
+none. Locally `ComparisonVerdict.test.tsx` finishes ~200ms after the focus in its
+fifth test, so the fork exits with the timer still pending; on CI the next tests
+run past 300ms, the timer throws from a bare `Timeout`, and `setup.ts`'s
+`uncaughtException` handler rethrows it and kills the worker.
+
+Reproduced deterministically by focusing a `NumericField` and waiting 400ms; the
+same probe passes with the shim. `setup.ts` now shims `scrollIntoView` beside
+`scrollTo`, and `src/utils/dom.test.ts` pins both the deferred scroll and a timer
+firing after unmount. The two per-file `scrollIntoView` shims went with it.
+
+Two costs while it lasted. Every `sator-api` release from 2026-08-29 on — six of
+them — was a manual deploy after *Wait for CI* marked the automatic one `SKIPPED`.
+And the Dependabot PRs that touch `app/` read red for this reason, not their own;
+the two from 2026-09-13 were checked, the rest were not.
+
+The 2026-09-02 entry below was wrong about its cause: CI on both `1807272` and
+`9f31517` died of this, not of the missing `ResizeObserver`. Its four clean runs
+were local, and nothing between 2026-08-15 and this fix was ever confirmed green on
+CI.
 
 ## Landed: SSE no longer lands on top of the user, 2026-09-09
 
@@ -189,6 +220,9 @@ Three clean local runs before the fix proved nothing: the crash needs CI's slowe
 runner. What proved it was reproducing the *rejection* locally after adding the
 cleanup hook, which widened the window enough for the rAF to fire. Four clean full
 runs after both fixes, 65 files / 407 tests, zero unhandled errors.
+
+**Corrected 2026-10-09:** those runs were local. CI on this merge and on `9f31517`
+died of the `scrollIntoView` timer, not of this — see the 2026-10-09 entry.
 
 The API still needs a *Deploy Latest Commit* by hand: the fix touches no `api/`
 file, and `sator-api`'s watch path is `/api/**`, so a green CI alone will not

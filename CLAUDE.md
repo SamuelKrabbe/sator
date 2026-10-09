@@ -130,8 +130,10 @@ manual *Deploy Latest Commit*, to ever ship.
   `cleanup()` then yields one macrotask, and `app/`'s now does the same.
   Both `setup.ts` files must also shim `ResizeObserver` (plus `scrollTo` and the
   pointer-capture pair): zag's popper drives `@floating-ui`'s `autoUpdate` from a
-  rAF that outlives the test, and the missing shim in `app/` is what actually
-  killed CI on the 5.2.0 merge — `64 passed (65)`, nothing failing to look at.
+  rAF that outlives the test. `app/`'s also shims `scrollIntoView`: every
+  `NumericField` focus defers one by 300ms, and on CI's slower runner it fired
+  mid-file and killed the worker — `app-ci` red on every run 2026-08-15 →
+  2026-10-09, `64 passed (65)`, while local runs finished first and stayed green.
 - **A sync query or assertion racing an async write passes locally and fails only
   on CI's slower runner** — six so far (a fetch, a portalled `PageActions` commit
   twice, a 5000ms default on a heavy sequence, a `sessionStorage` seed clobbered

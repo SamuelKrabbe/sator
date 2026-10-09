@@ -5,15 +5,6 @@ import type { StandardWithPms } from '@/features/standards'
 import { calculateResults, type FormState } from '@/features/calculator'
 import { formatCountValue, formatCurrency } from '@/utils/formatting'
 import { act, screen, userEvent, waitFor, loginAs, acceptLegalTerms } from '@/test/utils'
-
-// jsdom lacks the DOM APIs zag's Select touches. Kept here, not in setup.ts: only
-// this file drives a real Select.
-if (typeof Element.prototype.scrollIntoView !== 'function') {
-    Element.prototype.scrollIntoView = vi.fn()
-}
-if (typeof Element.prototype.scrollTo !== 'function') {
-    Element.prototype.scrollTo = vi.fn()
-}
 if (typeof Element.prototype.hasPointerCapture !== 'function') {
     Element.prototype.hasPointerCapture = () => false
 }

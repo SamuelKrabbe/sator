@@ -41,6 +41,11 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
 if (typeof Element.prototype.scrollTo !== 'function') {
   Element.prototype.scrollTo = () => { }
 }
+// Every NumericField focus defers a scrollIntoView by 300ms. On CI's slower runner
+// it fires mid-file, throws from a bare Timeout and kills the worker: red since 2026-08-15.
+if (typeof Element.prototype.scrollIntoView !== 'function') {
+  Element.prototype.scrollIntoView = () => { }
+}
 if (typeof Element.prototype.hasPointerCapture !== 'function') {
   Element.prototype.hasPointerCapture = () => false
 }
