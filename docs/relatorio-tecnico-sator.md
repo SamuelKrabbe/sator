@@ -4,6 +4,8 @@
 commit `7885f46` (09/10/2026). O código do produto é o mesmo desde `fecb3af`
 (09/09/2026); o commit de hoje só corrige o ambiente de teste.
 
+**Autor:** Samuel de Oliveira Krabbe, desenvolvedor do sistema.
+
 Os números foram medidos no repositório e nos serviços em produção nesta data. O
 método está na seção 11, e qualquer pessoa com acesso ao código pode repetir a
 medição. Onde algo não foi verificado, o texto diz.
@@ -31,7 +33,7 @@ lá até hoje só houve, em 09/10, a correção do CI descrita na seção 3.
 | Dependências | **14 atualizações propostas pelo Dependabot sem aplicar**, a mais antiga de 29/08/2026, incluindo saltos de versão maior. |
 | Segurança | Revisão de autenticação e varredura feitas pelo próprio desenvolvedor, contra o ambiente de desenvolvimento. Sem teste de invasão externo, sem varredura contra produção. |
 | LGPD | Política, registro de aceite no servidor e retenção de 6 meses implementados. Não há registro de revisão jurídica. |
-| Propriedade do código | **Do desenvolvedor, pessoa física.** Segundo ele, feito sem contrato com a empresa e com recursos próprios, o que pela Lei 9.609/1998 (art. 4º, § 2º) lhe dá os direitos. A empresa usa o sistema com autorização do titular, ainda não formalizada em contrato (seção 6). |
+| Propriedade do código | **Do desenvolvedor, pessoa física.** Desenvolvido sem contrato com a empresa e com recursos próprios do desenvolvedor; nesse caso, a Lei 9.609/1998 (art. 4º, § 2º) atribui os direitos a quem desenvolveu. A empresa usa o sistema com autorização do titular, ainda não formalizada em contrato (seção 6). |
 | Backup | **Não existe backup do banco de dados.** |
 | Monitoramento | Nenhum alerta de erro nem de deploy bloqueado. |
 | Ambientes | Só produção. A API de desenvolvimento foi desativada por decisão em 07/10/2026. |
@@ -226,10 +228,10 @@ fronteira.
   trabalho ou de prestação de serviços que tenha esse desenvolvimento por objeto; e
   pertence com exclusividade a quem o desenvolveu quando é criado sem relação com
   contrato desse tipo e sem uso de recursos, informações, materiais ou equipamentos
-  da empresa (§ 2º). Segundo o desenvolvedor, o Sator se enquadra no segundo caso:
-  não houve contrato de trabalho nem de prestação de serviços com a empresa para
-  desenvolvê-lo, ele não foi pago pela empresa para isso, e usou computador, contas
-  e tempo próprios. A proteção não depende de registro (art. 2º, § 3º); o registro
+  da empresa (§ 2º). O Sator se enquadra no segundo caso: não houve contrato de
+  trabalho nem de prestação de serviços com a empresa para desenvolvê-lo, o
+  desenvolvedor não foi remunerado pela empresa para isso, e foram usados
+  computador, contas e tempo próprios dele. A proteção não depende de registro (art. 2º, § 3º); o registro
   no INPI é opcional e serve como prova de data e autoria.
 - **A empresa.** ALEXANDRE AULER KRABBE LTDA é a controladora dos dados perante a
   LGPD e opera o sistema com autorização do titular. Essa autorização ainda não está
@@ -288,9 +290,9 @@ Este relatório descreve o que está registrado; não é parecer jurídico.
 
 ## 8. Riscos, do maior para o menor
 
-1. **Desenvolvedor único.** Todos os commits são de uma pessoa. Segundo o
-   desenvolvedor, parte substancial do código foi escrita com assistência de IA
-   (Claude Code), sob sua supervisão e revisão; a marcação `Co-Authored-By` aparece
+1. **Desenvolvedor único.** Todos os commits são de uma pessoa. Parte substancial
+   do código foi escrita com assistência de IA (Claude Code), sob supervisão e
+   revisão do desenvolvedor; a marcação `Co-Authored-By` aparece
    em só 10 commits e não indica onde houve assistência. Não existe hoje segunda
    pessoa capaz de manter o sistema. Nenhuma métrica de código compensa isso.
 2. **Nenhum backup do banco de dados** (seção 7). Uma perda na Railway não tem
