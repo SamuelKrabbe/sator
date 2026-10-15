@@ -122,7 +122,8 @@ resolving.
 find MHM's and Basso's website links, so every device caches every partner's name,
 description and website. That breaks "a store never sees another store".
 
-- `GET /partners` becomes staff-only.
+- `GET /partners` becomes staff-only, and answers a brand session 403. A 401 would
+  make an installed app rotate its refresh token on every footer load.
 - `GET /partners/{id}` answers a brand session only for its own seller partner,
   and 404s otherwise (indistinguishable from a missing partner).
 - The app's footer takes MHM's and Basso's links from constants and stops
@@ -147,8 +148,11 @@ a session through `session_refresh`, as licence changes do today.
 - **Changing a code's value** works as today: the revoke box, ticked by default,
   deletes refresh tokens and stamps `sessions_revoked_at`.
 - **Moving a code to another brand** (editing `brand_id`) keeps the sessions and
-  pushes `session_refresh` to that code, so an open app refetches its brand and
-  standards. This is how Sempre's copies are merged without logging anyone out.
+  pushes `session_refresh` to that code, so an open app refetches its brand. It
+  also broadcasts a `brand_standards` event, because that is the only signal on
+  which the app reloads standards; every brand session resyncs, which is cheap
+  for a rare admin action. This is how Sempre's copies are merged without
+  logging anyone out.
 - **Editing a brand** (name, logo, plate, licence) pushes `session_refresh` to
   every code selling it; today only the one brand's sessions are told. Moving the
   default BRS holder still refreshes every brand session.
