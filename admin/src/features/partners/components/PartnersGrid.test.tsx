@@ -178,7 +178,7 @@ describe('PartnersGrid flow', () => {
             return created
         })
 
-        const { container } = await loginToPartners()
+        await loginToPartners()
         const testUser = userEvent.setup()
 
         // PartnersGrid renders a LoadingState skeleton in place of the whole
@@ -192,7 +192,7 @@ describe('PartnersGrid flow', () => {
         const nameInput = await screen.findByPlaceholderText('Nome do parceiro')
         await testUser.type(nameInput, created.name)
 
-        const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
+        const fileInput = (nameInput.closest('[role="dialog"]') as HTMLElement).querySelector('input[type="file"]') as HTMLInputElement
         const logoFile = new File(['logo-bytes'], 'logo.png', { type: 'image/png' })
         fireEvent.change(fileInput, { target: { files: [logoFile] } })
 

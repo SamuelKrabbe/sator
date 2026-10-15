@@ -9,6 +9,7 @@ import {
     Image,
     Text,
     Icon,
+    Portal,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MdClose, MdHideImage } from "react-icons/md";
@@ -181,158 +182,160 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
 
     return (
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
-            <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
-                <Dialog.Backdrop />
-                <Dialog.Content borderRadius="surface" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
-                    <Dialog.Header>
-                        <Dialog.Title>{isEdit ? t('partnersDialog.editTitle') : t('partnersDialog.addTitle')}</Dialog.Title>
-                    </Dialog.Header>
-                    <Dialog.Body>
-                        <Stack gap={4}>
-                            <FormField label={t('partnersDialog.nameLabel')} errorText={slugError ?? undefined}>
-                                <Input
-                                    value={form.name}
-                                    onChange={handleNameChange}
-                                    placeholder={t('partnersDialog.namePlaceholder')}
-                                />
-                            </FormField>
+            <Portal>
+                <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
+                    <Dialog.Backdrop />
+                    <Dialog.Content borderRadius="surface" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
+                        <Dialog.Header>
+                            <Dialog.Title>{isEdit ? t('partnersDialog.editTitle') : t('partnersDialog.addTitle')}</Dialog.Title>
+                        </Dialog.Header>
+                        <Dialog.Body>
+                            <Stack gap={4}>
+                                <FormField label={t('partnersDialog.nameLabel')} errorText={slugError ?? undefined}>
+                                    <Input
+                                        value={form.name}
+                                        onChange={handleNameChange}
+                                        placeholder={t('partnersDialog.namePlaceholder')}
+                                    />
+                                </FormField>
 
-                            {/* Logo upload */}
-                            <FormField label={t('partnersDialog.logoLabel')} errorText={uploadError ?? undefined}>
-                                <input
-                                    ref={fileInputRef}
-                                    type="file"
-                                    accept="image/png,image/svg+xml,image/webp,image/jpeg"
-                                    style={{ display: "none" }}
-                                    onChange={handleFileChange}
-                                />
+                                {/* Logo upload */}
+                                <FormField label={t('partnersDialog.logoLabel')} errorText={uploadError ?? undefined}>
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        accept="image/png,image/svg+xml,image/webp,image/jpeg"
+                                        style={{ display: "none" }}
+                                        onChange={handleFileChange}
+                                    />
 
-                                <Box
-                                    border="2px dashed"
-                                    borderColor={uploadError ? "danger" : displayUrl ? "primary" : "border"}
-                                    borderRadius="surface"
-                                    p={4}
-                                    cursor="pointer"
-                                    onClick={() => fileInputRef.current?.click()}
-                                    _hover={{ borderColor: "primary", bg: "primaryContainer/30" }}
-                                    transition="all 0.15s"
-                                    display="flex"
-                                    alignItems="center"
-                                    gap={4}
-                                >
-                                    {/* Preview */}
                                     <Box
-                                        w="56px" h="56px" flexShrink={0}
-                                        borderRadius="control" border="1px solid" borderColor="border"
-                                        bg="border" display="flex" alignItems="center" justifyContent="center"
-                                        overflow="hidden"
+                                        border="2px dashed"
+                                        borderColor={uploadError ? "danger" : displayUrl ? "primary" : "border"}
+                                        borderRadius="surface"
+                                        p={4}
+                                        cursor="pointer"
+                                        onClick={() => fileInputRef.current?.click()}
+                                        _hover={{ borderColor: "primary", bg: "primaryContainer/30" }}
+                                        transition="all 0.15s"
+                                        display="flex"
+                                        alignItems="center"
+                                        gap={4}
                                     >
-                                        {displayUrl ? (
-                                            <Image
-                                                src={displayUrl}
-                                                alt={t('partnersDialog.logoLabel')}
-                                                w="full" h="full" objectFit="contain"
-                                            />
-                                        ) : (
-                                            // No semantic role matches this exact faint step;
-                                            // outlineVariant is the nearest.
-                                            <Icon color="outlineVariant" boxSize={5}>
-                                                <MdHideImage />
+                                        {/* Preview */}
+                                        <Box
+                                            w="56px" h="56px" flexShrink={0}
+                                            borderRadius="control" border="1px solid" borderColor="border"
+                                            bg="border" display="flex" alignItems="center" justifyContent="center"
+                                            overflow="hidden"
+                                        >
+                                            {displayUrl ? (
+                                                <Image
+                                                    src={displayUrl}
+                                                    alt={t('partnersDialog.logoLabel')}
+                                                    w="full" h="full" objectFit="contain"
+                                                />
+                                            ) : (
+                                                // No semantic role matches this exact faint step;
+                                                // outlineVariant is the nearest.
+                                                <Icon color="outlineVariant" boxSize={5}>
+                                                    <MdHideImage />
+                                                </Icon>
+                                            )}
+                                        </Box>
+
+                                        {/* Label */}
+                                        <Box flex="1">
+                                            <Text textStyle="body" color="text">
+                                                {logoFile
+                                                    ? t('partnersDialog.logoNewSelected')
+                                                    : displayUrl
+                                                        ? t('partnersDialog.logoChange')
+                                                        : t('partnersDialog.logoUpload')}
+                                            </Text>
+                                            <Text textStyle="bodySm" color="muted">
+                                                {t('partnersDialog.logoHint')}
+                                            </Text>
+                                        </Box>
+
+                                        {/* Clear (only the newly-selected, unsaved file) */}
+                                        {logoFile && (
+                                            <Icon
+                                                boxSize={4}
+                                                color="muted"
+                                                flexShrink={0}
+                                                onClick={handleRemoveLogo}
+                                                _hover={{ color: "danger" }}
+                                                cursor="pointer"
+                                            >
+                                                <MdClose />
                                             </Icon>
                                         )}
                                     </Box>
+                                </FormField>
 
-                                    {/* Label */}
-                                    <Box flex="1">
-                                        <Text textStyle="body" color="text">
-                                            {logoFile
-                                                ? t('partnersDialog.logoNewSelected')
-                                                : displayUrl
-                                                    ? t('partnersDialog.logoChange')
-                                                    : t('partnersDialog.logoUpload')}
-                                        </Text>
-                                        <Text textStyle="bodySm" color="muted">
-                                            {t('partnersDialog.logoHint')}
-                                        </Text>
-                                    </Box>
+                                {/* Only once there is artwork: a light/dark choice with
+                                    nothing on screen is a guess. A local file measures
+                                    same-origin, so the numbers need no bucket CORS here. */}
+                                {displayUrl && (
+                                    <Stack gap={4}>
+                                        <LogoPlateField
+                                            name={form.name || t('partnersDialog.logoLabel')}
+                                            url={displayUrl}
+                                            plate={logoPlate}
+                                            onPlateChange={setLogoPlate}
+                                        />
+                                        <LogoInkReadout ink={logoFacts?.ink} />
+                                    </Stack>
+                                )}
 
-                                    {/* Clear (only the newly-selected, unsaved file) */}
-                                    {logoFile && (
-                                        <Icon
-                                            boxSize={4}
-                                            color="muted"
-                                            flexShrink={0}
-                                            onClick={handleRemoveLogo}
-                                            _hover={{ color: "danger" }}
-                                            cursor="pointer"
-                                        >
-                                            <MdClose />
-                                        </Icon>
-                                    )}
-                                </Box>
-                            </FormField>
-
-                            {/* Only once there is artwork: a light/dark choice with
-                                nothing on screen is a guess. A local file measures
-                                same-origin, so the numbers need no bucket CORS here. */}
-                            {displayUrl && (
-                                <Stack gap={4}>
-                                    <LogoPlateField
-                                        name={form.name || t('partnersDialog.logoLabel')}
-                                        url={displayUrl}
-                                        plate={logoPlate}
-                                        onPlateChange={setLogoPlate}
+                                <FormField label={t('partnersDialog.websiteLabel')}>
+                                    <Input
+                                        value={form.website_url}
+                                        onChange={set("website_url")}
+                                        placeholder={t('partnersDialog.websitePlaceholder')}
                                     />
-                                    <LogoInkReadout ink={logoFacts?.ink} />
-                                </Stack>
-                            )}
+                                </FormField>
 
-                            <FormField label={t('partnersDialog.websiteLabel')}>
-                                <Input
-                                    value={form.website_url}
-                                    onChange={set("website_url")}
-                                    placeholder={t('partnersDialog.websitePlaceholder')}
-                                />
-                            </FormField>
+                                <FormField label={t('partnersDialog.descriptionLabel')}>
+                                    <Textarea
+                                        value={form.description}
+                                        onChange={set("description")}
+                                        placeholder={t('partnersDialog.descriptionPlaceholder')}
+                                        rows={3}
+                                    />
+                                </FormField>
+                            </Stack>
+                        </Dialog.Body>
 
-                            <FormField label={t('partnersDialog.descriptionLabel')}>
-                                <Textarea
-                                    value={form.description}
-                                    onChange={set("description")}
-                                    placeholder={t('partnersDialog.descriptionPlaceholder')}
-                                    rows={3}
-                                />
-                            </FormField>
-                        </Stack>
-                    </Dialog.Body>
-
-                    <Dialog.Footer gap={3}>
-                        <Button
-                            variant="ghost"
-                            color="muted"
-                            _hover={{ bg: "border", color: "text" }}
-                            onClick={onClose}
-                            disabled={isLoading}
-                        >
-                            {t('common.cancel')}
-                        </Button>
-                        <Button
-                            bg="primary"
-                            color="onPrimary"
-                            _hover={{ bg: "primaryHover" }}
-                            onClick={handleSubmit}
-                            loading={isLoading}
-                            disabled={!form.name || !!slugError || (!isEdit && !logoFile)}
-                        >
-                            {isEdit ? t('partnersDialog.saveButton') : t('partnersDialog.addConfirmButton')}
-                        </Button>
-                    </Dialog.Footer>
-                    <Dialog.CloseTrigger asChild>
-                        <CloseButton size="sm" variant="ghost" aria-label={t('common.close')}
-                            disabled={isLoading} />
-                    </Dialog.CloseTrigger>
-                </Dialog.Content>
-            </Dialog.Positioner>
+                        <Dialog.Footer gap={3}>
+                            <Button
+                                variant="ghost"
+                                color="muted"
+                                _hover={{ bg: "border", color: "text" }}
+                                onClick={onClose}
+                                disabled={isLoading}
+                            >
+                                {t('common.cancel')}
+                            </Button>
+                            <Button
+                                bg="primary"
+                                color="onPrimary"
+                                _hover={{ bg: "primaryHover" }}
+                                onClick={handleSubmit}
+                                loading={isLoading}
+                                disabled={!form.name || !!slugError || (!isEdit && !logoFile)}
+                            >
+                                {isEdit ? t('partnersDialog.saveButton') : t('partnersDialog.addConfirmButton')}
+                            </Button>
+                        </Dialog.Footer>
+                        <Dialog.CloseTrigger asChild>
+                            <CloseButton size="sm" variant="ghost" aria-label={t('common.close')}
+                                disabled={isLoading} />
+                        </Dialog.CloseTrigger>
+                    </Dialog.Content>
+                </Dialog.Positioner>
+            </Portal>
         </Dialog.Root>
     );
 }

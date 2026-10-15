@@ -1,4 +1,4 @@
-import { CloseButton, Dialog, Flex, Image, SimpleGrid, Stack, Text } from "@chakra-ui/react";
+import { CloseButton, Dialog, Flex, Image, SimpleGrid, Stack, Text, Portal } from "@chakra-ui/react";
 import { type LogoPlate } from "@/utils/logoPlate";
 import { useImageURL } from "@/features/images";
 import { useLanguage } from "@/i18n";
@@ -28,69 +28,71 @@ export function LogoPreviewDialog({ open, name, imageId, plate, onClose, onPlate
 
     return (
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
-            <Dialog.Positioner>
-                <Dialog.Backdrop />
-                {/* Wide enough for two panes on a desktop: this is a comparison, and
-                    stacked in one column the numbers sat a scroll away from the art. */}
-                <Dialog.Content borderRadius="surface" p={2} maxW={{ base: "calc(100vw - 2rem)", sm: "lg", md: "3xl" }} w="full">
-                    <Dialog.Header>
-                        <Dialog.Title>{name}</Dialog.Title>
-                    </Dialog.Header>
+            <Portal>
+                <Dialog.Positioner>
+                    <Dialog.Backdrop />
+                    {/* Wide enough for two panes on a desktop: this is a comparison, and
+                        stacked in one column the numbers sat a scroll away from the art. */}
+                    <Dialog.Content borderRadius="surface" p={2} maxW={{ base: "calc(100vw - 2rem)", sm: "lg", md: "3xl" }} w="full">
+                        <Dialog.Header>
+                            <Dialog.Title>{name}</Dialog.Title>
+                        </Dialog.Header>
 
-                    <Dialog.Body pt={4} maxH="70vh" overflowY="auto">
-                        <SimpleGrid columns={{ base: 1, md: 2 }} gap={{ base: 4, md: 6 }} alignItems="start">
-                            <LogoPlateField
-                                name={name}
-                                url={url}
-                                plate={plate}
-                                isLoading={isLoading}
-                                onPlateChange={onPlateChange}
-                            />
+                        <Dialog.Body pt={4} maxH="70vh" overflowY="auto">
+                            <SimpleGrid columns={{ base: 1, md: 2 }} gap={{ base: 4, md: 6 }} alignItems="start">
+                                <LogoPlateField
+                                    name={name}
+                                    url={url}
+                                    plate={plate}
+                                    isLoading={isLoading}
+                                    onPlateChange={onPlateChange}
+                                />
 
-                            <Stack gap={4}>
-                                {url && (
-                                    <LogoPreviewFrame
-                                        label={t('logoPreview.wherePdf')}
-                                        hint={t('logoPreview.wherePdfHint', { percent: WATERMARK_PERCENT })}
-                                    >
-                                        <Flex
-                                            align="center"
-                                            justify="center"
-                                            borderRadius="control"
-                                            border="1px solid"
-                                            borderColor="border"
-                                            bg="#FFFFFF"
-                                            h="96px"
-                                            p={3}
+                                <Stack gap={4}>
+                                    {url && (
+                                        <LogoPreviewFrame
+                                            label={t('logoPreview.wherePdf')}
+                                            hint={t('logoPreview.wherePdfHint', { percent: WATERMARK_PERCENT })}
                                         >
-                                            <Image
-                                                src={url}
-                                                alt=""
-                                                opacity={WATERMARK_OPACITY}
-                                                maxH="full"
-                                                maxW="full"
-                                                objectFit="contain"
-                                            />
-                                        </Flex>
-                                    </LogoPreviewFrame>
-                                )}
+                                            <Flex
+                                                align="center"
+                                                justify="center"
+                                                borderRadius="control"
+                                                border="1px solid"
+                                                borderColor="border"
+                                                bg="#FFFFFF"
+                                                h="96px"
+                                                p={3}
+                                            >
+                                                <Image
+                                                    src={url}
+                                                    alt=""
+                                                    opacity={WATERMARK_OPACITY}
+                                                    maxH="full"
+                                                    maxW="full"
+                                                    objectFit="contain"
+                                                />
+                                            </Flex>
+                                        </LogoPreviewFrame>
+                                    )}
 
-                                <LogoInkReadout ink={facts?.ink} />
+                                    <LogoInkReadout ink={facts?.ink} />
 
-                                {facts && (
-                                    <Text textStyle="bodySm" color="muted" fontFamily="mono">
-                                        {t('logoPreview.dimensions', { width: facts.width, height: facts.height })}
-                                    </Text>
-                                )}
-                            </Stack>
-                        </SimpleGrid>
-                    </Dialog.Body>
+                                    {facts && (
+                                        <Text textStyle="bodySm" color="muted" fontFamily="mono">
+                                            {t('logoPreview.dimensions', { width: facts.width, height: facts.height })}
+                                        </Text>
+                                    )}
+                                </Stack>
+                            </SimpleGrid>
+                        </Dialog.Body>
 
-                    <Dialog.CloseTrigger asChild>
-                        <CloseButton size="sm" variant="ghost" aria-label={t('common.close')} />
-                    </Dialog.CloseTrigger>
-                </Dialog.Content>
-            </Dialog.Positioner>
+                        <Dialog.CloseTrigger asChild>
+                            <CloseButton size="sm" variant="ghost" aria-label={t('common.close')} />
+                        </Dialog.CloseTrigger>
+                    </Dialog.Content>
+                </Dialog.Positioner>
+            </Portal>
         </Dialog.Root>
     );
 }

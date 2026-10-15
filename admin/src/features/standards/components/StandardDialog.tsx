@@ -1,4 +1,4 @@
-import { CloseButton, Dialog, Button, Input, Stack, RadioGroup, Spinner, Flex } from "@chakra-ui/react";
+import { CloseButton, Dialog, Button, Input, Stack, RadioGroup, Spinner, Flex, Portal } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { AppSelect, toaster } from "@/components/ui";
@@ -108,97 +108,99 @@ export function StandardDialog({ open, brandId, onClose, onCreated }: Props) {
 
     return (
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
-            <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
-                <Dialog.Backdrop />
-                <Dialog.Content borderRadius="surface" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
-                    <Dialog.Header>
-                        <Dialog.Title>{t('standards.addButton')}</Dialog.Title>
-                    </Dialog.Header>
-                    <Dialog.Body>
-                        <Stack gap={4}>
-                            <FormField label={t('standards.nameLabel')} errorText={nameError ?? undefined}>
-                                <Input
-                                    value={name}
-                                    onChange={(e) => { setName(e.target.value); setNameError(null); }}
-                                />
-                            </FormField>
-
-                            <FormField label={t('standards.sourceLabel')}>
-                                <RadioGroup.Root
-                                    value={source}
-                                    onValueChange={(e) => handleSourceChange(e.value as StandardSource)}
-                                >
-                                    <Stack gap={2}>
-                                        <RadioGroup.Item value="empty">
-                                            <RadioGroup.ItemHiddenInput />
-                                            <RadioGroup.ItemControl />
-                                            <RadioGroup.ItemText>{t('standards.sourceEmpty')}</RadioGroup.ItemText>
-                                        </RadioGroup.Item>
-                                        <RadioGroup.Item value="copy">
-                                            <RadioGroup.ItemHiddenInput />
-                                            <RadioGroup.ItemControl />
-                                            <RadioGroup.ItemText>{t('standards.sourceCopy')}</RadioGroup.ItemText>
-                                        </RadioGroup.Item>
-                                        <RadioGroup.Item value="share">
-                                            <RadioGroup.ItemHiddenInput />
-                                            <RadioGroup.ItemControl />
-                                            <RadioGroup.ItemText>{t('standards.sourceShare')}</RadioGroup.ItemText>
-                                        </RadioGroup.Item>
-                                    </Stack>
-                                </RadioGroup.Root>
-                            </FormField>
-
-                            {needsSourceStandard && (
-                                <FormField label={t('standards.sourceStandardLabel')}>
-                                    {isLoadingAll ? (
-                                        <Flex align="center" justify="center" w="full" minH="40px">
-                                            <Spinner size="sm" />
-                                        </Flex>
-                                    ) : (
-                                        <AppSelect
-                                            w="full"
-                                            label={t('standards.sourceStandardLabel')}
-                                            placeholder="—"
-                                            value={fromStandardId}
-                                            onValueChange={setFromStandardId}
-                                            options={(allStandards ?? []).map((s) => ({
-                                                value: s.id,
-                                                label: `${s.name} — ${s.brand_name}`,
-                                            }))}
-                                        />
-                                    )}
+            <Portal>
+                <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
+                    <Dialog.Backdrop />
+                    <Dialog.Content borderRadius="surface" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
+                        <Dialog.Header>
+                            <Dialog.Title>{t('standards.addButton')}</Dialog.Title>
+                        </Dialog.Header>
+                        <Dialog.Body>
+                            <Stack gap={4}>
+                                <FormField label={t('standards.nameLabel')} errorText={nameError ?? undefined}>
+                                    <Input
+                                        value={name}
+                                        onChange={(e) => { setName(e.target.value); setNameError(null); }}
+                                    />
                                 </FormField>
-                            )}
-                        </Stack>
-                    </Dialog.Body>
 
-                    <Dialog.Footer gap={3}>
-                        <Button
-                            variant="ghost"
-                            color="muted"
-                            _hover={{ bg: "border", color: "text" }}
-                            onClick={onClose}
-                            disabled={isSubmitting}
-                        >
-                            {t('common.cancel')}
-                        </Button>
-                        <Button
-                            bg="primary"
-                            color="onPrimary"
-                            _hover={{ bg: "primaryHover" }}
-                            onClick={handleSubmit}
-                            loading={isSubmitting}
-                            disabled={!isValid}
-                        >
-                            {t('standards.addButton')}
-                        </Button>
-                    </Dialog.Footer>
-                    <Dialog.CloseTrigger asChild>
-                        <CloseButton size="sm" variant="ghost" aria-label={t('common.close')}
-                            disabled={isSubmitting} />
-                    </Dialog.CloseTrigger>
-                </Dialog.Content>
-            </Dialog.Positioner>
+                                <FormField label={t('standards.sourceLabel')}>
+                                    <RadioGroup.Root
+                                        value={source}
+                                        onValueChange={(e) => handleSourceChange(e.value as StandardSource)}
+                                    >
+                                        <Stack gap={2}>
+                                            <RadioGroup.Item value="empty">
+                                                <RadioGroup.ItemHiddenInput />
+                                                <RadioGroup.ItemControl />
+                                                <RadioGroup.ItemText>{t('standards.sourceEmpty')}</RadioGroup.ItemText>
+                                            </RadioGroup.Item>
+                                            <RadioGroup.Item value="copy">
+                                                <RadioGroup.ItemHiddenInput />
+                                                <RadioGroup.ItemControl />
+                                                <RadioGroup.ItemText>{t('standards.sourceCopy')}</RadioGroup.ItemText>
+                                            </RadioGroup.Item>
+                                            <RadioGroup.Item value="share">
+                                                <RadioGroup.ItemHiddenInput />
+                                                <RadioGroup.ItemControl />
+                                                <RadioGroup.ItemText>{t('standards.sourceShare')}</RadioGroup.ItemText>
+                                            </RadioGroup.Item>
+                                        </Stack>
+                                    </RadioGroup.Root>
+                                </FormField>
+
+                                {needsSourceStandard && (
+                                    <FormField label={t('standards.sourceStandardLabel')}>
+                                        {isLoadingAll ? (
+                                            <Flex align="center" justify="center" w="full" minH="40px">
+                                                <Spinner size="sm" />
+                                            </Flex>
+                                        ) : (
+                                            <AppSelect
+                                                w="full"
+                                                label={t('standards.sourceStandardLabel')}
+                                                placeholder="—"
+                                                value={fromStandardId}
+                                                onValueChange={setFromStandardId}
+                                                options={(allStandards ?? []).map((s) => ({
+                                                    value: s.id,
+                                                    label: `${s.name} — ${s.brand_name}`,
+                                                }))}
+                                            />
+                                        )}
+                                    </FormField>
+                                )}
+                            </Stack>
+                        </Dialog.Body>
+
+                        <Dialog.Footer gap={3}>
+                            <Button
+                                variant="ghost"
+                                color="muted"
+                                _hover={{ bg: "border", color: "text" }}
+                                onClick={onClose}
+                                disabled={isSubmitting}
+                            >
+                                {t('common.cancel')}
+                            </Button>
+                            <Button
+                                bg="primary"
+                                color="onPrimary"
+                                _hover={{ bg: "primaryHover" }}
+                                onClick={handleSubmit}
+                                loading={isSubmitting}
+                                disabled={!isValid}
+                            >
+                                {t('standards.addButton')}
+                            </Button>
+                        </Dialog.Footer>
+                        <Dialog.CloseTrigger asChild>
+                            <CloseButton size="sm" variant="ghost" aria-label={t('common.close')}
+                                disabled={isSubmitting} />
+                        </Dialog.CloseTrigger>
+                    </Dialog.Content>
+                </Dialog.Positioner>
+            </Portal>
         </Dialog.Root>
     );
 }

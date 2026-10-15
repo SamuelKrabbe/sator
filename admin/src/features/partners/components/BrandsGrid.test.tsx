@@ -248,7 +248,7 @@ describe('BrandsGrid flow', () => {
             return created
         })
 
-        const { container, testUser } = await loginAndGoToBrands()
+        const { testUser } = await loginAndGoToBrands()
 
         await screen.findByText('Nenhuma marca encontrada.')
 
@@ -257,10 +257,9 @@ describe('BrandsGrid flow', () => {
 
         const nameInput = await screen.findByPlaceholderText('Nome da marca')
 
-        // Two selects now share the accessible name "Partner", so take the last in DOM
-        // order — the one the dialog just added.
-        const selects = container.querySelectorAll('select')
-        const dialogPartnerSelect = selects[selects.length - 1] as HTMLSelectElement
+        // The filter's select shares the accessible name "Partner"; the dialog's is the one inside it.
+        const dialog = nameInput.closest('[role="dialog"]') as HTMLElement
+        const dialogPartnerSelect = dialog.querySelector('select') as HTMLSelectElement
 
         // Submit is disabled until a partner is picked, even with every other
         // field filled in — this is the whole point of the picker.
@@ -268,7 +267,7 @@ describe('BrandsGrid flow', () => {
 
         await testUser.type(nameInput, created.name)
 
-        const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
+        const fileInput = dialog.querySelector('input[type="file"]') as HTMLInputElement
         const logoFile = new File(['logo-bytes'], 'logo.png', { type: 'image/png' })
         fireEvent.change(fileInput, { target: { files: [logoFile] } })
 

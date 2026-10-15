@@ -44,8 +44,8 @@ function renderDialog(onCreated = vi.fn()) {
     );
 }
 
-function nameInputFrom(container: HTMLElement): HTMLInputElement {
-    return Array.from(container.querySelectorAll('input')).find(
+function nameInput(): HTMLInputElement {
+    return Array.from(document.querySelectorAll('input')).find(
         (el) => el.type !== 'radio',
     ) as HTMLInputElement;
 }
@@ -57,30 +57,30 @@ beforeEach(() => {
 
 describe('StandardDialog source picker', () => {
     it('only shows the cross-brand source picker for copy/share modes, not empty', async () => {
-        const { container } = renderDialog();
+        renderDialog();
 
-        expect(container.querySelector('select')).not.toBeInTheDocument();
+        expect(document.querySelector('select')).not.toBeInTheDocument();
 
         const radios = screen.getAllByRole('radio', { hidden: true });
         fireEvent.click(radios[1]); // "copy"
 
-        await waitFor(() => expect(container.querySelector('select')).toBeInTheDocument());
+        await waitFor(() => expect(document.querySelector('select')).toBeInTheDocument());
 
         fireEvent.click(radios[0]); // back to "empty"
-        await waitFor(() => expect(container.querySelector('select')).not.toBeInTheDocument());
+        await waitFor(() => expect(document.querySelector('select')).not.toBeInTheDocument());
 
         fireEvent.click(radios[2]); // "share"
-        await waitFor(() => expect(container.querySelector('select')).toBeInTheDocument());
+        await waitFor(() => expect(document.querySelector('select')).toBeInTheDocument());
     });
 });
 
 describe('StandardDialog duplicate name handling', () => {
     it('shows the field-level duplicateName error instead of a generic toast on a 409', async () => {
         createStandardMock.mockRejectedValue(new ApiError('conflict', 409));
-        const { container } = renderDialog();
+        renderDialog();
 
-        const nameInput = nameInputFrom(container);
-        fireEvent.change(nameInput, { target: { value: 'Padrão A' } });
+        const nameField = nameInput();
+        fireEvent.change(nameField, { target: { value: 'Padrão A' } });
         fireEvent.click(screen.getByRole('button', { name: 'Add standard' }));
 
         expect(

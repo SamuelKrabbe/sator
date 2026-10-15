@@ -1,4 +1,4 @@
-import { Box, Button, CloseButton, Dialog, Flex, HStack, Input, Spinner, Table, Text } from "@chakra-ui/react";
+import { Box, Button, CloseButton, Dialog, Flex, HStack, Input, Spinner, Table, Text, Portal } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toaster } from "@/components/ui";
 import { ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
@@ -139,110 +139,112 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
 
     return (
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
-            <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
-                <Dialog.Backdrop />
-                <Dialog.Content borderRadius="surface" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto" maxW="640px">
-                    <Dialog.Header>
-                        <Dialog.Title>{standard?.name}</Dialog.Title>
-                    </Dialog.Header>
-                    <Dialog.Body>
-                        {isShared && standard && (
-                            <Flex
-                                align={{ base: "flex-start", sm: "center" }}
-                                direction={{ base: "column", sm: "row" }}
-                                justify="space-between"
-                                gap={2}
-                                mb={4}
-                                p={3}
-                                borderRadius="control"
-                                bg="primaryContainer"
-                            >
-                                <Text textStyle="body" color="onPrimaryContainer">
-                                    {t('standards.sharedBanner', {
-                                        brands: standard.shared_with.map((b) => b.brand_name).join(", "),
-                                    })}
-                                </Text>
-                                <Button
-                                    size="xs"
-                                    variant="outline"
-                                    flexShrink={0}
-                                    borderColor="primary"
-                                    color="primary"
-                                    _hover={{ bg: "onPrimaryContainer/10" }}
-                                    onClick={handleMakeIndependent}
-                                    loading={isDetaching}
+            <Portal>
+                <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
+                    <Dialog.Backdrop />
+                    <Dialog.Content borderRadius="surface" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto" maxW="640px">
+                        <Dialog.Header>
+                            <Dialog.Title>{standard?.name}</Dialog.Title>
+                        </Dialog.Header>
+                        <Dialog.Body>
+                            {isShared && standard && (
+                                <Flex
+                                    align={{ base: "flex-start", sm: "center" }}
+                                    direction={{ base: "column", sm: "row" }}
+                                    justify="space-between"
+                                    gap={2}
+                                    mb={4}
+                                    p={3}
+                                    borderRadius="control"
+                                    bg="primaryContainer"
                                 >
-                                    {t('standards.makeIndependent')}
-                                </Button>
-                            </Flex>
-                        )}
+                                    <Text textStyle="body" color="onPrimaryContainer">
+                                        {t('standards.sharedBanner', {
+                                            brands: standard.shared_with.map((b) => b.brand_name).join(", "),
+                                        })}
+                                    </Text>
+                                    <Button
+                                        size="xs"
+                                        variant="outline"
+                                        flexShrink={0}
+                                        borderColor="primary"
+                                        color="primary"
+                                        _hover={{ bg: "onPrimaryContainer/10" }}
+                                        onClick={handleMakeIndependent}
+                                        loading={isDetaching}
+                                    >
+                                        {t('standards.makeIndependent')}
+                                    </Button>
+                                </Flex>
+                            )}
 
-                        <Box mb={3}>
-                            <SearchBar
-                                value={search}
-                                placeholder={t('standards.searchPlaceholder')}
-                                onChange={(val) => { setSearch(val); setPage(1); }}
-                            />
-                        </Box>
-
-                        {isLoading ? (
-                            <LoadingState rows={4} rowHeight={density.row} columns={["1fr", "100px"]} />
-                        ) : error ? (
-                            <ErrorState message={error} onRetry={() => standardId && load(standardId)} />
-                        ) : (
-                            <>
-                                <Box borderRadius="surface" border="1px solid" borderColor="border" overflow="auto">
-                                    <Table.Root minW="260px">
-                                        <Table.Header>
-                                            <Table.Row bg="surfaceContainer.low">
-                                                <Table.ColumnHeader px={{ base: 3, sm: 4 }} py={3} textStyle="label" color="muted" textTransform="uppercase">
-                                                    {t('standards.columnCultivar')}
-                                                </Table.ColumnHeader>
-                                                <Table.ColumnHeader px={{ base: 3, sm: 4 }} py={3} textStyle="label" color="muted" textTransform="uppercase" w={{ base: "112px", sm: "140px" }}>
-                                                    {t('standards.pmsColumn')}
-                                                </Table.ColumnHeader>
-                                            </Table.Row>
-                                        </Table.Header>
-                                        <Table.Body>
-                                            {paginated.map((v) => (
-                                                <PmsRow
-                                                    key={v.cultivar_id}
-                                                    value={v}
-                                                    isSaving={savingId === v.cultivar_id}
-                                                    unsetLabel={t('standards.pmsUnset')}
-                                                    onCommit={(raw) => handleCommit(v.cultivar_id, raw)}
-                                                />
-                                            ))}
-                                        </Table.Body>
-                                    </Table.Root>
-                                </Box>
-
-                                <TablePagination
-                                    page={page}
-                                    totalPages={totalPages}
-                                    totalRecords={filtered.length}
-                                    pageSize={PAGE_SIZE}
-                                    onPageChange={setPage}
+                            <Box mb={3}>
+                                <SearchBar
+                                    value={search}
+                                    placeholder={t('standards.searchPlaceholder')}
+                                    onChange={(val) => { setSearch(val); setPage(1); }}
                                 />
-                            </>
-                        )}
-                    </Dialog.Body>
+                            </Box>
 
-                    <Dialog.Footer>
-                        <Button
-                            variant="ghost"
-                            color="muted"
-                            _hover={{ bg: "border", color: "text" }}
-                            onClick={onClose}
-                        >
-                            {t('common.close')}
-                        </Button>
-                    </Dialog.Footer>
-                    <Dialog.CloseTrigger asChild>
-                        <CloseButton size="sm" variant="ghost" aria-label={t('common.close')} />
-                    </Dialog.CloseTrigger>
-                </Dialog.Content>
-            </Dialog.Positioner>
+                            {isLoading ? (
+                                <LoadingState rows={4} rowHeight={density.row} columns={["1fr", "100px"]} />
+                            ) : error ? (
+                                <ErrorState message={error} onRetry={() => standardId && load(standardId)} />
+                            ) : (
+                                <>
+                                    <Box borderRadius="surface" border="1px solid" borderColor="border" overflow="auto">
+                                        <Table.Root minW="260px">
+                                            <Table.Header>
+                                                <Table.Row bg="surfaceContainer.low">
+                                                    <Table.ColumnHeader px={{ base: 3, sm: 4 }} py={3} textStyle="label" color="muted" textTransform="uppercase">
+                                                        {t('standards.columnCultivar')}
+                                                    </Table.ColumnHeader>
+                                                    <Table.ColumnHeader px={{ base: 3, sm: 4 }} py={3} textStyle="label" color="muted" textTransform="uppercase" w={{ base: "112px", sm: "140px" }}>
+                                                        {t('standards.pmsColumn')}
+                                                    </Table.ColumnHeader>
+                                                </Table.Row>
+                                            </Table.Header>
+                                            <Table.Body>
+                                                {paginated.map((v) => (
+                                                    <PmsRow
+                                                        key={v.cultivar_id}
+                                                        value={v}
+                                                        isSaving={savingId === v.cultivar_id}
+                                                        unsetLabel={t('standards.pmsUnset')}
+                                                        onCommit={(raw) => handleCommit(v.cultivar_id, raw)}
+                                                    />
+                                                ))}
+                                            </Table.Body>
+                                        </Table.Root>
+                                    </Box>
+
+                                    <TablePagination
+                                        page={page}
+                                        totalPages={totalPages}
+                                        totalRecords={filtered.length}
+                                        pageSize={PAGE_SIZE}
+                                        onPageChange={setPage}
+                                    />
+                                </>
+                            )}
+                        </Dialog.Body>
+
+                        <Dialog.Footer>
+                            <Button
+                                variant="ghost"
+                                color="muted"
+                                _hover={{ bg: "border", color: "text" }}
+                                onClick={onClose}
+                            >
+                                {t('common.close')}
+                            </Button>
+                        </Dialog.Footer>
+                        <Dialog.CloseTrigger asChild>
+                            <CloseButton size="sm" variant="ghost" aria-label={t('common.close')} />
+                        </Dialog.CloseTrigger>
+                    </Dialog.Content>
+                </Dialog.Positioner>
+            </Portal>
         </Dialog.Root>
     );
 }

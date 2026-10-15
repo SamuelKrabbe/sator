@@ -139,6 +139,14 @@ async function loginAndGoToCultivars() {
 
 // Both the card list and the table stay mounted: the split is a CSS media query
 // jsdom never evaluates, so every assertion is scoped to the table role.
+// The BRS info tip is a popover with role="dialog" too, and both portal to body.
+async function findFormDialog(): Promise<HTMLElement> {
+    const all = await screen.findAllByRole('dialog', { hidden: true })
+    const dialog = all.find((el) => el.dataset.scope === 'dialog')
+    if (!dialog) throw new Error('form dialog not rendered')
+    return dialog
+}
+
 function getTable() {
     return screen.getByRole('table', { hidden: true })
 }
@@ -176,7 +184,7 @@ describe('CultivarsTable flow', () => {
 
     it('runs a full create -> update -> delete cycle', async () => {
         acceptLegalTerms()
-        const { container, testUser } = await loginAndGoToCultivars()
+        const { testUser } = await loginAndGoToCultivars()
 
         // No table while the list is empty, so there is nothing to scope a query to.
         await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
@@ -191,8 +199,7 @@ describe('CultivarsTable flow', () => {
         const addButton = (await screen.findByText('Adicionar cultivar')).closest('button') as HTMLButtonElement
         await testUser.click(addButton)
 
-        // Scoped to the container: the BRS ToggleTip portals to body with the same role.
-        const dialog = await waitFor(() => within(container).getByRole('dialog', { hidden: true }))
+        const dialog = await findFormDialog()
         await testUser.type(within(dialog).getByPlaceholderText('Nome da cultivar'), 'Marandu')
         await testUser.click(within(dialog).getByRole('button', { name: 'Adicionar' }))
 
@@ -212,7 +219,7 @@ describe('CultivarsTable flow', () => {
         // just the table lookup.
         await testUser.click(within(row).getByRole('button', { name: 'Editar', hidden: true }))
 
-        const editDialog = await waitFor(() => within(container).getByRole('dialog', { hidden: true }))
+        const editDialog = await findFormDialog()
         const nameInput = within(editDialog).getByPlaceholderText('Nome da cultivar') as HTMLInputElement
         await waitFor(() => expect(nameInput.value).toBe('Marandu'))
         await testUser.clear(nameInput)

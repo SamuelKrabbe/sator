@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Box, Button, CloseButton, Dialog, Flex, HStack, Icon, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
+import { Box, Button, CloseButton, Dialog, Flex, HStack, Icon, Stack, Table, Text, useBreakpointValue, Portal } from "@chakra-ui/react";
 import { MdExpandMore, MdOutlineInsights } from "react-icons/md";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common";
 import { getPartnerBrandLoginAnalytics, type LoginAnalyticsBreakdown, type PartnerBrand } from "@/features/partners";
@@ -50,151 +50,153 @@ export function CodeAnalyticsDialog({ code, title, onClose }: Props) {
 
     return (
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
-            <Dialog.Backdrop />
-            <Dialog.Positioner>
-                <Dialog.Content maxW="640px">
-                    <Dialog.Header>
-                        <Dialog.Title>{title}</Dialog.Title>
-                    </Dialog.Header>
-                    <Dialog.Body>
-                        <Text textStyle="bodySm" color="muted" mb={3}>
-                            {t('brandAnalytics.cityApproximate')}
-                        </Text>
+            <Portal>
+                <Dialog.Backdrop />
+                <Dialog.Positioner>
+                    <Dialog.Content maxW="640px">
+                        <Dialog.Header>
+                            <Dialog.Title>{title}</Dialog.Title>
+                        </Dialog.Header>
+                        <Dialog.Body>
+                            <Text textStyle="bodySm" color="muted" mb={3}>
+                                {t('brandAnalytics.cityApproximate')}
+                            </Text>
 
-                        {isLoading ? (
-                            <LoadingState columns={["1fr", "1fr", "1fr", "2fr", "1fr"]} />
-                        ) : error ? (
-                            <ErrorState message={error} onRetry={() => codeId && load(codeId)} />
-                        ) : rows.length === 0 ? (
-                            <EmptyState icon={MdOutlineInsights} title={t('brandAnalytics.empty')} />
-                        ) : isNarrow ? (
-                            <Stack gap={2}>
-                                {rows.map((row, i) => {
-                                    const isExpanded = expandedRow === i;
-                                    return (
-                                        <Box
-                                            key={i}
-                                            borderRadius="surface"
-                                            borderWidth="1px"
-                                            borderColor="border"
-                                        >
-                                            <Flex
-                                                as="button"
-                                                w="full"
-                                                textAlign="left"
-                                                aria-expanded={isExpanded}
-                                                onClick={() => setExpandedRow(isExpanded ? null : i)}
+                            {isLoading ? (
+                                <LoadingState columns={["1fr", "1fr", "1fr", "2fr", "1fr"]} />
+                            ) : error ? (
+                                <ErrorState message={error} onRetry={() => codeId && load(codeId)} />
+                            ) : rows.length === 0 ? (
+                                <EmptyState icon={MdOutlineInsights} title={t('brandAnalytics.empty')} />
+                            ) : isNarrow ? (
+                                <Stack gap={2}>
+                                    {rows.map((row, i) => {
+                                        const isExpanded = expandedRow === i;
+                                        return (
+                                            <Box
+                                                key={i}
                                                 borderRadius="surface"
-                                                px={3}
-                                                py={2}
-                                                gap={3}
-                                                align="center"
-                                                justify="space-between"
-                                                _hover={{ bg: "surfaceContainer.low", cursor: "pointer" }}
+                                                borderWidth="1px"
+                                                borderColor="border"
                                             >
-                                                <Box minW={0}>
-                                                    <HStack gap={1}>
-                                                        <Text textStyle="body" color="text" truncate>
-                                                            {row.browser || "—"}
-                                                        </Text>
-                                                        {/* A dash here would read as a dangling suffix on the
-                                                            browser name, so an unknown OS/device says nothing. */}
-                                                        {[row.os, row.device_type].filter(Boolean).length > 0 && (
-                                                            <Text textStyle="bodySm" color="muted" truncate>
-                                                                {[row.os, row.device_type].filter(Boolean).join(" · ")}
+                                                <Flex
+                                                    as="button"
+                                                    w="full"
+                                                    textAlign="left"
+                                                    aria-expanded={isExpanded}
+                                                    onClick={() => setExpandedRow(isExpanded ? null : i)}
+                                                    borderRadius="surface"
+                                                    px={3}
+                                                    py={2}
+                                                    gap={3}
+                                                    align="center"
+                                                    justify="space-between"
+                                                    _hover={{ bg: "surfaceContainer.low", cursor: "pointer" }}
+                                                >
+                                                    <Box minW={0}>
+                                                        <HStack gap={1}>
+                                                            <Text textStyle="body" color="text" truncate>
+                                                                {row.browser || "—"}
                                                             </Text>
-                                                        )}
-                                                    </HStack>
-                                                    <Text textStyle="bodySm" color="muted" truncate>
-                                                        {locationOf(row)}
-                                                    </Text>
-                                                </Box>
-                                                <HStack gap={2} flexShrink={0}>
-                                                    {/* The table's column header carries this
-                                                        meaning at wider widths; stacked, the
-                                                        number has to name itself. */}
-                                                    <Box textAlign="end">
-                                                        <Text textStyle="metric" color="text">
-                                                            {row.event_count}
-                                                        </Text>
-                                                        <Text textStyle="label" color="muted">
-                                                            {t('brandAnalytics.count')}
+                                                            {/* A dash here would read as a dangling suffix on the
+                                                                browser name, so an unknown OS/device says nothing. */}
+                                                            {[row.os, row.device_type].filter(Boolean).length > 0 && (
+                                                                <Text textStyle="bodySm" color="muted" truncate>
+                                                                    {[row.os, row.device_type].filter(Boolean).join(" · ")}
+                                                                </Text>
+                                                            )}
+                                                        </HStack>
+                                                        <Text textStyle="bodySm" color="muted" truncate>
+                                                            {locationOf(row)}
                                                         </Text>
                                                     </Box>
-                                                    <Icon
-                                                        as={MdExpandMore}
-                                                        color="muted"
-                                                        boxSize={5}
-                                                        transform={isExpanded ? "rotate(180deg)" : undefined}
-                                                        transition="transform 150ms"
-                                                    />
-                                                </HStack>
-                                            </Flex>
-                                            {isExpanded && (
-                                                <Stack gap={2} px={3} pb={3} pt={1} borderTopWidth="1px" borderColor="border">
-                                                    {([
-                                                        ['brandAnalytics.browser', row.browser],
-                                                        ['brandAnalytics.os', row.os],
-                                                        ['brandAnalytics.device', row.device_type],
-                                                        ['brandAnalytics.location', locationOf(row)],
-                                                    ] as const).map(([key, value]) => (
-                                                        <Box key={key}>
-                                                            <Text textStyle="label" color="muted">
-                                                                {t(key)}
+                                                    <HStack gap={2} flexShrink={0}>
+                                                        {/* The table's column header carries this
+                                                            meaning at wider widths; stacked, the
+                                                            number has to name itself. */}
+                                                        <Box textAlign="end">
+                                                            <Text textStyle="metric" color="text">
+                                                                {row.event_count}
                                                             </Text>
-                                                            <Text textStyle="bodySm" color="text">
-                                                                {value || "—"}
+                                                            <Text textStyle="label" color="muted">
+                                                                {t('brandAnalytics.count')}
                                                             </Text>
                                                         </Box>
-                                                    ))}
-                                                </Stack>
-                                            )}
-                                        </Box>
-                                    );
-                                })}
-                            </Stack>
-                        ) : (
-                            <Box borderRadius="surface" borderWidth="1px" borderColor="border" overflow="auto">
-                                <Table.Root minW="480px">
-                                    <Table.Header>
-                                        <Table.Row bg="surfaceContainer.low">
-                                            <Table.ColumnHeader>{t('brandAnalytics.browser')}</Table.ColumnHeader>
-                                            <Table.ColumnHeader>{t('brandAnalytics.os')}</Table.ColumnHeader>
-                                            <Table.ColumnHeader>{t('brandAnalytics.device')}</Table.ColumnHeader>
-                                            <Table.ColumnHeader>{t('brandAnalytics.location')}</Table.ColumnHeader>
-                                            <Table.ColumnHeader>{t('brandAnalytics.count')}</Table.ColumnHeader>
-                                        </Table.Row>
-                                    </Table.Header>
-                                    <Table.Body>
-                                        {rows.map((row, i) => (
-                                            <Table.Row key={i}>
-                                                <Table.Cell>{row.browser || "—"}</Table.Cell>
-                                                <Table.Cell>{row.os || "—"}</Table.Cell>
-                                                <Table.Cell>{row.device_type || "—"}</Table.Cell>
-                                                <Table.Cell>{locationOf(row)}</Table.Cell>
-                                                <Table.Cell>{row.event_count}</Table.Cell>
+                                                        <Icon
+                                                            as={MdExpandMore}
+                                                            color="muted"
+                                                            boxSize={5}
+                                                            transform={isExpanded ? "rotate(180deg)" : undefined}
+                                                            transition="transform 150ms"
+                                                        />
+                                                    </HStack>
+                                                </Flex>
+                                                {isExpanded && (
+                                                    <Stack gap={2} px={3} pb={3} pt={1} borderTopWidth="1px" borderColor="border">
+                                                        {([
+                                                            ['brandAnalytics.browser', row.browser],
+                                                            ['brandAnalytics.os', row.os],
+                                                            ['brandAnalytics.device', row.device_type],
+                                                            ['brandAnalytics.location', locationOf(row)],
+                                                        ] as const).map(([key, value]) => (
+                                                            <Box key={key}>
+                                                                <Text textStyle="label" color="muted">
+                                                                    {t(key)}
+                                                                </Text>
+                                                                <Text textStyle="bodySm" color="text">
+                                                                    {value || "—"}
+                                                                </Text>
+                                                            </Box>
+                                                        ))}
+                                                    </Stack>
+                                                )}
+                                            </Box>
+                                        );
+                                    })}
+                                </Stack>
+                            ) : (
+                                <Box borderRadius="surface" borderWidth="1px" borderColor="border" overflow="auto">
+                                    <Table.Root minW="480px">
+                                        <Table.Header>
+                                            <Table.Row bg="surfaceContainer.low">
+                                                <Table.ColumnHeader>{t('brandAnalytics.browser')}</Table.ColumnHeader>
+                                                <Table.ColumnHeader>{t('brandAnalytics.os')}</Table.ColumnHeader>
+                                                <Table.ColumnHeader>{t('brandAnalytics.device')}</Table.ColumnHeader>
+                                                <Table.ColumnHeader>{t('brandAnalytics.location')}</Table.ColumnHeader>
+                                                <Table.ColumnHeader>{t('brandAnalytics.count')}</Table.ColumnHeader>
                                             </Table.Row>
-                                        ))}
-                                    </Table.Body>
-                                </Table.Root>
-                            </Box>
-                        )}
-                    </Dialog.Body>
-                    <Dialog.Footer>
-                        <Button
-                            variant="ghost"
-                            color="muted"
-                            _hover={{ bg: "border", color: "text" }}
-                            onClick={onClose}
-                        >
-                            {t('common.close')}
-                        </Button>
-                    </Dialog.Footer>
-                    <Dialog.CloseTrigger asChild>
-                        <CloseButton size="sm" variant="ghost" aria-label={t('common.close')} />
-                    </Dialog.CloseTrigger>
-                </Dialog.Content>
-            </Dialog.Positioner>
+                                        </Table.Header>
+                                        <Table.Body>
+                                            {rows.map((row, i) => (
+                                                <Table.Row key={i}>
+                                                    <Table.Cell>{row.browser || "—"}</Table.Cell>
+                                                    <Table.Cell>{row.os || "—"}</Table.Cell>
+                                                    <Table.Cell>{row.device_type || "—"}</Table.Cell>
+                                                    <Table.Cell>{locationOf(row)}</Table.Cell>
+                                                    <Table.Cell>{row.event_count}</Table.Cell>
+                                                </Table.Row>
+                                            ))}
+                                        </Table.Body>
+                                    </Table.Root>
+                                </Box>
+                            )}
+                        </Dialog.Body>
+                        <Dialog.Footer>
+                            <Button
+                                variant="ghost"
+                                color="muted"
+                                _hover={{ bg: "border", color: "text" }}
+                                onClick={onClose}
+                            >
+                                {t('common.close')}
+                            </Button>
+                        </Dialog.Footer>
+                        <Dialog.CloseTrigger asChild>
+                            <CloseButton size="sm" variant="ghost" aria-label={t('common.close')} />
+                        </Dialog.CloseTrigger>
+                    </Dialog.Content>
+                </Dialog.Positioner>
+            </Portal>
         </Dialog.Root>
     );
 }

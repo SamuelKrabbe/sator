@@ -39,12 +39,9 @@ function cultivar(overrides: Partial<CultivarResponse> = {}): CultivarResponse {
 }
 
 function renderDialog(editCultivar: CultivarResponse | null) {
-  // Scoped to the container: the BRS ToggleTip portals a popover carrying the same
-  // role as the dialog.
-  const { container } = render(
+  render(
     <CultivarDialog open onClose={() => {}} onSubmit={vi.fn()} cultivar={editCultivar} />
   );
-  return container;
 }
 
 const SPECIES_FIXTURE: SpeciesOption[] = [
@@ -55,7 +52,7 @@ const SPECIES_FIXTURE: SpeciesOption[] = [
 // The species list comes from context, so exercising the select needs a provider —
 // renderDialog above deliberately has none and sees an empty list.
 function renderDialogWithSpecies(editCultivar: CultivarResponse | null, onSubmit: (data: { name: string; is_brs: boolean; species?: string }) => Promise<void>) {
-  const { container } = render(
+  render(
     <CultivarsContext.Provider
       value={{
         cultivars: [], cultivarsCount: 0, species: SPECIES_FIXTURE, details: null,
@@ -67,25 +64,32 @@ function renderDialogWithSpecies(editCultivar: CultivarResponse | null, onSubmit
       <CultivarDialog open onClose={() => {}} onSubmit={onSubmit} cultivar={editCultivar} />
     </CultivarsContext.Provider>,
   );
-  return container;
+}
+
+// The BRS info tip is a popover with role="dialog" too, and both portal to body.
+async function findFormDialog(): Promise<HTMLElement> {
+  const all = await screen.findAllByRole('dialog', { hidden: true });
+  const dialog = all.find((el) => el.dataset.scope === 'dialog');
+  if (!dialog) throw new Error('form dialog not rendered');
+  return dialog;
 }
 
 const AUTO_DETECTED_HINT = 'Marcado automaticamente porque o nome começa com "BRS". Você pode desmarcar.';
 
 describe('CultivarDialog auto-detect hint', () => {
   it('hides the hint for a manually-flagged cultivar whose name does not start with BRS', async () => {
-    const container = renderDialog(cultivar({ name: 'Capim BRS', is_brs: true }));
+    renderDialog(cultivar({ name: 'Capim BRS', is_brs: true }));
 
-    const dialog = await within(container).findByRole('dialog', { hidden: true });
+    const dialog = await findFormDialog();
     const checkbox = within(dialog).getByRole('checkbox', { hidden: true });
     expect(checkbox).toBeChecked();
     expect(within(dialog).queryByText(AUTO_DETECTED_HINT)).not.toBeInTheDocument();
   });
 
   it('shows the hint for an untouched cultivar whose name currently matches the BRS prefix', async () => {
-    const container = renderDialog(cultivar({ name: 'BRS Quenia', is_brs: true }));
+    renderDialog(cultivar({ name: 'BRS Quenia', is_brs: true }));
 
-    const dialog = await within(container).findByRole('dialog', { hidden: true });
+    const dialog = await findFormDialog();
     const checkbox = within(dialog).getByRole('checkbox', { hidden: true });
     expect(checkbox).toBeChecked();
     expect(within(dialog).getByText(AUTO_DETECTED_HINT)).toBeInTheDocument();
@@ -94,9 +98,9 @@ describe('CultivarDialog auto-detect hint', () => {
 
 describe('CultivarDialog live auto-toggle while typing', () => {
   it('auto-checks the box once the name gains a BRS prefix, and auto-unchecks it once removed', async () => {
-    const container = renderDialog(null);
+    renderDialog(null);
 
-    const dialog = await within(container).findByRole('dialog', { hidden: true });
+    const dialog = await findFormDialog();
     const nameInput = within(dialog).getByPlaceholderText('Nome da cultivar');
     const checkbox = within(dialog).getByRole('checkbox', { hidden: true });
 
@@ -113,9 +117,9 @@ describe('CultivarDialog live auto-toggle while typing', () => {
   });
 
   it('stops auto-toggling once the admin manually touches the checkbox', async () => {
-    const container = renderDialog(null);
+    renderDialog(null);
 
-    const dialog = await within(container).findByRole('dialog', { hidden: true });
+    const dialog = await findFormDialog();
     const nameInput = within(dialog).getByPlaceholderText('Nome da cultivar');
     const checkbox = within(dialog).getByRole('checkbox', { hidden: true });
 
@@ -133,9 +137,9 @@ describe('CultivarDialog live auto-toggle while typing', () => {
 describe('CultivarDialog species select', () => {
   it('omits species from the payload when the field is never touched', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
-    const container = renderDialogWithSpecies(null, onSubmit);
+    renderDialogWithSpecies(null, onSubmit);
 
-    const dialog = await within(container).findByRole('dialog', { hidden: true });
+    const dialog = await findFormDialog();
     fireEvent.change(within(dialog).getByPlaceholderText('Nome da cultivar'), { target: { value: 'Marandu' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar' }));
 
@@ -144,10 +148,10 @@ describe('CultivarDialog species select', () => {
 
   it('submits the selected binomial once the admin picks a species', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
-    const container = renderDialogWithSpecies(null, onSubmit);
+    renderDialogWithSpecies(null, onSubmit);
 
     const testUser = userEvent.setup();
-    const dialog = await within(container).findByRole('dialog', { hidden: true });
+    const dialog = await findFormDialog();
     fireEvent.change(within(dialog).getByPlaceholderText('Nome da cultivar'), { target: { value: 'Marandu' } });
     // The listbox portals to the body and is labelled by the display label,
     // while the payload carries the binomial the API stores.
@@ -166,10 +170,10 @@ describe('CultivarDialog species select', () => {
   it('submits an empty string to clear a species the admin explicitly un-selects', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     const editing = cultivar({ species: 'Urochloa brizantha', species_genus: 'Brachiaria', species_label: 'Brachiaria brizantha' });
-    const container = renderDialogWithSpecies(editing, onSubmit);
+    renderDialogWithSpecies(editing, onSubmit);
 
     const testUser = userEvent.setup();
-    const dialog = await within(container).findByRole('dialog', { hidden: true });
+    const dialog = await findFormDialog();
     const select = within(dialog).getByRole('combobox', { name: 'Espécie' });
     await waitFor(() => expect(select).toHaveTextContent('Brachiaria brizantha'));
 
