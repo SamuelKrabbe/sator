@@ -1,11 +1,11 @@
 import { Box, Card, Flex, Icon, Stack, Text } from '@chakra-ui/react'
-import { useState, lazy, memo, useCallback, useEffect, Suspense } from 'react'
-import { MdGrass, MdList } from "react-icons/md";
+import { useState, lazy, memo, useCallback, useEffect, useMemo, Suspense } from 'react'
+import { MdGrass, MdList, MdSearchOff } from "react-icons/md";
 import { useLanguage } from '@/i18n'
 import { toDisplayFormat } from '@/utils/formatting'
 import { type CultivarResponse, useCultivars } from '@/features/cultivars'
 import { type StandardWithPms, useStandards } from '@/features/standards'
-import { EmptyState, ErrorState, LoadingState } from '@/components/common'
+import { EmptyState, ErrorState, LoadingState, SearchBar } from '@/components/common'
 import { density } from '@/theme/density'
 
 // By path: the barrel is in the main bundle, so importing it here resolved to code
@@ -16,12 +16,27 @@ const importCultivarDetails = () =>
 
 const CultivarDetails = lazy(importCultivarDetails);
 
+// Sellers type without accents on a phone keyboard: "marandu" must find "Marandú".
+function foldForSearch(value: string): string {
+    return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+}
+
 export function CultivarList() {
     const { t } = useLanguage();
     const { cultivars, cultivarsCount, isLoading, error, refetch } = useCultivars();
     const { standards } = useStandards();
     const [selectedCultivarId, setSelectedCultivarId] = useState<string | null>(null)
     const [isOpen, setIsOpen] = useState(false)
+    const [search, setSearch] = useState('')
+
+    const visibleCultivars = useMemo(() => {
+        const term = foldForSearch(search.trim())
+        if (!term) return cultivars
+        return cultivars.filter((cultivar) =>
+            foldForSearch(cultivar.name).includes(term)
+            || (cultivar.species_label !== null && foldForSearch(cultivar.species_label).includes(term)),
+        )
+    }, [cultivars, search])
 
     // Warm the chunk as soon as the list mounts so the first card click
     // doesn't stall the drawer's open animation on a network+eval round trip.
@@ -49,22 +64,27 @@ export function CultivarList() {
                     <EmptyState icon={MdGrass} title={t('cultivars.emptyTitle')} description={t('cultivars.emptyBody')} />
                 ) : (
                     <>
-                        <Box mb={4}>
+                        <Stack gap={3} mb={4}>
+                            <SearchBar value={search} onChange={setSearch} placeholder={t('cultivars.searchPlaceholder')} />
                             <Text textStyle="label" color="primary">
                                 {cultivarsCount}{' '}
                                 {cultivarsCount === 1 ? t('cultivars.cultivarAvailable') : t('cultivars.cultivarsAvailable')}
                             </Text>
-                        </Box>
-                        <Flex wrap="wrap" justify="center" gap={3}>
-                            {cultivars.map((cultivar) => (
-                                <CultivarCard
-                                    key={cultivar.id}
-                                    cultivar={cultivar}
-                                    standards={standards}
-                                    onSelect={handleCultivarClick}
-                                />
-                            ))}
-                        </Flex>
+                        </Stack>
+                        {visibleCultivars.length === 0 ? (
+                            <EmptyState icon={MdSearchOff} title={t('cultivars.noMatchTitle')} description={t('cultivars.noMatchBody')} />
+                        ) : (
+                            <Flex wrap="wrap" justify="center" gap={3}>
+                                {visibleCultivars.map((cultivar) => (
+                                    <CultivarCard
+                                        key={cultivar.id}
+                                        cultivar={cultivar}
+                                        standards={standards}
+                                        onSelect={handleCultivarClick}
+                                    />
+                                ))}
+                            </Flex>
+                        )}
                     </>
                 )}
             </Box>

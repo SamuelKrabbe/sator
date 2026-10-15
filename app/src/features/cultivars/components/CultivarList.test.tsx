@@ -349,3 +349,36 @@ describe('CultivarList states', () => {
         expect(screen.queryByText(/boom/)).not.toBeInTheDocument()
     })
 })
+
+describe('CultivarList search', () => {
+    function renderSearchable() {
+        const list = cultivars()
+        list.push({ ...list[1], id: 'cultivar-3', name: 'Marandú', species_label: 'Urochloa brizantha' })
+        return renderListWith({ cultivars: list, cultivarsCount: list.length })
+    }
+
+    it('filters by name ignoring case and accents', async () => {
+        renderSearchable()
+        await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar cultivar' }), 'MARANDU')
+        expect(screen.getByText('Marandú')).toBeInTheDocument()
+        expect(screen.queryByText('Xaraés')).not.toBeInTheDocument()
+        expect(screen.queryByText('BRS Piatã')).not.toBeInTheDocument()
+    })
+
+    it('matches the species label too', async () => {
+        renderSearchable()
+        await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar cultivar' }), 'brizantha')
+        expect(screen.getByText('Marandú')).toBeInTheDocument()
+        expect(screen.queryByText('Xaraés')).not.toBeInTheDocument()
+    })
+
+    it('shows a no-match state that clears the search', async () => {
+        renderSearchable()
+        const input = screen.getByRole('searchbox', { name: 'Buscar cultivar' })
+        await userEvent.type(input, 'zzz')
+        expect(screen.getByText('Nenhuma cultivar encontrada')).toBeInTheDocument()
+        await userEvent.click(screen.getByRole('button', { name: 'Limpar busca' }))
+        expect(input).toHaveValue('')
+        expect(screen.getByText('Xaraés')).toBeInTheDocument()
+    })
+})

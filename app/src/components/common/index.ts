@@ -7,3 +7,4 @@ export * from './ErrorState';
 export * from './LoadingState';
 export * from './FormField';
 export * from './MetricRow';
+export * from './SearchBar';

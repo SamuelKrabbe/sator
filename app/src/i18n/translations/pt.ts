@@ -193,9 +193,16 @@ export const pt = {
     chipLabel: 'Cálculo {{chip}}',
     addSecondHint: 'Adicione um segundo cálculo para ver a comparação.',
   },
+  searchBar: {
+    placeholder: 'Buscar...',
+    clear: 'Limpar busca',
+  },
   cultivars: {
     cultivarAvailable: 'cultivar disponível',
     cultivarsAvailable: 'cultivares disponíveis',
+    searchPlaceholder: 'Buscar cultivar',
+    noMatchTitle: 'Nenhuma cultivar encontrada',
+    noMatchBody: 'Tente outro nome ou espécie.',
     emptyTitle: 'Nenhuma cultivar disponível',
     emptyBody: 'Assim que sua marca cadastrar cultivares, elas aparecem aqui.',
     loadFailedBody: 'Verifique sua conexão e tente novamente.',
