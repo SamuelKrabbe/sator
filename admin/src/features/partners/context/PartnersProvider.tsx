@@ -161,9 +161,11 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     void runBrandsSync();
   };
 
-  const suggestCode = async () => PartnersRepository.suggestCode();
+  // Stable on purpose: the form dialogs list both in their reset effects, and a new
+  // identity per render would wipe an open form.
+  const suggestCode = useCallback(() => PartnersRepository.suggestCode(), []);
 
-  const getDefaultBrsBrandInfo = async () => PartnersRepository.getDefaultBrsBrandInfo();
+  const getDefaultBrsBrandInfo = useCallback(() => PartnersRepository.getDefaultBrsBrandInfo(), []);
 
   return (
     <PartnersContext.Provider
