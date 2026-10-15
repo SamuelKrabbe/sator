@@ -16,6 +16,7 @@ vi.mock('./chrome', () => ({
     neutralMedium: [0, 0, 0],
     text: [0, 0, 0],
     textLight: [0, 0, 0],
+    logoPlateDark: [0, 0, 0],
     white: [255, 255, 255],
   },
   drawHeader: () => ({ headerHeight: 50, dateStr: '15 de agosto de 2026', timeStr: '09:00', now: new Date() }),
@@ -46,7 +47,7 @@ function entry(cultivarName: string, weightPerHectare: string, germination = '10
   } as unknown as ComparisonEntry
 }
 
-const watermark = { partnerLogoUrl: '', partnerBrandLogoUrl: '' }
+const watermark = { partnerLogoUrl: '', partnerBrandLogoUrl: '', partnerLogoPlate: 'light' as const, partnerBrandLogoPlate: 'light' as const }
 const fallbacks = { partnerLogo: null, partnerBrandLogo: null }
 
 const a = entry('Marandu', '4')

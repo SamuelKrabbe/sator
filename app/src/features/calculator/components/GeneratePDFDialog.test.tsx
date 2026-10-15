@@ -113,10 +113,13 @@ vi.mock('@/lib/pdf', () => ({
         if (!brs) return null
         return {
             partnerLogoUrl: session.partnerLogoUrl,
+            partnerLogoPlate: session.partnerLogoPlate,
             partnerBrandLogoUrl: brs.partnerBrandLogoUrl,
+            partnerBrandLogoPlate: brs.partnerBrandLogoPlate,
         }
     },
     BUNDLED_WATERMARK_FALLBACKS: { partnerLogo: null, partnerBrandLogo: null },
+    BUNDLED_FALLBACK_LOGO: '/logos/basso/basso.png',
 }))
 
 // Static import, so it is stubbed separately from the dynamic pdf module.

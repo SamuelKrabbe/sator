@@ -84,6 +84,14 @@ describe('getBrsBrand', () => {
         await expect(getBrsBrand('brand-1')).resolves.toEqual(BRAND)
     })
 
+    // The footer paints a dark patch from this plate; losing it offline puts light ink on white.
+    it('keeps the licensed logo plate in the offline fallback', async () => {
+        await seedCache({ ...BRAND, brand_logo_plate: 'dark', sessionBrandId: 'brand-1' })
+        fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+        await expect(getBrsBrand('brand-1')).resolves.toMatchObject({ brand_logo_plate: 'dark' })
+    })
+
     it('returns null when the network fetch fails and nothing is cached', async () => {
         fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
 
