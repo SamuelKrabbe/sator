@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { HeaderActionOverlay } from './HeaderActionOverlay'
+import { AppSelect } from './AppSelect'
 import { PageHeaderProvider, useHeaderOverlay } from '@/components/layout/PageHeaderContext'
 
 // matchMedia is stubbed to no-match, so useBreakpointValue resolves to base unless
@@ -150,6 +152,26 @@ describe('HeaderActionOverlay', () => {
     fireEvent.keyDown(screen.getByLabelText('control'), { key: 'Escape' })
     expect(screen.queryByLabelText('control')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Search users' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('lets Escape close an open select inside the panel without closing the panel', async () => {
+    const user = userEvent.setup()
+    render(
+      <ChakraProvider value={defaultSystem}>
+        <PageHeaderProvider>
+          <HeaderActionOverlay icon={<span>icon</span>} label="Filter" closeLabel="Close">
+            <AppSelect value="" onValueChange={() => {}} label="Brand" placeholder="All" options={[{ label: 'Acme', value: 'acme' }]} />
+          </HeaderActionOverlay>
+        </PageHeaderProvider>
+      </ChakraProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    await user.click(screen.getByRole('combobox'))
+    await screen.findByRole('option', { name: 'Acme' })
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('option', { name: 'Acme' })).not.toBeInTheDocument())
+    expect(screen.getByRole('combobox')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filter' })).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('hides the children again via the close button and returns focus to the trigger', () => {

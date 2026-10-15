@@ -81,7 +81,8 @@ export function HeaderActionOverlay({ icon, label, closeLabel, children, inlineF
           px={4}
           zIndex="1"
           onKeyDown={(e) => {
-            if (e.key === "Escape") close();
+            // React bubbles keys out of portals: an open select's Escape is its own, not the panel's.
+            if (e.key === "Escape" && panelRef.current?.contains(e.target as Node)) close();
           }}
         >
           <Box flex="1" minW={0}>
