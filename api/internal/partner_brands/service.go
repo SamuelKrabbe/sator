@@ -35,6 +35,8 @@ func classifyWriteError(err error) error {
 		return myerrors.ErrPartnerNotFound
 	case "partner_brands_brand_id_fkey":
 		return myerrors.ErrBrandNotFound
+	case "partner_brands_code_check":
+		return myerrors.ErrInvalidBrandCode
 	}
 	return fmt.Errorf("writing partner brand: %w", err)
 }
@@ -114,11 +116,25 @@ func (s *PartnerBrandService) UpdatePartnerBrand(ctx context.Context, actorID, i
 	if err != nil {
 		return PartnerBrandModel{}, fmt.Errorf("creating event: %w", err)
 	}
+	moved := brandID != existing.BrandID
+	var movedEvent sqlc.Event
+	if moved {
+		// The app reloads standards on this entity, not on session_refresh.
+		movedEvent, err = qtx.CreateEvent(ctx, sqlc.CreateEventParams{
+			Type: "partner_brand_moved", Entity: "brand_standards", CreatedBy: actorID,
+		})
+		if err != nil {
+			return PartnerBrandModel{}, fmt.Errorf("creating event: %w", err)
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return PartnerBrandModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
 
 	s.e.Broadcast(event)
+	if moved {
+		s.e.Broadcast(movedEvent)
+	}
 	if revoked {
 		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String())
 	}

@@ -60,8 +60,9 @@ ALTER TABLE partner_brands
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM partner_brands WHERE brand_id <> id)
-       OR EXISTS (SELECT 1 FROM brands b WHERE NOT EXISTS (SELECT 1 FROM partner_brands pb WHERE pb.id = b.id)) THEN
-        RAISE EXCEPTION 'cannot fold brands back into partner_brands: a code sells another row''s brand, or a brand has no same-id code';
+       OR EXISTS (SELECT 1 FROM brands b WHERE NOT EXISTS (SELECT 1 FROM partner_brands pb WHERE pb.id = b.id))
+       OR EXISTS (SELECT 1 FROM brands b JOIN partner_brands pb ON pb.id = b.id WHERE b.partner_id <> pb.partner_id) THEN
+        RAISE EXCEPTION 'cannot fold brands back into partner_brands: a code sells another row''s brand, a brand has no same-id code, or a brand changed owner';
     END IF;
 END $$;
 

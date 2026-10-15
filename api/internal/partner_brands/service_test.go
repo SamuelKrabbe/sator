@@ -141,6 +141,7 @@ func TestClassifyWriteError(t *testing.T) {
 		"partner_brands_partner_brand_unique": myerrors.ErrPartnerBrandExists,
 		"partner_brands_partner_id_fkey":      myerrors.ErrPartnerNotFound,
 		"partner_brands_brand_id_fkey":        myerrors.ErrBrandNotFound,
+		"partner_brands_code_check":           myerrors.ErrInvalidBrandCode,
 	}
 	for constraint, want := range cases {
 		got := classifyWriteError(&pgconn.PgError{Code: "23505", ConstraintName: constraint})

@@ -76,6 +76,7 @@ func (s *BrandService) CreateBrand(
 	// inside the insert's transaction.
 	if req.IsDefaultBrsBrand {
 		if err := qtx.ClearDefaultBrsBrand(ctx); err != nil {
+			_ = tx.Rollback(ctx) // no storage call while the transaction is open
 			_ = s.img.DeleteImage(ctx, imgModel.ID)
 			return BrandModel{}, fmt.Errorf("clearing previous default BRS brand: %w", err)
 		}
@@ -90,6 +91,7 @@ func (s *BrandService) CreateBrand(
 		LogoPlate:         logoPlate,
 	})
 	if err != nil {
+		_ = tx.Rollback(ctx)                    // no storage call while the transaction is open
 		_ = s.img.DeleteImage(ctx, imgModel.ID) // Undo storage save on constraint failures
 		if helpers.IsForeignKeyViolation(err) {
 			return BrandModel{}, myerrors.ErrPartnerNotFound
@@ -169,11 +171,15 @@ func (s *BrandService) UpdateBrand(
 	defer tx.Rollback(ctx)
 
 	qtx := sqlc.New(tx)
+	abort := func() {
+		_ = tx.Rollback(ctx) // no storage call while the transaction is open
+		dropNewLogo()
+	}
 
 	name := existing.Name
 	if req.Name != nil {
 		if *req.Name == "" {
-			dropNewLogo()
+			abort()
 			return BrandModel{}, myerrors.ErrBrandNameRequired
 		}
 		name = *req.Name
@@ -200,7 +206,7 @@ func (s *BrandService) UpdateBrand(
 	// write and an admin has to unset the old holder by hand.
 	if defaultBrsHolderMoved(req) {
 		if err := qtx.ClearDefaultBrsBrand(ctx); err != nil {
-			dropNewLogo()
+			abort()
 			return BrandModel{}, fmt.Errorf("clearing previous default BRS brand: %w", err)
 		}
 	}
@@ -215,7 +221,7 @@ func (s *BrandService) UpdateBrand(
 		LogoPlate:         logoPlate,
 	})
 	if err != nil {
-		dropNewLogo()
+		abort()
 		if helpers.IsCheckViolation(err) {
 			return BrandModel{}, myerrors.ErrDefaultBrsBrandMustSellBrs
 		}
@@ -227,7 +233,7 @@ func (s *BrandService) UpdateBrand(
 
 	codeIDs, err := qtx.ListPartnerBrandIDsByBrandID(ctx, brandID)
 	if err != nil {
-		dropNewLogo()
+		abort()
 		return BrandModel{}, fmt.Errorf("listing codes selling the brand: %w", err)
 	}
 

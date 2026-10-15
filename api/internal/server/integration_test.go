@@ -2077,10 +2077,14 @@ func TestSecurity_BrandSessionCannotListPartners(t *testing.T) {
 	e.createBrand(t, owner, p.ID, "Acme Brand", "2468")
 	client := e.loginBrand(t, "2468")
 
-	// 401, not 403: a staff route reads only the staff cookie, so the brand's is never parsed.
+	// 403, not 401: an installed app rotates its refresh token on every 401.
 	resp, _ := e.doJSON(t, client, http.MethodGet, "/partners", nil)
-	if resp.StatusCode != http.StatusUnauthorized {
-		t.Fatalf("brand session listing partners: got %d, want 401", resp.StatusCode)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("brand session listing partners: got %d, want 403", resp.StatusCode)
+	}
+	anon := e.newClient(t)
+	if resp, _ := e.doJSON(t, anon, http.MethodGet, "/partners", nil); resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("anonymous listing partners: got %d, want 401", resp.StatusCode)
 	}
 }
 

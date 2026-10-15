@@ -127,3 +127,18 @@ func TestMigration00027_DownRefusesOnceACodeIsMoved(t *testing.T) {
 		t.Fatal("down succeeded although a code sells another row's brand")
 	}
 }
+
+func TestMigration00027_DownRefusesOnceABrandChangesOwner(t *testing.T) {
+	db := SetupScratchAt(t, 26)
+	seedProductionShape(t, db)
+	if err := goose.UpTo(db, MigrationsDir(), 27); err != nil {
+		t.Fatalf("migrating up: %v", err)
+	}
+	// PATCH /brands/{id} handing Nova Safra to Alvorada: its same-id code stays with Basso.
+	if _, err := db.Exec(`UPDATE brands SET partner_id = '00000000-0000-0000-0000-0000000000b3' WHERE id = '00000000-0000-0000-0000-0000000000c2'`); err != nil {
+		t.Fatalf("changing the owner: %v", err)
+	}
+	if err := goose.DownTo(db, MigrationsDir(), 26); err == nil {
+		t.Fatal("down succeeded although a brand changed owner")
+	}
+}

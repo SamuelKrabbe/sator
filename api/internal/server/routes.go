@@ -102,6 +102,22 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 		return csrfProtect(requireAuth(requireActivePartner(h)))
 	}
 	staffOnly := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireStaffAuth(requireStaff(h))) }
+	// A brand session must get 403 here, not 401: an installed app rotates its refresh token on every 401.
+	staffOrForbidBrand := func(h http.HandlerFunc) http.Handler {
+		staff := staffOnly(h)
+		other := csrfProtect(requireBrandAuth(requireStaff(h)))
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if _, err := r.Cookie(userauth.AuthCookieName); err == nil {
+				staff.ServeHTTP(w, r)
+				return
+			}
+			if _, err := r.Cookie(userauth.RefreshCookieName); err == nil {
+				staff.ServeHTTP(w, r)
+				return
+			}
+			other.ServeHTTP(w, r)
+		})
+	}
 	brandOnly := func(h http.HandlerFunc) http.Handler {
 		return csrfProtect(requireBrandAuth(requireBrand(requireActivePartner(h))))
 	}
@@ -161,7 +177,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("PATCH  "+api+"/cultivars/{id}/details", staffOnly(cultivarHandler.UpdateCultivarDetails))
 	handle("DELETE "+api+"/cultivars/{id}/details", staffOnly(cultivarHandler.DeleteCultivarDetails))
 
-	handle("GET    "+api+"/partners", staffOnly(partnerHandler.ListPartners))
+	handle("GET    "+api+"/partners", staffOrForbidBrand(partnerHandler.ListPartners))
 	handle("GET    "+api+"/partners/{id}", protected(partnerHandler.GetPartnerByID))
 	handle("POST   "+api+"/partners", staffOnly(partnerHandler.CreatePartner))
 	handle("PATCH  "+api+"/partners/{id}", staffOnly(partnerHandler.UpdatePartner))
