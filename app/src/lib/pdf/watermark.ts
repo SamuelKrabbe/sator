@@ -12,6 +12,7 @@ export function resolveWatermark(
   return {
     partnerLogoUrl: sessionWatermark.partnerLogoUrl,
     partnerLogoPlate: sessionWatermark.partnerLogoPlate,
+    partnerWebsiteUrl: sessionWatermark.partnerWebsiteUrl,
     partnerBrandLogoUrl: brsWatermark.partnerBrandLogoUrl,
     partnerBrandLogoPlate: brsWatermark.partnerBrandLogoPlate,
   };

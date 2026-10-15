@@ -124,10 +124,12 @@ export function usePdfWatermark(isBrs: boolean) {
         // report, BRS or not — only the brand mark differs.
         let partnerLogoUrl = '';
         let partnerLogoPlate: LogoPlate = 'light';
+        let partnerWebsiteUrl: string | undefined;
         if (brand?.partner_id) {
             try {
                 const partnerData = await getPartnerByID(brand.partner_id);
                 partnerLogoPlate = partnerData?.logo_plate ?? 'light';
+                partnerWebsiteUrl = partnerData?.website_url || undefined;
                 if (partnerData?.logo_image_id) {
                     partnerLogoUrl = (await getImageURL(partnerData.logo_image_id)).url;
                 }
@@ -150,6 +152,7 @@ export function usePdfWatermark(isBrs: boolean) {
             partnerLogoPlate,
             partnerBrandLogoUrl,
             partnerBrandLogoPlate: brand?.logo_plate ?? 'light',
+            partnerWebsiteUrl,
         };
 
         return {

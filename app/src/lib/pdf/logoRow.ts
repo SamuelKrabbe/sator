@@ -5,6 +5,9 @@ export interface LogoSlot {
   plate: LogoPlate
   // null: nothing may stand in for this logo (a BRS licence holder's), so the report is refused.
   fallback: string | null
+  // Where clicking the stamp leads; the stand-in has its own site.
+  link?: string
+  fallbackLink?: string
 }
 
 export interface LoadedLogo {
@@ -12,6 +15,7 @@ export interface LoadedLogo {
   plate: LogoPlate
   // Where the bytes came from: two slots that fell back share one source.
   source: string
+  link?: string
 }
 
 // The logos a report stamps, in order, or null when one with no stand-in failed.
@@ -23,7 +27,7 @@ export async function loadLogos(
   for (const slot of slots) {
     if (slot.url) {
       try {
-        loaded.push({ dataUrl: await fetchImage(slot.url), plate: slot.plate, source: slot.url })
+        loaded.push({ dataUrl: await fetchImage(slot.url), plate: slot.plate, source: slot.url, link: slot.link })
         continue
       } catch (e) {
         console.warn(`Could not load logo ${slot.url}:`, e)
@@ -32,7 +36,7 @@ export async function loadLogos(
     if (slot.fallback === null) return null
     try {
       // Bundled artwork is drawn for the light plate.
-      loaded.push({ dataUrl: await fetchImage(slot.fallback), plate: 'light', source: slot.fallback })
+      loaded.push({ dataUrl: await fetchImage(slot.fallback), plate: 'light', source: slot.fallback, link: slot.fallbackLink })
     } catch (e) {
       console.warn(`Could not load fallback logo (${slot.fallback}):`, e)
     }

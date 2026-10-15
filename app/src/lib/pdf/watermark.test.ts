@@ -33,4 +33,9 @@ describe('resolveWatermark', () => {
   it('blocks generation for a BRS cultivar with no BRS brand', () => {
     expect(resolveWatermark(true, session, null)).toBeNull();
   });
+
+  it('keeps the session partner’s website on a BRS report', () => {
+    const s = { ...session, partnerWebsiteUrl: 'https://store.com.br' };
+    expect(resolveWatermark(true, s, brs)?.partnerWebsiteUrl).toBe('https://store.com.br');
+  });
 });

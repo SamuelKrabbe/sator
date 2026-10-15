@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { usePdfWatermark } from './usePdfWatermark'
 
-const { authState, getBrsBrandMock, getImageURLMock } = vi.hoisted(() => ({
+const { authState, getBrsBrandMock, getImageURLMock, getPartnerByIDMock } = vi.hoisted(() => ({
     authState: {
         brand: {
             id: 'brand-1',
@@ -15,6 +15,7 @@ const { authState, getBrsBrandMock, getImageURLMock } = vi.hoisted(() => ({
     },
     getBrsBrandMock: vi.fn(),
     getImageURLMock: vi.fn(),
+    getPartnerByIDMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth', () => ({
@@ -23,7 +24,7 @@ vi.mock('@/features/auth', () => ({
 }))
 vi.mock('@/features/brs', () => ({ getBrsBrand: getBrsBrandMock }))
 vi.mock('@/features/images', () => ({ getImageURL: getImageURLMock }))
-vi.mock('@/features/partners', () => ({ getPartnerByID: vi.fn() }))
+vi.mock('@/features/partners', () => ({ getPartnerByID: getPartnerByIDMock }))
 
 beforeEach(() => {
     getBrsBrandMock.mockReset().mockResolvedValue(null)
@@ -64,5 +65,15 @@ describe('usePdfWatermark for a licensed brand', () => {
 
         await waitFor(() => expect(result.current.brsBrand?.name).toBe('Ponto Alto'))
         expect(getImageURLMock).toHaveBeenCalledWith('brs-logo')
+    })
+})
+
+describe('usePdfWatermark at generate time', () => {
+    it('carries the partner website so the report footer can link its logo', async () => {
+        getPartnerByIDMock.mockResolvedValue({ id: 'p1', logo_image_id: 'plogo-1', website_url: 'https://store.com.br' })
+        const { result } = renderHook(() => usePdfWatermark(false))
+
+        const { watermarkData } = await result.current.resolveForGeneration()
+        expect(watermarkData.partnerWebsiteUrl).toBe('https://store.com.br')
     })
 })

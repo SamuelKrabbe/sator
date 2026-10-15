@@ -47,6 +47,21 @@ describe('loadLogos', () => {
     })
 })
 
+describe('loadLogos links', () => {
+    it('links a loaded logo to its site and a stand-in to the stand-in’s site', async () => {
+        const got = await loadLogos([
+            { url: 'https://img/store', plate: 'light', fallback: BASSO, link: 'https://store.com.br', fallbackLink: 'https://basso' },
+            { url: 'https://img/brand', plate: 'light', fallback: BASSO, fallbackLink: 'https://basso' },
+        ], fetchOnly(['https://img/store', BASSO]))
+        expect(got?.map((l) => [l.source, l.link])).toEqual([['https://img/store', 'https://store.com.br'], [BASSO, 'https://basso']])
+    })
+
+    it('leaves a logo with no site unlinked', async () => {
+        const got = await loadLogos([{ url: 'https://img/brand', plate: 'light', fallback: null }], fetchOnly(['https://img/brand']))
+        expect(got?.[0].link).toBeUndefined()
+    })
+})
+
 describe('distinctLogos', () => {
     it('keeps order and every distinct logo', () => {
         expect(distinctLogos([logo('mhm'), logo('store'), logo('mhm'), logo('brand')]).map((l) => l.source))

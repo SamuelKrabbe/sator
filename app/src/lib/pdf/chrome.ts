@@ -1,5 +1,6 @@
 import type { ClientData } from '@/features/calculator';
 import type { DictKey } from '@/i18n';
+import { BASSO_WEBSITE_URL, MHM_WEBSITE_URL } from '@/constants/credits';
 import type { LogoPlate } from '@/utils/logoPlate';
 import type { WatermarkData, WatermarkFallbacks } from './types';
 import { distinctLogos, FOOTER_LOGO_HEIGHT_MM, layoutFooterLogos, loadLogos, type LoadedLogo } from './logoRow';
@@ -221,9 +222,12 @@ const WATERMARK_OPACITY = 0.09
 const WATERMARK_DPI = 200
 const MM_PER_INCH = 25.4
 
+// Every bundled stand-in is Basso's artwork (BUNDLED_FALLBACK_LOGO); brands have no site of their own.
 const loaded = await loadLogos([
-  { url: watermarkData.partnerLogoUrl || null, plate: watermarkData.partnerLogoPlate, fallback: watermarkFallbacks.partnerLogo },
-  { url: watermarkData.partnerBrandLogoUrl || null, plate: watermarkData.partnerBrandLogoPlate, fallback: watermarkFallbacks.partnerBrandLogo },
+  { url: watermarkData.partnerLogoUrl || null, plate: watermarkData.partnerLogoPlate, fallback: watermarkFallbacks.partnerLogo,
+    link: watermarkData.partnerWebsiteUrl || undefined, fallbackLink: BASSO_WEBSITE_URL },
+  { url: watermarkData.partnerBrandLogoUrl || null, plate: watermarkData.partnerBrandLogoPlate, fallback: watermarkFallbacks.partnerBrandLogo,
+    fallbackLink: BASSO_WEBSITE_URL },
 ], fetchImageAsDataUrl)
 if (loaded === null) {
   console.warn('A logo that nothing may stand in for failed to load; refusing the report.')
@@ -264,18 +268,18 @@ const logoY = footerY - 1
 
 let mhm: LoadedLogo | null = null
 try {
-  mhm = { dataUrl: await fetchImageAsDataUrl('/logos/mhm/mhm_160.png'), plate: 'light', source: 'mhm' }
+  mhm = { dataUrl: await fetchImageAsDataUrl('/logos/mhm/mhm_160.png'), plate: 'light', source: 'mhm', link: MHM_WEBSITE_URL }
 } catch (e) {
   console.warn('Could not load MHM logo:', e)
 }
 // MHM is the producer's credit; the seller and the brand are the watermark's logos.
 const row = distinctLogos(mhm ? [mhm, ...loaded] : loaded)
 const footerPx = Math.round((FOOTER_LOGO_HEIGHT_MM / MM_PER_INCH) * 300)
-const footerImages: { dataUrl: string; aspect: number; plate: LogoPlate }[] = []
+const footerImages: { dataUrl: string; aspect: number; plate: LogoPlate; link?: string }[] = []
 for (const logo of row) {
   try {
     const { dataUrl, width, height } = await loadImageWithOpacity(logo.dataUrl, 1, footerPx)
-    footerImages.push({ dataUrl, aspect: width / height, plate: logo.plate })
+    footerImages.push({ dataUrl, aspect: width / height, plate: logo.plate, link: logo.link })
   } catch (e) {
     console.warn(`Could not render footer logo (${logo.source}):`, e)
   }
@@ -311,6 +315,7 @@ for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
       doc.roundedRect(slot.x - 1.5, y - 1.5, slot.width + 3, slot.height + 3, 1.5, 1.5, 'F')
     }
     doc.addImage(img.dataUrl, 'PNG', slot.x, y, slot.width, slot.height)
+    if (img.link) doc.link(slot.x, y, slot.width, slot.height, { url: img.link })
   })
 
   doc.setFontSize(7)

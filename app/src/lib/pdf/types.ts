@@ -5,6 +5,7 @@ export interface WatermarkData {
   partnerBrandLogoUrl: string;
   partnerLogoPlate: LogoPlate;
   partnerBrandLogoPlate: LogoPlate;
+  partnerWebsiteUrl?: string;
 }
 
 export interface WatermarkFallbacks {
