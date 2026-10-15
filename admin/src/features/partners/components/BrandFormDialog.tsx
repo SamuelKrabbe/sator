@@ -79,6 +79,8 @@ export function BrandFormDialog({
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [canSellBrs, setCanSellBrs] = useState(false);
     const [isDefaultBrsBrand, setIsDefaultBrsBrand] = useState(false);
+    // Edit sends only flags that moved off this snapshot, so another admin's change in the meantime survives.
+    const brsSnapshotRef = useRef({ canSellBrs: false, isDefaultBrsBrand: false });
     const [defaultBrsBrandInfo, setDefaultBrsBrandInfo] = useState<DefaultBrsBrandInfo | null>(null);
 
     // Resolves the already-persisted logo (edit mode) via a presigned URL;
@@ -107,6 +109,10 @@ export function BrandFormDialog({
             });
             setCanSellBrs(brand.can_sell_brs);
             setIsDefaultBrsBrand(brand.is_default_brs_brand);
+            brsSnapshotRef.current = {
+                canSellBrs: brand.can_sell_brs,
+                isDefaultBrsBrand: brand.is_default_brs_brand,
+            };
 
             // Supplementary hint only; the form is usable without it.
             onGetDefaultBrsBrandInfo()
@@ -201,15 +207,17 @@ export function BrandFormDialog({
                 partner_id: partnerId,
                 logo: logoFile ?? undefined,
                 logo_plate: logoPlate,
-                can_sell_brs: canSellBrs,
-                is_default_brs_brand: isDefaultBrsBrand,
+                ...(!isEdit || canSellBrs !== brsSnapshotRef.current.canSellBrs ? { can_sell_brs: canSellBrs } : {}),
+                ...(!isEdit || isDefaultBrsBrand !== brsSnapshotRef.current.isDefaultBrsBrand
+                    ? { is_default_brs_brand: isDefaultBrsBrand }
+                    : {}),
             });
             onClose();
             onChange();
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }
-    }, [form, partnerId, logoFile, logoPlate, isValid, canSellBrs, isDefaultBrsBrand, onSubmit, onClose, onChange]);
+    }, [form, partnerId, logoFile, logoPlate, isValid, canSellBrs, isDefaultBrsBrand, isEdit, onSubmit, onClose, onChange]);
 
     return (
         <Dialog.Root

@@ -137,3 +137,51 @@ describe('BrandFormDialog fields', () => {
         )
     })
 })
+
+// The dialog's snapshot is stale by submit time; a flag it did not touch must stay
+// out of the payload or it overwrites another admin's change.
+describe('BrandFormDialog BRS flags on edit', () => {
+    const LICENSED = { ...BRAND, can_sell_brs: true, is_default_brs_brand: true }
+
+    it('omits both flags when only the name changed', async () => {
+        stubImageURL()
+        const { onSubmit, user } = setup({ brand: LICENSED })
+        const name = await screen.findByLabelText(/nome/i)
+        await user.clear(name)
+        await user.type(name, 'Golden 2')
+        await user.click(screen.getByRole('button', { name: /salvar/i }))
+
+        await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+        const sent = onSubmit.mock.calls[0][0]
+        expect(sent.name).toBe('Golden 2')
+        expect(sent).not.toHaveProperty('can_sell_brs')
+        expect(sent).not.toHaveProperty('is_default_brs_brand')
+    })
+
+    it('sends both flags when the licence is revoked, since that also drops the default', async () => {
+        stubImageURL()
+        const { onSubmit, user } = setup({ brand: LICENSED })
+        await user.click(await screen.findByRole('checkbox', { name: /pode vender/i, hidden: true }))
+        await user.click(screen.getByRole('button', { name: /salvar/i }))
+
+        await waitFor(() =>
+            expect(onSubmit).toHaveBeenCalledWith(
+                expect.objectContaining({ can_sell_brs: false, is_default_brs_brand: false }),
+            ),
+        )
+    })
+
+    it('sends both flags for a new brand', async () => {
+        const { onSubmit, user } = setup()
+        await user.type(await screen.findByLabelText(/nome/i), 'Novo')
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement
+        fireEvent.change(input, { target: { files: [logoFile()] } })
+        await user.click(screen.getByRole('button', { name: /adicionar|salvar|criar/i }))
+
+        await waitFor(() =>
+            expect(onSubmit).toHaveBeenCalledWith(
+                expect.objectContaining({ can_sell_brs: false, is_default_brs_brand: false }),
+            ),
+        )
+    })
+})
