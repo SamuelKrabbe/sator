@@ -263,7 +263,11 @@ export const es = {
   partners: {
     deleteAria: 'Eliminar socio',
     deleteDialogTitle: '¿Eliminar el socio {{name}}?',
-    deleteDialogBody: 'Las marcas y los estándares de este socio se van con él. No se puede deshacer.',
+    deleteDialogBody: 'Las marcas, los estándares y los códigos de este socio se van con él, y quien use esos códigos pierde el acceso al instante. No se puede deshacer.',
+    codeSingular: 'código',
+    codePlural: 'códigos',
+    codesAria: 'Códigos',
+    resoldError: 'Otro socio todavía vende una marca de este socio. Elimine primero sus códigos en Códigos.',
     addButton: 'Agregar socio',
     searchPlaceholder: 'Buscar socio...',
     emptyState: 'No se encontraron socios.',

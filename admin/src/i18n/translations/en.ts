@@ -263,7 +263,11 @@ export const en = {
   partners: {
     deleteAria: 'Delete partner',
     deleteDialogTitle: 'Delete the partner {{name}}?',
-    deleteDialogBody: "This partner's brands and standards go with it. This cannot be undone.",
+    deleteDialogBody: "This partner's brands, standards and codes go with it, and anyone using those codes loses access at once. This cannot be undone.",
+    codeSingular: 'code',
+    codePlural: 'codes',
+    codesAria: 'Codes',
+    resoldError: 'Another partner still sells a brand of this partner. Delete their codes under Codes first.',
     addButton: 'Add partner',
     searchPlaceholder: 'Search partner...',
     emptyState: 'No partners found.',

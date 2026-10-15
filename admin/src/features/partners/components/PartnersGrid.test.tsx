@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthUserResponse } from '@/features/users'
 import type { PartnerResponse } from '@/features/partners'
+import { ApiError } from '@/lib/api'
 import { screen, userEvent, waitFor, fireEvent, loginAs, acceptLegalTerms } from '@/test/utils'
 
 const {
@@ -380,6 +381,31 @@ describe('PartnersGrid logo states', () => {
         // that fire after jsdom has torn the document down.
         await testUser.keyboard('{Escape}')
         await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
+    })
+})
+
+describe('Partners, their brands and their codes', () => {
+    it('shows owned brands and codes held, separately', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ name: 'Basso', metadata: { brandsCount: 2, codesCount: 3 } })]
+        await loginToPartners()
+        await screen.findByText('Basso')
+        expect(screen.getByText('2 marcas')).toBeInTheDocument()
+        expect(screen.getByText('3 códigos')).toBeInTheDocument()
+    })
+
+    it('explains why a partner whose brand is resold cannot be deleted', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ name: 'Basso' })]
+        deletePartnerMock.mockRejectedValue(new ApiError('prose the client must not read', 409, 'brand_resold'))
+        await loginToPartners()
+        const testUser = userEvent.setup()
+        await screen.findByText('Basso')
+        await pickCardAction(testUser, 'Excluir parceiro')
+        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+        expect(
+            await screen.findByText('Outro parceiro ainda vende uma marca deste parceiro. Exclua os códigos dele em Códigos primeiro.'),
+        ).toBeInTheDocument()
     })
 })
 

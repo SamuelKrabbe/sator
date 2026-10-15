@@ -261,7 +261,11 @@ export const pt = {
   partners: {
     deleteAria: 'Excluir parceiro',
     deleteDialogTitle: 'Excluir o parceiro {{name}}?',
-    deleteDialogBody: 'As marcas e os padrões deste parceiro saem junto. Não dá para desfazer.',
+    deleteDialogBody: 'As marcas, os padrões e os códigos deste parceiro saem junto, e quem usa esses códigos perde o acesso na hora. Não dá para desfazer.',
+    codeSingular: 'código',
+    codePlural: 'códigos',
+    codesAria: 'Códigos',
+    resoldError: 'Outro parceiro ainda vende uma marca deste parceiro. Exclua os códigos dele em Códigos primeiro.',
     addButton: 'Adicionar parceiro',
     searchPlaceholder: 'Buscar parceiro...',
     emptyState: 'Nenhum parceiro encontrado.',

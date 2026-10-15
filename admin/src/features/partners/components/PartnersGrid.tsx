@@ -12,7 +12,7 @@ import {
     Separator,
     Skeleton,
 } from "@chakra-ui/react";
-import { MdDeleteOutline, MdEdit, MdHideImage, MdOpenInNew, MdPowerSettingsNew, MdPowerOff, MdLocalOffer, MdAdd, MdList, MdSearch } from "react-icons/md";
+import { MdDeleteOutline, MdEdit, MdHideImage, MdOpenInNew, MdPowerSettingsNew, MdPowerOff, MdLocalOffer, MdKey, MdAdd, MdList, MdSearch } from "react-icons/md";
 import { CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, LogoPreviewDialog, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
@@ -23,6 +23,7 @@ import {
   PartnerDialog,
 } from "@/features/partners";
 import { useImageURLs } from "@/features/images";
+import { ApiError } from "@/lib/api";
 import { logoPlateBg, type LogoPlate } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
 
@@ -204,11 +205,13 @@ export function PartnersGrid() {
                 duration: 3000,
                 closable: true,
             });
-        } catch {
+        } catch (err) {
             setDeletingPartner(null);
             toaster.create({
                 title: t('partners.removeErrorToast'),
-                description: t('partners.removeErrorDescription'),
+                description: err instanceof ApiError && err.code === 'brand_resold'
+                    ? t('partners.resoldError')
+                    : t('partners.removeErrorDescription'),
                 type: "error",
                 duration: 4000,
                 closable: true,
@@ -370,6 +373,12 @@ export function PartnersGrid() {
                                                         {partner.metadata?.brandsCount ?? 0} {partner.metadata?.brandsCount === 1 ? t('partners.brandSingular') : t('partners.brandPlural')}
                                                     </Text>
                                                 </HStack>
+                                                <HStack gap={1} color="muted" textStyle="label">
+                                                    <MdKey size={12} />
+                                                    <Text>
+                                                        {partner.metadata?.codesCount ?? 0} {partner.metadata?.codesCount === 1 ? t('partners.codeSingular') : t('partners.codePlural')}
+                                                    </Text>
+                                                </HStack>
                                                 </Box>
 
                                                 {/* Actions */}
@@ -382,6 +391,12 @@ export function PartnersGrid() {
                                                         onSelect: () => navigate(`/brands?partner=${partner.id}`),
                                                     }}
                                                     actions={[
+                                                        {
+                                                            key: 'codes',
+                                                            label: t('partners.codesAria'),
+                                                            icon: <MdKey />,
+                                                            onSelect: () => navigate(`/codes?partner=${partner.id}`),
+                                                        },
                                                         {
                                                             key: 'edit',
                                                             label: t('partners.editAria'),
