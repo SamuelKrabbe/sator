@@ -176,6 +176,7 @@ export const en = {
   },
   searchBar: {
     placeholder: 'Search...',
+    clear: 'Clear search',
   },
   cultivars: {
     deleteAria: 'Delete cultivar',

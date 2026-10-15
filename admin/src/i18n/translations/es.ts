@@ -176,6 +176,7 @@ export const es = {
   },
   searchBar: {
     placeholder: 'Buscar...',
+    clear: 'Borrar búsqueda',
   },
   cultivars: {
     deleteAria: 'Eliminar cultivar',
