@@ -40,7 +40,7 @@ SET
     name       = COALESCE($2, name),
     updated_by = COALESCE($3, updated_by),
     is_brs     = COALESCE($4, is_brs),
-    species    = COALESCE($5, species),
+    species    = NULLIF(COALESCE($5, species), ''),
     updated_at = NOW()
 WHERE id = $1
 RETURNING id, name, created_by, updated_by, created_at, updated_at, is_brs, species;

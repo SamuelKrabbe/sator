@@ -140,6 +140,8 @@ detection.
 
 - A nil field pointer leaves the columns alone (`COALESCE`); a non-nil empty
   string clears them. Sending `null` for "clear" is a bug this codebase shipped.
+  The non-text columns (ranges, rainfall, indicators, growth cycle) are the
+  opposite: `PATCH` replaces them as sent, and `null` clears.
 - The edit form reloads the language the staff member typed, so editing
   round-trips through their own words.
 - **Both frontends must handle a bare string** where they expect the localized

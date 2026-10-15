@@ -21,11 +21,11 @@ SELECT * FROM cultivar_details
 WHERE cultivar_id = $1;
 
 -- name: UpdateCultivarDetails :one
--- COALESCE is kept on every column, including the six i18n text columns:
--- a NULL parameter means "leave unchanged", a non-nil empty string means
--- "clear" (COALESCE('', col) writes ''). The mapper (Task 3) is responsible
--- for distinguishing an absent request field (-> NULL) from an emptied one
--- (-> ""); this query does not add a separate clearing sentinel.
+-- The admin always sends the whole record, so the range, rainfall, indicator and
+-- growth_cycle columns are replaced as sent: NULL clears them. The six i18n text
+-- columns keep COALESCE: a NULL parameter leaves them unchanged and a non-nil empty
+-- string clears them (COALESCE('', col) writes ''), because an unchanged growth_form
+-- or usage is not resent, to spare a DeepL round-trip.
 --
 -- The parameters are named rather than positional so the two source_lang
 -- columns can be sqlc.narg: they are NOT NULL in the table, so positional
@@ -39,22 +39,22 @@ SET
     growth_form_en = COALESCE(sqlc.narg('growth_form_en'), growth_form_en),
     growth_form_es = COALESCE(sqlc.narg('growth_form_es'), growth_form_es),
     growth_form_source_lang = COALESCE(sqlc.narg('growth_form_source_lang'), growth_form_source_lang),
-    height_cm = COALESCE(sqlc.narg('height_cm'), height_cm),
+    height_cm = sqlc.narg('height_cm'),
     usage_pt = COALESCE(sqlc.narg('usage_pt'), usage_pt),
     usage_en = COALESCE(sqlc.narg('usage_en'), usage_en),
     usage_es = COALESCE(sqlc.narg('usage_es'), usage_es),
     usage_source_lang = COALESCE(sqlc.narg('usage_source_lang'), usage_source_lang),
-    rainfall_min_mm = COALESCE(sqlc.narg('rainfall_min_mm'), rainfall_min_mm),
-    dry_matter_protein_percent = COALESCE(sqlc.narg('dry_matter_protein_percent'), dry_matter_protein_percent),
-    sowing_depth_cm = COALESCE(sqlc.narg('sowing_depth_cm'), sowing_depth_cm),
-    growth_cycle = COALESCE(sqlc.narg('growth_cycle'), growth_cycle),
-    forage_production_ton_ms_ha_year = COALESCE(sqlc.narg('forage_production_ton_ms_ha_year'), forage_production_ton_ms_ha_year),
-    ind_soil_fertility = COALESCE(sqlc.narg('ind_soil_fertility'), ind_soil_fertility),
-    ind_digestibility = COALESCE(sqlc.narg('ind_digestibility'), ind_digestibility),
-    ind_palatability = COALESCE(sqlc.narg('ind_palatability'), ind_palatability),
-    ind_drought_tolerance = COALESCE(sqlc.narg('ind_drought_tolerance'), ind_drought_tolerance),
-    ind_cold_tolerance = COALESCE(sqlc.narg('ind_cold_tolerance'), ind_cold_tolerance),
-    ind_spittlebug_tolerance = COALESCE(sqlc.narg('ind_spittlebug_tolerance'), ind_spittlebug_tolerance),
+    rainfall_min_mm = sqlc.narg('rainfall_min_mm'),
+    dry_matter_protein_percent = sqlc.narg('dry_matter_protein_percent'),
+    sowing_depth_cm = sqlc.narg('sowing_depth_cm'),
+    growth_cycle = sqlc.narg('growth_cycle'),
+    forage_production_ton_ms_ha_year = sqlc.narg('forage_production_ton_ms_ha_year'),
+    ind_soil_fertility = sqlc.narg('ind_soil_fertility'),
+    ind_digestibility = sqlc.narg('ind_digestibility'),
+    ind_palatability = sqlc.narg('ind_palatability'),
+    ind_drought_tolerance = sqlc.narg('ind_drought_tolerance'),
+    ind_cold_tolerance = sqlc.narg('ind_cold_tolerance'),
+    ind_spittlebug_tolerance = sqlc.narg('ind_spittlebug_tolerance'),
     updated_by = COALESCE(sqlc.narg('updated_by'), updated_by),
     updated_at = now()
 WHERE cultivar_id = sqlc.arg('cultivar_id')

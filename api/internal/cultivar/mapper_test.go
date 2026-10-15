@@ -1,10 +1,14 @@
 package cultivar
 
 import (
+	"errors"
 	"testing"
 
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/translation"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // Every i18n column is COALESCE($n, col), so the mapper's pointer is the whole
@@ -143,3 +147,54 @@ func TestToDetailsResponse_EmitsEveryLocale(t *testing.T) {
 		t.Errorf("Usage.SourceLang = %q, want pt as the fallback for a field that has never been set", resp.Usage.SourceLang)
 	}
 }
+
+// A row holding only ranges, indicators or a growth cycle used to map to details:null,
+// so the admin POSTed a create that hit UNIQUE(cultivar_id).
+func TestFromWithDetailsRow_PresenceFollowsTheDetailsRowID(t *testing.T) {
+	id := uuid.New()
+	lower := pgtype.Numeric{}
+	_ = lower.Scan("8")
+	rng := pgtype.Range[pgtype.Numeric]{Lower: lower, Upper: lower, LowerType: pgtype.Inclusive, UpperType: pgtype.Inclusive, Valid: true}
+
+	get := FromWithDetailsRow(sqlc.GetCultivarWithDetailsByIDRow{DetailsID: &id, DryMatterProteinPercent: rng})
+	if get.Details == nil || get.Details.ID != id {
+		t.Errorf("get: Details = %+v, want one carrying id %s", get.Details, id)
+	}
+	list := FromListWithDetailsRow(sqlc.ListCultivarsWithDetailsRow{DetailsID: &id, DryMatterProteinPercent: rng})
+	if list.Details == nil || list.Details.ID != id {
+		t.Errorf("list: Details = %+v, want one carrying id %s", list.Details, id)
+	}
+
+	if FromWithDetailsRow(sqlc.GetCultivarWithDetailsByIDRow{}).Details != nil {
+		t.Error("get: a cultivar with no details row must map to nil")
+	}
+	if FromListWithDetailsRow(sqlc.ListCultivarsWithDetailsRow{}).Details != nil {
+		t.Error("list: a cultivar with no details row must map to nil")
+	}
+}
+
+func TestFromDetailsRequest_RejectsNonIntegerCounts(t *testing.T) {
+	cases := map[string]CultivarDetailsRequest{
+		"rainfall":  {RainfallMinMm: f64p(10.5)},
+		"indicator": {IndSoilFertility: f64p(3.2)},
+		"overflow":  {RainfallMinMm: f64p(1e12)},
+	}
+	for name, req := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, err := FromDetailsRequest(&req, uuid.New(), uuid.New())
+			if !errors.Is(err, myerrors.ErrIntegerRequired) {
+				t.Fatalf("err = %v, want ErrIntegerRequired", err)
+			}
+		})
+	}
+
+	got, err := FromDetailsRequest(&CultivarDetailsRequest{RainfallMinMm: f64p(800), IndSoilFertility: f64p(3)}, uuid.New(), uuid.New())
+	if err != nil {
+		t.Fatalf("whole numbers: %v", err)
+	}
+	if got.RainfallMinMm == nil || *got.RainfallMinMm != 800 || got.IndSoilFertility == nil || *got.IndSoilFertility != 3 {
+		t.Fatalf("whole numbers not carried: %v %v", got.RainfallMinMm, got.IndSoilFertility)
+	}
+}
+
+func f64p(v float64) *float64 { return &v }

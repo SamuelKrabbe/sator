@@ -124,11 +124,11 @@ type Querier interface {
 	UpdateBrandStandardName(ctx context.Context, arg UpdateBrandStandardNameParams) (BrandStandard, error)
 	UpdateBrandStandardPmsSet(ctx context.Context, arg UpdateBrandStandardPmsSetParams) (BrandStandard, error)
 	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)
-	// COALESCE is kept on every column, including the six i18n text columns:
-	// a NULL parameter means "leave unchanged", a non-nil empty string means
-	// "clear" (COALESCE('', col) writes ''). The mapper (Task 3) is responsible
-	// for distinguishing an absent request field (-> NULL) from an emptied one
-	// (-> ""); this query does not add a separate clearing sentinel.
+	// The admin always sends the whole record, so the range, rainfall, indicator and
+	// growth_cycle columns are replaced as sent: NULL clears them. The six i18n text
+	// columns keep COALESCE: a NULL parameter leaves them unchanged and a non-nil empty
+	// string clears them (COALESCE('', col) writes ''), because an unchanged growth_form
+	// or usage is not resent, to spare a DeepL round-trip.
 	//
 	// The parameters are named rather than positional so the two source_lang
 	// columns can be sqlc.narg: they are NOT NULL in the table, so positional

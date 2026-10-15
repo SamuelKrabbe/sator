@@ -2,9 +2,11 @@ package cultivar
 
 import (
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/translation"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -172,22 +174,43 @@ func FromDetailsRequest(req *CultivarDetailsRequest, cultivarID, actorID uuid.UU
 		return CultivarDetailsModel{}, fmt.Errorf("forage_production_ton_ms_ha_year: %w", err)
 	}
 
+	rainfall, err := wholeNumber(req.RainfallMinMm, "rainfall_min_mm")
+	if err != nil {
+		return CultivarDetailsModel{}, err
+	}
+	indicators := make([]*int32, 6)
+	for i, f := range []struct {
+		val  *float64
+		name string
+	}{
+		{req.IndSoilFertility, "ind_soil_fertility"},
+		{req.IndDigestibility, "ind_digestibility"},
+		{req.IndPalatability, "ind_palatability"},
+		{req.IndDroughtTolerance, "ind_drought_tolerance"},
+		{req.IndColdTolerance, "ind_cold_tolerance"},
+		{req.IndSpittlebugTolerance, "ind_spittlebug_tolerance"},
+	} {
+		if indicators[i], err = wholeNumber(f.val, f.name); err != nil {
+			return CultivarDetailsModel{}, err
+		}
+	}
+
 	return CultivarDetailsModel{
 		CultivarID:                  cultivarID,
 		GrowthFormInput:             req.GrowthForm,
 		HeightCm:                    numericRangeToModel(heightCm),
 		UsageInput:                  req.Usage,
-		RainfallMinMm:               req.RainfallMinMm,
+		RainfallMinMm:               rainfall,
 		DryMatterProteinPercent:     numericRangeToModel(dryMatter),
 		SowingDepthCm:               numericRangeToModel(sowingDepth),
 		GrowthCycle:                 req.GrowthCycle,
 		ForageProductionTonMsHaYear: numericRangeToModel(forage),
-		IndSoilFertility:            req.IndSoilFertility,
-		IndDigestibility:            req.IndDigestibility,
-		IndPalatability:             req.IndPalatability,
-		IndDroughtTolerance:         req.IndDroughtTolerance,
-		IndColdTolerance:            req.IndColdTolerance,
-		IndSpittlebugTolerance:      req.IndSpittlebugTolerance,
+		IndSoilFertility:            indicators[0],
+		IndDigestibility:            indicators[1],
+		IndPalatability:             indicators[2],
+		IndDroughtTolerance:         indicators[3],
+		IndColdTolerance:            indicators[4],
+		IndSpittlebugTolerance:      indicators[5],
 		CreatedBy:                   actorID,
 		UpdatedBy:                   actorID,
 	}, nil
@@ -218,7 +241,7 @@ func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) CultivarWithDeta
 		},
 	}
 
-	if row.GrowthFormPt != nil || row.UsagePt != nil || row.RainfallMinMm != nil {
+	if row.DetailsID != nil {
 		var createdByUUID, updatedByUUID uuid.UUID
 		if row.DetailsCreatedBy != nil {
 			createdByUUID = *row.DetailsCreatedBy
@@ -280,7 +303,7 @@ func FromListWithDetailsRow(row sqlc.ListCultivarsWithDetailsRow) CultivarWithDe
 		},
 	}
 
-	if row.GrowthFormPt != nil || row.UsagePt != nil || row.RainfallMinMm != nil {
+	if row.DetailsID != nil {
 		var createdByUUID, updatedByUUID uuid.UUID
 		if row.DetailsCreatedBy != nil {
 			createdByUUID = *row.DetailsCreatedBy
@@ -507,4 +530,17 @@ func ToStringPtr(g *sqlc.GrowthCycleEnum) *string {
 	}
 	s := string(*g)
 	return &s
+}
+
+// The request carries counts as float64 so a decimal reaches this check; decoding
+// straight into *int32 would fail with a raw 400 that carries no code.
+func wholeNumber(v *float64, field string) (*int32, error) {
+	if v == nil {
+		return nil, nil
+	}
+	if *v != math.Trunc(*v) || *v < math.MinInt32 || *v > math.MaxInt32 {
+		return nil, fmt.Errorf("%s: %w", field, myerrors.ErrIntegerRequired)
+	}
+	n := int32(*v)
+	return &n, nil
 }

@@ -40,7 +40,7 @@ func TestValidateSpecies(t *testing.T) {
 		wantErr error
 	}{
 		{"nil is absent, not validated", nil, nil},
-		{"empty string is accepted as a clear request", strp(""), nil},
+		{"empty string is accepted and kept as a clear request", strp(""), nil},
 		{"a known binomial succeeds", strp("Urochloa brizantha"), nil},
 		{"an unknown value is rejected", strp("Nonsense grass"), myerrors.ErrInvalidSpecies},
 		{"a synonym is rejected, only the accepted binomial validates", strp("Brachiaria brizantha"), myerrors.ErrInvalidSpecies},
@@ -48,7 +48,10 @@ func TestValidateSpecies(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := validateSpecies(tt.species)
+			got, err := validateSpecies(tt.species)
+			if tt.wantErr == nil && tt.species != nil && (got == nil || *got != *tt.species) {
+				t.Fatalf("expected the value to pass through unchanged, got %v", got)
+			}
 			if tt.wantErr == nil && err != nil {
 				t.Fatalf("expected no error, got %v", err)
 			}
@@ -59,15 +62,24 @@ func TestValidateSpecies(t *testing.T) {
 	}
 }
 
-// The returned pointer is what reaches sqlc, and pgx writes a non-nil one as a
-// literal — an unflattened "" persists instead of clearing the column.
-func TestValidateSpecies_NormalizesEmptyStringToNil(t *testing.T) {
+// UpdateCultivar's NULLIF needs the "" to reach it; flattening here made a clear a no-op.
+func TestValidateSpecies_KeepsEmptyStringSoUpdateCanClear(t *testing.T) {
 	got, err := validateSpecies(strp(""))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
-	if got != nil {
-		t.Fatalf("expected empty string to normalize to nil, got %q", *got)
+	if got == nil || *got != "" {
+		t.Fatalf("expected the empty string to pass through, got %v", got)
+	}
+}
+
+// An insert stores a non-nil pointer literally, so create must flatten "".
+func TestSpeciesForInsert_FlattensEmptyStringToNil(t *testing.T) {
+	if got := speciesForInsert(strp("")); got != nil {
+		t.Fatalf("expected nil, got %q", *got)
+	}
+	if got := speciesForInsert(strp("Urochloa brizantha")); got == nil || *got != "Urochloa brizantha" {
+		t.Fatalf("expected a value to pass through, got %v", got)
 	}
 }
 
@@ -270,5 +282,32 @@ func TestLocalizeDetails_AbsentFieldMakesNoTranslationCallAndStaysNil(t *testing
 	}
 	if got.GrowthForm != nil || got.Usage != nil {
 		t.Errorf("got %+v/%+v, want both nil so the update passes SQL NULL and leaves the columns unchanged", got.GrowthForm, got.Usage)
+	}
+}
+
+func TestValidateRanges(t *testing.T) {
+	f := func(v float64) *float64 { return &v }
+	tests := []struct {
+		name string
+		r    *NumRange
+		bad  bool
+	}{
+		{"nil", nil, false},
+		{"equal bounds", &NumRange{Lower: f(5), Upper: f(5)}, false},
+		{"ordered", &NumRange{Lower: f(1), Upper: f(2)}, false},
+		{"open upper", &NumRange{Lower: f(9)}, false},
+		{"open lower", &NumRange{Upper: f(1)}, false},
+		{"inverted", &NumRange{Lower: f(10), Upper: f(2)}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateRanges(CultivarDetailsModel{HeightCm: tt.r})
+			if tt.bad != errors.Is(err, myerrors.ErrRangeInverted) {
+				t.Fatalf("err = %v, want inverted=%v", err, tt.bad)
+			}
+		})
+	}
+	if err := validateRanges(CultivarDetailsModel{ForageProductionTonMsHaYear: &NumRange{Lower: f(3), Upper: f(1)}}); !errors.Is(err, myerrors.ErrRangeInverted) {
+		t.Fatalf("the last range must be checked too, got %v", err)
 	}
 }

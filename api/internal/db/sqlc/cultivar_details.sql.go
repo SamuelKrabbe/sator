@@ -325,22 +325,22 @@ SET
     growth_form_en = COALESCE($2, growth_form_en),
     growth_form_es = COALESCE($3, growth_form_es),
     growth_form_source_lang = COALESCE($4, growth_form_source_lang),
-    height_cm = COALESCE($5, height_cm),
+    height_cm = $5,
     usage_pt = COALESCE($6, usage_pt),
     usage_en = COALESCE($7, usage_en),
     usage_es = COALESCE($8, usage_es),
     usage_source_lang = COALESCE($9, usage_source_lang),
-    rainfall_min_mm = COALESCE($10, rainfall_min_mm),
-    dry_matter_protein_percent = COALESCE($11, dry_matter_protein_percent),
-    sowing_depth_cm = COALESCE($12, sowing_depth_cm),
-    growth_cycle = COALESCE($13, growth_cycle),
-    forage_production_ton_ms_ha_year = COALESCE($14, forage_production_ton_ms_ha_year),
-    ind_soil_fertility = COALESCE($15, ind_soil_fertility),
-    ind_digestibility = COALESCE($16, ind_digestibility),
-    ind_palatability = COALESCE($17, ind_palatability),
-    ind_drought_tolerance = COALESCE($18, ind_drought_tolerance),
-    ind_cold_tolerance = COALESCE($19, ind_cold_tolerance),
-    ind_spittlebug_tolerance = COALESCE($20, ind_spittlebug_tolerance),
+    rainfall_min_mm = $10,
+    dry_matter_protein_percent = $11,
+    sowing_depth_cm = $12,
+    growth_cycle = $13,
+    forage_production_ton_ms_ha_year = $14,
+    ind_soil_fertility = $15,
+    ind_digestibility = $16,
+    ind_palatability = $17,
+    ind_drought_tolerance = $18,
+    ind_cold_tolerance = $19,
+    ind_spittlebug_tolerance = $20,
     updated_by = COALESCE($21, updated_by),
     updated_at = now()
 WHERE cultivar_id = $22
@@ -372,11 +372,11 @@ type UpdateCultivarDetailsParams struct {
 	CultivarID                  uuid.UUID                    `json:"cultivar_id"`
 }
 
-// COALESCE is kept on every column, including the six i18n text columns:
-// a NULL parameter means "leave unchanged", a non-nil empty string means
-// "clear" (COALESCE(”, col) writes ”). The mapper (Task 3) is responsible
-// for distinguishing an absent request field (-> NULL) from an emptied one
-// (-> ""); this query does not add a separate clearing sentinel.
+// The admin always sends the whole record, so the range, rainfall, indicator and
+// growth_cycle columns are replaced as sent: NULL clears them. The six i18n text
+// columns keep COALESCE: a NULL parameter leaves them unchanged and a non-nil empty
+// string clears them (COALESCE(”, col) writes ”), because an unchanged growth_form
+// or usage is not resent, to spare a DeepL round-trip.
 //
 // The parameters are named rather than positional so the two source_lang
 // columns can be sqlc.narg: they are NOT NULL in the table, so positional

@@ -44,6 +44,7 @@ func (s *CultivarService) CreateCultivar(
 	if err != nil {
 		return CultivarModel{}, err
 	}
+	species = speciesForInsert(species)
 
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -251,19 +252,41 @@ func (s *CultivarService) GetCultivarWithDetailsByID(
 	return FromWithDetailsRow(dbRow), nil
 }
 
-// Flattens "" to nil: pgx sends a non-nil *string as a literal, so an empty one
-// would persist on create and no-op against UpdateCultivar's COALESCE.
+// "" passes through: UpdateCultivar's NULLIF reads it as a clear request, while
+// CreateCultivar flattens it itself because an insert would store it literally.
 func validateSpecies(species *string) (*string, error) {
-	if species == nil {
-		return nil, nil
-	}
-	if *species == "" {
-		return nil, nil
+	if species == nil || *species == "" {
+		return species, nil
 	}
 	if !IsValidSpecies(*species) {
 		return nil, myerrors.ErrInvalidSpecies
 	}
 	return species, nil
+}
+
+func speciesForInsert(species *string) *string {
+	if species != nil && *species == "" {
+		return nil
+	}
+	return species
+}
+
+func validateRanges(m CultivarDetailsModel) error {
+	fields := []struct {
+		val  *NumRange
+		name string
+	}{
+		{m.HeightCm, "height_cm"},
+		{m.DryMatterProteinPercent, "dry_matter_protein_percent"},
+		{m.SowingDepthCm, "sowing_depth_cm"},
+		{m.ForageProductionTonMsHaYear, "forage_production_ton_ms_ha_year"},
+	}
+	for _, f := range fields {
+		if f.val != nil && f.val.Lower != nil && f.val.Upper != nil && *f.val.Lower > *f.val.Upper {
+			return fmt.Errorf("%s: %w", f.name, myerrors.ErrRangeInverted)
+		}
+	}
+	return nil
 }
 
 func validateIndicator(i *int32, field string) error {
@@ -330,6 +353,9 @@ func (s *CultivarService) CreateCultivarDetails(
 	if err := validateAllIndicators(m); err != nil {
 		return CultivarDetailsModel{}, err
 	}
+	if err := validateRanges(m); err != nil {
+		return CultivarDetailsModel{}, err
+	}
 
 	// Before the transaction, never inside: an open tx across this HTTP call pins a
 	// pool connection for the whole round-trip.
@@ -349,6 +375,9 @@ func (s *CultivarService) CreateCultivarDetails(
 
 	cultivarDetails, err := qtx.CreateCultivarDetails(ctx, params)
 	if err != nil {
+		if helpers.IsUniqueViolation(err) {
+			return CultivarDetailsModel{}, myerrors.ErrCultivarDetailsExists
+		}
 		return CultivarDetailsModel{}, fmt.Errorf("creating cultivar details: %w", err)
 	}
 
@@ -380,6 +409,9 @@ func (s *CultivarService) UpdateCultivarDetails(
 	if err := validateAllIndicators(m); err != nil {
 		return CultivarDetailsModel{}, err
 	}
+	if err := validateRanges(m); err != nil {
+		return CultivarDetailsModel{}, err
+	}
 
 	// The DeepL round-trip must finish before the transaction opens.
 	m, err := localizeDetails(ctx, s.tr, m)
@@ -398,6 +430,9 @@ func (s *CultivarService) UpdateCultivarDetails(
 
 	cultivarDetails, err := qtx.UpdateCultivarDetails(ctx, params)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return CultivarDetailsModel{}, myerrors.ErrCultivarDetailsNotFound
+		}
 		return CultivarDetailsModel{}, fmt.Errorf("updating cultivar details: %w", err)
 	}
 

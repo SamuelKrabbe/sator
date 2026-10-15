@@ -35,6 +35,9 @@ var (
 	ErrCultivarDetailsNotFound = errors.New("cultivar details not found")
 	ErrIndicatorOutOfRange     = errors.New("indicator must be between 0 and 20")
 	ErrInvalidSpecies          = errors.New("species is not in the supported list")
+	ErrCultivarDetailsExists   = errors.New("this cultivar already has details")
+	ErrRangeInverted           = errors.New("range lower bound must not exceed its upper bound")
+	ErrIntegerRequired         = errors.New("value must be a whole number")
 
 	ErrSlugUnavailable            = errors.New("slug already in use")
 	ErrPartnerNameRequired        = errors.New("partner name is required")
@@ -101,6 +104,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrCultivarIDRequired),
 		errors.Is(err, ErrIndicatorOutOfRange),
 		errors.Is(err, ErrInvalidSpecies),
+		errors.Is(err, ErrRangeInverted),
+		errors.Is(err, ErrIntegerRequired),
 		errors.Is(err, ErrIDRequired),
 		errors.Is(err, ErrInvalidID),
 		errors.Is(err, ErrMissingFields),
@@ -168,6 +173,7 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrBrandResold),
 		errors.Is(err, ErrCultivarNameUnavailable),
 		errors.Is(err, ErrCultivarExists),
+		errors.Is(err, ErrCultivarDetailsExists),
 		errors.Is(err, ErrSlugUnavailable),
 		errors.Is(err, ErrEmailUnavailable),
 		errors.Is(err, ErrImageInUse),
@@ -203,6 +209,16 @@ func Code(err error) string {
 		return "brand_code_unavailable"
 	case errors.Is(err, ErrInvalidCurrentPassword):
 		return "invalid_current_password"
+	case errors.Is(err, ErrSlugUnavailable):
+		return "slug_unavailable"
+	case errors.Is(err, ErrEmailUnavailable):
+		return "email_unavailable"
+	case errors.Is(err, ErrCultivarDetailsExists):
+		return "cultivar_details_exists"
+	case errors.Is(err, ErrRangeInverted):
+		return "range_inverted"
+	case errors.Is(err, ErrIntegerRequired):
+		return "integer_required"
 	default:
 		return ""
 	}
