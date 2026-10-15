@@ -3,10 +3,24 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CultivarResponse } from '@/features/cultivars'
 import { CultivarsContext } from '@/features/cultivars/context/CultivarsContext'
 import { LANGUAGE_STORAGE_KEY, type Language } from '@/i18n'
-import { render, screen } from '@/test/utils'
+import { toaster } from '@/components/ui'
+import { render, screen, userEvent, waitFor } from '@/test/utils'
 import { CultivarDetails } from './CultivarDetails'
 
-const { useCultivarsMock } = vi.hoisted(() => ({ useCultivarsMock: vi.fn() }))
+const { useCultivarsMock, shareOrDownloadFileMock } = vi.hoisted(() => ({
+    useCultivarsMock: vi.fn(),
+    shareOrDownloadFileMock: vi.fn(),
+}))
+
+vi.mock('@/lib/share', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    shareOrDownloadFile: shareOrDownloadFileMock,
+}))
+
+// modern-screenshot needs a real canvas, which jsdom lacks.
+vi.mock('./exportCultivarSpecsImage', () => ({
+    buildCultivarSpecsImageBlob: vi.fn(async () => new Blob(['png'])),
+}))
 
 vi.mock('@/features/cultivars', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/features/cultivars')>()
@@ -160,5 +174,43 @@ describe('CultivarDetails', () => {
         })
 
         expect(await screen.findByText('Cespitosa')).toBeInTheDocument()
+    })
+
+    describe('image export', () => {
+        const loaded = {
+            details: {
+                id: 'details-1',
+                cultivar_id: 'cultivar-1',
+                growth_form: 'Cespitosa',
+                usage: 'Pastejo',
+                growth_cycle: 'perene',
+            },
+            isLoading: false,
+            error: null,
+        } as const
+
+        it('confirms the export once the file is delivered', async () => {
+            shareOrDownloadFileMock.mockResolvedValue('shared')
+            const toast = vi.spyOn(toaster, 'create')
+            renderDetailsWith({ ...loaded })
+
+            await userEvent.setup().click(screen.getByRole('button', { name: 'Baixar especificações como imagem' }))
+
+            await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' })))
+        })
+
+        it('shows no success toast when the share sheet is cancelled', async () => {
+            shareOrDownloadFileMock.mockResolvedValue('cancelled')
+            const toast = vi.spyOn(toaster, 'create')
+            renderDetailsWith({ ...loaded })
+
+            await userEvent.setup().click(screen.getByRole('button', { name: 'Baixar especificações como imagem' }))
+
+            await waitFor(() => expect(shareOrDownloadFileMock).toHaveBeenCalledTimes(1))
+            await waitFor(() =>
+                expect(screen.getByRole('button', { name: 'Baixar especificações como imagem' })).not.toBeDisabled(),
+            )
+            expect(toast).not.toHaveBeenCalled()
+        })
     })
 })

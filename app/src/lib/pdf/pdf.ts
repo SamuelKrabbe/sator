@@ -283,7 +283,7 @@ export async function buildPdfDocument(
 }
 
 export async function shareOrDownloadPdf({ doc, filename, shareTitle, shareText }: BuiltPdf) {
-  await shareOrDownloadFile({
+  return shareOrDownloadFile({
     blob: doc.output('blob'),
     filename,
     mimeType: 'application/pdf',

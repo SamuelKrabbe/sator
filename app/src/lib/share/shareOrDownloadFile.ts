@@ -15,20 +15,29 @@ export function downloadFile(blob: Blob, filename: string) {
   URL.revokeObjectURL(url)
 }
 
-export async function shareOrDownloadFile({ blob, filename, mimeType, shareTitle, shareText }: ShareableFile) {
+export type ShareOutcome = 'shared' | 'downloaded' | 'cancelled'
+
+export async function shareOrDownloadFile({
+  blob,
+  filename,
+  mimeType,
+  shareTitle,
+  shareText,
+}: ShareableFile): Promise<ShareOutcome> {
   try {
     const file = new File([blob], filename, { type: mimeType })
 
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ title: shareTitle, text: shareText, files: [file] })
-      return
+      return 'shared'
     }
   } catch (error) {
     if ((error as Error).name === 'AbortError') {
-      return
+      return 'cancelled'
     }
     console.warn('Falha ao acionar compartilhamento nativo, caindo para download padrão:', error)
   }
 
   downloadFile(blob, filename)
+  return 'downloaded'
 }

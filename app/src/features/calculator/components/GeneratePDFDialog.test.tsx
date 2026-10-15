@@ -6,6 +6,7 @@ import type { BrsBrand } from '@/features/brs'
 import type { FormState, Result } from '@/features/calculator'
 import type { BuiltPdf, WatermarkData } from '@/lib/pdf'
 import { LanguageProvider } from '@/i18n'
+import { toaster } from '@/components/ui'
 import { render, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
 import { GeneratePdfDialog } from './GeneratePDFDialog'
 
@@ -51,6 +52,7 @@ const {
     getBrsStandardsMock,
     buildPdfDocumentMock,
     downloadFileMock,
+    shareOrDownloadPdfMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
@@ -62,6 +64,7 @@ const {
     getBrsStandardsMock: vi.fn(),
     buildPdfDocumentMock: vi.fn(),
     downloadFileMock: vi.fn(),
+    shareOrDownloadPdfMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -104,7 +107,7 @@ vi.mock('@/features/images/api', () => ({
 // resolveWatermark is reimplemented because it is pure and trivial.
 vi.mock('@/lib/pdf', () => ({
     buildPdfDocument: buildPdfDocumentMock,
-    shareOrDownloadPdf: vi.fn(),
+    shareOrDownloadPdf: shareOrDownloadPdfMock,
     resolveWatermark: (isBrs: boolean, session: WatermarkData, brs: WatermarkData | null) => {
         if (!isBrs) return session
         if (!brs) return null
@@ -258,6 +261,38 @@ describe('GeneratePdfDialog onPdfDelivered', () => {
 
         await waitFor(() => expect(onPdfDelivered).toHaveBeenCalledTimes(1))
         expect(downloadFileMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('calls onPdfDelivered after the share sheet completes', async () => {
+        const onPdfDelivered = vi.fn()
+        const toast = vi.spyOn(toaster, 'create')
+        shareOrDownloadPdfMock.mockResolvedValue('shared')
+        renderGeneratePdfDialog(onPdfDelivered)
+        const user = userEvent.setup()
+
+        await generatePdfAndOpenPreview(user)
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+
+        await waitFor(() => expect(onPdfDelivered).toHaveBeenCalledTimes(1))
+        expect(toast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }))
+    })
+
+    it('keeps the form and the preview when the share sheet is cancelled', async () => {
+        const onPdfDelivered = vi.fn()
+        const toast = vi.spyOn(toaster, 'create')
+        shareOrDownloadPdfMock.mockResolvedValue('cancelled')
+        renderGeneratePdfDialog(onPdfDelivered)
+        const user = userEvent.setup()
+
+        await generatePdfAndOpenPreview(user)
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+
+        await waitFor(() => expect(shareOrDownloadPdfMock).toHaveBeenCalledTimes(1))
+        // The share button leaves its loading state once the handler settles.
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Compartilhar' })).not.toBeDisabled())
+        expect(onPdfDelivered).not.toHaveBeenCalled()
+        expect(toast).not.toHaveBeenCalled()
+        expect(screen.getByRole('button', { name: 'Baixar' })).toBeInTheDocument()
     })
 
     it('does not call onPdfDelivered when download throws', async () => {

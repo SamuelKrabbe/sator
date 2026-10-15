@@ -133,13 +133,15 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
 
             const filename = `${sanitizeForFilename(__APP_NAME__)}_${sanitizeForFilename(cultivarName)}_specs.png`;
 
-            await shareOrDownloadFile({
+            const outcome = await shareOrDownloadFile({
                 blob,
                 filename,
                 mimeType: 'image/png',
                 shareTitle: t('cultivars.exportImageShareTitle', { appName: __APP_NAME__, cultivar: cultivarName }),
                 shareText: t('cultivars.exportImageShareText', { appName: __APP_NAME__, cultivar: cultivarName }),
             });
+            // A dismissed share sheet delivered nothing, so there is nothing to confirm.
+            if (outcome === 'cancelled') return;
 
             toaster.create({
                 title: t('cultivars.exportImageSuccessToast'),

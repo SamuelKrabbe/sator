@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { toaster } from '@/components/ui'
 import { render, screen, userEvent, waitFor } from '@/test/utils'
 import { ComparisonPdfDialog } from './ComparisonPdfDialog'
 import type { ComparisonEntry } from '../types'
 
 const { buildComparisonPdf, shareOrDownloadPdf, resolveForGeneration, usePdfWatermarkMock } = vi.hoisted(() => ({
     buildComparisonPdf: vi.fn(),
-    shareOrDownloadPdf: vi.fn(async () => {}),
+    shareOrDownloadPdf: vi.fn(async () => 'shared'),
     resolveForGeneration: vi.fn(async () => ({
         watermarkData: { partnerLogoUrl: '', partnerBrandLogoUrl: '', partnerLogoPlate: 'light', partnerBrandLogoPlate: 'light' },
         watermarkFallbacks: { partnerLogo: null, partnerBrandLogo: null },
@@ -92,5 +93,36 @@ describe('ComparisonPdfDialog', () => {
 
         expect(screen.getByRole('button', { name: /Gerar Relatório/i })).toBeDisabled()
         expect(buildComparisonPdf).not.toHaveBeenCalled()
+    })
+
+    async function openPreview(user: ReturnType<typeof userEvent.setup>) {
+        render(<ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />)
+        await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+        await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+        await screen.findByText('Pré-visualizar PDF')
+    }
+
+    it('confirms delivery once the share sheet completes', async () => {
+        const toast = vi.spyOn(toaster, 'create')
+        const user = userEvent.setup()
+        await openPreview(user)
+
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+
+        await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' })))
+    })
+
+    it('shows no success and keeps the preview when the share sheet is cancelled', async () => {
+        shareOrDownloadPdf.mockResolvedValueOnce('cancelled')
+        const toast = vi.spyOn(toaster, 'create')
+        const user = userEvent.setup()
+        await openPreview(user)
+
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+
+        await waitFor(() => expect(shareOrDownloadPdf).toHaveBeenCalledTimes(1))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Compartilhar' })).not.toBeDisabled())
+        expect(toast).not.toHaveBeenCalled()
+        expect(screen.getByText('Pré-visualizar PDF')).toBeInTheDocument()
     })
 })

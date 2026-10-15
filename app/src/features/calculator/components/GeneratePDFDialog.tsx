@@ -192,7 +192,9 @@ export function GeneratePdfDialog({
             setIsSharing(true);
 
             const { shareOrDownloadPdf } = await import("@/lib/pdf");
-            await shareOrDownloadPdf(builtPdfRef.current);
+            const outcome = await shareOrDownloadPdf(builtPdfRef.current);
+            // A dismissed share sheet delivered nothing: keep the preview and the form.
+            if (outcome === 'cancelled') return;
 
             toaster.create({
                 title: t('calculator.pdfSuccessToast'),
