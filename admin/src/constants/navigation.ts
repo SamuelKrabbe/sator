@@ -1,6 +1,6 @@
 import {
-    MdHandshake, MdLocalOffer, MdStraighten, MdGrass, MdGroup, MdAccountCircle,
-    MdOutlineHandshake, MdOutlineLocalOffer, MdOutlineStraighten, MdOutlineGrass,
+    MdHandshake, MdLocalOffer, MdKey, MdStraighten, MdGrass, MdGroup, MdAccountCircle,
+    MdOutlineHandshake, MdOutlineLocalOffer, MdOutlineKey, MdOutlineStraighten, MdOutlineGrass,
     MdOutlineGroup, MdOutlineAccountCircle,
 } from 'react-icons/md';
 import { type IconType } from "react-icons";
@@ -19,6 +19,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
     { labelKey: "nav.partners", path: "/partners", icon: MdOutlineHandshake, iconActive: MdHandshake, section: "management" },
     { labelKey: "nav.brands", path: "/brands", icon: MdOutlineLocalOffer, iconActive: MdLocalOffer, section: "management" },
+    { labelKey: "nav.codes", path: "/codes", icon: MdOutlineKey, iconActive: MdKey, section: "management" },
     { labelKey: "nav.standards", path: "/standards", icon: MdOutlineStraighten, iconActive: MdStraighten, section: "management" },
     { labelKey: "nav.cultivars", path: "/cultivars", icon: MdOutlineGrass, iconActive: MdGrass, section: "management" },
     { labelKey: "nav.users", path: "/users", icon: MdOutlineGroup, iconActive: MdGroup, section: "management" },

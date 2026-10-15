@@ -22,7 +22,7 @@ describe('MobileNav', () => {
     renderNav('/partners')
     const links = screen.getAllByRole('link')
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
-      '/partners', '/brands', '/standards', '/cultivars', '/users',
+      '/partners', '/brands', '/codes', '/standards', '/cultivars', '/users',
     ])
   })
 
@@ -30,6 +30,7 @@ describe('MobileNav', () => {
     renderNav('/partners')
     expect(screen.getByRole('link', { name: 'Parceiros' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Marcas' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Códigos' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Padrões' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Cultivares' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Usuários' })).toBeInTheDocument()

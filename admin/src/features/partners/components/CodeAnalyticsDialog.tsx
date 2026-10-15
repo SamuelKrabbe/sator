@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Box, Button, CloseButton, Dialog, Flex, HStack, Icon, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
 import { MdExpandMore, MdOutlineInsights } from "react-icons/md";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common";
-import { getBrandLoginAnalytics, type LoginAnalyticsBreakdown, type PartnerBrand } from "@/features/partners";
+import { getPartnerBrandLoginAnalytics, type LoginAnalyticsBreakdown, type PartnerBrand } from "@/features/partners";
 import { useLanguage } from "@/i18n";
 
 interface Props {
-    brand: PartnerBrand | null;
+    code: PartnerBrand | null;
+    title: string;
     onClose: () => void;
 }
 
@@ -14,13 +15,13 @@ function locationOf(row: LoginAnalyticsBreakdown): string {
     return [row.geo_city, row.geo_state, row.geo_country].filter(Boolean).join(", ") || "—";
 }
 
-export function BrandAnalyticsDialog({ brand, onClose }: Props) {
+export function CodeAnalyticsDialog({ code, title, onClose }: Props) {
     const { t } = useLanguage();
     // Five columns do not fit a 390px phone. One branch, never a CSS display toggle:
     // two mounted surfaces mark each other aria-hidden.
     const isNarrow = useBreakpointValue({ base: true, sm: false }, { ssr: false });
-    const open = !!brand;
-    const brandId = brand?.id ?? null;
+    const open = !!code;
+    const codeId = code?.id ?? null;
 
     const [rows, setRows] = useState<LoginAnalyticsBreakdown[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -32,7 +33,7 @@ export function BrandAnalyticsDialog({ brand, onClose }: Props) {
         setIsLoading(true);
         setExpandedRow(null);
         try {
-            const fresh = await getBrandLoginAnalytics(id);
+            const fresh = await getPartnerBrandLoginAnalytics(id);
             setRows(fresh);
             setError(null);
         } catch {
@@ -43,9 +44,9 @@ export function BrandAnalyticsDialog({ brand, onClose }: Props) {
     }, [t]);
 
     useEffect(() => {
-        if (!brandId) return;
-        void load(brandId);
-    }, [brandId, load]);
+        if (!codeId) return;
+        void load(codeId);
+    }, [codeId, load]);
 
     return (
         <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
@@ -53,7 +54,7 @@ export function BrandAnalyticsDialog({ brand, onClose }: Props) {
             <Dialog.Positioner>
                 <Dialog.Content maxW="640px">
                     <Dialog.Header>
-                        <Dialog.Title>{brand?.name}</Dialog.Title>
+                        <Dialog.Title>{title}</Dialog.Title>
                     </Dialog.Header>
                     <Dialog.Body>
                         <Text textStyle="bodySm" color="muted" mb={3}>
@@ -63,7 +64,7 @@ export function BrandAnalyticsDialog({ brand, onClose }: Props) {
                         {isLoading ? (
                             <LoadingState columns={["1fr", "1fr", "1fr", "2fr", "1fr"]} />
                         ) : error ? (
-                            <ErrorState message={error} onRetry={() => brandId && load(brandId)} />
+                            <ErrorState message={error} onRetry={() => codeId && load(codeId)} />
                         ) : rows.length === 0 ? (
                             <EmptyState icon={MdOutlineInsights} title={t('brandAnalytics.empty')} />
                         ) : isNarrow ? (

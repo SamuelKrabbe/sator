@@ -4,7 +4,7 @@ import { Sidebar, MobileNav, Header, PageHeaderProvider } from '@/components/lay
 import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage, ProfilePage, PromotionNotifier } from '@/features/auth'
 import { CultivarsTable } from '@/features/cultivars'
 import { UsersTable } from '@/features/users'
-import { PartnersGrid, BrandsGrid } from '@/features/partners'
+import { PartnersGrid, BrandsGrid, CodesGrid } from '@/features/partners'
 import { StandardsPage } from '@/features/standards'
 import { AcceptTerms, LegalPage, useLegalAcceptance } from '@/features/legal';
 import { MOBILE_NAV_TOTAL_HEIGHT } from '@/constants/layout';
@@ -32,6 +32,7 @@ function Layout() {
                             <Route path="/" element={<Navigate to="/partners" replace />} />
                             <Route path="/partners" element={<PartnersGrid />} />
                             <Route path="/brands" element={<BrandsGrid />} />
+                            <Route path="/codes" element={<CodesGrid />} />
                             <Route path="/standards" element={<StandardsPage />} />
                             <Route path="/cultivars" element={<CultivarsTable />} />
                             <Route path="/users" element={<UsersTable />} />
