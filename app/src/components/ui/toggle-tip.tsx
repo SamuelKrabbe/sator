@@ -1,11 +1,8 @@
 import {
   Popover as ChakraPopover,
-  IconButton,
-  type IconButtonProps,
   Portal,
 } from "@chakra-ui/react"
 import * as React from "react"
-import { MdInfoOutline } from "react-icons/md"
 
 export interface ToggleTipProps extends ChakraPopover.RootProps {
   showArrow?: boolean
@@ -54,29 +51,6 @@ export const ToggleTip = React.forwardRef<HTMLDivElement, ToggleTipProps>(
           </ChakraPopover.Positioner>
         </Portal>
       </ChakraPopover.Root>
-    )
-  },
-)
-
-export interface InfoTipProps extends Partial<ToggleTipProps> {
-  buttonProps?: IconButtonProps | undefined
-}
-
-export const InfoTip = React.forwardRef<HTMLDivElement, InfoTipProps>(
-  function InfoTip(props, ref) {
-    const { children, buttonProps, ...rest } = props
-    return (
-      <ToggleTip content={children} {...rest} ref={ref}>
-        <IconButton
-          variant="ghost"
-          aria-label="info"
-          size="2xs"
-          colorPalette="gray"
-          {...buttonProps}
-        >
-          <MdInfoOutline />
-        </IconButton>
-      </ToggleTip>
     )
   },
 )

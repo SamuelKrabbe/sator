@@ -15,7 +15,6 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
       <InputGroup
         endElement={
           <IconButton
-            tabIndex={-1}
             aria-label={open ? t('common.hidePassword') : t('common.showPassword')}
             variant="ghost"
             size="xs"

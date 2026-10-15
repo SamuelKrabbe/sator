@@ -97,7 +97,9 @@ export function Header() {
                 </Heading>
                 {userIsSuperuser && (
                     <ToggleTip content={t('header.superuserTooltip')}>
+                        {/* A real button: a role="button" div takes focus but ignores Enter and Space. */}
                         <Flex
+                            as="button"
                             align="center"
                             justify="center"
                             w="22px"
@@ -109,8 +111,6 @@ export function Header() {
                             color="onSecondaryContainer"
                             flexShrink={0}
                             cursor="pointer"
-                            role="button"
-                            tabIndex={0}
                             aria-label={t('header.superuserTooltip')}
                         >
                             <MdVerifiedUser size={12} />

@@ -1,4 +1,4 @@
-import { Flex, Heading, Text, HStack, Image, type FlexProps } from "@chakra-ui/react"
+import { Flex, Text, HStack, Image, type FlexProps } from "@chakra-ui/react"
 import { MdAccountCircle } from "react-icons/md"
 import { ToggleTip } from '@/components/ui'
 import { useLanguage } from '@/i18n'
@@ -87,10 +87,12 @@ export function Header() {
                     textAlign: "center"
                 }}
             >
-              <HStack gap={{ base: 1, sm: 2 }} align="center" minW={0} flex="1 1 auto" overflow="hidden">
-                  <Heading textStyle="sectionTitle" color="primary" lineHeight="shorter" truncate>
+              {/* A button, not a div, or the tip is unreachable from the keyboard; a span, since
+                  a heading cannot sit inside one. */}
+              <HStack as="button" gap={{ base: 1, sm: 2 }} align="center" minW={0} flex="1 1 auto" overflow="hidden" cursor="pointer">
+                  <Text as="span" textStyle="sectionTitle" color="primary" lineHeight="shorter" truncate>
                     {__APP_NAME__}
-                  </Heading>
+                  </Text>
               </HStack>
             </ToggleTip>
             <AccountSurface trigger={<AccountTrigger />} />

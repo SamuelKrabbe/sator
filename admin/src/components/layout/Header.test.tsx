@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { ChakraProvider } from '@chakra-ui/react'
 import { system } from '@/theme'
@@ -12,7 +13,8 @@ vi.mock('./AccountSurface', () => ({
   AccountSurface: ({ trigger }: { trigger: React.ReactNode }) => <div>{trigger}</div>,
 }))
 vi.mock('@/features/images', () => ({ useImageURL: () => ({ url: null }) }))
-vi.mock('@/features/auth', () => ({ useAuth: () => ({ user: null, userIsSuperuser: false }) }))
+const { authState } = vi.hoisted(() => ({ authState: { user: null, userIsSuperuser: false } }))
+vi.mock('@/features/auth', () => ({ useAuth: () => authState }))
 
 function renderHeader(titleKey?: DictKey) {
   return render(
@@ -66,5 +68,29 @@ describe('Header', () => {
     renderHeader()
     expect(screen.queryByRole('button', { name: 'Conta' })).not.toBeInTheDocument()
     matchMediaSpy.mockRestore()
+  })
+
+  it('opens the superuser tip from the keyboard', async () => {
+    const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addListener: () => { },
+      removeListener: () => { },
+      addEventListener: () => { },
+      removeEventListener: () => { },
+      dispatchEvent: () => false,
+    }))
+    authState.userIsSuperuser = true
+    try {
+      renderHeader()
+      const chip = screen.getByRole('button', { name: /superusuário/ })
+      chip.focus()
+      await userEvent.keyboard('{Enter}')
+      expect(chip).toHaveAttribute('aria-expanded', 'true')
+    } finally {
+      authState.userIsSuperuser = false
+      matchMediaSpy.mockRestore()
+    }
   })
 })
