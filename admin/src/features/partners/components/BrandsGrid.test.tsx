@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthUserResponse } from '@/features/users'
-import type { PartnerResponse, PartnerBrand } from '@/features/partners'
+import type { PartnerResponse, Brand, PartnerBrand } from '@/features/partners'
+import { ApiError } from '@/lib/api'
 import { screen, userEvent, waitFor, fireEvent, within, loginAs, acceptLegalTerms } from '@/test/utils'
 
 const {
     loginMock,
     getMeMock,
     getPartnersMock,
+    getAllBrandsMock,
+    createBrandMock,
+    updateBrandMock,
+    deleteBrandMock,
     getAllPartnerBrandsMock,
-    createPartnerBrandMock,
-    updatePartnerBrandMock,
-    deletePartnerBrandMock,
-    suggestPartnerBrandCodeMock,
     getCultivarsWithDetailsMock,
     getUsersMock,
     getImageURLsMock,
@@ -19,11 +20,11 @@ const {
     loginMock: vi.fn(),
     getMeMock: vi.fn(),
     getPartnersMock: vi.fn(),
+    getAllBrandsMock: vi.fn(),
+    createBrandMock: vi.fn(),
+    updateBrandMock: vi.fn(),
+    deleteBrandMock: vi.fn(),
     getAllPartnerBrandsMock: vi.fn(),
-    createPartnerBrandMock: vi.fn(),
-    updatePartnerBrandMock: vi.fn(),
-    deletePartnerBrandMock: vi.fn(),
-    suggestPartnerBrandCodeMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
     getUsersMock: vi.fn(),
     getImageURLsMock: vi.fn(),
@@ -41,13 +42,18 @@ vi.mock('@/features/partners/api', () => ({
     createPartner: vi.fn(),
     updatePartner: vi.fn(),
     deletePartner: vi.fn(),
-    getPartnerBrandByID: vi.fn(),
-    getAllPartnerBrands: getAllPartnerBrandsMock,
-    createPartnerBrand: createPartnerBrandMock,
-    updatePartnerBrand: updatePartnerBrandMock,
-    deletePartnerBrand: deletePartnerBrandMock,
-    suggestPartnerBrandCode: suggestPartnerBrandCodeMock,
+    getAllBrands: getAllBrandsMock,
+    getBrandByID: vi.fn(),
+    createBrand: createBrandMock,
+    updateBrand: updateBrandMock,
+    deleteBrand: deleteBrandMock,
     getDefaultBrsBrandInfo: vi.fn().mockResolvedValue(null),
+    getAllPartnerBrands: getAllPartnerBrandsMock,
+    createPartnerBrand: vi.fn(),
+    updatePartnerBrand: vi.fn(),
+    deletePartnerBrand: vi.fn(),
+    suggestPartnerBrandCode: vi.fn().mockResolvedValue('0000'),
+    getPartnerBrandLoginAnalytics: vi.fn(),
 }))
 vi.mock('@/features/cultivars/api', () => ({
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
@@ -87,15 +93,27 @@ function partner(overrides: Partial<PartnerResponse> = {}): PartnerResponse {
     }
 }
 
-function brand(overrides: Partial<PartnerBrand> = {}): PartnerBrand {
+function brand(overrides: Partial<Brand> = {}): Brand {
     return {
         id: 'brand-1',
         partner_id: 'partner-1',
         name: 'Nova Safra',
         logo_image_id: '',
-        code: '1234',
         can_sell_brs: false,
         is_default_brs_brand: false,
+        codes_count: 0,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        ...overrides,
+    }
+}
+
+function code(overrides: Partial<PartnerBrand> = {}): PartnerBrand {
+    return {
+        id: 'code-1',
+        partner_id: 'partner-1',
+        brand_id: 'brand-1',
+        code: '1111',
         active_sessions: 0,
         created_at: '2026-01-01T00:00:00Z',
         updated_at: '2026-01-01T00:00:00Z',
@@ -104,20 +122,20 @@ function brand(overrides: Partial<PartnerBrand> = {}): PartnerBrand {
 }
 
 let serverPartners: PartnerResponse[] = []
-let serverBrands: PartnerBrand[] = []
+let serverBrands: Brand[] = []
+let serverCodes: PartnerBrand[] = []
 
 beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
     serverPartners = []
     serverBrands = []
+    serverCodes = []
     getMeMock.mockResolvedValue(null)
     getPartnersMock.mockImplementation(async () => serverPartners)
-    getAllPartnerBrandsMock.mockImplementation(async () => serverBrands)
+    getAllBrandsMock.mockImplementation(async () => serverBrands)
+    getAllPartnerBrandsMock.mockImplementation(async () => serverCodes)
     getImageURLsMock.mockResolvedValue({})
-    // The dialog calls onSuggestCode().then the instant it opens, so a bare vi.fn()
-    // returning undefined crashes it.
-    suggestPartnerBrandCodeMock.mockResolvedValue('0000')
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
 
@@ -181,30 +199,12 @@ describe('BrandsGrid flow', () => {
         expect(await screen.findByText('Nenhuma marca encontrada.')).toBeInTheDocument()
     })
 
-    it('shows the active-session count for each brand', async () => {
-        acceptLegalTerms()
-        serverPartners = [partner()]
-        serverBrands = [
-            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111', active_sessions: 3 }),
-            brand({ id: 'brand-2', partner_id: 'partner-1', name: 'Ponto Alto', code: '2222', active_sessions: 0 }),
-            brand({ id: 'brand-3', partner_id: 'partner-1', name: 'Casa da Roça', code: '3333', active_sessions: 1 }),
-        ]
-
-        await loginAndGoToBrands()
-
-        await screen.findByText('Nova Safra')
-        expect(screen.getByText('3 sessões ativas')).toBeInTheDocument()
-        expect(screen.getByText('0 sessões ativas')).toBeInTheDocument()
-        // Singular, not "1 sessões ativas".
-        expect(screen.getByText('1 sessão ativa')).toBeInTheDocument()
-    })
-
     it('filters the grid by partner name via search', async () => {
         acceptLegalTerms()
         serverPartners = [partner(), partner({ id: 'partner-2', name: 'Green Fields', slug: 'green-fields' })]
         serverBrands = [
-            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111' }),
-            brand({ id: 'brand-2', partner_id: 'partner-2', name: 'Ponto Alto', code: '2222' }),
+            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra' }),
+            brand({ id: 'brand-2', partner_id: 'partner-2', name: 'Ponto Alto' }),
         ]
 
         const { testUser } = await loginAndGoToBrands()
@@ -222,8 +222,8 @@ describe('BrandsGrid flow', () => {
         acceptLegalTerms()
         serverPartners = [partner(), partner({ id: 'partner-2', name: 'Green Fields', slug: 'green-fields' })]
         serverBrands = [
-            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111' }),
-            brand({ id: 'brand-2', partner_id: 'partner-2', name: 'Ponto Alto', code: '2222' }),
+            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra' }),
+            brand({ id: 'brand-2', partner_id: 'partner-2', name: 'Ponto Alto' }),
         ]
 
         const { container } = await loginAndGoToBrands()
@@ -243,7 +243,7 @@ describe('BrandsGrid flow', () => {
         serverPartners = [partner()]
 
         const created = brand()
-        createPartnerBrandMock.mockImplementation(async () => {
+        createBrandMock.mockImplementation(async () => {
             serverBrands = [...serverBrands, created]
             return created
         })
@@ -255,8 +255,6 @@ describe('BrandsGrid flow', () => {
         // --- Create ---
         await testUser.click((await screen.findByText('Adicionar marca')).closest('button') as HTMLButtonElement)
 
-        // Every dialog field is skeleton-gated on onSuggestCode, so wait for the name
-        // input before looking for the dialog's own picker.
         const nameInput = await screen.findByPlaceholderText('Nome da marca')
 
         // Two selects now share the accessible name "Partner", so take the last in DOM
@@ -274,22 +272,20 @@ describe('BrandsGrid flow', () => {
         const logoFile = new File(['logo-bytes'], 'logo.png', { type: 'image/png' })
         fireEvent.change(fileInput, { target: { files: [logoFile] } })
 
-        const codeInput = screen.getByPlaceholderText('0000')
-        fireEvent.change(codeInput, { target: { value: created.code } })
-
         await testUser.click(screen.getByRole('button', { name: 'Adicionar' }))
 
         expect(await screen.findByText(created.name)).toBeInTheDocument()
         await waitFor(() =>
-            expect(createPartnerBrandMock).toHaveBeenCalledWith(
+            expect(createBrandMock).toHaveBeenCalledWith(
                 'partner-1',
-                expect.objectContaining({ name: created.name, code: created.code, logo: logoFile }),
+                expect.objectContaining({ name: created.name, logo: logoFile }),
             ),
         )
+        expect(createBrandMock.mock.calls[0][1]).not.toHaveProperty('code')
 
         // --- Update ---
         const updated = { ...created, name: 'Nova Safra Renamed' }
-        updatePartnerBrandMock.mockImplementation(async () => {
+        updateBrandMock.mockImplementation(async () => {
             serverBrands = serverBrands.map((b) => (b.id === created.id ? updated : b))
             return updated
         })
@@ -303,14 +299,14 @@ describe('BrandsGrid flow', () => {
 
         expect(await screen.findByText(updated.name)).toBeInTheDocument()
         await waitFor(() =>
-            expect(updatePartnerBrandMock).toHaveBeenCalledWith(
+            expect(updateBrandMock).toHaveBeenCalledWith(
                 created.id,
                 expect.objectContaining({ name: updated.name }),
             ),
         )
 
         // --- Delete ---
-        deletePartnerBrandMock.mockImplementation(async () => {
+        deleteBrandMock.mockImplementation(async () => {
             serverBrands = serverBrands.filter((b) => b.id !== created.id)
         })
 
@@ -318,7 +314,7 @@ describe('BrandsGrid flow', () => {
         expect(await screen.findByRole('button', { name: 'Confirmar' })).toBeInTheDocument()
         await testUser.click(screen.getByRole('button', { name: 'Confirmar' }))
 
-        await waitFor(() => expect(deletePartnerBrandMock).toHaveBeenCalledWith(created.id))
+        await waitFor(() => expect(deleteBrandMock).toHaveBeenCalledWith(created.id))
         expect(await screen.findByText('Nenhuma marca encontrada.')).toBeInTheDocument()
     })
 
@@ -339,58 +335,7 @@ describe('BrandsGrid flow', () => {
     })
 })
 
-describe('PartnerBrandFormDialog code rotation', () => {
-    it('asks about open sessions only when the code actually changes, and defaults to revoking', async () => {
-        acceptLegalTerms()
-        serverPartners = [partner()]
-        serverBrands = [brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111' })]
-        updatePartnerBrandMock.mockImplementation(async () => serverBrands[0])
-
-        const { testUser } = await loginAndGoToBrands()
-        await screen.findByText('Nova Safra')
-        await pickCardAction(testUser, 'Editar marca')
-
-        await screen.findByDisplayValue('Nova Safra')
-        const label = 'Encerrar as sessões abertas desta marca'
-        expect(screen.queryByText(label)).toBeNull()
-
-        const codeInput = screen.getByPlaceholderText('0000')
-        fireEvent.change(codeInput, { target: { value: '2222' } })
-
-        expect(await screen.findByText(label)).toBeInTheDocument()
-
-        await testUser.click(screen.getByRole('button', { name: 'Salvar' }))
-        await waitFor(() =>
-            expect(updatePartnerBrandMock).toHaveBeenCalledWith(
-                'brand-1',
-                expect.objectContaining({ code: '2222', revoke_sessions: true }),
-            ),
-        )
-    })
-
-    it('lets an admin fix a typo without signing anyone out', async () => {
-        acceptLegalTerms()
-        serverPartners = [partner()]
-        serverBrands = [brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111' })]
-        updatePartnerBrandMock.mockImplementation(async () => serverBrands[0])
-
-        const { testUser } = await loginAndGoToBrands()
-        await screen.findByText('Nova Safra')
-        await pickCardAction(testUser, 'Editar marca')
-
-        await screen.findByDisplayValue('Nova Safra')
-        fireEvent.change(screen.getByPlaceholderText('0000'), { target: { value: '2222' } })
-
-        await testUser.click(await screen.findByText('Encerrar as sessões abertas desta marca'))
-        await testUser.click(screen.getByRole('button', { name: 'Salvar' }))
-
-        await waitFor(() =>
-            expect(updatePartnerBrandMock).toHaveBeenCalledWith(
-                'brand-1',
-                expect.objectContaining({ code: '2222', revoke_sessions: false }),
-            ),
-        )
-    })
+describe('Brand logo preview', () => {
     it('opens the logo preview from the card plate', async () => {
         acceptLegalTerms()
         serverPartners = [partner()]
@@ -419,7 +364,7 @@ describe('PartnerBrandFormDialog code rotation', () => {
         getImageURLsMock.mockResolvedValue({
             'img-golden': { url: 'https://cdn/golden.png', expires_at: futureISO() },
         })
-        updatePartnerBrandMock.mockImplementation(async () => serverBrands[0])
+        updateBrandMock.mockImplementation(async () => serverBrands[0])
 
         const { testUser } = await loginAndGoToBrands()
         await screen.findByText('Golden')
@@ -428,7 +373,7 @@ describe('PartnerBrandFormDialog code rotation', () => {
         await testUser.click(await screen.findByRole('radio', { name: /escuro/i }))
 
         await waitFor(() =>
-            expect(updatePartnerBrandMock).toHaveBeenCalledWith(
+            expect(updateBrandMock).toHaveBeenCalledWith(
                 'brand-1',
                 expect.objectContaining({ logo_plate: 'dark' }),
             ),
@@ -438,6 +383,51 @@ describe('PartnerBrandFormDialog code rotation', () => {
         // that fire after jsdom has torn the document down.
         await testUser.keyboard('{Escape}')
         await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
+    })
+})
+
+describe('Brands and their codes', () => {
+    it('shows how many codes sell each brand', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [
+            brand({ id: 'brand-1', name: 'Ponto Alto', codes_count: 3 }),
+            brand({ id: 'brand-2', name: 'Nova Safra', codes_count: 1 }),
+        ]
+        await loginAndGoToBrands()
+        await screen.findByText('Ponto Alto')
+        expect(screen.getByText('3 códigos')).toBeInTheDocument()
+        // Singular, not "1 códigos".
+        expect(screen.getByText('1 código')).toBeInTheDocument()
+    })
+
+    it('names how many of the owner’s codes a delete takes with it', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Ponto Alto', codes_count: 3 })]
+        serverCodes = [
+            code({ id: 'c1', partner_id: 'partner-1', code: '1111' }),
+            code({ id: 'c2', partner_id: 'partner-1', code: '2222' }),
+            code({ id: 'c3', partner_id: 'partner-2', code: '4321' }),
+        ]
+        const { testUser } = await loginAndGoToBrands()
+        await screen.findByText('Ponto Alto')
+        await pickCardAction(testUser, 'Excluir marca')
+        expect(await screen.findByText(/códigos do próprio dono \(2\)/)).toBeInTheDocument()
+    })
+
+    it('explains a refused delete by its code, not its message', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ name: 'Ponto Alto' })]
+        deleteBrandMock.mockRejectedValue(new ApiError('prose the client must not read', 409, 'brand_resold'))
+        const { testUser } = await loginAndGoToBrands()
+        await screen.findByText('Ponto Alto')
+        await pickCardAction(testUser, 'Excluir marca')
+        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+        expect(
+            await screen.findByText('Outro parceiro ainda vende esta marca. Exclua os códigos dele em Códigos primeiro.'),
+        ).toBeInTheDocument()
     })
 })
 
