@@ -54,7 +54,7 @@ export function MobileNav() {
                                 {isActive && <NavigationIndicator radius="indicator" />}
                                 <Icon as={isActive ? item.iconActive : item.icon} boxSize="24px" position="relative" />
                             </Box>
-                            <Text textStyle="label" fontWeight={isActive ? 'label' : 'normal'} lineHeight="1" maxW="100%" truncate>
+                            <Text textStyle="label" fontWeight={isActive ? 'label' : 'normal'} maxW="100%" truncate>
                                 {t(item.labelKey)}
                             </Text>
                         </RouterLink>
