@@ -1,6 +1,10 @@
+import type { LogoPlate } from '@/utils/logoPlate';
+
 export interface WatermarkData {
   partnerLogoUrl: string;
   partnerBrandLogoUrl: string;
+  partnerLogoPlate: LogoPlate;
+  partnerBrandLogoPlate: LogoPlate;
 }
 
 export interface WatermarkFallbacks {

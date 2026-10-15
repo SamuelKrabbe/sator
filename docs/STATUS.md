@@ -72,6 +72,34 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 - **No database backup exists**, and `dev-sator-api` was taken down on purpose on
   2026-10-07 — production is the only environment with an API.
 
+## Landed: resellers, 2026-10-15
+
+A store can now sell a brand it does not own. `brands` holds the product (owner,
+logo, plate, BRS licence, standards); `partner_brands` is a code, a seller partner
+selling a brand. The session subject is unchanged, so refresh tokens, login
+analytics and legal acceptances keep resolving. API in `447f8cd` and `3dde1a9`
+(`GET /partners` staff-only, 403 for a brand session; a code move resyncs
+standards via `brand_standards`), admin in `3fb00ec..d40b6a1` (brands and codes as
+separate entities, a `/codes` page), app in `789c1d1..c944653` (the footer stops
+caching every partner and shows the seller's logo; the report footer prints the
+store and the brand). Design: `docs/superpowers/specs/2026-10-14-resellers-design.md`.
+Version 5.4.0 is bumped in a separate final commit so the head touches all three.
+
+Open from it:
+
+- **Task 14 has not been run.** The Chromium check of the footer patch and the PDF
+  footer needs the local dev DB migrated and seeded first. Nothing here has been
+  seen in a browser; jsdom is not evidence.
+- **Settled after review:** the MHM and Basso URLs are confirmed. Admin's bottom bar
+  is back to five: `/codes` pushed it to six, so Usuários moved out of it into the
+  account panel below `lg` (`inMobileBar: false`). `PartnerBanner`, the app's
+  `usePartners` and `getPartners` are deleted; an installed pre-5.4.0 app still
+  calls `GET /partners` and keeps the 403 to itself.
+- **Production data, after deploy.** Before it, compare Sempre's copies'
+  standards against the originals. After it: move `1010` to Nova Safra and `9999`
+  to Ponto Alto, delete the two "Sempre Ag Tech" brands, create Vetmais's Ponto
+  Alto code, and untick `is_brs` on Piatã.
+
 ## Found: `app-ci` was red on every run from 2026-08-15, 2026-10-09
 
 The last green `app-ci` run is `a0d3d51` on 2026-08-15. From 2026-08-29 every run

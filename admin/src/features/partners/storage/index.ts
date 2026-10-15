@@ -16,3 +16,12 @@ export {
   deleteCachedPartnerBrands,
   replaceCachedPartnerBrands
 } from './partnerBrandsStorage';
+
+export {
+  cacheBrand,
+  cacheBrands,
+  listCachedBrands,
+  deleteCachedBrandByID,
+  deleteCachedBrands,
+  replaceCachedBrands
+} from './brandsStorage';

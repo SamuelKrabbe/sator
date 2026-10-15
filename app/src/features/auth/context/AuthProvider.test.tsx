@@ -18,7 +18,6 @@ const STORAGE_KEY = `${APP_NAMESPACE}:partner_brand`
 const {
     navigateMock,
     getPartnerByIDMock,
-    getPartnersMock,
     getCultivarsMock,
     getCultivarsWithDetailsMock,
     getStandardsMock,
@@ -29,7 +28,6 @@ const {
     loginMock: vi.fn(),
     navigateMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
-    getPartnersMock: vi.fn(),
     getCultivarsMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
     getStandardsMock: vi.fn(),
@@ -40,11 +38,10 @@ vi.mock('react-router-dom', async (importOriginal) => ({
     useNavigate: () => navigateMock,
 }))
 
-// Same requirement as SignIn.test.tsx: Footer's usePartners() calls getPartners()
-// on every authenticated mount, so it must be mocked alongside getPartnerByID.
+// Same requirement as SignIn.test.tsx: Footer reads the seller from useAuth(), which AuthProvider
+// fills with getPartnerByID.
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
-    getPartners: getPartnersMock,
 }))
 
 vi.mock('@/features/cultivars/api', () => ({
@@ -100,7 +97,6 @@ beforeEach(() => {
     sessionStorage.clear()
     getCultivarsMock.mockResolvedValue([])
     getCultivarsWithDetailsMock.mockResolvedValue([])
-    getPartnersMock.mockResolvedValue([])
     getStandardsMock.mockResolvedValue([])
     getMeMock.mockResolvedValue(brandWithPartner())
 })

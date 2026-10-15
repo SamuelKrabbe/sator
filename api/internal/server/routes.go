@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/brand"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/feedback"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/geoip"
@@ -57,7 +58,8 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	userService := user.NewUserService(s.pool, s.queries, eventService, emailService, imageService, s.cfg)
 	partnerService := partner.NewPartnerService(s.pool, s.queries, eventService, imageService)
-	partnerBrandsService := partnerbrands.NewPartnerBrandService(s.pool, s.queries, eventService, imageService)
+	brandService := brand.NewBrandService(s.pool, s.queries, eventService, imageService)
+	partnerBrandsService := partnerbrands.NewPartnerBrandService(s.pool, s.queries, eventService)
 	translator := translation.NewDeepLClient(s.cfg.DeepLAPIKey, s.cfg.DeepLBaseURL, s.cfg.TranslationTimeout)
 	cultivarService := cultivar.NewCultivarService(s.pool, s.queries, eventService, translator)
 	standardService := standard.NewStandardService(s.pool, s.queries, eventService)
@@ -74,9 +76,10 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	partnerAuthHandler := partnerauth.NewPartnerAuthHandler(partnerAuthService, s.cfg.TrustProxyHeaders)
 	userHandler := user.NewUserHandler(userService)
 	partnerHandler := partner.NewPartnerHandler(partnerService)
+	brandHandler := brand.NewBrandHandler(brandService)
 	partnerBrandsHandler := partnerbrands.NewPartnerBrandHandler(partnerBrandsService)
 	cultivarHandler := cultivar.NewCultivarHandler(cultivarService)
-	standardHandler := standard.NewStandardHandler(standardService, partnerBrandsService)
+	standardHandler := standard.NewStandardHandler(standardService, brandService)
 	imageHandler := image.NewImageHandler(imageService, s.cfg.ImagePresignExpiry)
 	feedbackHandler := feedback.NewFeedbackHandler(feedbackService)
 	legalHandler := legal.NewLegalHandler(legalService)
@@ -99,6 +102,22 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 		return csrfProtect(requireAuth(requireActivePartner(h)))
 	}
 	staffOnly := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireStaffAuth(requireStaff(h))) }
+	// A brand session must get 403 here, not 401: an installed app rotates its refresh token on every 401.
+	staffOrForbidBrand := func(h http.HandlerFunc) http.Handler {
+		staff := staffOnly(h)
+		other := csrfProtect(requireBrandAuth(requireStaff(h)))
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if _, err := r.Cookie(userauth.AuthCookieName); err == nil {
+				staff.ServeHTTP(w, r)
+				return
+			}
+			if _, err := r.Cookie(userauth.RefreshCookieName); err == nil {
+				staff.ServeHTTP(w, r)
+				return
+			}
+			other.ServeHTTP(w, r)
+		})
+	}
 	brandOnly := func(h http.HandlerFunc) http.Handler {
 		return csrfProtect(requireBrandAuth(requireBrand(requireActivePartner(h))))
 	}
@@ -123,7 +142,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 		if err != nil {
 			return myerrors.ErrInvalidTokenClaims
 		}
-		active, err := s.queries.GetPartnerActiveByBrandID(ctx, brandID)
+		active, err := s.queries.GetSellerActiveByPartnerBrandID(ctx, brandID)
 		if err != nil || !active {
 			return myerrors.ErrPartnerInactive
 		}
@@ -158,31 +177,36 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("PATCH  "+api+"/cultivars/{id}/details", staffOnly(cultivarHandler.UpdateCultivarDetails))
 	handle("DELETE "+api+"/cultivars/{id}/details", staffOnly(cultivarHandler.DeleteCultivarDetails))
 
-	handle("GET    "+api+"/partners", protected(partnerHandler.ListPartners))
+	handle("GET    "+api+"/partners", staffOrForbidBrand(partnerHandler.ListPartners))
 	handle("GET    "+api+"/partners/{id}", protected(partnerHandler.GetPartnerByID))
 	handle("POST   "+api+"/partners", staffOnly(partnerHandler.CreatePartner))
 	handle("PATCH  "+api+"/partners/{id}", staffOnly(partnerHandler.UpdatePartner))
 	handle("DELETE "+api+"/partners/{id}", staffOnly(partnerHandler.DeletePartner))
 
-	// Staff-only: a brand must never list or edit sibling brands, or their codes.
-	handle("GET    "+api+"/partnerbrands", staffOnly(partnerBrandsHandler.ListAllPartnerBrands))
-	handle("GET    "+api+"/partners/{id}/brands", staffOnly(partnerBrandsHandler.ListPartnerBrandsByPartnerID))
-	handle("POST   "+api+"/partners/{id}/brands", staffOnly(partnerBrandsHandler.CreatePartnerBrand))
-	handle("GET    "+api+"/partnerbrands/code/suggest", staffOnly(partnerBrandsHandler.SuggestPartnerBrandCode))
-	handle("GET    "+api+"/partnerbrands/default-brs-brand", staffOnly(partnerBrandsHandler.GetDefaultBrsBrandInfo))
-	handle("GET    "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.GetPartnerBrandByID))
-	handle("PATCH  "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.UpdatePartnerBrand))
-	handle("DELETE "+api+"/partnerbrands/{id}", staffOnly(partnerBrandsHandler.DeletePartnerBrand))
-	handle("GET    "+api+"/partnerbrands/{id}/login-analytics", staffOnly(partnerBrandsHandler.GetLoginAnalyticsBreakdown))
+	// Staff-only: a brand session must never list or edit products, or anyone's codes.
+	handle("GET    "+api+"/brands", staffOnly(brandHandler.ListBrands))
+	handle("GET    "+api+"/brands/default-brs-brand", staffOnly(brandHandler.GetDefaultBrsBrandInfo))
+	// A literal segment outranks {id} in ServeMux, so these never reach GetBrandByID.
+	handle("GET    "+api+"/brands/standards", staffOnly(standardHandler.ListAll))
+	handle("GET    "+api+"/brands/{id}", staffOnly(brandHandler.GetBrandByID))
+	handle("PATCH  "+api+"/brands/{id}", staffOnly(brandHandler.UpdateBrand))
+	handle("DELETE "+api+"/brands/{id}", staffOnly(brandHandler.DeleteBrand))
+	handle("GET    "+api+"/brands/{id}/standards", staffOnly(standardHandler.ListForBrand))
+	handle("POST   "+api+"/brands/{id}/standards", staffOnly(standardHandler.Create))
+	handle("GET    "+api+"/partners/{id}/brands", staffOnly(brandHandler.ListBrandsByPartnerID))
+	handle("POST   "+api+"/partners/{id}/brands", staffOnly(brandHandler.CreateBrand))
 
-	// Brand comes from the session, so a brand only ever resolves its own watermark.
-	handle("GET    "+api+"/brs-brand", brandOnly(partnerBrandsHandler.GetBrsBrand))
+	handle("GET    "+api+"/partner-brands", staffOnly(partnerBrandsHandler.ListPartnerBrands))
+	handle("POST   "+api+"/partner-brands", staffOnly(partnerBrandsHandler.CreatePartnerBrand))
+	handle("GET    "+api+"/partner-brands/code/suggest", staffOnly(partnerBrandsHandler.SuggestPartnerBrandCode))
+	handle("GET    "+api+"/partner-brands/{id}", staffOnly(partnerBrandsHandler.GetPartnerBrandByID))
+	handle("PATCH  "+api+"/partner-brands/{id}", staffOnly(partnerBrandsHandler.UpdatePartnerBrand))
+	handle("DELETE "+api+"/partner-brands/{id}", staffOnly(partnerBrandsHandler.DeletePartnerBrand))
+	handle("GET    "+api+"/partner-brands/{id}/login-analytics", staffOnly(partnerBrandsHandler.GetLoginAnalyticsBreakdown))
 
-	handle("GET    "+api+"/partner-brands/{id}/standards", staffOnly(standardHandler.ListForBrand))
-	handle("POST   "+api+"/partner-brands/{id}/standards", staffOnly(standardHandler.Create))
-	// Two path segments against three above, so ServeMux cannot read "standards"
-	// as a brand id.
-	handle("GET    "+api+"/partner-brands/standards", staffOnly(standardHandler.ListAll))
+	// The session decides the brand, so a code only ever resolves its own watermark.
+	handle("GET    "+api+"/brs-brand", brandOnly(brandHandler.GetBrsBrand))
+
 	handle("PATCH  "+api+"/standards/{id}", staffOnly(standardHandler.Update))
 	handle("DELETE "+api+"/standards/{id}", staffOnly(standardHandler.Delete))
 	handle("GET    "+api+"/standards/{id}/pms", staffOnly(standardHandler.ListPms))
@@ -308,7 +332,7 @@ func (s *Server) handleSessionMe(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if claims.SubjectType == "partner_brand" {
-		dbBrand, err := s.queries.GetPartnerBrandByID(r.Context(), uid)
+		dbBrand, err := s.queries.GetBrandSessionByID(r.Context(), uid)
 		if err != nil {
 			helpers.WriteError(w, http.StatusNotFound, errors.New("partner brand profile not found"))
 			return
@@ -317,7 +341,7 @@ func (s *Server) handleSessionMe(w http.ResponseWriter, r *http.Request) {
 			w,
 			http.StatusOK,
 			partnerauth.ToAuthBrandResponse(
-				partnerauth.FromGetPartnerBrandByIDRowToAuthBrandModel(dbBrand),
+				partnerauth.FromBrandSessionByIDRow(dbBrand),
 			),
 		)
 		return

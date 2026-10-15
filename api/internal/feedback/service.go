@@ -55,7 +55,7 @@ func (s *FeedbackService) resolveReporter(ctx context.Context, subjectID uuid.UU
 		}
 		return u.Email, nil
 	case partnerauth.SubjectType:
-		b, err := s.q.GetPartnerBrandByID(ctx, subjectID)
+		b, err := s.q.GetBrandSessionByID(ctx, subjectID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return "", myerrors.ErrBrandNotFound

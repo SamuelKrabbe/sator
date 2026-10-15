@@ -8,16 +8,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type PartnerBrandSummaryModel struct {
-	ID          uuid.UUID `json:"id"`
-	PartnerID   uuid.UUID `json:"partner_id"`
-	Name        string    `json:"name"`
-	Code        string    `json:"code"`
-	LogoImageID uuid.UUID `json:"logo_image_id"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
-}
-
 type PartnerModel struct {
 	ID          uuid.UUID                `json:"id"`
 	Name        string                   `json:"name"`
@@ -31,9 +21,4 @@ type PartnerModel struct {
 	CreatedAt   time.Time                `json:"created_at"`
 	UpdatedAt   time.Time                `json:"updated_at"`
 	Metadata    json.RawMessage          `json:"metadata,omitempty"`
-}
-
-type PartnerWithBrandsModel struct {
-	Partner PartnerModel
-	Brands  []PartnerBrandSummaryModel
 }

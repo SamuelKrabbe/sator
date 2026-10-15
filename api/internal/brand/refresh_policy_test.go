@@ -1,26 +1,26 @@
-package partnerbrands
+package brand
 
 import "testing"
 
 func TestDefaultBrsHolderMoved(t *testing.T) {
 	cases := []struct {
 		name string
-		req  PartnerBrandUpdateRequest
+		req  BrandUpdateRequest
 		want bool
 	}{
 		{
 			name: "a request that never mentions the default flag moved nothing",
-			req:  PartnerBrandUpdateRequest{Name: ptr("Renamed")},
+			req:  BrandUpdateRequest{Name: ptr("Renamed")},
 			want: false,
 		},
 		{
 			name: "clearing the flag does not hand it to anyone, so no fan-out",
-			req:  PartnerBrandUpdateRequest{IsDefaultBrsBrand: boolPtr(false)},
+			req:  BrandUpdateRequest{IsDefaultBrsBrand: boolPtr(false)},
 			want: false,
 		},
 		{
 			name: "claiming the flag strips the previous holder, which every brand must hear",
-			req:  PartnerBrandUpdateRequest{IsDefaultBrsBrand: boolPtr(true)},
+			req:  BrandUpdateRequest{IsDefaultBrsBrand: boolPtr(true)},
 			want: true,
 		},
 	}
@@ -33,3 +33,7 @@ func TestDefaultBrsHolderMoved(t *testing.T) {
 		})
 	}
 }
+
+func ptr(s string) *string { return &s }
+
+func boolPtr(v bool) *bool { return &v }

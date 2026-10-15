@@ -15,7 +15,3 @@ export interface PartnerResponse {
   updated_at: string;
   metadata?: Record<string, unknown>;
 }
-
-export interface ListPartnersRequest {
-  is_active?: boolean;
-}

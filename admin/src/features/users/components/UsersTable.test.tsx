@@ -38,6 +38,12 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
 vi.mock('@/features/partners/api', () => ({
     getPartners: getPartnersMock,
     getAllPartnerBrands: vi.fn().mockResolvedValue([]),
+    getAllBrands: vi.fn().mockResolvedValue([]),
+    getBrandByID: vi.fn(),
+    createBrand: vi.fn(),
+    updateBrand: vi.fn(),
+    deleteBrand: vi.fn(),
+    getPartnerBrandLoginAnalytics: vi.fn(),
 }))
 vi.mock('@/features/cultivars/api', () => ({
     getCultivarsWithDetails: getCultivarsWithDetailsMock,

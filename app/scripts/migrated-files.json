@@ -1,7 +1,6 @@
 [
   "src/components/common/BottomSheet.tsx",
   "src/components/common/FormSelect.tsx",
-  "src/components/common/PartnerBanner.tsx",
   "src/components/layout/AccountSurface.tsx",
   "src/components/layout/Footer.tsx",
   "src/components/layout/Header.tsx",

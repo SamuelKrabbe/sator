@@ -9,6 +9,7 @@ func ToAuthBrandResponse(b AuthBrandModel) AuthBrandResponse {
 	return AuthBrandResponse{
 		ID:          b.ID.String(),
 		PartnerID:   b.PartnerID.String(),
+		BrandID:     b.BrandID.String(),
 		LogoImageID: b.LogoImageID.String(),
 		LogoImage:   image.ToSummaryResponse(b.LogoImage),
 		LogoPlate:   b.LogoPlate,
@@ -19,12 +20,12 @@ func ToAuthBrandResponse(b AuthBrandModel) AuthBrandResponse {
 	}
 }
 
-// FromGetPartnerBrandByCodeRowToAuthBrandModel handles GetPartnerBrandByCode's
-// joined row (used at login).
-func FromGetPartnerBrandByCodeRowToAuthBrandModel(row sqlc.GetPartnerBrandByCodeRow) AuthBrandModel {
+// FromBrandSessionByCodeRow handles GetBrandSessionByCode's joined row (used at login).
+func FromBrandSessionByCodeRow(row sqlc.GetBrandSessionByCodeRow) AuthBrandModel {
 	return AuthBrandModel{
 		ID:          row.ID,
 		PartnerID:   row.PartnerID,
+		BrandID:     row.BrandID,
 		LogoImageID: row.LogoImageID,
 		LogoImage: image.SummaryFromJoinFields(
 			row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
@@ -38,12 +39,12 @@ func FromGetPartnerBrandByCodeRowToAuthBrandModel(row sqlc.GetPartnerBrandByCode
 	}
 }
 
-// FromGetPartnerBrandByIDRowToAuthBrandModel handles GetPartnerBrandByID's
-// joined row (used by /auth/me).
-func FromGetPartnerBrandByIDRowToAuthBrandModel(row sqlc.GetPartnerBrandByIDRow) AuthBrandModel {
+// FromBrandSessionByIDRow handles GetBrandSessionByID's joined row (used by /auth/me).
+func FromBrandSessionByIDRow(row sqlc.GetBrandSessionByIDRow) AuthBrandModel {
 	return AuthBrandModel{
 		ID:          row.ID,
 		PartnerID:   row.PartnerID,
+		BrandID:     row.BrandID,
 		LogoImageID: row.LogoImageID,
 		LogoImage: image.SummaryFromJoinFields(
 			row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,

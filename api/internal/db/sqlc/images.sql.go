@@ -20,8 +20,8 @@ SELECT EXISTS (
     UNION ALL
 
     SELECT 1
-    FROM partner_brands pb
-    WHERE pb.logo_image_id = $1
+    FROM brands b
+    WHERE b.logo_image_id = $1
 
     UNION ALL
 
@@ -144,16 +144,17 @@ SELECT EXISTS (
     SELECT 1
     FROM partner_brands pb
     JOIN partners p ON p.id = pb.partner_id
+    JOIN brands b ON b.id = pb.brand_id
     WHERE pb.id = $1
-      AND $2 IN (pb.logo_image_id, p.logo_image_id)
+      AND $2 IN (b.logo_image_id, p.logo_image_id)
 
     UNION ALL
 
     SELECT 1
-    FROM partner_brands pb
-    JOIN partners p ON p.id = pb.partner_id
-    WHERE pb.is_default_brs_brand
-      AND $2 IN (pb.logo_image_id, p.logo_image_id)
+    FROM brands b
+    JOIN partners p ON p.id = b.partner_id
+    WHERE b.is_default_brs_brand
+      AND $2 IN (b.logo_image_id, p.logo_image_id)
 ) AS visible
 `
 
@@ -162,8 +163,8 @@ type IsImageVisibleToBrandParams struct {
 	ImageID uuid.UUID `json:"image_id"`
 }
 
-// A brand session may resolve its own and its partner's logo, plus the logos of the
-// BRS brand its watermark resolves to (itself when licensed, otherwise the default).
+// A brand session (brand_id is its partner_brands id) may resolve its seller's logo
+// and its brand's, plus the default BRS brand's logo and its owner's.
 func (q *Queries) IsImageVisibleToBrand(ctx context.Context, arg IsImageVisibleToBrandParams) (bool, error) {
 	row := q.db.QueryRow(ctx, isImageVisibleToBrand, arg.BrandID, arg.ImageID)
 	var visible bool

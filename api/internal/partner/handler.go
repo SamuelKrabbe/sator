@@ -10,6 +10,7 @@ import (
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
+	"github.com/google/uuid"
 )
 
 type PartnerHandler struct {
@@ -164,27 +165,29 @@ func (h *PartnerHandler) ListPartners(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteJSON(w, http.StatusOK, ToResponses(partners))
 }
 
-func (h *PartnerHandler) ListPartnersWithBrands(w http.ResponseWriter, r *http.Request) {
-	var req PartnerListRequest
-	if isActive := r.URL.Query().Get("is_active"); isActive != "" {
-		val := isActive == "true"
-		req.IsActive = &val
-	}
-
-	partners, err := h.s.ListPartnersWithBrands(r.Context(), req)
-	if err != nil {
-		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
-		return
-	}
-
-	helpers.WriteJSON(w, http.StatusOK, ToWithBrandsResponses(partners))
-}
-
 func (h *PartnerHandler) GetPartnerByID(w http.ResponseWriter, r *http.Request) {
 	partnerID, err := helpers.ParseUUID(r)
 	if err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, err)
 		return
+	}
+
+	if claims, err := genericauth.GetClaimsFromContext(r.Context()); err == nil && claims.SubjectType == genericauth.PartnerBrandSubjectType {
+		subjectID, err := uuid.Parse(claims.SubjectID)
+		if err != nil {
+			helpers.WriteError(w, http.StatusUnauthorized, myerrors.ErrInvalidTokenClaims)
+			return
+		}
+		visible, err := h.s.IsVisibleToBrandSession(r.Context(), subjectID, partnerID)
+		if err != nil {
+			helpers.WriteError(w, http.StatusInternalServerError, err)
+			return
+		}
+		// 404, not 403: a store must not learn which ids are other stores.
+		if !visible {
+			helpers.WriteError(w, http.StatusNotFound, myerrors.ErrPartnerNotFound)
+			return
+		}
 	}
 
 	partner, err := h.s.GetPartnerByID(r.Context(), partnerID)

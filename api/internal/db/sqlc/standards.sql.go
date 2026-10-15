@@ -39,21 +39,21 @@ func (q *Queries) CountStandardsByPmsSet(ctx context.Context, pmsSetID uuid.UUID
 }
 
 const createBrandStandard = `-- name: CreateBrandStandard :one
-INSERT INTO brand_standards (partner_brand_id, pms_set_id, name, created_by, updated_by)
+INSERT INTO brand_standards (brand_id, pms_set_id, name, created_by, updated_by)
 VALUES ($1, $2, $3, $4, $4)
-RETURNING id, partner_brand_id, pms_set_id, name, created_by, updated_by, created_at, updated_at
+RETURNING id, brand_id, pms_set_id, name, created_by, updated_by, created_at, updated_at
 `
 
 type CreateBrandStandardParams struct {
-	PartnerBrandID uuid.UUID `json:"partner_brand_id"`
-	PmsSetID       uuid.UUID `json:"pms_set_id"`
-	Name           string    `json:"name"`
-	CreatedBy      uuid.UUID `json:"created_by"`
+	BrandID   uuid.UUID `json:"brand_id"`
+	PmsSetID  uuid.UUID `json:"pms_set_id"`
+	Name      string    `json:"name"`
+	CreatedBy uuid.UUID `json:"created_by"`
 }
 
 func (q *Queries) CreateBrandStandard(ctx context.Context, arg CreateBrandStandardParams) (BrandStandard, error) {
 	row := q.db.QueryRow(ctx, createBrandStandard,
-		arg.PartnerBrandID,
+		arg.BrandID,
 		arg.PmsSetID,
 		arg.Name,
 		arg.CreatedBy,
@@ -61,7 +61,7 @@ func (q *Queries) CreateBrandStandard(ctx context.Context, arg CreateBrandStanda
 	var i BrandStandard
 	err := row.Scan(
 		&i.ID,
-		&i.PartnerBrandID,
+		&i.BrandID,
 		&i.PmsSetID,
 		&i.Name,
 		&i.CreatedBy,
@@ -124,7 +124,7 @@ func (q *Queries) DeletePmsValue(ctx context.Context, arg DeletePmsValueParams) 
 }
 
 const getBrandStandardByID = `-- name: GetBrandStandardByID :one
-SELECT id, partner_brand_id, pms_set_id, name, created_by, updated_by, created_at, updated_at FROM brand_standards WHERE id = $1
+SELECT id, brand_id, pms_set_id, name, created_by, updated_by, created_at, updated_at FROM brand_standards WHERE id = $1
 `
 
 func (q *Queries) GetBrandStandardByID(ctx context.Context, id uuid.UUID) (BrandStandard, error) {
@@ -132,7 +132,7 @@ func (q *Queries) GetBrandStandardByID(ctx context.Context, id uuid.UUID) (Brand
 	var i BrandStandard
 	err := row.Scan(
 		&i.ID,
-		&i.PartnerBrandID,
+		&i.BrandID,
 		&i.PmsSetID,
 		&i.Name,
 		&i.CreatedBy,
@@ -144,17 +144,17 @@ func (q *Queries) GetBrandStandardByID(ctx context.Context, id uuid.UUID) (Brand
 }
 
 const listAllBrandStandards = `-- name: ListAllBrandStandards :many
-SELECT bs.id, bs.name, bs.partner_brand_id, pb.name AS brand_name
+SELECT bs.id, bs.name, bs.brand_id, b.name AS brand_name
 FROM brand_standards bs
-JOIN partner_brands pb ON pb.id = bs.partner_brand_id
-ORDER BY pb.name ASC, bs.name ASC
+JOIN brands b ON b.id = bs.brand_id
+ORDER BY b.name ASC, bs.name ASC
 `
 
 type ListAllBrandStandardsRow struct {
-	ID             uuid.UUID `json:"id"`
-	Name           string    `json:"name"`
-	PartnerBrandID uuid.UUID `json:"partner_brand_id"`
-	BrandName      string    `json:"brand_name"`
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	BrandID   uuid.UUID `json:"brand_id"`
+	BrandName string    `json:"brand_name"`
 }
 
 func (q *Queries) ListAllBrandStandards(ctx context.Context) ([]ListAllBrandStandardsRow, error) {
@@ -169,7 +169,7 @@ func (q *Queries) ListAllBrandStandards(ctx context.Context) ([]ListAllBrandStan
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
-			&i.PartnerBrandID,
+			&i.BrandID,
 			&i.BrandName,
 		); err != nil {
 			return nil, err
@@ -183,11 +183,11 @@ func (q *Queries) ListAllBrandStandards(ctx context.Context) ([]ListAllBrandStan
 }
 
 const listBrandStandardsByBrand = `-- name: ListBrandStandardsByBrand :many
-SELECT id, partner_brand_id, pms_set_id, name, created_by, updated_by, created_at, updated_at FROM brand_standards WHERE partner_brand_id = $1 ORDER BY name ASC
+SELECT id, brand_id, pms_set_id, name, created_by, updated_by, created_at, updated_at FROM brand_standards WHERE brand_id = $1 ORDER BY name ASC
 `
 
-func (q *Queries) ListBrandStandardsByBrand(ctx context.Context, partnerBrandID uuid.UUID) ([]BrandStandard, error) {
-	rows, err := q.db.Query(ctx, listBrandStandardsByBrand, partnerBrandID)
+func (q *Queries) ListBrandStandardsByBrand(ctx context.Context, brandID uuid.UUID) ([]BrandStandard, error) {
+	rows, err := q.db.Query(ctx, listBrandStandardsByBrand, brandID)
 	if err != nil {
 		return nil, err
 	}
@@ -197,7 +197,7 @@ func (q *Queries) ListBrandStandardsByBrand(ctx context.Context, partnerBrandID 
 		var i BrandStandard
 		if err := rows.Scan(
 			&i.ID,
-			&i.PartnerBrandID,
+			&i.BrandID,
 			&i.PmsSetID,
 			&i.Name,
 			&i.CreatedBy,
@@ -250,11 +250,11 @@ func (q *Queries) ListPmsValuesByStandard(ctx context.Context, pmsSetID uuid.UUI
 }
 
 const listSharingBrands = `-- name: ListSharingBrands :many
-SELECT pb.id, pb.name
+SELECT b.id, b.name
 FROM brand_standards bs
-JOIN partner_brands pb ON pb.id = bs.partner_brand_id
+JOIN brands b ON b.id = bs.brand_id
 WHERE bs.pms_set_id = $1 AND bs.id <> $2
-ORDER BY pb.name ASC
+ORDER BY b.name ASC
 `
 
 type ListSharingBrandsParams struct {
@@ -291,7 +291,7 @@ const listStandardsWithPmsByBrand = `-- name: ListStandardsWithPmsByBrand :many
 SELECT bs.id AS standard_id, bs.name AS standard_name, v.cultivar_id, v.pms
 FROM brand_standards bs
 LEFT JOIN pms_set_values v ON v.pms_set_id = bs.pms_set_id
-WHERE bs.partner_brand_id = $1
+WHERE bs.brand_id = $1
 ORDER BY bs.name ASC
 `
 
@@ -302,8 +302,8 @@ type ListStandardsWithPmsByBrandRow struct {
 	Pms          pgtype.Numeric `json:"pms"`
 }
 
-func (q *Queries) ListStandardsWithPmsByBrand(ctx context.Context, partnerBrandID uuid.UUID) ([]ListStandardsWithPmsByBrandRow, error) {
-	rows, err := q.db.Query(ctx, listStandardsWithPmsByBrand, partnerBrandID)
+func (q *Queries) ListStandardsWithPmsByBrand(ctx context.Context, brandID uuid.UUID) ([]ListStandardsWithPmsByBrandRow, error) {
+	rows, err := q.db.Query(ctx, listStandardsWithPmsByBrand, brandID)
 	if err != nil {
 		return nil, err
 	}
@@ -331,7 +331,7 @@ const updateBrandStandardName = `-- name: UpdateBrandStandardName :one
 UPDATE brand_standards
 SET name = $2, updated_by = $3, updated_at = NOW()
 WHERE id = $1
-RETURNING id, partner_brand_id, pms_set_id, name, created_by, updated_by, created_at, updated_at
+RETURNING id, brand_id, pms_set_id, name, created_by, updated_by, created_at, updated_at
 `
 
 type UpdateBrandStandardNameParams struct {
@@ -345,7 +345,7 @@ func (q *Queries) UpdateBrandStandardName(ctx context.Context, arg UpdateBrandSt
 	var i BrandStandard
 	err := row.Scan(
 		&i.ID,
-		&i.PartnerBrandID,
+		&i.BrandID,
 		&i.PmsSetID,
 		&i.Name,
 		&i.CreatedBy,
@@ -360,7 +360,7 @@ const updateBrandStandardPmsSet = `-- name: UpdateBrandStandardPmsSet :one
 UPDATE brand_standards
 SET pms_set_id = $2, updated_by = $3, updated_at = NOW()
 WHERE id = $1
-RETURNING id, partner_brand_id, pms_set_id, name, created_by, updated_by, created_at, updated_at
+RETURNING id, brand_id, pms_set_id, name, created_by, updated_by, created_at, updated_at
 `
 
 type UpdateBrandStandardPmsSetParams struct {
@@ -374,7 +374,7 @@ func (q *Queries) UpdateBrandStandardPmsSet(ctx context.Context, arg UpdateBrand
 	var i BrandStandard
 	err := row.Scan(
 		&i.ID,
-		&i.PartnerBrandID,
+		&i.BrandID,
 		&i.PmsSetID,
 		&i.Name,
 		&i.CreatedBy,

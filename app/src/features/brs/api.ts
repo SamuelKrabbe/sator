@@ -52,6 +52,7 @@ async function getCachedBrsBrand(sessionBrandId: string): Promise<BrsBrand | nul
     name: cached.name,
     partner_logo_image_id: cached.partner_logo_image_id,
     brand_logo_image_id: cached.brand_logo_image_id,
+    brand_logo_plate: cached.brand_logo_plate,
   };
 }
 

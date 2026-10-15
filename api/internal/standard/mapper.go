@@ -54,14 +54,14 @@ func NumericToFloat(n pgtype.Numeric) *float64 {
 
 func FromDB(s sqlc.BrandStandard) StandardModel {
 	return StandardModel{
-		ID:             s.ID,
-		PartnerBrandID: s.PartnerBrandID,
-		PmsSetID:       s.PmsSetID,
-		Name:           s.Name,
-		CreatedBy:      s.CreatedBy,
-		UpdatedBy:      s.UpdatedBy,
-		CreatedAt:      s.CreatedAt,
-		UpdatedAt:      s.UpdatedAt,
+		ID:        s.ID,
+		BrandID:   s.BrandID,
+		PmsSetID:  s.PmsSetID,
+		Name:      s.Name,
+		CreatedBy: s.CreatedBy,
+		UpdatedBy: s.UpdatedBy,
+		CreatedAt: s.CreatedAt,
+		UpdatedAt: s.UpdatedAt,
 	}
 }
 
@@ -71,12 +71,12 @@ func ToStandardResponse(m StandardWithSharingModel) StandardResponse {
 		shared = append(shared, SharingBrandResponse{BrandID: b.BrandID, BrandName: b.BrandName})
 	}
 	return StandardResponse{
-		ID:             m.ID,
-		PartnerBrandID: m.PartnerBrandID,
-		Name:           m.Name,
-		SharedWith:     shared,
-		CreatedAt:      m.CreatedAt,
-		UpdatedAt:      m.UpdatedAt,
+		ID:         m.ID,
+		BrandID:    m.BrandID,
+		Name:       m.Name,
+		SharedWith: shared,
+		CreatedAt:  m.CreatedAt,
+		UpdatedAt:  m.UpdatedAt,
 	}
 }
 
@@ -108,10 +108,10 @@ func ToStandardWithBrandResponses(models []StandardWithBrandModel) []StandardWit
 	out := make([]StandardWithBrandResponse, 0, len(models))
 	for _, m := range models {
 		out = append(out, StandardWithBrandResponse{
-			ID:             m.ID,
-			PartnerBrandID: m.PartnerBrandID,
-			Name:           m.Name,
-			BrandName:      m.BrandName,
+			ID:        m.ID,
+			BrandID:   m.BrandID,
+			Name:      m.Name,
+			BrandName: m.BrandName,
 		})
 	}
 	return out

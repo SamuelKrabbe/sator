@@ -305,21 +305,52 @@ func (e *testEnv) createPartner(t *testing.T, owner *http.Client, name, slug str
 }
 
 type createdBrand struct {
-	ID          string `json:"id"`
-	Code        string `json:"code"`
+	ID          string `json:"id"` // the product
 	LogoImageID string `json:"logo_image_id"`
+	// The owner's code, the session subject; filled by createBrand, never decoded.
+	CodeID string `json:"-"`
+	Code   string `json:"-"`
 }
 
 func (e *testEnv) createBrand(t *testing.T, owner *http.Client, partnerID, name, code string) createdBrand {
 	t.Helper()
 	resp, body := e.doMultipart(t, owner, http.MethodPost, "/partners/"+partnerID+"/brands",
-		map[string]string{"name": name, "code": code},
+		map[string]string{"name": name},
 		"logo", "logo.png", testutil.PNGBytes(64, 64),
 	)
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("creating brand failed: %d %s", resp.StatusCode, body.Error)
 	}
-	return mustField[createdBrand](t, body.Data)
+	b := mustField[createdBrand](t, body.Data)
+	c := e.createCode(t, owner, partnerID, b.ID, code)
+	b.CodeID, b.Code = c.ID, c.Code
+	return b
+}
+
+type createdCode struct {
+	ID        string `json:"id"`
+	PartnerID string `json:"partner_id"`
+	BrandID   string `json:"brand_id"`
+	Code      string `json:"code"`
+}
+
+func (e *testEnv) createCode(t *testing.T, owner *http.Client, partnerID, brandID, code string) createdCode {
+	t.Helper()
+	resp, body := e.doJSON(t, owner, http.MethodPost, "/partner-brands", map[string]string{
+		"partner_id": partnerID, "brand_id": brandID, "code": code,
+	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("creating code failed: %d %s", resp.StatusCode, body.Error)
+	}
+	return mustField[createdCode](t, body.Data)
+}
+
+func (e *testEnv) patchCode(t *testing.T, owner *http.Client, codeID string, fields map[string]any) {
+	t.Helper()
+	resp, body := e.doJSON(t, owner, http.MethodPatch, "/partner-brands/"+codeID, fields)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("updating code %s with %+v failed: %d %s", codeID, fields, resp.StatusCode, body.Error)
+	}
 }
 
 func TestAuth_OwnerLoginAndMe(t *testing.T) {
@@ -419,8 +450,8 @@ func TestAuth_BrandLoginAndMe(t *testing.T) {
 		ID         string `json:"id"`
 		CanSellBrs bool   `json:"can_sell_brs"`
 	}](t, body.Data)
-	if me.ID != brand.ID {
-		t.Fatalf("expected brand identity %s, got %s", brand.ID, me.ID)
+	if me.ID != brand.CodeID {
+		t.Fatalf("expected code identity %s, got %s", brand.CodeID, me.ID)
 	}
 	// app/ branches on this to decide whether to fetch BRS standards at all.
 	if me.CanSellBrs {
@@ -692,23 +723,27 @@ func TestPartnerBrandCRUD(t *testing.T) {
 	p := e.createPartner(t, owner, "Blue River", "blue-river")
 	brand := e.createBrand(t, owner, p.ID, "Blue River Brand", "2468")
 
-	resp, _ := e.doMultipart(t, owner, http.MethodPost, "/partners/"+p.ID+"/brands",
-		map[string]string{"name": "Dup", "code": "2468"}, "logo", "logo.png", testutil.PNGBytes(32, 32))
+	resp, body := e.doJSON(t, owner, http.MethodPost, "/partner-brands", map[string]string{
+		"partner_id": p.ID, "brand_id": brand.ID, "code": "2468",
+	})
 	if resp.StatusCode != http.StatusConflict {
 		t.Fatalf("expected 409 for duplicate brand code, got %d", resp.StatusCode)
 	}
+	if body.Code != "brand_code_unavailable" {
+		t.Fatalf("expected code brand_code_unavailable, got %q", body.Code)
+	}
 
-	resp, body := e.doJSON(t, owner, http.MethodGet, "/partnerbrands/"+brand.ID, nil)
+	resp, body = e.doJSON(t, owner, http.MethodGet, "/brands/"+brand.ID, nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("get brand failed: %d %s", resp.StatusCode, body.Error)
 	}
 
-	resp, body = e.doJSON(t, owner, http.MethodGet, "/partnerbrands/code/suggest", nil)
+	resp, body = e.doJSON(t, owner, http.MethodGet, "/partner-brands/code/suggest", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("suggest code failed: %d %s", resp.StatusCode, body.Error)
 	}
 
-	resp, body = e.doMultipart(t, owner, http.MethodPatch, "/partnerbrands/"+brand.ID,
+	resp, body = e.doMultipart(t, owner, http.MethodPatch, "/brands/"+brand.ID,
 		map[string]string{"name": "Blue River Renamed"}, "", "", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("update brand failed: %d %s", resp.StatusCode, body.Error)
@@ -719,7 +754,7 @@ func TestPartnerBrandCRUD(t *testing.T) {
 		t.Fatalf("list brands failed: %d", resp.StatusCode)
 	}
 
-	resp, body = e.doJSON(t, owner, http.MethodDelete, "/partnerbrands/"+brand.ID, nil)
+	resp, body = e.doJSON(t, owner, http.MethodDelete, "/brands/"+brand.ID, nil)
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("delete brand failed: %d %s", resp.StatusCode, body.Error)
 	}
@@ -879,7 +914,7 @@ func (e *testEnv) setPartnerLogo(t *testing.T, owner *http.Client, partnerID str
 
 func (e *testEnv) setBrandLogo(t *testing.T, owner *http.Client, brandID string, dim int) string {
 	t.Helper()
-	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/partnerbrands/"+brandID,
+	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/brands/"+brandID,
 		nil, "logo", "logo.png", testutil.PNGBytes(dim, dim),
 	)
 	if resp.StatusCode != http.StatusOK {
@@ -1174,10 +1209,10 @@ func TestSecurity_BatchPresignRejectsOversizedList(t *testing.T) {
 }
 
 type createdStandard struct {
-	ID             string `json:"id"`
-	PartnerBrandID string `json:"partner_brand_id"`
-	Name           string `json:"name"`
-	SharedWith     []struct {
+	ID         string `json:"id"`
+	BrandID    string `json:"brand_id"`
+	Name       string `json:"name"`
+	SharedWith []struct {
 		BrandID   string `json:"brand_id"`
 		BrandName string `json:"brand_name"`
 	} `json:"shared_with"`
@@ -1185,7 +1220,7 @@ type createdStandard struct {
 
 func (e *testEnv) createStandard(t *testing.T, owner *http.Client, brandID string, body map[string]any) createdStandard {
 	t.Helper()
-	resp, respBody := e.doJSON(t, owner, http.MethodPost, "/partner-brands/"+brandID+"/standards", body)
+	resp, respBody := e.doJSON(t, owner, http.MethodPost, "/brands/"+brandID+"/standards", body)
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("creating standard %+v for brand %s failed: %d %s", body, brandID, resp.StatusCode, respBody.Error)
 	}
@@ -1194,7 +1229,7 @@ func (e *testEnv) createStandard(t *testing.T, owner *http.Client, brandID strin
 
 func (e *testEnv) listStandardsForBrand(t *testing.T, owner *http.Client, brandID string) []createdStandard {
 	t.Helper()
-	resp, body := e.doJSON(t, owner, http.MethodGet, "/partner-brands/"+brandID+"/standards", nil)
+	resp, body := e.doJSON(t, owner, http.MethodGet, "/brands/"+brandID+"/standards", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("listing standards for brand %s failed: %d %s", brandID, resp.StatusCode, body.Error)
 	}
@@ -1406,7 +1441,7 @@ func TestStandard_DetachOnUnsharedIsNoop(t *testing.T) {
 }
 
 // TestStandard_DuplicateNameConflictsPerBrandOnly covers scenario 5: the
-// UNIQUE(partner_brand_id, name) constraint is scoped per brand, not global.
+// UNIQUE(brand_id, name) constraint is scoped per brand, not global.
 func TestStandard_DuplicateNameConflictsPerBrandOnly(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1417,12 +1452,12 @@ func TestStandard_DuplicateNameConflictsPerBrandOnly(t *testing.T) {
 
 	e.createStandard(t, owner, brand1.ID, map[string]any{"name": "Shared Name"})
 
-	resp, body := e.doJSON(t, owner, http.MethodPost, "/partner-brands/"+brand1.ID+"/standards", map[string]any{"name": "Shared Name"})
+	resp, body := e.doJSON(t, owner, http.MethodPost, "/brands/"+brand1.ID+"/standards", map[string]any{"name": "Shared Name"})
 	if resp.StatusCode != http.StatusConflict {
 		t.Fatalf("expected 409 for a duplicate standard name within the same brand, got %d: %s", resp.StatusCode, body.Error)
 	}
 
-	resp, body = e.doJSON(t, owner, http.MethodPost, "/partner-brands/"+brand2.ID+"/standards", map[string]any{"name": "Shared Name"})
+	resp, body = e.doJSON(t, owner, http.MethodPost, "/brands/"+brand2.ID+"/standards", map[string]any{"name": "Shared Name"})
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 for the same name under a different brand, got %d: %s", resp.StatusCode, body.Error)
 	}
@@ -1472,7 +1507,7 @@ func TestStandard_DeletePartnerBrandLeavesOthersWorking(t *testing.T) {
 		"name": "B", "source": "share", "from_standard_id": a.ID,
 	})
 
-	resp, body := e.doJSON(t, owner, http.MethodDelete, "/partnerbrands/"+brand1.ID, nil)
+	resp, body := e.doJSON(t, owner, http.MethodDelete, "/brands/"+brand1.ID, nil)
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("deleting partner brand one failed: %d %s", resp.StatusCode, body.Error)
 	}
@@ -1508,7 +1543,7 @@ func TestStandard_ListForSessionIsBrandScoped(t *testing.T) {
 // expects rather than JSON booleans.
 func (e *testEnv) setBrandBrsFlags(t *testing.T, owner *http.Client, brandID string, fields map[string]string) {
 	t.Helper()
-	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/partnerbrands/"+brandID, fields, "", "", nil)
+	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/brands/"+brandID, fields, "", "", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("updating brand %s BRS flags %+v failed: %d %s", brandID, fields, resp.StatusCode, body.Error)
 	}
@@ -1594,7 +1629,7 @@ func TestBrs_SettingDefaultMovesIt(t *testing.T) {
 
 	var defaultCount int
 	if err := e.pool.QueryRow(context.Background(),
-		"SELECT count(*) FROM partner_brands WHERE is_default_brs_brand",
+		"SELECT count(*) FROM brands WHERE is_default_brs_brand",
 	).Scan(&defaultCount); err != nil {
 		t.Fatalf("counting default BRS brands: %v", err)
 	}
@@ -1604,7 +1639,7 @@ func TestBrs_SettingDefaultMovesIt(t *testing.T) {
 
 	var aIsDefault bool
 	if err := e.pool.QueryRow(context.Background(),
-		"SELECT is_default_brs_brand FROM partner_brands WHERE id = $1", brandA.ID,
+		"SELECT is_default_brs_brand FROM brands WHERE id = $1", brandA.ID,
 	).Scan(&aIsDefault); err != nil {
 		t.Fatalf("reading brand A's default flag: %v", err)
 	}
@@ -1622,7 +1657,7 @@ func TestBrs_CheckConstraintRejectsUnlicensedDefault(t *testing.T) {
 
 	// The check constraint must reject the default title here, and the handler must
 	// surface that as a 4xx rather than a 500.
-	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/partnerbrands/"+brand.ID,
+	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/brands/"+brand.ID,
 		map[string]string{"is_default_brs_brand": "true"}, "", "", nil)
 	if resp.StatusCode < 400 || resp.StatusCode >= 500 {
 		t.Fatalf("expected a 4xx setting is_default_brs_brand on a brand without can_sell_brs, got %d: %s", resp.StatusCode, body.Error)
@@ -1789,7 +1824,7 @@ func TestSecurity_RotatingBrandCodeKillsIssuedAccessTokens(t *testing.T) {
 	// iat is second-precision and the stamp is truncated to match, so a token minted
 	// in the revoke's own second is kept by design. Push the login clear of it.
 	time.Sleep(time.Second)
-	e.setBrandBrsFlags(t, owner, brand.ID, map[string]string{"code": "6005"})
+	e.patchCode(t, owner, brand.CodeID, map[string]any{"code": "6005"})
 
 	resp, body = e.doJSON(t, brandClient, http.MethodGet, "/standards", nil)
 	if resp.StatusCode != http.StatusForbidden {
@@ -1818,7 +1853,7 @@ func TestSecurity_RotatingBrandCodeWithoutRevokeKeepsSessions(t *testing.T) {
 	brandClient := e.loginBrand(t, brand.Code)
 
 	time.Sleep(time.Second)
-	e.setBrandBrsFlags(t, owner, brand.ID, map[string]string{"code": "6007", "revoke_sessions": "false"})
+	e.patchCode(t, owner, brand.CodeID, map[string]any{"code": "6007", "revoke_sessions": false})
 
 	resp, body := e.doJSON(t, brandClient, http.MethodGet, "/standards", nil)
 	if resp.StatusCode != http.StatusOK {
@@ -1834,5 +1869,244 @@ func TestSecurity_StaffRefreshUnaffectedByPartnerActiveCheck(t *testing.T) {
 	resp, body := e.doJSON(t, owner, http.MethodPost, "/auth/refresh", nil)
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("expected 204 for a staff session refresh, got %d: %s", resp.StatusCode, body.Error)
+	}
+}
+
+// A store reselling another partner's brand: its code's session is the store, the
+// brand is the owner's, and the standards are the owner's.
+func TestReseller_LoginSeesOwnerStandardsAndSellerPartner(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	basso := e.createPartner(t, owner, "Basso", "basso")
+	vetmais := e.createPartner(t, owner, "Vetmais", "vetmais")
+	pa := e.createBrand(t, owner, basso.ID, "Ponto Alto", "1111")
+	e.createStandard(t, owner, pa.ID, map[string]any{"name": "Incrustada"})
+	code := e.createCode(t, owner, vetmais.ID, pa.ID, "4321")
+
+	store := e.newClient(t)
+	resp, body := e.doJSON(t, store, http.MethodPost, "/auth/brand/login", map[string]string{"code": "4321"})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("reseller login failed: %d %s", resp.StatusCode, body.Error)
+	}
+	me := mustField[struct {
+		ID        string `json:"id"`
+		PartnerID string `json:"partner_id"`
+		BrandID   string `json:"brand_id"`
+		Name      string `json:"name"`
+	}](t, body.Data)
+	if me.ID != code.ID || me.PartnerID != vetmais.ID || me.BrandID != pa.ID || me.Name != "Ponto Alto" {
+		t.Fatalf("session: got %+v", me)
+	}
+
+	resp, body = e.doJSON(t, store, http.MethodGet, "/standards", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("session standards: %d %s", resp.StatusCode, body.Error)
+	}
+	standards := mustField[[]struct {
+		Name string `json:"name"`
+	}](t, body.Data)
+	if len(standards) != 1 || standards[0].Name != "Incrustada" {
+		t.Fatalf("reseller standards: got %+v, want the owner's one", standards)
+	}
+}
+
+// An app built before the split reads these exact fields; they must keep meaning
+// the same things.
+func TestReseller_SessionShapeIsBackwardCompatible(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+	p := e.createPartner(t, owner, "Acme", "acme")
+	b := e.createBrand(t, owner, p.ID, "Acme Brand", "2468")
+
+	client := e.newClient(t)
+	_, body := e.doJSON(t, client, http.MethodPost, "/auth/brand/login", map[string]string{"code": "2468"})
+	raw := mustField[map[string]any](t, body.Data)
+	for _, k := range []string{"id", "partner_id", "logo_image_id", "logo_plate", "name", "code", "can_sell_brs", "created_at", "brand_id"} {
+		if _, ok := raw[k]; !ok {
+			t.Errorf("session response lacks %q", k)
+		}
+	}
+	if raw["code"] != "2468" || raw["logo_image_id"] != b.LogoImageID {
+		t.Fatalf("session response: %+v", raw)
+	}
+}
+
+// Review Focus 1: a code for an unlicensed brand resolves BRS to the default brand.
+func TestReseller_UnlicensedCodeFallsBackToDefaultBrs(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+	basso := e.createPartner(t, owner, "Basso", "basso")
+	alvorada := e.createPartner(t, owner, "Alvorada", "alvorada")
+	pa := e.createBrand(t, owner, basso.ID, "Ponto Alto", "1111")
+	e.createBrand(t, owner, alvorada.ID, "Albor", "3333")
+
+	client := e.newClient(t)
+	e.doJSON(t, client, http.MethodPost, "/auth/brand/login", map[string]string{"code": "3333"})
+	resp, _ := e.doJSON(t, client, http.MethodGet, "/brs-brand", nil)
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("no default holder yet: expected 404, got %d", resp.StatusCode)
+	}
+
+	e.setBrandBrsFlags(t, owner, pa.ID, map[string]string{"can_sell_brs": "true", "is_default_brs_brand": "true"})
+	resp, body := e.doJSON(t, client, http.MethodGet, "/brs-brand", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("brs-brand: %d %s", resp.StatusCode, body.Error)
+	}
+	got := mustField[struct {
+		ID             string `json:"id"`
+		BrandLogoPlate string `json:"brand_logo_plate"`
+	}](t, body.Data)
+	if got.ID != pa.ID || got.BrandLogoPlate != "light" {
+		t.Fatalf("resolved BRS brand: %+v, want Ponto Alto with its plate", got)
+	}
+}
+
+// A store signs its own logo and the brand's, never the owner's: the owner is
+// visible only as the default BRS holder's partner, which Basso is not here.
+func TestReseller_PresignSeesSellerAndBrandNotOwner(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+	basso := e.createPartner(t, owner, "Basso", "basso")
+	vetmais := e.createPartner(t, owner, "Vetmais", "vetmais")
+	pa := e.createBrand(t, owner, basso.ID, "Ponto Alto", "1111")
+	e.createCode(t, owner, vetmais.ID, pa.ID, "4321")
+	bassoLogo := e.setPartnerLogo(t, owner, basso.ID, 201)
+	vetmaisLogo := e.setPartnerLogo(t, owner, vetmais.ID, 202)
+	paLogo := e.setBrandLogo(t, owner, pa.ID, 203)
+	store := e.loginBrand(t, "4321")
+
+	for what, id := range map[string]string{"its seller's logo": vetmaisLogo, "its brand's logo": paLogo} {
+		if resp, body := e.doJSON(t, store, http.MethodGet, "/images/"+id+"/url", nil); resp.StatusCode != http.StatusOK {
+			t.Fatalf("a reseller presigning %s: %d %s", what, resp.StatusCode, body.Error)
+		}
+	}
+	if resp, _ := e.doJSON(t, store, http.MethodGet, "/images/"+bassoLogo+"/url", nil); resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("a reseller presigned the owner's logo: %d", resp.StatusCode)
+	}
+}
+
+func TestCodes_SamePartnerAndBrandTwiceConflicts(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+	basso := e.createPartner(t, owner, "Basso", "basso")
+	vetmais := e.createPartner(t, owner, "Vetmais", "vetmais")
+	pa := e.createBrand(t, owner, basso.ID, "Ponto Alto", "1111")
+	e.createCode(t, owner, vetmais.ID, pa.ID, "4321")
+
+	resp, body := e.doJSON(t, owner, http.MethodPost, "/partner-brands", map[string]string{
+		"partner_id": vetmais.ID, "brand_id": pa.ID, "code": "8765",
+	})
+	if resp.StatusCode != http.StatusConflict || body.Code != "partner_brand_exists" {
+		t.Fatalf("expected 409 partner_brand_exists, got %d %q", resp.StatusCode, body.Code)
+	}
+}
+
+func TestCodes_DeletedCodeLosesAccessAtOnce(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+	p := e.createPartner(t, owner, "Acme", "acme")
+	b := e.createBrand(t, owner, p.ID, "Acme Brand", "2468")
+	client := e.loginBrand(t, "2468")
+
+	resp, body := e.doJSON(t, owner, http.MethodDelete, "/partner-brands/"+b.CodeID, nil)
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("deleting the code: %d %s", resp.StatusCode, body.Error)
+	}
+	resp, _ = e.doJSON(t, client, http.MethodGet, "/standards", nil)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("a deleted code's session still reads standards: %d", resp.StatusCode)
+	}
+}
+
+// Review Focus 2: deleting Basso while Vetmais sells Ponto Alto deletes nothing.
+func TestDeletePartner_RefusedWhileItsBrandIsResold(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+	basso := e.createPartner(t, owner, "Basso", "basso")
+	vetmais := e.createPartner(t, owner, "Vetmais", "vetmais")
+	pa := e.createBrand(t, owner, basso.ID, "Ponto Alto", "1111")
+	e.createStandard(t, owner, pa.ID, map[string]any{"name": "Incrustada"})
+	resale := e.createCode(t, owner, vetmais.ID, pa.ID, "4321")
+
+	resp, body := e.doJSON(t, owner, http.MethodDelete, "/partners/"+basso.ID, nil)
+	if resp.StatusCode != http.StatusConflict || body.Code != "brand_resold" {
+		t.Fatalf("expected 409 brand_resold, got %d %q", resp.StatusCode, body.Code)
+	}
+	for _, path := range []string{"/partners/" + basso.ID, "/brands/" + pa.ID, "/partner-brands/" + resale.ID, "/partner-brands/" + pa.CodeID} {
+		if resp, _ := e.doJSON(t, owner, http.MethodGet, path, nil); resp.StatusCode != http.StatusOK {
+			t.Errorf("%s did not survive the refused delete: %d", path, resp.StatusCode)
+		}
+	}
+	if got := e.listStandardsForBrand(t, owner, pa.ID); len(got) != 1 {
+		t.Errorf("standards after refused delete: got %d, want 1", len(got))
+	}
+}
+
+func TestDeleteBrand_RefusedWhileResold_AllowedOnceOnlyTheOwnerSells(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+	basso := e.createPartner(t, owner, "Basso", "basso")
+	vetmais := e.createPartner(t, owner, "Vetmais", "vetmais")
+	pa := e.createBrand(t, owner, basso.ID, "Ponto Alto", "1111")
+	resale := e.createCode(t, owner, vetmais.ID, pa.ID, "4321")
+
+	resp, body := e.doJSON(t, owner, http.MethodDelete, "/brands/"+pa.ID, nil)
+	if resp.StatusCode != http.StatusConflict || body.Code != "brand_resold" {
+		t.Fatalf("expected 409 brand_resold, got %d %q", resp.StatusCode, body.Code)
+	}
+	if resp, _ := e.doJSON(t, owner, http.MethodGet, "/partner-brands/"+pa.CodeID, nil); resp.StatusCode != http.StatusOK {
+		t.Fatalf("the owner's code was deleted by a refused brand delete: %d", resp.StatusCode)
+	}
+
+	e.doJSON(t, owner, http.MethodDelete, "/partner-brands/"+resale.ID, nil)
+	resp, body = e.doJSON(t, owner, http.MethodDelete, "/brands/"+pa.ID, nil)
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("deleting a brand only its owner sells: %d %s", resp.StatusCode, body.Error)
+	}
+	if resp, _ := e.doJSON(t, owner, http.MethodGet, "/partner-brands/"+pa.CodeID, nil); resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("the owner's code outlived its brand: %d", resp.StatusCode)
+	}
+}
+
+// Review Focus 4: the list is what leaked every store's name to every device.
+func TestSecurity_BrandSessionCannotListPartners(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+	p := e.createPartner(t, owner, "Acme", "acme")
+	e.createBrand(t, owner, p.ID, "Acme Brand", "2468")
+	client := e.loginBrand(t, "2468")
+
+	// 403, not 401: an installed app rotates its refresh token on every 401.
+	resp, _ := e.doJSON(t, client, http.MethodGet, "/partners", nil)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("brand session listing partners: got %d, want 403", resp.StatusCode)
+	}
+	anon := e.newClient(t)
+	if resp, _ := e.doJSON(t, anon, http.MethodGet, "/partners", nil); resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("anonymous listing partners: got %d, want 401", resp.StatusCode)
+	}
+}
+
+func TestSecurity_BrandSessionReadsOnlyItsOwnSeller(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+	basso := e.createPartner(t, owner, "Basso", "basso")
+	vetmais := e.createPartner(t, owner, "Vetmais", "vetmais")
+	other := e.createPartner(t, owner, "Casa da Roça", "casa-da-roca")
+	pa := e.createBrand(t, owner, basso.ID, "Ponto Alto", "1111")
+	e.createCode(t, owner, vetmais.ID, pa.ID, "4321")
+	client := e.loginBrand(t, "4321")
+
+	if resp, _ := e.doJSON(t, client, http.MethodGet, "/partners/"+vetmais.ID, nil); resp.StatusCode != http.StatusOK {
+		t.Fatalf("own seller: got %d, want 200", resp.StatusCode)
+	}
+	for _, id := range []string{basso.ID, other.ID} {
+		if resp, _ := e.doJSON(t, client, http.MethodGet, "/partners/"+id, nil); resp.StatusCode != http.StatusNotFound {
+			t.Errorf("partner %s visible to a store: got %d, want 404", id, resp.StatusCode)
+		}
+	}
+	if resp, _ := e.doJSON(t, owner, http.MethodGet, "/partners/"+other.ID, nil); resp.StatusCode != http.StatusOK {
+		t.Fatalf("staff lost access: %d", resp.StatusCode)
 	}
 }

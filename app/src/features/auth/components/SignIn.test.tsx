@@ -68,11 +68,10 @@ async function clearCachedBrsStandards(): Promise<void> {
     })
 }
 
-const { loginMock, logoutMock, getPartnerByIDMock, getPartnersMock, getCultivarsMock, getCultivarsWithDetailsMock, getStandardsMock } = vi.hoisted(() => ({
+const { loginMock, logoutMock, getPartnerByIDMock, getCultivarsMock, getCultivarsWithDetailsMock, getStandardsMock } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     logoutMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
-    getPartnersMock: vi.fn(),
     getCultivarsMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
     getStandardsMock: vi.fn(),
@@ -84,10 +83,9 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     logout: logoutMock,
 }))
 
-// The Footer calls getPartners on mount, so every authenticated render needs it.
+// AuthProvider loads the seller with getPartnerByID, so every authenticated render needs it.
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
-    getPartners: getPartnersMock,
 }))
 
 // CultivarsProvider bootstraps on every mount, sign-in included.
@@ -123,7 +121,6 @@ beforeEach(async () => {
     getCultivarsMock.mockResolvedValue([])
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getPartnerByIDMock.mockResolvedValue(null)
-    getPartnersMock.mockResolvedValue([])
     getStandardsMock.mockResolvedValue([])
 })
 

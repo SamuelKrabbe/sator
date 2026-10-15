@@ -14,7 +14,7 @@ SELECT COUNT(*) FROM brand_standards WHERE pms_set_id = $1;
 DELETE FROM pms_sets WHERE id = $1;
 
 -- name: CreateBrandStandard :one
-INSERT INTO brand_standards (partner_brand_id, pms_set_id, name, created_by, updated_by)
+INSERT INTO brand_standards (brand_id, pms_set_id, name, created_by, updated_by)
 VALUES ($1, $2, $3, $4, $4)
 RETURNING *;
 
@@ -22,14 +22,14 @@ RETURNING *;
 SELECT * FROM brand_standards WHERE id = $1;
 
 -- name: ListBrandStandardsByBrand :many
-SELECT * FROM brand_standards WHERE partner_brand_id = $1 ORDER BY name ASC;
+SELECT * FROM brand_standards WHERE brand_id = $1 ORDER BY name ASC;
 
 -- name: ListSharingBrands :many
-SELECT pb.id, pb.name
+SELECT b.id, b.name
 FROM brand_standards bs
-JOIN partner_brands pb ON pb.id = bs.partner_brand_id
+JOIN brands b ON b.id = bs.brand_id
 WHERE bs.pms_set_id = $1 AND bs.id <> $2
-ORDER BY pb.name ASC;
+ORDER BY b.name ASC;
 
 -- name: UpdateBrandStandardName :one
 UPDATE brand_standards
@@ -66,11 +66,11 @@ DELETE FROM pms_set_values WHERE pms_set_id = $1 AND cultivar_id = $2;
 SELECT bs.id AS standard_id, bs.name AS standard_name, v.cultivar_id, v.pms
 FROM brand_standards bs
 LEFT JOIN pms_set_values v ON v.pms_set_id = bs.pms_set_id
-WHERE bs.partner_brand_id = $1
+WHERE bs.brand_id = $1
 ORDER BY bs.name ASC;
 
 -- name: ListAllBrandStandards :many
-SELECT bs.id, bs.name, bs.partner_brand_id, pb.name AS brand_name
+SELECT bs.id, bs.name, bs.brand_id, b.name AS brand_name
 FROM brand_standards bs
-JOIN partner_brands pb ON pb.id = bs.partner_brand_id
-ORDER BY pb.name ASC, bs.name ASC;
+JOIN brands b ON b.id = bs.brand_id
+ORDER BY b.name ASC, bs.name ASC;

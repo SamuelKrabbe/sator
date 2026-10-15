@@ -27,12 +27,12 @@ type SharingBrandResponse struct {
 }
 
 type StandardResponse struct {
-	ID             uuid.UUID              `json:"id"`
-	PartnerBrandID uuid.UUID              `json:"partner_brand_id"`
-	Name           string                 `json:"name"`
-	SharedWith     []SharingBrandResponse `json:"shared_with"`
-	CreatedAt      time.Time              `json:"created_at"`
-	UpdatedAt      time.Time              `json:"updated_at"`
+	ID         uuid.UUID              `json:"id"`
+	BrandID    uuid.UUID              `json:"brand_id"`
+	Name       string                 `json:"name"`
+	SharedWith []SharingBrandResponse `json:"shared_with"`
+	CreatedAt  time.Time              `json:"created_at"`
+	UpdatedAt  time.Time              `json:"updated_at"`
 }
 
 type PmsValueResponse struct {
@@ -48,8 +48,8 @@ type StandardWithPmsResponse struct {
 }
 
 type StandardWithBrandResponse struct {
-	ID             uuid.UUID `json:"id"`
-	PartnerBrandID uuid.UUID `json:"partner_brand_id"`
-	Name           string    `json:"name"`
-	BrandName      string    `json:"brand_name"`
+	ID        uuid.UUID `json:"id"`
+	BrandID   uuid.UUID `json:"brand_id"`
+	Name      string    `json:"name"`
+	BrandName string    `json:"brand_name"`
 }

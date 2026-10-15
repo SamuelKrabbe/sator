@@ -40,7 +40,11 @@ type fakeBrsResolver struct {
 	err error
 }
 
-func (f fakeBrsResolver) ResolveBrsBrandIDForSession(ctx context.Context, brandID uuid.UUID) (uuid.UUID, error) {
+func (f fakeBrsResolver) ResolveBrsBrandIDForSession(ctx context.Context, partnerBrandID uuid.UUID) (uuid.UUID, error) {
+	return f.id, f.err
+}
+
+func (f fakeBrsResolver) ResolveSessionBrandID(ctx context.Context, partnerBrandID uuid.UUID) (uuid.UUID, error) {
 	return f.id, f.err
 }
 

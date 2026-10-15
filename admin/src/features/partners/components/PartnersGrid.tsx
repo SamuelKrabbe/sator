@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     Box,
@@ -12,7 +12,7 @@ import {
     Separator,
     Skeleton,
 } from "@chakra-ui/react";
-import { MdDeleteOutline, MdEdit, MdHideImage, MdOpenInNew, MdPowerSettingsNew, MdPowerOff, MdLocalOffer, MdAdd, MdList, MdSearch } from "react-icons/md";
+import { MdDeleteOutline, MdEdit, MdHideImage, MdOpenInNew, MdPowerSettingsNew, MdPowerOff, MdLocalOffer, MdKey, MdAdd, MdList, MdSearch } from "react-icons/md";
 import { CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, LogoPreviewDialog, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
@@ -23,6 +23,7 @@ import {
   PartnerDialog,
 } from "@/features/partners";
 import { useImageURLs } from "@/features/images";
+import { ApiError } from "@/lib/api";
 import { logoPlateBg, type LogoPlate } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
 
@@ -63,7 +64,15 @@ function PartnerLogo({ name, url, isResolving }: { name: string; url: string | u
 export function PartnersGrid() {
     usePageHeader('pageTitles.partners');
     const { t } = useLanguage();
-    const { partners, isLoading, error, create, update, remove, refetch } = usePartners();
+    const { partners, allBrands, allCodes, isLoading, error, create, update, remove, refetch } = usePartners();
+    // Counted from the live lists: the partner payload's counts only refresh on a `partners` event.
+    const { brandCounts, codeCounts } = useMemo(() => {
+        const brandCounts = new Map<string, number>();
+        const codeCounts = new Map<string, number>();
+        for (const b of allBrands) brandCounts.set(b.partner_id, (brandCounts.get(b.partner_id) ?? 0) + 1);
+        for (const c of allCodes) codeCounts.set(c.partner_id, (codeCounts.get(c.partner_id) ?? 0) + 1);
+        return { brandCounts, codeCounts };
+    }, [allBrands, allCodes]);
     const navigate = useNavigate();
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
@@ -204,11 +213,13 @@ export function PartnersGrid() {
                 duration: 3000,
                 closable: true,
             });
-        } catch {
+        } catch (err) {
             setDeletingPartner(null);
             toaster.create({
                 title: t('partners.removeErrorToast'),
-                description: t('partners.removeErrorDescription'),
+                description: err instanceof ApiError && err.code === 'brand_resold'
+                    ? t('partners.resoldError')
+                    : t('partners.removeErrorDescription'),
                 type: "error",
                 duration: 4000,
                 closable: true,
@@ -367,7 +378,13 @@ export function PartnersGrid() {
                                                 <HStack gap={1} color="muted" textStyle="label" mt={1}>
                                                     <MdLocalOffer size={12} />
                                                     <Text>
-                                                        {partner.metadata?.brandsCount ?? 0} {partner.metadata?.brandsCount === 1 ? t('partners.brandSingular') : t('partners.brandPlural')}
+                                                        {brandCounts.get(partner.id) ?? 0} {brandCounts.get(partner.id) === 1 ? t('partners.brandSingular') : t('partners.brandPlural')}
+                                                    </Text>
+                                                </HStack>
+                                                <HStack gap={1} color="muted" textStyle="label">
+                                                    <MdKey size={12} />
+                                                    <Text>
+                                                        {codeCounts.get(partner.id) ?? 0} {codeCounts.get(partner.id) === 1 ? t('partners.codeSingular') : t('partners.codePlural')}
                                                     </Text>
                                                 </HStack>
                                                 </Box>
@@ -382,6 +399,12 @@ export function PartnersGrid() {
                                                         onSelect: () => navigate(`/brands?partner=${partner.id}`),
                                                     }}
                                                     actions={[
+                                                        {
+                                                            key: 'codes',
+                                                            label: t('partners.codesAria'),
+                                                            icon: <MdKey />,
+                                                            onSelect: () => navigate(`/codes?partner=${partner.id}`),
+                                                        },
                                                         {
                                                             key: 'edit',
                                                             label: t('partners.editAria'),

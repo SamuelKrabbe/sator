@@ -1,0 +1,73 @@
+import type { LogoPlate } from '@/utils/logoPlate'
+
+export interface LogoSlot {
+  url: string | null
+  plate: LogoPlate
+  // null: nothing may stand in for this logo (a BRS licence holder's), so the report is refused.
+  fallback: string | null
+}
+
+export interface LoadedLogo {
+  dataUrl: string
+  plate: LogoPlate
+  // Where the bytes came from: two slots that fell back share one source.
+  source: string
+}
+
+// The logos a report stamps, in order, or null when one with no stand-in failed.
+export async function loadLogos(
+  slots: LogoSlot[],
+  fetchImage: (url: string) => Promise<string>,
+): Promise<LoadedLogo[] | null> {
+  const loaded: LoadedLogo[] = []
+  for (const slot of slots) {
+    if (slot.url) {
+      try {
+        loaded.push({ dataUrl: await fetchImage(slot.url), plate: slot.plate, source: slot.url })
+        continue
+      } catch (e) {
+        console.warn(`Could not load logo ${slot.url}:`, e)
+      }
+    }
+    if (slot.fallback === null) return null
+    try {
+      // Bundled artwork is drawn for the light plate.
+      loaded.push({ dataUrl: await fetchImage(slot.fallback), plate: 'light', source: slot.fallback })
+    } catch (e) {
+      console.warn(`Could not load fallback logo (${slot.fallback}):`, e)
+    }
+  }
+  return distinctLogos(loaded)
+}
+
+// One stamp per distinct source, in order: two failed logos must not print Basso twice.
+export function distinctLogos(logos: LoadedLogo[]): LoadedLogo[] {
+  const seen = new Set<string>()
+  return logos.filter((logo) => {
+    if (seen.has(logo.source)) return false
+    seen.add(logo.source)
+    return true
+  })
+}
+
+export const FOOTER_LOGO_HEIGHT_MM = 10
+export const FOOTER_LOGO_MAX_WIDTH_MM = 36
+export const FOOTER_LOGO_GAP_MM = 7
+
+export interface FooterSlot {
+  x: number
+  width: number
+  height: number
+}
+
+// One height for every footer logo, a wide wordmark capped so it cannot crowd the row.
+export function layoutFooterLogos(aspects: number[], pageWidth: number): FooterSlot[] {
+  const widths = aspects.map((a) => Math.min(FOOTER_LOGO_HEIGHT_MM * a, FOOTER_LOGO_MAX_WIDTH_MM))
+  const total = widths.reduce((sum, w) => sum + w, 0) + Math.max(0, widths.length - 1) * FOOTER_LOGO_GAP_MM
+  let x = (pageWidth - total) / 2
+  return widths.map((width, i) => {
+    const slot = { x, width, height: width / aspects[i] }
+    x += width + FOOTER_LOGO_GAP_MM
+    return slot
+  })
+}

@@ -113,6 +113,26 @@ describe('AccountPanel', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('links to users below lg, where the bottom bar has no room for them', async () => {
+    const onClose = vi.fn()
+    renderPanel({ onClose })
+    const link = screen.getByRole('link', { name: /Usuários|Users/ })
+    expect(link).toHaveAttribute('href', '/users')
+    await userEvent.click(link)
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('leaves users to the sidebar from lg up', () => {
+    const original = window.matchMedia
+    window.matchMedia = ((query: string) => ({ ...original(query), matches: true })) as typeof window.matchMedia
+    try {
+      renderPanel()
+      expect(screen.queryByRole('link', { name: /Usuários|Users/ })).not.toBeInTheDocument()
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
   it('has no support row', () => {
     renderPanel()
     expect(screen.queryByRole('button', { name: /Suporte/ })).not.toBeInTheDocument()

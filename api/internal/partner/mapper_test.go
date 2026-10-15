@@ -29,9 +29,4 @@ func TestLogoPlateSurvivesEveryPartnerProjection(t *testing.T) {
 	if got := ToResponse(models[0]).LogoPlate; got != "dark" {
 		t.Errorf("ToResponse dropped the plate: got %q, want %q", got, "dark")
 	}
-
-	withBrands := FromListWithBrandsRows([]sqlc.ListPartnersWithBrandsRow{{ID: id, LogoPlate: "dark"}})
-	if got := withBrands[0].Partner.LogoPlate; got != "dark" {
-		t.Errorf("FromListWithBrandsRows dropped the plate: got %q, want %q", got, "dark")
-	}
 }

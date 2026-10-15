@@ -8,8 +8,7 @@ import {
     type PartnerResponse,
     getPartnerByID,
     getCachedPartnerByID,
-    savePartner,
-    deletePartner
+    replacePartners
 } from "@/features/partners";
 import { deleteAllStandards, deleteAllBrsStandards } from "@/features/standards";
 import { deleteCachedBrsBrand } from "@/features/brs";
@@ -92,8 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
             const data = await getPartnerByID(partnerId);
             if (data && data.id) {
-                await deletePartner(data.id);
-                await savePartner(data);
+                await replacePartners([data]);
                 setPartner(data); // Update live state with fresh server data
             }
         } catch (err) {

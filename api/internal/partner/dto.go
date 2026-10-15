@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
-	partnerbrands "github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands"
 	"github.com/google/uuid"
 )
 
@@ -42,11 +41,6 @@ type PartnerResponse struct {
 	CreatedAt   string                      `json:"created_at"`
 	UpdatedAt   string                      `json:"updated_at"`
 	Metadata    json.RawMessage             `json:"metadata,omitempty"`
-}
-
-type PartnerWithBrandsResponse struct {
-	PartnerResponse
-	Brands []partnerbrands.PartnerBrandSummaryResponse `json:"brands"`
 }
 
 type PartnerListRequest struct {

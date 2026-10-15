@@ -5,29 +5,24 @@ import type { PartnerResponse } from '@/features/partners'
 import { Footer } from '@/components/layout/Footer'
 import { system } from '@/theme'
 
-const { usePartnersMock, useNavigationVariantMock } = vi.hoisted(() => ({
-    usePartnersMock: vi.fn(),
+const { useAuthMock, useImageURLMock, useNavigationVariantMock } = vi.hoisted(() => ({
+    useAuthMock: vi.fn(),
+    useImageURLMock: vi.fn(),
     useNavigationVariantMock: vi.fn(),
 }))
 
-vi.mock('@/features/partners', () => ({ usePartners: usePartnersMock }))
+vi.mock('@/features/auth', () => ({ useAuth: useAuthMock }))
+vi.mock('@/features/images', () => ({ useImageURL: useImageURLMock }))
 vi.mock('@/components/layout/Navigation', () => ({ useNavigationVariant: useNavigationVariantMock }))
-function partner(name: string, website_url?: string): PartnerResponse {
-    return {
-        id: name,
-        name,
-        slug: name.toLowerCase(),
-        logo_image_id: '',
-        website_url,
-        is_active: true,
-        created_at: '',
-        updated_at: '',
-    }
-}
 
-function renderFooter(partners: PartnerResponse[]) {
-    usePartnersMock.mockReturnValue({ partners })
-    useNavigationVariantMock.mockReturnValue('bar')
+function renderFooter({ partner = null, url = null, variant = 'bar' }: {
+    partner?: Partial<PartnerResponse> | null
+    url?: string | null
+    variant?: 'bar' | 'rail'
+} = {}) {
+    useAuthMock.mockReturnValue({ partner })
+    useImageURLMock.mockReturnValue({ url, isLoading: false })
+    useNavigationVariantMock.mockReturnValue(variant)
     render(
         <ChakraProvider value={system}>
             <Footer />
@@ -35,35 +30,11 @@ function renderFooter(partners: PartnerResponse[]) {
     )
 }
 
-describe('Footer partner logos', () => {
-    it('links each logo to its partner website when configured', () => {
-        renderFooter([
-            partner('MHM Agro Tecnologias', 'https://mhm.example'),
-            partner('Basso Pancotte', 'https://basso.example'),
-        ])
-
-        expect(screen.getByAltText('MHM Logo').closest('a')).toHaveAttribute(
-            'href',
-            'https://mhm.example',
-        )
-        expect(screen.getByAltText('Basso Pancotte Logo').closest('a')).toHaveAttribute(
-            'href',
-            'https://basso.example',
-        )
-    })
-
-    it('renders logos without an anchor when the partner has no website', () => {
-        renderFooter([partner('MHM Agro Tecnologias'), partner('Basso Pancotte')])
-
-        expect(screen.getByAltText('MHM Logo').closest('a')).toBeNull()
-        expect(screen.getByAltText('Basso Pancotte Logo').closest('a')).toBeNull()
-    })
-
-    it('renders logos without an anchor when no partners are loaded', () => {
-        renderFooter([])
-
-        expect(screen.getByAltText('MHM Logo').closest('a')).toBeNull()
-        expect(screen.getByAltText('Basso Pancotte Logo').closest('a')).toBeNull()
+describe('Footer credits', () => {
+    it('links MHM and Basso without fetching any partner list', () => {
+        renderFooter()
+        expect(screen.getByAltText('MHM Logo').closest('a')).toHaveAttribute('href', 'https://www.instagram.com/mhmagro/')
+        expect(screen.getByAltText('Basso Pancotte Logo').closest('a')).toHaveAttribute('href', 'https://bassopancotte.com.br')
     })
 })
 
@@ -71,26 +42,42 @@ describe('Footer bottom padding', () => {
     // Only the bar variant has a fixed bar to clear, asserted by the safe-area calc
     // rather than the theme's pixel value.
     it('clears the fixed nav bar in the bar variant', () => {
-        usePartnersMock.mockReturnValue({ partners: [] })
-        useNavigationVariantMock.mockReturnValue('bar')
-        render(
-            <ChakraProvider value={system}>
-                <Footer />
-            </ChakraProvider>,
-        )
+        renderFooter()
 
         expect(getComputedStyle(screen.getByRole('contentinfo')).paddingBottom).toContain('env(safe-area-inset-bottom)')
     })
 
     it.each(['rail'] as const)('does not add nav-bar clearance in the %s variant', (variant) => {
-        usePartnersMock.mockReturnValue({ partners: [] })
-        useNavigationVariantMock.mockReturnValue(variant)
-        render(
-            <ChakraProvider value={system}>
-                <Footer />
-            </ChakraProvider>,
-        )
+        renderFooter({ variant })
 
         expect(getComputedStyle(screen.getByRole('contentinfo')).paddingBottom).not.toContain('env(safe-area-inset-bottom)')
+    })
+})
+
+describe('Footer store slot', () => {
+    const store = (overrides: Partial<PartnerResponse>) =>
+        ({ id: 'p', slug: 'p', logo_image_id: 'img', is_active: true, created_at: '', updated_at: '', ...overrides })
+
+    it('shows the store between MHM and Basso', () => {
+        renderFooter({ partner: store({ name: 'Vetmais', logo_plate: 'light' }), url: 'blob:vetmais' })
+        const alts = screen.getAllByRole('img').map((i) => i.getAttribute('alt'))
+        expect(alts).toEqual(['MHM Logo', 'Vetmais', 'Basso Pancotte Logo'])
+    })
+
+    it('omits the store slot when the seller is Basso', () => {
+        renderFooter({ partner: store({ name: 'Basso Pancotte' }), url: 'blob:basso' })
+        expect(screen.getAllByRole('img')).toHaveLength(2)
+    })
+
+    it('puts a dark-plate store logo on its own dark patch', () => {
+        renderFooter({ partner: store({ name: 'Germano', logo_plate: 'dark' }), url: 'blob:g' })
+        expect(screen.getByAltText('Germano').parentElement).toHaveAttribute('data-plate', 'dark')
+    })
+
+    // A separator with nothing after it reads as a broken strip.
+    it('shows only the credits and one separator while the logo URL is unresolved', () => {
+        renderFooter({ partner: store({ name: 'Vetmais' }), url: null })
+        expect(screen.getAllByRole('img')).toHaveLength(2)
+        expect(screen.getAllByRole('separator')).toHaveLength(1)
     })
 })

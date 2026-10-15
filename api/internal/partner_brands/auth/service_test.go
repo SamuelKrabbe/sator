@@ -19,13 +19,13 @@ import (
 // Nil embed: any unstubbed method panics loudly. Only Login's reads are stubbed.
 type fakeBrandQuerier struct {
 	sqlc.Querier
-	byCode map[string]sqlc.GetPartnerBrandByCodeRow
+	byCode map[string]sqlc.GetBrandSessionByCodeRow
 }
 
-func (f *fakeBrandQuerier) GetPartnerBrandByCode(_ context.Context, code string) (sqlc.GetPartnerBrandByCodeRow, error) {
+func (f *fakeBrandQuerier) GetBrandSessionByCode(_ context.Context, code string) (sqlc.GetBrandSessionByCodeRow, error) {
 	row, ok := f.byCode[code]
 	if !ok {
-		return sqlc.GetPartnerBrandByCodeRow{}, context.DeadlineExceeded // any non-nil error
+		return sqlc.GetBrandSessionByCodeRow{}, context.DeadlineExceeded // any non-nil error
 	}
 	return row, nil
 }
@@ -53,7 +53,7 @@ func testGenericAuth() *genericauth.AuthService {
 }
 
 func TestLogin_RejectsWrongCodeLength(t *testing.T) {
-	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{}}
+	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
 	_, _, _, err := s.Login(context.Background(), "12", "1.2.3.4", "test-agent/1.0", "")
@@ -63,7 +63,7 @@ func TestLogin_RejectsWrongCodeLength(t *testing.T) {
 }
 
 func TestLogin_UnknownCodeRejected(t *testing.T) {
-	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{}}
+	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
 	_, _, _, err := s.Login(context.Background(), "9999", "1.2.3.5", "test-agent/1.0", "")
@@ -73,7 +73,7 @@ func TestLogin_UnknownCodeRejected(t *testing.T) {
 }
 
 func TestLogin_PerIPRateLimitTripsAfterFiveAttempts(t *testing.T) {
-	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{}}
+	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
 	const ip = "9.9.9.9"
@@ -90,7 +90,7 @@ func TestLogin_PerIPRateLimitTripsAfterFiveAttempts(t *testing.T) {
 // F-4: the backstop is charged per exhausted IP, not per attempt, so traffic that
 // never burns a per-IP budget cannot close brand login for everyone.
 func TestLogin_OrdinaryFailuresNeverChargeTheGlobalBackstop(t *testing.T) {
-	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{}}
+	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
 	// Well past the global budget of 50, but nobody mistypes more than twice.
@@ -111,7 +111,7 @@ func TestLogin_OrdinaryFailuresNeverChargeTheGlobalBackstop(t *testing.T) {
 // A rotating X-Forwarded-For must not buy unlimited attempts at the 4-digit code
 // space, so 50 burnt-out IPs inside the window still close the door.
 func TestLogin_GlobalBackstopTripsAfterFiftyExhaustedIPs(t *testing.T) {
-	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{}}
+	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
 	for i := 0; i < 50; i++ {
@@ -134,8 +134,8 @@ func TestLogin_GlobalBackstopTripsAfterFiftyExhaustedIPs(t *testing.T) {
 }
 
 func TestLogin_SuccessResetsPerIPCounterButNotGlobal(t *testing.T) {
-	brand := sqlc.GetPartnerBrandByCodeRow{ID: [16]byte{1}, Code: "1234", PartnerIsActive: true}
-	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{"1234": brand}}
+	brand := sqlc.GetBrandSessionByCodeRow{ID: [16]byte{1}, Code: "1234", PartnerIsActive: true}
+	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{"1234": brand}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
 	const ip = "8.8.8.8"
@@ -175,7 +175,7 @@ func (s *spyRecorder) RecordLogin(_ context.Context, subjectID uuid.UUID, subjec
 
 func TestLogin_RecordsAnalyticsEventOnSuccess(t *testing.T) {
 	brandID := uuid.New()
-	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{
+	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{
 		"1234": {ID: brandID, Code: "1234", PartnerIsActive: true},
 	}}
 	spy := &spyRecorder{}
@@ -195,7 +195,7 @@ func TestLogin_RecordsAnalyticsEventOnSuccess(t *testing.T) {
 }
 
 func TestLogin_DoesNotRecordOnFailedLogin(t *testing.T) {
-	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{}}
+	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	spy := &spyRecorder{}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, spy)
 
@@ -209,8 +209,8 @@ func TestLogin_DoesNotRecordOnFailedLogin(t *testing.T) {
 }
 
 func TestLogin_RejectsInactivePartner(t *testing.T) {
-	brand := sqlc.GetPartnerBrandByCodeRow{ID: [16]byte{1}, Code: "1234", PartnerIsActive: false}
-	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetPartnerBrandByCodeRow{"1234": brand}}
+	brand := sqlc.GetBrandSessionByCodeRow{ID: [16]byte{1}, Code: "1234", PartnerIsActive: false}
+	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{"1234": brand}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
 	_, _, _, err := s.Login(context.Background(), "1234", "7.7.7.7", "test-agent/1.0", "")

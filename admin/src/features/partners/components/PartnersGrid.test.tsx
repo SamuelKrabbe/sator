@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthUserResponse } from '@/features/users'
-import type { PartnerResponse } from '@/features/partners'
+import type { PartnerResponse, Brand, PartnerBrand } from '@/features/partners'
+import { ApiError } from '@/lib/api'
 import { screen, userEvent, waitFor, fireEvent, loginAs, acceptLegalTerms } from '@/test/utils'
 
 const {
@@ -13,6 +14,8 @@ const {
     getCultivarsWithDetailsMock,
     getUsersMock,
     getImageURLsMock,
+    getAllBrandsMock,
+    getAllPartnerBrandsMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getMeMock: vi.fn(),
@@ -23,6 +26,8 @@ const {
     getCultivarsWithDetailsMock: vi.fn(),
     getUsersMock: vi.fn(),
     getImageURLsMock: vi.fn(),
+    getAllBrandsMock: vi.fn(),
+    getAllPartnerBrandsMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -40,12 +45,18 @@ vi.mock('@/features/partners/api', () => ({
     createPartner: createPartnerMock,
     updatePartner: updatePartnerMock,
     deletePartner: deletePartnerMock,
-    getPartnerBrandByID: vi.fn(),
-    getAllPartnerBrands: vi.fn().mockResolvedValue([]),
+    getAllPartnerBrands: getAllPartnerBrandsMock,
     createPartnerBrand: vi.fn(),
     updatePartnerBrand: vi.fn(),
     deletePartnerBrand: vi.fn(),
     suggestPartnerBrandCode: vi.fn(),
+    getDefaultBrsBrandInfo: vi.fn().mockResolvedValue(null),
+    getAllBrands: getAllBrandsMock,
+    getBrandByID: vi.fn(),
+    createBrand: vi.fn(),
+    updateBrand: vi.fn(),
+    deleteBrand: vi.fn(),
+    getPartnerBrandLoginAnalytics: vi.fn(),
 }))
 vi.mock('@/features/cultivars/api', () => ({
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
@@ -87,6 +98,17 @@ function partner(overrides: Partial<PartnerResponse> = {}): PartnerResponse {
     }
 }
 
+function brand(id: string, partnerId: string): Brand {
+    return {
+        id, partner_id: partnerId, name: id, logo_image_id: '', can_sell_brs: false,
+        is_default_brs_brand: false, codes_count: 0, created_at: '', updated_at: '',
+    }
+}
+
+function code(id: string, partnerId: string, brandId: string): PartnerBrand {
+    return { id, partner_id: partnerId, brand_id: brandId, code: '1234', active_sessions: 0, created_at: '', updated_at: '' }
+}
+
 async function loginToPartners() {
     loginMock.mockResolvedValue(authUser())
     getMeMock.mockResolvedValueOnce(null)
@@ -107,6 +129,8 @@ beforeEach(() => {
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
     getImageURLsMock.mockResolvedValue({})
+    getAllBrandsMock.mockResolvedValue([])
+    getAllPartnerBrandsMock.mockResolvedValue([])
 })
 
 
@@ -374,6 +398,48 @@ describe('PartnersGrid logo states', () => {
         // that fire after jsdom has torn the document down.
         await testUser.keyboard('{Escape}')
         await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
+    })
+})
+
+describe('Partners, their brands and their codes', () => {
+    it('explains why a partner whose brand is resold cannot be deleted', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ name: 'Basso' })]
+        deletePartnerMock.mockRejectedValue(new ApiError('prose the client must not read', 409, 'brand_resold'))
+        await loginToPartners()
+        const testUser = userEvent.setup()
+        await screen.findByText('Basso')
+        await pickCardAction(testUser, 'Excluir parceiro')
+        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+        expect(
+            await screen.findByText('Outro parceiro ainda vende uma marca deste parceiro. Exclua os códigos dele em Códigos primeiro.'),
+        ).toBeInTheDocument()
+    })
+
+    it('shows owned brands and codes held, separately', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ id: 'p1', name: 'Basso' }), partner({ id: 'p2', name: 'Germano' })]
+        getAllBrandsMock.mockResolvedValue([brand('b1', 'p1'), brand('b2', 'p1'), brand('b3', 'p2')])
+        getAllPartnerBrandsMock.mockResolvedValue([code('c1', 'p1', 'b3'), code('c2', 'p1', 'b3'), code('c3', 'p2', 'b1')])
+        await loginToPartners()
+        await screen.findByText('Basso')
+        // Brands and codes arrive on separate fetches, so each count waits on its own.
+        expect(await screen.findByText('2 marcas')).toBeInTheDocument()
+        expect(screen.getByText('1 marca')).toBeInTheDocument()
+        expect(await screen.findByText('2 códigos')).toBeInTheDocument()
+        expect(screen.getByText('1 código')).toBeInTheDocument()
+    })
+
+    // The partner list's own counts only refresh on a `partners` event, which a code write never sends.
+    it('counts from the live brand and code lists, not the partner list metadata', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ id: 'p1', name: 'Basso', metadata: { brandsCount: 0, codesCount: 0 } })]
+        getAllBrandsMock.mockResolvedValue([brand('b1', 'p1')])
+        getAllPartnerBrandsMock.mockResolvedValue([code('c1', 'p1', 'b1')])
+        await loginToPartners()
+        await screen.findByText('Basso')
+        await waitFor(() => expect(screen.getByText('1 código')).toBeInTheDocument())
+        await waitFor(() => expect(screen.getByText('1 marca')).toBeInTheDocument())
     })
 })
 

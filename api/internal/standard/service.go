@@ -89,10 +89,10 @@ func (s *StandardService) CreateStandard(
 	}
 
 	created, err := qtx.CreateBrandStandard(ctx, sqlc.CreateBrandStandardParams{
-		PartnerBrandID: brandID,
-		PmsSetID:       pmsSetID,
-		Name:           name,
-		CreatedBy:      actorID,
+		BrandID:   brandID,
+		PmsSetID:  pmsSetID,
+		Name:      name,
+		CreatedBy: actorID,
 	})
 	if err != nil {
 		if helpers.IsUniqueViolation(err) {
@@ -437,10 +437,10 @@ func (s *StandardService) ListAllStandards(ctx context.Context) ([]StandardWithB
 	out := make([]StandardWithBrandModel, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, StandardWithBrandModel{
-			ID:             r.ID,
-			PartnerBrandID: r.PartnerBrandID,
-			Name:           r.Name,
-			BrandName:      r.BrandName,
+			ID:        r.ID,
+			BrandID:   r.BrandID,
+			Name:      r.Name,
+			BrandName: r.BrandName,
 		})
 	}
 	return out, nil

@@ -24,7 +24,7 @@ vi.mock('@/features/standards/api', () => ({
 function sharedStandard(overrides: Partial<StandardResponse> = {}): StandardResponse {
     return {
         id: 'standard-1',
-        partner_brand_id: 'brand-1',
+        brand_id: 'brand-1',
         name: 'Padrão A',
         shared_with: [{ brand_id: 'brand-2', brand_name: 'Other Brand' }],
         created_at: '2026-01-01T00:00:00Z',

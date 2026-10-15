@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthUserResponse } from '@/features/users'
-import type { PartnerResponse, PartnerBrand } from '@/features/partners'
+import type { PartnerResponse, Brand } from '@/features/partners'
 import { screen, userEvent, waitFor, fireEvent, within, loginAs, acceptLegalTerms } from '@/test/utils'
 
 const {
     loginMock,
     getMeMock,
     getPartnersMock,
-    getAllPartnerBrandsMock,
+    getAllBrandsMock,
     getStandardsMock,
     getAllStandardsMock,
     getCultivarsWithDetailsMock,
@@ -16,7 +16,7 @@ const {
     loginMock: vi.fn(),
     getMeMock: vi.fn(),
     getPartnersMock: vi.fn(),
-    getAllPartnerBrandsMock: vi.fn(),
+    getAllBrandsMock: vi.fn(),
     getStandardsMock: vi.fn(),
     getAllStandardsMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
@@ -35,8 +35,13 @@ vi.mock('@/features/partners/api', () => ({
     createPartner: vi.fn(),
     updatePartner: vi.fn(),
     deletePartner: vi.fn(),
-    getPartnerBrandByID: vi.fn(),
-    getAllPartnerBrands: getAllPartnerBrandsMock,
+    getAllBrands: getAllBrandsMock,
+    getBrandByID: vi.fn(),
+    createBrand: vi.fn(),
+    updateBrand: vi.fn(),
+    deleteBrand: vi.fn(),
+    getPartnerBrandLoginAnalytics: vi.fn(),
+    getAllPartnerBrands: vi.fn().mockResolvedValue([]),
     createPartnerBrand: vi.fn(),
     updatePartnerBrand: vi.fn(),
     deletePartnerBrand: vi.fn(),
@@ -87,16 +92,15 @@ function partner(overrides: Partial<PartnerResponse> = {}): PartnerResponse {
     }
 }
 
-function brand(overrides: Partial<PartnerBrand> = {}): PartnerBrand {
+function brand(overrides: Partial<Brand> = {}): Brand {
     return {
         id: 'brand-1',
         partner_id: 'partner-1',
         name: 'Nova Safra',
         logo_image_id: '',
-        code: '1234',
         can_sell_brs: false,
         is_default_brs_brand: false,
-        active_sessions: 0,
+        codes_count: 0,
         created_at: '2026-01-01T00:00:00Z',
         updated_at: '2026-01-01T00:00:00Z',
         ...overrides,
@@ -104,7 +108,7 @@ function brand(overrides: Partial<PartnerBrand> = {}): PartnerBrand {
 }
 
 let serverPartners: PartnerResponse[] = []
-let serverBrands: PartnerBrand[] = []
+let serverBrands: Brand[] = []
 
 beforeEach(() => {
     vi.clearAllMocks()
@@ -113,7 +117,7 @@ beforeEach(() => {
     serverBrands = []
     getMeMock.mockResolvedValue(null)
     getPartnersMock.mockImplementation(async () => serverPartners)
-    getAllPartnerBrandsMock.mockImplementation(async () => serverBrands)
+    getAllBrandsMock.mockImplementation(async () => serverBrands)
     getStandardsMock.mockResolvedValue([])
     getAllStandardsMock.mockResolvedValue([])
     getCultivarsWithDetailsMock.mockResolvedValue([])
@@ -177,12 +181,12 @@ describe('StandardsPage flow', () => {
         acceptLegalTerms()
         serverPartners = [partner(), partner({ id: 'partner-2', name: 'Green Fields', slug: 'green-fields' })]
         serverBrands = [
-            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111' }),
-            brand({ id: 'brand-2', partner_id: 'partner-2', name: 'Ponto Alto', code: '2222' }),
+            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra' }),
+            brand({ id: 'brand-2', partner_id: 'partner-2', name: 'Ponto Alto' }),
         ]
         getAllStandardsMock.mockResolvedValue([
-            { id: 'std-1', partner_brand_id: 'brand-1', name: 'Revestida', brand_name: 'Nova Safra' },
-            { id: 'std-2', partner_brand_id: 'brand-2', name: 'Grafitada', brand_name: 'Ponto Alto' },
+            { id: 'std-1', brand_id: 'brand-1', name: 'Revestida', brand_name: 'Nova Safra' },
+            { id: 'std-2', brand_id: 'brand-2', name: 'Grafitada', brand_name: 'Ponto Alto' },
         ])
 
         await loginAndGoToStandards()
@@ -200,8 +204,8 @@ describe('StandardsPage flow', () => {
         acceptLegalTerms()
         serverPartners = [partner(), partner({ id: 'partner-2', name: 'Green Fields', slug: 'green-fields' })]
         serverBrands = [
-            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111' }),
-            brand({ id: 'brand-2', partner_id: 'partner-2', name: 'Ponto Alto', code: '2222' }),
+            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra' }),
+            brand({ id: 'brand-2', partner_id: 'partner-2', name: 'Ponto Alto' }),
         ]
 
         const { container } = await loginAndGoToStandards()
@@ -234,8 +238,8 @@ describe('StandardsPage flow', () => {
         acceptLegalTerms()
         serverPartners = [partner(), partner({ id: 'partner-2', name: 'Green Fields', slug: 'green-fields' })]
         serverBrands = [
-            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra', code: '1111' }),
-            brand({ id: 'brand-2', partner_id: 'partner-2', name: 'Ponto Alto', code: '2222' }),
+            brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra' }),
+            brand({ id: 'brand-2', partner_id: 'partner-2', name: 'Ponto Alto' }),
         ]
 
         const { container } = await loginAndGoToStandards()

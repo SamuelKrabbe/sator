@@ -7,7 +7,7 @@ const { buildComparisonPdf, shareOrDownloadPdf, resolveForGeneration, usePdfWate
     buildComparisonPdf: vi.fn(),
     shareOrDownloadPdf: vi.fn(async () => {}),
     resolveForGeneration: vi.fn(async () => ({
-        watermarkData: { partnerLogoUrl: '', partnerBrandLogoUrl: '' },
+        watermarkData: { partnerLogoUrl: '', partnerBrandLogoUrl: '', partnerLogoPlate: 'light', partnerBrandLogoPlate: 'light' },
         watermarkFallbacks: { partnerLogo: null, partnerBrandLogo: null },
     })),
     usePdfWatermarkMock: vi.fn(),

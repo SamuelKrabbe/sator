@@ -18,6 +18,7 @@ document — domain rules, auth, events, deployment, runbook — is
 go build ./...
 go vet ./...
 go test ./...           # add -tags=integration for the Postgres-backed suite
+                        # (-p 1, and POSTGRES_SSL=false against the local container)
 gofmt -l .
 sqlc generate           # after editing internal/db/{migrations,queries}
 ```
@@ -52,7 +53,8 @@ internal/
 ├── loginanalytics/    # per-login telemetry rows
 ├── my_errors/         # domain errors and their HTTP status mapping
 ├── partner/           # partners
-├── partner_brands/    # brands, brand codes, and the brand auth system
+├── partner_brands/    # codes (a partner selling a brand) and the brand auth system
+├── brand/             # brands: the product, owned by a partner
 ├── server/            # composition root, routes, SSE wiring
 ├── standard/          # per-brand standards and PMS values
 ├── translation/       # DeepL client and the localize step
@@ -98,10 +100,10 @@ Domain errors belong in `internal/my_errors` and must be added to the
 `HTTPStatus` switch. Responses carry a machine-readable `code`; both frontends
 branch on that and never on message text.
 
-### Brand codes are credentials
+### Codes are credentials
 
-A brand's 4-digit `code` is its only credential, so changing it revokes that
-brand's refresh tokens and stamps `partner_brands.sessions_revoked_at` in the
+A `partner_brands` row is a code: a seller partner selling a brand. Its 4-digit
+`code` is the only credential, so changing it revokes that code's refresh tokens and stamps `partner_brands.sessions_revoked_at` in the
 same transaction. `RequireActivePartner` refuses any access token issued before
 that stamp with 403 `sessions_revoked`, so an already-issued token dies at its
 next request instead of running out its expiry. The stamp is truncated to the
@@ -162,7 +164,7 @@ is still selectable — only the measured numbers go missing.
 
 ### The logo plate
 
-`partners.logo_plate` and `partner_brands.logo_plate` are `'light'` or `'dark'`,
+`partners.logo_plate` and `brands.logo_plate` are `'light'` or `'dark'`,
 `NOT NULL DEFAULT 'light'`, because uploaded artwork is fixed ink: a wordmark
 drawn in white vanishes on the light plate every surface used before. Validate
 through `image.ResolveLogoPlate`, never a struct tag — the frontends branch on
@@ -171,7 +173,7 @@ through `image.ResolveLogoPlate`, never a struct tag — the frontends branch on
 an orphan object in the bucket.
 
 A nil pointer means the field was omitted and the existing value stands; an empty
-string is a malformed request, not an omission. The column also rides the
+string is a malformed request, not an omission. The brand's column also rides the
 `partner_brands/auth` DTO, which is a separate mapper from the admin one — `app/`
 reads the session brand there and would otherwise never learn the plate.
 
@@ -191,6 +193,14 @@ There is no fake querier and no pgx-transaction harness. Anything past
 `internal/testutil` harness against a real Postgres; unit tests target extracted
 pure functions instead. Treat an untagged green suite as covering the pure layer
 only.
+
+`api/.env` points at the hosted database (`POSTGRES_SSL=true`) and the local
+container speaks no TLS, so run the integration block with `POSTGRES_SSL=false`.
+The suite uses a `<POSTGRES_DB>_test` database; strip the quotes from
+`POSTGRES_DB` when deriving its name.
+
+`GET /partners` is wrapped by `staffOrForbidBrand`: a brand session gets 403, not
+401, because an installed app rotates its refresh token on every 401.
 
 ## Deployment
 

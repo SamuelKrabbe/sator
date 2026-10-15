@@ -1,4 +1,4 @@
-import { Box, Flex, HStack, Icon, Image, Separator, Text, VStack } from '@chakra-ui/react'
+import { Box, Flex, HStack, Icon, Image, Separator, Text, VStack, useBreakpointValue } from '@chakra-ui/react'
 import { Link as RouterLink } from 'react-router-dom'
 import {
   MdArrowBack,
@@ -9,7 +9,9 @@ import {
   MdLogout,
   MdBrightness6,
   MdPerson,
+  MdGroup,
 } from 'react-icons/md'
+import type { IconType } from 'react-icons'
 import { useAuth } from '@/features/auth/context/AuthContext'
 import { useImageURL } from '@/features/images'
 import { useThemePreference, type ThemePreference } from '@/components/ui'
@@ -135,6 +137,31 @@ function RadioPane<T extends string>({ title, options, active, onSelect, onBack,
   )
 }
 
+function LinkRow({ to, label, icon, onClick }: { to: string; label: string; icon: IconType; onClick: () => void }) {
+  return (
+    <Flex
+      asChild
+      align="center"
+      gap={3}
+      w="full"
+      minH="48px"
+      px={4}
+      textAlign="left"
+      color="text"
+      borderRadius="control"
+      _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+    >
+      <RouterLink to={to} onClick={onClick}>
+        <Icon as={icon} boxSize="20px" color="muted" flexShrink={0} />
+        <Text as="span" textStyle="body" flex="1">
+          {label}
+        </Text>
+        <Icon as={MdChevronRight} boxSize="16px" color="muted" flexShrink={0} />
+      </RouterLink>
+    </Flex>
+  )
+}
+
 function UserIdentity() {
   const { user } = useAuth()
   const { url: avatarUrl } = useImageURL(user?.avatar_image_id)
@@ -175,6 +202,8 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
   const { t, language, setLanguage } = useLanguage()
   const { handleLogout } = useAuth()
   const { themePreference, setThemePreference } = useThemePreference()
+  // Below lg the bottom bar drops users to stay at five; the sidebar carries it from lg up.
+  const showUsersRow = useBreakpointValue({ base: true, lg: false }, { ssr: false }) ?? false
 
   if (pane === 'theme') {
     return (
@@ -223,26 +252,8 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
       </Box>
       <Separator borderColor="border" />
       <Box p={2}>
-        <Flex
-          asChild
-          align="center"
-          gap={3}
-          w="full"
-          minH="48px"
-          px={4}
-          textAlign="left"
-          color="text"
-          borderRadius="control"
-          _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
-        >
-          <RouterLink to="/profile" onClick={onClose}>
-            <Icon as={MdPerson} boxSize="20px" color="muted" flexShrink={0} />
-            <Text as="span" textStyle="body" flex="1">
-              {t('account.profile')}
-            </Text>
-            <Icon as={MdChevronRight} boxSize="16px" color="muted" flexShrink={0} />
-          </RouterLink>
-        </Flex>
+        <LinkRow to="/profile" label={t('account.profile')} icon={MdPerson} onClick={onClose} />
+        {showUsersRow && <LinkRow to="/users" label={t('nav.users')} icon={MdGroup} onClick={onClose} />}
       </Box>
       <Separator borderColor="border" />
       <Box p={2}>

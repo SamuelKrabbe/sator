@@ -12,18 +12,18 @@ import {
     Separator,
     Skeleton,
 } from "@chakra-ui/react";
-import { MdDeleteOutline, MdEdit, MdHideImage, MdStraighten, MdAdd, MdList, MdSearch, MdFilterList, MdOutlineInsights } from "react-icons/md";
+import { MdDeleteOutline, MdEdit, MdHideImage, MdKey, MdStraighten, MdAdd, MdList, MdSearch, MdFilterList } from "react-icons/md";
 import { CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, LogoPreviewDialog, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions } from "@/components/layout";
 import {
-    type PartnerBrand,
-    type PartnerBrandSubmitData,
+    type Brand,
+    type BrandSubmitData,
     usePartners,
-    PartnerBrandFormDialog,
-    BrandAnalyticsDialog,
+    BrandFormDialog,
 } from "@/features/partners";
 import { useImageURLs } from "@/features/images";
+import { ApiError } from "@/lib/api";
 import { logoPlateBg, type LogoPlate } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
 
@@ -54,13 +54,13 @@ export function BrandsGrid() {
     const {
         partners,
         allBrands,
+        allCodes,
         isBrandsLoading: isLoading,
         error,
         createBrand,
         updateBrand,
         removeBrand,
         refetchBrands: refetch,
-        suggestBrandCode,
         getDefaultBrsBrandInfo,
     } = usePartners();
     const navigate = useNavigate();
@@ -69,10 +69,9 @@ export function BrandsGrid() {
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
     const [formOpen, setFormOpen] = useState(false);
-    const [editingBrand, setEditingBrand] = useState<PartnerBrand | null>(null);
-    const [analyticsBrand, setAnalyticsBrand] = useState<PartnerBrand | null>(null);
+    const [editingBrand, setEditingBrand] = useState<Brand | null>(null);
     const [previewBrandId, setPreviewBrandId] = useState<string | null>(null);
-    const [deletingBrand, setDeletingBrand] = useState<PartnerBrand | null>(null);
+    const [deletingBrand, setDeletingBrand] = useState<Brand | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
     const partnerFilter = searchParams.get("partner") ?? "";
@@ -84,16 +83,20 @@ export function BrandsGrid() {
 
     const partnersById = useMemo(() => new Map(partners.map((p) => [p.id, p])), [partners]);
 
-    const filtered: PartnerBrand[] = allBrands.filter((b) => {
+    const filtered: Brand[] = allBrands.filter((b) => {
         if (partnerFilter && b.partner_id !== partnerFilter) return false;
         const partnerName = partnersById.get(b.partner_id)?.name ?? "";
         const term = search.toLowerCase();
         return (
             b.name.toLowerCase().includes(term) ||
-            b.code.toLowerCase().includes(term) ||
             partnerName.toLowerCase().includes(term)
         );
     });
+
+    // codes_count also counts resellers' codes; only the owner's own go with the brand.
+    const ownerCodes = deletingBrand
+        ? allCodes.filter((c) => c.brand_id === deletingBrand.id && c.partner_id === deletingBrand.partner_id).length
+        : 0;
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -123,9 +126,9 @@ export function BrandsGrid() {
     };
 
     const handleAdd = () => { setEditingBrand(null); setFormOpen(true); };
-    const handleEdit = (brand: PartnerBrand) => { setEditingBrand(brand); setFormOpen(true); };
+    const handleEdit = (brand: Brand) => { setEditingBrand(brand); setFormOpen(true); };
 
-    const handleFormSubmit = async (data: PartnerBrandSubmitData) => {
+    const handleFormSubmit = async (data: BrandSubmitData) => {
         try {
             if (editingBrand) {
                 await updateBrand(editingBrand.id, data);
@@ -149,15 +152,11 @@ export function BrandsGrid() {
             }
             refetch();
         } catch (err) {
-            const message = err instanceof Error ? err.message : null;
-            const knownErrors: Record<string, string> = {
-                "brand code already in use": t('partnersBrandsDialog.codeInUseError'),
-            };
             toaster.create({
                 title: editingBrand
                     ? t('partnersBrandsDialog.updateErrorToast')
                     : t('partnersBrandsDialog.addErrorToast'),
-                description: (message && knownErrors[message]) ?? t('partnersBrandsDialog.saveErrorDescription'),
+                description: t('partnersBrandsDialog.saveErrorDescription'),
                 type: "error",
                 duration: 4000,
                 closable: true,
@@ -178,10 +177,13 @@ export function BrandsGrid() {
                 duration: 3000,
                 closable: true,
             });
-        } catch {
+        } catch (err) {
             setDeletingBrand(null);
             toaster.create({
                 title: t('partnersBrandsDialog.removeErrorToast'),
+                description: err instanceof ApiError && err.code === 'brand_resold'
+                    ? t('brands.resoldError')
+                    : undefined,
                 type: "error",
                 duration: 4000,
                 closable: true,
@@ -292,25 +294,11 @@ export function BrandsGrid() {
                                                             {brand.name}
                                                         </Text>
 
-                                                        <Text textStyle="bodySm" color="muted" fontFamily="mono">
-                                                            {brand.code}
+                                                        <Text textStyle="label" color="muted" lineClamp={1}>
+                                                            {brand.codes_count === 1
+                                                                ? t('brands.codesCountOne')
+                                                                : t('brands.codesCount', { count: brand.codes_count })}
                                                         </Text>
-
-                                                        {/* A bare dot and a number read as neither logins
-                                                            nor sessions, so the row says which it is. */}
-                                                        <HStack gap={1}>
-                                                            <Box
-                                                                boxSize="2"
-                                                                borderRadius="indicator"
-                                                                flexShrink={0}
-                                                                bg={brand.active_sessions > 0 ? "primary" : "border"}
-                                                            />
-                                                            <Text textStyle="label" color="muted" lineClamp={1}>
-                                                                {brand.active_sessions === 1
-                                                                    ? t('brands.activeSessionsOne')
-                                                                    : t('brands.activeSessions', { count: brand.active_sessions })}
-                                                            </Text>
-                                                        </HStack>
 
                                                         {partner && (
                                                             <HStack gap={1} mt={1}>
@@ -365,10 +353,10 @@ export function BrandsGrid() {
                                                         }}
                                                         actions={[
                                                             {
-                                                                key: 'analytics',
-                                                                label: t('brandAnalytics.openAria'),
-                                                                icon: <MdOutlineInsights />,
-                                                                onSelect: () => setAnalyticsBrand(brand),
+                                                                key: 'codes',
+                                                                label: t('brands.codesAria'),
+                                                                icon: <MdKey />,
+                                                                onSelect: () => navigate(`/codes?brand=${brand.id}`),
                                                             },
                                                             {
                                                                 key: 'edit',
@@ -404,7 +392,7 @@ export function BrandsGrid() {
                 </Box>
             </Box>
 
-            <PartnerBrandFormDialog
+            <BrandFormDialog
                 open={formOpen}
                 brand={editingBrand}
                 partners={partners}
@@ -412,7 +400,6 @@ export function BrandsGrid() {
                 onClose={() => setFormOpen(false)}
                 onChange={refetch}
                 onSubmit={handleFormSubmit}
-                onSuggestCode={suggestBrandCode}
                 onGetDefaultBrsBrandInfo={getDefaultBrsBrandInfo}
             />
 
@@ -425,12 +412,10 @@ export function BrandsGrid() {
                 onPlateChange={handlePlateChange}
             />
 
-            <BrandAnalyticsDialog brand={analyticsBrand} onClose={() => setAnalyticsBrand(null)} />
-
             <ConfirmDialog
                 open={!!deletingBrand}
                 title={t('partnersBrandsDialog.deleteDialogTitle', { name: deletingBrand?.name ?? '' })}
-                description={t('partnersBrandsDialog.deleteDialogBody')}
+                description={t('brands.deleteDialogBody', { count: ownerCodes })}
                 confirmLabel={t('partners.confirmButton')}
                 isLoading={isDeleting}
                 onConfirm={handleDeleteConfirm}

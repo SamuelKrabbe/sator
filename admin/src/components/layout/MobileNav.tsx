@@ -5,7 +5,7 @@ import { MOBILE_NAV_HEIGHT } from '@/constants/layout';
 import { useLanguage } from '@/i18n';
 import { NavigationIndicator } from './NavigationIndicator';
 
-const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((item) => item.path !== '/profile');
+const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((item) => item.inMobileBar !== false);
 
 export function MobileNav() {
     const location = useLocation();

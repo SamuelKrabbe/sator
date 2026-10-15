@@ -22,9 +22,11 @@ established plants per square metre and per linear metre, and cost per hectare.
 - **`api/`** — Go. Source of truth for every rule below; the frontends mirror
   rules for the interface's sake, they never own one.
 
-Customers have no accounts in the usual sense: a **partner brand** signs in with
-a four-digit code, and that brand session is the identity behind everything the
-customer application does. No public self-registration, no payments, no
+Customers have no accounts in the usual sense: a **code** — a partner selling a
+brand — signs in with four digits, and that session is the identity behind
+everything the customer application does. A code belongs to a seller partner and
+points at a brand; several partners can sell one brand, each with its own code,
+and they all see the brand's standards. No public self-registration, no payments, no
 multi-tenancy beyond partner/brand, no native app — treat all four as out of
 scope unless someone puts them back in.
 
@@ -67,7 +69,7 @@ drops them when the two sides used different methods.
 ### 2.2 PMS, standards and where a number comes from
 
 PMS belongs to a seed lot, not a cultivar, so a brand records the values it works
-with. A **standard** is a named table of PMS values owned by a partner brand,
+with. A **standard** is a named table of PMS values owned by a brand,
 holding one value per cultivar; picking one fills the calculator's PMS in.
 
 Three cases, and the third causes the bugs:
@@ -97,9 +99,11 @@ read them before changing the feature.
 BRS cultivars are EMBRAPA-restricted. Not every brand may sell them, and a report
 for one must carry the logos of a brand that may.
 
-Resolution (`api/internal/partner_brands`): the session's own brand when it is
-licensed (`can_sell_brs`), otherwise the single brand designated default BRS
-brand. If neither exists resolution **fails** and PDF generation aborts — an
+Resolution (`api/internal/partner_brands`): the brand the session's code sells
+when it is licensed (`can_sell_brs`), otherwise the single brand designated
+default BRS brand. The licence lives on the brand, so every code selling Ponto
+Alto or Nova Safra inherits it; a store's own brand stays unlicensed and falls
+back to the default. If neither exists resolution **fails** and PDF generation aborts — an
 unlicensed watermark is exactly what this feature exists to prevent. The same
 resolution picks the standards, so standards and logo cannot disagree.
 
@@ -112,8 +116,8 @@ resolution picks the standards, so standards and logo cannot disagree.
   at all, because both resolve to the session brand it already holds. Only an
   unlicensed brand fetches, and `StandardsProvider` prefetches that at boot and
   caches it.
-- Licence changes cannot ride an SSE *entity*: `partner_brands` is not in
-  `brandVisibleEntities`, so a brand session never receives it. They ride the
+- Licence changes cannot ride an SSE *entity*: neither `brands` nor
+  `partner_brands` is in `brandVisibleEntities`, so a brand session never receives it. They ride the
   `session_refresh` control frame instead — targeted at the edited brand, or
   fanned out to every brand session when the default holder moves.
 
@@ -199,8 +203,12 @@ Two systems, not interchangeable, sharing one JWT secret:
 
 - **Staff** (`internal/user/auth`) — email and password, used by `admin/`.
   Superuser is a flag on the user row.
-- **Partner brand** (`internal/partner_brands/auth`) — a four-digit code, used by
-  `app/`.
+- **Code** (`internal/partner_brands/auth`) — a four-digit code, used by `app/`.
+  The subject type is still `partner_brand` and the subject id a
+  `partner_brands.id`, which is the code's row: it names the *seller* partner and
+  the brand it sells. The session guard reads the seller's `is_active`, so
+  deactivating the brand's owner leaves a store's code working; deactivating the
+  store ends it.
 
 Because both sign with the same secret, a valid signature proves nothing about
 which system issued a token. The `subject_type` claim does, and
@@ -215,7 +223,7 @@ rather than trying both, and subject-scoped session endpoints. A third subject
 type means extending `routes.go`, `handleSessionRefresh` and `handleSessionMe`;
 there is no registry.
 
-A brand's code is its only credential, so rotating it revokes that brand's
+A code is its only credential, so rotating it revokes that code's
 refresh tokens *and* stamps `partner_brands.sessions_revoked_at` in the same
 transaction. The stamp is what ends the sessions already out there:
 `RequireActivePartner` refuses any access token whose `iat` predates it, so a
@@ -224,7 +232,8 @@ living out the token's expiry. Both sides are second-precision — the column is
 written `date_trunc('second', NOW())` — so the sign-in that follows a revoke
 inside the same second survives. There is no standalone revoke endpoint: ending
 sessions without rotating the code only made everyone retype the same code.
-Deactivating a partner ends its brands' access on every device — the rejection
+Deleting a code does the same and pushes `session_revoked`. Deactivating a
+partner ends its codes' access on every device — the rejection
 path revokes every refresh token for the subject, not just the one presented.
 
 Brute force is held off by an in-memory per-key limiter plus a global counter.
@@ -258,12 +267,20 @@ Beside the numbered stream run two unnumbered control frames, neither persisted
 nor replayed: `session_revoked` ends a session, and `session_refresh` tells one
 brand — or every brand, when the default BRS holder moves — to refetch its own
 brand and the standards resolved under it. They exist so brand-management changes
-can reach a brand session without putting `partner_brands` on the visible-entity
-allowlist: a brand is reachable with a guessed four-digit code and must not
+can reach a brand session without putting `brands` or `partner_brands` on the
+visible-entity allowlist: a code is reachable with a guessed four-digit code and must not
 observe staff activity. Because they are never replayed, `AuthProvider` also
 refreshes the brand with `getMe()` on boot.
 
+Moving a code to another brand also broadcasts a `brand_standards` event, because
+the app reloads standards only on that entity and the code's brand just changed
+under it.
+
 ### 3.4 Images
+
+A brand session may fetch the image of its seller partner, of the brand it sells,
+and of the default BRS brand and that brand's owner. Nothing else is visible to
+it.
 
 Partner logos, brand logos and user avatars go through `internal/image` to
 S3-compatible storage (R2 in production, MinIO locally), deduplicated by
@@ -303,12 +320,25 @@ uploaded with its text converted to outlines, or as a raster file.
 Uploaded artwork is fixed ink: it cannot be recoloured to suit a theme, and a
 logo whose wordmark is white disappears on the light plate every surface used
 before. So the plate is a property of the entity, not of the viewer's theme —
-`partners.logo_plate` and `partner_brands.logo_plate`, `'light'` or `'dark'`,
+`partners.logo_plate` and `brands.logo_plate`, `'light'` or `'dark'`,
 `NOT NULL DEFAULT 'light'` so no read site handles a null. `image.ResolveLogoPlate`
 validates it ahead of the upload in both create paths, so a rejected value cannot
 leave an orphan object in the bucket. Both frontends read it through their own
 `logoPlateBg` helper; `admin/` is where it is chosen, in the preview dialog that
 measures the contrast on each plate and names the one that clears AA.
+
+A report's footer carries the seller partner and the brand (Basso is the seller
+when Basso's own code is in use), with MHM as the producer's credit; the app's
+footer shows the seller's logo, and MHM's and Basso's links come from
+`app/src/constants/credits.ts`, not from the partner list.
+
+**`GET /partners` is staff-only, and answers a brand session 403, not 401.** The
+footer used to fetch it, which cached every partner on every device and let one
+store see another. A 401 would make an installed app rotate its refresh token on
+every footer load, so `staffOrForbidBrand` in `routes.go` routes a brand cookie
+to a 403. `GET /partners/{id}` answers a brand session only for its own seller
+partner and 404s otherwise. The app clears its `partners` store and writes back
+only its own partner, in one transaction.
 
 The PDF watermark does not take a plate. It bakes the logo at 9% alpha onto white
 paper, so it is a ghost by design and no plate would change that — the preview
@@ -480,8 +510,9 @@ crash-looping service will burn the quota.
 `DEEPL_BASE_URL`: free keys end in `:fx` and work only against `api-free`, paid
 keys only against `api`, either crossed returns 403.
 
-**A brand should no longer have access.** Deactivating its partner ends access at
-the next request or refresh, on every device. Changing the brand's code, with the
+**A seller should no longer have access.** Deleting its code, or deactivating the
+seller partner, ends access at the next request or refresh, on every device.
+Deactivating the brand's *owner* does not. Changing the code, with the
 dialog's revoke box left ticked, ends every session at its next request —
 including access tokens already issued.
 
@@ -489,8 +520,8 @@ including access tokens already issued.
 superuser is created at boot from `SUPERUSER_EMAIL` / `SUPERUSER_PASSWORD`; there
 is no public registration route and `Register` has no HTTP endpoint.
 
-**A report carries the bundled MHM and Basso logos instead of the partner's
-own.** Nothing errors — `chrome.ts` catches the failed fetch and stamps the
+**A report carries the bundled MHM and Basso logos instead of the seller's and
+brand's own.** Nothing errors — `chrome.ts` catches the failed fetch and stamps the
 fallback, and the console line is a `warn`. It is the bucket's CORS policy:
 check for `access-control-allow-origin` on a presigned URL with
 `curl -D - -H 'Origin: https://www.calculadoraspv.com.br'`, then re-run

@@ -76,7 +76,7 @@ func (s *PartnerAuthService) Login(
 		return AuthBrandModel{}, "", "", myerrors.ErrBrandCodeLength
 	}
 
-	brand, err := s.q.GetPartnerBrandByCode(ctx, code)
+	brand, err := s.q.GetBrandSessionByCode(ctx, code)
 	if err != nil {
 		return AuthBrandModel{}, "", "", myerrors.ErrInvalidBrandCode
 	}
@@ -109,5 +109,5 @@ func (s *PartnerAuthService) Login(
 		s.recorder.RecordLogin(ctx, brand.ID, SubjectType, clientIP, userAgent, clientTimezone)
 	}
 
-	return FromGetPartnerBrandByCodeRowToAuthBrandModel(brand), accessToken, refreshToken, nil
+	return FromBrandSessionByCodeRow(brand), accessToken, refreshToken, nil
 }
