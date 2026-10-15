@@ -43,7 +43,6 @@ if (typeof globalThis.IntersectionObserver === 'undefined') {
 const {
     loginMock,
     getPartnerByIDMock,
-    getPartnersMock,
     getCultivarsMock,
     getCultivarsWithDetailsMock,
     getBrsBrandMock,
@@ -55,7 +54,6 @@ const {
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
-    getPartnersMock: vi.fn(),
     getCultivarsMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
     getBrsBrandMock: vi.fn(),
@@ -71,10 +69,9 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     login: loginMock,
 }))
 
-// The Footer calls getPartners on mount, so every authenticated render needs it.
+// AuthProvider loads the seller with getPartnerByID, so every authenticated render needs it.
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
-    getPartners: getPartnersMock,
 }))
 
 // CultivarsProvider bootstraps on every mount, so its sync needs a mock.
@@ -181,7 +178,6 @@ beforeEach(() => {
     getCultivarsMock.mockResolvedValue([cultivar()])
     getCultivarsWithDetailsMock.mockResolvedValue([{ ...cultivar(), details: null }])
     getPartnerByIDMock.mockResolvedValue(null)
-    getPartnersMock.mockResolvedValue([])
     getStandardsMock.mockResolvedValue(standards())
     // The fixture cultivar is is_brs, so this drives the dropdown, not getStandardsMock.
     getBrsStandardsMock.mockResolvedValue(standards())

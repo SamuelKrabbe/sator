@@ -38,14 +38,12 @@ if (typeof globalThis.IntersectionObserver === 'undefined') {
 const {
     loginMock,
     getPartnerByIDMock,
-    getPartnersMock,
     getCultivarsMock,
     getCultivarsWithDetailsMock,
     getStandardsMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
-    getPartnersMock: vi.fn(),
     getCultivarsMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
     getStandardsMock: vi.fn(),
@@ -58,7 +56,6 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
 
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
-    getPartners: getPartnersMock,
 }))
 
 vi.mock('@/features/cultivars/api', () => ({
@@ -104,7 +101,6 @@ describe('CultivarsProvider', () => {
 
         loginMock.mockResolvedValue(brand)
         getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner One' })
-        getPartnersMock.mockResolvedValue([])
         getStandardsMock.mockResolvedValue([])
     })
 

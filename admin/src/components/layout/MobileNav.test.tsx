@@ -18,11 +18,11 @@ function renderNav(route: string) {
 }
 
 describe('MobileNav', () => {
-  it('renders every management destination and omits profile', () => {
+  it('renders five destinations at most, leaving profile and users to the account panel', () => {
     renderNav('/partners')
     const links = screen.getAllByRole('link')
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
-      '/partners', '/brands', '/codes', '/standards', '/cultivars', '/users',
+      '/partners', '/brands', '/codes', '/standards', '/cultivars',
     ])
   })
 
@@ -33,7 +33,6 @@ describe('MobileNav', () => {
     expect(screen.getByRole('link', { name: 'Códigos' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Padrões' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Cultivares' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Usuários' })).toBeInTheDocument()
   })
 
   it('marks only the current route with aria-current', () => {

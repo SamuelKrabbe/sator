@@ -90,13 +90,11 @@ Open from it:
 - **Task 14 has not been run.** The Chromium check of the footer patch and the PDF
   footer needs the local dev DB migrated and seeded first. Nothing here has been
   seen in a browser; jsdom is not evidence.
-- **The MHM and Basso URLs in `app/src/constants/credits.ts` are unconfirmed.**
-- **Admin's mobile bottom bar has six destinations with `/codes`; M3 allows five.**
-  Undecided.
-- **Left in place pending approval to delete:** `PartnerBanner.tsx` and
-  `app/src/features/partners/hooks/`. `usePartners` is now used only by
-  `PartnerBanner`, and an installed pre-5.4.0 app still calls `GET /partners` and
-  keeps the 403 to itself.
+- **Settled after review:** the MHM and Basso URLs are confirmed. Admin's bottom bar
+  is back to five: `/codes` pushed it to six, so Usuários moved out of it into the
+  account panel below `lg` (`inMobileBar: false`). `PartnerBanner`, the app's
+  `usePartners` and `getPartners` are deleted; an installed pre-5.4.0 app still
+  calls `GET /partners` and keeps the 403 to itself.
 - **Production data, after deploy.** Before it, compare Sempre's copies'
   standards against the originals. After it: move `1010` to Nova Safra and `9999`
   to Ponto Alto, delete the two "Sempre Ag Tech" brands, create Vetmais's Ponto

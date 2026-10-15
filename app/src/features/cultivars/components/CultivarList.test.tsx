@@ -10,7 +10,6 @@ import { CultivarList } from './CultivarList'
 const {
     loginMock,
     getPartnerByIDMock,
-    getPartnersMock,
     getCultivarsMock,
     getCultivarsWithDetailsMock,
     getStandardsMock,
@@ -20,7 +19,6 @@ const {
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getPartnerByIDMock: vi.fn(),
-    getPartnersMock: vi.fn(),
     getCultivarsMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
     getStandardsMock: vi.fn(),
@@ -56,10 +54,9 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     login: loginMock,
 }))
 
-// The Footer calls getPartners on mount, so every authenticated render needs it.
+// AuthProvider loads the seller with getPartnerByID, so every authenticated render needs it.
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
-    getPartners: getPartnersMock,
 }))
 
 // CultivarsProvider bootstraps on every mount, so its sync needs a mock.
@@ -207,7 +204,6 @@ beforeEach(() => {
     )
     getCultivarsWithDetailsMock.mockResolvedValue(list)
     getPartnerByIDMock.mockResolvedValue(null)
-    getPartnersMock.mockResolvedValue([])
     getStandardsMock.mockResolvedValue([])
 })
 
