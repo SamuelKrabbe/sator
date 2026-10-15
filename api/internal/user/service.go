@@ -169,14 +169,17 @@ func (s *UserService) UpdateUser(
 		email = *req.Email
 	}
 
-	hashStr := existing.PasswordHash
-	if req.Password != nil && *req.Password != "" {
+	if needsCurrentPassword(existing.Email, req) {
 		if err := verifyCurrentPassword(existing.PasswordHash, req.CurrentPassword); err != nil {
 			if newImgModel != nil {
 				_ = s.img.DeleteImage(ctx, newImgModel.ID)
 			}
 			return UserModel{}, err
 		}
+	}
+
+	hashStr := existing.PasswordHash
+	if req.Password != nil && *req.Password != "" {
 		hash, err := bcrypt.GenerateFromPassword([]byte(*req.Password), bcrypt.DefaultCost)
 		if err != nil {
 			if newImgModel != nil {
@@ -240,6 +243,13 @@ func (s *UserService) UpdateUser(
 	}
 
 	return user, nil
+}
+
+// Both a new password and a new email (forgot-password mails it) hand over the account.
+func needsCurrentPassword(currentEmail string, req UserUpdateRequest) bool {
+	emailChanged := req.Email != nil && *req.Email != currentEmail
+	passwordChanged := req.Password != nil && *req.Password != ""
+	return emailChanged || passwordChanged
 }
 
 // A stolen session must not be enough to take over the account.

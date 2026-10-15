@@ -175,3 +175,26 @@ func TestVerifyCurrentPassword(t *testing.T) {
 		})
 	}
 }
+
+// An email change is a takeover path too: forgot-password then mails the new address.
+func TestNeedsCurrentPassword(t *testing.T) {
+	same, other, pw, empty := "a@x.com", "b@x.com", "newPassword1", ""
+	cases := []struct {
+		name string
+		req  UserUpdateRequest
+		want bool
+	}{
+		{"name only", UserUpdateRequest{}, false},
+		{"same email resent", UserUpdateRequest{Email: &same}, false},
+		{"email changed", UserUpdateRequest{Email: &other}, true},
+		{"password changed", UserUpdateRequest{Password: &pw}, true},
+		{"empty password ignored", UserUpdateRequest{Password: &empty}, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := needsCurrentPassword(same, c.req); got != c.want {
+				t.Fatalf("got %v, want %v", got, c.want)
+			}
+		})
+	}
+}
