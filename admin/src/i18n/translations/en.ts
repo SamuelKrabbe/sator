@@ -261,6 +261,8 @@ export const en = {
     addDetailsButton: 'Add details',
     minPlaceholder: 'Min',
     maxPlaceholder: 'Max',
+    rangeInvertedError: 'The minimum cannot be greater than the maximum.',
+    integerRequiredError: 'Enter a whole number, without decimals.',
   },
   partners: {
     deleteAria: 'Delete partner',

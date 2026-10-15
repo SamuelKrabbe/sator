@@ -136,7 +136,7 @@ export function IndicatorInput({ label, value, onChange }: {
                 <Box bg={barColor} borderRadius="full" h="5px" w={`${pct}%`} transition="width 0.3s ease" />
             </Box>
             <Input
-                size="sm" borderRadius="control" type="number" min={0} max={20}
+                size="sm" borderRadius="control" type="number" step={1} min={0} max={20}
                 value={value ?? ""}
                 placeholder="0 – 20"
                 onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}

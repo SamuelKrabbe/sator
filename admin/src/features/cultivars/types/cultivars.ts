@@ -156,7 +156,12 @@ export function detailsToForm(d: CultivarDetailsResponse | null | undefined): Cu
   };
 }
 
-export function cleanDetailsDTO(form: CultivarDetailsRequest): CultivarDetailsRequest {
+// Text is sent only when it differs from what was loaded: the API re-translates
+// whatever it receives, so an unchanged resend costs DeepL calls and fails on an outage.
+export function cleanDetailsDTO(
+  form: CultivarDetailsRequest,
+  loaded: CultivarDetailsRequest = emptyDetailsForm(),
+): CultivarDetailsRequest {
   const cleanRange = (r: NumericRange | null | undefined): NumericRange | null => {
     if (!r) return null;
     const lower = r.lower?.trim() ? r.lower : null;
@@ -164,11 +169,46 @@ export function cleanDetailsDTO(form: CultivarDetailsRequest): CultivarDetailsRe
     return lower === null && upper === null ? null : { lower, upper };
   };
 
+  const { growth_form, usage, ...rest } = form;
+  const changed = (now: string | null | undefined, before: string | null | undefined) =>
+    (now ?? "") !== (before ?? "");
+
   return {
-    ...form,
+    ...rest,
+    ...(changed(growth_form, loaded.growth_form) ? { growth_form: growth_form ?? "" } : {}),
+    ...(changed(usage, loaded.usage) ? { usage: usage ?? "" } : {}),
     height_cm: cleanRange(form.height_cm),
     dry_matter_protein_percent: cleanRange(form.dry_matter_protein_percent),
     sowing_depth_cm: cleanRange(form.sowing_depth_cm),
     forage_production_ton_ms_ha_year: cleanRange(form.forage_production_ton_ms_ha_year),
   };
+}
+
+export type DetailsFormErrorKey = "rangeInvertedError" | "integerRequiredError";
+
+// Mirrors the API's range_inverted / integer_required checks so the staff member sees
+// the problem before the save, not as a failed request.
+export function detailsFormError(form: CultivarDetailsRequest): DetailsFormErrorKey | null {
+  const ranges = [
+    form.height_cm,
+    form.dry_matter_protein_percent,
+    form.sowing_depth_cm,
+    form.forage_production_ton_ms_ha_year,
+  ];
+  for (const r of ranges) {
+    if (r?.lower?.trim() && r.upper?.trim() && Number(r.lower) > Number(r.upper)) return "rangeInvertedError";
+  }
+
+  const counts = [
+    form.rainfall_min_mm,
+    form.ind_soil_fertility,
+    form.ind_digestibility,
+    form.ind_palatability,
+    form.ind_drought_tolerance,
+    form.ind_cold_tolerance,
+    form.ind_spittlebug_tolerance,
+  ];
+  if (counts.some((n) => n != null && !Number.isInteger(n))) return "integerRequiredError";
+
+  return null;
 }

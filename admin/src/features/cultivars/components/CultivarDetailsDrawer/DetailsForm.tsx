@@ -1,8 +1,9 @@
-import { Flex, Input } from "@chakra-ui/react";
+import { Flex, Input, Text } from "@chakra-ui/react";
 import { AppSelect } from "@/components/ui";
 import { Section, Field, RangeInput, IndicatorInput } from "./primitives";
 import {
   type CultivarDetailsRequest,
+  type DetailsFormErrorKey,
   type GrowthCycleEnum,
   type NumericRange,
   emptyRange,
@@ -12,9 +13,10 @@ import { useLanguage } from "@/i18n";
 interface Props {
     form: CultivarDetailsRequest;
     onChange: (form: CultivarDetailsRequest) => void;
+    error?: DetailsFormErrorKey | null;
 }
 
-export function DetailsForm({ form, onChange }: Props) {
+export function DetailsForm({ form, onChange, error }: Props) {
     const { t } = useLanguage();
     const set = <K extends keyof CultivarDetailsRequest>(key: K, val: CultivarDetailsRequest[K]) =>
         onChange({ ...form, [key]: val });
@@ -50,7 +52,8 @@ export function DetailsForm({ form, onChange }: Props) {
                     />
                 </Field>
                 <Field label={t('cultivarsDetails.minRainfallMm')}>
-                    <Input size="sm" borderRadius="control" type="number" value={form.rainfall_min_mm ?? ""}
+                    <Input size="sm" borderRadius="control" type="number" step={1} min={0} value={form.rainfall_min_mm ?? ""}
+                        aria-label={t('cultivarsDetails.minRainfallMm')}
                         onChange={(e) => set("rainfall_min_mm", e.target.value === "" ? null : Number(e.target.value))} />
                 </Field>
             </Section>
@@ -78,6 +81,12 @@ export function DetailsForm({ form, onChange }: Props) {
                 <IndicatorInput label={t('cultivarsDetails.coldTolerance')} value={form.ind_cold_tolerance ?? null} onChange={(v) => set("ind_cold_tolerance", v)} />
                 <IndicatorInput label={t('cultivarsDetails.spittlebugTolerance')} value={form.ind_spittlebug_tolerance ?? null} onChange={(v) => set("ind_spittlebug_tolerance", v)} />
             </Section>
+
+            {error && (
+                <Text role="alert" textStyle="bodySm" color="danger">
+                    {t(`cultivarsDetails.${error}`)}
+                </Text>
+            )}
         </Flex>
     );
 }

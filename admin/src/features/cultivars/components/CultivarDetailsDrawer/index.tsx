@@ -6,11 +6,13 @@ import {
   emptyDetailsForm, 
   detailsToForm, 
   cleanDetailsDTO,
+  detailsFormError,
   useCultivars
 } from "@/features/cultivars";
 import { DetailsView } from "./DetailsView";
 import { DetailsForm } from "./DetailsForm";
 import { MdClose } from "react-icons/md";
+import { ApiError } from "@/lib/api";
 import { useLanguage } from "@/i18n";
 
 interface Props {
@@ -38,16 +40,24 @@ export function CultivarDetailsDrawer({ cultivar, open, onClose }: Props) {
     }
   }, [details, isDetailsLoading]);
 
+  const formError = detailsFormError(form);
+
+  const errorDescription = (err: unknown): string => {
+    if (err instanceof ApiError && err.code === 'range_inverted') return t('cultivarsDetails.rangeInvertedError');
+    if (err instanceof ApiError && err.code === 'integer_required') return t('cultivarsDetails.integerRequiredError');
+    return t('cultivarsDetails.genericRetry');
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
-      await saveDetails(cleanDetailsDTO(form));
+      await saveDetails(cleanDetailsDTO(form, detailsToForm(details)));
       setEditing(false);
       toaster.create({ title: t('cultivarsDetails.savedToast'), type: "success", duration: 3000, closable: true });
     } catch (err) {
       toaster.create({
         title: t('cultivarsDetails.saveErrorToast'),
-        description: err instanceof Error ? err.message : t('cultivarsDetails.genericRetry'),
+        description: errorDescription(err),
         type: "error",
         duration: 4000,
         closable: true,
@@ -120,7 +130,7 @@ export function CultivarDetailsDrawer({ cultivar, open, onClose }: Props) {
                 <Spinner size="sm" color="primary" />
               </Flex>
             ) : editing ? (
-              <DetailsForm form={form} onChange={setForm} />
+              <DetailsForm form={form} onChange={setForm} error={formError} />
             ) : (
               <DetailsView details={error ? null : details} onEdit={() => setEditing(true)} />
             )}
@@ -135,7 +145,7 @@ export function CultivarDetailsDrawer({ cultivar, open, onClose }: Props) {
                 </Button>
                 <Button
                   size="sm" bg="primary" color="onPrimary" px={6} textStyle="label"
-                  loading={saving} onClick={handleSave}
+                  loading={saving} disabled={formError !== null} onClick={handleSave}
                 >
                   {t('cultivarsDetails.saveButton')}
                 </Button>

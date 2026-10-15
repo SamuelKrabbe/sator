@@ -259,6 +259,8 @@ export const pt = {
     addDetailsButton: 'Adicionar detalhes',
     minPlaceholder: 'Mín',
     maxPlaceholder: 'Máx',
+    rangeInvertedError: 'O valor mínimo não pode ser maior que o máximo.',
+    integerRequiredError: 'Informe um número inteiro, sem casas decimais.',
   },
   partners: {
     deleteAria: 'Excluir parceiro',

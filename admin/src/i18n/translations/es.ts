@@ -261,6 +261,8 @@ export const es = {
     addDetailsButton: 'Agregar detalles',
     minPlaceholder: 'Mín',
     maxPlaceholder: 'Máx',
+    rangeInvertedError: 'El mínimo no puede ser mayor que el máximo.',
+    integerRequiredError: 'Ingrese un número entero, sin decimales.',
   },
   partners: {
     deleteAria: 'Eliminar socio',
