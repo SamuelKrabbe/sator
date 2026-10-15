@@ -11,6 +11,7 @@ const {
     getAllBrandsMock,
     getAllPartnerBrandsMock,
     createPartnerBrandMock,
+    deletePartnerBrandMock,
     getCultivarsWithDetailsMock,
     getUsersMock,
     getImageURLsMock,
@@ -21,6 +22,7 @@ const {
     getAllBrandsMock: vi.fn(),
     getAllPartnerBrandsMock: vi.fn(),
     createPartnerBrandMock: vi.fn(),
+    deletePartnerBrandMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
     getUsersMock: vi.fn(),
     getImageURLsMock: vi.fn(),
@@ -47,7 +49,7 @@ vi.mock('@/features/partners/api', () => ({
     getAllPartnerBrands: getAllPartnerBrandsMock,
     createPartnerBrand: createPartnerBrandMock,
     updatePartnerBrand: vi.fn(),
-    deletePartnerBrand: vi.fn(),
+    deletePartnerBrand: deletePartnerBrandMock,
     suggestPartnerBrandCode: vi.fn().mockResolvedValue('0000'),
     getPartnerBrandLoginAnalytics: vi.fn(),
 }))
@@ -237,6 +239,32 @@ describe('CodesGrid', () => {
         expect(
             await screen.findByText('Todo aparelho que usa este código sai do aplicativo na hora. Não dá para desfazer.'),
         ).toBeInTheDocument()
+    })
+
+    it('narrows to one seller from the partner filter', async () => {
+        acceptLegalTerms()
+        seed()
+        const { container } = await loginAndGoToCodes()
+        await screen.findByText('2222')
+        const partnerFilter = container.querySelectorAll('select')[0] as HTMLSelectElement
+        fireEvent.change(partnerFilter, { target: { value: 'p-vet' } })
+        await waitFor(() => expect(screen.queryByText('1111')).not.toBeInTheDocument())
+        expect(screen.queryByText('2222')).not.toBeInTheDocument()
+        expect(screen.getByText('4321')).toBeInTheDocument()
+        expect(screen.getAllByTestId('code-card')).toHaveLength(1)
+    })
+
+    it('deletes the confirmed code by its id', async () => {
+        acceptLegalTerms()
+        seed()
+        deletePartnerBrandMock.mockResolvedValue(undefined)
+        const { testUser } = await loginAndGoToCodes()
+        const card = (await screen.findByText('4321')).closest('[data-testid="code-card"]') as HTMLElement
+        await testUser.click(within(card).getByRole('button', { name: 'Mais ações' }))
+        await testUser.click(await screen.findByRole('menuitem', { name: 'Excluir código' }))
+        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+        await waitFor(() => expect(deletePartnerBrandMock).toHaveBeenCalledWith('c2'))
+        await waitFor(() => expect(screen.queryByText('4321')).not.toBeInTheDocument())
     })
 
     it.each([
