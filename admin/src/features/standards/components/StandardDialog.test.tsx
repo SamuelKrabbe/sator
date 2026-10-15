@@ -26,7 +26,7 @@ vi.mock('@/features/standards/api', () => ({
 function crossBrandStandard(overrides: Partial<StandardWithBrand> = {}): StandardWithBrand {
     return {
         id: 'standard-2',
-        partner_brand_id: 'brand-2',
+        brand_id: 'brand-2',
         name: 'Padrão B',
         brand_name: 'Brand B',
         ...overrides,

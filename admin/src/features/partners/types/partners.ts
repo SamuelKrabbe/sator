@@ -3,6 +3,7 @@ import type { LogoPlate } from "@/utils/logoPlate";
 
 export interface PartnerMetadata {
   brandsCount?: number;
+  codesCount?: number;
   [key: string]: unknown;
 }
 

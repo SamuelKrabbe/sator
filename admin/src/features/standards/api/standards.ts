@@ -9,15 +9,15 @@ import type {
 import { fetchWithRefresh } from "@/features/auth";
 
 export async function getStandards(brandId: string): Promise<StandardResponse[]> {
-  return fetchWithRefresh<StandardResponse[]>(`${API_BASE}/partner-brands/${brandId}/standards`, "GET");
+  return fetchWithRefresh<StandardResponse[]>(`${API_BASE}/brands/${brandId}/standards`, "GET");
 }
 
 export async function getAllStandards(): Promise<StandardWithBrand[]> {
-  return fetchWithRefresh<StandardWithBrand[]>(`${API_BASE}/partner-brands/standards`, "GET");
+  return fetchWithRefresh<StandardWithBrand[]>(`${API_BASE}/brands/standards`, "GET");
 }
 
 export async function createStandard(brandId: string, data: StandardCreateRequest): Promise<StandardResponse> {
-  return fetchWithRefresh<StandardResponse>(`${API_BASE}/partner-brands/${brandId}/standards`, "POST", data);
+  return fetchWithRefresh<StandardResponse>(`${API_BASE}/brands/${brandId}/standards`, "POST", data);
 }
 
 export async function updateStandard(id: string, data: StandardUpdateRequest): Promise<StandardResponse> {

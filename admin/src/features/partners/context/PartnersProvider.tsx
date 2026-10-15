@@ -3,9 +3,12 @@ import { SSE_ENTITIES, useEntitySync } from "@/features/events";
 import { useAuth } from "@/features/auth";
 import {
   type PartnerResponse,
+  type Brand,
   type PartnerBrand,
   type CreatePartnerRequest,
   type UpdatePartnerRequest,
+  type CreateBrandRequest,
+  type UpdateBrandRequest,
   type CreatePartnerBrandRequest,
   type UpdatePartnerBrandRequest,
   PartnersContext,
@@ -14,10 +17,12 @@ import {
 
 export function PartnersProvider({ children }: { children: ReactNode }) {
   const [partners, setPartners] = useState<PartnerResponse[]>([]);
-  const [allBrands, setAllBrands] = useState<PartnerBrand[]>([]);
+  const [allBrands, setAllBrands] = useState<Brand[]>([]);
+  const [allCodes, setAllCodes] = useState<PartnerBrand[]>([]);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isBrandsLoading, setIsBrandsLoading] = useState<boolean>(true);
+  const [isCodesLoading, setIsCodesLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | string | null>(null);
   const { isAuthenticated } = useAuth();
 
@@ -41,6 +46,15 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const runCodesSync = useCallback(async () => {
+    try {
+      const updatedCodes = await PartnersRepository.syncAllCodesWithServer();
+      setAllCodes(updatedCodes);
+    } catch (err) {
+      console.error("[PartnersProvider] Codes sync failed background task", err);
+    }
+  }, []);
+
   useEffect(() => {
     // Reruns once login completes: sign-in is a client-side nav, so this app-root
     // provider never remounts and the pre-login fetch would never retry.
@@ -51,10 +65,12 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     const boot = async () => {
       setIsLoading(true);
       setIsBrandsLoading(true);
+      setIsCodesLoading(true);
 
-      const [cachedPartners, cachedBrands] = await Promise.all([
+      const [cachedPartners, cachedBrands, cachedCodes] = await Promise.all([
         PartnersRepository.getCachedPartners(),
         PartnersRepository.getCachedAllBrands(),
+        PartnersRepository.getCachedAllCodes(),
       ]);
       if (isMounted && cachedPartners.length > 0) {
         setPartners(cachedPartners);
@@ -64,25 +80,34 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
         setAllBrands(cachedBrands);
         setIsBrandsLoading(false);
       }
+      if (isMounted && cachedCodes.length > 0) {
+        setAllCodes(cachedCodes);
+        setIsCodesLoading(false);
+      }
 
-      await Promise.all([runBackgroundSync(), runBrandsSync()]);
+      await Promise.all([runBackgroundSync(), runBrandsSync(), runCodesSync()]);
       if (isMounted) {
         setIsLoading(false);
         setIsBrandsLoading(false);
+        setIsCodesLoading(false);
       }
     };
 
     void boot();
     return () => { isMounted = false; };
-  }, [runBackgroundSync, runBrandsSync, isAuthenticated]);
+  }, [runBackgroundSync, runBrandsSync, runCodesSync, isAuthenticated]);
 
   // Fire-and-forget background sync, same as the sibling providers.
   useEntitySync(SSE_ENTITIES.partners, () => {
     void runBackgroundSync();
   });
 
-  useEntitySync(SSE_ENTITIES.partnerBrands, () => {
+  useEntitySync(SSE_ENTITIES.brands, () => {
     void runBrandsSync();
+  });
+
+  useEntitySync(SSE_ENTITIES.partnerBrands, () => {
+    void runCodesSync();
   });
 
   const create = async (data: CreatePartnerRequest) => {
@@ -100,22 +125,43 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     setPartners(prev => prev.filter(p => p.id !== id));
   };
 
-  const createBrand = async (partnerId: string, data: CreatePartnerBrandRequest) => {
-    const fresh = await PartnersRepository.createPartnerBrand(partnerId, data);
+  const createBrand = async (partnerId: string, data: CreateBrandRequest) => {
+    const fresh = await PartnersRepository.createBrand(partnerId, data);
     setAllBrands(prev => [...prev, fresh]);
   };
 
-  const updateBrand = async (id: string, data: UpdatePartnerBrandRequest) => {
-    const updated = await PartnersRepository.updatePartnerBrand(id, data);
+  const updateBrand = async (id: string, data: UpdateBrandRequest) => {
+    const updated = await PartnersRepository.updateBrand(id, data);
     setAllBrands(prev => prev.map(b => b.id === id ? updated : b));
   };
 
+  // Deleting a brand also deletes its owner's own codes server-side.
   const removeBrand = async (id: string) => {
-    await PartnersRepository.deletePartnerBrand(id);
+    await PartnersRepository.deleteBrand(id);
     setAllBrands(prev => prev.filter(b => b.id !== id));
+    void runCodesSync();
   };
 
-  const suggestBrandCode = async () => PartnersRepository.suggestPartnerBrandCode();
+  // A brand's codes_count moves with its codes, so every code write resyncs brands.
+  const createCode = async (data: CreatePartnerBrandRequest) => {
+    const fresh = await PartnersRepository.createCode(data);
+    setAllCodes(prev => [...prev, fresh]);
+    void runBrandsSync();
+  };
+
+  const updateCode = async (id: string, data: UpdatePartnerBrandRequest) => {
+    const updated = await PartnersRepository.updateCode(id, data);
+    setAllCodes(prev => prev.map(c => c.id === id ? updated : c));
+    void runBrandsSync();
+  };
+
+  const removeCode = async (id: string) => {
+    await PartnersRepository.deleteCode(id);
+    setAllCodes(prev => prev.filter(c => c.id !== id));
+    void runBrandsSync();
+  };
+
+  const suggestCode = async () => PartnersRepository.suggestCode();
 
   const getDefaultBrsBrandInfo = async () => PartnersRepository.getDefaultBrsBrandInfo();
 
@@ -123,13 +169,15 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     <PartnersContext.Provider
       value={{
         partners, partnersCount: partners.length,
-        allBrands,
-        isLoading, isBrandsLoading, error,
+        allBrands, allCodes,
+        isLoading, isBrandsLoading, isCodesLoading, error,
         create, update, remove, refetch: runBackgroundSync,
         createBrand, updateBrand, removeBrand,
         refetchBrands: runBrandsSync,
-        suggestBrandCode,
         getDefaultBrsBrandInfo,
+        createCode, updateCode, removeCode,
+        refetchCodes: runCodesSync,
+        suggestCode,
       }}
     >
       {children}

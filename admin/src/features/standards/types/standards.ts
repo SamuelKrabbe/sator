@@ -5,7 +5,7 @@ export interface SharingBrand {
 
 export interface StandardResponse {
   id: string;
-  partner_brand_id: string;
+  brand_id: string;
   name: string;
   shared_with: SharingBrand[];
   created_at: string;
@@ -33,7 +33,7 @@ export interface PmsValueResponse {
 
 export interface StandardWithBrand {
   id: string;
-  partner_brand_id: string;
+  brand_id: string;
   name: string;
   brand_name: string;
 }

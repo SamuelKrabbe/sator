@@ -1,21 +1,26 @@
 import * as api from "@/features/partners/api";
 import * as partnerCache from "@/features/partners/storage/partnerStorage";
-import * as brandCache from "@/features/partners/storage/partnerBrandsStorage";
+import * as brandsCache from "@/features/partners/storage/brandsStorage";
+import * as codesCache from "@/features/partners/storage/partnerBrandsStorage";
 
 import type {
   CreatePartnerRequest,
   UpdatePartnerRequest,
   PartnerResponse,
+  Brand,
+  CreateBrandRequest,
+  UpdateBrandRequest,
+  PartnerBrand,
   CreatePartnerBrandRequest,
   UpdatePartnerBrandRequest,
-  PartnerBrand,
   DefaultBrsBrandInfo,
 } from "@/features/partners";
 
 export const PartnersRepository = {
   getCachedPartners: () => partnerCache.listCachedPartners(),
   getCachedPartnerByID: (id: string) => partnerCache.getCachedPartnerByID(id),
-  getCachedAllBrands: () => brandCache.listCachedPartnerBrands(),
+  getCachedAllBrands: () => brandsCache.listCachedBrands(),
+  getCachedAllCodes: () => codesCache.listCachedPartnerBrands(),
 
   async createPartner(data: CreatePartnerRequest): Promise<PartnerResponse> {
     const networkItem = await api.createPartner(data);
@@ -34,24 +39,41 @@ export const PartnersRepository = {
     await partnerCache.deleteCachedPartnerByID(id);
   },
 
-  async createPartnerBrand(partnerId: string, data: CreatePartnerBrandRequest): Promise<PartnerBrand> {
-    const networkItem = await api.createPartnerBrand(partnerId, data);
-    await brandCache.cachePartnerBrand(networkItem);
+  async createBrand(partnerId: string, data: CreateBrandRequest): Promise<Brand> {
+    const networkItem = await api.createBrand(partnerId, data);
+    await brandsCache.cacheBrand(networkItem);
     return networkItem;
   },
 
-  async updatePartnerBrand(id: string, data: UpdatePartnerBrandRequest): Promise<PartnerBrand> {
+  async updateBrand(id: string, data: UpdateBrandRequest): Promise<Brand> {
+    const networkItem = await api.updateBrand(id, data);
+    await brandsCache.cacheBrand(networkItem);
+    return networkItem;
+  },
+
+  async deleteBrand(id: string): Promise<void> {
+    await api.deleteBrand(id);
+    await brandsCache.deleteCachedBrandByID(id);
+  },
+
+  async createCode(data: CreatePartnerBrandRequest): Promise<PartnerBrand> {
+    const networkItem = await api.createPartnerBrand(data);
+    await codesCache.cachePartnerBrand(networkItem);
+    return networkItem;
+  },
+
+  async updateCode(id: string, data: UpdatePartnerBrandRequest): Promise<PartnerBrand> {
     const networkItem = await api.updatePartnerBrand(id, data);
-    await brandCache.cachePartnerBrand(networkItem);
+    await codesCache.cachePartnerBrand(networkItem);
     return networkItem;
   },
 
-  async deletePartnerBrand(id: string): Promise<void> {
+  async deleteCode(id: string): Promise<void> {
     await api.deletePartnerBrand(id);
-    await brandCache.deleteCachedPartnerBrandByID(id);
+    await codesCache.deleteCachedPartnerBrandByID(id);
   },
 
-  async suggestPartnerBrandCode(): Promise<string> {
+  async suggestCode(): Promise<string> {
     return api.suggestPartnerBrandCode();
   },
 
@@ -67,11 +89,19 @@ export const PartnersRepository = {
     return partners;
   },
 
-  async syncAllBrandsWithServer(): Promise<PartnerBrand[]> {
-    const brands = await api.getAllPartnerBrands();
+  async syncAllBrandsWithServer(): Promise<Brand[]> {
+    const brands = await api.getAllBrands();
 
-    await brandCache.replaceCachedPartnerBrands(brands);
+    await brandsCache.replaceCachedBrands(brands);
 
     return brands;
+  },
+
+  async syncAllCodesWithServer(): Promise<PartnerBrand[]> {
+    const codes = await api.getAllPartnerBrands();
+
+    await codesCache.replaceCachedPartnerBrands(codes);
+
+    return codes;
   },
 };

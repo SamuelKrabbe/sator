@@ -131,7 +131,7 @@ export function StandardsPage() {
                                 cursor="pointer"
                                 transition="border-color 0.15s, box-shadow 0.15s"
                                 _hover={{ borderColor: "primary", shadow: "sm" }}
-                                onClick={() => setBrandFilter(standard.partner_brand_id)}
+                                onClick={() => setBrandFilter(standard.brand_id)}
                             >
                                 <Box flex="1" minW={0}>
                                     <Text textStyle="body" fontWeight="section" color="text" truncate>
