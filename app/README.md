@@ -146,7 +146,7 @@ with, and these are shared over WhatsApp from rural mobile data.
 
 Alpha is baked into the pixels rather than set as PDF opacity because some
 renderers, WhatsApp's preview among them, paint a transparency group as an
-opaque block. The partner and brand logos are fetched from presigned R2 URLs, so
+opaque block. The footer prints the seller partner and the brand, and both logos are fetched from presigned R2 URLs, so
 this is the code that depends on the bucket's CORS policy; when that fetch
 fails, `chrome.ts` falls back to the bundled logos and only warns.
 

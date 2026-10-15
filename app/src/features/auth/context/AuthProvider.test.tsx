@@ -40,8 +40,9 @@ vi.mock('react-router-dom', async (importOriginal) => ({
     useNavigate: () => navigateMock,
 }))
 
-// Same requirement as SignIn.test.tsx: Footer's usePartners() calls getPartners()
-// on every authenticated mount, so it must be mocked alongside getPartnerByID.
+// Same requirement as SignIn.test.tsx: Footer reads the seller from useAuth(), which
+// AuthProvider fills with getPartnerByID. Nothing calls getPartners any more; it stays mocked so
+// the module's shape is complete.
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
     getPartners: getPartnersMock,

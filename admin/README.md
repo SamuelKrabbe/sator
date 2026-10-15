@@ -1,8 +1,8 @@
 # Sator Admin
 
 React 19 + TypeScript + Vite + Chakra UI 3. The administrative application:
-cultivars, partners and their brands, brand standards, staff users and superuser
-roles, plus partner/brand/user logo management.
+cultivars, partners, the brands they own, the codes that let a partner sell a
+brand (`/codes`), brand standards, staff users and superuser roles, plus partner/brand/user logo management.
 
 Repository conventions, standing rules and known traps live in the root
 `CLAUDE.md`; branch state and open debt in `docs/STATUS.md`. The whole-system
@@ -118,7 +118,7 @@ put a second preview between the art and its control.
 The preview and the picker are one shared pair — `LogoPlateField` and
 `LogoInkReadout` in `components/common/logoArtwork.tsx`, over `useLogoFacts` in
 `logoInk.ts` — used by this panel and by both upload forms
-(`PartnerDialog`, `PartnerBrandFormDialog`), so a change lands in all three. In the
+(`PartnerDialog`, `BrandFormDialog`), so a change lands in all three. In the
 forms it hangs off the newly chosen `File`'s object URL, which is same-origin: the
 enlarged artwork **and** its contrast numbers work there with no bucket CORS
 involved, which is why the plate is decided at upload time and not only afterwards.
@@ -135,7 +135,8 @@ at.
 
 ### Data and events
 
-The three providers (`partners`, `cultivars`, `users`) mount at app root and
+The three providers (`partners`, `cultivars`, `users`; `partners` also holds
+brands and codes, loaded as separate entities) mount at app root and
 bootstrap as soon as the session authenticates — sign-in is a client-side
 navigation, so they never remount and need an explicit rerun. Standards and PMS
 have no offline cache at all, so live SSE refetching is the only way a grid

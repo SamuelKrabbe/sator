@@ -85,13 +85,20 @@ manual *Deploy Latest Commit*, to ever ship.
   overwriting the dashboard; origins match as exact strings and `app/` runs on
   **`www.`**. Miss it and every report silently carries the bundled logos, and the
   logo preview shows no numbers.
-- `logo_plate` (`light`/`dark`) on partner and brand is the entity's own choice,
+- `logo_plate` (`light`/`dark`) on partner and `brands` is the entity's own choice,
   not the theme's: artwork is fixed ink. Validate via `image.ResolveLogoPlate`
   **before** the upload, and carry it in every projection — the `partner_brands/auth`
   DTO is a separate mapper and `app/` reads the session brand through it.
 - Anything writing to disk needs its directory chowned in the `Dockerfile` — the
   container runs as `appuser` in a root-owned `/app`.
-- Changing a brand's `code` revokes that brand's refresh tokens in the same tx.
+- `partner_brands` is a *code*: a seller partner selling a `brands` row (the
+  product). Changing a code revokes its refresh tokens in the same tx; moving it to
+  another brand also broadcasts `brand_standards`, the only entity the app reloads
+  standards on. `GET /partners` is staff-only and answers a brand session **403**
+  (`staffOrForbidBrand`): a 401 makes an installed app rotate its refresh token on
+  every footer load.
+- Integration run against the local container: `POSTGRES_SSL=false` (`.env` points
+  at the hosted DB), `-p 1`, and no quotes on `POSTGRES_DB`.
 - **`species_genus` is a trade name, not the binomial's first word.** Read the
   field or `GET /cultivars/species`; never parse the binomial.
 - `cultivar_details.growth_form`/`.usage` are per locale (`*_pt`/`*_en`/`*_es` +
@@ -172,7 +179,7 @@ One icon family: **`react-icons/md`**, guarded by `cross-app-guards-ci.yml`.
 Byte-identical and CI-diffed: `theme/{tokens,semantic,springs,theme.test}.ts`.
 Per-app on purpose: `recipes.ts`, `density.ts`. Both ramps are OKLCH hue 150 and
 `gray` is declared in `tokens.ts`, not inherited. Palette hexes are hand-copied
-into each `index.html` boot screen and `CultivarDetails.tsx` — move a ramp, move
+into each `index.html` boot screen, `CultivarDetails.tsx` and `lib/pdf/chrome.ts` — move a ramp, move
 those. A manifest's `background_color`/`theme_color`, that app's `--boot-brand`
 and its icon PNG background are **one colour** (`#146430` app, `#151A16` admin);
 split them and the Android splash shows the icon as a circle again. `--boot-brand`
