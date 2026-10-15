@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthBrandResponse } from '@/features/partners'
 import { ApiError } from '@/lib/api'
 import { renderApp, waitFor, acceptLegalTerms, screen, userEvent } from '@/test/utils'
@@ -120,6 +120,24 @@ describe('AuthProvider partner re-sync', () => {
         expect(deleteAllStandards).toHaveBeenCalled()
     })
 
+    // useSpvCalculator restores the result card from this key, so a survivor would
+    // show the previous brand's numbers to the next sign-in in the same tab.
+    it('drops the stored calculator result and comparisons on sign-out', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        sessionStorage.setItem('spv-calculator-result', JSON.stringify({ pms: '25' }))
+        sessionStorage.setItem('spv-calculator-comparisons', JSON.stringify([{ id: 'x' }]))
+        getPartnerByIDMock.mockRejectedValue(
+            new ApiError('partner is not active', 403, 'partner_inactive'),
+        )
+
+        renderApp('/')
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/sign-in', expect.anything()))
+        expect(sessionStorage.getItem('spv-calculator-result')).toBeNull()
+        expect(sessionStorage.getItem('spv-calculator-comparisons')).toBeNull()
+    })
+
     it('does not sign out when the partner sync fails for any other reason', async () => {
         acceptLegalTerms()
         seedBrand()
@@ -133,6 +151,52 @@ describe('AuthProvider partner re-sync', () => {
         expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull()
 
         consoleErrorSpy.mockRestore()
+    })
+})
+
+// AuthProvider mounts above every error boundary, so a throw here is a white screen.
+describe('AuthProvider with blocked localStorage', () => {
+    const spies: Array<{ mockRestore: () => void }> = []
+
+    function blockBrandKey(method: 'getItem' | 'setItem') {
+        const original = Storage.prototype[method] as (...args: string[]) => unknown
+        const spy = vi.spyOn(Storage.prototype, method).mockImplementation(function (this: Storage, ...args: string[]) {
+            if (args[0] === STORAGE_KEY) throw new DOMException('blocked', 'SecurityError')
+            return original.apply(this, args)
+        } as never)
+        spies.push(spy)
+    }
+
+    afterEach(() => {
+        spies.splice(0).forEach((spy) => spy.mockRestore())
+    })
+
+    it('boots signed out instead of crashing when the cached brand cannot be read', () => {
+        acceptLegalTerms()
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+        spies.push(warn)
+        blockBrandKey('getItem')
+
+        expect(() => renderApp('/')).not.toThrow()
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('cached brand'), expect.anything())
+    })
+
+    it('still signs in when the brand cannot be cached', async () => {
+        acceptLegalTerms()
+        spies.push(vi.spyOn(console, 'warn').mockImplementation(() => {}))
+        getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
+        loginMock.mockResolvedValue(brandWithPartner())
+        blockBrandKey('setItem')
+
+        const user = userEvent.setup()
+        renderApp('/sign-in')
+        const cells = screen.getAllByRole('textbox') as HTMLInputElement[]
+        for (let i = 0; i < 4; i++) {
+            await user.click(cells[i])
+            await user.keyboard('1234'[i])
+        }
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/'))
     })
 })
 

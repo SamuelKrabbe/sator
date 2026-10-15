@@ -17,7 +17,13 @@ function isLanguage(value: string | null): value is Language {
 
 function getInitialLanguage(): Language {
   if (typeof window === "undefined") return "pt"
-  const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
+  let stored: string | null = null
+  try {
+    stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
+  } catch (err) {
+    // Blocked storage throws, and this provider sits above every error boundary.
+    console.warn("[LanguageProvider] Could not read the stored language:", err)
+  }
   return isLanguage(stored) ? stored : detectLanguage()
 }
 
@@ -32,7 +38,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const setLanguage = useCallback((next: Language) => {
     setLanguageState(next)
-    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, next)
+    try {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, next)
+    } catch (err) {
+      console.warn("[LanguageProvider] Could not store the language:", err)
+    }
   }, [])
 
   const t = useCallback(

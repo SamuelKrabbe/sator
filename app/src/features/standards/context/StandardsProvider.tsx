@@ -25,6 +25,18 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
   const [brsStandardsLoading, setBrsStandardsLoading] = useState(false);
   const [brsStandardsError, setBrsStandardsError] = useState<Error | string | null>(null);
 
+  // Reset while rendering, not in an effect: an effect would commit one frame of the
+  // previous brand's standards under the new session.
+  const [loadedBrandId, setLoadedBrandId] = useState(sessionBrandId);
+  if (loadedBrandId !== sessionBrandId) {
+    setLoadedBrandId(sessionBrandId);
+    setStandards([]);
+    setIsLoading(true);
+    setError(null);
+    setBrsStandards([]);
+    setBrsStandardsError(null);
+  }
+
   // Stamps every row with the session brand, and surfaces a failed sync through
   // error so a caller cannot read it as a successful empty one.
   const syncStandardsToIndexedDB = useCallback(async () => {

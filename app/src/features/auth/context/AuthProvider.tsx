@@ -13,18 +13,36 @@ import {
 import { deleteAllStandards, deleteAllBrsStandards } from "@/features/standards";
 import { deleteCachedBrsBrand } from "@/features/brs";
 import { clearImageCache } from '@/lib/imageCache';
+import { removeSession } from '@/lib/sessionStore';
 
 declare const __APP_NAME__: string;
 
 const APP_NAMESPACE = `@${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}`;
 const STORAGE_KEY = `${APP_NAMESPACE}:partner_brand`;
 
-function getCachedBrand(): AuthBrandResponse | null {
+function removeCachedBrand(): void {
     try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        return saved ? JSON.parse(saved) : null;
-    } catch {
         localStorage.removeItem(STORAGE_KEY);
+    } catch (err) {
+        console.warn("[AuthProvider] Could not clear the cached brand:", err);
+    }
+}
+
+// Blocked storage throws on access, and this runs above every error boundary.
+function getCachedBrand(): AuthBrandResponse | null {
+    let saved: string | null;
+    try {
+        saved = localStorage.getItem(STORAGE_KEY);
+    } catch (err) {
+        console.warn("[AuthProvider] Could not read the cached brand:", err);
+        return null;
+    }
+    if (!saved) return null;
+    try {
+        return JSON.parse(saved);
+    } catch (err) {
+        console.warn("[AuthProvider] Discarding an unreadable cached brand:", err);
+        removeCachedBrand();
         return null;
     }
 }
@@ -36,6 +54,10 @@ const CALCULATOR_FORM_STORAGE_KEY = "spv-calculator-form";
 // Comparison entries embed brand-scoped ids and names, so a leftover would leak
 // into the next brand's comparison page.
 const CALCULATOR_COMPARISONS_STORAGE_KEY = "spv-calculator-comparisons";
+
+// useSpvCalculator restores the result card from here, so the next brand in this tab
+// would see the previous one's numbers.
+const CALCULATOR_RESULT_STORAGE_KEY = "spv-calculator-result";
 
 function clearCultivarStandardFromSession(): void {
     try {
@@ -69,9 +91,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const setBrand = useCallback((newBrand: AuthBrandResponse | null) => {
         if (newBrand) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(newBrand));
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(newBrand));
+            } catch (err) {
+                console.warn("[AuthProvider] Could not cache the brand:", err);
+            }
         } else {
-            localStorage.removeItem(STORAGE_KEY);
+            removeCachedBrand();
             setPartner(null); // Clear partner when brand is removed
         }
         setBrandState(newBrand);
@@ -83,7 +109,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         void deleteAllBrsStandards();
         void deleteCachedBrsBrand();
         clearCultivarStandardFromSession();
-        sessionStorage.removeItem(CALCULATOR_COMPARISONS_STORAGE_KEY);
+        removeSession(CALCULATOR_COMPARISONS_STORAGE_KEY);
+        removeSession(CALCULATOR_RESULT_STORAGE_KEY);
         navigate("/sign-in", reason ? { state: { reason } } : undefined);
     }, [navigate, setBrand]);
 

@@ -29,6 +29,11 @@ function Probe() {
     return <span data-testid="counts">{standards.length}:{brsStandards.length}</span>
 }
 
+function LoadingProbe() {
+    const { standards, brsStandards, isLoading } = useStandards()
+    return <span data-testid="state">{standards.length}:{brsStandards.length}:{String(isLoading)}</span>
+}
+
 const renderProvider = () => render(<StandardsProvider><Probe /></StandardsProvider>)
 
 beforeEach(() => {
@@ -85,5 +90,18 @@ describe('StandardsProvider', () => {
         await waitFor(() => expect(consoleErrorSpy).toHaveBeenCalled())
         expect(getByTestId('counts').textContent).toBe('1:1')
         consoleErrorSpy.mockRestore()
+    })
+
+    // The previous brand's rows must not stay on screen while the next brand's load.
+    it('drops the previous brand standards and reloads when the session brand changes', async () => {
+        authState.brand = { id: 'brand-1', can_sell_brs: true }
+        const { getByTestId, rerender } = render(<StandardsProvider><LoadingProbe /></StandardsProvider>)
+        await waitFor(() => expect(getByTestId('state').textContent).toBe('1:0:false'))
+
+        getStandardsMock.mockReturnValue(new Promise(() => {}))
+        authState.brand = { id: 'brand-2', can_sell_brs: true }
+        rerender(<StandardsProvider><LoadingProbe /></StandardsProvider>)
+
+        expect(getByTestId('state').textContent).toBe('0:0:true')
     })
 })
