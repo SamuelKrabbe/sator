@@ -1,5 +1,5 @@
 import { Box, Container, Flex, HStack, Separator } from '@chakra-ui/react';
-import { usePartners } from '@/features/partners';
+import { BASSO_WEBSITE_URL, MHM_WEBSITE_URL } from '@/constants/credits';
 import { NAV_BAR_TOTAL_HEIGHT } from '@/constants/layout';
 import { useNavigationVariant } from './Navigation';
 
@@ -38,15 +38,7 @@ function PartnerLogo({ name, alt, websiteURL }: PartnerLogoProps) {
 }
 
 export function Footer() {
-    const { partners } = usePartners();
     const variant = useNavigationVariant();
-
-    const bassoURL = partners.find((p) =>
-        p.name.toLowerCase().includes("basso")
-    )?.website_url;
-    const mhmURL = partners.find((p) =>
-        p.name.toLowerCase().includes("mhm")
-    )?.website_url;
 
     return (
         <Box
@@ -85,13 +77,13 @@ export function Footer() {
                         px={4}
                         py={2}
                     >
-                        <PartnerLogo name="mhm" alt="MHM Logo" websiteURL={mhmURL} />
+                        <PartnerLogo name="mhm" alt="MHM Logo" websiteURL={MHM_WEBSITE_URL} />
                         <Separator
                             orientation="vertical"
                             h={{ base: "24px", sm: "32px", md: "40px", lg: "48px", xl: "58px" }}
                             borderColor="onLogoPlate"
                         />
-                        <PartnerLogo name="basso" alt="Basso Pancotte Logo" websiteURL={bassoURL} />
+                        <PartnerLogo name="basso" alt="Basso Pancotte Logo" websiteURL={BASSO_WEBSITE_URL} />
                     </HStack>
                 </Flex>
             </Container>

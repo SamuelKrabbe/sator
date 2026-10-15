@@ -4,6 +4,8 @@ import type { LogoPlate } from "@/utils/logoPlate";
 export interface AuthBrandResponse {
     id: string;
     partner_id: string;
+    // The product this code sells. Absent on a session cached before the field existed.
+    brand_id?: string;
     logo_image_id: string;
     logo_image?: ImageSummary;
     // Which plate the logo is painted on. Absent on brands cached before the
