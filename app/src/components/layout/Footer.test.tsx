@@ -64,6 +64,16 @@ describe('Footer store slot', () => {
         expect(alts).toEqual(['MHM Logo', 'Vetmais', 'Basso Pancotte Logo'])
     })
 
+    it('links the store logo to the website saved in admin', () => {
+        renderFooter({ partner: store({ name: 'Vetmais', website_url: 'https://vetmais.com.br' }), url: 'blob:vetmais' })
+        expect(screen.getByAltText('Vetmais').closest('a')).toHaveAttribute('href', 'https://vetmais.com.br')
+    })
+
+    it('leaves the store logo unlinked without a website', () => {
+        renderFooter({ partner: store({ name: 'Vetmais' }), url: 'blob:vetmais' })
+        expect(screen.getByAltText('Vetmais').closest('a')).toBeNull()
+    })
+
     it('omits the store slot when the seller is Basso', () => {
         renderFooter({ partner: store({ name: 'Basso Pancotte' }), url: 'blob:basso' })
         expect(screen.getAllByRole('img')).toHaveLength(2)

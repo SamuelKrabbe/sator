@@ -1,4 +1,5 @@
 import { Box, Container, Flex, HStack, Image, Separator } from '@chakra-ui/react';
+import type { ReactNode } from 'react';
 import { useAuth } from '@/features/auth';
 import { useImageURL } from '@/features/images';
 import type { PartnerResponse } from '@/features/partners';
@@ -29,13 +30,16 @@ function PartnerLogo({ name, alt, websiteURL }: PartnerLogoProps) {
         </picture></Box>
     );
 
-    // An <a> without href is inert, so render the bare logo when the partner
-    // has no website configured instead of a link that silently does nothing.
-    if (!websiteURL) return logo;
+    return <WebsiteLink url={websiteURL}>{logo}</WebsiteLink>;
+}
 
+// An <a> without href is inert, so render the bare logo when the partner
+// has no website configured instead of a link that silently does nothing.
+function WebsiteLink({ url, children }: { url?: string; children: ReactNode }) {
+    if (!url) return <>{children}</>;
     return (
-        <a href={websiteURL} target="_blank" rel="noopener noreferrer">
-            {logo}
+        <a href={url} target="_blank" rel="noopener noreferrer">
+            {children}
         </a>
     );
 }
@@ -58,17 +62,19 @@ function StoreLogo({ partner }: { partner: PartnerResponse }) {
             <Separator orientation="vertical" h={LOGO_SEPARATOR_H} borderColor="onLogoPlate" />
             {/* Uploaded artwork is fixed ink: a light wordmark needs its own dark
                 patch inside the strip's plate. */}
-            <Flex
-                data-plate={dark ? "dark" : "light"}
-                align="center"
-                bg={dark ? "logoPlateDark" : undefined}
-                borderRadius="control"
-                px={dark ? 2 : 0}
-                py={dark ? 1 : 0}
-                h={{ base: "32px", sm: "40px", md: "50px", lg: "60px", xl: "72px" }}
-            >
-                <Image src={url} alt={partner.name} maxH="full" w="auto" objectFit="contain" />
-            </Flex>
+            <WebsiteLink url={partner.website_url}>
+                <Flex
+                    data-plate={dark ? "dark" : "light"}
+                    align="center"
+                    bg={dark ? "logoPlateDark" : undefined}
+                    borderRadius="control"
+                    px={dark ? 2 : 0}
+                    py={dark ? 1 : 0}
+                    h={{ base: "32px", sm: "40px", md: "50px", lg: "60px", xl: "72px" }}
+                >
+                    <Image src={url} alt={partner.name} maxH="full" w="auto" objectFit="contain" />
+                </Flex>
+            </WebsiteLink>
         </>
     );
 }
