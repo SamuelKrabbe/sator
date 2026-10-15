@@ -39,10 +39,25 @@ export function openDB(): Promise<IDBDatabase> {
         db.createObjectStore("brands", { keyPath: "id" });
       }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      // Closing lets another tab's upgrade through; clearing dbPromise stops
+      // later callers reusing the closed connection (InvalidStateError).
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      resolve(db);
+    };
     req.onerror = () => {
       dbPromise = null;
       reject(req.error);
+    };
+    // Without this, a blocked open settles neither way and every await openDB() hangs
+    // forever instead of erroring.
+    req.onblocked = () => {
+      dbPromise = null;
+      reject(new Error('IndexedDB upgrade blocked by another open connection — close other tabs and reload.'));
     };
   });
   return dbPromise;
