@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     Box,
@@ -64,7 +64,15 @@ function PartnerLogo({ name, url, isResolving }: { name: string; url: string | u
 export function PartnersGrid() {
     usePageHeader('pageTitles.partners');
     const { t } = useLanguage();
-    const { partners, isLoading, error, create, update, remove, refetch } = usePartners();
+    const { partners, allBrands, allCodes, isLoading, error, create, update, remove, refetch } = usePartners();
+    // Counted from the live lists: the partner payload's counts only refresh on a `partners` event.
+    const { brandCounts, codeCounts } = useMemo(() => {
+        const brandCounts = new Map<string, number>();
+        const codeCounts = new Map<string, number>();
+        for (const b of allBrands) brandCounts.set(b.partner_id, (brandCounts.get(b.partner_id) ?? 0) + 1);
+        for (const c of allCodes) codeCounts.set(c.partner_id, (codeCounts.get(c.partner_id) ?? 0) + 1);
+        return { brandCounts, codeCounts };
+    }, [allBrands, allCodes]);
     const navigate = useNavigate();
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
@@ -370,13 +378,13 @@ export function PartnersGrid() {
                                                 <HStack gap={1} color="muted" textStyle="label" mt={1}>
                                                     <MdLocalOffer size={12} />
                                                     <Text>
-                                                        {partner.metadata?.brandsCount ?? 0} {partner.metadata?.brandsCount === 1 ? t('partners.brandSingular') : t('partners.brandPlural')}
+                                                        {brandCounts.get(partner.id) ?? 0} {brandCounts.get(partner.id) === 1 ? t('partners.brandSingular') : t('partners.brandPlural')}
                                                     </Text>
                                                 </HStack>
                                                 <HStack gap={1} color="muted" textStyle="label">
                                                     <MdKey size={12} />
                                                     <Text>
-                                                        {partner.metadata?.codesCount ?? 0} {partner.metadata?.codesCount === 1 ? t('partners.codeSingular') : t('partners.codePlural')}
+                                                        {codeCounts.get(partner.id) ?? 0} {codeCounts.get(partner.id) === 1 ? t('partners.codeSingular') : t('partners.codePlural')}
                                                     </Text>
                                                 </HStack>
                                                 </Box>
