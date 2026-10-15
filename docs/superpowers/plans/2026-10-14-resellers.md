@@ -36,10 +36,11 @@ cd /home/samuel/code/sator
 RT=$(command -v podman || command -v docker)
 $RT compose -f api/docker-compose.yaml up -d postgres
 until $RT exec postgres pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
-DB="$(grep -E '^POSTGRES_DB=' api/.env | cut -d= -f2)_test"; DB="${DB:-app_db_test}"
+DB="$(grep -E '^POSTGRES_DB=' api/.env | cut -d= -f2 | tr -d '"')_test"; DB="${DB:-app_db_test}"
 $RT exec postgres psql -U postgres -tc "SELECT 1 FROM pg_database WHERE datname='$DB'" | grep -q 1 \
   || $RT exec postgres psql -U postgres -c "CREATE DATABASE $DB"
-(cd api && go test -tags integration -p 1 -count=1 -v ./... 2>&1 | grep -E '^(--- (FAIL|SKIP)|FAIL|ok )'); status=$?
+# api/.env points at the hosted database (POSTGRES_SSL=true); the local container speaks no TLS.
+(set -o pipefail; cd api && POSTGRES_SSL=false go test -tags integration -p 1 -count=1 -v ./... 2>&1 | grep -E '^(--- (FAIL|SKIP)|FAIL|ok )'); status=$?
 $RT compose -f api/docker-compose.yaml stop postgres
 exit $status
 ```
