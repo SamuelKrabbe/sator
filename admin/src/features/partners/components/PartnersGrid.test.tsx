@@ -446,3 +446,37 @@ describe('Partners, their brands and their codes', () => {
 function futureISO() {
     return new Date(Date.now() + 60 * 60 * 1000).toISOString()
 }
+
+// Last: the toggle tests open a card menu without waiting for the sync, and after this test that race loses.
+describe('PartnersGrid edit clears', () => {
+    it('sends a cleared website and description so the API can drop them', async () => {
+        acceptLegalTerms()
+
+        const saved = partner({ website_url: 'https://acme.com.br', description: 'Sementes' })
+        serverPartners = [saved]
+        const cleared = { ...saved, website_url: undefined, description: undefined }
+        updatePartnerMock.mockImplementation(async () => {
+            serverPartners = [cleared]
+            return cleared
+        })
+
+        await loginToPartners()
+        const testUser = userEvent.setup()
+
+        // Wait for the synced card: a menu opened before the sync re-renders it never opens.
+        await screen.findByText('acme.com.br')
+        await pickCardAction(testUser, 'Editar')
+        await testUser.clear(await screen.findByDisplayValue('https://acme.com.br'))
+        await testUser.clear(screen.getByDisplayValue('Sementes'))
+        await testUser.click(screen.getByRole('button', { name: 'Salvar' }))
+
+        await waitFor(() =>
+            expect(updatePartnerMock).toHaveBeenCalledWith(
+                saved.id,
+                expect.objectContaining({ website_url: '', description: '' }),
+            ),
+        )
+        // Let the save's refetch land so it doesn't bleed into the next test.
+        await waitFor(() => expect(screen.queryByText('acme.com.br')).not.toBeInTheDocument())
+    })
+})

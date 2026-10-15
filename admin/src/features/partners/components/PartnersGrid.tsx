@@ -125,7 +125,8 @@ export function PartnersGrid() {
         };
         try {
             if (editingPartner) {
-                await update(editingPartner.id, payload);
+                // An emptied field must reach the API as "", which clears it; omitted keeps the old value.
+                await update(editingPartner.id, data);
                 toaster.create({
                     title: t('partners.updatedToast'),
                     description: t('partners.updatedDescription', { name: data.name }),
