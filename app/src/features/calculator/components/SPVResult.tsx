@@ -1,8 +1,8 @@
 import { Box, Button, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { motion } from 'motion/react'
 import { lazy, Suspense, useState } from 'react'
-import { formatCount, formatCountValue, formatCurrency } from '@/utils/formatting'
-import { parseNumber } from '@/utils/numbers'
+import { formatCountValue, formatCurrency, formatMass } from '@/utils/formatting'
+import { parseCalculatedNumber, parseNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
 import { MetricRow } from '@/components/common'
@@ -66,13 +66,13 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
     // only there, no rise, no layout shift (spec 5.3).
     const isSideColumn = useBreakpointValue({ base: false, lg: true }) ?? false
 
-    const investmentPerHaRaw = parseNumber(result.investmentPerHectare)
+    const investmentPerHaRaw = parseCalculatedNumber(result.investmentPerHectare)
     const areaHa = parseNumber(areaInput)
     const validArea = !isNaN(areaHa) && areaHa > 0
 
     const currentAreaResult: AreaResult | null = validArea ? {
         areaHa,
-        totalSeeds: Math.round(areaHa * parseNumber(weightPerHectare)),
+        totalSeeds: areaHa * parseNumber(weightPerHectare),
         totalInvestment: areaHa * investmentPerHaRaw,
     } : null
 
@@ -105,20 +105,20 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                 <Stack gap={3}>
                     <MetricRow
                         label={t('calculator.pureSeedsPerUnit', { unit })}
-                        value={formatCountValue(headlineValue, locale)}
+                        value={formatCountValue(parseCalculatedNumber(headlineValue), locale)}
                         emphasis
                     />
                     <MetricRow
                         label={t('calculator.establishedPlantsPerUnit', { unit })}
                         value={formatCountValue(
-                            isThrow ? result.establishedPlantsPerM2 : result.establishedPlantsPerLinearM,
+                            parseCalculatedNumber(isThrow ? result.establishedPlantsPerM2 : result.establishedPlantsPerLinearM),
                             locale,
                         )}
                     />
                     <Box pt={3} borderTop="1px solid" borderColor="border">
                         <MetricRow
                             label={t('calculator.totalInvestmentPerHa')}
-                            value={formatCurrency(result.investmentPerHectare, language)}
+                            value={formatCurrency(parseCalculatedNumber(result.investmentPerHectare), language)}
                         />
                     </Box>
 
@@ -141,7 +141,7 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                             <Stack gap={2}>
                                 <MetricRow
                                     label={t('calculator.totalSeeds')}
-                                    value={formatCount(currentAreaResult.totalSeeds, locale)}
+                                    value={formatMass(currentAreaResult.totalSeeds, locale)}
                                     unit="Kg"
                                 />
                                 <MetricRow

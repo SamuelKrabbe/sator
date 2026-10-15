@@ -2,25 +2,31 @@ export function parsePercentage(value: string): number {
   return parseNumber(value) / 100
 }
 
-// Locale-agnostic: the last comma or dot is the decimal separator, so "1.234,56"
-// and "1,234.56" resolve alike.
+// Typed (pt-BR) text: the comma is the decimal separator. A dot is a thousands
+// separator only in a well-formed group ("1.250" is 1250), otherwise a lone dot
+// is a decimal point ("1.5"). The first group cannot lead with 0, so "0.500" is 0.5.
+const THOUSANDS_GROUPED = /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/
+const PLAIN_DECIMAL = /^(?=.*\d)\d*[.,]?\d*$/
+
 export function parseNumber(value: string): number {
   if (!value) return NaN
 
   const cleaned = value.trim().replace(/\s/g, "")
 
-  const lastComma = cleaned.lastIndexOf(",")
-  const lastDot = cleaned.lastIndexOf(".")
-  const decimalIndex = Math.max(lastComma, lastDot)
-
-  if (decimalIndex === -1) {
-    return Number(cleaned)
+  if (THOUSANDS_GROUPED.test(cleaned)) {
+    return Number(cleaned.replace(/\./g, "").replace(",", "."))
   }
+  if (PLAIN_DECIMAL.test(cleaned)) {
+    return Number(cleaned.replace(",", "."))
+  }
+  return NaN
+}
 
-  const integerPart = cleaned.slice(0, decimalIndex).replace(/[.,]/g, "")
-  const decimalPart = cleaned.slice(decimalIndex + 1)
-
-  return Number(`${integerPart}.${decimalPart}`)
+// Results and snapshots hold JS-formatted numbers ("1.234" is 1.234), which the
+// typed-text rule above would misread as a thousand.
+export function parseCalculatedNumber(value: string | null | undefined): number {
+  if (!value || !value.trim()) return NaN
+  return Number(value)
 }
 
 // Permissive while typing: only parseNumber has to decide which separator is the

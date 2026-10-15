@@ -1,4 +1,5 @@
 import { formatValue, formatPercentage, formatCurrency, formatDeltaPercent } from '@/utils/formatting';
+import { parseCalculatedNumber } from '@/utils/numbers';
 import { dictionaries, lookup, interpolate, LOCALE_BY_LANGUAGE, type Language, type DictKey } from '@/i18n';
 import { sanitizeForFilename } from '@/lib/share';
 import {
@@ -254,7 +255,7 @@ function calculationRows(
   const { form, result } = entry
   return [
     [t('pdf.standard'), entry.standardName || t('calculator.standardOther')],
-    [t('pdf.pms'), formatValue(result?.pms || form.customPMS || '-', locale, ' g')],
+    [t('pdf.pms'), formatValue(result?.pms ? parseCalculatedNumber(result.pms) : form.customPMS || '-', locale, ' g')],
     [
       t('pdf.plantationMethod'),
       form.plantationMethod === 'throw' ? t('calculator.methodThrow') : t('calculator.methodInline'),

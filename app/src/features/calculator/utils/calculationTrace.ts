@@ -1,4 +1,4 @@
-import { parseNumber, parsePercentage } from '@/utils/numbers'
+import { parseCalculatedNumber, parseNumber, parsePercentage } from '@/utils/numbers'
 import { toLocaleFormat } from '@/utils/formatting'
 import type { ComparisonEntry } from '@/features/calculator'
 import type { DictKey } from '@/i18n'
@@ -35,7 +35,7 @@ const ratio = (value: number, locale: string) =>
 
 export function buildCalculationTrace(entry: ComparisonEntry, locale: string): EntryTrace {
   const form = entry.form
-  const pms = parseNumber(entry.result?.pms ?? '')
+  const pms = parseCalculatedNumber(entry.result?.pms)
   const raw = computeRawResults(form, pms)
 
   const purity = parsePercentage(form.purityPoint)

@@ -1,4 +1,5 @@
-import { formatValue, formatPercentage, formatCountValue, formatCurrency } from '@/utils/formatting';
+import { formatValue, formatPercentage, formatCountValue, formatCurrency, formatMass } from '@/utils/formatting';
+import { parseCalculatedNumber } from '@/utils/numbers';
 import { dictionaries, lookup, interpolate, LOCALE_BY_LANGUAGE, type Language, type DictKey } from '@/i18n';
 import { shareOrDownloadFile, sanitizeForFilename } from '@/lib/share';
 import type {
@@ -89,7 +90,7 @@ export async function buildPdfDocument(
       [t('pdf.standard'), standardLabel(form, standards, t)],
       [
           t('pdf.pms'),
-          formatValue(result.pms || form.customPMS || '-', locale, ' g')
+          formatValue(result.pms ? parseCalculatedNumber(result.pms) : form.customPMS || '-', locale, ' g')
       ],
       [t('pdf.plantationMethod'), form.plantationMethod === 'throw' ? t('calculator.methodThrow') : t('calculator.methodInline')],
       ...(form.plantationMethod === 'inline'
@@ -176,18 +177,18 @@ export async function buildPdfDocument(
     body: [
       ...(form.plantationMethod === 'throw'
         ? [
-          [t('pdf.pureViableSeedsPerM2'), formatCountValue(result.pureAndViableSeedsPerM2, locale)],
-          [t('pdf.establishedPlantsPerM2'), formatCountValue(result.establishedPlantsPerM2, locale)],
+          [t('pdf.pureViableSeedsPerM2'), formatCountValue(parseCalculatedNumber(result.pureAndViableSeedsPerM2), locale)],
+          [t('pdf.establishedPlantsPerM2'), formatCountValue(parseCalculatedNumber(result.establishedPlantsPerM2), locale)],
         ]
         : [[
             t('pdf.pureViableSeedsPerLinearM'),
-            formatCountValue(result.pureAndViableSeedsPerLinearM, locale)
+            formatCountValue(parseCalculatedNumber(result.pureAndViableSeedsPerLinearM), locale)
           ],
           [
             t('pdf.establishedPlantsPerLinearM'),
-            formatCountValue(result.establishedPlantsPerLinearM, locale)
+            formatCountValue(parseCalculatedNumber(result.establishedPlantsPerLinearM), locale)
           ]]),
-      [t('pdf.investmentPerHectare'), formatCurrency(result.investmentPerHectare, language)],
+      [t('pdf.investmentPerHectare'), formatCurrency(parseCalculatedNumber(result.investmentPerHectare), language)],
     ],
     theme: 'plain',
     bodyStyles: { 
@@ -222,8 +223,8 @@ export async function buildPdfDocument(
     autoTable(doc, {
       startY: currentY + 4,
       body: [
-        [t('pdf.area'), formatValue(areaResult.areaHa.toString(), locale, ' ha')],
-        [t('pdf.totalSeeds'), formatValue(areaResult.totalSeeds.toString(), locale, ' kg')],
+        [t('pdf.area'), formatValue(areaResult.areaHa, locale, ' ha')],
+        [t('pdf.totalSeeds'), `${formatMass(areaResult.totalSeeds, locale)} kg`],
         [t('pdf.totalInvestment'), formatCurrency(areaResult.totalInvestment, language)],
       ],
       theme: 'plain',

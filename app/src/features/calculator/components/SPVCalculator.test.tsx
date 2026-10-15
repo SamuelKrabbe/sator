@@ -4,6 +4,7 @@ import type { CultivarResponse } from '@/features/cultivars'
 import type { StandardWithPms } from '@/features/standards'
 import { calculateResults, type FormState } from '@/features/calculator'
 import { formatCountValue, formatCurrency } from '@/utils/formatting'
+import { parseCalculatedNumber } from '@/utils/numbers'
 import { act, screen, userEvent, waitFor, loginAs, acceptLegalTerms } from '@/test/utils'
 if (typeof Element.prototype.hasPointerCapture !== 'function') {
     Element.prototype.hasPointerCapture = () => false
@@ -232,13 +233,13 @@ describe('SPVCalculator flow', () => {
         // The result screen formats counts at render (they are no longer
         // rounded in the calculation), so the expectation formats too.
         expect(
-            screen.getByText(formatCountValue(expected.pureAndViableSeedsPerM2, 'pt-BR')),
+            screen.getByText(formatCountValue(parseCalculatedNumber(expected.pureAndViableSeedsPerM2), 'pt-BR')),
         ).toBeInTheDocument()
         expect(
-            screen.getByText(formatCountValue(expected.establishedPlantsPerM2, 'pt-BR')),
+            screen.getByText(formatCountValue(parseCalculatedNumber(expected.establishedPlantsPerM2), 'pt-BR')),
         ).toBeInTheDocument()
         expect(
-            screen.getByText(formatCurrency(expected.investmentPerHectare, 'pt')),
+            screen.getByText(formatCurrency(parseCalculatedNumber(expected.investmentPerHectare), 'pt')),
         ).toBeInTheDocument()
 
         // Generating the PDF is out of scope under jsdom; only the trigger is asserted.

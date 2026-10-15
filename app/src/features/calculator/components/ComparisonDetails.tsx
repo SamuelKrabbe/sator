@@ -1,7 +1,7 @@
 import { Collapsible, Flex, SimpleGrid, Text } from '@chakra-ui/react'
 import { MdExpandMore } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
-import { parseNumber } from '@/utils/numbers'
+import { parseCalculatedNumber } from '@/utils/numbers'
 import { ComparisonCard } from './ComparisonCard'
 import type { ComparisonEntry } from '@/features/calculator'
 
@@ -20,10 +20,10 @@ export function ComparisonDetails({ entries, onRemove, defaultOpen = false }: Co
     // carries no figure simply does not vote.
     const seedFigures = entries
         .map((entry) =>
-            parseNumber(
+            parseCalculatedNumber(
                 (entry.form.plantationMethod === 'throw'
                     ? entry.result?.pureAndViableSeedsPerM2
-                    : entry.result?.pureAndViableSeedsPerLinearM) ?? '',
+                    : entry.result?.pureAndViableSeedsPerLinearM),
             ),
         )
         .filter((value) => Number.isFinite(value))

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCount, formatCountValue } from './formatting'
+import { formatCount, formatCountValue, formatMass } from './formatting'
 
 describe('formatCount', () => {
   it('drops the decimal once the count is worth counting whole', () => {
@@ -43,5 +43,23 @@ describe('formatCountValue', () => {
   it('dashes a field an older snapshot never wrote', () => {
     expect(formatCountValue(undefined, 'pt-BR')).toBe('-')
     expect(formatCountValue('', 'pt-BR')).toBe('-')
+  })
+})
+
+describe('formatMass', () => {
+  it('keeps two significant digits below ten, so a small mass never reads as zero', () => {
+    expect(formatMass(0.15, 'pt-BR')).toBe('0,15')
+    expect(formatMass(0.004, 'pt-BR')).toBe('0,004')
+    expect(formatMass(1.234, 'pt-BR')).toBe('1,2')
+  })
+
+  it('rounds to whole units from ten up', () => {
+    expect(formatMass(10.4, 'pt-BR')).toBe('10')
+    expect(formatMass(1507.5, 'pt-BR')).toBe('1.508')
+  })
+
+  it('prints zero as zero and never prints NaN', () => {
+    expect(formatMass(0, 'pt-BR')).toBe('0')
+    expect(formatMass(NaN, 'pt-BR')).toBe('-')
   })
 })

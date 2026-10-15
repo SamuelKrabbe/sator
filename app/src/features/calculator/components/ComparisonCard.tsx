@@ -1,5 +1,6 @@
 import { Card, CloseButton, HStack, Stack, Text } from '@chakra-ui/react'
 import { formatCountValue, formatCurrency } from '@/utils/formatting'
+import { parseCalculatedNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { MetricRow } from '@/components/common'
 import type { ComparisonEntry } from '@/features/calculator'
@@ -42,7 +43,7 @@ export function ComparisonCard({ entry, onRemove, countScale }: ComparisonCardPr
                     <CardRow label={t('calculator.pmsLabel')} value={entry.result.pms} />
                     <CardRow
                         label={t('calculator.pureSeedsPerUnit', { unit })}
-                        value={formatCountValue(seedsPerUnit, locale, countScale)}
+                        value={formatCountValue(parseCalculatedNumber(seedsPerUnit), locale, countScale)}
                     />
                     <CardRow
                         label={t('calculator.weightPerHectareLabel')}
@@ -60,7 +61,7 @@ export function ComparisonCard({ entry, onRemove, countScale }: ComparisonCardPr
                     )}
                     <CardRow
                         label={t('calculator.totalInvestmentPerHa')}
-                        value={formatCurrency(entry.result.investmentPerHectare, language)}
+                        value={formatCurrency(parseCalculatedNumber(entry.result.investmentPerHectare), language)}
                     />
                 </Stack>
             </Card.Body>

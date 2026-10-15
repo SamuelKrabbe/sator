@@ -8,9 +8,9 @@ export function toLocaleFormat(value: number, locale: string, minDecimals = 0, m
   }).format(value)
 }
 
-export function toDisplayFormat(value: string | null | undefined, locale: string, minDecimals = 0, maxDecimals = 3): string {
-  if (!value) return ""
-  const number = parseNumber(value)
+export function toDisplayFormat(value: string | number | null | undefined, locale: string, minDecimals = 0, maxDecimals = 3): string {
+  if (value === null || value === undefined || value === "") return ""
+  const number = typeof value === "number" ? value : parseNumber(value)
   if (Number.isNaN(number)) return "-"
   return toLocaleFormat(number, locale, minDecimals, maxDecimals)
 }
@@ -34,6 +34,14 @@ export function formatCountValue(
   if (value === null || value === undefined || value === '') return '-'
   const num = typeof value === 'string' ? parseNumber(value) : value
   return formatCount(num, locale, scale ?? num)
+}
+
+// A purchase quantity: whole kilograms once it is worth counting whole, but a small
+// area's few grams must not round to "0" beside a non-zero investment.
+export function formatMass(value: number, locale: string): string {
+  if (!Number.isFinite(value)) return '-'
+  if (Math.abs(value) >= 10) return toLocaleFormat(value, locale, 0, 0)
+  return new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 }).format(value)
 }
 
 // Snapshots persisted by an older build can be missing a field entirely, and a

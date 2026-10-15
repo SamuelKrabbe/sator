@@ -1,4 +1,4 @@
-import { parseNumber } from '@/utils/numbers'
+import { parseCalculatedNumber, parseNumber } from '@/utils/numbers'
 import type { ComparisonEntry } from '@/features/calculator'
 import { computeRawResults, type RawResult } from './spvCalculations'
 
@@ -68,7 +68,7 @@ function indicator(key: IndicatorKey, a: number, b: number, higherIsBetter: bool
 // A stored snapshot can predate a field and must not throw in render: an unusable
 // PMS yields NaN, which every indicator reports as no winner.
 function rawOf(entry: ComparisonEntry): RawResult {
-  const pms = parseNumber(entry.result?.pms ?? '')
+  const pms = parseCalculatedNumber(entry.result?.pms)
   if (!usable(pms)) {
     return {
       pureAndViableSeedsPerM2: NaN,

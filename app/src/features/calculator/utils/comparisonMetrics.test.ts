@@ -213,3 +213,17 @@ describe('breakEvenPricePerKg', () => {
     expect(breakEvenPricePerKg(a, b)).toBeNull()
   })
 })
+
+describe('computeComparisonMetrics with calculated strings', () => {
+  // result.pms is a JS-formatted number: "2.345" is 2,345 g, not 2345.
+  it('reads a three-decimal pms as a fraction', () => {
+    const a = entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' })
+    a.result = { ...a.result, pms: '2.5' }
+    const b = entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30' })
+    b.result = { ...b.result, pms: '2.345' }
+
+    const pvs = find(computeComparisonMetrics(a, b), 'pvsPerM2')
+
+    expect(pvs.b).toBeCloseTo(400 / 2.345, 6)
+  })
+})
