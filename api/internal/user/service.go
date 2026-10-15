@@ -171,6 +171,12 @@ func (s *UserService) UpdateUser(
 
 	hashStr := existing.PasswordHash
 	if req.Password != nil && *req.Password != "" {
+		if err := verifyCurrentPassword(existing.PasswordHash, req.CurrentPassword); err != nil {
+			if newImgModel != nil {
+				_ = s.img.DeleteImage(ctx, newImgModel.ID)
+			}
+			return UserModel{}, err
+		}
 		hash, err := bcrypt.GenerateFromPassword([]byte(*req.Password), bcrypt.DefaultCost)
 		if err != nil {
 			if newImgModel != nil {
@@ -234,6 +240,17 @@ func (s *UserService) UpdateUser(
 	}
 
 	return user, nil
+}
+
+// A stolen session must not be enough to take over the account.
+func verifyCurrentPassword(hash string, current *string) error {
+	if current == nil || *current == "" {
+		return myerrors.ErrInvalidCurrentPassword
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(*current)); err != nil {
+		return myerrors.ErrInvalidCurrentPassword
+	}
+	return nil
 }
 
 func (s *UserService) DeleteUser(

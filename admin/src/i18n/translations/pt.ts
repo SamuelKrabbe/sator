@@ -106,6 +106,7 @@ export const pt = {
     passwordCurrentRequired: 'Informe sua senha atual.',
     passwordTooShort: 'A nova senha deve ter pelo menos 8 caracteres.',
     passwordMismatch: 'As senhas não coincidem.',
+    passwordCurrentWrong: 'A senha atual está incorreta.',
     passwordUpdateError: 'Erro ao atualizar senha.',
     passwordUpdatedSuccess: 'Senha alterada com sucesso!',
     displayNameSectionTitle: 'Nome de exibição',

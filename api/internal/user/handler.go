@@ -92,6 +92,9 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	if val := r.FormValue("password"); val != "" {
 		req.Password = &val
 	}
+	if val := r.FormValue("current_password"); val != "" {
+		req.CurrentPassword = &val
+	}
 	if val := r.FormValue("remove_avatar"); val != "" {
 		req.RemoveAvatar = val == "true"
 	}

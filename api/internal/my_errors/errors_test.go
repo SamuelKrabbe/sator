@@ -45,6 +45,7 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrSubjectTypeMismatch, http.StatusUnauthorized},
 
 		{ErrForbidden, http.StatusForbidden},
+		{ErrInvalidCurrentPassword, http.StatusForbidden},
 		{ErrCannotRemoveSuperuser, http.StatusForbidden},
 
 		{ErrCultivarNotFound, http.StatusNotFound},
@@ -104,6 +105,7 @@ func TestCode_StableIdentifiers(t *testing.T) {
 		{ErrBrandResold, "brand_resold"},
 		{ErrPartnerBrandExists, "partner_brand_exists"},
 		{ErrBrandCodeUnavailable, "brand_code_unavailable"},
+		{ErrInvalidCurrentPassword, "invalid_current_password"},
 		{fmt.Errorf("wrapped: %w", ErrBrandResold), "brand_resold"},
 		{ErrBrandNotFound, ""},
 		{errors.New("anything else"), ""},

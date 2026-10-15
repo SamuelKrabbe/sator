@@ -275,7 +275,7 @@ export function ProfilePage() {
         }
         setPwLoading(true);
         try {
-            await update(user!.id, { name: user?.name ?? "", email: user!.email, password: newPassword });
+            await update(user!.id, { name: user?.name ?? "", email: user!.email, password: newPassword, current_password: currentPassword });
             setPwSuccess(true);
             setCurrentPassword("");
             setNewPassword("");
@@ -283,7 +283,9 @@ export function ProfilePage() {
             setTimeout(() => setPwSuccess(false), 3000);
         } catch (err) {
             console.log(err instanceof Error ? err.message : "");
-            setPwError(t('profile.passwordUpdateError'));
+            setPwError(err instanceof ApiError && err.code === 'invalid_current_password'
+                ? t('profile.passwordCurrentWrong')
+                : t('profile.passwordUpdateError'));
         } finally {
             setPwLoading(false);
         }

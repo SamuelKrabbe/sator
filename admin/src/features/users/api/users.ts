@@ -36,6 +36,7 @@ export async function updateUser(id: string, data: UpdateUserRequest): Promise<U
   if (data.name !== undefined && data.name !== null) form.set("name", data.name);
   if (data.email !== undefined && data.email !== null) form.set("email", data.email);
   if (data.password !== undefined && data.password !== null) form.set("password", data.password);
+  if (data.current_password) form.set("current_password", data.current_password);
   if (data.avatar) form.set("avatar", data.avatar);
   if (data.remove_avatar) form.set("remove_avatar", "true");
   return fetchMultipartWithRefresh<UserResponse>(`${ENDPOINT}/${id}`, "PATCH", form);

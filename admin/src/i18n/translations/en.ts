@@ -108,6 +108,7 @@ export const en = {
     passwordCurrentRequired: 'Enter your current password.',
     passwordTooShort: 'The new password must be at least 8 characters.',
     passwordMismatch: 'Passwords do not match.',
+    passwordCurrentWrong: 'The current password is incorrect.',
     passwordUpdateError: 'Error updating password.',
     passwordUpdatedSuccess: 'Password changed successfully!',
     displayNameSectionTitle: 'Display name',

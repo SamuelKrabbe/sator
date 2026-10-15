@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UserResponse } from '@/features/users'
+import { ApiError } from '@/lib/api/helpers'
 import { screen, userEvent, waitFor, loginAs, acceptLegalTerms } from '@/test/utils'
 
 const {
@@ -9,6 +10,7 @@ const {
     getCultivarsWithDetailsMock,
     getUsersMock,
     demoteUserMock,
+    updateUserMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getMeMock: vi.fn(),
@@ -16,6 +18,7 @@ const {
     getCultivarsWithDetailsMock: vi.fn(),
     getUsersMock: vi.fn(),
     demoteUserMock: vi.fn(),
+    updateUserMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -43,6 +46,7 @@ vi.mock('@/features/cultivars/api', () => ({
 vi.mock('@/features/users/api', () => ({
     getUsers: getUsersMock,
     demoteUser: demoteUserMock,
+    updateUser: updateUserMock,
 }))
 
 // UserResponse is a superset of AuthUserResponse, so one fixture serves as both
@@ -149,5 +153,42 @@ describe('ProfilePage structure', () => {
 
         const signOut = screen.getByRole('button', { name: 'Sair da conta' })
         expect(signOut.closest('[data-account-rows]')).toBeNull()
+    })
+})
+
+describe('ProfilePage password change', () => {
+    async function fillAndSubmit(testUser: ReturnType<typeof userEvent.setup>) {
+        const current = await waitFor(() => screen.getByLabelText('Senha atual'))
+        await testUser.type(current, 'oldPassword1')
+        await testUser.type(screen.getByLabelText('Nova senha'), 'brandNewPass1')
+        await testUser.type(screen.getByLabelText('Confirmar nova senha'), 'brandNewPass1')
+        await testUser.click(screen.getByRole('button', { name: 'Alterar senha' }))
+    }
+
+    it('sends the current password with the new one', async () => {
+        acceptLegalTerms()
+        getUsersMock.mockResolvedValue([owner()])
+        updateUserMock.mockResolvedValue(owner())
+
+        const { testUser } = await loginAndGoToProfile(owner())
+        await fillAndSubmit(testUser)
+
+        await waitFor(() =>
+            expect(updateUserMock).toHaveBeenCalledWith(
+                'user-1',
+                expect.objectContaining({ password: 'brandNewPass1', current_password: 'oldPassword1' }),
+            ),
+        )
+    })
+
+    it('shows the translated message when the API rejects the current password', async () => {
+        acceptLegalTerms()
+        getUsersMock.mockResolvedValue([owner()])
+        updateUserMock.mockRejectedValue(new ApiError('current password is incorrect', 403, 'invalid_current_password'))
+
+        const { testUser } = await loginAndGoToProfile(owner())
+        await fillAndSubmit(testUser)
+
+        expect(await screen.findByText('A senha atual está incorreta.')).toBeInTheDocument()
     })
 })

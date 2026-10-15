@@ -2,12 +2,14 @@ package user
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"golang.org/x/crypto/bcrypt"
 )
 
 // Nil embed: any unstubbed method panics loudly. Only the read paths are stubbed.
@@ -145,5 +147,31 @@ func TestListUsers_Empty(t *testing.T) {
 	}
 	if len(users) != 0 {
 		t.Fatalf("expected 0 users, got %d", len(users))
+	}
+}
+
+func TestVerifyCurrentPassword(t *testing.T) {
+	hash, err := bcrypt.GenerateFromPassword([]byte("oldPassword1"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	right, wrong, empty := "oldPassword1", "nope-nope", ""
+
+	cases := []struct {
+		name    string
+		current *string
+		wantErr error
+	}{
+		{"correct", &right, nil},
+		{"wrong", &wrong, myerrors.ErrInvalidCurrentPassword},
+		{"empty", &empty, myerrors.ErrInvalidCurrentPassword},
+		{"missing", nil, myerrors.ErrInvalidCurrentPassword},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := verifyCurrentPassword(string(hash), c.current); !errors.Is(got, c.wantErr) {
+				t.Fatalf("got %v, want %v", got, c.wantErr)
+			}
+		})
 	}
 }

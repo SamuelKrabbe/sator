@@ -21,6 +21,7 @@ var (
 	ErrPasswordResetRateLimitExceeded = errors.New("too many password reset attempts. please try again later")
 	ErrSubjectTypeMismatch            = errors.New("token subject type mismatch for this authentication service")
 	ErrPasswordTooShort               = errors.New("password must be at least 8 characters long")
+	ErrInvalidCurrentPassword         = errors.New("current password is incorrect")
 
 	ErrIDRequired = errors.New("id path parameter is required")
 	ErrInvalidID  = errors.New("invalid id format")
@@ -141,6 +142,7 @@ func HTTPStatus(err error) int {
 
 	// 403: authorization failures.
 	case errors.Is(err, ErrForbidden),
+		errors.Is(err, ErrInvalidCurrentPassword),
 		errors.Is(err, ErrPartnerInactive),
 		errors.Is(err, ErrSessionsRevoked),
 		errors.Is(err, ErrCannotRemoveSuperuser):
@@ -199,6 +201,8 @@ func Code(err error) string {
 		return "partner_brand_exists"
 	case errors.Is(err, ErrBrandCodeUnavailable):
 		return "brand_code_unavailable"
+	case errors.Is(err, ErrInvalidCurrentPassword):
+		return "invalid_current_password"
 	default:
 		return ""
 	}
