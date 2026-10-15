@@ -19,6 +19,7 @@ import { FormField } from "@/components/common";
 import { LogoInkReadout, LogoPlateField } from "@/components/common/logoArtwork";
 import { useLogoFacts } from "@/components/common/logoInk";
 import type { LogoPlate } from "@/utils/logoPlate";
+import { toSlug } from "@/utils/slug";
 import { useLanguage } from "@/i18n";
 
 const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
@@ -48,16 +49,6 @@ interface Props {
     onClose: () => void;
     onSubmit: (data: PartnerSubmitData) => Promise<void>;
     partner?: PartnerResponse | null;
-}
-
-function toSlug(name: string): string {
-    return name
-        .toLowerCase()
-        .trim()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "") // strip accents
-        .replace(/[^a-z0-9\s-]/g, "")
-        .replace(/\s+/g, "-");
 }
 
 export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
@@ -165,6 +156,8 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
         try {
             await onSubmit({ ...form, logo: logoFile ?? undefined, logo_plate: logoPlate });
             onClose();
+        } catch {
+            // The grid has already toasted; the dialog stays open so the input survives.
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }
