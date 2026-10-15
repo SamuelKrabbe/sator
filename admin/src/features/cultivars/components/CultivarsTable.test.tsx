@@ -3,6 +3,7 @@ import type { AuthUserResponse } from '@/features/users'
 import type { CultivarResponse } from '@/features/cultivars'
 import { screen, waitFor, within, loginAs, acceptLegalTerms, userEvent, fireEvent } from '@/test/utils'
 import { pt } from '@/i18n/translations/pt'
+import { toaster } from '@/components/ui'
 
 const {
     loginMock,
@@ -357,5 +358,26 @@ describe('CultivarsTable genus filter', () => {
         await pickGenus(testUser, 'Panicum')
 
         await waitFor(() => expect(screen.getByText('1 / 1')).toBeInTheDocument())
+    })
+})
+
+describe('CultivarsTable failed save', () => {
+    // The toaster is a module singleton: toasts from earlier tests otherwise crowd this one out.
+    beforeEach(() => toaster.remove())
+
+    it('keeps the dialog open with the name and toasts the failure once', async () => {
+        acceptLegalTerms()
+        createCultivarMock.mockRejectedValue(new Error('boom'))
+        const { testUser } = await loginAndGoToCultivars()
+        await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
+
+        await testUser.click((await screen.findByText('Adicionar cultivar')).closest('button') as HTMLButtonElement)
+        const dialog = await findFormDialog()
+        await testUser.type(within(dialog).getByPlaceholderText('Nome da cultivar'), 'Marandu')
+        await testUser.click(within(dialog).getByRole('button', { name: 'Adicionar' }))
+
+        await waitFor(() => expect(createCultivarMock).toHaveBeenCalledTimes(1))
+        expect(await screen.findAllByText('Não foi possível salvar a cultivar. Tente novamente.')).toHaveLength(1)
+        expect(within(await findFormDialog()).getByPlaceholderText('Nome da cultivar')).toHaveValue('Marandu')
     })
 })

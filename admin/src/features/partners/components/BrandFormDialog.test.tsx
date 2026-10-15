@@ -185,3 +185,29 @@ describe('BrandFormDialog BRS flags on edit', () => {
         )
     })
 })
+
+describe('BrandFormDialog failed save', () => {
+    // The grid has already toasted and rethrows; a rejection the dialog does not
+    // catch reaches the window as an unhandled rejection.
+    it('stays open with the input intact when the save rejects', async () => {
+        const onSubmit = vi.fn().mockRejectedValue(new Error('boom'))
+        const { onClose, onChange, user } = setupWithSpies({ brand: BRAND, onSubmit })
+        const name = (await screen.findByDisplayValue('Golden')) as HTMLInputElement
+
+        fireEvent.change(name, { target: { value: 'Golden 2' } })
+        await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Salvar' })).not.toHaveAttribute('data-loading'))
+        expect(onClose).not.toHaveBeenCalled()
+        expect(onChange).not.toHaveBeenCalled()
+        expect(name).toHaveValue('Golden 2')
+    })
+})
+
+function setupWithSpies(overrides: Partial<React.ComponentProps<typeof BrandFormDialog>>) {
+    const onClose = vi.fn()
+    const onChange = vi.fn()
+    const { user } = setup({ onClose, onChange, ...overrides })
+    return { onClose, onChange, user }
+}

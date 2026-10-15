@@ -149,17 +149,16 @@ export function PartnersGrid() {
             }
             refetch();
         } catch (err) {
-            const message = err instanceof Error ? err.message : null;
-            const knownErrors: Record<string, string> = {
-                "slug already in use": t('partners.slugInUseError'),
-            };
             toaster.create({
                 title: editingPartner ? t('partners.updateErrorToast') : t('partners.addErrorToast'),
-                description: (message && knownErrors[message]) ?? t('partners.saveErrorDescription'),
+                description: err instanceof ApiError && err.code === 'slug_unavailable'
+                    ? t('partners.slugInUseError')
+                    : t('partners.saveErrorDescription'),
                 type: "error",
                 duration: 4000,
                 closable: true,
             });
+            throw err;
         }
     };
 

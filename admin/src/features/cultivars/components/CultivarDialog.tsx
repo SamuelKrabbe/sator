@@ -103,6 +103,8 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
             if (speciesTouched) data.species = speciesValue;
             await onSubmit(data);
             onClose();
+        } catch {
+            // The table has already toasted; the dialog stays open so the input survives.
         } finally {
             setIsLoading(false);
         }

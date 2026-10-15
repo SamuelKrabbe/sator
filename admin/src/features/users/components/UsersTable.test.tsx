@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthUserResponse, UserResponse } from '@/features/users'
 import { screen, waitFor, within, loginAs, acceptLegalTerms, userEvent } from '@/test/utils'
+import { ApiError } from '@/lib/api'
+import { toaster } from '@/components/ui'
 
 const {
     loginMock,
@@ -296,5 +298,42 @@ describe('UsersTable flow', () => {
 
             expect(screen.queryByText('Convidar usuário')).not.toBeInTheDocument()
         })
+    })
+})
+
+describe('UsersTable failed invite', () => {
+    // The toaster is a module singleton: toasts from earlier tests otherwise crowd this one out.
+    beforeEach(() => toaster.remove())
+
+    it('keeps the dialog open with the email and toasts the conflict once, by code', async () => {
+        acceptLegalTerms()
+        getUsersMock.mockResolvedValue([ownerUser()])
+        // The message is deliberately not the API's current prose: only the code may drive the copy.
+        createUserMock.mockRejectedValue(new ApiError('reworded prose', 409, 'email_unavailable'))
+
+        const { testUser } = await loginAndGoToUsers(ownerUser())
+        await testUser.click(screen.getByText('Convidar usuário').closest('button') as HTMLButtonElement)
+        const emailInput = await screen.findByPlaceholderText('email@exemplo.com')
+        await testUser.type(emailInput, 'dup@example.com')
+        await testUser.click(screen.getByRole('button', { name: 'Enviar convite' }))
+
+        await waitFor(() => expect(createUserMock).toHaveBeenCalledTimes(1))
+        expect(await screen.findAllByText('Este e-mail já está cadastrado no sistema.')).toHaveLength(1)
+        expect(screen.getByPlaceholderText('email@exemplo.com')).toHaveValue('dup@example.com')
+    })
+
+    it('opens a fresh invite after a closed one, not the previous address', async () => {
+        acceptLegalTerms()
+        getUsersMock.mockResolvedValue([ownerUser()])
+
+        const { testUser } = await loginAndGoToUsers(ownerUser())
+        const invite = screen.getByText('Convidar usuário').closest('button') as HTMLButtonElement
+        await testUser.click(invite)
+        await testUser.type(await screen.findByPlaceholderText('email@exemplo.com'), 'first@example.com')
+        await testUser.click(screen.getByRole('button', { name: 'Cancelar' }))
+        await waitFor(() => expect(screen.queryByPlaceholderText('email@exemplo.com')).not.toBeInTheDocument())
+
+        await testUser.click(invite)
+        expect(await screen.findByPlaceholderText('email@exemplo.com')).toHaveValue('')
     })
 })

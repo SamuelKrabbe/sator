@@ -76,7 +76,7 @@ export function CultivarsTable() {
                     closable: true,
                 });
             }
-        } catch {
+        } catch (err) {
             toaster.create({
                 title: editingCultivar ? t('cultivars.updateErrorToast') : t('cultivars.addErrorToast'),
                 description: t('cultivars.saveErrorDescription'),
@@ -84,6 +84,7 @@ export function CultivarsTable() {
                 duration: 4000,
                 closable: true,
             });
+            throw err;
         }
     };
 

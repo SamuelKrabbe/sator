@@ -7,7 +7,7 @@ import {
     Text,
     Portal,
 } from "@chakra-ui/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FormField } from "@/components/common";
 import type { UserResponse } from "@/features/users";
 import { useLanguage } from "@/i18n";
@@ -29,11 +29,17 @@ export function UserDialog({ open, onClose, onSubmit, user }: Props) {
     const [email, setEmail] = useState("");
     const [isLoading, setIsLoading] = useState(false);
 
+    useEffect(() => {
+        if (open) setEmail("");
+    }, [open]);
+
     const handleSubmit = async () => {
         setIsLoading(true);
         try {
             await onSubmit({ email });
             onClose();
+        } catch {
+            // The table has already toasted; the dialog stays open so the input survives.
         } finally {
             setIsLoading(false);
         }

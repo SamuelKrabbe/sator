@@ -214,6 +214,8 @@ export function BrandFormDialog({
             });
             onClose();
             onChange();
+        } catch {
+            // The grid has already toasted; the dialog stays open so the input survives.
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }

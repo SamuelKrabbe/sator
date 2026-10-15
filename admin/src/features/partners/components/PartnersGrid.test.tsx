@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthUserResponse } from '@/features/users'
 import type { PartnerResponse, Brand, PartnerBrand } from '@/features/partners'
 import { ApiError } from '@/lib/api'
+import { toaster } from '@/components/ui'
 import { screen, userEvent, waitFor, fireEvent, loginAs, acceptLegalTerms } from '@/test/utils'
 
 const {
@@ -478,5 +479,32 @@ describe('PartnersGrid edit clears', () => {
         )
         // Let the save's refetch land so it doesn't bleed into the next test.
         await waitFor(() => expect(screen.queryByText('acme.com.br')).not.toBeInTheDocument())
+    })
+})
+
+describe('PartnersGrid failed save', () => {
+    // The toaster is a module singleton: toasts from earlier tests in the file otherwise crowd this one out.
+    beforeEach(() => toaster.remove())
+
+    it('keeps the dialog open with the input and toasts the slug conflict once, by code', async () => {
+        acceptLegalTerms()
+        // The message is deliberately not the API's current prose: only the code may drive the copy.
+        createPartnerMock.mockRejectedValue(new ApiError('reworded prose', 409, 'slug_unavailable'))
+
+        await loginToPartners()
+        const testUser = userEvent.setup()
+        await screen.findByText('Nenhum parceiro encontrado.')
+
+        await testUser.click((await screen.findByText('Adicionar parceiro')).closest('button') as HTMLButtonElement)
+        const nameInput = await screen.findByPlaceholderText('Nome do parceiro')
+        await testUser.type(nameInput, 'Acme Seeds')
+        const fileInput = (nameInput.closest('[role="dialog"]') as HTMLElement).querySelector('input[type="file"]') as HTMLInputElement
+        fireEvent.change(fileInput, { target: { files: [new File(['logo-bytes'], 'logo.png', { type: 'image/png' })] } })
+        await testUser.click(screen.getByRole('button', { name: 'Adicionar' }))
+
+        await waitFor(() => expect(createPartnerMock).toHaveBeenCalledTimes(1))
+        expect(await screen.findAllByText('Este slug já está em uso. Escolha outro.')).toHaveLength(1)
+        expect(screen.getByPlaceholderText('Nome do parceiro')).toHaveValue('Acme Seeds')
+        expect(screen.getByRole('dialog')).toBeInTheDocument()
     })
 })

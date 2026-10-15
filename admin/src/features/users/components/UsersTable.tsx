@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import { MdVerifiedUser, MdDeleteOutline, MdAdd, MdAccountCircle, MdGroup, MdSearch } from "react-icons/md";
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
+import { ApiError } from "@/lib/api";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 // Direct path: the barrel re-exports AccountSurface, which reaches this file again,
 // and the cycle only resolves because every binding is a hoisted function.
@@ -104,19 +105,19 @@ export function UsersTable() {
                 });
             }
         } catch (err) {
-            const message = err instanceof Error ? err.message : null;
-            const knownErrors: Record<string, string> = {
-                "email already in use": t('users.emailInUseError'),
-            };
             toaster.create({
                 title: t('users.inviteErrorToast'),
-                description: (message && knownErrors[message]) ?? t('users.inviteErrorDescription'),
+                description: err instanceof ApiError && err.code === 'email_unavailable'
+                    ? t('users.emailInUseError')
+                    : t('users.inviteErrorDescription'),
                 type: "error",
                 duration: 4000,
                 closable: true,
             });
+            throw err;
+        } finally {
+            refetch();
         }
-        refetch();
     };
 
     const handleInvite = () => { setEditingUser(null); setDialogOpen(true); };
