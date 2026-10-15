@@ -4,154 +4,48 @@ import (
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 )
 
 func ToResponse(m PartnerBrandModel) PartnerBrandResponse {
 	return PartnerBrandResponse{
-		ID:                m.ID,
-		PartnerID:         m.PartnerID,
-		Name:              m.Name,
-		LogoImageID:       m.LogoImageID,
-		LogoImage:         image.ToSummaryResponse(m.LogoImage),
-		LogoPlate:         m.LogoPlate,
-		Code:              m.Code,
-		CanSellBrs:        m.CanSellBrs,
-		IsDefaultBrsBrand: m.IsDefaultBrsBrand,
-		ActiveSessions:    m.ActiveSessions,
-		CreatedAt:         m.CreatedAt.Format(time.RFC3339),
-		UpdatedAt:         m.UpdatedAt.Format(time.RFC3339),
+		ID:             m.ID,
+		PartnerID:      m.PartnerID,
+		BrandID:        m.BrandID,
+		Code:           m.Code,
+		ActiveSessions: m.ActiveSessions,
+		CreatedAt:      m.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:      m.UpdatedAt.Format(time.RFC3339),
 	}
 }
 
 func ToResponses(models []PartnerBrandModel) []PartnerBrandResponse {
-	responses := make([]PartnerBrandResponse, len(models))
+	out := make([]PartnerBrandResponse, len(models))
 	for i, m := range models {
-		responses[i] = ToResponse(m)
+		out[i] = ToResponse(m)
 	}
-	return responses
+	return out
 }
 
-// FromCreateOrUpdateRow handles CreatePartnerBrand/UpdatePartnerBrand rows
-// (RETURNING *, no image join).
-func FromCreateOrUpdateRow(db sqlc.PartnerBrand) PartnerBrandModel {
+func FromRow(r sqlc.PartnerBrand) PartnerBrandModel {
 	return PartnerBrandModel{
-		ID:                db.ID,
-		PartnerID:         db.PartnerID,
-		Name:              db.Name,
-		LogoImageID:       db.LogoImageID,
-		LogoPlate:         db.LogoPlate,
-		Code:              db.Code,
-		CanSellBrs:        db.CanSellBrs,
-		IsDefaultBrsBrand: db.IsDefaultBrsBrand,
-		CreatedAt:         db.CreatedAt,
-		UpdatedAt:         db.UpdatedAt,
+		ID: r.ID, PartnerID: r.PartnerID, BrandID: r.BrandID, Code: r.Code,
+		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
 }
 
-// FromGetByIDRow handles GetPartnerBrandByID's joined row.
-func FromGetByIDRow(row sqlc.GetPartnerBrandByIDRow) PartnerBrandModel {
+func FromGetByIDRow(r sqlc.GetPartnerBrandByIDRow) PartnerBrandModel {
 	return PartnerBrandModel{
-		ID:          row.ID,
-		PartnerID:   row.PartnerID,
-		Name:        row.Name,
-		LogoImageID: row.LogoImageID,
-		LogoImage: image.SummaryFromJoinFields(
-			row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
-		),
-		LogoPlate:         row.LogoPlate,
-		Code:              row.Code,
-		CanSellBrs:        row.CanSellBrs,
-		IsDefaultBrsBrand: row.IsDefaultBrsBrand,
-		CreatedAt:         row.CreatedAt,
-		UpdatedAt:         row.UpdatedAt,
+		ID: r.ID, PartnerID: r.PartnerID, BrandID: r.BrandID, Code: r.Code,
+		ActiveSessions: int(r.ActiveSessions), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
 }
 
-// FromGetByCodeRow handles GetPartnerBrandByCode's joined row.
-func FromGetByCodeRow(row sqlc.GetPartnerBrandByCodeRow) PartnerBrandModel {
-	return PartnerBrandModel{
-		ID:          row.ID,
-		PartnerID:   row.PartnerID,
-		Name:        row.Name,
-		LogoImageID: row.LogoImageID,
-		LogoImage: image.SummaryFromJoinFields(
-			row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
-		),
-		LogoPlate:         row.LogoPlate,
-		Code:              row.Code,
-		CanSellBrs:        row.CanSellBrs,
-		IsDefaultBrsBrand: row.IsDefaultBrsBrand,
-		CreatedAt:         row.CreatedAt,
-		UpdatedAt:         row.UpdatedAt,
+func FromListRows(rows []sqlc.ListPartnerBrandsRow) []PartnerBrandModel {
+	out := make([]PartnerBrandModel, len(rows))
+	for i, r := range rows {
+		out[i] = FromGetByIDRow(sqlc.GetPartnerBrandByIDRow(r))
 	}
-}
-
-// ToBrsBrandResponse maps the resolved BRS watermark brand to its wire form.
-func ToBrsBrandResponse(m BrsBrandModel) BrsBrandResponse {
-	return BrsBrandResponse{
-		ID:                 m.ID,
-		Name:               m.Name,
-		PartnerLogoImageID: m.PartnerLogoImageID,
-		BrandLogoImageID:   m.BrandLogoImageID,
-	}
-}
-
-// ToDefaultBrsBrandInfoResponse maps the current default BRS brand holder's
-// identity to its wire form.
-func ToDefaultBrsBrandInfoResponse(m DefaultBrsBrandInfoModel) DefaultBrsBrandInfoResponse {
-	return DefaultBrsBrandInfoResponse{
-		ID:   m.ID,
-		Name: m.Name,
-	}
-}
-
-// FromListRows handles ListPartnerBrandsByPartnerID's joined rows.
-func FromListRows(rows []sqlc.ListPartnerBrandsByPartnerIDRow) []PartnerBrandModel {
-	models := make([]PartnerBrandModel, len(rows))
-	for i, row := range rows {
-		models[i] = PartnerBrandModel{
-			ID:          row.ID,
-			PartnerID:   row.PartnerID,
-			Name:        row.Name,
-			LogoImageID: row.LogoImageID,
-			LogoImage: image.SummaryFromJoinFields(
-				row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
-			),
-			LogoPlate:         row.LogoPlate,
-			Code:              row.Code,
-			CanSellBrs:        row.CanSellBrs,
-			IsDefaultBrsBrand: row.IsDefaultBrsBrand,
-			ActiveSessions:    int(row.ActiveSessions),
-			CreatedAt:         row.CreatedAt,
-			UpdatedAt:         row.UpdatedAt,
-		}
-	}
-	return models
-}
-
-// The cross-partner list: same fields as FromListRows, different generated row type.
-func FromListAllRows(rows []sqlc.ListPartnerBrandsRow) []PartnerBrandModel {
-	models := make([]PartnerBrandModel, len(rows))
-	for i, row := range rows {
-		models[i] = PartnerBrandModel{
-			ID:          row.ID,
-			PartnerID:   row.PartnerID,
-			Name:        row.Name,
-			LogoImageID: row.LogoImageID,
-			LogoImage: image.SummaryFromJoinFields(
-				row.LogoStorageKey, row.LogoMimeType, row.LogoWidth, row.LogoHeight, row.LogoHash,
-			),
-			LogoPlate:         row.LogoPlate,
-			Code:              row.Code,
-			CanSellBrs:        row.CanSellBrs,
-			IsDefaultBrsBrand: row.IsDefaultBrsBrand,
-			ActiveSessions:    int(row.ActiveSessions),
-			CreatedAt:         row.CreatedAt,
-			UpdatedAt:         row.UpdatedAt,
-		}
-	}
-	return models
+	return out
 }
 
 // fromText flattens a nullable joined column to a plain string; a NULL geo

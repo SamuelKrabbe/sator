@@ -70,6 +70,10 @@ func (q *Queries) DeletePartner(ctx context.Context, id uuid.UUID) error {
 const getPartnerByID = `-- name: GetPartnerByID :one
 WITH brand_counts AS (
     SELECT partner_id, COUNT(*)::int AS brands_count
+    FROM brands
+    GROUP BY partner_id
+), code_counts AS (
+    SELECT partner_id, COUNT(*)::int AS codes_count
     FROM partner_brands
     GROUP BY partner_id
 )
@@ -77,8 +81,11 @@ SELECT
     p.id, p.name, p.slug, p.logo_image_id, p.website_url, p.description, 
     p.is_active, p.logo_plate, p.created_at, p.updated_at,
     (
-      COALESCE(p.metadata, '{}'::jsonb) || 
-      jsonb_build_object('brandsCount', COALESCE(bc.brands_count, 0))
+      COALESCE(p.metadata, '{}'::jsonb) ||
+      jsonb_build_object(
+        'brandsCount', COALESCE(bc.brands_count, 0),
+        'codesCount', COALESCE(cc.codes_count, 0)
+      )
     )::jsonb AS metadata,
     i.storage_key AS logo_storage_key,
     i.mime_type   AS logo_mime_type,
@@ -88,6 +95,7 @@ SELECT
 FROM partners p
 LEFT JOIN images i ON p.logo_image_id = i.id
 LEFT JOIN brand_counts bc ON bc.partner_id = p.id
+LEFT JOIN code_counts cc ON cc.partner_id = p.id
 WHERE p.id = $1
 `
 
@@ -137,6 +145,10 @@ func (q *Queries) GetPartnerByID(ctx context.Context, id uuid.UUID) (GetPartnerB
 const getPartnerBySlug = `-- name: GetPartnerBySlug :one
 WITH brand_counts AS (
     SELECT partner_id, COUNT(*)::int AS brands_count
+    FROM brands
+    GROUP BY partner_id
+), code_counts AS (
+    SELECT partner_id, COUNT(*)::int AS codes_count
     FROM partner_brands
     GROUP BY partner_id
 )
@@ -144,8 +156,11 @@ SELECT
     p.id, p.name, p.slug, p.logo_image_id, p.website_url, p.description, 
     p.is_active, p.logo_plate, p.created_at, p.updated_at,
     (
-      COALESCE(p.metadata, '{}'::jsonb) || 
-      jsonb_build_object('brandsCount', COALESCE(bc.brands_count, 0))
+      COALESCE(p.metadata, '{}'::jsonb) ||
+      jsonb_build_object(
+        'brandsCount', COALESCE(bc.brands_count, 0),
+        'codesCount', COALESCE(cc.codes_count, 0)
+      )
     )::jsonb AS metadata,
     i.storage_key AS logo_storage_key,
     i.mime_type   AS logo_mime_type,
@@ -155,6 +170,7 @@ SELECT
 FROM partners p
 LEFT JOIN images i ON p.logo_image_id = i.id
 LEFT JOIN brand_counts bc ON bc.partner_id = p.id
+LEFT JOIN code_counts cc ON cc.partner_id = p.id
 WHERE p.slug = $1
 `
 
@@ -204,6 +220,10 @@ func (q *Queries) GetPartnerBySlug(ctx context.Context, slug string) (GetPartner
 const listPartners = `-- name: ListPartners :many
 WITH brand_counts AS (
     SELECT partner_id, COUNT(*)::int AS brands_count
+    FROM brands
+    GROUP BY partner_id
+), code_counts AS (
+    SELECT partner_id, COUNT(*)::int AS codes_count
     FROM partner_brands
     GROUP BY partner_id
 )
@@ -211,8 +231,11 @@ SELECT
     p.id, p.name, p.slug, p.logo_image_id, p.website_url, p.description, 
     p.is_active, p.logo_plate, p.created_at, p.updated_at,
     (
-      COALESCE(p.metadata, '{}'::jsonb) || 
-      jsonb_build_object('brandsCount', COALESCE(bc.brands_count, 0))
+      COALESCE(p.metadata, '{}'::jsonb) ||
+      jsonb_build_object(
+        'brandsCount', COALESCE(bc.brands_count, 0),
+        'codesCount', COALESCE(cc.codes_count, 0)
+      )
     )::jsonb AS metadata,
     i.storage_key AS logo_storage_key,
     i.mime_type   AS logo_mime_type,
@@ -222,6 +245,7 @@ SELECT
 FROM partners p
 LEFT JOIN images i ON p.logo_image_id = i.id
 LEFT JOIN brand_counts bc ON bc.partner_id = p.id
+LEFT JOIN code_counts cc ON cc.partner_id = p.id
 WHERE ($1::boolean IS NULL OR p.is_active = $1::boolean)
 ORDER BY p.created_at DESC
 `
@@ -271,106 +295,6 @@ func (q *Queries) ListPartners(ctx context.Context, isActive *bool) ([]ListPartn
 			&i.LogoWidth,
 			&i.LogoHeight,
 			&i.LogoHash,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listPartnersWithBrands = `-- name: ListPartnersWithBrands :many
-WITH brand_counts AS (
-    SELECT partner_id, COUNT(*)::int AS brands_count
-    FROM partner_brands
-    GROUP BY partner_id
-)
-SELECT
-    p.id, p.name, p.slug, p.logo_image_id, p.website_url, p.description, 
-    p.is_active, p.logo_plate, p.created_at, p.updated_at,
-    (
-      COALESCE(p.metadata, '{}'::jsonb) || 
-      jsonb_build_object('brandsCount', COALESCE(bc.brands_count, 0))
-    )::jsonb AS metadata,
-    i.storage_key AS logo_storage_key,
-    i.mime_type   AS logo_mime_type,
-    i.width       AS logo_width,
-    i.height      AS logo_height,
-    i.hash        AS logo_hash,
-    pb.id AS brand_id,
-    pb.name AS brand_name,
-    pb.code AS brand_code,
-    pb.logo_image_id AS brand_logo_image_id,
-    pb.created_at AS brand_created_at,
-    pb.updated_at AS brand_updated_at
-FROM partners p
-LEFT JOIN images i ON p.logo_image_id = i.id
-LEFT JOIN brand_counts bc ON bc.partner_id = p.id
-LEFT JOIN partner_brands pb ON pb.partner_id = p.id
-WHERE ($1::boolean IS NULL OR p.is_active = $1::boolean)
-ORDER BY p.name ASC, pb.name ASC
-`
-
-type ListPartnersWithBrandsRow struct {
-	ID               uuid.UUID       `json:"id"`
-	Name             string          `json:"name"`
-	Slug             string          `json:"slug"`
-	LogoImageID      uuid.UUID       `json:"logo_image_id"`
-	WebsiteUrl       *string         `json:"website_url"`
-	Description      *string         `json:"description"`
-	IsActive         bool            `json:"is_active"`
-	LogoPlate        string          `json:"logo_plate"`
-	CreatedAt        time.Time       `json:"created_at"`
-	UpdatedAt        time.Time       `json:"updated_at"`
-	Metadata         json.RawMessage `json:"metadata"`
-	LogoStorageKey   *string         `json:"logo_storage_key"`
-	LogoMimeType     *string         `json:"logo_mime_type"`
-	LogoWidth        *int32          `json:"logo_width"`
-	LogoHeight       *int32          `json:"logo_height"`
-	LogoHash         *string         `json:"logo_hash"`
-	BrandID          *uuid.UUID      `json:"brand_id"`
-	BrandName        *string         `json:"brand_name"`
-	BrandCode        *string         `json:"brand_code"`
-	BrandLogoImageID *uuid.UUID      `json:"brand_logo_image_id"`
-	BrandCreatedAt   *time.Time      `json:"brand_created_at"`
-	BrandUpdatedAt   *time.Time      `json:"brand_updated_at"`
-}
-
-func (q *Queries) ListPartnersWithBrands(ctx context.Context, isActive *bool) ([]ListPartnersWithBrandsRow, error) {
-	rows, err := q.db.Query(ctx, listPartnersWithBrands, isActive)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListPartnersWithBrandsRow
-	for rows.Next() {
-		var i ListPartnersWithBrandsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.Slug,
-			&i.LogoImageID,
-			&i.WebsiteUrl,
-			&i.Description,
-			&i.IsActive,
-			&i.LogoPlate,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.Metadata,
-			&i.LogoStorageKey,
-			&i.LogoMimeType,
-			&i.LogoWidth,
-			&i.LogoHeight,
-			&i.LogoHash,
-			&i.BrandID,
-			&i.BrandName,
-			&i.BrandCode,
-			&i.BrandLogoImageID,
-			&i.BrandCreatedAt,
-			&i.BrandUpdatedAt,
 		); err != nil {
 			return nil, err
 		}

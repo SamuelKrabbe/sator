@@ -10,6 +10,7 @@ import (
 type AuthBrandModel struct {
 	ID          uuid.UUID
 	PartnerID   uuid.UUID
+	BrandID     uuid.UUID
 	LogoImageID uuid.UUID
 	LogoPlate   string
 	LogoImage   *image.ImageSummaryModel

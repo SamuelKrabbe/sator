@@ -15,6 +15,7 @@ type LoginRequest struct {
 type AuthBrandResponse struct {
 	ID          string                      `json:"id"`
 	PartnerID   string                      `json:"partner_id"`
+	BrandID     string                      `json:"brand_id"`
 	LogoImageID string                      `json:"logo_image_id"`
 	LogoImage   *image.ImageSummaryResponse `json:"logo_image,omitempty"`
 	LogoPlate   string                      `json:"logo_plate"`

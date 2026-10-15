@@ -74,7 +74,7 @@ func (s *Store) ResolveSubject(
 	if err != nil {
 		return genericauth.Subject{}, err
 	}
-	brand, err := s.q.GetPartnerBrandByID(ctx, uid)
+	brand, err := s.q.GetBrandSessionByID(ctx, uid)
 	if err != nil {
 		return genericauth.Subject{}, err
 	}

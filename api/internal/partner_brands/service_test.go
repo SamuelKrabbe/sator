@@ -2,13 +2,16 @@ package partnerbrands
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Nil embed: any unstubbed method panics loudly. Only ListAllPartnerBrands is stubbed.
+// Nil embed: any unstubbed method panics loudly. Only ListPartnerBrands is stubbed.
 type fakeBrandQuerier struct {
 	sqlc.Querier
 	list      []sqlc.ListPartnerBrandsRow
@@ -30,41 +33,42 @@ func (f *fakeBrandQuerier) GetLoginAnalyticsBreakdown(
 func ptr(s string) *string { return &s }
 
 func newTestBrandService(q *fakeBrandQuerier) *PartnerBrandService {
-	return NewPartnerBrandService(nil, q, nil, nil)
+	return NewPartnerBrandService(nil, q, nil)
 }
 
-func TestListAllPartnerBrands_Empty(t *testing.T) {
+func TestListPartnerBrands_Empty(t *testing.T) {
 	s := newTestBrandService(&fakeBrandQuerier{})
 
-	brands, err := s.ListAllPartnerBrands(context.Background())
+	brands, err := s.ListPartnerBrands(context.Background())
 	if err != nil {
-		t.Fatalf("ListAllPartnerBrands: %v", err)
+		t.Fatalf("ListPartnerBrands: %v", err)
 	}
 	if len(brands) != 0 {
 		t.Fatalf("expected 0 brands, got %d", len(brands))
 	}
 }
 
-func TestListAllPartnerBrands(t *testing.T) {
+func TestListPartnerBrands(t *testing.T) {
 	partnerA, partnerB := uuid.New(), uuid.New()
+	brandA, brandB := uuid.New(), uuid.New()
 	q := &fakeBrandQuerier{list: []sqlc.ListPartnerBrandsRow{
-		{ID: uuid.New(), PartnerID: partnerA, Name: "Nova Safra", Code: "1111", CanSellBrs: true},
-		{ID: uuid.New(), PartnerID: partnerB, Name: "Ponto Alto", Code: "2222", IsDefaultBrsBrand: true},
+		{ID: uuid.New(), PartnerID: partnerA, BrandID: brandA, Code: "1111", ActiveSessions: 2},
+		{ID: uuid.New(), PartnerID: partnerB, BrandID: brandB, Code: "2222"},
 	}}
 	s := newTestBrandService(q)
 
-	brands, err := s.ListAllPartnerBrands(context.Background())
+	brands, err := s.ListPartnerBrands(context.Background())
 	if err != nil {
-		t.Fatalf("ListAllPartnerBrands: %v", err)
+		t.Fatalf("ListPartnerBrands: %v", err)
 	}
 	if len(brands) != 2 {
 		t.Fatalf("expected 2 brands, got %d", len(brands))
 	}
-	if brands[0].PartnerID != partnerA || brands[0].Name != "Nova Safra" || !brands[0].CanSellBrs {
-		t.Fatalf("mismatch on first brand: %+v", brands[0])
+	if brands[0].PartnerID != partnerA || brands[0].BrandID != brandA || brands[0].Code != "1111" || brands[0].ActiveSessions != 2 {
+		t.Fatalf("mismatch on first code: %+v", brands[0])
 	}
-	if brands[1].PartnerID != partnerB || !brands[1].IsDefaultBrsBrand {
-		t.Fatalf("mismatch on second brand: %+v", brands[1])
+	if brands[1].PartnerID != partnerB || brands[1].BrandID != brandB {
+		t.Fatalf("mismatch on second code: %+v", brands[1])
 	}
 }
 
@@ -128,5 +132,23 @@ func TestCodeChanged(t *testing.T) {
 				t.Errorf("codeChanged(%q, %v) = %v, want %v", tc.existing, tc.requested, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestClassifyWriteError(t *testing.T) {
+	cases := map[string]error{
+		"partner_brands_code_key":             myerrors.ErrBrandCodeUnavailable,
+		"partner_brands_partner_brand_unique": myerrors.ErrPartnerBrandExists,
+		"partner_brands_partner_id_fkey":      myerrors.ErrPartnerNotFound,
+		"partner_brands_brand_id_fkey":        myerrors.ErrBrandNotFound,
+	}
+	for constraint, want := range cases {
+		got := classifyWriteError(&pgconn.PgError{Code: "23505", ConstraintName: constraint})
+		if !errors.Is(got, want) {
+			t.Errorf("%s: got %v, want %v", constraint, got, want)
+		}
+	}
+	if got := classifyWriteError(errors.New("boom")); errors.Is(got, myerrors.ErrBrandCodeUnavailable) {
+		t.Fatal("an unrelated error was classified as a taken code")
 	}
 }

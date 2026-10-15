@@ -2,6 +2,7 @@ package myerrors
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"testing"
 )
@@ -92,5 +93,36 @@ func TestHTTPStatus_WrappedError(t *testing.T) {
 	// confirms HTTPStatus relies on errors.Is (identity), not message match.
 	if got := HTTPStatus(wrapped); got != http.StatusInternalServerError {
 		t.Fatalf("plain string-wrapped error should NOT match via errors.Is, got %d", got)
+	}
+}
+
+func TestCode_StableIdentifiers(t *testing.T) {
+	cases := []struct {
+		err  error
+		want string
+	}{
+		{ErrBrandResold, "brand_resold"},
+		{ErrPartnerBrandExists, "partner_brand_exists"},
+		{ErrBrandCodeUnavailable, "brand_code_unavailable"},
+		{fmt.Errorf("wrapped: %w", ErrBrandResold), "brand_resold"},
+		{ErrBrandNotFound, ""},
+		{errors.New("anything else"), ""},
+	}
+	for _, c := range cases {
+		if got := Code(c.err); got != c.want {
+			t.Errorf("Code(%v) = %q, want %q", c.err, got, c.want)
+		}
+	}
+}
+
+func TestHTTPStatus_ResellerErrors(t *testing.T) {
+	if got := HTTPStatus(ErrBrandResold); got != http.StatusConflict {
+		t.Errorf("ErrBrandResold: got %d, want 409", got)
+	}
+	if got := HTTPStatus(ErrPartnerBrandExists); got != http.StatusConflict {
+		t.Errorf("ErrPartnerBrandExists: got %d, want 409", got)
+	}
+	if got := HTTPStatus(ErrPartnerBrandNotFound); got != http.StatusNotFound {
+		t.Errorf("ErrPartnerBrandNotFound: got %d, want 404", got)
 	}
 }

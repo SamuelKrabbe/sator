@@ -1,10 +1,15 @@
 package partnerbrands
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/google/uuid"
+)
 
 func boolPtr(v bool) *bool { return &v }
 
 func TestShouldRevokeOnCodeChange(t *testing.T) {
+	someID := uuid.New()
 	cases := []struct {
 		name     string
 		existing string
@@ -14,7 +19,7 @@ func TestShouldRevokeOnCodeChange(t *testing.T) {
 		{
 			name:     "a request that never mentions the code leaves sessions alone",
 			existing: "1234",
-			req:      PartnerBrandUpdateRequest{Name: ptr("Renamed")},
+			req:      PartnerBrandUpdateRequest{BrandID: &someID},
 			want:     false,
 		},
 		{

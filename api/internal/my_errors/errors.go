@@ -44,7 +44,10 @@ var (
 
 	ErrBrandCodeUnavailable       = errors.New("brand code already in use")
 	ErrNoBrandCodeSuggestion      = errors.New("could not suggest an available partner brand code")
-	ErrBrandNotFound              = errors.New("partner brand not found")
+	ErrBrandNotFound              = errors.New("brand not found")
+	ErrPartnerBrandNotFound       = errors.New("code not found")
+	ErrPartnerBrandExists         = errors.New("this partner already has a code for this brand")
+	ErrBrandResold                = errors.New("another partner still sells this brand")
 	ErrBrandCodeRequired          = errors.New("code path parameter is required")
 	ErrInvalidBrandCode           = errors.New("invalid brand code")
 	ErrBrandCodeLength            = errors.New("brand code must be exactly 4 digits")
@@ -148,6 +151,7 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrCultivarDetailsNotFound),
 		errors.Is(err, ErrPartnerNotFound),
 		errors.Is(err, ErrBrandNotFound),
+		errors.Is(err, ErrPartnerBrandNotFound),
 		errors.Is(err, ErrUserNotFound),
 		errors.Is(err, ErrImageNotFound),
 		errors.Is(err, ErrNoBrsBrandConfigured),
@@ -158,6 +162,8 @@ func HTTPStatus(err error) int {
 
 	// 409: state conflicts, mostly uniqueness constraints.
 	case errors.Is(err, ErrBrandCodeUnavailable),
+		errors.Is(err, ErrPartnerBrandExists),
+		errors.Is(err, ErrBrandResold),
 		errors.Is(err, ErrCultivarNameUnavailable),
 		errors.Is(err, ErrCultivarExists),
 		errors.Is(err, ErrSlugUnavailable),
@@ -181,5 +187,19 @@ func HTTPStatus(err error) int {
 	// 500: database errors, bugs, anything unmapped.
 	default:
 		return http.StatusInternalServerError
+	}
+}
+
+// The identifier a client branches on; the message is prose and may be reworded.
+func Code(err error) string {
+	switch {
+	case errors.Is(err, ErrBrandResold):
+		return "brand_resold"
+	case errors.Is(err, ErrPartnerBrandExists):
+		return "partner_brand_exists"
+	case errors.Is(err, ErrBrandCodeUnavailable):
+		return "brand_code_unavailable"
+	default:
+		return ""
 	}
 }

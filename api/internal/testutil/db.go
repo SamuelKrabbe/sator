@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -18,9 +19,9 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
-// migrationsDir resolves internal/db/migrations relative to this file, so
+// MigrationsDir resolves internal/db/migrations relative to this file, so
 // it's correct regardless of which package's directory `go test` runs in.
-func migrationsDir() string {
+func MigrationsDir() string {
 	_, file, _, _ := runtime.Caller(0)
 	return filepath.Join(filepath.Dir(file), "..", "db", "migrations")
 }
@@ -91,6 +92,7 @@ var tablesToTruncate = []string{
 	"cultivar_details",
 	"cultivars",
 	"partner_brands",
+	"brands",
 	"partners",
 	"images",
 	"users",
@@ -113,7 +115,7 @@ func Setup(t *testing.T) *pgxpool.Pool {
 	}
 
 	goose.SetDialect("postgres")
-	if err := goose.Up(sqlDB, migrationsDir()); err != nil {
+	if err := goose.Up(sqlDB, MigrationsDir()); err != nil {
 		t.Fatalf("running migrations: %v", err)
 	}
 
@@ -142,4 +144,44 @@ func truncateAll(t *testing.T, pool *pgxpool.Pool) {
 	if _, err := pool.Exec(context.Background(), stmt); err != nil {
 		t.Fatalf("truncating tables: %v", err)
 	}
+}
+
+// A throwaway database migrated to one version, for tests of a migration's data
+// transform: Setup always migrates the shared test database to the latest.
+func SetupScratchAt(t *testing.T, version int64) *sql.DB {
+	t.Helper()
+	base := testDSN()
+	admin, err := sql.Open("pgx", base)
+	if err != nil {
+		t.Skipf("integration test database unavailable: %v", err)
+	}
+	t.Cleanup(func() { admin.Close() })
+	if err := admin.Ping(); err != nil {
+		t.Skipf("integration test database unavailable: %v", err)
+	}
+
+	name := fmt.Sprintf("scratch_%d", time.Now().UnixNano())
+	if _, err := admin.Exec("CREATE DATABASE " + name); err != nil {
+		t.Fatalf("creating scratch database: %v", err)
+	}
+
+	u, err := url.Parse(base)
+	if err != nil {
+		t.Fatalf("parsing test DSN: %v", err)
+	}
+	u.Path = "/" + name
+	db, err := sql.Open("pgx", u.String())
+	if err != nil {
+		t.Fatalf("opening scratch database: %v", err)
+	}
+	t.Cleanup(func() {
+		db.Close()
+		_, _ = admin.Exec("DROP DATABASE IF EXISTS " + name + " WITH (FORCE)")
+	})
+
+	goose.SetDialect("postgres")
+	if err := goose.UpTo(db, MigrationsDir(), version); err != nil {
+		t.Fatalf("migrating scratch database to %d: %v", version, err)
+	}
+	return db
 }

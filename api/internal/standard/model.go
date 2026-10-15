@@ -15,14 +15,14 @@ const (
 )
 
 type StandardModel struct {
-	ID             uuid.UUID
-	PartnerBrandID uuid.UUID
-	PmsSetID       uuid.UUID
-	Name           string
-	CreatedBy      uuid.UUID
-	UpdatedBy      uuid.UUID
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	ID        uuid.UUID
+	BrandID   uuid.UUID
+	PmsSetID  uuid.UUID
+	Name      string
+	CreatedBy uuid.UUID
+	UpdatedBy uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type SharingBrandModel struct {
@@ -51,8 +51,8 @@ type StandardWithPmsModel struct {
 
 // Cross-brand shape for the admin source picker: each standard with its owner.
 type StandardWithBrandModel struct {
-	ID             uuid.UUID
-	PartnerBrandID uuid.UUID
-	Name           string
-	BrandName      string
+	ID        uuid.UUID
+	BrandID   uuid.UUID
+	Name      string
+	BrandName string
 }

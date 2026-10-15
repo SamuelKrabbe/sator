@@ -25,6 +25,7 @@ type Querier interface {
 	CountActivePartnerBrandSessions(ctx context.Context, subjectID uuid.UUID) (int64, error)
 	CountStandardsByPmsSet(ctx context.Context, pmsSetID uuid.UUID) (int64, error)
 	CountSuperusers(ctx context.Context) (int64, error)
+	CreateBrand(ctx context.Context, arg CreateBrandParams) (Brand, error)
 	CreateBrandStandard(ctx context.Context, arg CreateBrandStandardParams) (BrandStandard, error)
 	CreateCultivar(ctx context.Context, arg CreateCultivarParams) (Cultivar, error)
 	CreateCultivarDetails(ctx context.Context, arg CreateCultivarDetailsParams) (CultivarDetail, error)
@@ -35,10 +36,14 @@ type Querier interface {
 	CreatePmsSet(ctx context.Context, createdBy uuid.UUID) (PmsSet, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) error
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
+	DeleteBrand(ctx context.Context, id uuid.UUID) error
 	DeleteBrandStandard(ctx context.Context, id uuid.UUID) error
 	DeleteCultivar(ctx context.Context, id uuid.UUID) error
 	DeleteCultivarDetails(ctx context.Context, cultivarID uuid.UUID) error
 	DeleteImage(ctx context.Context, id uuid.UUID) error
+	// The owner's own codes go with its brand; another partner's code makes the
+	// following DeleteBrand fail on partner_brands_brand_id_fkey.
+	DeleteOwnerCodesForBrand(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
 	DeletePartner(ctx context.Context, id uuid.UUID) error
 	DeletePartnerBrand(ctx context.Context, id uuid.UUID) error
 	DeletePmsSet(ctx context.Context, id uuid.UUID) error
@@ -46,9 +51,13 @@ type Querier interface {
 	DeleteRefreshTokenByHash(ctx context.Context, tokenHash string) error
 	DeleteRefreshTokensBySubject(ctx context.Context, arg DeleteRefreshTokensBySubjectParams) error
 	DeleteUser(ctx context.Context, id uuid.UUID) error
+	GetBrandByID(ctx context.Context, id uuid.UUID) (GetBrandByIDRow, error)
+	// The session's view: the code, the brand it sells and the seller's state.
+	GetBrandSessionByCode(ctx context.Context, code string) (GetBrandSessionByCodeRow, error)
+	GetBrandSessionByID(ctx context.Context, id uuid.UUID) (GetBrandSessionByIDRow, error)
 	GetBrandSessionGuardByID(ctx context.Context, id uuid.UUID) (GetBrandSessionGuardByIDRow, error)
 	GetBrandStandardByID(ctx context.Context, id uuid.UUID) (BrandStandard, error)
-	GetBrsBrandByID(ctx context.Context, id uuid.UUID) (GetBrsBrandByIDRow, error)
+	GetBrsBrandForPartnerBrand(ctx context.Context, id uuid.UUID) (GetBrsBrandForPartnerBrandRow, error)
 	GetCultivarByID(ctx context.Context, id uuid.UUID) (Cultivar, error)
 	GetCultivarByName(ctx context.Context, name string) (Cultivar, error)
 	GetCultivarDetailsByCultivarID(ctx context.Context, cultivarID uuid.UUID) (CultivarDetail, error)
@@ -58,23 +67,27 @@ type Querier interface {
 	GetImageByID(ctx context.Context, id uuid.UUID) (Image, error)
 	GetLegalAcceptance(ctx context.Context, arg GetLegalAcceptanceParams) (GetLegalAcceptanceRow, error)
 	GetLoginAnalyticsBreakdown(ctx context.Context, arg GetLoginAnalyticsBreakdownParams) ([]GetLoginAnalyticsBreakdownRow, error)
-	GetPartnerActiveByBrandID(ctx context.Context, id uuid.UUID) (bool, error)
-	GetPartnerBrandByCode(ctx context.Context, code string) (GetPartnerBrandByCodeRow, error)
 	GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPartnerBrandByIDRow, error)
+	GetPartnerBrandSellerID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	GetPartnerByID(ctx context.Context, id uuid.UUID) (GetPartnerByIDRow, error)
 	GetPartnerBySlug(ctx context.Context, slug string) (GetPartnerBySlugRow, error)
 	GetRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshToken, error)
+	// The seller's state, not the owner's: deactivating Basso must not end a store's code.
+	GetSellerActiveByPartnerBrandID(ctx context.Context, id uuid.UUID) (bool, error)
+	GetSessionBrandID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
 	GetUserByEmailForAuth(ctx context.Context, email string) (GetUserByEmailForAuthRow, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow, error)
 	GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UUID) (User, error)
 	GetUserByResetToken(ctx context.Context, resetToken *uuid.UUID) (User, error)
 	InsertLoginAnalyticsEvent(ctx context.Context, arg InsertLoginAnalyticsEventParams) error
-	// A brand session may resolve its own and its partner's logo, plus the logos of the
-	// BRS brand its watermark resolves to (itself when licensed, otherwise the default).
+	// A brand session (brand_id is its partner_brands id) may resolve its seller's logo
+	// and its brand's, plus the default BRS brand's logo and its owner's.
 	IsImageVisibleToBrand(ctx context.Context, arg IsImageVisibleToBrandParams) (bool, error)
 	ListAllBrandStandards(ctx context.Context) ([]ListAllBrandStandardsRow, error)
-	ListBrandStandardsByBrand(ctx context.Context, partnerBrandID uuid.UUID) ([]BrandStandard, error)
+	ListBrandStandardsByBrand(ctx context.Context, brandID uuid.UUID) ([]BrandStandard, error)
+	ListBrands(ctx context.Context) ([]ListBrandsRow, error)
+	ListBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]ListBrandsByPartnerIDRow, error)
 	ListCultivarDetails(ctx context.Context) ([]CultivarDetail, error)
 	// Rows created before migration 00021 only ever had *_pt text (the
 	// pre-i18n columns, renamed in place). A row needs backfill on a field when
@@ -90,13 +103,13 @@ type Querier interface {
 	ListImages(ctx context.Context) ([]Image, error)
 	ListLatestEvents(ctx context.Context, limit int32) ([]Event, error)
 	ListLatestEventsByEntity(ctx context.Context, arg ListLatestEventsByEntityParams) ([]Event, error)
+	ListPartnerBrandIDsByBrandID(ctx context.Context, brandID uuid.UUID) ([]uuid.UUID, error)
+	ListPartnerBrandIDsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]uuid.UUID, error)
 	ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow, error)
-	ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]ListPartnerBrandsByPartnerIDRow, error)
 	ListPartners(ctx context.Context, isActive *bool) ([]ListPartnersRow, error)
-	ListPartnersWithBrands(ctx context.Context, isActive *bool) ([]ListPartnersWithBrandsRow, error)
 	ListPmsValuesByStandard(ctx context.Context, pmsSetID uuid.UUID) ([]ListPmsValuesByStandardRow, error)
 	ListSharingBrands(ctx context.Context, arg ListSharingBrandsParams) ([]ListSharingBrandsRow, error)
-	ListStandardsWithPmsByBrand(ctx context.Context, partnerBrandID uuid.UUID) ([]ListStandardsWithPmsByBrandRow, error)
+	ListStandardsWithPmsByBrand(ctx context.Context, brandID uuid.UUID) ([]ListStandardsWithPmsByBrandRow, error)
 	ListSuperuserIDsForUpdate(ctx context.Context) ([]uuid.UUID, error)
 	ListUsers(ctx context.Context) ([]ListUsersRow, error)
 	RecordLegalAcceptance(ctx context.Context, arg RecordLegalAcceptanceParams) error
@@ -107,6 +120,7 @@ type Querier interface {
 	SearchCultivarsByName(ctx context.Context, dollar_1 *string) ([]Cultivar, error)
 	SetUserResetToken(ctx context.Context, arg SetUserResetTokenParams) error
 	SetUserSuperuser(ctx context.Context, arg SetUserSuperuserParams) (User, error)
+	UpdateBrand(ctx context.Context, arg UpdateBrandParams) (Brand, error)
 	UpdateBrandStandardName(ctx context.Context, arg UpdateBrandStandardNameParams) (BrandStandard, error)
 	UpdateBrandStandardPmsSet(ctx context.Context, arg UpdateBrandStandardPmsSetParams) (BrandStandard, error)
 	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)

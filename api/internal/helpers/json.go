@@ -9,6 +9,8 @@ import (
 	"regexp"
 
 	"github.com/go-playground/validator/v10"
+
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 )
 
 type Response struct {
@@ -31,7 +33,7 @@ func WriteJSON(w http.ResponseWriter, status int, data any) error {
 }
 
 func WriteError(w http.ResponseWriter, status int, err error) {
-	WriteErrorCode(w, status, err, "")
+	WriteErrorCode(w, status, err, myerrors.Code(err))
 }
 
 func WriteErrorCode(w http.ResponseWriter, status int, err error, code string) {

@@ -19,11 +19,13 @@ import (
 // only place this behaviour is observable.
 
 type revocationFixture struct {
-	svc     *PartnerBrandService
-	q       *sqlc.Queries
-	pool    *pgxpool.Pool
-	actorID uuid.UUID
-	brandID uuid.UUID
+	svc       *PartnerBrandService
+	q         *sqlc.Queries
+	pool      *pgxpool.Pool
+	actorID   uuid.UUID
+	codeID    uuid.UUID
+	partnerID uuid.UUID
+	logoID    uuid.UUID
 }
 
 func setupRevocation(t *testing.T) revocationFixture {
@@ -53,24 +55,28 @@ func setupRevocation(t *testing.T) revocationFixture {
 		Name:        "Partner",
 		Slug:        "partner",
 		LogoImageID: logo.ID,
+		LogoPlate:   "light",
 		IsActive:    true,
 	})
 	if err != nil {
 		t.Fatalf("creating partner: %v", err)
 	}
 
-	brand, err := q.CreatePartnerBrand(ctx, sqlc.CreatePartnerBrandParams{
-		PartnerID:   partner.ID,
-		Name:        "Brand",
-		LogoImageID: logo.ID,
-		Code:        "1111",
+	brand, err := q.CreateBrand(ctx, sqlc.CreateBrandParams{
+		PartnerID: partner.ID, Name: "Brand", LogoImageID: logo.ID, LogoPlate: "light",
 	})
 	if err != nil {
 		t.Fatalf("creating brand: %v", err)
 	}
+	code, err := q.CreatePartnerBrand(ctx, sqlc.CreatePartnerBrandParams{
+		PartnerID: partner.ID, BrandID: brand.ID, Code: "1111",
+	})
+	if err != nil {
+		t.Fatalf("creating code: %v", err)
+	}
 
 	if err := q.CreateRefreshToken(ctx, sqlc.CreateRefreshTokenParams{
-		SubjectID:   brand.ID,
+		SubjectID:   code.ID,
 		SubjectType: genericauth.PartnerBrandSubjectType,
 		TokenHash:   "hash-of-a-live-session",
 		ExpiresAt:   time.Now().Add(24 * time.Hour),
@@ -79,17 +85,19 @@ func setupRevocation(t *testing.T) revocationFixture {
 	}
 
 	return revocationFixture{
-		svc:     NewPartnerBrandService(pool, q, sse.NewEventService(q, ctx), nil),
-		q:       q,
-		pool:    pool,
-		actorID: user.ID,
-		brandID: brand.ID,
+		svc:       NewPartnerBrandService(pool, q, sse.NewEventService(q, ctx)),
+		q:         q,
+		pool:      pool,
+		actorID:   user.ID,
+		codeID:    code.ID,
+		partnerID: partner.ID,
+		logoID:    logo.ID,
 	}
 }
 
 func (f revocationFixture) sessions(t *testing.T) int64 {
 	t.Helper()
-	n, err := f.q.CountActivePartnerBrandSessions(context.Background(), f.brandID)
+	n, err := f.q.CountActivePartnerBrandSessions(context.Background(), f.codeID)
 	if err != nil {
 		t.Fatalf("counting sessions: %v", err)
 	}
@@ -103,8 +111,8 @@ func TestUpdatePartnerBrand_CodeChangeRevokesSessions(t *testing.T) {
 	}
 
 	if _, err := f.svc.UpdatePartnerBrand(
-		context.Background(), f.actorID, f.brandID,
-		PartnerBrandUpdateRequest{Code: ptr("2222")}, nil,
+		context.Background(), f.actorID, f.codeID,
+		PartnerBrandUpdateRequest{Code: ptr("2222")},
 	); err != nil {
 		t.Fatalf("updating brand: %v", err)
 	}
@@ -117,15 +125,21 @@ func TestUpdatePartnerBrand_CodeChangeRevokesSessions(t *testing.T) {
 func TestUpdatePartnerBrand_UnrelatedEditKeepsSessions(t *testing.T) {
 	f := setupRevocation(t)
 
+	second, err := f.q.CreateBrand(context.Background(), sqlc.CreateBrandParams{
+		PartnerID: f.partnerID, Name: "Second", LogoImageID: f.logoID, LogoPlate: "light",
+	})
+	if err != nil {
+		t.Fatalf("creating second brand: %v", err)
+	}
 	if _, err := f.svc.UpdatePartnerBrand(
-		context.Background(), f.actorID, f.brandID,
-		PartnerBrandUpdateRequest{Name: ptr("Renamed")}, nil,
+		context.Background(), f.actorID, f.codeID,
+		PartnerBrandUpdateRequest{BrandID: &second.ID},
 	); err != nil {
-		t.Fatalf("updating brand: %v", err)
+		t.Fatalf("moving the code: %v", err)
 	}
 
 	if got := f.sessions(t); got != 1 {
-		t.Errorf("renaming a brand must not sign it out, %d sessions left", got)
+		t.Errorf("moving a code to another brand must not sign it out, %d sessions left", got)
 	}
 }
 
@@ -135,8 +149,8 @@ func TestUpdatePartnerBrand_ResendingSameCodeKeepsSessions(t *testing.T) {
 	// The admin form posts every field, so an unchanged code arrives on each save —
 	// treating that as a rotation would sign the brand out on every edit.
 	if _, err := f.svc.UpdatePartnerBrand(
-		context.Background(), f.actorID, f.brandID,
-		PartnerBrandUpdateRequest{Code: ptr("1111")}, nil,
+		context.Background(), f.actorID, f.codeID,
+		PartnerBrandUpdateRequest{Code: ptr("1111")},
 	); err != nil {
 		t.Fatalf("updating brand: %v", err)
 	}

@@ -35,22 +35,23 @@ DELETE FROM images
 WHERE id = $1;
 
 -- name: IsImageVisibleToBrand :one
--- A brand session may resolve its own and its partner's logo, plus the logos of the
--- BRS brand its watermark resolves to (itself when licensed, otherwise the default).
+-- A brand session (brand_id is its partner_brands id) may resolve its seller's logo
+-- and its brand's, plus the default BRS brand's logo and its owner's.
 SELECT EXISTS (
     SELECT 1
     FROM partner_brands pb
     JOIN partners p ON p.id = pb.partner_id
+    JOIN brands b ON b.id = pb.brand_id
     WHERE pb.id = sqlc.arg(brand_id)
-      AND sqlc.arg(image_id) IN (pb.logo_image_id, p.logo_image_id)
+      AND sqlc.arg(image_id) IN (b.logo_image_id, p.logo_image_id)
 
     UNION ALL
 
     SELECT 1
-    FROM partner_brands pb
-    JOIN partners p ON p.id = pb.partner_id
-    WHERE pb.is_default_brs_brand
-      AND sqlc.arg(image_id) IN (pb.logo_image_id, p.logo_image_id)
+    FROM brands b
+    JOIN partners p ON p.id = b.partner_id
+    WHERE b.is_default_brs_brand
+      AND sqlc.arg(image_id) IN (b.logo_image_id, p.logo_image_id)
 ) AS visible;
 
 -- name: CheckImageIsReferenced :one
@@ -62,8 +63,8 @@ SELECT EXISTS (
     UNION ALL
 
     SELECT 1
-    FROM partner_brands pb
-    WHERE pb.logo_image_id = sqlc.arg(image_id)
+    FROM brands b
+    WHERE b.logo_image_id = sqlc.arg(image_id)
 
     UNION ALL
 

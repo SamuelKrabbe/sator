@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
@@ -254,24 +255,49 @@ func (s *PartnerService) DeletePartner(
 
 	qtx := sqlc.New(tx)
 
+	// Its codes cascade with it, so their sessions have to go in the same
+	// transaction; another partner's code on one of its brands refuses the delete.
+	codeIDs, err := qtx.ListPartnerBrandIDsByPartnerID(ctx, partner.ID)
+	if err != nil {
+		return fmt.Errorf("listing the partner's codes: %w", err)
+	}
+	for _, id := range codeIDs {
+		if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
+			SubjectID: id, SubjectType: genericauth.PartnerBrandSubjectType,
+		}); err != nil {
+			return fmt.Errorf("revoking the partner's sessions: %w", err)
+		}
+	}
 	if err := qtx.DeletePartner(ctx, partner.ID); err != nil {
+		if helpers.IsForeignKeyViolation(err) {
+			return myerrors.ErrBrandResold
+		}
 		return fmt.Errorf("deleting partner: %w", err)
 	}
 
-	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
-		Type:      "partner_deleted",
-		Entity:    "partners",
-		CreatedBy: actorID,
-	})
-	if err != nil {
-		return fmt.Errorf("creating event: %w", err)
+	var events []sqlc.Event
+	for _, ev := range []sqlc.CreateEventParams{
+		{Type: "partner_deleted", Entity: "partners", CreatedBy: actorID},
+		{Type: "brand_deleted", Entity: "brands", CreatedBy: actorID},
+		{Type: "partner_brand_deleted", Entity: "partner_brands", CreatedBy: actorID},
+	} {
+		event, err := qtx.CreateEvent(ctx, ev)
+		if err != nil {
+			return fmt.Errorf("creating event: %w", err)
+		}
+		events = append(events, event)
 	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("committing transaction: %w", err)
 	}
 
-	s.e.Broadcast(event)
+	for _, event := range events {
+		s.e.Broadcast(event)
+	}
+	for _, id := range codeIDs {
+		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String())
+	}
 
 	// Automatic Cleanup: Attempt to delete the partner's logo from R2 and Postgres.
 	// CheckImageIsReferenced will abort if a brand or user still shares this image.
@@ -291,15 +317,16 @@ func (s *PartnerService) ListPartners(
 	return FromListRows(dbPartners), nil
 }
 
-func (s *PartnerService) ListPartnersWithBrands(
-	ctx context.Context,
-	req PartnerListRequest,
-) ([]PartnerWithBrandsModel, error) {
-	dbRows, err := s.q.ListPartnersWithBrands(ctx, req.IsActive)
+// A brand session may read only the partner its code sells as.
+func (s *PartnerService) IsVisibleToBrandSession(ctx context.Context, partnerBrandID, partnerID uuid.UUID) (bool, error) {
+	sellerID, err := s.q.GetPartnerBrandSellerID(ctx, partnerBrandID)
 	if err != nil {
-		return nil, fmt.Errorf("listing partners with brands: %w", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return false, nil
+		}
+		return false, fmt.Errorf("getting session seller: %w", err)
 	}
-	return FromListWithBrandsRows(dbRows), nil
+	return sellerID == partnerID, nil
 }
 
 func (s *PartnerService) GetPartnerByID(

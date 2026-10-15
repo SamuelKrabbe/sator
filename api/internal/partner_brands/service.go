@@ -4,123 +4,191 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"math/rand/v2"
 
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
 type PartnerBrandService struct {
-	db  helpers.PGXTransactor
-	q   sqlc.Querier
-	e   *sse.EventService
-	img *image.ImageService
+	db helpers.PGXTransactor
+	q  sqlc.Querier
+	e  SessionSignaller
 }
 
-func NewPartnerBrandService(
-	db helpers.PGXTransactor,
-	q sqlc.Querier,
-	e *sse.EventService,
-	img *image.ImageService,
-) *PartnerBrandService {
-	return &PartnerBrandService{db: db, q: q, e: e, img: img}
+func NewPartnerBrandService(db helpers.PGXTransactor, q sqlc.Querier, e SessionSignaller) *PartnerBrandService {
+	return &PartnerBrandService{db: db, q: q, e: e}
 }
 
-func (s *PartnerBrandService) CreatePartnerBrand(
-	ctx context.Context,
-	actorID, partnerID uuid.UUID,
-	req PartnerBrandCreateRequest,
-	logoFile io.Reader,
-) (PartnerBrandModel, error) {
-	if req.Name == "" {
-		return PartnerBrandModel{}, myerrors.ErrBrandNameRequired
+// The failed constraint says which field the admin got wrong.
+func classifyWriteError(err error) error {
+	switch helpers.ConstraintName(err) {
+	case "partner_brands_code_key":
+		return myerrors.ErrBrandCodeUnavailable
+	case "partner_brands_partner_brand_unique":
+		return myerrors.ErrPartnerBrandExists
+	case "partner_brands_partner_id_fkey":
+		return myerrors.ErrPartnerNotFound
+	case "partner_brands_brand_id_fkey":
+		return myerrors.ErrBrandNotFound
 	}
-	if logoFile == nil {
-		return PartnerBrandModel{}, errors.New("brand logo image is required")
-	}
-	if req.IsDefaultBrsBrand && !req.CanSellBrs {
-		return PartnerBrandModel{}, myerrors.ErrDefaultBrsBrandMustSellBrs
-	}
+	return fmt.Errorf("writing partner brand: %w", err)
+}
 
-	// Ahead of the upload: a rejected plate must not leave an orphan image in R2.
-	logoPlate, err := image.ResolveLogoPlate(image.LogoPlateLight, req.LogoPlate)
-	if err != nil {
-		return PartnerBrandModel{}, err
-	}
-
-	imgModel, err := s.img.UploadAndSave(ctx, logoFile)
-	if err != nil {
-		return PartnerBrandModel{}, fmt.Errorf("processing brand logo: %w", err)
-	}
-
+func (s *PartnerBrandService) CreatePartnerBrand(ctx context.Context, actorID uuid.UUID, req PartnerBrandCreateRequest) (PartnerBrandModel, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
-		_ = s.img.DeleteImage(ctx, imgModel.ID) // Cleanup on system failure
 		return PartnerBrandModel{}, fmt.Errorf("starting transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
-
 	qtx := sqlc.New(tx)
 
-	// Only one brand may hold the default, so granting it strips the holder first,
-	// inside the insert's transaction.
-	if req.IsDefaultBrsBrand {
-		if err := qtx.ClearDefaultBrsBrand(ctx); err != nil {
-			_ = s.img.DeleteImage(ctx, imgModel.ID)
-			return PartnerBrandModel{}, fmt.Errorf("clearing previous default BRS brand: %w", err)
-		}
-	}
-
-	dbBrand, err := qtx.CreatePartnerBrand(ctx, sqlc.CreatePartnerBrandParams{
-		PartnerID:         partnerID,
-		Name:              req.Name,
-		LogoImageID:       imgModel.ID,
-		Code:              req.Code,
-		CanSellBrs:        req.CanSellBrs,
-		IsDefaultBrsBrand: req.IsDefaultBrsBrand,
-		LogoPlate:         logoPlate,
+	row, err := qtx.CreatePartnerBrand(ctx, sqlc.CreatePartnerBrandParams{
+		PartnerID: req.PartnerID, BrandID: req.BrandID, Code: req.Code,
 	})
 	if err != nil {
-		_ = s.img.DeleteImage(ctx, imgModel.ID) // Undo storage save on constraint failures
-
-		if helpers.IsUniqueViolation(err) {
-			return PartnerBrandModel{}, myerrors.ErrBrandCodeUnavailable
-		}
-		return PartnerBrandModel{}, fmt.Errorf("creating partner brand: %w", err)
+		return PartnerBrandModel{}, classifyWriteError(err)
 	}
-
 	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
-		Type:      "partner_brand_created",
-		Entity:    "partner_brands",
-		CreatedBy: actorID,
+		Type: "partner_brand_created", Entity: "partner_brands", CreatedBy: actorID,
 	})
 	if err != nil {
 		return PartnerBrandModel{}, fmt.Errorf("creating event: %w", err)
 	}
+	if err := tx.Commit(ctx); err != nil {
+		return PartnerBrandModel{}, fmt.Errorf("committing transaction: %w", err)
+	}
+	s.e.Broadcast(event)
+	return FromRow(row), nil
+}
 
+func (s *PartnerBrandService) UpdatePartnerBrand(ctx context.Context, actorID, id uuid.UUID, req PartnerBrandUpdateRequest) (PartnerBrandModel, error) {
+	existing, err := s.q.GetPartnerBrandByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return PartnerBrandModel{}, myerrors.ErrPartnerBrandNotFound
+		}
+		return PartnerBrandModel{}, fmt.Errorf("getting code: %w", err)
+	}
+	code := existing.Code
+	if req.Code != nil {
+		code = *req.Code
+	}
+	brandID := existing.BrandID
+	if req.BrandID != nil {
+		brandID = *req.BrandID
+	}
+
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return PartnerBrandModel{}, fmt.Errorf("starting transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+	qtx := sqlc.New(tx)
+
+	// The code is the only credential, so rotating it kills the refresh tokens; the
+	// stamp kills the access tokens already out, via RequireActivePartner.
+	revoked := shouldRevokeOnCodeChange(existing.Code, req)
+	if revoked {
+		if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
+			SubjectID: id, SubjectType: genericauth.PartnerBrandSubjectType,
+		}); err != nil {
+			return PartnerBrandModel{}, fmt.Errorf("revoking sessions after code change: %w", err)
+		}
+		if err := qtx.RevokeBrandSessions(ctx, id); err != nil {
+			return PartnerBrandModel{}, fmt.Errorf("stamping session revocation: %w", err)
+		}
+	}
+
+	row, err := qtx.UpdatePartnerBrand(ctx, sqlc.UpdatePartnerBrandParams{ID: id, BrandID: brandID, Code: code})
+	if err != nil {
+		return PartnerBrandModel{}, classifyWriteError(err)
+	}
+	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
+		Type: "partner_brand_updated", Entity: "partner_brands", CreatedBy: actorID,
+	})
+	if err != nil {
+		return PartnerBrandModel{}, fmt.Errorf("creating event: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return PartnerBrandModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
 
 	s.e.Broadcast(event)
+	if revoked {
+		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String())
+	}
+	// A moved code's open app refetches its brand and standards; a revoked one is
+	// already leaving and ignores this.
+	s.e.RefreshSessions(genericauth.PartnerBrandSubjectType, id.String())
 
-	brand := FromCreateOrUpdateRow(dbBrand)
-	brand.LogoImage = &image.ImageSummaryModel{
-		StorageKey: imgModel.StorageKey,
-		MimeType:   imgModel.MimeType,
-		Width:      &imgModel.Width,
-		Height:     &imgModel.Height,
-		Hash:       &imgModel.Hash,
+	m := FromRow(row)
+	m.ActiveSessions = int(existing.ActiveSessions)
+	if revoked {
+		m.ActiveSessions = 0
+	}
+	return m, nil
+}
+
+func (s *PartnerBrandService) DeletePartnerBrand(ctx context.Context, actorID, id uuid.UUID) error {
+	if _, err := s.q.GetPartnerBrandByID(ctx, id); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return myerrors.ErrPartnerBrandNotFound
+		}
+		return fmt.Errorf("getting code: %w", err)
 	}
 
-	return brand, nil
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("starting transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+	qtx := sqlc.New(tx)
+
+	if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
+		SubjectID: id, SubjectType: genericauth.PartnerBrandSubjectType,
+	}); err != nil {
+		return fmt.Errorf("revoking sessions: %w", err)
+	}
+	if err := qtx.DeletePartnerBrand(ctx, id); err != nil {
+		return fmt.Errorf("deleting code: %w", err)
+	}
+	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
+		Type: "partner_brand_deleted", Entity: "partner_brands", CreatedBy: actorID,
+	})
+	if err != nil {
+		return fmt.Errorf("creating event: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("committing transaction: %w", err)
+	}
+	s.e.Broadcast(event)
+	// The guard already fails the next request; this makes an open app leave now.
+	s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String())
+	return nil
+}
+
+func (s *PartnerBrandService) ListPartnerBrands(ctx context.Context) ([]PartnerBrandModel, error) {
+	rows, err := s.q.ListPartnerBrands(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing codes: %w", err)
+	}
+	return FromListRows(rows), nil
+}
+
+func (s *PartnerBrandService) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (PartnerBrandModel, error) {
+	row, err := s.q.GetPartnerBrandByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return PartnerBrandModel{}, myerrors.ErrPartnerBrandNotFound
+		}
+		return PartnerBrandModel{}, fmt.Errorf("getting code: %w", err)
+	}
+	return FromGetByIDRow(row), nil
 }
 
 // A request that omits the code, or resends it unchanged, must not cost the
@@ -139,254 +207,6 @@ func shouldRevokeOnCodeChange(existing string, req PartnerBrandUpdateRequest) bo
 	return req.RevokeSessions == nil || *req.RevokeSessions
 }
 
-// Only claiming the flag moves it: ClearDefaultBrsBrand runs on that branch alone,
-// so that is the only edit that changes which brand every other one falls back to.
-func defaultBrsHolderMoved(req PartnerBrandUpdateRequest) bool {
-	return req.IsDefaultBrsBrand != nil && *req.IsDefaultBrsBrand
-}
-
-func (s *PartnerBrandService) UpdatePartnerBrand(
-	ctx context.Context,
-	actorID, brandID uuid.UUID,
-	req PartnerBrandUpdateRequest,
-	logoFile io.Reader,
-) (PartnerBrandModel, error) {
-	existingBrand, err := s.q.GetPartnerBrandByID(ctx, brandID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return PartnerBrandModel{}, errors.New("partner brand not found")
-		}
-		return PartnerBrandModel{}, fmt.Errorf("getting current brand: %w", err)
-	}
-
-	// Ahead of the upload: a rejected plate must not leave an orphan image in R2.
-	logoPlate, err := image.ResolveLogoPlate(existingBrand.LogoPlate, req.LogoPlate)
-	if err != nil {
-		return PartnerBrandModel{}, err
-	}
-
-	logoImageID := existingBrand.LogoImageID
-	oldLogoID := existingBrand.LogoImageID
-	var newImgModel *image.ImageModel
-
-	if logoFile != nil {
-		img, err := s.img.UploadAndSave(ctx, logoFile)
-		if err != nil {
-			return PartnerBrandModel{}, fmt.Errorf("processing new brand logo: %w", err)
-		}
-		logoImageID = img.ID
-		newImgModel = &img
-	}
-
-	tx, err := s.db.Begin(ctx)
-	if err != nil {
-		if newImgModel != nil {
-			_ = s.img.DeleteImage(ctx, newImgModel.ID)
-		}
-		return PartnerBrandModel{}, fmt.Errorf("starting transaction: %w", err)
-	}
-	defer tx.Rollback(ctx)
-
-	qtx := sqlc.New(tx)
-
-	name := existingBrand.Name
-	if req.Name != nil {
-		if *req.Name == "" {
-			if newImgModel != nil {
-				_ = s.img.DeleteImage(ctx, newImgModel.ID)
-			}
-			return PartnerBrandModel{}, myerrors.ErrBrandNameRequired
-		}
-		name = *req.Name
-	}
-
-	code := existingBrand.Code
-	if req.Code != nil {
-		code = *req.Code
-	}
-
-	// These params are plain bools, so COALESCE cannot tell unset from false: carry
-	// the existing value or an unrelated name edit strips the brand's BRS license.
-	canSellBrs := existingBrand.CanSellBrs
-	if req.CanSellBrs != nil {
-		canSellBrs = *req.CanSellBrs
-	}
-
-	isDefaultBrsBrand := existingBrand.IsDefaultBrsBrand
-	if req.IsDefaultBrsBrand != nil {
-		isDefaultBrsBrand = *req.IsDefaultBrsBrand
-	}
-
-	// Strip the current holder in the same transaction, or the index rejects the
-	// write and an admin has to unset the old holder by hand.
-	if req.IsDefaultBrsBrand != nil && *req.IsDefaultBrsBrand {
-		if err := qtx.ClearDefaultBrsBrand(ctx); err != nil {
-			if newImgModel != nil {
-				_ = s.img.DeleteImage(ctx, newImgModel.ID)
-			}
-			return PartnerBrandModel{}, fmt.Errorf("clearing previous default BRS brand: %w", err)
-		}
-	}
-
-	// The code is the brand's only credential, so rotating it kills the refresh
-	// tokens. The stamp is what kills the access tokens already out there:
-	// RequireActivePartner refuses any token issued before it. Both run ahead of
-	// the row write so the returned row carries the final updated_at.
-	revokedSessions := shouldRevokeOnCodeChange(existingBrand.Code, req)
-	if revokedSessions {
-		if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
-			SubjectID:   brandID,
-			SubjectType: genericauth.PartnerBrandSubjectType,
-		}); err != nil {
-			if newImgModel != nil {
-				_ = s.img.DeleteImage(ctx, newImgModel.ID)
-			}
-			return PartnerBrandModel{}, fmt.Errorf("revoking sessions after code change: %w", err)
-		}
-		if err := qtx.RevokeBrandSessions(ctx, brandID); err != nil {
-			if newImgModel != nil {
-				_ = s.img.DeleteImage(ctx, newImgModel.ID)
-			}
-			return PartnerBrandModel{}, fmt.Errorf("stamping session revocation: %w", err)
-		}
-	}
-
-	dbBrand, err := qtx.UpdatePartnerBrand(ctx, sqlc.UpdatePartnerBrandParams{
-		ID:                brandID,
-		Name:              name,
-		LogoImageID:       logoImageID,
-		Code:              code,
-		CanSellBrs:        canSellBrs,
-		IsDefaultBrsBrand: isDefaultBrsBrand,
-		LogoPlate:         logoPlate,
-	})
-	if err != nil {
-		if newImgModel != nil {
-			_ = s.img.DeleteImage(ctx, newImgModel.ID)
-		}
-		if helpers.IsUniqueViolation(err) {
-			return PartnerBrandModel{}, myerrors.ErrBrandCodeUnavailable
-		}
-		if helpers.IsCheckViolation(err) {
-			return PartnerBrandModel{}, myerrors.ErrDefaultBrsBrandMustSellBrs
-		}
-		return PartnerBrandModel{}, fmt.Errorf("updating partner brand: %w", err)
-	}
-
-	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
-		Type:      "partner_brand_updated",
-		Entity:    "partner_brands",
-		CreatedBy: actorID,
-	})
-	if err != nil {
-		return PartnerBrandModel{}, fmt.Errorf("creating event: %w", err)
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return PartnerBrandModel{}, fmt.Errorf("committing transaction: %w", err)
-	}
-
-	s.e.Broadcast(event)
-	// After the commit: a signalled client refetches, and must not race a
-	// transaction that could still roll back.
-	if revokedSessions {
-		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, brandID.String())
-	}
-
-	// A revoked session ignores this — it is already navigating to sign-in.
-	s.e.RefreshSessions(genericauth.PartnerBrandSubjectType, brandID.String())
-	if defaultBrsHolderMoved(req) {
-		s.e.RefreshAllSessions(genericauth.PartnerBrandSubjectType)
-	}
-
-	if logoFile != nil && oldLogoID != logoImageID {
-		_ = s.img.DeleteImage(ctx, oldLogoID)
-	}
-
-	brand := FromCreateOrUpdateRow(dbBrand)
-	if newImgModel != nil {
-		brand.LogoImage = &image.ImageSummaryModel{
-			StorageKey: newImgModel.StorageKey,
-			MimeType:   newImgModel.MimeType,
-			Width:      &newImgModel.Width,
-			Height:     &newImgModel.Height,
-			Hash:       &newImgModel.Hash,
-		}
-	}
-
-	return brand, nil
-}
-
-func (s *PartnerBrandService) DeletePartnerBrand(
-	ctx context.Context,
-	actorID, brandID uuid.UUID,
-) error {
-	brand, err := s.q.GetPartnerBrandByID(ctx, brandID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return errors.New("partner brand not found")
-		}
-		return fmt.Errorf("getting partner brand: %w", err)
-	}
-
-	tx, err := s.db.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("starting transaction: %w", err)
-	}
-	defer tx.Rollback(ctx)
-
-	qtx := sqlc.New(tx)
-
-	if err := qtx.DeletePartnerBrand(ctx, brand.ID); err != nil {
-		return fmt.Errorf("deleting partner brand: %w", err)
-	}
-
-	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
-		Type:      "partner_brand_deleted",
-		Entity:    "partner_brands",
-		CreatedBy: actorID,
-	})
-	if err != nil {
-		return fmt.Errorf("creating event: %w", err)
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("committing transaction: %w", err)
-	}
-
-	s.e.Broadcast(event)
-
-	// The dedup engine checks for other owners before the file is really removed.
-	_ = s.img.DeleteImage(ctx, brand.LogoImageID)
-
-	return nil
-}
-
-func (s *PartnerBrandService) ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]PartnerBrandModel, error) {
-	dbBrands, err := s.q.ListPartnerBrandsByPartnerID(ctx, partnerID)
-	if err != nil {
-		return nil, fmt.Errorf("listing partner brands: %w", err)
-	}
-	return FromListRows(dbBrands), nil
-}
-
-// Every brand across every partner, for the admin Brands grid. Staff-only.
-func (s *PartnerBrandService) ListAllPartnerBrands(ctx context.Context) ([]PartnerBrandModel, error) {
-	dbBrands, err := s.q.ListPartnerBrands(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("listing all partner brands: %w", err)
-	}
-	return FromListAllRows(dbBrands), nil
-}
-
-func (s *PartnerBrandService) GetPartnerBrandByID(ctx context.Context, brandID uuid.UUID) (PartnerBrandModel, error) {
-	dbBrand, err := s.q.GetPartnerBrandByID(ctx, brandID)
-	if err != nil {
-		return PartnerBrandModel{}, fmt.Errorf("getting partner brand: %w", err)
-	}
-	return FromGetByIDRow(dbBrand), nil
-}
-
 func (s *PartnerBrandService) GetLoginAnalyticsBreakdown(ctx context.Context, brandID uuid.UUID) ([]LoginAnalyticsBreakdownModel, error) {
 	rows, err := s.q.GetLoginAnalyticsBreakdown(ctx, sqlc.GetLoginAnalyticsBreakdownParams{
 		SubjectID:   brandID,
@@ -398,109 +218,10 @@ func (s *PartnerBrandService) GetLoginAnalyticsBreakdown(ctx context.Context, br
 	return FromLoginAnalyticsBreakdownRows(rows), nil
 }
 
-func (s *PartnerBrandService) GetPartnerBrandByCode(ctx context.Context, brandCode string) (PartnerBrandModel, error) {
-	dbBrand, err := s.q.GetPartnerBrandByCode(ctx, brandCode)
-	if err != nil {
-		return PartnerBrandModel{}, fmt.Errorf("getting partner brand: %w", err)
-	}
-	return FromGetByCodeRow(dbBrand), nil
-}
-
 const (
 	brandCodeSpace = 10000
 	maxAttempts    = 20
 )
-
-// Decoupled from the sqlc rows so the resolution rule is unit-testable.
-type brsCandidate struct {
-	ID                 uuid.UUID
-	Name               string
-	CanSellBrs         bool
-	PartnerLogoImageID uuid.UUID
-	BrandLogoImageID   uuid.UUID
-}
-
-// Whose logos watermark a BRS report: the session's brand when licensed, else the
-// default. It errors rather than fall back — an unlicensed watermark is the bug.
-func resolveBrsBrand(session brsCandidate, fallback *brsCandidate) (brsCandidate, error) {
-	if session.CanSellBrs {
-		return session, nil
-	}
-	if fallback == nil {
-		return brsCandidate{}, myerrors.ErrNoBrsBrandConfigured
-	}
-	return *fallback, nil
-}
-
-func (s *PartnerBrandService) ResolveBrsBrandForSession(
-	ctx context.Context,
-	brandID uuid.UUID,
-) (BrsBrandModel, error) {
-	sessionRow, err := s.q.GetBrsBrandByID(ctx, brandID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return BrsBrandModel{}, myerrors.ErrBrandNotFound
-		}
-		return BrsBrandModel{}, fmt.Errorf("getting session brand: %w", err)
-	}
-
-	session := brsCandidate{
-		ID:                 sessionRow.ID,
-		Name:               sessionRow.Name,
-		CanSellBrs:         sessionRow.CanSellBrs,
-		PartnerLogoImageID: sessionRow.PartnerLogoImageID,
-		BrandLogoImageID:   sessionRow.LogoImageID,
-	}
-
-	var fallback *brsCandidate
-	defaultRow, err := s.q.GetDefaultBrsBrand(ctx)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return BrsBrandModel{}, fmt.Errorf("getting default BRS brand: %w", err)
-	}
-	if err == nil {
-		fallback = &brsCandidate{
-			ID:                 defaultRow.ID,
-			Name:               defaultRow.Name,
-			CanSellBrs:         true,
-			PartnerLogoImageID: defaultRow.PartnerLogoImageID,
-			BrandLogoImageID:   defaultRow.LogoImageID,
-		}
-	}
-
-	resolved, err := resolveBrsBrand(session, fallback)
-	if err != nil {
-		return BrsBrandModel{}, err
-	}
-
-	return BrsBrandModel{
-		ID:                 resolved.ID,
-		Name:               resolved.Name,
-		PartnerLogoImageID: resolved.PartnerLogoImageID,
-		BrandLogoImageID:   resolved.BrandLogoImageID,
-	}, nil
-}
-
-// Narrowed to the id so callers can depend on a one-method interface.
-func (s *PartnerBrandService) ResolveBrsBrandIDForSession(ctx context.Context, brandID uuid.UUID) (uuid.UUID, error) {
-	brand, err := s.ResolveBrsBrandForSession(ctx, brandID)
-	if err != nil {
-		return uuid.Nil, err
-	}
-	return brand.ID, nil
-}
-
-// Names the brand a toggle would strip the default from; ErrNoBrsBrandConfigured
-// when nobody holds it.
-func (s *PartnerBrandService) GetDefaultBrsBrandInfo(ctx context.Context) (DefaultBrsBrandInfoModel, error) {
-	row, err := s.q.GetDefaultBrsBrand(ctx)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return DefaultBrsBrandInfoModel{}, myerrors.ErrNoBrsBrandConfigured
-		}
-		return DefaultBrsBrandInfoModel{}, fmt.Errorf("getting default BRS brand: %w", err)
-	}
-	return DefaultBrsBrandInfoModel{ID: row.ID, Name: row.Name}, nil
-}
 
 func (s *PartnerBrandService) SuggestPartnerBrandCode(ctx context.Context) (string, error) {
 	for range maxAttempts {

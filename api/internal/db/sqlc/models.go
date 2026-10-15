@@ -55,15 +55,27 @@ func (ns NullGrowthCycleEnum) Value() (driver.Value, error) {
 	return string(ns.GrowthCycleEnum), nil
 }
 
+type Brand struct {
+	ID                uuid.UUID `json:"id"`
+	PartnerID         uuid.UUID `json:"partner_id"`
+	Name              string    `json:"name"`
+	LogoImageID       uuid.UUID `json:"logo_image_id"`
+	LogoPlate         string    `json:"logo_plate"`
+	CanSellBrs        bool      `json:"can_sell_brs"`
+	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
+}
+
 type BrandStandard struct {
-	ID             uuid.UUID `json:"id"`
-	PartnerBrandID uuid.UUID `json:"partner_brand_id"`
-	PmsSetID       uuid.UUID `json:"pms_set_id"`
-	Name           string    `json:"name"`
-	CreatedBy      uuid.UUID `json:"created_by"`
-	UpdatedBy      uuid.UUID `json:"updated_by"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
+	ID        uuid.UUID `json:"id"`
+	BrandID   uuid.UUID `json:"brand_id"`
+	PmsSetID  uuid.UUID `json:"pms_set_id"`
+	Name      string    `json:"name"`
+	CreatedBy uuid.UUID `json:"created_by"`
+	UpdatedBy uuid.UUID `json:"updated_by"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type Cultivar struct {
@@ -164,15 +176,11 @@ type Partner struct {
 type PartnerBrand struct {
 	ID                uuid.UUID  `json:"id"`
 	PartnerID         uuid.UUID  `json:"partner_id"`
-	Name              string     `json:"name"`
 	Code              string     `json:"code"`
 	CreatedAt         time.Time  `json:"created_at"`
 	UpdatedAt         time.Time  `json:"updated_at"`
-	LogoImageID       uuid.UUID  `json:"logo_image_id"`
-	CanSellBrs        bool       `json:"can_sell_brs"`
-	IsDefaultBrsBrand bool       `json:"is_default_brs_brand"`
 	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
-	LogoPlate         string     `json:"logo_plate"`
+	BrandID           uuid.UUID  `json:"brand_id"`
 }
 
 type PmsSet struct {

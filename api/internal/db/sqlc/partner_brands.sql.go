@@ -25,55 +25,29 @@ func (q *Queries) CheckPartnerBrandCodeExists(ctx context.Context, code string) 
 	return exists, err
 }
 
-const clearDefaultBrsBrand = `-- name: ClearDefaultBrsBrand :exec
-UPDATE partner_brands SET is_default_brs_brand = false, updated_at = NOW()
-WHERE is_default_brs_brand
-`
-
-func (q *Queries) ClearDefaultBrsBrand(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, clearDefaultBrsBrand)
-	return err
-}
-
 const createPartnerBrand = `-- name: CreatePartnerBrand :one
-INSERT INTO partner_brands (partner_id, name, logo_image_id, code, can_sell_brs, is_default_brs_brand, logo_plate)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, partner_id, name, code, created_at, updated_at, logo_image_id, can_sell_brs, is_default_brs_brand, sessions_revoked_at, logo_plate
+INSERT INTO partner_brands (partner_id, brand_id, code)
+VALUES ($1, $2, $3)
+RETURNING id, partner_id, code, created_at, updated_at, sessions_revoked_at, brand_id
 `
 
 type CreatePartnerBrandParams struct {
-	PartnerID         uuid.UUID `json:"partner_id"`
-	Name              string    `json:"name"`
-	LogoImageID       uuid.UUID `json:"logo_image_id"`
-	Code              string    `json:"code"`
-	CanSellBrs        bool      `json:"can_sell_brs"`
-	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
-	LogoPlate         string    `json:"logo_plate"`
+	PartnerID uuid.UUID `json:"partner_id"`
+	BrandID   uuid.UUID `json:"brand_id"`
+	Code      string    `json:"code"`
 }
 
 func (q *Queries) CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrandParams) (PartnerBrand, error) {
-	row := q.db.QueryRow(ctx, createPartnerBrand,
-		arg.PartnerID,
-		arg.Name,
-		arg.LogoImageID,
-		arg.Code,
-		arg.CanSellBrs,
-		arg.IsDefaultBrsBrand,
-		arg.LogoPlate,
-	)
+	row := q.db.QueryRow(ctx, createPartnerBrand, arg.PartnerID, arg.BrandID, arg.Code)
 	var i PartnerBrand
 	err := row.Scan(
 		&i.ID,
 		&i.PartnerID,
-		&i.Name,
 		&i.Code,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.LogoImageID,
-		&i.CanSellBrs,
-		&i.IsDefaultBrsBrand,
 		&i.SessionsRevokedAt,
-		&i.LogoPlate,
+		&i.BrandID,
 	)
 	return i, err
 }
@@ -85,6 +59,123 @@ DELETE FROM partner_brands WHERE id = $1
 func (q *Queries) DeletePartnerBrand(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deletePartnerBrand, id)
 	return err
+}
+
+const getBrandSessionByCode = `-- name: GetBrandSessionByCode :one
+SELECT
+    pb.id, pb.partner_id, pb.brand_id, pb.code, pb.created_at, pb.updated_at,
+    b.name, b.logo_image_id, b.logo_plate, b.can_sell_brs,
+    p.is_active AS partner_is_active,
+    i.storage_key AS logo_storage_key,
+    i.mime_type   AS logo_mime_type,
+    i.width       AS logo_width,
+    i.height      AS logo_height,
+    i.hash        AS logo_hash
+FROM partner_brands pb
+JOIN brands b ON b.id = pb.brand_id
+JOIN partners p ON p.id = pb.partner_id
+LEFT JOIN images i ON i.id = b.logo_image_id
+WHERE pb.code = $1
+`
+
+type GetBrandSessionByCodeRow struct {
+	ID              uuid.UUID `json:"id"`
+	PartnerID       uuid.UUID `json:"partner_id"`
+	BrandID         uuid.UUID `json:"brand_id"`
+	Code            string    `json:"code"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
+	Name            string    `json:"name"`
+	LogoImageID     uuid.UUID `json:"logo_image_id"`
+	LogoPlate       string    `json:"logo_plate"`
+	CanSellBrs      bool      `json:"can_sell_brs"`
+	PartnerIsActive bool      `json:"partner_is_active"`
+	LogoStorageKey  *string   `json:"logo_storage_key"`
+	LogoMimeType    *string   `json:"logo_mime_type"`
+	LogoWidth       *int32    `json:"logo_width"`
+	LogoHeight      *int32    `json:"logo_height"`
+	LogoHash        *string   `json:"logo_hash"`
+}
+
+// The session's view: the code, the brand it sells and the seller's state.
+func (q *Queries) GetBrandSessionByCode(ctx context.Context, code string) (GetBrandSessionByCodeRow, error) {
+	row := q.db.QueryRow(ctx, getBrandSessionByCode, code)
+	var i GetBrandSessionByCodeRow
+	err := row.Scan(
+		&i.ID,
+		&i.PartnerID,
+		&i.BrandID,
+		&i.Code,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Name,
+		&i.LogoImageID,
+		&i.LogoPlate,
+		&i.CanSellBrs,
+		&i.PartnerIsActive,
+		&i.LogoStorageKey,
+		&i.LogoMimeType,
+		&i.LogoWidth,
+		&i.LogoHeight,
+		&i.LogoHash,
+	)
+	return i, err
+}
+
+const getBrandSessionByID = `-- name: GetBrandSessionByID :one
+SELECT
+    pb.id, pb.partner_id, pb.brand_id, pb.code, pb.created_at, pb.updated_at,
+    b.name, b.logo_image_id, b.logo_plate, b.can_sell_brs,
+    i.storage_key AS logo_storage_key,
+    i.mime_type   AS logo_mime_type,
+    i.width       AS logo_width,
+    i.height      AS logo_height,
+    i.hash        AS logo_hash
+FROM partner_brands pb
+JOIN brands b ON b.id = pb.brand_id
+LEFT JOIN images i ON i.id = b.logo_image_id
+WHERE pb.id = $1
+`
+
+type GetBrandSessionByIDRow struct {
+	ID             uuid.UUID `json:"id"`
+	PartnerID      uuid.UUID `json:"partner_id"`
+	BrandID        uuid.UUID `json:"brand_id"`
+	Code           string    `json:"code"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+	Name           string    `json:"name"`
+	LogoImageID    uuid.UUID `json:"logo_image_id"`
+	LogoPlate      string    `json:"logo_plate"`
+	CanSellBrs     bool      `json:"can_sell_brs"`
+	LogoStorageKey *string   `json:"logo_storage_key"`
+	LogoMimeType   *string   `json:"logo_mime_type"`
+	LogoWidth      *int32    `json:"logo_width"`
+	LogoHeight     *int32    `json:"logo_height"`
+	LogoHash       *string   `json:"logo_hash"`
+}
+
+func (q *Queries) GetBrandSessionByID(ctx context.Context, id uuid.UUID) (GetBrandSessionByIDRow, error) {
+	row := q.db.QueryRow(ctx, getBrandSessionByID, id)
+	var i GetBrandSessionByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.PartnerID,
+		&i.BrandID,
+		&i.Code,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Name,
+		&i.LogoImageID,
+		&i.LogoPlate,
+		&i.CanSellBrs,
+		&i.LogoStorageKey,
+		&i.LogoMimeType,
+		&i.LogoWidth,
+		&i.LogoHeight,
+		&i.LogoHash,
+	)
+	return i, err
 }
 
 const getBrandSessionGuardByID = `-- name: GetBrandSessionGuardByID :one
@@ -106,164 +197,29 @@ func (q *Queries) GetBrandSessionGuardByID(ctx context.Context, id uuid.UUID) (G
 	return i, err
 }
 
-const getBrsBrandByID = `-- name: GetBrsBrandByID :one
-SELECT pb.id, pb.name, pb.can_sell_brs, pb.logo_image_id, p.logo_image_id AS partner_logo_image_id
-FROM partner_brands pb
-JOIN partners p ON p.id = pb.partner_id
-WHERE pb.id = $1
-`
-
-type GetBrsBrandByIDRow struct {
-	ID                 uuid.UUID `json:"id"`
-	Name               string    `json:"name"`
-	CanSellBrs         bool      `json:"can_sell_brs"`
-	LogoImageID        uuid.UUID `json:"logo_image_id"`
-	PartnerLogoImageID uuid.UUID `json:"partner_logo_image_id"`
-}
-
-func (q *Queries) GetBrsBrandByID(ctx context.Context, id uuid.UUID) (GetBrsBrandByIDRow, error) {
-	row := q.db.QueryRow(ctx, getBrsBrandByID, id)
-	var i GetBrsBrandByIDRow
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.CanSellBrs,
-		&i.LogoImageID,
-		&i.PartnerLogoImageID,
-	)
-	return i, err
-}
-
-const getDefaultBrsBrand = `-- name: GetDefaultBrsBrand :one
-SELECT pb.id, pb.name, pb.logo_image_id, p.logo_image_id AS partner_logo_image_id
-FROM partner_brands pb
-JOIN partners p ON p.id = pb.partner_id
-WHERE pb.is_default_brs_brand
-`
-
-type GetDefaultBrsBrandRow struct {
-	ID                 uuid.UUID `json:"id"`
-	Name               string    `json:"name"`
-	LogoImageID        uuid.UUID `json:"logo_image_id"`
-	PartnerLogoImageID uuid.UUID `json:"partner_logo_image_id"`
-}
-
-func (q *Queries) GetDefaultBrsBrand(ctx context.Context) (GetDefaultBrsBrandRow, error) {
-	row := q.db.QueryRow(ctx, getDefaultBrsBrand)
-	var i GetDefaultBrsBrandRow
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.LogoImageID,
-		&i.PartnerLogoImageID,
-	)
-	return i, err
-}
-
-const getPartnerActiveByBrandID = `-- name: GetPartnerActiveByBrandID :one
-SELECT p.is_active
-FROM partner_brands pb
-JOIN partners p ON p.id = pb.partner_id
-WHERE pb.id = $1
-`
-
-func (q *Queries) GetPartnerActiveByBrandID(ctx context.Context, id uuid.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, getPartnerActiveByBrandID, id)
-	var is_active bool
-	err := row.Scan(&is_active)
-	return is_active, err
-}
-
-const getPartnerBrandByCode = `-- name: GetPartnerBrandByCode :one
-SELECT
-    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id, pb.can_sell_brs, pb.is_default_brs_brand, pb.sessions_revoked_at, pb.logo_plate,
-    p.is_active AS partner_is_active,
-    i.storage_key AS logo_storage_key,
-    i.mime_type   AS logo_mime_type,
-    i.width       AS logo_width,
-    i.height      AS logo_height,
-    i.hash        AS logo_hash
-FROM partner_brands pb
-JOIN partners p ON pb.partner_id = p.id
-LEFT JOIN images i ON pb.logo_image_id = i.id
-WHERE pb.code = $1
-`
-
-type GetPartnerBrandByCodeRow struct {
-	ID                uuid.UUID  `json:"id"`
-	PartnerID         uuid.UUID  `json:"partner_id"`
-	Name              string     `json:"name"`
-	Code              string     `json:"code"`
-	CreatedAt         time.Time  `json:"created_at"`
-	UpdatedAt         time.Time  `json:"updated_at"`
-	LogoImageID       uuid.UUID  `json:"logo_image_id"`
-	CanSellBrs        bool       `json:"can_sell_brs"`
-	IsDefaultBrsBrand bool       `json:"is_default_brs_brand"`
-	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
-	LogoPlate         string     `json:"logo_plate"`
-	PartnerIsActive   bool       `json:"partner_is_active"`
-	LogoStorageKey    *string    `json:"logo_storage_key"`
-	LogoMimeType      *string    `json:"logo_mime_type"`
-	LogoWidth         *int32     `json:"logo_width"`
-	LogoHeight        *int32     `json:"logo_height"`
-	LogoHash          *string    `json:"logo_hash"`
-}
-
-func (q *Queries) GetPartnerBrandByCode(ctx context.Context, code string) (GetPartnerBrandByCodeRow, error) {
-	row := q.db.QueryRow(ctx, getPartnerBrandByCode, code)
-	var i GetPartnerBrandByCodeRow
-	err := row.Scan(
-		&i.ID,
-		&i.PartnerID,
-		&i.Name,
-		&i.Code,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.LogoImageID,
-		&i.CanSellBrs,
-		&i.IsDefaultBrsBrand,
-		&i.SessionsRevokedAt,
-		&i.LogoPlate,
-		&i.PartnerIsActive,
-		&i.LogoStorageKey,
-		&i.LogoMimeType,
-		&i.LogoWidth,
-		&i.LogoHeight,
-		&i.LogoHash,
-	)
-	return i, err
-}
-
 const getPartnerBrandByID = `-- name: GetPartnerBrandByID :one
-SELECT 
-    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id, pb.can_sell_brs, pb.is_default_brs_brand, pb.sessions_revoked_at, pb.logo_plate,
-    i.storage_key AS logo_storage_key,
-    i.mime_type   AS logo_mime_type,
-    i.width       AS logo_width,
-    i.height      AS logo_height,
-    i.hash        AS logo_hash
+SELECT
+    pb.id, pb.partner_id, pb.code, pb.created_at, pb.updated_at, pb.sessions_revoked_at, pb.brand_id,
+    COALESCE(rt.active_sessions, 0)::int AS active_sessions
 FROM partner_brands pb
-LEFT JOIN images i ON pb.logo_image_id = i.id
+LEFT JOIN (
+    SELECT subject_id, COUNT(*) AS active_sessions
+    FROM refresh_tokens
+    WHERE subject_type = 'partner_brand' AND expires_at > now()
+    GROUP BY subject_id
+) rt ON rt.subject_id = pb.id
 WHERE pb.id = $1
 `
 
 type GetPartnerBrandByIDRow struct {
 	ID                uuid.UUID  `json:"id"`
 	PartnerID         uuid.UUID  `json:"partner_id"`
-	Name              string     `json:"name"`
 	Code              string     `json:"code"`
 	CreatedAt         time.Time  `json:"created_at"`
 	UpdatedAt         time.Time  `json:"updated_at"`
-	LogoImageID       uuid.UUID  `json:"logo_image_id"`
-	CanSellBrs        bool       `json:"can_sell_brs"`
-	IsDefaultBrsBrand bool       `json:"is_default_brs_brand"`
 	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
-	LogoPlate         string     `json:"logo_plate"`
-	LogoStorageKey    *string    `json:"logo_storage_key"`
-	LogoMimeType      *string    `json:"logo_mime_type"`
-	LogoWidth         *int32     `json:"logo_width"`
-	LogoHeight        *int32     `json:"logo_height"`
-	LogoHash          *string    `json:"logo_hash"`
+	BrandID           uuid.UUID  `json:"brand_id"`
+	ActiveSessions    int32      `json:"active_sessions"`
 }
 
 func (q *Queries) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPartnerBrandByIDRow, error) {
@@ -272,61 +228,124 @@ func (q *Queries) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPar
 	err := row.Scan(
 		&i.ID,
 		&i.PartnerID,
-		&i.Name,
 		&i.Code,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.LogoImageID,
-		&i.CanSellBrs,
-		&i.IsDefaultBrsBrand,
 		&i.SessionsRevokedAt,
-		&i.LogoPlate,
-		&i.LogoStorageKey,
-		&i.LogoMimeType,
-		&i.LogoWidth,
-		&i.LogoHeight,
-		&i.LogoHash,
+		&i.BrandID,
+		&i.ActiveSessions,
 	)
 	return i, err
 }
 
+const getPartnerBrandSellerID = `-- name: GetPartnerBrandSellerID :one
+SELECT partner_id FROM partner_brands WHERE id = $1
+`
+
+func (q *Queries) GetPartnerBrandSellerID(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getPartnerBrandSellerID, id)
+	var partner_id uuid.UUID
+	err := row.Scan(&partner_id)
+	return partner_id, err
+}
+
+const getSellerActiveByPartnerBrandID = `-- name: GetSellerActiveByPartnerBrandID :one
+SELECT p.is_active
+FROM partner_brands pb
+JOIN partners p ON p.id = pb.partner_id
+WHERE pb.id = $1
+`
+
+// The seller's state, not the owner's: deactivating Basso must not end a store's code.
+func (q *Queries) GetSellerActiveByPartnerBrandID(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, getSellerActiveByPartnerBrandID, id)
+	var is_active bool
+	err := row.Scan(&is_active)
+	return is_active, err
+}
+
+const getSessionBrandID = `-- name: GetSessionBrandID :one
+SELECT brand_id FROM partner_brands WHERE id = $1
+`
+
+func (q *Queries) GetSessionBrandID(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getSessionBrandID, id)
+	var brand_id uuid.UUID
+	err := row.Scan(&brand_id)
+	return brand_id, err
+}
+
+const listPartnerBrandIDsByBrandID = `-- name: ListPartnerBrandIDsByBrandID :many
+SELECT id FROM partner_brands WHERE brand_id = $1
+`
+
+func (q *Queries) ListPartnerBrandIDsByBrandID(ctx context.Context, brandID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listPartnerBrandIDsByBrandID, brandID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPartnerBrandIDsByPartnerID = `-- name: ListPartnerBrandIDsByPartnerID :many
+SELECT id FROM partner_brands WHERE partner_id = $1
+`
+
+func (q *Queries) ListPartnerBrandIDsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listPartnerBrandIDsByPartnerID, partnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPartnerBrands = `-- name: ListPartnerBrands :many
 SELECT
-    pb.id, pb.partner_id, pb.name, pb.logo_image_id, pb.code, pb.created_at, pb.updated_at, pb.can_sell_brs, pb.is_default_brs_brand, pb.logo_plate,
-    i.storage_key AS logo_storage_key,
-    i.mime_type   AS logo_mime_type,
-    i.width       AS logo_width,
-    i.height      AS logo_height,
-    i.hash        AS logo_hash,
+    pb.id, pb.partner_id, pb.code, pb.created_at, pb.updated_at, pb.sessions_revoked_at, pb.brand_id,
     COALESCE(rt.active_sessions, 0)::int AS active_sessions
 FROM partner_brands pb
-LEFT JOIN images i ON pb.logo_image_id = i.id
 LEFT JOIN (
     SELECT subject_id, COUNT(*) AS active_sessions
     FROM refresh_tokens
     WHERE subject_type = 'partner_brand' AND expires_at > now()
     GROUP BY subject_id
 ) rt ON rt.subject_id = pb.id
-ORDER BY pb.name ASC
+ORDER BY pb.created_at DESC
 `
 
 type ListPartnerBrandsRow struct {
-	ID                uuid.UUID `json:"id"`
-	PartnerID         uuid.UUID `json:"partner_id"`
-	Name              string    `json:"name"`
-	LogoImageID       uuid.UUID `json:"logo_image_id"`
-	Code              string    `json:"code"`
-	CreatedAt         time.Time `json:"created_at"`
-	UpdatedAt         time.Time `json:"updated_at"`
-	CanSellBrs        bool      `json:"can_sell_brs"`
-	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
-	LogoPlate         string    `json:"logo_plate"`
-	LogoStorageKey    *string   `json:"logo_storage_key"`
-	LogoMimeType      *string   `json:"logo_mime_type"`
-	LogoWidth         *int32    `json:"logo_width"`
-	LogoHeight        *int32    `json:"logo_height"`
-	LogoHash          *string   `json:"logo_hash"`
-	ActiveSessions    int32     `json:"active_sessions"`
+	ID                uuid.UUID  `json:"id"`
+	PartnerID         uuid.UUID  `json:"partner_id"`
+	Code              string     `json:"code"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
+	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
+	BrandID           uuid.UUID  `json:"brand_id"`
+	ActiveSessions    int32      `json:"active_sessions"`
 }
 
 func (q *Queries) ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow, error) {
@@ -341,98 +360,11 @@ func (q *Queries) ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.PartnerID,
-			&i.Name,
-			&i.LogoImageID,
 			&i.Code,
 			&i.CreatedAt,
 			&i.UpdatedAt,
-			&i.CanSellBrs,
-			&i.IsDefaultBrsBrand,
-			&i.LogoPlate,
-			&i.LogoStorageKey,
-			&i.LogoMimeType,
-			&i.LogoWidth,
-			&i.LogoHeight,
-			&i.LogoHash,
-			&i.ActiveSessions,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listPartnerBrandsByPartnerID = `-- name: ListPartnerBrandsByPartnerID :many
-SELECT 
-    pb.id, pb.partner_id, pb.name, pb.code, pb.created_at, pb.updated_at, pb.logo_image_id, pb.can_sell_brs, pb.is_default_brs_brand, pb.sessions_revoked_at, pb.logo_plate,
-    i.storage_key AS logo_storage_key,
-    i.mime_type   AS logo_mime_type,
-    i.width       AS logo_width,
-    i.height      AS logo_height,
-    i.hash        AS logo_hash,
-    COALESCE(rt.active_sessions, 0)::int AS active_sessions
-FROM partner_brands pb
-LEFT JOIN images i ON pb.logo_image_id = i.id
-LEFT JOIN (
-    SELECT subject_id, COUNT(*) AS active_sessions
-    FROM refresh_tokens
-    WHERE subject_type = 'partner_brand' AND expires_at > now()
-    GROUP BY subject_id
-) rt ON rt.subject_id = pb.id
-WHERE pb.partner_id = $1
-ORDER BY pb.created_at DESC
-`
-
-type ListPartnerBrandsByPartnerIDRow struct {
-	ID                uuid.UUID  `json:"id"`
-	PartnerID         uuid.UUID  `json:"partner_id"`
-	Name              string     `json:"name"`
-	Code              string     `json:"code"`
-	CreatedAt         time.Time  `json:"created_at"`
-	UpdatedAt         time.Time  `json:"updated_at"`
-	LogoImageID       uuid.UUID  `json:"logo_image_id"`
-	CanSellBrs        bool       `json:"can_sell_brs"`
-	IsDefaultBrsBrand bool       `json:"is_default_brs_brand"`
-	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
-	LogoPlate         string     `json:"logo_plate"`
-	LogoStorageKey    *string    `json:"logo_storage_key"`
-	LogoMimeType      *string    `json:"logo_mime_type"`
-	LogoWidth         *int32     `json:"logo_width"`
-	LogoHeight        *int32     `json:"logo_height"`
-	LogoHash          *string    `json:"logo_hash"`
-	ActiveSessions    int32      `json:"active_sessions"`
-}
-
-func (q *Queries) ListPartnerBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]ListPartnerBrandsByPartnerIDRow, error) {
-	rows, err := q.db.Query(ctx, listPartnerBrandsByPartnerID, partnerID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListPartnerBrandsByPartnerIDRow
-	for rows.Next() {
-		var i ListPartnerBrandsByPartnerIDRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.PartnerID,
-			&i.Name,
-			&i.Code,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.LogoImageID,
-			&i.CanSellBrs,
-			&i.IsDefaultBrsBrand,
 			&i.SessionsRevokedAt,
-			&i.LogoPlate,
-			&i.LogoStorageKey,
-			&i.LogoMimeType,
-			&i.LogoWidth,
-			&i.LogoHeight,
-			&i.LogoHash,
+			&i.BrandID,
 			&i.ActiveSessions,
 		); err != nil {
 			return nil, err
@@ -459,51 +391,28 @@ func (q *Queries) RevokeBrandSessions(ctx context.Context, id uuid.UUID) error {
 
 const updatePartnerBrand = `-- name: UpdatePartnerBrand :one
 UPDATE partner_brands
-SET
-    name                  = COALESCE($2, name),
-    logo_image_id         = COALESCE($3, logo_image_id),
-    code                  = COALESCE($4, code),
-    can_sell_brs          = COALESCE($5, can_sell_brs),
-    is_default_brs_brand  = COALESCE($6, is_default_brs_brand),
-    logo_plate            = COALESCE($7, logo_plate),
-    updated_at            = NOW()
+SET brand_id = $2, code = $3, updated_at = NOW()
 WHERE id = $1
-RETURNING id, partner_id, name, code, created_at, updated_at, logo_image_id, can_sell_brs, is_default_brs_brand, sessions_revoked_at, logo_plate
+RETURNING id, partner_id, code, created_at, updated_at, sessions_revoked_at, brand_id
 `
 
 type UpdatePartnerBrandParams struct {
-	ID                uuid.UUID `json:"id"`
-	Name              string    `json:"name"`
-	LogoImageID       uuid.UUID `json:"logo_image_id"`
-	Code              string    `json:"code"`
-	CanSellBrs        bool      `json:"can_sell_brs"`
-	IsDefaultBrsBrand bool      `json:"is_default_brs_brand"`
-	LogoPlate         string    `json:"logo_plate"`
+	ID      uuid.UUID `json:"id"`
+	BrandID uuid.UUID `json:"brand_id"`
+	Code    string    `json:"code"`
 }
 
 func (q *Queries) UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrandParams) (PartnerBrand, error) {
-	row := q.db.QueryRow(ctx, updatePartnerBrand,
-		arg.ID,
-		arg.Name,
-		arg.LogoImageID,
-		arg.Code,
-		arg.CanSellBrs,
-		arg.IsDefaultBrsBrand,
-		arg.LogoPlate,
-	)
+	row := q.db.QueryRow(ctx, updatePartnerBrand, arg.ID, arg.BrandID, arg.Code)
 	var i PartnerBrand
 	err := row.Scan(
 		&i.ID,
 		&i.PartnerID,
-		&i.Name,
 		&i.Code,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.LogoImageID,
-		&i.CanSellBrs,
-		&i.IsDefaultBrsBrand,
 		&i.SessionsRevokedAt,
-		&i.LogoPlate,
+		&i.BrandID,
 	)
 	return i, err
 }

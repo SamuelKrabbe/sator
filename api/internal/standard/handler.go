@@ -10,18 +10,19 @@ import (
 	"github.com/google/uuid"
 )
 
-// One-method interface declared here so this package need not import partner_brands.
-type BrsBrandResolver interface {
-	ResolveBrsBrandIDForSession(ctx context.Context, brandID uuid.UUID) (uuid.UUID, error)
+// Declared here so this package need not import brand.
+type SessionBrandResolver interface {
+	ResolveSessionBrandID(ctx context.Context, partnerBrandID uuid.UUID) (uuid.UUID, error)
+	ResolveBrsBrandIDForSession(ctx context.Context, partnerBrandID uuid.UUID) (uuid.UUID, error)
 }
 
 type StandardHandler struct {
 	service *StandardService
-	brs     BrsBrandResolver
+	brands  SessionBrandResolver
 }
 
-func NewStandardHandler(service *StandardService, brs BrsBrandResolver) *StandardHandler {
-	return &StandardHandler{service: service, brs: brs}
+func NewStandardHandler(service *StandardService, brands SessionBrandResolver) *StandardHandler {
+	return &StandardHandler{service: service, brands: brands}
 }
 
 // A body without "source" decodes to "", which validateCreateSource has no case
@@ -253,9 +254,14 @@ func (h *StandardHandler) ListAll(w http.ResponseWriter, r *http.Request) {
 func (h *StandardHandler) ListForSession(w http.ResponseWriter, r *http.Request) {
 	// Brand comes from the session, never the URL, or a guessed id reads another
 	// brand's standards.
-	brandID, err := genericauth.GetSubjectIDFromContext(r.Context())
+	partnerBrandID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+	brandID, err := h.brands.ResolveSessionBrandID(r.Context(), partnerBrandID)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
@@ -277,7 +283,7 @@ func (h *StandardHandler) ListBrsForSession(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	resolvedID, err := h.brs.ResolveBrsBrandIDForSession(r.Context(), brandID)
+	resolvedID, err := h.brands.ResolveBrsBrandIDForSession(r.Context(), brandID)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
