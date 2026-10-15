@@ -34,7 +34,7 @@ export function CultivarList() {
         if (!term) return cultivars
         return cultivars.filter((cultivar) =>
             foldForSearch(cultivar.name).includes(term)
-            || (cultivar.species_label !== null && foldForSearch(cultivar.species_label).includes(term)),
+            || (cultivar.species_label != null && foldForSearch(cultivar.species_label).includes(term)),
         )
     }, [cultivars, search])
 
@@ -112,7 +112,7 @@ interface CultivarCardProps {
 // for this cultivar is a valid state.
 function formatStandardPms(value: number | undefined, locale: string): string {
     if (value === undefined) return '—'
-    return toDisplayFormat(String(value), locale, 1, 1)
+    return toDisplayFormat(value, locale, 1, 1)
 }
 
 const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect }: CultivarCardProps) {

@@ -372,6 +372,20 @@ describe('CultivarList search', () => {
         expect(screen.queryByText('Xaraés')).not.toBeInTheDocument()
     })
 
+    // Records cached before species_label existed carry no such key at all.
+    it('keeps searching when a cached cultivar predates species_label', async () => {
+        const list = cultivars()
+        list.push({ ...list[1], id: 'cultivar-3', name: 'Marandú', species_label: 'Urochloa brizantha' })
+        // Xaraés fails the name test, so the label check is reached on a record without one.
+        delete (list[1] as Partial<CultivarWithDetailsResponse>).species_label
+        renderListWith({ cultivars: list, cultivarsCount: list.length })
+
+        await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar cultivar' }), 'brizantha')
+
+        expect(screen.getByText('Marandú')).toBeInTheDocument()
+        expect(screen.queryByText('Xaraés')).not.toBeInTheDocument()
+    })
+
     it('shows a no-match state that clears the search', async () => {
         renderSearchable()
         const input = screen.getByRole('searchbox', { name: 'Buscar cultivar' })
