@@ -20,11 +20,29 @@ function mockWide() {
   }))
 }
 
-function renderOverlay() {
+// A viewport of the given width: min-width queries match up to it, in px or (r)em.
+function mockViewport(width: number) {
+  return vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => {
+    const m = /min-width:\s*([\d.]+)(px|r?em)/.exec(query)
+    const min = m ? Number(m[1]) * (m[2] === 'px' ? 1 : 16) : 0
+    return {
+      matches: min <= width,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }
+  })
+}
+
+function renderOverlay(props: { inlineFrom?: 'md' | 'lg' | 'xl' } = {}) {
   return render(
     <ChakraProvider value={defaultSystem}>
       <PageHeaderProvider>
-        <HeaderActionOverlay icon={<span>icon</span>} label="Search users" closeLabel="Close">
+        <HeaderActionOverlay icon={<span>icon</span>} label="Search users" closeLabel="Close" {...props}>
           <input aria-label="control" />
         </HeaderActionOverlay>
       </PageHeaderProvider>
@@ -85,6 +103,22 @@ describe('HeaderActionOverlay', () => {
   it('renders children inline at `md` and up, with no trigger', () => {
     const spy = mockWide()
     renderOverlay()
+    expect(screen.getByLabelText('control')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Search users' })).not.toBeInTheDocument()
+    spy.mockRestore()
+  })
+
+  it('stays collapsed below its own inlineFrom breakpoint', () => {
+    const spy = mockViewport(1024)
+    renderOverlay({ inlineFrom: 'xl' })
+    expect(screen.getByRole('button', { name: 'Search users' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('control')).not.toBeInTheDocument()
+    spy.mockRestore()
+  })
+
+  it('goes inline once the viewport reaches inlineFrom', () => {
+    const spy = mockViewport(1280)
+    renderOverlay({ inlineFrom: 'xl' })
     expect(screen.getByLabelText('control')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Search users' })).not.toBeInTheDocument()
     spy.mockRestore()

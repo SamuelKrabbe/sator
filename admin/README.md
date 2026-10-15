@@ -75,7 +75,11 @@ A page calls `usePageHeader(titleKey)` and portals its controls through
 Below `md` they collapse into icon triggers over the 52px header row
 (`HeaderActionOverlay.tsx`), which is why the header is `position: relative`. Only
 one overlay may be open at a time, and that is a flag on the provider rather than
-per-component state — two absolute panels on one row have no defined winner.
+per-component state — two absolute panels on one row have no defined winner. A
+page whose actions overflow the row at `md` passes `inlineFrom`: Marcas and
+Cultivares keep their filter collapsed until `lg`, Códigos its two filters until
+`xl`. Before that, at 768 the title shrank to "M…" and Códigos pushed its add
+button off-screen.
 
 Branch on breakpoint with `useBreakpointValue(..., { ssr: false })` and a single
 early return, never a CSS `display` toggle: two mounted surfaces stay subscribed

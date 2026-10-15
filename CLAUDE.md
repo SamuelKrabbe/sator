@@ -230,7 +230,8 @@ its dep tree in — anchor the match at the package boundary.
 A page does not render its own actions: `usePageHeader(titleKey)` plus
 `PageActions` into `PAGE_ACTIONS_SLOT_ID`, ordered search, filter, create, empty
 slots omitted; below `md` they collapse into icon triggers over the 52px header
-row. Branch with `useBreakpointValue(..., { ssr: false })` and one early return,
+row — or below `inlineFrom` (`lg`/`xl`) where the row cannot hold them; measure
+every width in Chromium, not jsdom. Branch with `useBreakpointValue(..., { ssr: false })` and one early return,
 never a CSS `display` toggle. Every select is `components/ui/AppSelect.tsx`.
 `boxSizing="content-box"` plus `w="full"` adds the padding *on top* of 100% —
 carry a safe-area inset in the height instead.

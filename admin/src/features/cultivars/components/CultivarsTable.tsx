@@ -151,10 +151,12 @@ export function CultivarsTable() {
                                 />
                             </Box>
                         </HeaderActionOverlay>
-                        <HeaderActionOverlay icon={<MdFilterList />} label={t('cultivars.genusFilterLabel')} closeLabel={t('common.close')}>
+                        {/* Inline from lg: at 768 it squeezed the title to "Cu…". */}
+                        <HeaderActionOverlay icon={<MdFilterList />} label={t('cultivars.genusFilterLabel')} closeLabel={t('common.close')} inlineFrom="lg">
                             <AppSelect
-                                w={{ base: "full", md: "auto" }}
-                                minW={{ md: "180px" }}
+                                w={{ base: "full", lg: "auto" }}
+                                // 180px wrapped "Todos os gêneros" onto a hidden second line.
+                                minW={{ lg: "200px" }}
                                 label={t('cultivars.genusFilterLabel')}
                                 placeholder={t('cultivars.genusFilterAll')}
                                 emptyOptionLabel={t('cultivars.genusFilterAll')}

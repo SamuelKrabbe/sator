@@ -179,10 +179,12 @@ export function CodesGrid() {
                                     </Box>
                                 </HeaderActionOverlay>
 
-                                <HeaderActionOverlay icon={<MdFilterList />} label={t('codes.partnerFilterLabel')} closeLabel={t('common.close')}>
+                                {/* Four actions overflow the 52px row until xl: at 768 they pushed the title
+                                    out and the add button off-screen. */}
+                                <HeaderActionOverlay icon={<MdFilterList />} label={t('codes.partnerFilterLabel')} closeLabel={t('common.close')} inlineFrom="xl">
                                     <AppSelect
-                                        w={{ base: "full", md: "auto" }}
-                                        minW={{ md: "180px" }}
+                                        w={{ base: "full", xl: "auto" }}
+                                        minW={{ xl: "200px" }}
                                         label={t('codes.partnerFilterLabel')}
                                         placeholder={t('codes.allPartnersOption')}
                                         emptyOptionLabel={t('codes.allPartnersOption')}
@@ -192,10 +194,10 @@ export function CodesGrid() {
                                     />
                                 </HeaderActionOverlay>
 
-                                <HeaderActionOverlay icon={<MdFilterList />} label={t('codes.brandFilterLabel')} closeLabel={t('common.close')}>
+                                <HeaderActionOverlay icon={<MdFilterList />} label={t('codes.brandFilterLabel')} closeLabel={t('common.close')} inlineFrom="xl">
                                     <AppSelect
-                                        w={{ base: "full", md: "auto" }}
-                                        minW={{ md: "180px" }}
+                                        w={{ base: "full", xl: "auto" }}
+                                        minW={{ xl: "200px" }}
                                         label={t('codes.brandFilterLabel')}
                                         placeholder={t('codes.allBrandsOption')}
                                         emptyOptionLabel={t('codes.allBrandsOption')}
@@ -211,6 +213,9 @@ export function CodesGrid() {
                                     size="md"
                                     textStyle="label"
                                     flexShrink={0}
+                                    // Square while icon-only, so four actions still leave the title whole at 360.
+                                    minW="44px"
+                                    px={{ base: 0, md: 4 }}
                                     _hover={{ bg: "primaryHover" }}
                                     onClick={handleAdd}
                                 >

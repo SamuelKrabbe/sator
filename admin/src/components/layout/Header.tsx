@@ -136,7 +136,8 @@ export function Header() {
             </Text>
 
             <HStack gap={{ base: 1, sm: 2 }} flexShrink={0} justify="flex-end">
-                <HStack id={PAGE_ACTIONS_SLOT_ID} gap={2} />
+                {/* 4px below sm: Códigos' four actions left "Códigos" 15px short at 360. */}
+                <HStack id={PAGE_ACTIONS_SLOT_ID} gap={{ base: 1, sm: 2 }} />
                 {!isSidebarVisible && (
                     <HStack inert={isOverlayOpen} aria-hidden={isOverlayOpen || undefined}>
                         <AccountSurface trigger={<ProfileLink />} />
