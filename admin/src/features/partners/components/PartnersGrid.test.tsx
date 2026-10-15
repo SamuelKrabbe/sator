@@ -423,9 +423,10 @@ describe('Partners, their brands and their codes', () => {
         getAllPartnerBrandsMock.mockResolvedValue([code('c1', 'p1', 'b3'), code('c2', 'p1', 'b3'), code('c3', 'p2', 'b1')])
         await loginToPartners()
         await screen.findByText('Basso')
+        // Brands and codes arrive on separate fetches, so each count waits on its own.
         expect(await screen.findByText('2 marcas')).toBeInTheDocument()
         expect(screen.getByText('1 marca')).toBeInTheDocument()
-        expect(screen.getByText('2 códigos')).toBeInTheDocument()
+        expect(await screen.findByText('2 códigos')).toBeInTheDocument()
         expect(screen.getByText('1 código')).toBeInTheDocument()
     })
 
