@@ -116,6 +116,17 @@ describe('CultivarDialog live auto-toggle while typing', () => {
     expect(checkbox).toBeChecked();
   });
 
+  it('keeps a stored BRS flag when an edit renames the cultivar to a non-BRS name', async () => {
+    renderDialog(cultivar({ name: 'Xaraes', is_brs: true }));
+
+    const dialog = await findFormDialog();
+    const checkbox = within(dialog).getByRole('checkbox', { hidden: true });
+    expect(checkbox).toBeChecked();
+
+    fireEvent.change(within(dialog).getByPlaceholderText('Nome da cultivar'), { target: { value: 'Xaraes 2' } });
+    expect(checkbox).toBeChecked();
+  });
+
   it('stops auto-toggling once the admin manually touches the checkbox', async () => {
     renderDialog(null);
 

@@ -80,7 +80,8 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
 
     const handleNameChange = (value: string) => {
         setName(value);
-        if (!userTouchedBrs) {
+        // A stored flag is the admin's decision; the name prefix only seeds a new row.
+        if (!isEdit && !userTouchedBrs) {
             setIsBrs(shouldAutoCheckBrs(value, userTouchedBrs));
         }
     };
