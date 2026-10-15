@@ -53,3 +53,31 @@ describe('Footer bottom padding', () => {
         expect(getComputedStyle(screen.getByRole('contentinfo')).paddingBottom).not.toContain('env(safe-area-inset-bottom)')
     })
 })
+
+describe('Footer store slot', () => {
+    const store = (overrides: Partial<PartnerResponse>) =>
+        ({ id: 'p', slug: 'p', logo_image_id: 'img', is_active: true, created_at: '', updated_at: '', ...overrides })
+
+    it('shows the store between MHM and Basso', () => {
+        renderFooter({ partner: store({ name: 'Vetmais', logo_plate: 'light' }), url: 'blob:vetmais' })
+        const alts = screen.getAllByRole('img').map((i) => i.getAttribute('alt'))
+        expect(alts).toEqual(['MHM Logo', 'Vetmais', 'Basso Pancotte Logo'])
+    })
+
+    it('omits the store slot when the seller is Basso', () => {
+        renderFooter({ partner: store({ name: 'Basso Pancotte' }), url: 'blob:basso' })
+        expect(screen.getAllByRole('img')).toHaveLength(2)
+    })
+
+    it('puts a dark-plate store logo on its own dark patch', () => {
+        renderFooter({ partner: store({ name: 'Germano', logo_plate: 'dark' }), url: 'blob:g' })
+        expect(screen.getByAltText('Germano').parentElement).toHaveAttribute('data-plate', 'dark')
+    })
+
+    // A separator with nothing after it reads as a broken strip.
+    it('shows only the credits and one separator while the logo URL is unresolved', () => {
+        renderFooter({ partner: store({ name: 'Vetmais' }), url: null })
+        expect(screen.getAllByRole('img')).toHaveLength(2)
+        expect(screen.getAllByRole('separator')).toHaveLength(1)
+    })
+})
