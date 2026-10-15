@@ -26,6 +26,25 @@ const groupedNav = NAV_ITEMS.reduce<Record<string, NavItem[]>>((acc, item) => {
   return acc;
 }, {});
 
+// Blocked site data makes localStorage throw; the preference is a convenience, so the
+// sidebar falls back to the breakpoint default rather than taking the console down.
+function readStoredCollapsed(): string | null {
+    try {
+        return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+    } catch (error) {
+        console.warn("sidebar preference unreadable", error);
+        return null;
+    }
+}
+
+function writeStoredCollapsed(value: string): void {
+    try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, value);
+    } catch (error) {
+        console.warn("sidebar preference not saved", error);
+    }
+}
+
 export function Sidebar() {
     const { pathname } = useLocation();
     const { t } = useLanguage();
@@ -39,7 +58,7 @@ export function Sidebar() {
     // A stored value is a manual override, so absence has to keep falling
     // through to the isDesktop default rather than resolving to false.
     const [manualOverride, setManualOverride] = useState<boolean | null>(() => {
-        const stored = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+        const stored = readStoredCollapsed();
         if (stored === "true") return false;
         if (stored === "false") return true;
         return null;
@@ -49,7 +68,7 @@ export function Sidebar() {
     const toggle = () => {
         const next = !isOpen;
         setManualOverride(next);
-        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(!next));
+        writeStoredCollapsed(String(!next));
     };
 
     const collapseOnMobile = () => {
@@ -93,7 +112,7 @@ export function Sidebar() {
             </IconButton>
 
             {/* Navigation */}
-            <VStack as="nav" gap={0} px={isOpen ? 3 : 2} pt={4} pb={2} align="stretch" flex={1} overflowY="auto">
+            <VStack as="nav" aria-label={t('nav.ariaLabel')} gap={0} px={isOpen ? 3 : 2} pt={4} pb={2} align="stretch" flex={1} overflowY="auto">
                 {Object.entries(groupedNav).map(([section, items]) => (
                     <Box key={section} mb={3}>
                         {isOpen && (

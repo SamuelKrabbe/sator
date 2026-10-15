@@ -79,7 +79,15 @@ export function LogoPlateField({ name, url, plate, isLoading, onPlateChange }: P
                     {PLATE_SWATCHES.map(({ plate: value, hex }) => (
                         // No radio dot: beside a colour chip it read as a second
                         // swatch. The chip is the control, and the ring is its state.
-                        <RadioGroup.Item key={value} value={value} cursor="pointer">
+                        // The ring rides on the item: the hidden input takes focus, and with no
+                        // control drawn nothing else would show where it is.
+                        <RadioGroup.Item
+                            key={value}
+                            value={value}
+                            cursor="pointer"
+                            borderRadius="control"
+                            _focusVisible={{ outline: "2px solid", outlineColor: "primary", outlineOffset: "2px" }}
+                        >
                             <RadioGroup.ItemHiddenInput />
                             <RadioGroup.ItemText>
                                 <HStack
