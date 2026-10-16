@@ -72,6 +72,20 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 - **No database backup exists**, and `dev-sator-api` was taken down on purpose on
   2026-10-07 — production is the only environment with an API.
 
+## Landed: the first sheet open no longer stutters, 2026-10-16
+
+On a Poco X6 the first one or two cultivar sheet opens after every launch stuttered
+mid-slide, then ran smooth. A CDP trace of the installed PWA showed 40 of ~95
+frames dropped on the first open and a one-time 113ms `FinishPaintRenderPass` on
+the GPU compositor thread — the driver's first-use cost for a render surface. The
+slide itself was already a compositor animation, so "move it off the main thread"
+had nothing to move. The surfaces were the backdrop's `blur(4px)` and the panel's
+Chakra `fade-in`. Each removed alone, or a warm-up open at 1% opacity, only moved
+the stall to a later open; removing both left no extra render surface, no stall,
+and 0-2 dropped frames per slide. Both apps' drawer and dialog scrims are flat
+now and sheets slide without fading (M3 does neither). Removing both was measured;
+dropping the dialog blur too is for consistency, not measured.
+
 ## Landed: resellers, 2026-10-15
 
 A store can now sell a brand it does not own. `brands` holds the product (owner,
@@ -999,6 +1013,12 @@ Vite's dev request for `standards/brsApi.ts`, so count API requests only.
   is real), attach with `adb forward tcp:9222 localabstract:chrome_devtools_remote`
   plus Playwright's `connectOverCDP`, and use CDP `ServiceWorker.stopWorker` to
   reproduce the stopped-worker condition on demand.
+- **Animation smoothness:** eyes are not evidence. Over the same CDP attach, run
+  `Tracing.start` with `disabled-by-default-devtools.timeline.frame`, `cc`, `gpu`
+  and `viz`, mark each open with `performance.mark`, then count
+  `PipelineReporter` states (`STATE_DROPPED`) and `RenderSurfaceReasonCount` per
+  open. Attach only to a page id that appeared after start, or a swipe-away kills
+  the run; injecting CSS with `page.addStyleTag` A/B-tests a fix without a deploy.
 
 ## Why three theme rules read the way they do
 

@@ -16,14 +16,43 @@ export const slotRecipes = {
         // outside the backdrop and showed the header undimmed as a hairline.
         inset: "-2px",
         bg: "blackAlpha.700",
-        backdropFilter: "blur(4px)",
       },
       // No zIndex here: zag copies content's z-index onto the backdrop, so pinning the
-      // positioner lower puts the blur on top of the drawer's own content.
+      // positioner lower puts the backdrop on top of the drawer's own content.
       content: {
         bg: "bg",
         color: "text",
         boxShadow: "drawer",
+      },
+    },
+    // Slide only, as M3 sheets do: the fade (and the old backdrop blur) made a render
+    // surface whose first draw after launch stalled a Poco X6's GPU ~115ms mid-slide.
+    variants: {
+      placement: {
+        start: {
+          content: {
+            _open: { animationName: { base: "slide-from-left-full", _rtl: "slide-from-right-full" } },
+            _closed: { animationName: { base: "slide-to-left-full", _rtl: "slide-to-right-full" } },
+          },
+        },
+        end: {
+          content: {
+            _open: { animationName: { base: "slide-from-right-full", _rtl: "slide-from-left-full" } },
+            _closed: { animationName: { base: "slide-to-right-full", _rtl: "slide-to-left-full" } },
+          },
+        },
+        top: {
+          content: {
+            _open: { animationName: "slide-from-top-full" },
+            _closed: { animationName: "slide-to-top-full" },
+          },
+        },
+        bottom: {
+          content: {
+            _open: { animationName: "slide-from-bottom-full" },
+            _closed: { animationName: "slide-to-bottom-full" },
+          },
+        },
       },
     },
   },
@@ -59,7 +88,6 @@ export const slotRecipes = {
         // outside the backdrop and showed the header undimmed as a hairline.
         inset: "-2px",
         bg: "blackAlpha.700",
-        backdropFilter: "blur(4px)",
       },
       // zIndex deliberately absent, same reason as the drawer above.
       positioner: {

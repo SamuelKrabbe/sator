@@ -294,17 +294,32 @@ describe('theme system', () => {
     }
   })
 
-  it('never leaves the blurred backdrop above its own positioner', () => {
+  it('never leaves the backdrop above its own positioner', () => {
     // zag copies content's z-index onto the backdrop, so a lower positioner ends up
-    // under it and the blur lands on the panel. Equal is correct; DOM order decides.
+    // under it and the scrim lands on the panel. Equal is correct; DOM order decides.
     for (const role of ['drawer', 'dialog'] as const) {
       const base = system.getSlotRecipe(role).base as Record<string, Record<string, unknown>>
-      expect(base.backdrop.backdropFilter).toBe('blur(4px)')
       expect(base.positioner.zIndex).toBe(base.content.zIndex)
     }
     // Chakra's own recipe already equalises the drawer slots, so only asserting
     // against Sator's recipe source can catch a reintroduced positioner zIndex.
     expect((slotRecipes.drawer.base as Record<string, unknown>).positioner).toBeUndefined()
+  })
+
+  // Each was a render surface redrawn every frame of the slide; on a Poco X6 their
+  // first draw after launch is what made the first sheet open stutter.
+  it('slides sheets without a blurred scrim or a fade', () => {
+    for (const role of ['drawer', 'dialog'] as const) {
+      const base = system.getSlotRecipe(role).base as Record<string, Record<string, unknown>>
+      expect(base.backdrop.backdropFilter).toBeUndefined()
+    }
+    const placement = (system.getSlotRecipe('drawer').variants as Record<string, Record<string, Record<string, Record<string, unknown>>>>).placement
+    for (const side of ['start', 'end', 'top', 'bottom']) {
+      const content = placement[side].content as Record<string, { animationName: unknown }>
+      for (const state of ['_open', '_closed']) {
+        expect(JSON.stringify(content[state].animationName)).not.toContain('fade')
+      }
+    }
   })
 
   it('collapses motion under prefers-reduced-motion without cancelling it', () => {
