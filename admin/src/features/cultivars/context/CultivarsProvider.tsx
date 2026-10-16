@@ -96,15 +96,22 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     let isMounted = true;
     setIsDetailsLoading(true);
     setError(null);
+    setDetails(null);
 
+    // A late answer for a cultivar the drawer has since left must not land on the
+    // current one, hence the isMounted checks after every await.
     const loadDetails = async () => {
       try {
-        const currentDetails = await CultivarsRepository.getCachedDetailsByCultivarID(cultivarId);
-        if (isMounted && currentDetails) {
-          setDetails(currentDetails);
+        const fresh = await CultivarsRepository.refreshDetails(cultivarId);
+        if (isMounted) setDetails(fresh);
+      } catch (networkErr) {
+        console.error("[CultivarsProvider] Fresh details fetch failed, using the cache", networkErr);
+        try {
+          const cached = await CultivarsRepository.getCachedDetailsByCultivarID(cultivarId);
+          if (isMounted) setDetails(cached);
+        } catch {
+          if (isMounted) setError("Falha ao carregar detalhes contextuais.");
         }
-      } catch {
-        if (isMounted) setError("Falha ao carregar detalhes contextuais.");
       } finally {
         if (isMounted) setIsDetailsLoading(false);
       }

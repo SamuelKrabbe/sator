@@ -109,6 +109,7 @@ export const en = {
     passwordTooShort: 'The new password must be at least 8 characters.',
     passwordMismatch: 'Passwords do not match.',
     passwordCurrentWrong: 'The current password is incorrect.',
+    passwordRateLimited: 'Too many incorrect current-password attempts. Try again later.',
     passwordUpdateError: 'Error updating password.',
     passwordUpdatedSuccess: 'Password changed successfully!',
     displayNameSectionTitle: 'Display name',
@@ -263,6 +264,8 @@ export const en = {
     maxPlaceholder: 'Max',
     rangeInvertedError: 'The minimum cannot be greater than the maximum.',
     integerRequiredError: 'Enter a whole number, without decimals.',
+    indicatorOutOfRangeError: 'Indicators range from 0 to 20.',
+    rainfallNegativeError: 'Minimum rainfall cannot be negative.',
   },
   partners: {
     deleteAria: 'Delete partner',

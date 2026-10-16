@@ -107,6 +107,7 @@ export const pt = {
     passwordTooShort: 'A nova senha deve ter pelo menos 8 caracteres.',
     passwordMismatch: 'As senhas não coincidem.',
     passwordCurrentWrong: 'A senha atual está incorreta.',
+    passwordRateLimited: 'Muitas tentativas com a senha atual incorreta. Tente novamente mais tarde.',
     passwordUpdateError: 'Erro ao atualizar senha.',
     passwordUpdatedSuccess: 'Senha alterada com sucesso!',
     displayNameSectionTitle: 'Nome de exibição',
@@ -261,6 +262,8 @@ export const pt = {
     maxPlaceholder: 'Máx',
     rangeInvertedError: 'O valor mínimo não pode ser maior que o máximo.',
     integerRequiredError: 'Informe um número inteiro, sem casas decimais.',
+    indicatorOutOfRangeError: 'Os indicadores vão de 0 a 20.',
+    rainfallNegativeError: 'A precipitação mínima não pode ser negativa.',
   },
   partners: {
     deleteAria: 'Excluir parceiro',

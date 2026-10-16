@@ -191,4 +191,15 @@ describe('ProfilePage password change', () => {
 
         expect(await screen.findByText('A senha atual está incorreta.')).toBeInTheDocument()
     })
+
+    it('tells the user to wait when the API rate-limits the current-password check', async () => {
+        acceptLegalTerms()
+        getUsersMock.mockResolvedValue([owner()])
+        updateUserMock.mockRejectedValue(new ApiError('too many', 429, 'current_password_rate_limited'))
+
+        const { testUser } = await loginAndGoToProfile(owner())
+        await fillAndSubmit(testUser)
+
+        expect(await screen.findByText('Muitas tentativas com a senha atual incorreta. Tente novamente mais tarde.')).toBeInTheDocument()
+    })
 })

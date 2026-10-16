@@ -109,6 +109,7 @@ export const es = {
     passwordTooShort: 'La nueva contraseña debe tener al menos 8 caracteres.',
     passwordMismatch: 'Las contraseñas no coinciden.',
     passwordCurrentWrong: 'La contraseña actual es incorrecta.',
+    passwordRateLimited: 'Demasiados intentos con la contraseña actual incorrecta. Inténtelo de nuevo más tarde.',
     passwordUpdateError: 'Error al actualizar la contraseña.',
     passwordUpdatedSuccess: '¡Contraseña cambiada con éxito!',
     displayNameSectionTitle: 'Nombre para mostrar',
@@ -263,6 +264,8 @@ export const es = {
     maxPlaceholder: 'Máx',
     rangeInvertedError: 'El mínimo no puede ser mayor que el máximo.',
     integerRequiredError: 'Ingrese un número entero, sin decimales.',
+    indicatorOutOfRangeError: 'Los indicadores van de 0 a 20.',
+    rainfallNegativeError: 'La precipitación mínima no puede ser negativa.',
   },
   partners: {
     deleteAria: 'Eliminar socio',

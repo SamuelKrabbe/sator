@@ -283,9 +283,12 @@ export function ProfilePage() {
             setTimeout(() => setPwSuccess(false), 3000);
         } catch (err) {
             console.log(err instanceof Error ? err.message : "");
-            setPwError(err instanceof ApiError && err.code === 'invalid_current_password'
-                ? t('profile.passwordCurrentWrong')
-                : t('profile.passwordUpdateError'));
+            const code = err instanceof ApiError ? err.code : undefined;
+            setPwError(
+                code === 'invalid_current_password' ? t('profile.passwordCurrentWrong')
+                : code === 'current_password_rate_limited' ? t('profile.passwordRateLimited')
+                : t('profile.passwordUpdateError'),
+            );
         } finally {
             setPwLoading(false);
         }

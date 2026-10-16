@@ -16,6 +16,20 @@ export const CultivarsRepository = {
   getCachedCultivarByID: (id: string) => cultivarCache.getCachedCultivarByID(id),
   getCachedDetailsByCultivarID: (cultivarId: string) => detailsCache.getCachedCultivarDetailsByCultivarID(cultivarId),
 
+  // The drawer edits from this record and the update replaces non-text columns, so
+  // the cache alone could overwrite another staff member's newer values. No details on
+  // the server means a cached record is stale too, or the save would PATCH a deleted row.
+  async refreshDetails(cultivarId: string): Promise<CultivarDetailsResponse | null> {
+    const { details } = await api.getCultivarWithDetailsByID(cultivarId);
+    if (details) {
+      await detailsCache.cacheCultivarDetails(details);
+      return details;
+    }
+    const stale = await detailsCache.getCachedCultivarDetailsByCultivarID(cultivarId);
+    if (stale) await detailsCache.deleteCachedCultivarDetailsByID(stale.id);
+    return null;
+  },
+
   async createCultivar(data: CultivarCreateRequest): Promise<CultivarResponse> {
     const networkItem = await api.createCultivar(data);
     await cultivarCache.cacheCultivar(networkItem);

@@ -45,6 +45,8 @@ export function CultivarDetailsDrawer({ cultivar, open, onClose }: Props) {
   const errorDescription = (err: unknown): string => {
     if (err instanceof ApiError && err.code === 'range_inverted') return t('cultivarsDetails.rangeInvertedError');
     if (err instanceof ApiError && err.code === 'integer_required') return t('cultivarsDetails.integerRequiredError');
+    if (err instanceof ApiError && err.code === 'indicator_out_of_range') return t('cultivarsDetails.indicatorOutOfRangeError');
+    if (err instanceof ApiError && err.code === 'rainfall_negative') return t('cultivarsDetails.rainfallNegativeError');
     return t('cultivarsDetails.genericRetry');
   };
 
