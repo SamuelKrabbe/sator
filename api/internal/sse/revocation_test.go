@@ -1,6 +1,7 @@
 package sse
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
@@ -14,7 +15,7 @@ func newTestService() *EventService {
 func (s *EventService) addTestClient(subjectType, subjectID string) *client {
 	c := &client{
 		events:      make(chan sqlc.Event, 1),
-		revoked:     make(chan struct{}, 1),
+		revoked:     make(chan string, 1),
 		refresh:     make(chan struct{}, 1),
 		subjectType: subjectType,
 		subjectID:   subjectID,
@@ -40,7 +41,7 @@ func TestRevokeSessionsReachesOnlyTheNamedBrand(t *testing.T) {
 	sibling := s.addTestClient(partnerauth.SubjectType, "brand-2")
 	staff := s.addTestClient("user", "brand-1")
 
-	s.RevokeSessions(partnerauth.SubjectType, "brand-1")
+	s.RevokeSessions(partnerauth.SubjectType, "brand-1", "sessions_revoked")
 
 	if !wasSignalled(target) {
 		t.Fatal("expected the named brand's session to be signalled")
@@ -58,8 +59,8 @@ func TestRevokeSessionsIsIdempotentWhileUndelivered(t *testing.T) {
 	s := newTestService()
 	target := s.addTestClient(partnerauth.SubjectType, "brand-1")
 
-	s.RevokeSessions(partnerauth.SubjectType, "brand-1")
-	s.RevokeSessions(partnerauth.SubjectType, "brand-1")
+	s.RevokeSessions(partnerauth.SubjectType, "brand-1", "sessions_revoked")
+	s.RevokeSessions(partnerauth.SubjectType, "brand-1", "sessions_revoked")
 
 	if !wasSignalled(target) {
 		t.Fatal("expected a signal")
@@ -73,9 +74,24 @@ func TestRevokeSessionsWithNoMatchingClientIsANoop(t *testing.T) {
 	s := newTestService()
 	other := s.addTestClient(partnerauth.SubjectType, "brand-2")
 
-	s.RevokeSessions(partnerauth.SubjectType, "brand-1")
+	s.RevokeSessions(partnerauth.SubjectType, "brand-1", "sessions_revoked")
 
 	if wasSignalled(other) {
 		t.Fatal("an unrelated brand was signalled")
+	}
+}
+
+// app/ picks its sign-in banner from this; a deactivated partner must not read as
+// a staff-ended session.
+func TestRevokeSessionsCarriesTheReasonToTheFrame(t *testing.T) {
+	s := newTestService()
+	target := s.addTestClient(partnerauth.SubjectType, "brand-1")
+
+	s.RevokeSessions(partnerauth.SubjectType, "brand-1", "partner_inactive")
+
+	var buf bytes.Buffer
+	writeRevokeFrame(&buf, <-target.revoked)
+	if got, want := buf.String(), "event: session_revoked\ndata: {\"reason\":\"partner_inactive\"}\n\n"; got != want {
+		t.Fatalf("frame %q, want %q", got, want)
 	}
 }

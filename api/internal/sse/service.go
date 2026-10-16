@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"sync"
@@ -26,8 +27,9 @@ var brandVisibleEntities = map[string]bool{
 // One connected stream. The subject id is what lets a revocation reach exactly
 // one brand rather than every brand session on the server.
 type client struct {
-	events  chan sqlc.Event
-	revoked chan struct{}
+	events chan sqlc.Event
+	// Carries the reason, which app/ shows on its sign-in screen.
+	revoked chan string
 	// Capacity 1 for the same reason as revoked: a queued signal already says
 	// everything a second one would.
 	refresh     chan struct{}
@@ -71,7 +73,7 @@ func (s *EventService) RegisterClient(
 		events: make(chan sqlc.Event, 50),
 		// Capacity 1: a second revocation for a session already told to go adds
 		// nothing, and must not block the caller.
-		revoked:     make(chan struct{}, 1),
+		revoked:     make(chan string, 1),
 		refresh:     make(chan struct{}, 1),
 		subjectType: subjectType,
 		subjectID:   subjectID,
@@ -110,10 +112,10 @@ func (s *EventService) RegisterClient(
 		case <-heartbeat.C:
 			fmt.Fprintf(w, ": heartbeat\n\n")
 			flusher.Flush()
-		case <-c.revoked:
+		case reason := <-c.revoked:
 			// Unnumbered and never persisted: this is a control frame for the
 			// live session, not a change anything can catch up on later.
-			fmt.Fprintf(w, "event: session_revoked\ndata: {}\n\n")
+			writeRevokeFrame(w, reason)
 			flusher.Flush()
 			return
 		case <-c.refresh:
@@ -169,15 +171,23 @@ func (s *EventService) Broadcast(e sqlc.Event) {
 	}
 }
 
-// Tells one subject's live streams to sign out. Offline or disconnected sessions
-// hear nothing and are stopped instead by their next refresh failing.
-func (s *EventService) RevokeSessions(subjectType, subjectID string) {
+func writeRevokeFrame(w io.Writer, reason string) {
+	data, _ := json.Marshal(struct {
+		Reason string `json:"reason"`
+	}{reason})
+	fmt.Fprintf(w, "event: session_revoked\ndata: %s\n\n", data)
+}
+
+// Tells one subject's live streams to sign out, with the API error code the guard
+// would answer their next request with. Offline or disconnected sessions hear
+// nothing and are stopped instead by that request failing.
+func (s *EventService) RevokeSessions(subjectType, subjectID, reason string) {
 	for _, c := range s.snapshotClients() {
 		if c.subjectType != subjectType || c.subjectID != subjectID {
 			continue
 		}
 		select {
-		case c.revoked <- struct{}{}:
+		case c.revoked <- reason:
 		default:
 		}
 	}

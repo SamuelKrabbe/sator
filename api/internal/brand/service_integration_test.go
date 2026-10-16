@@ -18,8 +18,10 @@ type recordedSignals struct {
 	refreshed []string
 }
 
-func (r *recordedSignals) Broadcast(sqlc.Event)                {}
-func (r *recordedSignals) RevokeSessions(_ string, id string)  { r.revoked = append(r.revoked, id) }
+func (r *recordedSignals) Broadcast(sqlc.Event) {}
+func (r *recordedSignals) RevokeSessions(_ string, id string, _ string) {
+	r.revoked = append(r.revoked, id)
+}
 func (r *recordedSignals) RefreshSessions(_ string, id string) { r.refreshed = append(r.refreshed, id) }
 func (r *recordedSignals) RefreshAllSessions(string)           {}
 

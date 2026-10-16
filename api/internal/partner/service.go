@@ -209,6 +209,14 @@ func (s *PartnerService) UpdatePartner(
 		return PartnerModel{}, fmt.Errorf("checking default BRS ownership: %w", err)
 	}
 
+	var deactivatedCodeIDs []uuid.UUID
+	if existing.IsActive && !isActive {
+		deactivatedCodeIDs, err = qtx.ListPartnerBrandIDsByPartnerID(ctx, partnerID)
+		if err != nil {
+			return PartnerModel{}, fmt.Errorf("listing the partner's codes: %w", err)
+		}
+	}
+
 	// A credit reads this partner's name, logo and site live, so the footer must refetch.
 	credited, err := qtx.IsPartnerCredited(ctx, &partnerID)
 	if err != nil {
@@ -258,6 +266,10 @@ func (s *PartnerService) UpdatePartner(
 	}
 	if brsFallbackNeedsRefresh(ownsDefaultBrs, existing.LogoImageID, logoImageID) {
 		s.e.RefreshAllSessions(genericauth.PartnerBrandSubjectType)
+	}
+	// The guard already refuses their next request; this makes an open app leave now.
+	for _, id := range deactivatedCodeIDs {
+		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String(), genericauth.CodePartnerInactive)
 	}
 
 	// Automatic Cleanup: If logo changed, attempt to delete the old logo!
@@ -352,7 +364,7 @@ func (s *PartnerService) DeletePartner(
 		s.e.Broadcast(event)
 	}
 	for _, id := range codeIDs {
-		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String())
+		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String(), genericauth.CodePartnerInactive)
 	}
 	// The default BRS brand goes with its owner, and every fallback session holds it.
 	if ownsDefaultBrs {

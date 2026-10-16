@@ -16,11 +16,20 @@ import (
 	"github.com/google/uuid"
 )
 
-type recordedSignals struct{ refreshedAll int }
+type recordedSignals struct {
+	refreshedAll int
+	// Code id to the reason its sessions were told.
+	revoked map[string]string
+}
 
-func (r *recordedSignals) Broadcast(sqlc.Event)              {}
-func (r *recordedSignals) RevokeSessions(_ string, _ string) {}
-func (r *recordedSignals) RefreshAllSessions(string)         { r.refreshedAll++ }
+func (r *recordedSignals) Broadcast(sqlc.Event) {}
+func (r *recordedSignals) RevokeSessions(_ string, id string, reason string) {
+	if r.revoked == nil {
+		r.revoked = map[string]string{}
+	}
+	r.revoked[id] = reason
+}
+func (r *recordedSignals) RefreshAllSessions(string) { r.refreshedAll++ }
 
 type fanoutFixture struct {
 	svc     *PartnerService
@@ -28,6 +37,8 @@ type fanoutFixture struct {
 	actorID uuid.UUID
 	owner   sqlc.Partner
 	other   sqlc.Partner
+	// Sold by other, so other's deactivation is what ends its sessions.
+	otherCode sqlc.PartnerBrand
 }
 
 // Basso owns the default BRS brand; Vetmais owns an ordinary one.
@@ -60,13 +71,18 @@ func setupFanout(t *testing.T) fanoutFixture {
 	}); err != nil {
 		t.Fatalf("creating default brand: %v", err)
 	}
-	if _, err := q.CreateBrand(ctx, sqlc.CreateBrandParams{PartnerID: other.ID, Name: "Marca X", LogoImageID: logo.ID, LogoPlate: "light"}); err != nil {
+	marcaX, err := q.CreateBrand(ctx, sqlc.CreateBrandParams{PartnerID: other.ID, Name: "Marca X", LogoImageID: logo.ID, LogoPlate: "light"})
+	if err != nil {
 		t.Fatalf("creating ordinary brand: %v", err)
+	}
+	otherCode, err := q.CreatePartnerBrand(ctx, sqlc.CreatePartnerBrandParams{PartnerID: other.ID, BrandID: marcaX.ID, Code: "2222"})
+	if err != nil {
+		t.Fatalf("creating other's code: %v", err)
 	}
 
 	rec := &recordedSignals{}
 	svc := NewPartnerService(pool, q, rec, imagesvc.NewImageService(q, testutil.NewMemoryStorage()))
-	return fanoutFixture{svc: svc, rec: rec, actorID: user.ID, owner: owner, other: other}
+	return fanoutFixture{svc: svc, rec: rec, actorID: user.ID, owner: owner, other: other, otherCode: otherCode}
 }
 
 func pngBytes(t *testing.T) *bytes.Reader {
@@ -126,5 +142,38 @@ func TestDeletePartner_DefaultBrsOwnerRefreshesFallbackSessions(t *testing.T) {
 	}
 	if f.rec.refreshedAll != 1 {
 		t.Fatalf("refreshed %d times, want 1", f.rec.refreshedAll)
+	}
+}
+
+// The guard already fails the next request; without the signal an open app kept
+// selling until it happened to make one.
+func TestUpdatePartner_DeactivatingSignsItsCodesOutWithTheReason(t *testing.T) {
+	f := setupFanout(t)
+	ctx := context.Background()
+
+	renamed := "Vetmais Agro"
+	if _, err := f.svc.UpdatePartner(ctx, f.actorID, f.other.ID, PartnerUpdateRequest{Name: &renamed}, nil); err != nil {
+		t.Fatalf("renaming: %v", err)
+	}
+	if len(f.rec.revoked) != 0 {
+		t.Fatalf("a rename signed out %v", f.rec.revoked)
+	}
+
+	inactive := false
+	if _, err := f.svc.UpdatePartner(ctx, f.actorID, f.other.ID, PartnerUpdateRequest{IsActive: &inactive}, nil); err != nil {
+		t.Fatalf("deactivating: %v", err)
+	}
+	want := map[string]string{f.otherCode.ID.String(): "partner_inactive"}
+	if len(f.rec.revoked) != 1 || f.rec.revoked[f.otherCode.ID.String()] != "partner_inactive" {
+		t.Fatalf("revoked %v, want %v", f.rec.revoked, want)
+	}
+
+	// Already inactive: nothing is live to sign out, so an edit stays quiet.
+	f.rec.revoked = nil
+	if _, err := f.svc.UpdatePartner(ctx, f.actorID, f.other.ID, PartnerUpdateRequest{IsActive: &inactive}, nil); err != nil {
+		t.Fatalf("saving while inactive: %v", err)
+	}
+	if len(f.rec.revoked) != 0 {
+		t.Fatalf("an inactive partner's save signed out %v", f.rec.revoked)
 	}
 }

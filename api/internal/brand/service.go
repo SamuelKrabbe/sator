@@ -348,7 +348,7 @@ func (s *BrandService) DeleteBrand(ctx context.Context, actorID, brandID uuid.UU
 		s.e.Broadcast(*codesEvent)
 	}
 	for _, id := range ownerCodeIDs {
-		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String())
+		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String(), genericauth.CodePartnerInactive)
 	}
 	if brand.IsDefaultBrsBrand {
 		s.e.RefreshAllSessions(genericauth.PartnerBrandSubjectType)

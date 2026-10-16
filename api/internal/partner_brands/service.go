@@ -136,7 +136,7 @@ func (s *PartnerBrandService) UpdatePartnerBrand(ctx context.Context, actorID, i
 		s.e.Broadcast(movedEvent)
 	}
 	if revoked {
-		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String())
+		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String(), genericauth.CodeSessionsRevoked)
 	}
 	// A moved code's open app refetches its brand and standards; a revoked one is
 	// already leaving and ignores this.
@@ -184,7 +184,7 @@ func (s *PartnerBrandService) DeletePartnerBrand(ctx context.Context, actorID, i
 	}
 	s.e.Broadcast(event)
 	// The guard already fails the next request; this makes an open app leave now.
-	s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String())
+	s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String(), genericauth.CodePartnerInactive)
 	return nil
 }
 

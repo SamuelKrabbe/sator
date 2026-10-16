@@ -236,7 +236,9 @@ inside the same second survives. There is no standalone revoke endpoint: ending
 sessions without rotating the code only made everyone retype the same code.
 Deleting a code does the same and pushes `session_revoked`. Deactivating a
 partner ends its codes' access on every device — the rejection
-path revokes every refresh token for the subject, not just the one presented.
+path revokes every refresh token for the subject, not just the one presented —
+and pushes `session_revoked` to each of its codes, so an open app leaves at once
+instead of at its next request.
 
 Brute force is held off by an in-memory per-key limiter plus a global counter.
 The global one is the backstop, because `X-Forwarded-For` is attacker-controlled
@@ -266,7 +268,9 @@ off from 3s to 60s, resetting on `open`. `refresh` is exported as
 auth barrel imports the provider back.
 
 Beside the numbered stream run two unnumbered control frames, neither persisted
-nor replayed: `session_revoked` ends a session, and `session_refresh` tells one
+nor replayed: `session_revoked` ends a session and carries `{"reason": ...}`, the
+same `partner_inactive`/`sessions_revoked` code the guard would answer, which
+picks `app/`'s sign-in banner; `session_refresh` tells one
 brand — or every brand, when the default BRS holder moves — to refetch its own
 brand and the standards resolved under it. They exist so brand-management changes
 can reach a brand session without putting `brands` or `partner_brands` on the
