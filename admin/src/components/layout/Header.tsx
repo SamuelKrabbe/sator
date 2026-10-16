@@ -128,7 +128,7 @@ export function Header() {
                 flex="1 1 auto"
                 minW={0}
                 px={showBrand ? 4 : 0}
-                textAlign={showBrand ? "center" : "start"}
+                textAlign="start"
                 inert={isOverlayOpen}
                 aria-hidden={isOverlayOpen || undefined}
             >
