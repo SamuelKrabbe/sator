@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
@@ -37,6 +38,7 @@ func (s *CultivarService) CreateCultivar(
 	species *string,
 	actorID uuid.UUID,
 ) (CultivarModel, error) {
+	name = strings.TrimSpace(name)
 	if name == "" {
 		return CultivarModel{}, myerrors.ErrCultivarNameRequired
 	}
@@ -113,12 +115,9 @@ func (s *CultivarService) UpdateCultivar(
 		return CultivarModel{}, fmt.Errorf("getting cultivar: %w", err)
 	}
 
-	updateName := existing.Name
-	if name != nil {
-		if *name == "" {
-			return CultivarModel{}, myerrors.ErrCultivarNameRequired
-		}
-		updateName = *name
+	updateName, err := resolveName(existing.Name, name)
+	if err != nil {
+		return CultivarModel{}, err
 	}
 
 	updateIsBrs := existing.IsBrs
@@ -514,4 +513,16 @@ func (s *CultivarService) DeleteCultivarDetails(
 
 	s.e.Broadcast(event)
 	return nil
+}
+
+// A name of only spaces is as empty as "", and padding would dodge the unique name check.
+func resolveName(current string, req *string) (string, error) {
+	if req == nil {
+		return current, nil
+	}
+	name := strings.TrimSpace(*req)
+	if name == "" {
+		return "", myerrors.ErrCultivarNameRequired
+	}
+	return name, nil
 }

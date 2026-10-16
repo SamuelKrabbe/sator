@@ -198,3 +198,15 @@ func TestNeedsCurrentPassword(t *testing.T) {
 		})
 	}
 }
+
+// Both frontends list "users" in features/events/types/entities.ts and sse's own
+// tests pin it too; a typo here would silently broadcast to nobody.
+func TestUserUpdatedEvent(t *testing.T) {
+	actor := uuid.New()
+
+	ev := userUpdatedEvent(actor)
+
+	if ev.Entity != "users" || ev.Type != "user_updated" || ev.CreatedBy != actor {
+		t.Fatalf("unexpected event %+v", ev)
+	}
+}

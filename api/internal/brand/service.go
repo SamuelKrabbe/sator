@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
@@ -42,6 +43,7 @@ func (s *BrandService) CreateBrand(
 	req BrandCreateRequest,
 	logoFile io.Reader,
 ) (BrandModel, error) {
+	req.Name = strings.TrimSpace(req.Name)
 	if req.Name == "" {
 		return BrandModel{}, myerrors.ErrBrandNameRequired
 	}
@@ -113,6 +115,9 @@ func (s *BrandService) CreateBrand(
 	}
 
 	s.e.Broadcast(event)
+	if req.IsDefaultBrsBrand {
+		s.e.RefreshAllSessions(genericauth.PartnerBrandSubjectType)
+	}
 
 	brand := FromRow(dbBrand)
 	brand.LogoImage = summaryOf(imgModel)
@@ -123,6 +128,12 @@ func (s *BrandService) CreateBrand(
 // so that is the only edit that changes which brand every other one falls back to.
 func defaultBrsHolderMoved(req BrandUpdateRequest) bool {
 	return req.IsDefaultBrsBrand != nil && *req.IsDefaultBrsBrand
+}
+
+// Every brand that cannot sell BRS reads the holder's name, logos and standards, so
+// any edit to the holder, and any claim of the flag, leaves their sessions stale.
+func defaultBrsFallbackChanged(wasDefault bool, req BrandUpdateRequest) bool {
+	return wasDefault || defaultBrsHolderMoved(req)
 }
 
 func (s *BrandService) UpdateBrand(
@@ -176,13 +187,10 @@ func (s *BrandService) UpdateBrand(
 		dropNewLogo()
 	}
 
-	name := existing.Name
-	if req.Name != nil {
-		if *req.Name == "" {
-			abort()
-			return BrandModel{}, myerrors.ErrBrandNameRequired
-		}
-		name = *req.Name
+	name, err := resolveName(existing.Name, req.Name)
+	if err != nil {
+		abort()
+		return BrandModel{}, err
 	}
 
 	partnerID := existing.PartnerID
@@ -257,7 +265,7 @@ func (s *BrandService) UpdateBrand(
 	for _, id := range codeIDs {
 		s.e.RefreshSessions(genericauth.PartnerBrandSubjectType, id.String())
 	}
-	if defaultBrsHolderMoved(req) {
+	if defaultBrsFallbackChanged(existing.IsDefaultBrsBrand, req) {
 		s.e.RefreshAllSessions(genericauth.PartnerBrandSubjectType)
 	}
 
@@ -341,6 +349,9 @@ func (s *BrandService) DeleteBrand(ctx context.Context, actorID, brandID uuid.UU
 	}
 	for _, id := range ownerCodeIDs {
 		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String())
+	}
+	if brand.IsDefaultBrsBrand {
+		s.e.RefreshAllSessions(genericauth.PartnerBrandSubjectType)
 	}
 
 	// The dedup engine checks for other owners before the file is really removed.
@@ -482,4 +493,16 @@ func (s *BrandService) GetDefaultBrsBrandInfo(ctx context.Context) (DefaultBrsBr
 		return DefaultBrsBrandInfoModel{}, fmt.Errorf("getting default BRS brand: %w", err)
 	}
 	return DefaultBrsBrandInfoModel{ID: row.ID, Name: row.Name}, nil
+}
+
+// A name of only spaces is as empty as "", and padding would make one brand look like two.
+func resolveName(current string, req *string) (string, error) {
+	if req == nil {
+		return current, nil
+	}
+	name := strings.TrimSpace(*req)
+	if name == "" {
+		return "", myerrors.ErrBrandNameRequired
+	}
+	return name, nil
 }

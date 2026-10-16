@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/mail"
+	"strings"
 
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
@@ -19,9 +20,14 @@ func NewUserHandler(s *UserService) *UserHandler {
 	return &UserHandler{s: s}
 }
 
-func isValidEmail(email string) bool {
-	_, err := mail.ParseAddress(email)
-	return err == nil
+// ParseAddress also accepts "Name <a@b.c>" and padded input; storing the raw string
+// would put that verbatim in a column the login lookup compares exactly.
+func normalizeEmail(raw string) (string, error) {
+	addr, err := mail.ParseAddress(strings.TrimSpace(raw))
+	if err != nil {
+		return "", myerrors.ErrInvalidEmail
+	}
+	return addr.Address, nil
 }
 
 func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
@@ -37,12 +43,13 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !isValidEmail(req.Email) {
-		helpers.WriteError(w, myerrors.HTTPStatus(myerrors.ErrInvalidEmail), myerrors.ErrInvalidEmail)
+	email, err := normalizeEmail(req.Email)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
-	user, emailSent, err := h.s.CreateInvitedUser(r.Context(), actorID, req.Email, req.AppURL, req.Lang)
+	user, emailSent, err := h.s.CreateInvitedUser(r.Context(), actorID, email, req.AppURL, req.Lang)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
@@ -83,11 +90,12 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		req.Name = &val
 	}
 	if val := r.FormValue("email"); val != "" {
-		if !isValidEmail(val) {
-			helpers.WriteError(w, myerrors.HTTPStatus(myerrors.ErrInvalidEmail), myerrors.ErrInvalidEmail)
+		email, err := normalizeEmail(val)
+		if err != nil {
+			helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 			return
 		}
-		req.Email = &val
+		req.Email = &email
 	}
 	if val := r.FormValue("password"); val != "" {
 		req.Password = &val

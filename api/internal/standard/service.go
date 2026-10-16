@@ -333,8 +333,8 @@ func (s *StandardService) SetPmsValue(
 	pms float64,
 	actorID uuid.UUID,
 ) error {
-	if pms <= 0 {
-		return myerrors.ErrPmsNotPositive
+	if err := validatePms(pms); err != nil {
+		return err
 	}
 
 	numeric, err := ToNumeric(pms)

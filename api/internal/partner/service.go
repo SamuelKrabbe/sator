@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
@@ -38,6 +39,7 @@ func (s *PartnerService) CreatePartner(
 	req PartnerCreateRequest,
 	logoFile io.Reader,
 ) (PartnerModel, error) {
+	req.Name = strings.TrimSpace(req.Name)
 	if req.Name == "" || req.Slug == "" {
 		return PartnerModel{}, myerrors.ErrPartnerNameAndSlugRequired
 	}
@@ -152,15 +154,12 @@ func (s *PartnerService) UpdatePartner(
 
 	qtx := sqlc.New(tx)
 
-	name := existing.Name
-	if req.Name != nil {
-		if *req.Name == "" {
-			if newImgModel != nil {
-				_ = s.img.DeleteImage(ctx, newImgModel.ID)
-			}
-			return PartnerModel{}, myerrors.ErrPartnerNameRequired
+	name, err := resolveName(existing.Name, req.Name)
+	if err != nil {
+		if newImgModel != nil {
+			_ = s.img.DeleteImage(ctx, newImgModel.ID)
 		}
-		name = *req.Name
+		return PartnerModel{}, err
 	}
 
 	slug := existing.Slug
@@ -268,6 +267,15 @@ func (s *PartnerService) DeletePartner(
 			return fmt.Errorf("revoking the partner's sessions: %w", err)
 		}
 	}
+	// The brands cascade with the partner, so their logos must be read before the delete.
+	brands, err := qtx.ListBrandsByPartnerID(ctx, partner.ID)
+	if err != nil {
+		return fmt.Errorf("listing the partner's brands: %w", err)
+	}
+	brandLogoIDs := make([]uuid.UUID, 0, len(brands))
+	for _, b := range brands {
+		brandLogoIDs = append(brandLogoIDs, b.LogoImageID)
+	}
 	if err := qtx.DeletePartner(ctx, partner.ID); err != nil {
 		if helpers.IsForeignKeyViolation(err) {
 			return myerrors.ErrBrandResold
@@ -299,9 +307,11 @@ func (s *PartnerService) DeletePartner(
 		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String())
 	}
 
-	// Automatic Cleanup: Attempt to delete the partner's logo from R2 and Postgres.
-	// CheckImageIsReferenced will abort if a brand or user still shares this image.
-	_ = s.img.DeleteImage(ctx, partner.LogoImageID)
+	// Automatic Cleanup: attempt to delete the partner's and its brands' logos from R2 and Postgres.
+	// CheckImageIsReferenced will abort if another partner, brand or user still shares an image.
+	for _, id := range distinctImageIDs(partner.LogoImageID, brandLogoIDs) {
+		_ = s.img.DeleteImage(ctx, id)
+	}
 
 	return nil
 }
@@ -355,4 +365,30 @@ func (s *PartnerService) GetPartnerBySlug(
 		return PartnerModel{}, fmt.Errorf("getting partner by slug: %w", err)
 	}
 	return FromSlugRow(dbPartner), nil
+}
+
+// Brands deduplicate their artwork, so one image id may repeat; a second delete would only fail.
+func distinctImageIDs(first uuid.UUID, rest []uuid.UUID) []uuid.UUID {
+	seen := map[uuid.UUID]struct{}{first: {}}
+	ids := []uuid.UUID{first}
+	for _, id := range rest {
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		ids = append(ids, id)
+	}
+	return ids
+}
+
+// A name of only spaces is as empty as "", and padding would make "Acme" and "Acme " two partners.
+func resolveName(current string, req *string) (string, error) {
+	if req == nil {
+		return current, nil
+	}
+	name := strings.TrimSpace(*req)
+	if name == "" {
+		return "", myerrors.ErrPartnerNameRequired
+	}
+	return name, nil
 }

@@ -2,6 +2,8 @@ package standard
 
 import (
 	"fmt"
+	"math"
+	"strconv"
 	"strings"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
@@ -29,6 +31,23 @@ func validateCreateSource(mode SourceMode, from *uuid.UUID) error {
 	default:
 		return myerrors.ErrInvalidStandardSource
 	}
+}
+
+// pms_set_values.pms is NUMERIC(10,3): seven integer digits, three decimals. Refusing
+// rather than rounding keeps a stored value equal to what was typed, and keeps an
+// overflow from surfacing as a 500.
+func validatePms(v float64) error {
+	if math.IsNaN(v) || v <= 0 {
+		return myerrors.ErrPmsNotPositive
+	}
+	if v >= 1e7 {
+		return myerrors.ErrPmsOutOfRange
+	}
+	// The shortest round-trip form is what the client sent, free of binary noise.
+	if _, frac, ok := strings.Cut(strconv.FormatFloat(v, 'f', -1, 64), "."); ok && len(frac) > 3 {
+		return myerrors.ErrPmsTooPrecise
+	}
+	return nil
 }
 
 // ToNumeric goes through the decimal string form rather than a float scan so

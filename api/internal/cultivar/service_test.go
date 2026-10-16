@@ -8,6 +8,7 @@ import (
 
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/translation"
+	"github.com/google/uuid"
 )
 
 func int32p(v int32) *int32 { return &v }
@@ -309,5 +310,28 @@ func TestValidateRanges(t *testing.T) {
 	}
 	if err := validateRanges(CultivarDetailsModel{ForageProductionTonMsHaYear: &NumRange{Lower: f(3), Upper: f(1)}}); !errors.Is(err, myerrors.ErrRangeInverted) {
 		t.Fatalf("the last range must be checked too, got %v", err)
+	}
+}
+
+func TestCreateCultivar_RejectsBlankName(t *testing.T) {
+	s := NewCultivarService(nil, nil, nil, nil)
+
+	_, err := s.CreateCultivar(context.Background(), "  ", false, nil, uuid.New())
+	if !errors.Is(err, myerrors.ErrCultivarNameRequired) {
+		t.Fatalf("expected ErrCultivarNameRequired, got %v", err)
+	}
+}
+
+func TestResolveName(t *testing.T) {
+	padded, blank := " Xaraes ", "\t"
+
+	if got, err := resolveName("Old", &padded); err != nil || got != "Xaraes" {
+		t.Fatalf("got %q, %v; want the trimmed name", got, err)
+	}
+	if got, err := resolveName("Old", nil); err != nil || got != "Old" {
+		t.Fatalf("got %q, %v; want the current name kept", got, err)
+	}
+	if _, err := resolveName("Old", &blank); !errors.Is(err, myerrors.ErrCultivarNameRequired) {
+		t.Fatalf("expected ErrCultivarNameRequired, got %v", err)
 	}
 }

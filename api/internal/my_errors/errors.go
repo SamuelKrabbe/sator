@@ -95,6 +95,8 @@ var (
 	ErrSourceStandardNotFound  = errors.New("source standard not found")
 	ErrInvalidStandardSource   = errors.New("invalid standard source mode")
 	ErrPmsNotPositive          = errors.New("pms must be greater than zero")
+	ErrPmsOutOfRange           = errors.New("pms must be below 10,000,000")
+	ErrPmsTooPrecise           = errors.New("pms accepts at most three decimal places")
 )
 
 func HTTPStatus(err error) int {
@@ -130,7 +132,9 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrStandardNameRequired),
 		errors.Is(err, ErrSourceStandardRequired),
 		errors.Is(err, ErrInvalidStandardSource),
-		errors.Is(err, ErrPmsNotPositive):
+		errors.Is(err, ErrPmsNotPositive),
+		errors.Is(err, ErrPmsOutOfRange),
+		errors.Is(err, ErrPmsTooPrecise):
 		return http.StatusBadRequest
 
 	// 401: authentication failures.
@@ -219,6 +223,10 @@ func Code(err error) string {
 		return "range_inverted"
 	case errors.Is(err, ErrIntegerRequired):
 		return "integer_required"
+	case errors.Is(err, ErrPmsOutOfRange):
+		return "pms_out_of_range"
+	case errors.Is(err, ErrPmsTooPrecise):
+		return "pms_too_precise"
 	default:
 		return ""
 	}

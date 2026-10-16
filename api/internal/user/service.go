@@ -215,12 +215,22 @@ func (s *UserService) UpdateUser(
 		return UserModel{}, fmt.Errorf("updating user: %w", err)
 	}
 
+	event, err := qtx.CreateEvent(ctx, userUpdatedEvent(actorID))
+	if err != nil {
+		if newImgModel != nil {
+			_ = s.img.DeleteImage(ctx, newImgModel.ID)
+		}
+		return UserModel{}, fmt.Errorf("creating event: %w", err)
+	}
+
 	if err := tx.Commit(ctx); err != nil {
 		if newImgModel != nil {
 			_ = s.img.DeleteImage(ctx, newImgModel.ID)
 		}
 		return UserModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
+
+	s.e.Broadcast(event)
 
 	// Clean up the old avatar file once it is replaced or removed.
 	if oldAvatarID != nil && (removeAvatar || (avatarFile != nil && (newImgModel == nil || *oldAvatarID != newImgModel.ID))) {
@@ -243,6 +253,11 @@ func (s *UserService) UpdateUser(
 	}
 
 	return user, nil
+}
+
+// Other staff screens list users by name, email and avatar, so a profile edit must reach them.
+func userUpdatedEvent(actorID uuid.UUID) sqlc.CreateEventParams {
+	return sqlc.CreateEventParams{Type: "user_updated", Entity: "users", CreatedBy: actorID}
 }
 
 // Both a new password and a new email (forgot-password mails it) hand over the account.

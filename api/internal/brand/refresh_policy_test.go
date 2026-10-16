@@ -34,6 +34,29 @@ func TestDefaultBrsHolderMoved(t *testing.T) {
 	}
 }
 
+func TestDefaultBrsFallbackChanged(t *testing.T) {
+	cases := []struct {
+		name       string
+		wasDefault bool
+		req        BrandUpdateRequest
+		want       bool
+	}{
+		{"renaming an ordinary brand leaves the fallback alone", false, BrandUpdateRequest{Name: ptr("Renamed")}, false},
+		{"clearing the flag on an ordinary brand leaves the fallback alone", false, BrandUpdateRequest{IsDefaultBrsBrand: boolPtr(false)}, false},
+		{"claiming the flag moves the fallback", false, BrandUpdateRequest{IsDefaultBrsBrand: boolPtr(true)}, true},
+		{"editing the holder changes what every unlicensed brand reads", true, BrandUpdateRequest{Name: ptr("Renamed")}, true},
+		{"unflagging the holder removes the fallback", true, BrandUpdateRequest{IsDefaultBrsBrand: boolPtr(false)}, true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := defaultBrsFallbackChanged(tc.wasDefault, tc.req); got != tc.want {
+				t.Fatalf("defaultBrsFallbackChanged = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func ptr(s string) *string { return &s }
 
 func boolPtr(v bool) *bool { return &v }

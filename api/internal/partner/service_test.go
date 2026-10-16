@@ -109,3 +109,52 @@ func TestListPartners(t *testing.T) {
 		t.Fatalf("expected 2 partners, got %d", len(partners))
 	}
 }
+
+func TestDistinctImageIDs(t *testing.T) {
+	partnerLogo, a, b := uuid.New(), uuid.New(), uuid.New()
+
+	got := distinctImageIDs(partnerLogo, []uuid.UUID{a, partnerLogo, b, a})
+
+	want := []uuid.UUID{partnerLogo, a, b}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	}
+}
+
+func TestDistinctImageIDs_NoBrands(t *testing.T) {
+	partnerLogo := uuid.New()
+
+	got := distinctImageIDs(partnerLogo, nil)
+
+	if len(got) != 1 || got[0] != partnerLogo {
+		t.Fatalf("got %v, want only the partner logo", got)
+	}
+}
+
+func TestCreatePartner_RejectsBlankName(t *testing.T) {
+	s := newTestPartnerService(&fakePartnerQuerier{})
+
+	_, err := s.CreatePartner(context.Background(), uuid.New(), PartnerCreateRequest{Name: "   ", Slug: "acme"}, nil)
+	if err != myerrors.ErrPartnerNameAndSlugRequired {
+		t.Fatalf("expected ErrPartnerNameAndSlugRequired, got %v", err)
+	}
+}
+
+func TestResolveName(t *testing.T) {
+	padded, blank := "  Acme Seeds \t", " \n "
+
+	if got, err := resolveName("Old", &padded); err != nil || got != "Acme Seeds" {
+		t.Fatalf("got %q, %v; want the trimmed name", got, err)
+	}
+	if got, err := resolveName("Old", nil); err != nil || got != "Old" {
+		t.Fatalf("got %q, %v; want the current name kept", got, err)
+	}
+	if _, err := resolveName("Old", &blank); err != myerrors.ErrPartnerNameRequired {
+		t.Fatalf("expected ErrPartnerNameRequired, got %v", err)
+	}
+}
