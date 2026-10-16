@@ -148,26 +148,34 @@ func (s *PartnerService) UpdatePartner(
 
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
+		if newImgModel != nil {
+			_ = s.img.DeleteImage(ctx, newImgModel.ID)
+		}
 		return PartnerModel{}, fmt.Errorf("starting transaction: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	committed := false
+	defer func() {
+		if committed {
+			return
+		}
+		// Rolled back first: the tx's own update holds a lock on the image row, so deleting
+		// it while the tx is open waits on itself.
+		_ = tx.Rollback(ctx)
+		if newImgModel != nil {
+			_ = s.img.DeleteImage(ctx, newImgModel.ID)
+		}
+	}()
 
 	qtx := sqlc.New(tx)
 
 	name, err := resolveName(existing.Name, req.Name)
 	if err != nil {
-		if newImgModel != nil {
-			_ = s.img.DeleteImage(ctx, newImgModel.ID)
-		}
 		return PartnerModel{}, err
 	}
 
 	slug := existing.Slug
 	if req.Slug != nil {
 		if *req.Slug == "" {
-			if newImgModel != nil {
-				_ = s.img.DeleteImage(ctx, newImgModel.ID)
-			}
 			return PartnerModel{}, myerrors.ErrPartnerSlugRequired
 		}
 		slug = *req.Slug
@@ -190,9 +198,6 @@ func (s *PartnerService) UpdatePartner(
 		Metadata:    req.Metadata,
 	})
 	if err != nil {
-		if newImgModel != nil {
-			_ = s.img.DeleteImage(ctx, newImgModel.ID)
-		}
 		if helpers.IsUniqueViolation(err) {
 			return PartnerModel{}, myerrors.ErrSlugUnavailable
 		}
@@ -201,9 +206,6 @@ func (s *PartnerService) UpdatePartner(
 
 	ownsDefaultBrs, err := qtx.PartnerOwnsDefaultBrsBrand(ctx, partnerID)
 	if err != nil {
-		if newImgModel != nil {
-			_ = s.img.DeleteImage(ctx, newImgModel.ID)
-		}
 		return PartnerModel{}, fmt.Errorf("checking default BRS ownership: %w", err)
 	}
 
@@ -248,6 +250,7 @@ func (s *PartnerService) UpdatePartner(
 	if err := tx.Commit(ctx); err != nil {
 		return PartnerModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
+	committed = true
 
 	s.e.Broadcast(event)
 	if creditEvent != nil {
