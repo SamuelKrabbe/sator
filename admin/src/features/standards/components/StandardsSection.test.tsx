@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import type { StandardResponse } from '@/features/standards';
 import { Provider } from '@/components/ui/provider';
+import { EventsContext, type SSEEvent } from '@/features/events';
 import { LanguageProvider } from '@/i18n';
 import { StandardsSection } from './StandardsSection';
 
@@ -42,6 +43,28 @@ function renderSection() {
     );
 }
 
+function sseEvent(id: number): SSEEvent {
+    return {
+        id,
+        type: 'updated',
+        entity: 'brand_standards',
+        created_by: 'user-2',
+        created_at: '2026-01-01T00:00:00Z',
+    };
+}
+
+function sectionWithEvent(lastEvent: SSEEvent | null) {
+    return (
+        <Provider>
+            <LanguageProvider>
+                <EventsContext.Provider value={{ lastEvent, error: null }}>
+                    <StandardsSection brandId="brand-1" />
+                </EventsContext.Provider>
+            </LanguageProvider>
+        </Provider>
+    );
+}
+
 beforeEach(() => {
     vi.clearAllMocks();
 });
@@ -64,5 +87,22 @@ describe('StandardsSection', () => {
 
         await screen.findByText('Padrão A');
         expect(screen.getByText('Shared with Other Brand')).toBeInTheDocument();
+    });
+
+    // A bulk edit elsewhere fires one event per row; the shared throttle runs one refetch, not one each.
+    it('coalesces a burst of brand_standards events into one refetch', async () => {
+        getStandardsMock.mockResolvedValue([standard()]);
+        const { rerender } = render(sectionWithEvent(null));
+        await screen.findByText('Padrão A');
+        expect(getStandardsMock).toHaveBeenCalledTimes(1);
+
+        rerender(sectionWithEvent(sseEvent(1)));
+        await waitFor(() => expect(getStandardsMock).toHaveBeenCalledTimes(2));
+        rerender(sectionWithEvent(sseEvent(2)));
+        rerender(sectionWithEvent(sseEvent(3)));
+
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        expect(getStandardsMock).toHaveBeenCalledTimes(2);
+        await waitFor(() => expect(getStandardsMock).toHaveBeenCalledTimes(3), { timeout: 2000 });
     });
 });

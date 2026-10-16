@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { MdEdit, MdDeleteOutline, MdTableChart, MdAdd } from "react-icons/md";
 import { toaster } from "@/components/ui";
 import { ConfirmDialog, ErrorState, LoadingState } from "@/components/common";
-import { useEvents } from "@/features/events";
+import { SSE_ENTITIES, useEntitySync } from "@/features/events";
 import {
     type StandardResponse,
     getStandards,
@@ -25,7 +25,6 @@ function sharedNames(standard: StandardResponse): string {
 
 export function StandardsSection({ brandId }: Props) {
     const { t } = useLanguage();
-    const { lastEvent } = useEvents();
 
     const [standards, setStandards] = useState<StandardResponse[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -56,12 +55,9 @@ export function StandardsSection({ brandId }: Props) {
 
     // No offline cache here, so a live refetch is the only way to catch a rename,
     // detach or share made elsewhere.
-    useEffect(() => {
-        if (!lastEvent) return;
-        if (lastEvent.entity === "brand_standards") {
-            void load();
-        }
-    }, [lastEvent, load]);
+    useEntitySync(SSE_ENTITIES.standards, () => {
+        void load();
+    });
 
     const handleCreated = useCallback((created: StandardResponse) => {
         setStandards((prev) => [...prev, created]);

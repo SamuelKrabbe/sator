@@ -5,6 +5,8 @@ import { Provider } from '@/components/ui/provider';
 import { EventsContext, type SSEEvent } from '@/features/events';
 import { LanguageProvider } from '@/i18n';
 import { PmsGrid } from './PmsGrid';
+import { toaster } from '@/components/ui';
+import { ApiError } from '@/lib/api';
 
 const {
     getPmsValuesMock,
@@ -144,6 +146,28 @@ describe('PmsGrid valid commits', () => {
         );
     });
 
+    it('does not write when the input is blurred without a change', async () => {
+        getPmsValuesMock.mockResolvedValue([
+            pmsValue({ cultivar_id: 'cult-1', pms: 250 }),
+            pmsValue({ cultivar_id: 'cult-2', cultivar_name: 'Mombaca', pms: null }),
+        ]);
+        renderGrid(standard());
+
+        const set = await screen.findByDisplayValue('250');
+        fireEvent.focus(set);
+        fireEvent.blur(set);
+        const unset = screen.getAllByRole('textbox')[1];
+        fireEvent.focus(unset);
+        fireEvent.blur(unset);
+        // Same number, different text: still no write, and the draft snaps back.
+        fireEvent.change(set, { target: { value: '250,0' } });
+        fireEvent.blur(set);
+
+        await waitFor(() => expect(screen.getByDisplayValue('250')).toBeInTheDocument());
+        expect(setPmsValueMock).not.toHaveBeenCalled();
+        expect(clearPmsValueMock).not.toHaveBeenCalled();
+    });
+
     // pt-BR decimal input must be accepted, not read as a clear or an invalid revert.
     it('accepts a comma-decimal value and commits the parsed number', async () => {
         getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 250 })]);
@@ -205,5 +229,25 @@ describe('PmsGrid SSE live-sync', () => {
 
         await new Promise((resolve) => setTimeout(resolve, 50));
         expect(getPmsValuesMock).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('PmsGrid rejected values', () => {
+    // The API refuses rather than rounds, so the toast must say which limit was hit.
+    it.each([
+        ['pms_too_precise', '1,2345', 'PMS accepts at most three decimal places.'],
+        ['pms_out_of_range', '12000000', 'PMS must be below 10,000,000.'],
+    ])('names the %s limit', async (code, typed, message) => {
+        const create = vi.spyOn(toaster, 'create').mockImplementation(() => '');
+        getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 250 })]);
+        setPmsValueMock.mockRejectedValue(new ApiError('rejected', 400, code));
+        renderGrid(standard());
+
+        const input = await screen.findByDisplayValue('250');
+        fireEvent.change(input, { target: { value: typed } });
+        fireEvent.blur(input);
+
+        await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: message })));
+        create.mockRestore();
     });
 });

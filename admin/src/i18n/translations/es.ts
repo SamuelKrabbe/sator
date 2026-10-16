@@ -512,6 +512,8 @@ export const es = {
     columnCultivar: 'Cultivar',
     pmsLoadError: 'No se pudieron cargar los valores de PMS.',
     pmsSaveError: 'No se pudo guardar el valor de PMS.',
+    pmsTooPreciseError: 'El PMS acepta como máximo tres decimales.',
+    pmsOutOfRangeError: 'El PMS debe ser menor que 10.000.000.',
     sourceStandardRequired: 'Selecciona un estándar de origen.',
   },
   standardsPage: {

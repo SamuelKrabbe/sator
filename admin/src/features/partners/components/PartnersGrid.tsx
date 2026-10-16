@@ -182,11 +182,6 @@ export function PartnersGrid() {
                 closable: true,
             });
         } catch {
-            setOptimisticActive((prev) => {
-                const rest = { ...prev };
-                delete rest[partner.id];
-                return rest;
-            });
             toaster.create({
                 title: t('partners.statusUpdateErrorToast'),
                 description: t('partners.statusUpdateErrorDescription'),
@@ -195,6 +190,12 @@ export function PartnersGrid() {
                 closable: true,
             });
         } finally {
+            // The provider already patched the row on success; a held override would mask later server changes.
+            setOptimisticActive((prev) => {
+                const rest = { ...prev };
+                delete rest[partner.id];
+                return rest;
+            });
             setTogglingId(null);
         }
     };

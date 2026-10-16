@@ -311,6 +311,40 @@ describe('PartnersGrid flow', () => {
         await waitFor(() => expect(updatePartnerMock).toHaveBeenCalledTimes(1))
     })
 
+    it('drops the optimistic status once the write lands, so a later server change shows', async () => {
+        acceptLegalTerms()
+
+        const activePartner = partner({ id: 'partner-active', is_active: true })
+        serverPartners = [activePartner]
+        updatePartnerMock.mockImplementation(async (id: string, data: Partial<PartnerResponse>) => {
+            const updatedPartner = { ...activePartner, ...data }
+            serverPartners = serverPartners.map((p) => (p.id === id ? updatedPartner : p))
+            return updatedPartner
+        })
+
+        await loginToPartners()
+        const testUser = userEvent.setup()
+
+        await pickCardAction(testUser, 'Desativar')
+        await waitFor(() => expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Inativo'))
+
+        // Another staff member reactivates it; the edit save below carries that row back.
+        updatePartnerMock.mockImplementation(async () => {
+            const reactivated = { ...activePartner, name: 'Renamed Seeds', is_active: true }
+            serverPartners = [reactivated]
+            return reactivated
+        })
+        await pickCardAction(testUser, 'Editar')
+        const nameInput = await screen.findByDisplayValue(activePartner.name)
+        await testUser.clear(nameInput)
+        await testUser.type(nameInput, 'Renamed Seeds')
+        await testUser.click(screen.getByRole('button', { name: 'Salvar' }))
+
+        expect(await screen.findByText('Renamed Seeds')).toBeInTheDocument()
+        await waitFor(() => expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Ativo'))
+        expect(screen.getByTestId(`partner-status-${activePartner.id}`)).not.toHaveTextContent('Inativo')
+    })
+
     it('does not refetch the whole list after a toggle', async () => {
         acceptLegalTerms()
 

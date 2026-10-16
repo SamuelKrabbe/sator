@@ -1,6 +1,7 @@
 import { Box, Button, CloseButton, Dialog, Flex, HStack, Input, Spinner, Table, Text, Portal } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toaster } from "@/components/ui";
+import { ApiError } from "@/lib/api";
 import { ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { SSE_ENTITIES, useEntitySync } from "@/features/events";
 import {
@@ -21,6 +22,13 @@ interface Props {
     standard: StandardResponse | null;
     onClose: () => void;
     onDetached?: (standard: StandardResponse) => void;
+}
+
+// The API refuses a value it would have to round or could not store; name the limit.
+function pmsSaveErrorKey(err: unknown) {
+    if (err instanceof ApiError && err.code === 'pms_too_precise') return 'standards.pmsTooPreciseError' as const;
+    if (err instanceof ApiError && err.code === 'pms_out_of_range') return 'standards.pmsOutOfRangeError' as const;
+    return 'standards.pmsSaveError' as const;
 }
 
 export function PmsGrid({ standard, onClose, onDetached }: Props) {
@@ -104,9 +112,9 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
             await setPmsValue(standardId, cultivarId, parsed);
             setValues((prev) => prev.map((v) => v.cultivar_id === cultivarId ? { ...v, pms: parsed } : v));
             return true;
-        } catch {
+        } catch (err) {
             toaster.create({
-                title: t('standards.pmsSaveError'),
+                title: t(pmsSaveErrorKey(err)),
                 type: "error",
                 duration: 4000,
                 closable: true,
@@ -271,6 +279,13 @@ function PmsRow({
     }
 
     const handleBlur = () => {
+        const trimmed = draft.trim();
+        const confirmed = value.pms === null ? "" : String(value.pms);
+        // Same number typed another way ("250,0") is no change either; snap the text back.
+        if (trimmed === confirmed || (trimmed !== "" && parseNumber(trimmed) === value.pms)) {
+            setDraft(confirmed);
+            return;
+        }
         void onCommit(draft).then((accepted) => {
             // A rejected commit never changes value.pms, so the render-time reset above never
             // fires — snap the draft back explicitly.

@@ -512,6 +512,8 @@ export const en = {
     columnCultivar: 'Cultivar',
     pmsLoadError: 'Could not load the PMS values.',
     pmsSaveError: 'Could not save the PMS value.',
+    pmsTooPreciseError: 'PMS accepts at most three decimal places.',
+    pmsOutOfRangeError: 'PMS must be below 10,000,000.',
     sourceStandardRequired: 'Select a source standard.',
   },
   standardsPage: {
