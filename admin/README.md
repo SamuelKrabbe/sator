@@ -55,7 +55,7 @@ src/
 ├── App.tsx, main.tsx
 ├── components/    # common/, layout/, ui/ (AppSelect, HeaderActionOverlay, …)
 ├── constants/
-├── features/      # auth, cultivars, events, images, legal,
+├── features/      # auth, credits, cultivars, events, images, legal,
 │                  # partners, standards, users
 ├── i18n/          # translations/{pt,en,es}.ts — all three need every key
 ├── lib/           # api client, pwa (worker registration + update prompt)
@@ -80,6 +80,10 @@ page whose actions overflow the row at `md` passes `inlineFrom`: Marcas and
 Cultivares keep their filter collapsed until `lg`, Códigos its two filters until
 `xl`. Before that, at 768 the title shrank to "M…" and Códigos pushed its add
 button off-screen.
+
+From `lg` the sidebar names the page, so the header's `<h1>` is `srOnly` there:
+still the page's first heading for a screen reader, no longer painted. Below `lg`
+there is no sidebar and the title is visible, M3's top app bar.
 
 Branch on breakpoint with `useBreakpointValue(..., { ssr: false })` and a single
 early return, never a CSS `display` toggle: two mounted surfaces stay subscribed
@@ -145,6 +149,13 @@ bootstrap as soon as the session authenticates — sign-in is a client-side
 navigation, so they never remount and need an explicit rerun. Standards and PMS
 have no offline cache at all, so live SSE refetching is the only way a grid
 catches an edit made elsewhere.
+
+Credits are not a provider: only `/credits` reads them, so `useCredits` fetches
+on mount and refetches on `credits` events. A reorder is optimistic and sends
+every id (`PUT /credits/order`); a refusal restores the old order and refetches,
+since `credits_order_mismatch` means the list changed elsewhere. Below `sm` the
+up/down arrows move into the row's menu — beside it they left a 360px row about
+80px for the name.
 
 SSE matches `lastEvent.entity` against a literal per provider, and the backend's
 broadcast string is maintained separately from the frontend's check. A typo

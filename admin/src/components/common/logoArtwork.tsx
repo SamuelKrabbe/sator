@@ -27,19 +27,21 @@ interface PlateFieldProps {
     isLoading?: boolean;
     /** Omitted where the plate is shown but not editable. */
     onPlateChange?: (plate: LogoPlate) => void;
+    /** Where this artwork appears, for a logo that is not a brand's. */
+    where?: { label: string; hint?: string };
 }
 
 // The artwork at a size a plate decision can be made from, over the picker that
 // changes it. Shared so the review panel and the upload form cannot drift.
-export function LogoPlateField({ name, url, plate, isLoading, onPlateChange }: PlateFieldProps) {
+export function LogoPlateField({ name, url, plate, isLoading, onPlateChange, where }: PlateFieldProps) {
     const { t } = useLanguage();
     const plateLabels = usePlateLabels();
 
     return (
         <Stack gap={4}>
             <LogoPreviewFrame
-                label={t('logoPreview.whereApp', { clientApp: __CLIENT_APP_NAME__, adminApp: __APP_NAME__ })}
-                hint={t('logoPreview.whereAppHint')}
+                label={where?.label ?? t('logoPreview.whereApp', { clientApp: __CLIENT_APP_NAME__, adminApp: __APP_NAME__ })}
+                hint={where ? where.hint : t('logoPreview.whereAppHint')}
             >
                 <Flex
                     data-testid="logo-preview-plate"

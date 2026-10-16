@@ -10,6 +10,7 @@ import {
   MdBrightness6,
   MdPerson,
   MdGroup,
+  MdCopyright,
 } from 'react-icons/md'
 import type { IconType } from 'react-icons'
 import { useAuth } from '@/features/auth/context/AuthContext'
@@ -202,8 +203,8 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
   const { t, language, setLanguage } = useLanguage()
   const { handleLogout } = useAuth()
   const { themePreference, setThemePreference } = useThemePreference()
-  // Below lg the bottom bar drops users to stay at five; the sidebar carries it from lg up.
-  const showUsersRow = useBreakpointValue({ base: true, lg: false }, { ssr: false }) ?? false
+  // Below lg the bottom bar drops users and credits to stay at five; the sidebar carries them from lg up.
+  const showOffBarRows = useBreakpointValue({ base: true, lg: false }, { ssr: false }) ?? false
 
   if (pane === 'theme') {
     return (
@@ -253,7 +254,8 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
       <Separator borderColor="border" />
       <Box p={2}>
         <LinkRow to="/profile" label={t('account.profile')} icon={MdPerson} onClick={onClose} />
-        {showUsersRow && <LinkRow to="/users" label={t('nav.users')} icon={MdGroup} onClick={onClose} />}
+        {showOffBarRows && <LinkRow to="/users" label={t('nav.users')} icon={MdGroup} onClick={onClose} />}
+        {showOffBarRows && <LinkRow to="/credits" label={t('nav.credits')} icon={MdCopyright} onClick={onClose} />}
       </Box>
       <Separator borderColor="border" />
       <Box p={2}>

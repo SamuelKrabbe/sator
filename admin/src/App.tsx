@@ -6,6 +6,7 @@ import { CultivarsTable } from '@/features/cultivars'
 import { UsersTable } from '@/features/users'
 import { PartnersGrid, BrandsGrid, CodesGrid } from '@/features/partners'
 import { StandardsPage } from '@/features/standards'
+import { CreditsPage } from '@/features/credits'
 import { AcceptTerms, LegalPage, useLegalAcceptance } from '@/features/legal';
 import { MOBILE_NAV_TOTAL_HEIGHT } from '@/constants/layout';
 
@@ -36,6 +37,7 @@ function Layout() {
                             <Route path="/standards" element={<StandardsPage />} />
                             <Route path="/cultivars" element={<CultivarsTable />} />
                             <Route path="/users" element={<UsersTable />} />
+                            <Route path="/credits" element={<CreditsPage />} />
                             <Route path="/profile" element={<ProfilePage />} />
                         </Routes>
                     </Box>
