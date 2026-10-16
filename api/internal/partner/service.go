@@ -12,7 +12,6 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
@@ -20,14 +19,14 @@ import (
 type PartnerService struct {
 	db  helpers.PGXTransactor
 	q   sqlc.Querier
-	e   *sse.EventService
+	e   SessionSignaller
 	img *image.ImageService
 }
 
 func NewPartnerService(
 	db helpers.PGXTransactor,
 	q sqlc.Querier,
-	e *sse.EventService,
+	e SessionSignaller,
 	img *image.ImageService,
 ) *PartnerService {
 	return &PartnerService{db: db, q: q, e: e, img: img}
@@ -199,6 +198,14 @@ func (s *PartnerService) UpdatePartner(
 		return PartnerModel{}, fmt.Errorf("updating partner: %w", err)
 	}
 
+	ownsDefaultBrs, err := qtx.PartnerOwnsDefaultBrsBrand(ctx, partnerID)
+	if err != nil {
+		if newImgModel != nil {
+			_ = s.img.DeleteImage(ctx, newImgModel.ID)
+		}
+		return PartnerModel{}, fmt.Errorf("checking default BRS ownership: %w", err)
+	}
+
 	partner := FromDB(dbPartner)
 	if newImgModel != nil {
 		partner.LogoImage = &image.ImageSummaryModel{
@@ -224,6 +231,9 @@ func (s *PartnerService) UpdatePartner(
 	}
 
 	s.e.Broadcast(event)
+	if brsFallbackNeedsRefresh(ownsDefaultBrs, existing.LogoImageID, logoImageID) {
+		s.e.RefreshAllSessions(genericauth.PartnerBrandSubjectType)
+	}
 
 	// Automatic Cleanup: If logo changed, attempt to delete the old logo!
 	// If another partner, brand, or user still uses oldLogoID, DeleteImage safely ignores it.
@@ -267,6 +277,10 @@ func (s *PartnerService) DeletePartner(
 			return fmt.Errorf("revoking the partner's sessions: %w", err)
 		}
 	}
+	ownsDefaultBrs, err := qtx.PartnerOwnsDefaultBrsBrand(ctx, partner.ID)
+	if err != nil {
+		return fmt.Errorf("checking default BRS ownership: %w", err)
+	}
 	// The brands cascade with the partner, so their logos must be read before the delete.
 	brands, err := qtx.ListBrandsByPartnerID(ctx, partner.ID)
 	if err != nil {
@@ -305,6 +319,10 @@ func (s *PartnerService) DeletePartner(
 	}
 	for _, id := range codeIDs {
 		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String())
+	}
+	// The default BRS brand goes with its owner, and every fallback session holds it.
+	if ownsDefaultBrs {
+		s.e.RefreshAllSessions(genericauth.PartnerBrandSubjectType)
 	}
 
 	// Automatic Cleanup: attempt to delete the partner's and its brands' logos from R2 and Postgres.
@@ -391,4 +409,10 @@ func resolveName(current string, req *string) (string, error) {
 		return "", myerrors.ErrPartnerNameRequired
 	}
 	return name, nil
+}
+
+// Of a partner's fields the BRS payload carries only its logo, and only through the
+// default brand that every brand unable to sell BRS falls back to.
+func brsFallbackNeedsRefresh(ownsDefaultBrs bool, logoBefore, logoAfter uuid.UUID) bool {
+	return ownsDefaultBrs && logoBefore != logoAfter
 }

@@ -210,3 +210,21 @@ func TestUserUpdatedEvent(t *testing.T) {
 		t.Fatalf("unexpected event %+v", ev)
 	}
 }
+
+// Legacy rows may already collide case-insensitively, so an edit that keeps the
+// stored address must not be refused for a clash it did not cause.
+func TestEmailChanged(t *testing.T) {
+	cases := []struct {
+		name, current, next string
+		want                bool
+	}{
+		{"same", "a@example.com", "a@example.com", false},
+		{"different", "a@example.com", "b@example.com", true},
+		{"case only", "a@example.com", "A@example.com", true},
+	}
+	for _, c := range cases {
+		if got := emailChanged(c.current, c.next); got != c.want {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+}

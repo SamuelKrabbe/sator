@@ -83,3 +83,9 @@ FROM partner_brands pb
 JOIN brands b ON b.id = pb.brand_id
 JOIN partners p ON p.id = b.partner_id
 WHERE pb.id = $1;
+
+-- name: PartnerOwnsDefaultBrsBrand :one
+SELECT EXISTS (
+    SELECT 1 FROM brands
+    WHERE partner_id = $1 AND is_default_brs_brand
+);

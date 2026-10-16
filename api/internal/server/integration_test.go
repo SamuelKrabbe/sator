@@ -777,6 +777,52 @@ func TestUsers_InviteUpdateDelete(t *testing.T) {
 	}
 }
 
+func TestUsers_LoginIgnoresEmailCase(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	e.createStaffUser(t, owner, "Mixed.Case@test.local", "staff-password-123")
+
+	for _, typed := range []string{"mixed.case@test.local", "MIXED.CASE@TEST.LOCAL"} {
+		resp, body := e.doJSON(t, e.newClient(t), http.MethodPost, "/auth/login", map[string]string{
+			"email":    typed,
+			"password": "staff-password-123",
+		})
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("login as %q: %d %s", typed, resp.StatusCode, body.Error)
+		}
+	}
+}
+
+func TestUsers_InviteAndEmailChangeRefuseCaseOnlyDuplicates(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	e.createStaffUser(t, owner, "taken@test.local", "staff-password-123")
+
+	resp, body := e.doJSON(t, owner, http.MethodPost, "/users", map[string]string{"email": "TAKEN@test.local", "appURL": testOrigin})
+	if resp.StatusCode != http.StatusConflict || body.Code != "email_unavailable" {
+		t.Fatalf("invite differing by case: got %d %q, want 409 email_unavailable", resp.StatusCode, body.Code)
+	}
+
+	staff, staffID := e.createStaffUser(t, owner, "other@test.local", "staff-password-123")
+	resp, body = e.doMultipart(t, staff, http.MethodPatch, "/users/"+staffID, map[string]string{
+		"email":            "Taken@test.local",
+		"current_password": "staff-password-123",
+	}, "", "", nil)
+	if resp.StatusCode != http.StatusConflict || body.Code != "email_unavailable" {
+		t.Fatalf("email change differing by case: got %d %q, want 409 email_unavailable", resp.StatusCode, body.Code)
+	}
+
+	resp, body = e.doMultipart(t, staff, http.MethodPatch, "/users/"+staffID, map[string]string{
+		"email":            "Other@test.local",
+		"current_password": "staff-password-123",
+	}, "", "", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("recasing one's own address: %d %s", resp.StatusCode, body.Error)
+	}
+}
+
 func TestUsers_NonOwnerCannotInvite(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)

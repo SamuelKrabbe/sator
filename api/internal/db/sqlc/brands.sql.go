@@ -350,6 +350,20 @@ func (q *Queries) ListBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID
 	return items, nil
 }
 
+const partnerOwnsDefaultBrsBrand = `-- name: PartnerOwnsDefaultBrsBrand :one
+SELECT EXISTS (
+    SELECT 1 FROM brands
+    WHERE partner_id = $1 AND is_default_brs_brand
+)
+`
+
+func (q *Queries) PartnerOwnsDefaultBrsBrand(ctx context.Context, partnerID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, partnerOwnsDefaultBrsBrand, partnerID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const updateBrand = `-- name: UpdateBrand :one
 UPDATE brands
 SET

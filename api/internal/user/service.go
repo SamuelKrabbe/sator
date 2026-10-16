@@ -87,6 +87,7 @@ func (s *UserService) CreateInvitedUser(
 	inviteToken := uuid.New()
 	inviteExpiry := time.Now().Add(48 * time.Hour)
 
+	// The lookup compares case-insensitively, so this also refuses a case-only duplicate.
 	_, err = qtx.GetUserByEmail(ctx, email)
 	if err == nil {
 		return UserModel{}, false, myerrors.ErrEmailUnavailable
@@ -178,6 +179,22 @@ func (s *UserService) UpdateUser(
 		}
 	}
 
+	if emailChanged(existing.Email, email) {
+		taken, err := qtx.EmailTakenByOtherUser(ctx, sqlc.EmailTakenByOtherUserParams{Email: email, ID: id})
+		if err != nil {
+			if newImgModel != nil {
+				_ = s.img.DeleteImage(ctx, newImgModel.ID)
+			}
+			return UserModel{}, fmt.Errorf("checking email availability: %w", err)
+		}
+		if taken {
+			if newImgModel != nil {
+				_ = s.img.DeleteImage(ctx, newImgModel.ID)
+			}
+			return UserModel{}, myerrors.ErrEmailUnavailable
+		}
+	}
+
 	hashStr := existing.PasswordHash
 	if req.Password != nil && *req.Password != "" {
 		hash, err := bcrypt.GenerateFromPassword([]byte(*req.Password), bcrypt.DefaultCost)
@@ -258,6 +275,12 @@ func (s *UserService) UpdateUser(
 // Other staff screens list users by name, email and avatar, so a profile edit must reach them.
 func userUpdatedEvent(actorID uuid.UUID) sqlc.CreateEventParams {
 	return sqlc.CreateEventParams{Type: "user_updated", Entity: "users", CreatedBy: actorID}
+}
+
+// Exact compare: the uniqueness query is already case-insensitive, this only skips
+// it when the stored address is untouched.
+func emailChanged(current, next string) bool {
+	return current != next
 }
 
 // Both a new password and a new email (forgot-password mails it) hand over the account.

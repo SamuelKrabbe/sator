@@ -97,6 +97,25 @@ func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const emailTakenByOtherUser = `-- name: EmailTakenByOtherUser :one
+SELECT EXISTS (
+    SELECT 1 FROM users
+    WHERE lower(email) = lower($1) AND id <> $2
+)
+`
+
+type EmailTakenByOtherUserParams struct {
+	Email string    `json:"email"`
+	ID    uuid.UUID `json:"id"`
+}
+
+func (q *Queries) EmailTakenByOtherUser(ctx context.Context, arg EmailTakenByOtherUserParams) (bool, error) {
+	row := q.db.QueryRow(ctx, emailTakenByOtherUser, arg.Email, arg.ID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const getUserByEmail = `-- name: GetUserByEmail :one
 SELECT
     u.id, u.name, u.email, u.password_hash, u.avatar_image_id, u.is_superuser, u.invite_token, u.invite_token_expires_at, u.created_at, u.updated_at,
@@ -107,7 +126,7 @@ SELECT
     i.hash        AS avatar_hash
 FROM users u
 LEFT JOIN images i ON u.avatar_image_id = i.id
-WHERE u.email = $1
+WHERE lower(u.email) = lower($1)
 `
 
 type GetUserByEmailRow struct {
@@ -153,7 +172,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 
 const getUserByEmailForAuth = `-- name: GetUserByEmailForAuth :one
 SELECT id, password_hash FROM users
-WHERE email = $1
+WHERE lower(email) = lower($1)
 `
 
 type GetUserByEmailForAuthRow struct {
@@ -391,27 +410,27 @@ func (q *Queries) ResetUserPassword(ctx context.Context, arg ResetUserPasswordPa
 const restoreInvitedUser = `-- name: RestoreInvitedUser :one
 UPDATE users
 SET
-    password_hash           = $2,
-    invite_token            = $3,
-    invite_token_expires_at = $4,
+    password_hash           = $1,
+    invite_token            = $2,
+    invite_token_expires_at = $3,
     updated_at              = NOW()
-WHERE email = $1
+WHERE lower(email) = lower($4)
 RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at, is_superuser
 `
 
 type RestoreInvitedUserParams struct {
-	Email                string     `json:"email"`
 	PasswordHash         string     `json:"password_hash"`
 	InviteToken          *uuid.UUID `json:"invite_token"`
 	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
+	Email                string     `json:"email"`
 }
 
 func (q *Queries) RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUserParams) (User, error) {
 	row := q.db.QueryRow(ctx, restoreInvitedUser,
-		arg.Email,
 		arg.PasswordHash,
 		arg.InviteToken,
 		arg.InviteTokenExpiresAt,
+		arg.Email,
 	)
 	var i User
 	err := row.Scan(

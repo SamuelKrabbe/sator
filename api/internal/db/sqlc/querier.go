@@ -51,6 +51,7 @@ type Querier interface {
 	DeleteRefreshTokenByHash(ctx context.Context, tokenHash string) error
 	DeleteRefreshTokensBySubject(ctx context.Context, arg DeleteRefreshTokensBySubjectParams) error
 	DeleteUser(ctx context.Context, id uuid.UUID) error
+	EmailTakenByOtherUser(ctx context.Context, arg EmailTakenByOtherUserParams) (bool, error)
 	GetBrandByID(ctx context.Context, id uuid.UUID) (GetBrandByIDRow, error)
 	// The session's view: the code, the brand it sells and the seller's state.
 	GetBrandSessionByCode(ctx context.Context, code string) (GetBrandSessionByCodeRow, error)
@@ -112,6 +113,7 @@ type Querier interface {
 	ListStandardsWithPmsByBrand(ctx context.Context, brandID uuid.UUID) ([]ListStandardsWithPmsByBrandRow, error)
 	ListSuperuserIDsForUpdate(ctx context.Context) ([]uuid.UUID, error)
 	ListUsers(ctx context.Context) ([]ListUsersRow, error)
+	PartnerOwnsDefaultBrsBrand(ctx context.Context, partnerID uuid.UUID) (bool, error)
 	RecordLegalAcceptance(ctx context.Context, arg RecordLegalAcceptanceParams) error
 	ResetUserPassword(ctx context.Context, arg ResetUserPasswordParams) (uuid.UUID, error)
 	RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUserParams) (User, error)

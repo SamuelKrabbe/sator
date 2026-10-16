@@ -6,11 +6,11 @@ RETURNING *;
 -- name: RestoreInvitedUser :one
 UPDATE users
 SET
-    password_hash           = $2,
-    invite_token            = $3,
-    invite_token_expires_at = $4,
+    password_hash           = sqlc.arg(password_hash),
+    invite_token            = sqlc.arg(invite_token),
+    invite_token_expires_at = sqlc.arg(invite_token_expires_at),
     updated_at              = NOW()
-WHERE email = $1
+WHERE lower(email) = lower(sqlc.arg(email))
 RETURNING *;
 
 -- name: GetUserByInviteToken :one
@@ -60,11 +60,17 @@ SELECT
     i.hash        AS avatar_hash
 FROM users u
 LEFT JOIN images i ON u.avatar_image_id = i.id
-WHERE u.email = $1;
+WHERE lower(u.email) = lower(sqlc.arg(email));
 
 -- name: GetUserByEmailForAuth :one
 SELECT id, password_hash FROM users
-WHERE email = $1;
+WHERE lower(email) = lower(sqlc.arg(email));
+
+-- name: EmailTakenByOtherUser :one
+SELECT EXISTS (
+    SELECT 1 FROM users
+    WHERE lower(email) = lower(sqlc.arg(email)) AND id <> sqlc.arg(id)
+);
 
 -- name: UpdateUser :one
 UPDATE users
