@@ -37,7 +37,7 @@ WHERE id = $1;
 -- name: IsImageVisibleToBrand :one
 -- A brand session (brand_id is its partner_brands id) may resolve its seller's logo
 -- and its brand's, plus the default BRS brand's logo and its owner's, plus every
--- credit's logo: the footer shows the same credits to every session.
+-- footer entry's logo: the footer shows the same footer entries to every session.
 SELECT EXISTS (
     SELECT 1
     FROM partner_brands pb
@@ -57,7 +57,7 @@ SELECT EXISTS (
     UNION ALL
 
     SELECT 1
-    FROM credits c
+    FROM footer_entries c
     LEFT JOIN partners p ON p.id = c.partner_id
     WHERE sqlc.arg(image_id) IN (c.logo_image_id, p.logo_image_id)
 ) AS visible;
@@ -83,6 +83,6 @@ SELECT EXISTS (
     UNION ALL
 
     SELECT 1
-    FROM credits c
+    FROM footer_entries c
     WHERE c.logo_image_id = sqlc.arg(image_id)
 ) AS is_referenced;

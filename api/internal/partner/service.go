@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/credit"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/footer"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
@@ -217,10 +217,10 @@ func (s *PartnerService) UpdatePartner(
 		}
 	}
 
-	// A credit reads this partner's name, logo and site live, so the footer must refetch.
-	credited, err := qtx.IsPartnerCredited(ctx, &partnerID)
+	// A footer entry reads this partner's name, logo and site live, so the footer must refetch.
+	inFooter, err := qtx.IsPartnerInFooter(ctx, &partnerID)
 	if err != nil {
-		return PartnerModel{}, fmt.Errorf("checking whether the partner is credited: %w", err)
+		return PartnerModel{}, fmt.Errorf("checking whether the partner is in the footer: %w", err)
 	}
 
 	partner := FromDB(dbPartner)
@@ -242,17 +242,17 @@ func (s *PartnerService) UpdatePartner(
 	if err != nil {
 		return PartnerModel{}, fmt.Errorf("creating event: %w", err)
 	}
-	var creditEvent *sqlc.Event
-	if credited {
+	var footerEntryEvent *sqlc.Event
+	if inFooter {
 		ev, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
-			Type:      "credit_updated",
-			Entity:    "credits",
+			Type:      "footer_entry_updated",
+			Entity:    "footer_entries",
 			CreatedBy: actorID,
 		})
 		if err != nil {
-			return PartnerModel{}, fmt.Errorf("creating credit event: %w", err)
+			return PartnerModel{}, fmt.Errorf("creating footer entry event: %w", err)
 		}
-		creditEvent = &ev
+		footerEntryEvent = &ev
 	}
 
 	if err := tx.Commit(ctx); err != nil {
@@ -261,8 +261,8 @@ func (s *PartnerService) UpdatePartner(
 	committed = true
 
 	s.e.Broadcast(event)
-	if creditEvent != nil {
-		s.e.Broadcast(*creditEvent)
+	if footerEntryEvent != nil {
+		s.e.Broadcast(*footerEntryEvent)
 	}
 	if brsFallbackNeedsRefresh(ownsDefaultBrs, existing.LogoImageID, logoImageID) {
 		s.e.RefreshAllSessions(genericauth.PartnerBrandSubjectType)
@@ -302,12 +302,12 @@ func (s *PartnerService) DeletePartner(
 	qtx := sqlc.New(tx)
 
 	// The FK would refuse the delete too; asking first names the reason.
-	credited, err := qtx.IsPartnerCredited(ctx, &partner.ID)
+	inFooter, err := qtx.IsPartnerInFooter(ctx, &partner.ID)
 	if err != nil {
-		return fmt.Errorf("checking whether the partner is credited: %w", err)
+		return fmt.Errorf("checking whether the partner is in the footer: %w", err)
 	}
-	if credited {
-		return myerrors.ErrPartnerIsCredited
+	if inFooter {
+		return myerrors.ErrPartnerInFooter
 	}
 
 	// Its codes cascade with it, so their sessions have to go in the same
@@ -431,14 +431,14 @@ func (s *PartnerService) GetPartnerBySlug(
 	return FromSlugRow(dbPartner), nil
 }
 
-// Nil when the error is not a foreign-key violation. The credits FK also restricts the delete,
-// so the constraint name is what tells a credited partner from another partner's code.
+// Nil when the error is not a foreign-key violation. The footer entries FK also restricts the delete,
+// so the constraint name is what tells a partner in the footer from another partner's code.
 func classifyDeleteError(err error) error {
 	if !helpers.IsForeignKeyViolation(err) {
 		return nil
 	}
-	if credit.IsPartnerCreditedViolation(err) {
-		return myerrors.ErrPartnerIsCredited
+	if footer.IsPartnerInFooterViolation(err) {
+		return myerrors.ErrPartnerInFooter
 	}
 	return myerrors.ErrBrandResold
 }

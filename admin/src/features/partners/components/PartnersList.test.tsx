@@ -434,17 +434,17 @@ describe('Partners, their brands and their codes', () => {
         ).toBeInTheDocument()
     })
 
-    it('explains why a credited partner cannot be deleted', async () => {
+    it('explains why a partner in the footer cannot be deleted', async () => {
         acceptLegalTerms()
         serverPartners = [partner({ name: 'Basso' })]
-        deletePartnerMock.mockRejectedValue(new ApiError('prose the client must not read', 409, 'partner_is_credited'))
+        deletePartnerMock.mockRejectedValue(new ApiError('prose the client must not read', 409, 'partner_in_footer'))
         await loginToPartners()
         const testUser = userEvent.setup()
         await screen.findByText('Basso')
         await pickCardAction(testUser, 'Excluir parceiro')
         await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
         expect(
-            await screen.findByText('Este parceiro está nos créditos do rodapé. Remova-o em Créditos primeiro.'),
+            await screen.findByText('Este parceiro aparece no rodapé. Remova-o em Rodapé primeiro.'),
         ).toBeInTheDocument()
     })
 

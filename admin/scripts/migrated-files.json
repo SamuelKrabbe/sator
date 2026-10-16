@@ -47,6 +47,6 @@
   "src/components/common/LogoPreviewDialog.tsx",
   "src/components/common/logoArtwork.tsx",
   "src/components/common/CardActions.tsx",
-  "src/features/credits/components/CreditsPage.tsx",
-  "src/features/credits/components/CreditDialog.tsx"
+  "src/features/footer/components/FooterPage.tsx",
+  "src/features/footer/components/FooterEntryDialog.tsx"
 ]

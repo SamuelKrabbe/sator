@@ -32,7 +32,7 @@ SELECT EXISTS (
     UNION ALL
 
     SELECT 1
-    FROM credits c
+    FROM footer_entries c
     WHERE c.logo_image_id = $1
 ) AS is_referenced
 `
@@ -165,7 +165,7 @@ SELECT EXISTS (
     UNION ALL
 
     SELECT 1
-    FROM credits c
+    FROM footer_entries c
     LEFT JOIN partners p ON p.id = c.partner_id
     WHERE $2 IN (c.logo_image_id, p.logo_image_id)
 ) AS visible
@@ -178,7 +178,7 @@ type IsImageVisibleToBrandParams struct {
 
 // A brand session (brand_id is its partner_brands id) may resolve its seller's logo
 // and its brand's, plus the default BRS brand's logo and its owner's, plus every
-// credit's logo: the footer shows the same credits to every session.
+// footer entry's logo: the footer shows the same footer entries to every session.
 func (q *Queries) IsImageVisibleToBrand(ctx context.Context, arg IsImageVisibleToBrandParams) (bool, error) {
 	row := q.db.QueryRow(ctx, isImageVisibleToBrand, arg.BrandID, arg.ImageID)
 	var visible bool

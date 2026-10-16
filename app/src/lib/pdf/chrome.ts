@@ -1,9 +1,9 @@
 import type { ClientData } from '@/features/calculator';
 import type { DictKey } from '@/i18n';
-import { BASSO_WEBSITE_URL } from '@/constants/credits';
+import { BASSO_WEBSITE_URL } from '@/constants/footer';
 import type { WatermarkData, WatermarkFallbacks } from './types';
-import { BUNDLED_CREDITS } from '@/features/credits/footerCredits';
-import type { FooterCredit } from '@/features/credits/types';
+import { BUNDLED_FOOTER_ITEMS } from '@/features/footer/footerItems';
+import type { FooterItem } from '@/features/footer/types';
 import { FOOTER_LOGO_HEIGHT_MM, layoutFooterLogos, loadLogos } from './logoRow';
 
 declare const __APP_NAME__: string
@@ -212,8 +212,8 @@ export async function drawWatermarksAndFooter(
   watermarkData: WatermarkData,
   watermarkFallbacks: WatermarkFallbacks,
   t: Translate,
-  // The seller and the brand belong to the watermark; the footer credits only these.
-  footerCredits: FooterCredit[] = BUNDLED_CREDITS,
+  // The seller and the brand belong to the watermark; the footer shows only these.
+  footerItems: FooterItem[] = BUNDLED_FOOTER_ITEMS,
 ): Promise<boolean> {
   const colors = PDF_COLORS
   const pageWidth = doc.internal.pageSize.width
@@ -274,13 +274,13 @@ const footerY = pageHeight - 15
 const logoY = footerY - 1
 
 const footerPx = Math.round((FOOTER_LOGO_HEIGHT_MM / MM_PER_INCH) * 300)
-const footerImages: { dataUrl: string; aspect: number; link?: string; plate: FooterCredit['plate'] }[] = []
-for (const credit of footerCredits) {
+const footerImages: { dataUrl: string; aspect: number; link?: string; plate: FooterItem['plate'] }[] = []
+for (const entry of footerItems) {
   try {
-    const { dataUrl, width, height } = await loadImageWithOpacity(await fetchImageAsDataUrl(credit.logo), 1, footerPx)
-    footerImages.push({ dataUrl, aspect: width / height, link: credit.link, plate: credit.plate })
+    const { dataUrl, width, height } = await loadImageWithOpacity(await fetchImageAsDataUrl(entry.logo), 1, footerPx)
+    footerImages.push({ dataUrl, aspect: width / height, link: entry.link, plate: entry.plate })
   } catch (e) {
-    console.warn(`Could not render footer logo (${credit.name}):`, e)
+    console.warn(`Could not render footer logo (${entry.name}):`, e)
   }
 }
 const footerSlots = layoutFooterLogos(footerImages.map((f) => f.aspect), 210)

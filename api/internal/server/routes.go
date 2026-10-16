@@ -11,9 +11,9 @@ import (
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/brand"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/credit"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/cultivar"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/feedback"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/footer"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/geoip"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
@@ -59,7 +59,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	userService := user.NewUserService(s.pool, s.queries, eventService, emailService, imageService, s.cfg)
 	partnerService := partner.NewPartnerService(s.pool, s.queries, eventService, imageService)
-	creditService := credit.NewCreditService(s.pool, s.queries, eventService, imageService)
+	footerEntryService := footer.NewFooterEntryService(s.pool, s.queries, eventService, imageService)
 	brandService := brand.NewBrandService(s.pool, s.queries, eventService, imageService)
 	partnerBrandsService := partnerbrands.NewPartnerBrandService(s.pool, s.queries, eventService)
 	translator := translation.NewDeepLClient(s.cfg.DeepLAPIKey, s.cfg.DeepLBaseURL, s.cfg.TranslationTimeout)
@@ -79,7 +79,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	userHandler := user.NewUserHandler(userService)
 	partnerHandler := partner.NewPartnerHandler(partnerService)
 	brandHandler := brand.NewBrandHandler(brandService)
-	creditHandler := credit.NewCreditHandler(creditService)
+	footerEntryHandler := footer.NewFooterEntryHandler(footerEntryService)
 	partnerBrandsHandler := partnerbrands.NewPartnerBrandHandler(partnerBrandsService)
 	cultivarHandler := cultivar.NewCultivarHandler(cultivarService)
 	standardHandler := standard.NewStandardHandler(standardService, brandService)
@@ -187,12 +187,12 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("DELETE "+api+"/partners/{id}", staffOnly(partnerHandler.DeletePartner))
 
 	// Both session types read the list (the footer shows it to every user); only staff write.
-	// The literal /credits/order outranks {id} in ServeMux.
-	handle("GET    "+api+"/credits", protected(creditHandler.ListCredits))
-	handle("POST   "+api+"/credits", staffOnly(creditHandler.CreateCredit))
-	handle("PUT    "+api+"/credits/order", staffOnly(creditHandler.ReorderCredits))
-	handle("PATCH  "+api+"/credits/{id}", staffOnly(creditHandler.UpdateCredit))
-	handle("DELETE "+api+"/credits/{id}", staffOnly(creditHandler.DeleteCredit))
+	// The literal /footer-entries/order outranks {id} in ServeMux.
+	handle("GET    "+api+"/footer-entries", protected(footerEntryHandler.ListFooterEntries))
+	handle("POST   "+api+"/footer-entries", staffOnly(footerEntryHandler.CreateFooterEntry))
+	handle("PUT    "+api+"/footer-entries/order", staffOnly(footerEntryHandler.ReorderFooterEntries))
+	handle("PATCH  "+api+"/footer-entries/{id}", staffOnly(footerEntryHandler.UpdateFooterEntry))
+	handle("DELETE "+api+"/footer-entries/{id}", staffOnly(footerEntryHandler.DeleteFooterEntry))
 
 	// Staff-only: a brand session must never list or edit products, or anyone's codes.
 	handle("GET    "+api+"/brands", staffOnly(brandHandler.ListBrands))

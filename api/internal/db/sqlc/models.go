@@ -78,18 +78,6 @@ type BrandStandard struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-type Credit struct {
-	ID          uuid.UUID  `json:"id"`
-	Position    int32      `json:"position"`
-	PartnerID   *uuid.UUID `json:"partner_id"`
-	Name        *string    `json:"name"`
-	LogoImageID *uuid.UUID `json:"logo_image_id"`
-	LogoPlate   *string    `json:"logo_plate"`
-	WebsiteUrl  *string    `json:"website_url"`
-	CreatedAt   time.Time  `json:"created_at"`
-	UpdatedAt   time.Time  `json:"updated_at"`
-}
-
 type Cultivar struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
@@ -136,6 +124,18 @@ type Event struct {
 	Entity    string    `json:"entity"`
 	CreatedBy uuid.UUID `json:"created_by"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+type FooterEntry struct {
+	ID          uuid.UUID  `json:"id"`
+	Position    int32      `json:"position"`
+	PartnerID   *uuid.UUID `json:"partner_id"`
+	Name        *string    `json:"name"`
+	LogoImageID *uuid.UUID `json:"logo_image_id"`
+	LogoPlate   *string    `json:"logo_plate"`
+	WebsiteUrl  *string    `json:"website_url"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
 }
 
 type Image struct {

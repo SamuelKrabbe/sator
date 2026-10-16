@@ -82,15 +82,15 @@ var (
 	ErrImageDimensionsTooLarge = errors.New("image dimensions exceed the maximum allowed size")
 	ErrInvalidLogoPlate        = errors.New("logo plate must be either light or dark")
 
-	ErrCreditsFull            = errors.New("the footer holds at most 4 credits")
-	ErrPartnerAlreadyCredited = errors.New("this partner is already credited")
-	ErrPartnerIsCredited      = errors.New("this partner is credited in the footer; remove the credit first")
-	ErrCreditNotFound         = errors.New("credit not found")
-	ErrCreditIsPartner        = errors.New("a partner credit is edited through its partner")
-	ErrCreditsOrderMismatch   = errors.New("the order must list every credit exactly once")
-	ErrCreditNameRequired     = errors.New("credit name is required")
-	ErrCreditLogoRequired     = errors.New("credit logo is required")
-	ErrCreditShapeInvalid     = errors.New("a partner credit takes no name, site, plate or logo")
+	ErrFooterFull              = errors.New("the footer holds at most 4 entries")
+	ErrPartnerAlreadyInFooter  = errors.New("this partner is already in the footer")
+	ErrPartnerInFooter         = errors.New("this partner is in the footer; remove it from the footer first")
+	ErrFooterEntryNotFound     = errors.New("footer entry not found")
+	ErrFooterEntryIsPartner    = errors.New("a partner entry is edited through its partner")
+	ErrFooterOrderMismatch     = errors.New("the order must list every footer entry exactly once")
+	ErrFooterEntryNameRequired = errors.New("footer entry name is required")
+	ErrFooterEntryLogoRequired = errors.New("footer entry logo is required")
+	ErrFooterEntryShapeInvalid = errors.New("a partner entry takes no name, site, plate or logo")
 
 	ErrFeedbackDeliveryFailed = errors.New("failed to deliver feedback email")
 
@@ -148,10 +148,10 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrPmsNotPositive),
 		errors.Is(err, ErrPmsOutOfRange),
 		errors.Is(err, ErrPmsTooPrecise),
-		errors.Is(err, ErrCreditsOrderMismatch),
-		errors.Is(err, ErrCreditNameRequired),
-		errors.Is(err, ErrCreditLogoRequired),
-		errors.Is(err, ErrCreditShapeInvalid):
+		errors.Is(err, ErrFooterOrderMismatch),
+		errors.Is(err, ErrFooterEntryNameRequired),
+		errors.Is(err, ErrFooterEntryLogoRequired),
+		errors.Is(err, ErrFooterEntryShapeInvalid):
 		return http.StatusBadRequest
 
 	// 401: authentication failures.
@@ -186,7 +186,7 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrStandardNotFound),
 		errors.Is(err, ErrSourceStandardNotFound),
 		errors.Is(err, ErrLegalAcceptanceNotFound),
-		errors.Is(err, ErrCreditNotFound):
+		errors.Is(err, ErrFooterEntryNotFound):
 		return http.StatusNotFound
 
 	// 409: state conflicts, mostly uniqueness constraints.
@@ -202,10 +202,10 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrImageHashExists),
 		errors.Is(err, ErrAlreadySuperuser),
 		errors.Is(err, ErrStandardNameUnavailable),
-		errors.Is(err, ErrCreditsFull),
-		errors.Is(err, ErrPartnerAlreadyCredited),
-		errors.Is(err, ErrPartnerIsCredited),
-		errors.Is(err, ErrCreditIsPartner):
+		errors.Is(err, ErrFooterFull),
+		errors.Is(err, ErrPartnerAlreadyInFooter),
+		errors.Is(err, ErrPartnerInFooter),
+		errors.Is(err, ErrFooterEntryIsPartner):
 		return http.StatusConflict
 
 	// 429: rate limiter tripped.
@@ -256,24 +256,24 @@ func Code(err error) string {
 		return "pms_out_of_range"
 	case errors.Is(err, ErrPmsTooPrecise):
 		return "pms_too_precise"
-	case errors.Is(err, ErrCreditsFull):
-		return "credits_full"
-	case errors.Is(err, ErrPartnerAlreadyCredited):
-		return "partner_already_credited"
-	case errors.Is(err, ErrPartnerIsCredited):
-		return "partner_is_credited"
-	case errors.Is(err, ErrCreditNotFound):
-		return "credit_not_found"
-	case errors.Is(err, ErrCreditIsPartner):
-		return "credit_is_partner"
-	case errors.Is(err, ErrCreditsOrderMismatch):
-		return "credits_order_mismatch"
-	case errors.Is(err, ErrCreditNameRequired):
-		return "credit_name_required"
-	case errors.Is(err, ErrCreditLogoRequired):
-		return "credit_logo_required"
-	case errors.Is(err, ErrCreditShapeInvalid):
-		return "credit_shape_invalid"
+	case errors.Is(err, ErrFooterFull):
+		return "footer_full"
+	case errors.Is(err, ErrPartnerAlreadyInFooter):
+		return "partner_already_in_footer"
+	case errors.Is(err, ErrPartnerInFooter):
+		return "partner_in_footer"
+	case errors.Is(err, ErrFooterEntryNotFound):
+		return "footer_entry_not_found"
+	case errors.Is(err, ErrFooterEntryIsPartner):
+		return "footer_entry_is_partner"
+	case errors.Is(err, ErrFooterOrderMismatch):
+		return "footer_order_mismatch"
+	case errors.Is(err, ErrFooterEntryNameRequired):
+		return "footer_entry_name_required"
+	case errors.Is(err, ErrFooterEntryLogoRequired):
+		return "footer_entry_logo_required"
+	case errors.Is(err, ErrFooterEntryShapeInvalid):
+		return "footer_entry_shape_invalid"
 	default:
 		return ""
 	}

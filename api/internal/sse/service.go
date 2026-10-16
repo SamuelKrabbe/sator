@@ -21,7 +21,7 @@ var brandVisibleEntities = map[string]bool{
 	"cultivar_details": true,
 	"partners":         true,
 	"brand_standards":  true,
-	"credits":          true,
+	"footer_entries":   true,
 }
 
 // One connected stream. The subject id is what lets a revocation reach exactly

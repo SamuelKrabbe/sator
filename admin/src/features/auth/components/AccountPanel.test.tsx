@@ -122,9 +122,9 @@ describe('AccountPanel', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('links to credits below lg too', () => {
+  it('links to footer entries below lg too', () => {
     renderPanel()
-    expect(screen.getByRole('link', { name: /Créditos|Credits/ })).toHaveAttribute('href', '/credits')
+    expect(screen.getByRole('link', { name: /Rodapé|Footer/ })).toHaveAttribute('href', '/footer')
   })
 
   it('leaves users to the sidebar from lg up', () => {
@@ -133,7 +133,7 @@ describe('AccountPanel', () => {
     try {
       renderPanel()
       expect(screen.queryByRole('link', { name: /Usuários|Users/ })).not.toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: /Créditos|Credits/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /Rodapé|Footer/ })).not.toBeInTheDocument()
     } finally {
       window.matchMedia = original
     }

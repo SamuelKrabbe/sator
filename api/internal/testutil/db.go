@@ -91,7 +91,7 @@ var tablesToTruncate = []string{
 	"events",
 	"cultivar_details",
 	"cultivars",
-	"credits",
+	"footer_entries",
 	"partner_brands",
 	"brands",
 	"partners",

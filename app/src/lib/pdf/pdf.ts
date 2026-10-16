@@ -8,7 +8,7 @@ import type {
   FormState,
   Result
 } from '@/features/calculator';
-import type { FooterCredit } from '@/features/credits/types';
+import type { FooterItem } from '@/features/footer/types';
 import type { StandardWithPms } from '@/features/standards';
 import type { WatermarkData, WatermarkFallbacks } from './types';
 import { PDF_COLORS, drawHeader, drawWatermarksAndFooter } from './chrome';
@@ -53,7 +53,7 @@ export async function buildPdfDocument(
   language: Language,
   standards: StandardWithPms[],
   areaResult?: AreaResult,
-  footerCredits?: FooterCredit[],
+  footerItems?: FooterItem[],
 ): Promise<BuiltPdf | null> {
   const t = (key: DictKey, params?: Record<string, string | number>) =>
     interpolate(lookup(dictionaries[language], key), params)
@@ -244,7 +244,7 @@ export async function buildPdfDocument(
     })
   }
 
-  if (!(await drawWatermarksAndFooter(doc, watermarkData, watermarkFallbacks, t, footerCredits))) {
+  if (!(await drawWatermarksAndFooter(doc, watermarkData, watermarkFallbacks, t, footerItems))) {
     return null
   }
 

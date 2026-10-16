@@ -55,7 +55,7 @@ src/
 ├── App.tsx, main.tsx
 ├── components/    # common/, layout/, ui/ (AppSelect, HeaderActionOverlay, …)
 ├── constants/
-├── features/      # auth, credits, cultivars, events, images, legal,
+├── features/      # auth, cultivars, events, footer, images, legal,
 │                  # partners, standards, users
 ├── i18n/          # translations/{pt,en,es}.ts — all three need every key
 ├── lib/           # api client, pwa (worker registration + update prompt)
@@ -160,10 +160,10 @@ navigation, so they never remount and need an explicit rerun. Standards and PMS
 have no offline cache at all, so live SSE refetching is the only way a grid
 catches an edit made elsewhere.
 
-Credits are not a provider: only `/credits` reads them, so `useCredits` fetches
-on mount and refetches on `credits` events. A reorder is optimistic and sends
-every id (`PUT /credits/order`); a refusal restores the old order and refetches,
-since `credits_order_mismatch` means the list changed elsewhere. Below `sm` the
+Footer entries are not a provider: only `/footer` (Rodapé) reads them, so `useFooterEntries`
+fetches on mount and refetches on `footer_entries` events. A reorder is optimistic and sends
+every id (`PUT /footer-entries/order`); a refusal restores the old order and refetches,
+since `footer_order_mismatch` means the list changed elsewhere. Below `sm` the
 up/down arrows move into the row's menu — beside it they left a 360px row about
 80px for the name.
 

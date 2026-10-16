@@ -1,17 +1,17 @@
 import { Box, Container, Flex, HStack, Image, Separator } from '@chakra-ui/react';
 import { Fragment } from 'react';
 import { NAV_BAR_TOTAL_HEIGHT } from '@/constants/layout';
-import { type FooterCredit, useFooterCredits } from '@/features/credits';
+import { type FooterItem, useFooterItems } from '@/features/footer';
 import { useNavigationVariant } from './Navigation';
 
 // The bundled SVGs are cut at these heights; uploaded logos follow the same steps.
 const LOGO_H = { base: "32px", sm: "40px", md: "50px", lg: "60px", xl: "72px" };
 const LOGO_SEPARATOR_H = { base: "24px", sm: "32px", md: "40px", lg: "48px", xl: "58px" };
 
-function CreditArtwork({ credit }: { credit: FooterCredit }) {
-    const name = credit.bundled;
+function FooterEntryArtwork({ entry }: { entry: FooterItem }) {
+    const name = entry.bundled;
     if (!name) {
-        return <Image src={credit.logo} alt={credit.name} display="block" h={LOGO_H} w="auto" maxW="full" objectFit="contain" />;
+        return <Image src={entry.logo} alt={entry.name} display="block" h={LOGO_H} w="auto" maxW="full" objectFit="contain" />;
     }
     return (
         <picture style={{ display: "contents" }}>
@@ -21,7 +21,7 @@ function CreditArtwork({ credit }: { credit: FooterCredit }) {
             <source media="(min-width: 30em)" srcSet={`/logos/${name}/${name}_40.svg`} />
             <img
                 src={`/logos/${name}/${name}_32.svg`}
-                alt={credit.name}
+                alt={entry.name}
                 loading="lazy"
                 style={{ display: "block", width: "auto", maxWidth: "100%", objectFit: "contain" }}
             />
@@ -29,7 +29,7 @@ function CreditArtwork({ credit }: { credit: FooterCredit }) {
     );
 }
 
-function CreditLogo({ credit }: { credit: FooterCredit }) {
+function FooterEntryLogo({ entry }: { entry: FooterItem }) {
     // Block-level all the way down: an inline link or image sat on a text baseline
     // and left the logo 6px above the plate's centre.
     const wrapper = {
@@ -37,20 +37,20 @@ function CreditLogo({ credit }: { credit: FooterCredit }) {
         alignItems: "center",
         minW: 0,
         // Light-ink artwork brings its own dark patch; the shared plate suits dark ink.
-        ...(credit.plate === "dark" && { bg: "logoPlateDark", borderRadius: "control", px: 2, py: 1 }),
+        ...(entry.plate === "dark" && { bg: "logoPlateDark", borderRadius: "control", px: 2, py: 1 }),
     } as const;
 
-    if (!credit.link) return <Box {...wrapper}><CreditArtwork credit={credit} /></Box>;
+    if (!entry.link) return <Box {...wrapper}><FooterEntryArtwork entry={entry} /></Box>;
     return (
         <Box asChild {...wrapper}>
-            <a href={credit.link} target="_blank" rel="noopener noreferrer"><CreditArtwork credit={credit} /></a>
+            <a href={entry.link} target="_blank" rel="noopener noreferrer"><FooterEntryArtwork entry={entry} /></a>
         </Box>
     );
 }
 
 export function Footer() {
     const variant = useNavigationVariant();
-    const credits = useFooterCredits();
+    const entries = useFooterItems();
 
     return (
         <Box
@@ -72,19 +72,19 @@ export function Footer() {
                 {/* Vertical spacing lives on the outer Box (pt/pb) only —
                     doubling it here as well grew the footer with no visual
                     benefit. */}
-                {/* Credit artwork is fixed ink that cannot be recoloured, so dark
+                {/* Logo artwork is fixed ink that cannot be recoloured, so dark
                     mode needs a light plate under it. One plate around the row, not
                     one per logo: separate patches of different widths read as a
-                    defect, a single panel reads as a credit card. Light mode needs
+                    defect, a single panel reads as a logo card. Light mode needs
                     no plate — the surface is already light — but keeps the padding
                     so both modes hold the same footprint. */}
-                {credits && (
+                {entries && (
                     <Flex justify="center">
                         <HStack
-                            data-credits-plate
+                            data-footer-plate
                             justify="center"
                             align="center"
-                            gap={{ base: credits.length > 2 ? 3 : 6, md: 8 }}
+                            gap={{ base: entries.length > 2 ? 3 : 6, md: 8 }}
                             minW={0}
                             maxW="full"
                             bg="logoPlate"
@@ -92,13 +92,13 @@ export function Footer() {
                             px={4}
                             py={2}
                         >
-                            {/* Credits only, in staff's order; the seller's logo is in the account panel. */}
-                            {credits.map((credit, i) => (
-                                <Fragment key={credit.id}>
+                            {/* Footer entries only, in staff's order; the seller's logo is in the account panel. */}
+                            {entries.map((entry, i) => (
+                                <Fragment key={entry.id}>
                                     {i > 0 && (
                                         <Separator orientation="vertical" h={LOGO_SEPARATOR_H} borderColor="onLogoPlate" />
                                     )}
-                                    <CreditLogo credit={credit} />
+                                    <FooterEntryLogo entry={entry} />
                                 </Fragment>
                             ))}
                         </HStack>

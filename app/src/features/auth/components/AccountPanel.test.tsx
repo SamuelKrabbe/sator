@@ -113,7 +113,7 @@ describe('AccountPanel', () => {
     const resolveStore = () =>
       useImageURLMock.mockImplementation((id?: string | null) => ({ url: id === 'store-img' ? 'blob:vetmais' : null }))
 
-    // The footer only credits Basso and MHM, so this is where the seller sees its own logo.
+    // The footer shows only Basso and MHM, so this is where the seller sees its own logo.
     it("shows the seller's logo on the seller's own plate", () => {
       partner = vetmais
       resolveStore()

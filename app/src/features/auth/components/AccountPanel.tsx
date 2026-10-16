@@ -196,7 +196,7 @@ function BrandIdentity() {
           {t('auth.authorizedPartner')} {partner.name}
         </Text>
       ) : null}
-      {/* The footer credits only Basso and MHM, so the seller's own logo lives here. */}
+      {/* The footer shows only Basso and MHM, so the seller's own logo lives here. */}
       {partner && partnerLogoUrl ? (
         <WebsiteLink url={partner.website_url}>
           <Flex

@@ -1,27 +1,27 @@
 import { render, screen } from '@testing-library/react'
 import { ChakraProvider } from '@chakra-ui/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { FooterCredit } from '@/features/credits'
+import type { FooterItem } from '@/features/footer'
 import { Footer } from '@/components/layout/Footer'
 import { system } from '@/theme'
 
-const { useFooterCreditsMock, useNavigationVariantMock } = vi.hoisted(() => ({
-    useFooterCreditsMock: vi.fn(),
+const { useFooterItemsMock, useNavigationVariantMock } = vi.hoisted(() => ({
+    useFooterItemsMock: vi.fn(),
     useNavigationVariantMock: vi.fn(),
 }))
 
-vi.mock('@/features/credits', async (importOriginal) => ({
+vi.mock('@/features/footer', async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    useFooterCredits: useFooterCreditsMock,
+    useFooterItems: useFooterItemsMock,
 }))
 vi.mock('@/components/layout/Navigation', () => ({ useNavigationVariant: useNavigationVariantMock }))
 
-async function renderFooter({ credits, variant = 'bar' }: {
-    credits?: FooterCredit[] | null
+async function renderFooter({ entries, variant = 'bar' }: {
+    entries?: FooterItem[] | null
     variant?: 'bar' | 'rail'
 } = {}) {
-    const { BUNDLED_CREDITS } = await import('@/features/credits')
-    useFooterCreditsMock.mockReturnValue(credits === undefined ? BUNDLED_CREDITS : credits)
+    const { BUNDLED_FOOTER_ITEMS } = await import('@/features/footer')
+    useFooterItemsMock.mockReturnValue(entries === undefined ? BUNDLED_FOOTER_ITEMS : entries)
     useNavigationVariantMock.mockReturnValue(variant)
     render(
         <ChakraProvider value={system}>
@@ -30,7 +30,7 @@ async function renderFooter({ credits, variant = 'bar' }: {
     )
 }
 
-describe('Footer credits', () => {
+describe('Footer footer entries', () => {
     it('falls back to Basso then MHM, each linked to its site', async () => {
         await renderFooter()
         expect(screen.getAllByRole('img').map((i) => i.getAttribute('alt'))).toEqual(['Basso Pancotte', 'MHM'])
@@ -39,9 +39,9 @@ describe('Footer credits', () => {
         expect(screen.getAllByRole('separator')).toHaveLength(1)
     })
 
-    it('draws the configured credits in order, from their cached logos', async () => {
+    it('draws the configured footer entries in order, from their cached logos', async () => {
         await renderFooter({
-            credits: [
+            entries: [
                 { id: 'a', name: 'Acme', logo: 'data:image/png;base64,QQ==', plate: 'light', link: 'https://acme.example' },
                 { id: 'b', name: 'Beta', logo: 'data:image/png;base64,Qg==', plate: 'dark' },
                 { id: 'c', name: 'Gama', logo: 'data:image/png;base64,Qw==', plate: 'light' },
@@ -52,13 +52,13 @@ describe('Footer credits', () => {
         expect(imgs.map((i) => i.getAttribute('alt'))).toEqual(['Acme', 'Beta', 'Gama'])
         expect(imgs[0]).toHaveAttribute('src', 'data:image/png;base64,QQ==')
         expect(imgs[0].closest('a')).toHaveAttribute('href', 'https://acme.example')
-        // A credit with no site is not a dead link.
+        // An entry with no site is not a dead link.
         expect(imgs[1].closest('a')).toBeNull()
         expect(screen.getAllByRole('separator')).toHaveLength(2)
     })
 
-    it('draws no logo while the credits are still being read', async () => {
-        await renderFooter({ credits: null })
+    it('draws no logo while the footer entries are still being read', async () => {
+        await renderFooter({ entries: null })
         expect(screen.queryAllByRole('img')).toHaveLength(0)
         expect(screen.getByRole('contentinfo')).toBeInTheDocument()
     })

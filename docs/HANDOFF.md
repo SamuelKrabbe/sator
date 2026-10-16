@@ -282,25 +282,28 @@ Moving a code to another brand also broadcasts a `brand_standards` event, becaus
 the app reloads standards only on that entity and the code's brand just changed
 under it.
 
-### 3.3a Credits
+### 3.3a Footer entries
 
-`credits` holds the footer's ordered list, at most 4: a row is a partner credit
-(`partner_id`, everything else read live from the partner) or an own credit (name,
-logo, plate, optional site). `GET /credits` is open to staff and brand sessions;
-`POST`, `PATCH /credits/{id}`, `DELETE` and `PUT /credits/order` are staff-only.
-Every write takes one advisory lock inside its transaction and emits a `credits`
-event (a credited partner's update emits one too), and `credits` is on the brand
-sessions' visible-entity allowlist. An empty table means the clients fall back to
-the bundled Basso and MHM. A credited partner cannot be deleted
-(`partner_is_credited`). Routes, bodies and codes: `api/README.md`, "Credits".
-Staff edit the list on `admin/`'s `/credits`; `app/` caches it in IndexedDB and
-draws both footers from it (`app/README.md`, "Credits").
+`footer_entries` holds the footer's ordered list, at most 4: a row is a partner
+entry (`partner_id`, everything else read live from the partner) or an own entry
+(name, logo, plate, optional site). `GET /footer-entries` is open to staff and brand
+sessions; `POST`, `PATCH /footer-entries/{id}`, `DELETE` and `PUT
+/footer-entries/order` are staff-only. Every write takes one advisory lock inside
+its transaction and emits a `footer_entries` event (an update to a partner in the
+footer emits one too), and `footer_entries` is on the brand sessions'
+visible-entity allowlist. An empty table means the clients fall back to the
+bundled Basso and MHM. A partner in the footer cannot be deleted
+(`partner_in_footer`). Routes, bodies and codes: `api/README.md`, "Footer entries".
+Staff edit the list on `admin/`'s Rodapé page (`/footer`); `app/` caches it in
+IndexedDB and draws both footers from it (`app/README.md`, "Footer entries"). The
+feature was called "credits" until 5.9.0, which read as money in Portuguese;
+migration 00030 renamed the table.
 
 ### 3.4 Images
 
 A brand session may fetch the image of its seller partner, of the brand it sells,
-and of the default BRS brand and that brand's owner, plus every credit's logo (an
-own credit's, or a credited partner's). Nothing else is visible to it.
+and of the default BRS brand and that brand's owner, plus every footer entry's logo (an
+own entry's, or a footer partner's). Nothing else is visible to it.
 
 Partner logos, brand logos and user avatars go through `internal/image` to
 S3-compatible storage (R2 in production, MinIO locally), deduplicated by
@@ -349,11 +352,11 @@ measures the contrast on each plate and names the one that clears AA.
 
 A report's watermark carries the seller partner and the brand (Basso is the
 seller when Basso's own code is in use). Both footers, the app's and the
-report's, draw the credits staff configure in `admin/` (§3.3a), the same for
+report's, draw the footer entries staff configure in `admin/` (§3.3a), the same for
 whoever is signed in — never the seller's own logo, which is in the app's account
 panel instead, under the partner line. `app/` caches the list in IndexedDB and
 falls back to the bundled Basso then MHM while it is empty or was never fetched;
-those two links live in `app/src/constants/credits.ts`.
+those two links live in `app/src/constants/footer.ts`.
 
 **`GET /partners` is staff-only, and answers a brand session 403, not 401.** The
 footer used to fetch it, which cached every partner on every device and let one
