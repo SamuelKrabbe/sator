@@ -71,7 +71,7 @@ describe('usePdfWatermark for a licensed brand', () => {
 describe('usePdfWatermark at generate time', () => {
     beforeEach(() => {
         getPartnerByIDMock.mockReset()
-        authState.partner = { id: 'p1', logo_image_id: 'plogo-1', website_url: 'https://store.com.br', logo_plate: 'dark' } as typeof authState.partner
+        authState.partner = { id: 'p1', logo_image_id: 'plogo-1', website_url: 'https://store.com.br' } as typeof authState.partner
     })
 
     // The session already holds the partner, cached offline by AuthProvider; asking
@@ -84,7 +84,6 @@ describe('usePdfWatermark at generate time', () => {
         expect(getPartnerByIDMock).not.toHaveBeenCalled()
         expect(getImageURLMock).toHaveBeenCalledWith('plogo-1')
         expect(watermarkData.partnerWebsiteUrl).toBe('https://store.com.br')
-        expect(watermarkData.partnerLogoPlate).toBe('dark')
     })
 
     it('fetches the partner only when the session has not loaded it yet', async () => {

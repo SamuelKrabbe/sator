@@ -4,7 +4,6 @@ import { getPartnerByID } from '@/features/partners';
 import { getImageURL } from '@/features/images';
 import { getBrsBrand, type BrsBrand } from '@/features/brs';
 import type { WatermarkData, WatermarkFallbacks } from '@/lib/pdf';
-import type { LogoPlate } from '@/utils/logoPlate';
 
 export type BrsError = 'unconfigured' | 'logo-failed' | 'session-expired' | null;
 
@@ -60,7 +59,6 @@ export function usePdfWatermark(isBrs: boolean) {
                         name: brand.name,
                         partner_logo_image_id: partner?.logo_image_id ?? '',
                         brand_logo_image_id: brand.logo_image_id,
-                        brand_logo_plate: brand.logo_plate,
                     }
                     : await getBrsBrand(brand?.id ?? '');
                 if (cancelled) return;
@@ -89,9 +87,7 @@ export function usePdfWatermark(isBrs: boolean) {
                 // session's own partner; only the brand logo is resolved here.
                 setBrsWatermarkData({
                     partnerLogoUrl: '',
-                    partnerLogoPlate: 'light',
                     partnerBrandLogoUrl,
-                    partnerBrandLogoPlate: resolvedBrand.brand_logo_plate ?? 'light',
                 });
             } catch (error) {
                 if (cancelled) return;
@@ -111,7 +107,7 @@ export function usePdfWatermark(isBrs: boolean) {
         return () => {
             cancelled = true;
         };
-    }, [isBrs, brand?.id, brand?.can_sell_brs, brand?.name, brand?.logo_image_id, brand?.logo_plate, partner?.logo_image_id]);
+    }, [isBrs, brand?.id, brand?.can_sell_brs, brand?.name, brand?.logo_image_id, partner?.logo_image_id]);
 
     const brsUnavailable = isBrs && !isBrsLoading && !brsWatermarkData;
 
@@ -123,7 +119,6 @@ export function usePdfWatermark(isBrs: boolean) {
         // The issuing partner is the logged-in user's own on every
         // report, BRS or not — only the brand mark differs.
         let partnerLogoUrl = '';
-        let partnerLogoPlate: LogoPlate = 'light';
         let partnerWebsiteUrl: string | undefined;
         if (brand?.partner_id) {
             try {
@@ -132,7 +127,6 @@ export function usePdfWatermark(isBrs: boolean) {
                 const partnerData = partner?.id === brand.partner_id
                     ? partner
                     : await getPartnerByID(brand.partner_id);
-                partnerLogoPlate = partnerData?.logo_plate ?? 'light';
                 partnerWebsiteUrl = partnerData?.website_url || undefined;
                 if (partnerData?.logo_image_id) {
                     partnerLogoUrl = (await getImageURL(partnerData.logo_image_id)).url;
@@ -153,9 +147,7 @@ export function usePdfWatermark(isBrs: boolean) {
 
         const sessionWatermark: WatermarkData = {
             partnerLogoUrl,
-            partnerLogoPlate,
             partnerBrandLogoUrl,
-            partnerBrandLogoPlate: brand?.logo_plate ?? 'light',
             partnerWebsiteUrl,
         };
 

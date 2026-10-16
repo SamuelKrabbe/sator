@@ -1954,11 +1954,10 @@ func TestReseller_UnlicensedCodeFallsBackToDefaultBrs(t *testing.T) {
 		t.Fatalf("brs-brand: %d %s", resp.StatusCode, body.Error)
 	}
 	got := mustField[struct {
-		ID             string `json:"id"`
-		BrandLogoPlate string `json:"brand_logo_plate"`
+		ID string `json:"id"`
 	}](t, body.Data)
-	if got.ID != pa.ID || got.BrandLogoPlate != "light" {
-		t.Fatalf("resolved BRS brand: %+v, want Ponto Alto with its plate", got)
+	if got.ID != pa.ID {
+		t.Fatalf("resolved BRS brand: %+v, want Ponto Alto", got)
 	}
 }
 

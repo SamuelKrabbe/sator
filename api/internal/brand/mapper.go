@@ -78,7 +78,6 @@ func ToBrsBrandResponse(m BrsBrandModel) BrsBrandResponse {
 		Name:               m.Name,
 		PartnerLogoImageID: m.PartnerLogoImageID,
 		BrandLogoImageID:   m.BrandLogoImageID,
-		BrandLogoPlate:     m.BrandLogoPlate,
 	}
 }
 

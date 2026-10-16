@@ -113,9 +113,7 @@ vi.mock('@/lib/pdf', () => ({
         if (!brs) return null
         return {
             partnerLogoUrl: session.partnerLogoUrl,
-            partnerLogoPlate: session.partnerLogoPlate,
             partnerBrandLogoUrl: brs.partnerBrandLogoUrl,
-            partnerBrandLogoPlate: brs.partnerBrandLogoPlate,
         }
     },
     BUNDLED_WATERMARK_FALLBACKS: { partnerLogo: null, partnerBrandLogo: null },

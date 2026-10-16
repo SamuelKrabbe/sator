@@ -11,9 +11,7 @@ export function resolveWatermark(
   // by the logged-in user's own partner — only the brand logo is swapped.
   return {
     partnerLogoUrl: sessionWatermark.partnerLogoUrl,
-    partnerLogoPlate: sessionWatermark.partnerLogoPlate,
     partnerWebsiteUrl: sessionWatermark.partnerWebsiteUrl,
     partnerBrandLogoUrl: brsWatermark.partnerBrandLogoUrl,
-    partnerBrandLogoPlate: brsWatermark.partnerBrandLogoPlate,
   };
 }

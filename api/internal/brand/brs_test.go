@@ -52,11 +52,4 @@ func TestResolveBrsBrand(t *testing.T) {
 			t.Fatalf("expected ErrNoBrsBrandConfigured, got %v", err)
 		}
 	})
-
-	t.Run("the resolved brand's plate rides along", func(t *testing.T) {
-		got, err := resolveBrsBrand(brsCandidate{CanSellBrs: true, BrandLogoPlate: "dark"}, nil)
-		if err != nil || got.BrandLogoPlate != "dark" {
-			t.Fatalf("got %+v, %v", got, err)
-		}
-	})
 }

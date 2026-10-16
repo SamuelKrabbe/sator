@@ -34,5 +34,4 @@ type BrsBrandModel struct {
 	Name               string
 	PartnerLogoImageID uuid.UUID
 	BrandLogoImageID   uuid.UUID
-	BrandLogoPlate     string
 }

@@ -11,7 +11,7 @@ import {
 import { BASSO_WEBSITE_URL, MHM_WEBSITE_URL } from '@/constants/credits'
 
 const BASSO = '/logos/basso/basso.png'
-const logo = (source: string) => ({ dataUrl: `data:${source}`, plate: 'light' as const, source })
+const logo = (source: string) => ({ dataUrl: `data:${source}`, source })
 // Serves only the listed URLs; everything else fails as an expired presign would.
 const fetchOnly = (ok: string[]) => async (url: string) => {
     if (!ok.includes(url)) throw new Error(`unreachable: ${url}`)
@@ -21,30 +21,22 @@ const fetchOnly = (ok: string[]) => async (url: string) => {
 describe('loadLogos', () => {
     it('stamps one Basso when both logos fail', async () => {
         const got = await loadLogos([
-            { url: 'https://img/store', plate: 'light', fallback: BASSO },
-            { url: 'https://img/brand', plate: 'dark', fallback: BASSO },
+            { url: 'https://img/store', fallback: BASSO },
+            { url: 'https://img/brand', fallback: BASSO },
         ], fetchOnly([BASSO]))
         expect(got?.map((l) => l.source)).toEqual([BASSO])
     })
 
     it('refuses a BRS report whose licensed logo fails', async () => {
         const got = await loadLogos([
-            { url: 'https://img/store', plate: 'light', fallback: BASSO },
-            { url: 'https://img/licensed', plate: 'light', fallback: null },
+            { url: 'https://img/store', fallback: BASSO },
+            { url: 'https://img/licensed', fallback: null },
         ], fetchOnly(['https://img/store', BASSO]))
         expect(got).toBeNull()
     })
 
-    it('keeps a loaded logo\u2019s plate and paints the stand-in light', async () => {
-        const got = await loadLogos([
-            { url: 'https://img/store', plate: 'dark', fallback: BASSO },
-            { url: 'https://img/brand', plate: 'dark', fallback: BASSO },
-        ], fetchOnly(['https://img/store', BASSO]))
-        expect(got?.map((l) => [l.source, l.plate])).toEqual([['https://img/store', 'dark'], [BASSO, 'light']])
-    })
-
     it('uses the stand-in for a slot that has no URL at all', async () => {
-        const got = await loadLogos([{ url: null, plate: 'light', fallback: BASSO }], fetchOnly([BASSO]))
+        const got = await loadLogos([{ url: null, fallback: BASSO }], fetchOnly([BASSO]))
         expect(got?.map((l) => l.source)).toEqual([BASSO])
     })
 })
@@ -52,14 +44,14 @@ describe('loadLogos', () => {
 describe('loadLogos links', () => {
     it('links a loaded logo to its site and a stand-in to the stand-in’s site', async () => {
         const got = await loadLogos([
-            { url: 'https://img/store', plate: 'light', fallback: BASSO, link: 'https://store.com.br', fallbackLink: 'https://basso' },
-            { url: 'https://img/brand', plate: 'light', fallback: BASSO, fallbackLink: 'https://basso' },
+            { url: 'https://img/store', fallback: BASSO, link: 'https://store.com.br', fallbackLink: 'https://basso' },
+            { url: 'https://img/brand', fallback: BASSO, fallbackLink: 'https://basso' },
         ], fetchOnly(['https://img/store', BASSO]))
         expect(got?.map((l) => [l.source, l.link])).toEqual([['https://img/store', 'https://store.com.br'], [BASSO, 'https://basso']])
     })
 
     it('leaves a logo with no site unlinked', async () => {
-        const got = await loadLogos([{ url: 'https://img/brand', plate: 'light', fallback: null }], fetchOnly(['https://img/brand']))
+        const got = await loadLogos([{ url: 'https://img/brand', fallback: null }], fetchOnly(['https://img/brand']))
         expect(got?.[0].link).toBeUndefined()
     })
 })

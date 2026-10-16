@@ -395,7 +395,6 @@ type brsCandidate struct {
 	CanSellBrs         bool
 	PartnerLogoImageID uuid.UUID
 	BrandLogoImageID   uuid.UUID
-	BrandLogoPlate     string
 }
 
 // Whose logos watermark a BRS report: the session's brand when licensed, else the
@@ -428,7 +427,6 @@ func (s *BrandService) ResolveBrsBrandForSession(
 		CanSellBrs:         sessionRow.CanSellBrs,
 		PartnerLogoImageID: sessionRow.PartnerLogoImageID,
 		BrandLogoImageID:   sessionRow.LogoImageID,
-		BrandLogoPlate:     sessionRow.LogoPlate,
 	}
 
 	var fallback *brsCandidate
@@ -443,7 +441,6 @@ func (s *BrandService) ResolveBrsBrandForSession(
 			CanSellBrs:         true,
 			PartnerLogoImageID: defaultRow.PartnerLogoImageID,
 			BrandLogoImageID:   defaultRow.LogoImageID,
-			BrandLogoPlate:     defaultRow.LogoPlate,
 		}
 	}
 
@@ -457,7 +454,6 @@ func (s *BrandService) ResolveBrsBrandForSession(
 		Name:               resolved.Name,
 		PartnerLogoImageID: resolved.PartnerLogoImageID,
 		BrandLogoImageID:   resolved.BrandLogoImageID,
-		BrandLogoPlate:     resolved.BrandLogoPlate,
 	}, nil
 }
 

@@ -1,9 +1,7 @@
 import { BASSO_WEBSITE_URL, MHM_WEBSITE_URL } from '@/constants/credits'
-import type { LogoPlate } from '@/utils/logoPlate'
 
 export interface LogoSlot {
   url: string | null
-  plate: LogoPlate
   // null: nothing may stand in for this logo (a BRS licence holder's), so the report is refused.
   fallback: string | null
   // Where clicking the stamp leads; the stand-in has its own site.
@@ -13,7 +11,6 @@ export interface LogoSlot {
 
 export interface LoadedLogo {
   dataUrl: string
-  plate: LogoPlate
   // Where the bytes came from: two slots that fell back share one source.
   source: string
   link?: string
@@ -28,7 +25,7 @@ export async function loadLogos(
   for (const slot of slots) {
     if (slot.url) {
       try {
-        loaded.push({ dataUrl: await fetchImage(slot.url), plate: slot.plate, source: slot.url, link: slot.link })
+        loaded.push({ dataUrl: await fetchImage(slot.url), source: slot.url, link: slot.link })
         continue
       } catch (e) {
         console.warn(`Could not load logo ${slot.url}:`, e)
@@ -36,8 +33,7 @@ export async function loadLogos(
     }
     if (slot.fallback === null) return null
     try {
-      // Bundled artwork is drawn for the light plate.
-      loaded.push({ dataUrl: await fetchImage(slot.fallback), plate: 'light', source: slot.fallback, link: slot.fallbackLink })
+      loaded.push({ dataUrl: await fetchImage(slot.fallback), source: slot.fallback, link: slot.fallbackLink })
     } catch (e) {
       console.warn(`Could not load fallback logo (${slot.fallback}):`, e)
     }

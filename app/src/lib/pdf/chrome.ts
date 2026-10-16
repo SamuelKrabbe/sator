@@ -221,9 +221,9 @@ const MM_PER_INCH = 25.4
 
 // Every bundled stand-in is Basso's artwork (BUNDLED_FALLBACK_LOGO); brands have no site of their own.
 const loaded = await loadLogos([
-  { url: watermarkData.partnerLogoUrl || null, plate: watermarkData.partnerLogoPlate, fallback: watermarkFallbacks.partnerLogo,
+  { url: watermarkData.partnerLogoUrl || null, fallback: watermarkFallbacks.partnerLogo,
     link: watermarkData.partnerWebsiteUrl || undefined, fallbackLink: BASSO_WEBSITE_URL },
-  { url: watermarkData.partnerBrandLogoUrl || null, plate: watermarkData.partnerBrandLogoPlate, fallback: watermarkFallbacks.partnerBrandLogo,
+  { url: watermarkData.partnerBrandLogoUrl || null, fallback: watermarkFallbacks.partnerBrandLogo,
     fallbackLink: BASSO_WEBSITE_URL },
 ], fetchImageAsDataUrl)
 if (loaded === null) {

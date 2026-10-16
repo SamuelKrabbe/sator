@@ -41,7 +41,6 @@ type BrsBrandResponse struct {
 	Name               string    `json:"name"`
 	PartnerLogoImageID uuid.UUID `json:"partner_logo_image_id"`
 	BrandLogoImageID   uuid.UUID `json:"brand_logo_image_id"`
-	BrandLogoPlate     string    `json:"brand_logo_plate"`
 }
 
 type DefaultBrsBrandInfoResponse struct {

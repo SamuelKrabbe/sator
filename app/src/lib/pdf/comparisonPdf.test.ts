@@ -46,7 +46,7 @@ function entry(cultivarName: string, weightPerHectare: string, germination = '10
   } as unknown as ComparisonEntry
 }
 
-const watermark = { partnerLogoUrl: '', partnerBrandLogoUrl: '', partnerLogoPlate: 'light' as const, partnerBrandLogoPlate: 'light' as const }
+const watermark = { partnerLogoUrl: '', partnerBrandLogoUrl: '' }
 const fallbacks = { partnerLogo: null, partnerBrandLogo: null }
 
 const a = entry('Marandu', '4')
