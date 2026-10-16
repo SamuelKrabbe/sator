@@ -399,13 +399,13 @@ export function PartnersGrid() {
                                                         icon: <MdLocalOffer />,
                                                         onSelect: () => navigate(`/brands?partner=${partner.id}`),
                                                     }}
+                                                    secondary={{
+                                                        key: 'codes',
+                                                        label: t('partners.codesAria'),
+                                                        icon: <MdKey />,
+                                                        onSelect: () => navigate(`/codes?partner=${partner.id}`),
+                                                    }}
                                                     actions={[
-                                                        {
-                                                            key: 'codes',
-                                                            label: t('partners.codesAria'),
-                                                            icon: <MdKey />,
-                                                            onSelect: () => navigate(`/codes?partner=${partner.id}`),
-                                                        },
                                                         {
                                                             key: 'edit',
                                                             label: t('partners.editAria'),

@@ -14,37 +14,44 @@ export interface CardAction {
 }
 
 interface CardActionsProps {
-    /** The one action worth a permanent target; everything else lives in the menu. */
+    /** The action worth a permanent target; everything else lives in the menu. */
     primary?: CardAction;
+    /** A second shortcut, for a card whose two destinations are both routine. */
+    secondary?: CardAction;
     actions: CardAction[];
+}
+
+function ShortcutButton({ action, grow }: { action: CardAction; grow?: boolean }) {
+    return (
+        <Button
+            size="xs"
+            variant="ghost"
+            color="muted"
+            borderRadius="control"
+            textStyle="label"
+            flex={grow ? "1" : undefined}
+            justifyContent="flex-start"
+            _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
+            onClick={action.onSelect}
+        >
+            {action.icon}
+            {action.label}
+        </Button>
+    );
 }
 
 // Five unlabelled icons in a row asked the reader to recognise five glyphs and
 // put delete next to the action they press most. One primary target plus a menu
 // of named actions is the M3 shape, and it survives a 320px card.
-export function CardActions({ primary, actions }: CardActionsProps) {
+export function CardActions({ primary, secondary, actions }: CardActionsProps) {
     const { t } = useLanguage();
     const routine = actions.filter((a) => !a.destructive);
     const destructive = actions.filter((a) => a.destructive);
 
     return (
         <HStack px={{ base: 2, sm: 3 }} py={{ base: 1, sm: 2 }} gap={2}>
-            {primary && (
-                <Button
-                    size="xs"
-                    variant="ghost"
-                    color="muted"
-                    borderRadius="control"
-                    textStyle="label"
-                    flex="1"
-                    justifyContent="flex-start"
-                    _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
-                    onClick={primary.onSelect}
-                >
-                    {primary.icon}
-                    {primary.label}
-                </Button>
-            )}
+            {primary && <ShortcutButton action={primary} grow />}
+            {secondary && <ShortcutButton action={secondary} grow={!primary} />}
 
             <Menu.Root positioning={{ placement: "bottom-end" }}>
                 <Menu.Trigger asChild>

@@ -353,13 +353,13 @@ export function BrandsGrid() {
                                                             icon: <MdStraighten />,
                                                             onSelect: () => navigate(`/standards?brand=${brand.id}`),
                                                         }}
+                                                        secondary={{
+                                                            key: 'codes',
+                                                            label: t('brands.codesAria'),
+                                                            icon: <MdKey />,
+                                                            onSelect: () => navigate(`/codes?brand=${brand.id}`),
+                                                        }}
                                                         actions={[
-                                                            {
-                                                                key: 'codes',
-                                                                label: t('brands.codesAria'),
-                                                                icon: <MdKey />,
-                                                                onSelect: () => navigate(`/codes?brand=${brand.id}`),
-                                                            },
                                                             {
                                                                 key: 'edit',
                                                                 label: t('partnersBrandsDialog.editAria'),
