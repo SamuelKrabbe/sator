@@ -22,6 +22,7 @@ var (
 	ErrSubjectTypeMismatch            = errors.New("token subject type mismatch for this authentication service")
 	ErrPasswordTooShort               = errors.New("password must be at least 8 characters long")
 	ErrInvalidCurrentPassword         = errors.New("current password is incorrect")
+	ErrCurrentPasswordRateLimited     = errors.New("too many incorrect current-password attempts. please try again later")
 
 	ErrIDRequired = errors.New("id path parameter is required")
 	ErrInvalidID  = errors.New("invalid id format")
@@ -38,6 +39,7 @@ var (
 	ErrCultivarDetailsExists   = errors.New("this cultivar already has details")
 	ErrRangeInverted           = errors.New("range lower bound must not exceed its upper bound")
 	ErrIntegerRequired         = errors.New("value must be a whole number")
+	ErrRainfallNegative        = errors.New("rainfall must not be negative")
 
 	ErrSlugUnavailable            = errors.New("slug already in use")
 	ErrPartnerNameRequired        = errors.New("partner name is required")
@@ -108,6 +110,7 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrInvalidSpecies),
 		errors.Is(err, ErrRangeInverted),
 		errors.Is(err, ErrIntegerRequired),
+		errors.Is(err, ErrRainfallNegative),
 		errors.Is(err, ErrIDRequired),
 		errors.Is(err, ErrInvalidID),
 		errors.Is(err, ErrMissingFields),
@@ -188,7 +191,8 @@ func HTTPStatus(err error) int {
 
 	// 429: rate limiter tripped.
 	case errors.Is(err, ErrRateLimitExceeded),
-		errors.Is(err, ErrPasswordResetRateLimitExceeded):
+		errors.Is(err, ErrPasswordResetRateLimitExceeded),
+		errors.Is(err, ErrCurrentPasswordRateLimited):
 		return http.StatusTooManyRequests
 
 	// 502: an upstream dependency failed (Resend, DeepL).
@@ -213,6 +217,8 @@ func Code(err error) string {
 		return "brand_code_unavailable"
 	case errors.Is(err, ErrInvalidCurrentPassword):
 		return "invalid_current_password"
+	case errors.Is(err, ErrCurrentPasswordRateLimited):
+		return "current_password_rate_limited"
 	case errors.Is(err, ErrSlugUnavailable):
 		return "slug_unavailable"
 	case errors.Is(err, ErrEmailUnavailable):
@@ -223,6 +229,10 @@ func Code(err error) string {
 		return "range_inverted"
 	case errors.Is(err, ErrIntegerRequired):
 		return "integer_required"
+	case errors.Is(err, ErrIndicatorOutOfRange):
+		return "indicator_out_of_range"
+	case errors.Is(err, ErrRainfallNegative):
+		return "rainfall_negative"
 	case errors.Is(err, ErrPmsOutOfRange):
 		return "pms_out_of_range"
 	case errors.Is(err, ErrPmsTooPrecise):

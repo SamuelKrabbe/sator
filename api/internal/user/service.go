@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
+	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
@@ -27,6 +29,8 @@ type UserService struct {
 	m   *EmailService
 	img *image.ImageService
 	cfg *config.Config
+	// Failed current-password checks per actor: the check is a guessing oracle for a stolen session.
+	pwRL *genericauth.RateLimiter
 }
 
 func NewUserService(
@@ -37,7 +41,10 @@ func NewUserService(
 	img *image.ImageService,
 	cfg *config.Config,
 ) *UserService {
-	return &UserService{db: db, q: q, e: e, m: m, img: img, cfg: cfg}
+	return &UserService{
+		db: db, q: q, e: e, m: m, img: img, cfg: cfg,
+		pwRL: genericauth.NewRateLimiter(currentPasswordTries, currentPasswordWindow),
+	}
 }
 
 // Rejected rather than ignored, so a misconfigured allowlist surfaces instead of
@@ -119,6 +126,11 @@ func (s *UserService) UpdateUser(
 	req UserUpdateRequest,
 	avatarFile io.Reader,
 ) (UserModel, error) {
+	// Self-service gate first: a wrong guess must not cost a decode, a PNG encode and a bucket put.
+	if err := s.authorizeSelfUpdate(ctx, actorID, id, req); err != nil {
+		return UserModel{}, err
+	}
+
 	var newImgModel *image.ImageModel
 
 	if avatarFile != nil {
@@ -151,32 +163,9 @@ func (s *UserService) UpdateUser(
 		return UserModel{}, fmt.Errorf("getting user: %w", err)
 	}
 
-	// Strictly self-service: recovery for someone else goes through forgot-password.
-	if actorID != id {
-		if newImgModel != nil {
-			_ = s.img.DeleteImage(ctx, newImgModel.ID)
-		}
-		return UserModel{}, myerrors.ErrForbidden
-	}
-
 	email := existing.Email
 	if req.Email != nil {
-		if *req.Email == "" {
-			if newImgModel != nil {
-				_ = s.img.DeleteImage(ctx, newImgModel.ID)
-			}
-			return UserModel{}, myerrors.ErrEmailRequired
-		}
 		email = *req.Email
-	}
-
-	if needsCurrentPassword(existing.Email, req) {
-		if err := verifyCurrentPassword(existing.PasswordHash, req.CurrentPassword); err != nil {
-			if newImgModel != nil {
-				_ = s.img.DeleteImage(ctx, newImgModel.ID)
-			}
-			return UserModel{}, err
-		}
 	}
 
 	if emailChanged(existing.Email, email) {
@@ -277,17 +266,47 @@ func userUpdatedEvent(actorID uuid.UUID) sqlc.CreateEventParams {
 	return sqlc.CreateEventParams{Type: "user_updated", Entity: "users", CreatedBy: actorID}
 }
 
-// Exact compare: the uniqueness query is already case-insensitive, this only skips
-// it when the stored address is untouched.
+// Rows invited before addresses were normalised may hold padding or a display name,
+// so the stored value is normalised before comparing; an unparseable one is trimmed.
+func comparableEmail(raw string) string {
+	if addr, err := normalizeEmail(raw); err == nil {
+		return addr
+	}
+	return strings.TrimSpace(raw)
+}
+
+// Case-sensitive on purpose: the uniqueness query is already case-insensitive, this
+// only skips it when the stored address is untouched.
 func emailChanged(current, next string) bool {
-	return current != next
+	return comparableEmail(current) != comparableEmail(next)
 }
 
 // Both a new password and a new email (forgot-password mails it) hand over the account.
 func needsCurrentPassword(currentEmail string, req UserUpdateRequest) bool {
-	emailChanged := req.Email != nil && *req.Email != currentEmail
+	emailChanged := req.Email != nil && emailChanged(currentEmail, *req.Email)
 	passwordChanged := req.Password != nil && *req.Password != ""
 	return emailChanged || passwordChanged
+}
+
+// Strictly self-service: recovery for someone else goes through forgot-password.
+func (s *UserService) authorizeSelfUpdate(ctx context.Context, actorID, id uuid.UUID, req UserUpdateRequest) error {
+	if actorID != id {
+		return myerrors.ErrForbidden
+	}
+	existing, err := s.q.GetUserByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return myerrors.ErrUserNotFound
+		}
+		return fmt.Errorf("getting user: %w", err)
+	}
+	if req.Email != nil && *req.Email == "" {
+		return myerrors.ErrEmailRequired
+	}
+	if needsCurrentPassword(existing.Email, req) {
+		return verifyWithBudget(s.pwRL, actorID.String(), existing.PasswordHash, req.CurrentPassword)
+	}
+	return nil
 }
 
 // A stolen session must not be enough to take over the account.
@@ -299,6 +318,28 @@ func verifyCurrentPassword(hash string, current *string) error {
 		return myerrors.ErrInvalidCurrentPassword
 	}
 	return nil
+}
+
+const (
+	currentPasswordTries  = 5
+	currentPasswordWindow = 15 * time.Minute
+)
+
+// Only a real wrong guess is charged: an empty field never reaches bcrypt, so it
+// tells an attacker nothing.
+func verifyWithBudget(rl *genericauth.RateLimiter, key, hash string, current *string) error {
+	if rl.Exhausted(key) {
+		return myerrors.ErrCurrentPasswordRateLimited
+	}
+	err := verifyCurrentPassword(hash, current)
+	if err == nil {
+		rl.Reset(key)
+		return nil
+	}
+	if current != nil && *current != "" && rl.Allow(key) != nil {
+		return myerrors.ErrCurrentPasswordRateLimited
+	}
+	return err
 }
 
 func (s *UserService) DeleteUser(

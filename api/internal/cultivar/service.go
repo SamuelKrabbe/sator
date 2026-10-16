@@ -288,6 +288,14 @@ func validateRanges(m CultivarDetailsModel) error {
 	return nil
 }
 
+// wholeNumber accepts negatives (they are integers), so the floor is enforced here.
+func validateRainfall(m CultivarDetailsModel) error {
+	if m.RainfallMinMm != nil && *m.RainfallMinMm < 0 {
+		return fmt.Errorf("rainfall_min_mm: %w", myerrors.ErrRainfallNegative)
+	}
+	return nil
+}
+
 func validateIndicator(i *int32, field string) error {
 	if i != nil && (*i < 0 || *i > 20) {
 		return fmt.Errorf("%s: %w", field, myerrors.ErrIndicatorOutOfRange)
@@ -355,6 +363,9 @@ func (s *CultivarService) CreateCultivarDetails(
 	if err := validateRanges(m); err != nil {
 		return CultivarDetailsModel{}, err
 	}
+	if err := validateRainfall(m); err != nil {
+		return CultivarDetailsModel{}, err
+	}
 
 	// Before the transaction, never inside: an open tx across this HTTP call pins a
 	// pool connection for the whole round-trip.
@@ -409,6 +420,9 @@ func (s *CultivarService) UpdateCultivarDetails(
 		return CultivarDetailsModel{}, err
 	}
 	if err := validateRanges(m); err != nil {
+		return CultivarDetailsModel{}, err
+	}
+	if err := validateRainfall(m); err != nil {
 		return CultivarDetailsModel{}, err
 	}
 

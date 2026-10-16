@@ -3,8 +3,12 @@ package user
 import (
 	"context"
 	"errors"
+	"io"
+	"strings"
 	"testing"
+	"time"
 
+	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/google/uuid"
@@ -199,6 +203,133 @@ func TestNeedsCurrentPassword(t *testing.T) {
 	}
 }
 
+// Rows invited before normalisation keep a padded or display-name address, and the
+// profile page resends it normalised on every save.
+func TestNeedsCurrentPassword_LegacyStoredEmail(t *testing.T) {
+	normalised, other := "a@x.com", "b@x.com"
+	for _, stored := range []string{"  a@x.com ", "Ana <a@x.com>", "A <a@x.com>  "} {
+		if needsCurrentPassword(stored, UserUpdateRequest{Email: &normalised}) {
+			t.Errorf("stored %q resent as %q must not demand the password", stored, normalised)
+		}
+		if !needsCurrentPassword(stored, UserUpdateRequest{Email: &other}) {
+			t.Errorf("stored %q changed to %q must demand the password", stored, other)
+		}
+	}
+}
+
+func TestVerifyWithBudget(t *testing.T) {
+	hash, err := bcrypt.GenerateFromPassword([]byte("oldPassword1"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	right, wrong, empty := "oldPassword1", "nope-nope", ""
+
+	t.Run("locks after the budget of failures, even for the right password", func(t *testing.T) {
+		rl := genericauth.NewRateLimiter(2, time.Minute)
+		for i := 0; i < 2; i++ {
+			if got := verifyWithBudget(rl, "u", string(hash), &wrong); !errors.Is(got, myerrors.ErrInvalidCurrentPassword) {
+				t.Fatalf("guess %d: got %v", i, got)
+			}
+		}
+		if got := verifyWithBudget(rl, "u", string(hash), &right); !errors.Is(got, myerrors.ErrCurrentPasswordRateLimited) {
+			t.Fatalf("got %v, want rate limited", got)
+		}
+	})
+
+	t.Run("success resets the budget", func(t *testing.T) {
+		rl := genericauth.NewRateLimiter(2, time.Minute)
+		_ = verifyWithBudget(rl, "u", string(hash), &wrong)
+		if got := verifyWithBudget(rl, "u", string(hash), &right); got != nil {
+			t.Fatalf("got %v", got)
+		}
+		_ = verifyWithBudget(rl, "u", string(hash), &wrong)
+		if got := verifyWithBudget(rl, "u", string(hash), &right); got != nil {
+			t.Fatalf("budget was not reset: %v", got)
+		}
+	})
+
+	t.Run("budgets are per key", func(t *testing.T) {
+		rl := genericauth.NewRateLimiter(1, time.Minute)
+		_ = verifyWithBudget(rl, "u1", string(hash), &wrong)
+		if got := verifyWithBudget(rl, "u2", string(hash), &right); got != nil {
+			t.Fatalf("got %v", got)
+		}
+	})
+
+	t.Run("a missing or empty password is not a guess", func(t *testing.T) {
+		rl := genericauth.NewRateLimiter(1, time.Minute)
+		for _, cur := range []*string{nil, &empty, nil} {
+			if got := verifyWithBudget(rl, "u", string(hash), cur); !errors.Is(got, myerrors.ErrInvalidCurrentPassword) {
+				t.Fatalf("got %v", got)
+			}
+		}
+		if got := verifyWithBudget(rl, "u", string(hash), &right); got != nil {
+			t.Fatalf("got %v", got)
+		}
+	})
+}
+
+// A nil image service panics if reached: the check has to refuse before any upload.
+func TestUpdateUser_RefusesBeforeProcessingTheAvatar(t *testing.T) {
+	hash, err := bcrypt.GenerateFromPassword([]byte("oldPassword1"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, other, ghost := uuid.New(), uuid.New(), uuid.New()
+	q := &fakeQuerier{byID: map[uuid.UUID]sqlc.GetUserByIDRow{
+		id:    {ID: id, Email: "a@example.com", PasswordHash: string(hash)},
+		other: {ID: other, Email: "o@example.com"},
+	}}
+	s := newTestUserService(q)
+	wrong, newPw, empty := "nope-nope", "newPassword1", ""
+	avatar := func() io.Reader { return strings.NewReader("not an image") }
+
+	cases := []struct {
+		name    string
+		actor   uuid.UUID
+		target  uuid.UUID
+		req     UserUpdateRequest
+		wantErr error
+	}{
+		{"wrong current password", id, id, UserUpdateRequest{Password: &newPw, CurrentPassword: &wrong}, myerrors.ErrInvalidCurrentPassword},
+		{"someone else's account", id, other, UserUpdateRequest{}, myerrors.ErrForbidden},
+		{"another account, even an unknown one", id, ghost, UserUpdateRequest{}, myerrors.ErrForbidden},
+		{"own account gone", ghost, ghost, UserUpdateRequest{}, myerrors.ErrUserNotFound},
+		{"blank email", id, id, UserUpdateRequest{Email: &empty}, myerrors.ErrEmailRequired},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, got := s.UpdateUser(context.Background(), c.actor, c.target, c.req, avatar())
+			if !errors.Is(got, c.wantErr) {
+				t.Fatalf("got %v, want %v", got, c.wantErr)
+			}
+		})
+	}
+}
+
+func TestUpdateUser_LimitsCurrentPasswordGuesses(t *testing.T) {
+	hash, err := bcrypt.GenerateFromPassword([]byte("oldPassword1"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := uuid.New()
+	q := &fakeQuerier{byID: map[uuid.UUID]sqlc.GetUserByIDRow{
+		id: {ID: id, Email: "a@example.com", PasswordHash: string(hash)},
+	}}
+	s := newTestUserService(q)
+	wrong, newPw := "nope-nope", "newPassword1"
+	req := UserUpdateRequest{Password: &newPw, CurrentPassword: &wrong}
+
+	for i := 0; i < currentPasswordTries; i++ {
+		if _, got := s.UpdateUser(context.Background(), id, id, req, nil); !errors.Is(got, myerrors.ErrInvalidCurrentPassword) {
+			t.Fatalf("guess %d: got %v", i, got)
+		}
+	}
+	if _, got := s.UpdateUser(context.Background(), id, id, req, nil); !errors.Is(got, myerrors.ErrCurrentPasswordRateLimited) {
+		t.Fatalf("got %v, want rate limited", got)
+	}
+}
+
 // Both frontends list "users" in features/events/types/entities.ts and sse's own
 // tests pin it too; a typo here would silently broadcast to nobody.
 func TestUserUpdatedEvent(t *testing.T) {
@@ -221,6 +352,10 @@ func TestEmailChanged(t *testing.T) {
 		{"same", "a@example.com", "a@example.com", false},
 		{"different", "a@example.com", "b@example.com", true},
 		{"case only", "a@example.com", "A@example.com", true},
+		{"padded row, same address", "  a@example.com ", "a@example.com", false},
+		{"display-name row, same address", "Ana <a@example.com>", "a@example.com", false},
+		{"display-name row, other address", "Ana <a@example.com>", "b@example.com", true},
+		{"unparseable row falls back to trimmed compare", " not an email ", "not an email", false},
 	}
 	for _, c := range cases {
 		if got := emailChanged(c.current, c.next); got != c.want {

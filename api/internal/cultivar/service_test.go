@@ -335,3 +335,25 @@ func TestResolveName(t *testing.T) {
 		t.Fatalf("expected ErrCultivarNameRequired, got %v", err)
 	}
 }
+
+func TestValidateRainfall(t *testing.T) {
+	f := func(v int32) *int32 { return &v }
+	tests := []struct {
+		name string
+		v    *int32
+		bad  bool
+	}{
+		{"nil", nil, false},
+		{"zero", f(0), false},
+		{"positive", f(1200), false},
+		{"negative", f(-1), true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateRainfall(CultivarDetailsModel{RainfallMinMm: tt.v})
+			if tt.bad != errors.Is(err, myerrors.ErrRainfallNegative) {
+				t.Fatalf("err = %v, want negative=%v", err, tt.bad)
+			}
+		})
+	}
+}

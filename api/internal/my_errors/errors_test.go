@@ -64,6 +64,8 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrCultivarDetailsExists, http.StatusConflict},
 		{ErrRangeInverted, http.StatusBadRequest},
 		{ErrIntegerRequired, http.StatusBadRequest},
+		{ErrIndicatorOutOfRange, http.StatusBadRequest},
+		{ErrRainfallNegative, http.StatusBadRequest},
 		{ErrPmsNotPositive, http.StatusBadRequest},
 		{ErrPmsOutOfRange, http.StatusBadRequest},
 		{ErrPmsTooPrecise, http.StatusBadRequest},
@@ -73,6 +75,7 @@ func TestHTTPStatus(t *testing.T) {
 
 		{ErrRateLimitExceeded, http.StatusTooManyRequests},
 		{ErrPasswordResetRateLimitExceeded, http.StatusTooManyRequests},
+		{ErrCurrentPasswordRateLimited, http.StatusTooManyRequests},
 
 		// 502: an upstream dependency failed, not a bug in this service
 		{ErrFeedbackDeliveryFailed, http.StatusBadGateway},
@@ -117,6 +120,9 @@ func TestCode_StableIdentifiers(t *testing.T) {
 		{ErrCultivarDetailsExists, "cultivar_details_exists"},
 		{ErrRangeInverted, "range_inverted"},
 		{ErrIntegerRequired, "integer_required"},
+		{ErrIndicatorOutOfRange, "indicator_out_of_range"},
+		{ErrRainfallNegative, "rainfall_negative"},
+		{ErrCurrentPasswordRateLimited, "current_password_rate_limited"},
 		{ErrPmsOutOfRange, "pms_out_of_range"},
 		{ErrPmsTooPrecise, "pms_too_precise"},
 		{fmt.Errorf("wrapped: %w", ErrBrandResold), "brand_resold"},
