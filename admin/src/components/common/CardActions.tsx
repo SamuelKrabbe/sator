@@ -16,12 +16,12 @@ export interface CardAction {
 interface CardActionsProps {
     /** The action worth a permanent target; everything else lives in the menu. */
     primary?: CardAction;
-    /** A second shortcut, for a card whose two destinations are both routine. */
+    /** A second shortcut, for a card whose two destinations are both routine; the two split the row evenly. */
     secondary?: CardAction;
     actions: CardAction[];
 }
 
-function ShortcutButton({ action, grow }: { action: CardAction; grow?: boolean }) {
+function ShortcutButton({ action }: { action: CardAction }) {
     return (
         <Button
             size="xs"
@@ -29,7 +29,7 @@ function ShortcutButton({ action, grow }: { action: CardAction; grow?: boolean }
             color="muted"
             borderRadius="control"
             textStyle="label"
-            flex={grow ? "1" : undefined}
+            flex="1"
             justifyContent="flex-start"
             _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
             onClick={action.onSelect}
@@ -50,8 +50,8 @@ export function CardActions({ primary, secondary, actions }: CardActionsProps) {
 
     return (
         <HStack px={{ base: 2, sm: 3 }} py={{ base: 1, sm: 2 }} gap={2}>
-            {primary && <ShortcutButton action={primary} grow />}
-            {secondary && <ShortcutButton action={secondary} grow={!primary} />}
+            {primary && <ShortcutButton action={primary} />}
+            {secondary && <ShortcutButton action={secondary} />}
 
             <Menu.Root positioning={{ placement: "bottom-end" }}>
                 <Menu.Trigger asChild>
