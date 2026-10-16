@@ -69,11 +69,32 @@ describe('usePdfWatermark for a licensed brand', () => {
 })
 
 describe('usePdfWatermark at generate time', () => {
-    it('carries the partner website so the report footer can link its logo', async () => {
-        getPartnerByIDMock.mockResolvedValue({ id: 'p1', logo_image_id: 'plogo-1', website_url: 'https://store.com.br' })
+    beforeEach(() => {
+        getPartnerByIDMock.mockReset()
+        authState.partner = { id: 'p1', logo_image_id: 'plogo-1', website_url: 'https://store.com.br', logo_plate: 'dark' } as typeof authState.partner
+    })
+
+    // The session already holds the partner, cached offline by AuthProvider; asking
+    // the server again is what sent an offline report to the bundled Basso logo.
+    it('uses the partner the session holds instead of refetching it', async () => {
         const { result } = renderHook(() => usePdfWatermark(false))
 
         const { watermarkData } = await result.current.resolveForGeneration()
+
+        expect(getPartnerByIDMock).not.toHaveBeenCalled()
+        expect(getImageURLMock).toHaveBeenCalledWith('plogo-1')
         expect(watermarkData.partnerWebsiteUrl).toBe('https://store.com.br')
+        expect(watermarkData.partnerLogoPlate).toBe('dark')
+    })
+
+    it('fetches the partner only when the session has not loaded it yet', async () => {
+        authState.partner = null as unknown as typeof authState.partner
+        getPartnerByIDMock.mockResolvedValue({ id: 'p1', logo_image_id: 'plogo-1', website_url: 'https://fetched.com.br' })
+        const { result } = renderHook(() => usePdfWatermark(false))
+
+        const { watermarkData } = await result.current.resolveForGeneration()
+
+        expect(getPartnerByIDMock).toHaveBeenCalledWith('p1')
+        expect(watermarkData.partnerWebsiteUrl).toBe('https://fetched.com.br')
     })
 })

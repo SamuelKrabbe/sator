@@ -216,18 +216,28 @@ export async function buildComparisonPdf(
     now.getFullYear(),
   ].join('-')
 
+  // Sanitizing can empty a name made only of symbols, so filter after it, not before.
   const customParts = [clientData.clientName, clientData.farmName]
+    .map((part) => sanitizeForFilename(part ?? ''))
     .filter(Boolean)
-    .map((part) => sanitizeForFilename(part))
 
-  const subjects = `${sanitizeForFilename(a.cultivarName)}-x-${sanitizeForFilename(b.cultivarName)}`
+  const subjects = [a.cultivarName, b.cultivarName]
+    .map((name) => sanitizeForFilename(name))
+    .filter(Boolean)
+    .join('-x-')
+
+  const filename = [
+    appName,
+    t('comparison.pdfFilenameTag'),
+    customParts.length > 0 ? customParts.join('_') : subjects,
+    pdfDateStr,
+  ]
+    .filter(Boolean)
+    .join('_')
 
   return {
     doc,
-    filename:
-      customParts.length > 0
-        ? `${appName}_${t('comparison.pdfFilenameTag')}_${customParts.join('_')}_${pdfDateStr}.pdf`
-        : `${appName}_${t('comparison.pdfFilenameTag')}_${subjects}_${pdfDateStr}.pdf`,
+    filename: `${filename}.pdf`,
     shareTitle: t('pdf.shareTitle', { appName: __APP_NAME__ }),
     shareText: t('comparison.pdfShareText', {
       a: a.cultivarName,

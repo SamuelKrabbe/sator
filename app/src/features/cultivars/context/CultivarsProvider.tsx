@@ -79,6 +79,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
                     await saveCultivars(result);
                 }
             }
+            setError(null);
         } catch (err) {
             setError(err instanceof Error ? err : new Error(String(err)));
         } finally {
@@ -115,24 +116,37 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         if (!cultivarId) return;
-        
+
         let isMounted = true;
+        // The previous cultivar's details must not sit under the new one while it loads.
+        setDetails(null);
+        setError(null);
         setIsLoading(true);
-        
-        getCachedDetailsByCultivarID(cultivarId)
-            .then(cachedData => {
-                if (isMounted) {
-                    if (cachedData) setDetails(cachedData);
-                    else {
-                        getCultivarDetailsByCultivarID(cultivarId).then(data => {
-                            setDetails(data);
-                            if (data?.id) saveCultivarDetails(data);
-                        });
+
+        void (async () => {
+            try {
+                const cachedData = await getCachedDetailsByCultivarID(cultivarId);
+                if (!isMounted) return;
+                if (cachedData) {
+                    setDetails(cachedData);
+                    return;
+                }
+                const data = await getCultivarDetailsByCultivarID(cultivarId);
+                if (!isMounted) return;
+                setDetails(data);
+                if (data?.id) {
+                    try {
+                        await saveCultivarDetails(data);
+                    } catch (err) {
+                        console.warn("[CultivarsProvider] Could not cache the cultivar details:", err);
                     }
                 }
-            })
-            .catch(() => { if (isMounted) setError("Erro ao carregar detalhes."); })
-            .finally(() => { if (isMounted) setIsLoading(false); });
+            } catch (err) {
+                if (isMounted) setError(err instanceof Error ? err : new Error(String(err)));
+            } finally {
+                if (isMounted) setIsLoading(false);
+            }
+        })();
 
         return () => { isMounted = false; };
     }, [cultivarId]);

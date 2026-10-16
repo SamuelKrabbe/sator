@@ -81,6 +81,17 @@ describe('buildComparisonPdf', () => {
     expect(built?.filename).not.toContain('Marandu')
   })
 
+  it('drops a client or farm name that sanitizes to nothing instead of leaving an empty segment', async () => {
+    const onlyFarm = await buildComparisonPdf(a, b, { clientName: '!!!', farmName: 'Fazenda Boa Vista' }, watermark, fallbacks, 'pt')
+    const onlyClient = await buildComparisonPdf(a, b, { clientName: 'João Silva', farmName: '???' }, watermark, fallbacks, 'pt')
+    const neither = await buildComparisonPdf(a, b, { clientName: '!!!', farmName: '' }, watermark, fallbacks, 'pt')
+
+    expect(onlyFarm?.filename).toMatch(/_comparacao_Fazenda-Boa-Vista_\d{2}-\d{2}-\d{4}\.pdf$/)
+    expect(onlyClient?.filename).toMatch(/_comparacao_Joao-Silva_\d{2}-\d{2}-\d{4}\.pdf$/)
+    expect(neither?.filename).toContain('Marandu-x-Mombaca')
+    for (const built of [onlyFarm, onlyClient, neither]) expect(built?.filename).not.toMatch(/__/)
+  })
+
   it('interpolates the share text in every language', async () => {
     for (const language of ['pt', 'en', 'es'] as const) {
       const built = await buildComparisonPdf(a, b, { clientName: '', farmName: '' }, watermark, fallbacks, language)

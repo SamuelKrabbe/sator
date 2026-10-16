@@ -127,7 +127,11 @@ export function usePdfWatermark(isBrs: boolean) {
         let partnerWebsiteUrl: string | undefined;
         if (brand?.partner_id) {
             try {
-                const partnerData = await getPartnerByID(brand.partner_id);
+                // The session's partner is cached for offline use; a request here
+                // would fail offline and send the report to the bundled logo.
+                const partnerData = partner?.id === brand.partner_id
+                    ? partner
+                    : await getPartnerByID(brand.partner_id);
                 partnerLogoPlate = partnerData?.logo_plate ?? 'light';
                 partnerWebsiteUrl = partnerData?.website_url || undefined;
                 if (partnerData?.logo_image_id) {

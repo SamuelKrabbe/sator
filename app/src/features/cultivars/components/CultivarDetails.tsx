@@ -16,6 +16,7 @@ import { toaster, useColorMode } from '@/components/ui';
 import { BottomSheet, ErrorState, LoadingState } from '@/components/common';
 import { shareOrDownloadFile, sanitizeForFilename } from '@/lib/share';
 import { buildCultivarSpecsImageBlob } from './exportCultivarSpecsImage';
+import { formatRange } from './formatRange';
 
 declare const __APP_NAME__: string
 
@@ -235,13 +236,13 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                             : 'cultivars.growthCyclePerennial')
                                         : undefined}
                                 />
-                                <DetailRow label={t('cultivars.height')} value={t('cultivars.rangeCm', { lower: details.height_cm?.lower ?? '', upper: details.height_cm?.upper ?? '' })} />
+                                <DetailRow label={t('cultivars.height')} value={formatRange(details.height_cm, 'cm', t)} />
                             </Stack>
                             <Stack gap={0} divideY="1px" divideColor="border" pl={{ md: 6 }}>
-                                <DetailRow label={t('cultivars.rainfall')} value={t('cultivars.rainfallAbove', { value: details.rainfall_min_mm ?? '' })} />
-                                <DetailRow label={t('cultivars.protein')} value={t('cultivars.rangePercent', { lower: details.dry_matter_protein_percent?.lower ?? '', upper: details.dry_matter_protein_percent?.upper ?? '' })} />
-                                <DetailRow label={t('cultivars.sowingDepth')} value={t('cultivars.rangeCm', { lower: details.sowing_depth_cm?.lower ?? '', upper: details.sowing_depth_cm?.upper ?? '' })} />
-                                <DetailRow label={t('cultivars.forageProduction')} value={t('cultivars.rangeTonMsHaYear', { lower: details.forage_production_ton_ms_ha_year?.lower ?? '', upper: details.forage_production_ton_ms_ha_year?.upper ?? '' })} />
+                                <DetailRow label={t('cultivars.rainfall')} value={details.rainfall_min_mm != null ? t('cultivars.rainfallAbove', { value: details.rainfall_min_mm }) : undefined} />
+                                <DetailRow label={t('cultivars.protein')} value={formatRange(details.dry_matter_protein_percent, 'percent', t)} />
+                                <DetailRow label={t('cultivars.sowingDepth')} value={formatRange(details.sowing_depth_cm, 'cm', t)} />
+                                <DetailRow label={t('cultivars.forageProduction')} value={formatRange(details.forage_production_ton_ms_ha_year, 'tonMsHaYear', t)} />
                             </Stack>
                         </Grid>
                     </Box>
