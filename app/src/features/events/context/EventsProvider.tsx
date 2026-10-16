@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { 
+  type SessionEndReason,
   type SSEEvent,
   saveLastEvent, 
   getLastEventID, 
@@ -12,6 +13,18 @@ import { apiURL } from "@/lib/api";
 
 const API_URL = apiURL("");
 
+// Anything but a deactivation reads as staff ending the session, which is also
+// what an API older than the reason means by its bare frame.
+function revokeReasonOf(data: unknown): SessionEndReason {
+    try {
+        const parsed = typeof data === "string" ? JSON.parse(data) : null;
+        return parsed?.reason === "partner_inactive" ? "partner_inactive" : "sessions_revoked";
+    } catch (err) {
+        console.error("[EventsProvider] Unreadable session_revoked frame:", err);
+        return "sessions_revoked";
+    }
+}
+
 const RETRY_BASE_MS = 3000;
 const RETRY_MAX_MS = 60000;
 
@@ -19,6 +32,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     const [lastEvent, setLastEvent] = useState<SSEEvent | null>(null);
     const [error, setError] = useState<Error | null>(null);
     const [revokedAt, setRevokedAt] = useState(0);
+    const [revokeReason, setRevokeReason] = useState<SessionEndReason>("sessions_revoked");
     const [refreshAt, setRefreshAt] = useState(0);
 
     const esRef = useRef<EventSource | null>(null);
@@ -84,7 +98,8 @@ export function EventsProvider({ children }: { children: ReactNode }) {
 
                 // A named frame, carried outside the numbered stream: this is not a
                 // change to catch up on, it is an order to stop.
-                es.addEventListener("session_revoked", () => {
+                es.addEventListener("session_revoked", (e) => {
+                    setRevokeReason(revokeReasonOf(e.data));
                     setRevokedAt(Date.now());
                 });
 
@@ -134,7 +149,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     }, []);
 
     return (
-        <EventsContext.Provider value={{ lastEvent, error, revokedAt, refreshAt }}>
+        <EventsContext.Provider value={{ lastEvent, error, revokedAt, revokeReason, refreshAt }}>
             {children}
         </EventsContext.Provider>
     );

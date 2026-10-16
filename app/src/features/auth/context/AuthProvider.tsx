@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext, getMe, logout } from "@/features/auth";
-import { SSE_ENTITIES, useEntitySync, useEvents } from "@/features/events";
+import { type SessionEndReason, SSE_ENTITIES, useEntitySync, useEvents } from "@/features/events";
 import { ApiError } from "@/lib/api";
 import {
     type AuthBrandResponse,
@@ -78,8 +78,6 @@ function clearCultivarStandardFromSession(): void {
     }
 }
 
-type SessionEndReason = "partner_inactive" | "sessions_revoked";
-
 // The two server codes that mean this session is over. Both are separately
 // maintained literals — auth.CodePartnerInactive and auth.CodeSessionsRevoked.
 function sessionEndingReason(err: unknown): SessionEndReason | null {
@@ -94,7 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [brand, setBrandState] = useState<AuthBrandResponse | null>(() => getCachedBrand());
     const [partner, setPartner] = useState<PartnerResponse | null>(null);
     const [isLoading] = useState<boolean>(false);
-    const { revokedAt, refreshAt } = useEvents();
+    const { revokedAt, revokeReason, refreshAt } = useEvents();
 
     const setBrand = useCallback((newBrand: AuthBrandResponse | null) => {
         if (newBrand) {
@@ -162,7 +160,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return () => { isMounted = false; };
     }, [brand?.partner_id, syncPartnerToDB]);
 
-    // Staff ended this brand's sessions. The refresh token is already dead
+    // Staff ended this brand's sessions, or deactivated its partner. The refresh token is already dead
     // server-side; this only spares the user the wait for it to matter.
     // One sign-out per signal: revokedAt only moves forward, so without this a
     // sign-in on the same page is torn down by the revoke that preceded it.
@@ -171,8 +169,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!revokedAt || revokedAt === handledRevokeRef.current) return;
         handledRevokeRef.current = revokedAt;
         if (!brand) return;
-        clearSession("sessions_revoked");
-    }, [revokedAt, brand, clearSession]);
+        clearSession(revokeReason ?? "sessions_revoked");
+    }, [revokedAt, revokeReason, brand, clearSession]);
 
     useEntitySync(SSE_ENTITIES.partners, () => {
         if (!brand?.partner_id) return;

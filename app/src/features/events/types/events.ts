@@ -6,3 +6,6 @@ export interface SSEEvent {
   created_at: string;
 }
 
+
+// The API error codes a session can end with; the revoke frame carries the same one.
+export type SessionEndReason = "partner_inactive" | "sessions_revoked";

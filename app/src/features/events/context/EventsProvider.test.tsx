@@ -23,8 +23,8 @@ class FakeEventSource {
     addEventListener(type: string, fn: (e: MessageEvent) => void) {
         (this.listeners[type] ||= []).push(fn)
     }
-    emit(type: string) {
-        this.listeners[type]?.forEach((fn) => fn(new MessageEvent(type, { data: '{}' })))
+    emit(type: string, data = '{}') {
+        this.listeners[type]?.forEach((fn) => fn(new MessageEvent(type, { data })))
     }
 }
 
@@ -62,6 +62,25 @@ describe('EventsProvider session_refresh', () => {
         // A counter, not a boolean: the second flip must still be observable.
         FakeEventSource.last!.emit('session_refresh')
         await waitFor(() => expect(getByTestId('refresh').textContent).not.toBe(first))
+    })
+})
+
+function RevokeProbe() {
+    const { revokedAt, revokeReason } = useEvents()
+    return <span data-testid="revoke">{revokedAt ? revokeReason : 'none'}</span>
+}
+
+describe('EventsProvider session_revoked', () => {
+    it('carries the server\'s reason, and reads a bare frame as staff ending the session', async () => {
+        const { getByTestId } = render(<EventsProvider><RevokeProbe /></EventsProvider>)
+        await waitFor(() => expect(FakeEventSource.last).not.toBeNull())
+
+        FakeEventSource.last!.emit('session_revoked', '{"reason":"partner_inactive"}')
+        await waitFor(() => expect(getByTestId('revoke').textContent).toBe('partner_inactive'))
+
+        // What an API older than the reason sends.
+        FakeEventSource.last!.emit('session_revoked', '{}')
+        await waitFor(() => expect(getByTestId('revoke').textContent).toBe('sessions_revoked'))
     })
 })
 

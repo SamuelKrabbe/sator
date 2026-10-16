@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { Provider } from '@/components/ui/provider'
 import { Toaster } from '@/components/ui/toaster'
 import { LanguageProvider } from '@/i18n'
-import { EventsContext } from '@/features/events'
+import { EventsContext, type SessionEndReason } from '@/features/events'
 import { AuthProvider } from '@/features/auth'
 import { CultivarsProvider } from '@/features/cultivars'
 import { StandardsProvider } from '@/features/standards'
@@ -38,7 +38,7 @@ export function acceptLegalTerms() {
 // context — the real one opens an EventSource jsdom does not have.
 export function renderApp(
     initialRoute: string | { pathname: string; state?: unknown } = '/',
-    events: Partial<{ lastEvent: null; error: null; revokedAt: number; refreshAt: number }> = {},
+    events: Partial<{ lastEvent: null; error: null; revokedAt: number; revokeReason: SessionEndReason; refreshAt: number }> = {},
 ) {
     return renderWithProvider(
         <MemoryRouter initialEntries={[initialRoute]}>

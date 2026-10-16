@@ -256,6 +256,20 @@ describe('AuthProvider session revocation', () => {
         expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
     })
 
+    it('says the access was deactivated when that is why the server revoked it', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
+
+        renderApp('/', { revokedAt: Date.now(), revokeReason: 'partner_inactive' })
+
+        await waitFor(() => {
+            expect(navigateMock).toHaveBeenCalledWith('/sign-in', {
+                state: { reason: 'partner_inactive' },
+            })
+        })
+    })
+
     // revokedAt only ever moves forward, so a second sign-in in the same page sees
     // the same stale timestamp. Signing out again would lock the brand out of its
     // own code until a full reload.
