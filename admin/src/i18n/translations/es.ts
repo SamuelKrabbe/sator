@@ -616,7 +616,7 @@ export const es = {
     themeDark: 'Oscuro',
     themeSystem: 'Sistema',
     language: 'Idioma',
-    profile: 'Perfil',
+    manageProfile: 'Administrar tu perfil',
     version: 'Versión',
   },
   pageTitles: {

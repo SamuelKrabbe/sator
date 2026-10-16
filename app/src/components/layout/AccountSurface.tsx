@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
-import { Box, Drawer, Popover, Portal, useBreakpointValue } from '@chakra-ui/react'
+import { Box, Popover, Portal, useBreakpointValue } from '@chakra-ui/react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { BottomSheet } from '@/components/common/BottomSheet'
 import { AccountPanel, type AccountPane } from '@/features/auth'
 import { FeedbackDialog } from '@/features/feedback'
 import { useLanguage } from '@/i18n'
@@ -133,10 +134,11 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
       ) : (
         <>
           {clickableTrigger}
-          <Drawer.Root
+          {/* The same sheet as every other one here, so it leaves the same ways: drag, backdrop, Escape. */}
+          <BottomSheet
             open={isOpen}
-            onOpenChange={(e) => {
-              if (e.open) {
+            onOpenChange={(next) => {
+              if (next) {
                 pendingSupportOpenRef.current = false
                 open()
               } else {
@@ -144,24 +146,13 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
               }
             }}
             onExitComplete={handleSurfaceExitComplete}
-            placement="bottom"
+            title={t('account.title')}
+            titleHidden
+            fitContent
+            bodyProps={{ px: 0, py: 0 }}
           >
-            <Portal>
-              <Drawer.Backdrop />
-              <Drawer.Positioner>
-                <Drawer.Content
-                  borderTopRadius="sheet"
-                  bg="surface"
-                  pb="env(safe-area-inset-bottom)"
-                  maxH="calc(100dvh - max(env(safe-area-inset-top), 16px))"
-                  overflowY="auto"
-                >
-                  <Drawer.Title srOnly>{t('account.title')}</Drawer.Title>
-                  {panel}
-                </Drawer.Content>
-              </Drawer.Positioner>
-            </Portal>
-          </Drawer.Root>
+            {panel}
+          </BottomSheet>
         </>
       )}
       <FeedbackDialog open={supportOpen} onOpenChange={setSupportOpen} />

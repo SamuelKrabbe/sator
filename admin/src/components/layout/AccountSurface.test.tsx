@@ -60,6 +60,22 @@ describe('AccountSurface', () => {
     expect(screen.getByTestId('search').textContent).toContain('account=root')
   })
 
+  // The same sheet as app/'s, so it leaves the same way.
+  it('on a phone, claims a downward drag as the other sheets do', () => {
+    renderSurface('/cultivars?account=root')
+    const sheet = screen.getByRole('dialog')
+    const touch = (type: 'touchstart' | 'touchmove', clientY: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true })
+      Object.defineProperty(event, 'touches', { value: [{ clientY }] })
+      sheet.dispatchEvent(event)
+      return event
+    }
+
+    touch('touchstart', 500)
+    expect(touch('touchmove', 540).defaultPrevented).toBe(true)
+    expect(screen.queryByRole('button', { name: /fechar|close/i })).not.toBeInTheDocument()
+  })
+
   it('opens on the root pane when the param says root', () => {
     renderSurface('/cultivars?account=root')
     expect(screen.getByTestId('pane')).toHaveTextContent('root')

@@ -105,7 +105,8 @@ describe('AccountPanel', () => {
     expect(screen.getByText('Código da marca')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Código da marca: ABC123' })).toBeInTheDocument()
     expect(screen.getByText('ABC123')).toBeInTheDocument()
-    expect(screen.getByText('PARCEIRO AUTORIZADO: Basso')).toBeInTheDocument()
+    expect(screen.getByText('Parceiro autorizado')).toBeInTheDocument()
+    expect(screen.getByText('Basso')).toBeInTheDocument()
   })
 
   describe('store logo', () => {
@@ -134,7 +135,7 @@ describe('AccountPanel', () => {
     it('leaves only the name while the logo is unresolved', () => {
       partner = vetmais
       renderPanel()
-      expect(screen.getByText('PARCEIRO AUTORIZADO: Vetmais')).toBeInTheDocument()
+      expect(screen.getByText('Vetmais')).toBeInTheDocument()
       expect(screen.queryByTestId('partner-logo-tile')).toBeNull()
     })
   })

@@ -107,7 +107,7 @@ describe('AccountPanel', () => {
   it('links to the profile page and closes on the way', async () => {
     const onClose = vi.fn()
     renderPanel({ onClose })
-    const link = screen.getByRole('link', { name: /Perfil|Profile/ })
+    const link = screen.getByRole('link', { name: /perfil|profile/i })
     expect(link).toHaveAttribute('href', '/profile')
     await userEvent.click(link)
     expect(onClose).toHaveBeenCalled()

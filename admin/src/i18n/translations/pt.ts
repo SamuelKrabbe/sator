@@ -614,7 +614,7 @@ export const pt = {
     themeDark: 'Escuro',
     themeSystem: 'Sistema',
     language: 'Idioma',
-    profile: 'Perfil',
+    manageProfile: 'Gerenciar seu perfil',
     version: 'Versão',
   },
   pageTitles: {

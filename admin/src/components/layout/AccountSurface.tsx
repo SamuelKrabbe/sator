@@ -1,6 +1,7 @@
 import { useRef } from 'react'
-import { Box, Drawer, Popover, Portal, useBreakpointValue } from '@chakra-ui/react'
+import { Box, Popover, Portal, useBreakpointValue } from '@chakra-ui/react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { BottomSheet } from '@/components/common/BottomSheet'
 import { AccountPanel, type AccountPane } from '@/features/auth'
 import { useLanguage } from '@/i18n'
 
@@ -103,23 +104,17 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
       ) : (
         <>
           {clickableTrigger}
-          <Drawer.Root open={isOpen} onOpenChange={(e) => (e.open ? open() : close())} placement="bottom">
-            <Portal>
-              <Drawer.Backdrop />
-              <Drawer.Positioner>
-                <Drawer.Content
-                  borderTopRadius="sheet"
-                  bg="surface"
-                  pb="env(safe-area-inset-bottom)"
-                  maxH="calc(100dvh - max(env(safe-area-inset-top), 16px))"
-                  overflowY="auto"
-                >
-                  <Drawer.Title srOnly>{t('account.title')}</Drawer.Title>
-                  {panel}
-                </Drawer.Content>
-              </Drawer.Positioner>
-            </Portal>
-          </Drawer.Root>
+          {/* The same sheet as every other one here, so it leaves the same ways: drag, backdrop, Escape. */}
+          <BottomSheet
+            open={isOpen}
+            onOpenChange={(next) => (next ? open() : close())}
+            title={t('account.title')}
+            titleHidden
+            fitContent
+            bodyProps={{ px: 0, py: 0 }}
+          >
+            {panel}
+          </BottomSheet>
         </>
       )}
     </>

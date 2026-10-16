@@ -8,7 +8,6 @@ import {
   MdTranslate,
   MdLogout,
   MdBrightness6,
-  MdPerson,
   MdGroup,
   MdCallToAction,
 } from 'react-icons/md'
@@ -46,11 +45,11 @@ interface RowProps {
   value?: string
   icon?: React.ElementType
   onClick: () => void
-  tone?: 'default' | 'danger'
+  /** The chevron promises another pane or page; an action that just happens has none. */
+  trailing?: boolean
 }
 
-function Row({ label, value, icon, onClick, tone = 'default' }: RowProps) {
-  const color = tone === 'danger' ? 'danger' : 'text'
+function Row({ label, value, icon, onClick, trailing = true }: RowProps) {
   return (
     <Flex
       as="button"
@@ -61,11 +60,11 @@ function Row({ label, value, icon, onClick, tone = 'default' }: RowProps) {
       minH="48px"
       px={4}
       textAlign="left"
-      color={color}
+      color="text"
       borderRadius="control"
       _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
     >
-      {icon ? <Icon as={icon} boxSize="20px" color={tone === 'danger' ? 'danger' : 'muted'} flexShrink={0} /> : null}
+      {icon ? <Icon as={icon} boxSize="20px" color="muted" flexShrink={0} /> : null}
       <Text textStyle="body" flex="1">
         {label}
       </Text>
@@ -74,7 +73,7 @@ function Row({ label, value, icon, onClick, tone = 'default' }: RowProps) {
           {value}
         </Text>
       ) : null}
-      {tone === 'default' ? <Icon as={MdChevronRight} boxSize="16px" color="muted" flexShrink={0} /> : null}
+      {trailing ? <Icon as={MdChevronRight} boxSize="16px" color="muted" flexShrink={0} /> : null}
     </Flex>
   )
 }
@@ -163,38 +162,61 @@ function LinkRow({ to, label, icon, onClick }: { to: string; label: string; icon
   )
 }
 
-function UserIdentity() {
+// One tonal card holds who is signed in, as Google's account sheet does, with
+// the profile behind the pill where Google puts "Manage your account".
+function UserIdentity({ onClose }: { onClose: () => void }) {
   const { user } = useAuth()
+  const { t } = useLanguage()
   const { url: avatarUrl } = useImageURL(user?.avatar_image_id)
-
   return (
-    <VStack gap={1} px={4} pt={6} pb={4}>
+    <VStack align="stretch" gap={4} mx={3} mt={2} p={4} borderRadius="surface" bg="surfaceContainer.low">
+      <HStack gap={3} align="center">
+        <Flex
+          align="center"
+          justify="center"
+          boxSize="56px"
+          flexShrink={0}
+          borderRadius="full"
+          bg="surfaceContainer.high"
+          overflow="hidden"
+        >
+          {avatarUrl ? (
+            <Image src={avatarUrl} alt={user?.name ?? user?.email ?? ''} w="full" h="full" objectFit="cover" />
+          ) : user?.name ? (
+            <Text textStyle="cardTitle" color="muted">
+              {user.name.split(' ').slice(0, 2).map((n) => n[0]).join('').toUpperCase()}
+            </Text>
+          ) : (
+            <Icon as={MdAccountCircle} boxSize="28px" color="muted" />
+          )}
+        </Flex>
+        <Box minW={0}>
+          <Text textStyle="cardTitle" color="text" truncate>
+            {user?.name ?? user?.email}
+          </Text>
+          <Text textStyle="bodySm" color="muted" truncate>
+            {user?.email}
+          </Text>
+        </Box>
+      </HStack>
       <Flex
+        asChild
         align="center"
         justify="center"
-        boxSize="72px"
-        borderRadius="surface"
-        bg="surfaceContainer"
+        minH="44px"
+        px={4}
+        borderRadius="full"
         border="1px solid"
-        borderColor="border"
-        overflow="hidden"
+        borderColor="outline"
+        color="text"
+        _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
       >
-        {avatarUrl ? (
-          <Image src={avatarUrl} alt={user?.name ?? user?.email ?? ''} w="full" h="full" objectFit="cover" />
-        ) : user?.name ? (
-          <Text textStyle="cardTitle" color="muted">
-            {user.name.split(' ').slice(0, 2).map((n) => n[0]).join('').toUpperCase()}
+        <RouterLink to="/profile" onClick={onClose}>
+          <Text as="span" textStyle="body">
+            {t('account.manageProfile')}
           </Text>
-        ) : (
-          <Icon as={MdAccountCircle} boxSize="32px" color="muted" />
-        )}
+        </RouterLink>
       </Flex>
-      <Text textStyle="cardTitle" textAlign="center">
-        {user?.name ?? user?.email}
-      </Text>
-      <Text textStyle="bodySm" color="muted">
-        {user?.email}
-      </Text>
     </VStack>
   )
 }
@@ -244,25 +266,20 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
   const activeLanguageLabel = LANGUAGE_OPTIONS.find((option) => option.value === language)?.label ?? ''
 
   return (
-    <Box>
-      <UserIdentity />
-      <Separator borderColor="border" />
-      <Box p={2}>
+    <Box pb={2}>
+      <UserIdentity onClose={onClose} />
+      <Box px={2} pt={2}>
         <Row label={t('account.theme')} value={activeThemeLabel} icon={MdBrightness6} onClick={() => onPaneChange('theme')} />
         <Row label={t('account.language')} value={activeLanguageLabel} icon={MdTranslate} onClick={() => onPaneChange('language')} />
-      </Box>
-      <Separator borderColor="border" />
-      <Box p={2}>
-        <LinkRow to="/profile" label={t('account.profile')} icon={MdPerson} onClick={onClose} />
         {showOffBarRows && <LinkRow to="/users" label={t('nav.users')} icon={MdGroup} onClick={onClose} />}
         {showOffBarRows && <LinkRow to="/footer" label={t('nav.footer')} icon={MdCallToAction} onClick={onClose} />}
       </Box>
-      <Separator borderColor="border" />
-      <Box p={2}>
-        <Row label={t('sidebar.signOut')} icon={MdLogout} tone="danger" onClick={handleLogout} />
+      <Separator borderColor="border" my={2} />
+      <Box px={2}>
+        {/* Neutral, as Google's is: signing out loses nothing, so it is not a danger. */}
+        <Row label={t('sidebar.signOut')} icon={MdLogout} trailing={false} onClick={handleLogout} />
       </Box>
-      <Separator borderColor="border" />
-      <VStack gap={1} px={4} py={3}>
+      <VStack gap={1} px={4} pt={3}>
         <HStack justify="center" gap={2}>
           <Text asChild textStyle="bodySm" color="muted">
             <RouterLink to="/legal/privacy" onClick={onClose}>

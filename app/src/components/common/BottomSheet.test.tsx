@@ -55,6 +55,13 @@ describe("BottomSheet", () => {
         expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
     });
 
+    it("keeps a hidden title as the sheet's name for screen readers", () => {
+        open({ titleHidden: true, fitContent: true });
+
+        expect(screen.getByRole("dialog", { name: "Como calculamos" })).toBeInTheDocument();
+        expect(screen.getByText("Como calculamos")).toHaveStyle({ position: "absolute" });
+    });
+
     it("becomes a dialog with a close button on a wide window", () => {
         stubWideWindow();
         open();

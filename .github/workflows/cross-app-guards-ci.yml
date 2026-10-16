@@ -75,6 +75,30 @@ jobs:
       - name: Entity sync hook is identical
         run: diff app/src/features/events/hooks/useEntitySync.ts admin/src/features/events/hooks/useEntitySync.ts
 
+  sheet:
+    name: Bottom sheet drift guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The drag-to-dismiss gesture took several real-device rounds on Android;
+      # the account sheet is one shape in both apps, so both carry this one copy.
+      - name: Bottom sheet is identical
+        if: always()
+        run: diff app/src/components/common/BottomSheet.tsx admin/src/components/common/BottomSheet.tsx
+
+      - name: Drag-to-dismiss hook is identical
+        if: always()
+        run: diff app/src/components/common/useSheetDragDismiss.ts admin/src/components/common/useSheetDragDismiss.ts
+
+      - name: Sheet tests are identical
+        if: always()
+        run: |
+          diff app/src/components/common/BottomSheet.test.tsx admin/src/components/common/BottomSheet.test.tsx
+          diff app/src/components/common/useSheetDragDismiss.test.ts admin/src/components/common/useSheetDragDismiss.test.ts
+          diff app/src/components/common/useSheetDragDismiss.hook.test.ts admin/src/components/common/useSheetDragDismiss.hook.test.ts
+
   icons:
     name: Single icon family
     runs-on: ubuntu-latest

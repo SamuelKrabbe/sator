@@ -9,3 +9,4 @@ export * from "./FormField";
 export * from "./ConfirmDialog";
 export * from "./CardActions";
 export * from "./LogoPreviewDialog";
+export * from "./BottomSheet";

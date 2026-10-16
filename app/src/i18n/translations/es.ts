@@ -255,7 +255,7 @@ export const es = {
     accessGranted: 'Acceso concedido con éxito.',
     loginFailedTitle: 'Error al iniciar sesión',
     loginFailedDescription: 'Código incorrecto.',
-    authorizedPartner: 'SOCIO AUTORIZADO:',
+    authorizedPartner: 'Socio autorizado',
     licensedBrand: 'MARCA LICENCIADA',
     myBrand: 'Mi Marca',
     activeBrand: 'Marca Activa en el Sistema',

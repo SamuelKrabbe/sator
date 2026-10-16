@@ -48,11 +48,11 @@ interface RowProps {
   value?: string
   icon?: React.ElementType
   onClick: () => void
-  tone?: 'default' | 'danger'
+  /** The chevron promises another pane or dialog; an action that just happens has none. */
+  trailing?: boolean
 }
 
-function Row({ label, value, icon, onClick, tone = 'default' }: RowProps) {
-  const color = tone === 'danger' ? 'danger' : 'text'
+function Row({ label, value, icon, onClick, trailing = true }: RowProps) {
   return (
     <Flex
       as="button"
@@ -63,11 +63,11 @@ function Row({ label, value, icon, onClick, tone = 'default' }: RowProps) {
       minH="48px"
       px={4}
       textAlign="left"
-      color={color}
+      color="text"
       borderRadius="control"
       _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
     >
-      {icon ? <Icon as={icon} boxSize="20px" color={tone === 'danger' ? 'danger' : 'muted'} flexShrink={0} /> : null}
+      {icon ? <Icon as={icon} boxSize="20px" color="muted" flexShrink={0} /> : null}
       <Text textStyle="body" flex="1">
         {label}
       </Text>
@@ -76,7 +76,7 @@ function Row({ label, value, icon, onClick, tone = 'default' }: RowProps) {
           {value}
         </Text>
       ) : null}
-      {tone === 'default' ? <Icon as={MdChevronRight} boxSize="16px" color="muted" flexShrink={0} /> : null}
+      {trailing ? <Icon as={MdChevronRight} boxSize="16px" color="muted" flexShrink={0} /> : null}
     </Flex>
   )
 }
@@ -140,6 +140,12 @@ function RadioPane<T extends string>({ title, options, active, onSelect, onBack,
   )
 }
 
+// Both logos share one column so the brand's name and the partner's start on one edge.
+const LOGO_COLUMN = '88px'
+
+// One tonal card holds who is signed in, as Google's account sheet does: the
+// brand, the partner selling it, and the code, read left to right instead of
+// stacked down the middle.
 function BrandIdentity() {
   const { brand, partner } = useAuth()
   const { t } = useLanguage()
@@ -167,73 +173,89 @@ function BrandIdentity() {
   }
 
   return (
-    <VStack gap={1} px={4} pt={6} pb={4}>
-      <Flex
-        data-testid="brand-logo-tile"
-        align="center"
-        justify="center"
-        boxSize="72px"
-        borderRadius="surface"
-        // Which plate is the brand's own choice, measured in admin/. The fallback
-        // icon has no such constraint.
-        bg={brandLogoUrl ? logoPlateBg(brand?.logo_plate) : 'surfaceContainer'}
-        border="1px solid"
-        borderColor="border"
-        overflow="hidden"
-        p={2}
-      >
-        {brandLogoUrl ? (
-          <Image src={brandLogoUrl} alt={brand?.name ?? ''} maxW="100%" maxH="100%" objectFit="contain" />
-        ) : (
-          <Icon as={MdAccountCircle} boxSize="32px" color="muted" />
-        )}
-      </Flex>
-      <Text textStyle="cardTitle" textAlign="center">
-        {brand?.name ?? t('auth.myBrand')}
-      </Text>
-      {partner ? (
-        <Text textStyle="label" color="muted" textTransform="uppercase">
-          {t('auth.authorizedPartner')} {partner.name}
+    <VStack align="stretch" gap={4} mx={3} mt={2} p={4} borderRadius="surface" bg="surfaceContainer.low">
+      <HStack gap={3} align="center">
+        <Flex
+          data-testid="brand-logo-tile"
+          align="center"
+          justify="center"
+          w={LOGO_COLUMN}
+          h="56px"
+          flexShrink={0}
+          borderRadius="control"
+          // Which plate is the brand's own choice, measured in admin/. The fallback
+          // icon has no such constraint.
+          bg={brandLogoUrl ? logoPlateBg(brand?.logo_plate) : 'surfaceContainer.high'}
+          border="1px solid"
+          borderColor="border"
+          overflow="hidden"
+          p={1}
+        >
+          {brandLogoUrl ? (
+            <Image src={brandLogoUrl} alt={brand?.name ?? ''} maxW="100%" maxH="100%" objectFit="contain" />
+          ) : (
+            <Icon as={MdAccountCircle} boxSize="28px" color="muted" />
+          )}
+        </Flex>
+        <Text textStyle="cardTitle" color="text" lineClamp={2} minW={0}>
+          {brand?.name ?? t('auth.myBrand')}
         </Text>
+      </HStack>
+
+      {/* Who sells the brand. The footer shows only Basso and MHM, so the
+          seller's own logo lives here. */}
+      {partner ? (
+        <HStack gap={3} align="center">
+          {partnerLogoUrl ? (
+            <WebsiteLink url={partner.website_url}>
+              <Flex
+                data-testid="partner-logo-tile"
+                align="center"
+                justify="center"
+                w={LOGO_COLUMN}
+                h="40px"
+                flexShrink={0}
+                px={2}
+                py={1}
+                borderRadius="control"
+                bg={logoPlateBg(partner.logo_plate)}
+                border="1px solid"
+                borderColor="border"
+              >
+                <Image src={partnerLogoUrl} alt={partner.name} maxW="100%" maxH="100%" objectFit="contain" />
+              </Flex>
+            </WebsiteLink>
+          ) : null}
+          <Box minW={0}>
+            <Text textStyle="label" color="muted">
+              {t('auth.authorizedPartner')}
+            </Text>
+            <Text textStyle="body" color="text" lineClamp={2}>
+              {partner.name}
+            </Text>
+          </Box>
+        </HStack>
       ) : null}
-      {/* The footer shows only Basso and MHM, so the seller's own logo lives here. */}
-      {partner && partnerLogoUrl ? (
-        <WebsiteLink url={partner.website_url}>
-          <Flex
-            data-testid="partner-logo-tile"
-            align="center"
-            justify="center"
-            h="48px"
-            maxW="160px"
-            mt={2}
-            px={3}
-            py={1}
-            borderRadius="control"
-            bg={logoPlateBg(partner.logo_plate)}
-            border="1px solid"
-            borderColor="border"
-          >
-            <Image src={partnerLogoUrl} alt={partner.name} maxW="100%" maxH="100%" objectFit="contain" />
-          </Flex>
-        </WebsiteLink>
-      ) : null}
-      {/* The chip is four opaque characters on its own — it needs saying
-          what they are before it means anything to a first-time reader. */}
-      <Text textStyle="bodySm" color="muted" mt={2}>
-        {t('auth.brandCodeLabel')}
-      </Text>
+
+      {/* The pill is Google's "Manage your account" slot. The code is four opaque
+          characters on its own, so its label rides along inside the button. */}
       <Flex
         as="button"
         onClick={handleCopyCode}
         aria-label={`${t('auth.brandCodeLabel')}: ${brand?.code ?? ''}`}
         align="center"
         gap={2}
-        px={3}
+        px={4}
         minH="44px"
-        borderRadius="control"
-        bg="surfaceContainer"
-        _hover={{ bg: 'border', cursor: 'pointer' }}
+        borderRadius="full"
+        border="1px solid"
+        borderColor="outline"
+        color="text"
+        _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
       >
+        <Text textStyle="body" color="muted" flex="1" textAlign="left">
+          {t('auth.brandCodeLabel')}
+        </Text>
         <Text textStyle="body" fontFamily="mono">
           {brand?.code ?? '—'}
         </Text>
@@ -286,23 +308,19 @@ export function AccountPanel({ pane, onPaneChange, onClose, onOpenSupport }: Acc
   const activeLanguageLabel = LANGUAGE_OPTIONS.find((option) => option.value === language)?.label ?? ''
 
   return (
-    <Box>
+    <Box pb={2}>
       <BrandIdentity />
-      <Separator borderColor="border" />
-      <Box p={2}>
+      <Box px={2} pt={2}>
         <Row label={t('account.theme')} value={activeThemeLabel} icon={MdBrightness6} onClick={() => onPaneChange('theme')} />
         <Row label={t('account.language')} value={activeLanguageLabel} icon={MdTranslate} onClick={() => onPaneChange('language')} />
-      </Box>
-      <Separator borderColor="border" />
-      <Box p={2}>
         <Row label={t('account.support')} icon={MdSupportAgent} onClick={onOpenSupport} />
       </Box>
-      <Separator borderColor="border" />
-      <Box p={2}>
-        <Row label={t('auth.signOut')} icon={MdLogout} tone="danger" onClick={handleLogout} />
+      <Separator borderColor="border" my={2} />
+      <Box px={2}>
+        {/* Neutral, as Google's is: signing out loses nothing, so it is not a danger. */}
+        <Row label={t('auth.signOut')} icon={MdLogout} trailing={false} onClick={handleLogout} />
       </Box>
-      <Separator borderColor="border" />
-      <VStack gap={1} px={4} py={3}>
+      <VStack gap={1} px={4} pt={3}>
         <HStack justify="center" gap={2}>
           <Text asChild textStyle="bodySm" color="muted">
             <RouterLink to="/legal/privacy" onClick={onClose}>

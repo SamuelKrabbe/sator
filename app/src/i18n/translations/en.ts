@@ -255,7 +255,7 @@ export const en = {
     accessGranted: 'Access granted successfully.',
     loginFailedTitle: 'Sign-in failed',
     loginFailedDescription: 'Incorrect code.',
-    authorizedPartner: 'AUTHORIZED PARTNER:',
+    authorizedPartner: 'Authorized partner',
     licensedBrand: 'LICENSED BRAND',
     myBrand: 'My Brand',
     activeBrand: 'Active Brand in the System',

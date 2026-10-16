@@ -97,7 +97,7 @@ async function loginAndGoToProfile(identity: UserResponse) {
     const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Conta' }), { timeout: 5000 })
     await testUser.click(accountTrigger)
 
-    const profileLink = await waitFor(() => screen.getByRole('link', { name: 'Perfil' }), { timeout: 5000 })
+    const profileLink = await waitFor(() => screen.getByRole('link', { name: 'Gerenciar seu perfil' }), { timeout: 5000 })
     await testUser.click(profileLink)
 
     return { container, testUser }

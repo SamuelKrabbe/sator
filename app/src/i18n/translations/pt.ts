@@ -253,7 +253,7 @@ export const pt = {
     accessGranted: 'Acesso liberado com sucesso.',
     loginFailedTitle: 'Falha ao entrar',
     loginFailedDescription: 'Código incorreto.',
-    authorizedPartner: 'PARCEIRO AUTORIZADO:',
+    authorizedPartner: 'Parceiro autorizado',
     licensedBrand: 'MARCA LICENCIADA',
     myBrand: 'Minha Marca',
     activeBrand: 'Marca Ativa no Sistema',

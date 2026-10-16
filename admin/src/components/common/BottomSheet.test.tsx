@@ -1,0 +1,71 @@
+import { describe, it, expect, afterEach } from "vitest";
+import { IconButton } from "@chakra-ui/react";
+import { render, screen } from "@/test/utils";
+import { BottomSheet } from "./BottomSheet";
+
+const open = (props: Partial<React.ComponentProps<typeof BottomSheet>> = {}) =>
+    render(
+        <BottomSheet open onOpenChange={() => {}} title="Como calculamos" {...props}>
+            <p>conteúdo</p>
+        </BottomSheet>,
+    );
+
+const phoneMatchMedia = window.matchMedia;
+
+// Chakra reads the variant off matchMedia, so a desktop window is one stub away.
+function stubWideWindow() {
+    window.matchMedia = ((query: string) => ({
+        matches: /min-width/.test(query),
+        media: query,
+        onchange: null,
+        addListener: () => { },
+        removeListener: () => { },
+        addEventListener: () => { },
+        removeEventListener: () => { },
+        dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+}
+
+describe("BottomSheet", () => {
+    afterEach(() => {
+        window.matchMedia = phoneMatchMedia;
+    });
+
+    it("carries no close button — the drag, the backdrop and Escape are the ways out", () => {
+        open({ actions: <IconButton aria-label="Exportar imagem">i</IconButton> });
+
+        expect(screen.queryByRole("button", { name: "Fechar" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Exportar imagem" })).toBeInTheDocument();
+    });
+
+    // The two remaining ways out — backdrop tap and Escape — are Ark's dismissable
+    // layer, which jsdom does not drive. Both are asserted in Chromium instead.
+
+    it("renders the subtitle only when one is given", () => {
+        const { unmount } = open({ subtitle: "Conta por conta" });
+        expect(screen.getByText("Conta por conta")).toBeInTheDocument();
+        unmount();
+
+        open();
+        expect(screen.queryByText("Conta por conta")).not.toBeInTheDocument();
+    });
+
+    it("renders no footer band when the sheet has no footer action", () => {
+        open();
+        expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
+    });
+
+    it("keeps a hidden title as the sheet's name for screen readers", () => {
+        open({ titleHidden: true, fitContent: true });
+
+        expect(screen.getByRole("dialog", { name: "Como calculamos" })).toBeInTheDocument();
+        expect(screen.getByText("Como calculamos")).toHaveStyle({ position: "absolute" });
+    });
+
+    it("becomes a dialog with a close button on a wide window", () => {
+        stubWideWindow();
+        open();
+
+        expect(screen.getByRole("button", { name: /fechar|close/i })).toBeInTheDocument();
+    });
+});

@@ -41,6 +41,7 @@
   "src/components/layout/Sidebar.tsx",
   "src/components/layout/MobileNav.tsx",
   "src/components/layout/NavigationIndicator.tsx",
+  "src/components/common/BottomSheet.tsx",
   "src/components/layout/AccountSurface.tsx",
   "src/components/layout/PageHeaderContext.tsx",
   "src/components/ui/HeaderActionOverlay.tsx",
