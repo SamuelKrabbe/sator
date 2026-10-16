@@ -24,7 +24,8 @@ const { useImageURLMock } = vi.hoisted(() => ({ useImageURLMock: vi.fn() }))
 vi.mock('@/features/images', () => ({ useImageURL: useImageURLMock }))
 
 const brand = { id: '1', name: 'Sementes Boa Vista', code: 'ABC123', partner_id: '9', logo_image_id: null }
-const partner = { id: '9', name: 'Basso', logo_image_id: null }
+const basso = { id: '9', name: 'Basso', logo_image_id: null }
+let partner: Record<string, unknown> = basso
 
 function renderPanel(props: Partial<React.ComponentProps<typeof AccountPanel>> = {}) {
   return render(
@@ -92,6 +93,7 @@ describe('AccountPanel', () => {
     setThemePreference.mockClear()
     vi.mocked(toaster.create).mockClear()
     useImageURLMock.mockReturnValue({ url: null })
+    partner = basso
     // The language test persists 'en', which every later test would otherwise inherit.
     window.localStorage.removeItem(LANGUAGE_STORAGE_KEY)
   })
@@ -104,6 +106,37 @@ describe('AccountPanel', () => {
     expect(screen.getByRole('button', { name: 'Código da marca: ABC123' })).toBeInTheDocument()
     expect(screen.getByText('ABC123')).toBeInTheDocument()
     expect(screen.getByText('PARCEIRO AUTORIZADO: Basso')).toBeInTheDocument()
+  })
+
+  describe('store logo', () => {
+    const vetmais = { id: '9', name: 'Vetmais', logo_image_id: 'store-img', logo_plate: 'dark' }
+    const resolveStore = () =>
+      useImageURLMock.mockImplementation((id?: string | null) => ({ url: id === 'store-img' ? 'blob:vetmais' : null }))
+
+    // The footer only credits Basso and MHM, so this is where the seller sees its own logo.
+    it("shows the seller's logo on the seller's own plate", () => {
+      partner = vetmais
+      resolveStore()
+      renderPanelDark()
+      expect(screen.getByAltText('Vetmais')).toHaveAttribute('src', 'blob:vetmais')
+      expect(getComputedStyle(screen.getByTestId('partner-logo-tile')).background).toContain(
+        '--chakra-colors-logo-plate-dark',
+      )
+    })
+
+    it('links the logo to the website saved in admin', () => {
+      partner = { ...vetmais, website_url: 'https://vetmais.com.br' }
+      resolveStore()
+      renderPanel()
+      expect(screen.getByAltText('Vetmais').closest('a')).toHaveAttribute('href', 'https://vetmais.com.br')
+    })
+
+    it('leaves only the name while the logo is unresolved', () => {
+      partner = vetmais
+      renderPanel()
+      expect(screen.getByText('PARCEIRO AUTORIZADO: Vetmais')).toBeInTheDocument()
+      expect(screen.queryByTestId('partner-logo-tile')).toBeNull()
+    })
   })
 
   it('plates the logo tile in dark mode when a brand logo is present', () => {

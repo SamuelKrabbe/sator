@@ -179,7 +179,7 @@ One icon family: **`react-icons/md`**, guarded by `cross-app-guards-ci.yml`.
 Byte-identical and CI-diffed: `theme/{tokens,semantic,springs,theme.test}.ts`.
 Per-app on purpose: `recipes.ts`, `density.ts`. Both ramps are OKLCH hue 150 and
 `gray` is declared in `tokens.ts`, not inherited. Palette hexes are hand-copied
-into each `index.html` boot screen, `CultivarDetails.tsx` and `lib/pdf/chrome.ts` — move a ramp, move
+into each `index.html` boot screen and `CultivarDetails.tsx` — move a ramp, move
 those. A manifest's `background_color`/`theme_color`, that app's `--boot-brand`
 and its icon PNG background are **one colour** (`#146430` app, `#151A16` admin);
 split them and the Android splash shows the icon as a circle again. `--boot-brand`

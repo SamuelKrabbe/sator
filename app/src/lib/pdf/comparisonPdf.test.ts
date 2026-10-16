@@ -16,7 +16,6 @@ vi.mock('./chrome', () => ({
     neutralMedium: [0, 0, 0],
     text: [0, 0, 0],
     textLight: [0, 0, 0],
-    logoPlateDark: [0, 0, 0],
     white: [255, 255, 255],
   },
   drawHeader: () => ({ headerHeight: 50, dateStr: '15 de agosto de 2026', timeStr: '09:00', now: new Date() }),

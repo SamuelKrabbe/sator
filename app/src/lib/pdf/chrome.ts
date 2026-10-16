@@ -1,9 +1,8 @@
 import type { ClientData } from '@/features/calculator';
 import type { DictKey } from '@/i18n';
-import { BASSO_WEBSITE_URL, MHM_WEBSITE_URL } from '@/constants/credits';
-import type { LogoPlate } from '@/utils/logoPlate';
+import { BASSO_WEBSITE_URL } from '@/constants/credits';
 import type { WatermarkData, WatermarkFallbacks } from './types';
-import { distinctLogos, FOOTER_LOGO_HEIGHT_MM, layoutFooterLogos, loadLogos, type LoadedLogo } from './logoRow';
+import { FOOTER_CREDITS, FOOTER_LOGO_HEIGHT_MM, layoutFooterLogos, loadLogos } from './logoRow';
 
 declare const __APP_NAME__: string
 declare const __APP_VERSION__: string
@@ -80,8 +79,6 @@ export const PDF_COLORS = {
   neutralMedium: [233, 236, 239] as [number, number, number],
   text: [52, 58, 64] as [number, number, number],
   textLight: [108, 117, 125] as [number, number, number],
-  // gray.900 (#151A16) in tokens.ts: move the ramp, move this.
-  logoPlateDark: [21, 26, 22] as [number, number, number],
   white: [255, 255, 255] as [number, number, number]
 }
 
@@ -266,22 +263,14 @@ const footerY = pageHeight - 15
 
 const logoY = footerY - 1
 
-let mhm: LoadedLogo | null = null
-try {
-  mhm = { dataUrl: await fetchImageAsDataUrl('/logos/mhm/mhm_160.png'), plate: 'light', source: 'mhm', link: MHM_WEBSITE_URL }
-} catch (e) {
-  console.warn('Could not load MHM logo:', e)
-}
-// MHM is the producer's credit; the seller and the brand are the watermark's logos.
-const row = distinctLogos(mhm ? [mhm, ...loaded] : loaded)
 const footerPx = Math.round((FOOTER_LOGO_HEIGHT_MM / MM_PER_INCH) * 300)
-const footerImages: { dataUrl: string; aspect: number; plate: LogoPlate; link?: string }[] = []
-for (const logo of row) {
+const footerImages: { dataUrl: string; aspect: number; link: string }[] = []
+for (const credit of FOOTER_CREDITS) {
   try {
-    const { dataUrl, width, height } = await loadImageWithOpacity(logo.dataUrl, 1, footerPx)
-    footerImages.push({ dataUrl, aspect: width / height, plate: logo.plate, link: logo.link })
+    const { dataUrl, width, height } = await loadImageWithOpacity(await fetchImageAsDataUrl(credit.source), 1, footerPx)
+    footerImages.push({ dataUrl, aspect: width / height, link: credit.link })
   } catch (e) {
-    console.warn(`Could not render footer logo (${logo.source}):`, e)
+    console.warn(`Could not render footer logo (${credit.source}):`, e)
   }
 }
 const footerSlots = layoutFooterLogos(footerImages.map((f) => f.aspect), 210)
@@ -309,13 +298,8 @@ for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
   footerImages.forEach((img, i) => {
     const slot = footerSlots[i]
     const y = logoY + (FOOTER_LOGO_HEIGHT_MM - slot.height) / 2
-    // Uploaded artwork is fixed ink: a light wordmark needs its own dark patch.
-    if (img.plate === 'dark') {
-      doc.setFillColor(...colors.logoPlateDark)
-      doc.roundedRect(slot.x - 1.5, y - 1.5, slot.width + 3, slot.height + 3, 1.5, 1.5, 'F')
-    }
     doc.addImage(img.dataUrl, 'PNG', slot.x, y, slot.width, slot.height)
-    if (img.link) doc.link(slot.x, y, slot.width, slot.height, { url: img.link })
+    doc.link(slot.x, y, slot.width, slot.height, { url: img.link })
   })
 
   doc.setFontSize(7)

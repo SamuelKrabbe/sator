@@ -83,6 +83,9 @@ standards via `brand_standards`), admin in `3fb00ec..d40b6a1` (brands and codes 
 separate entities, a `/codes` page), app in `789c1d1..c944653` (the footer stops
 caching every partner and shows the seller's logo; the report footer prints the
 store and the brand). Design: `docs/superpowers/specs/2026-10-14-resellers-design.md`.
+Reversed on 2026-10-16 by the commercial manager: both footers show Basso then MHM
+only; the seller and the brand stay in the report's watermark, and the seller's
+logo moved to the app's account panel.
 Version 5.4.0 is bumped in a separate final commit so the head touches all three.
 
 Open from it:

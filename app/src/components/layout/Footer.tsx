@@ -1,8 +1,5 @@
-import { Box, Container, Flex, HStack, Image, Separator } from '@chakra-ui/react';
-import type { ReactNode } from 'react';
-import { useAuth } from '@/features/auth';
-import { useImageURL } from '@/features/images';
-import type { PartnerResponse } from '@/features/partners';
+import { Box, Container, Flex, HStack, Separator } from '@chakra-ui/react';
+import { WebsiteLink } from '@/components/common';
 import { BASSO_WEBSITE_URL, MHM_WEBSITE_URL } from '@/constants/credits';
 import { NAV_BAR_TOTAL_HEIGHT } from '@/constants/layout';
 import { useNavigationVariant } from './Navigation';
@@ -33,54 +30,9 @@ function PartnerLogo({ name, alt, websiteURL }: PartnerLogoProps) {
     return <WebsiteLink url={websiteURL}>{logo}</WebsiteLink>;
 }
 
-// An <a> without href is inert, so render the bare logo when the partner
-// has no website configured instead of a link that silently does nothing.
-function WebsiteLink({ url, children }: { url?: string; children: ReactNode }) {
-    if (!url) return <>{children}</>;
-    return (
-        <a href={url} target="_blank" rel="noopener noreferrer">
-            {children}
-        </a>
-    );
-}
-
 const LOGO_SEPARATOR_H = { base: "24px", sm: "32px", md: "40px", lg: "48px", xl: "58px" };
 
-// Credits, not stores: a Basso rep's footer must not show Basso twice.
-function isCredit(name: string): boolean {
-    const n = name.toLowerCase();
-    return n.includes("basso") || n.includes("mhm");
-}
-
-// Renders nothing until the logo resolves, separator included.
-function StoreLogo({ partner }: { partner: PartnerResponse }) {
-    const { url } = useImageURL(partner.logo_image_id);
-    if (!url) return null;
-    const dark = partner.logo_plate === "dark";
-    return (
-        <>
-            <Separator orientation="vertical" h={LOGO_SEPARATOR_H} borderColor="onLogoPlate" />
-            {/* Uploaded artwork is fixed ink: a light wordmark needs its own dark
-                patch inside the strip's plate. */}
-            <WebsiteLink url={partner.website_url}>
-                <Flex
-                    data-plate={dark ? "dark" : "light"}
-                    align="center"
-                    bg={dark ? "logoPlateDark" : undefined}
-                    borderRadius="control"
-                    px={dark ? 2 : 0}
-                    py={dark ? 1 : 0}
-                    h={{ base: "32px", sm: "40px", md: "50px", lg: "60px", xl: "72px" }}
-                >
-                    <Image src={url} alt={partner.name} maxH="full" w="auto" objectFit="contain" />
-                </Flex>
-            </WebsiteLink>
-        </>
-    );
-}
-
 export function Footer() {
-    const { partner } = useAuth();
     const variant = useNavigationVariant();
 
     return (
@@ -120,14 +72,14 @@ export function Footer() {
                         px={4}
                         py={2}
                     >
-                        <PartnerLogo name="mhm" alt="MHM Logo" websiteURL={MHM_WEBSITE_URL} />
-                        {partner && !isCredit(partner.name) && <StoreLogo partner={partner} />}
+                        {/* Credits only, distributor first; the seller's logo is in the account panel. */}
+                        <PartnerLogo name="basso" alt="Basso Pancotte Logo" websiteURL={BASSO_WEBSITE_URL} />
                         <Separator
                             orientation="vertical"
                             h={LOGO_SEPARATOR_H}
                             borderColor="onLogoPlate"
                         />
-                        <PartnerLogo name="basso" alt="Basso Pancotte Logo" websiteURL={BASSO_WEBSITE_URL} />
+                        <PartnerLogo name="mhm" alt="MHM Logo" websiteURL={MHM_WEBSITE_URL} />
                     </HStack>
                 </Flex>
             </Container>

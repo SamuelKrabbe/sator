@@ -16,6 +16,7 @@ import { useAuth } from '@/features/auth/context/AuthContext'
 import { useImageURL } from '@/features/images'
 import { logoPlateBg } from '@/utils'
 import { toaster, useThemePreference, type ThemePreference } from '@/components/ui'
+import { WebsiteLink } from '@/components/common'
 import { useLanguage, type Language, type DictKey } from '@/i18n'
 
 declare const __APP_VERSION__: string
@@ -143,6 +144,7 @@ function BrandIdentity() {
   const { brand, partner } = useAuth()
   const { t } = useLanguage()
   const { url: brandLogoUrl } = useImageURL(brand?.logo_image_id)
+  const { url: partnerLogoUrl } = useImageURL(partner?.logo_image_id)
   const [copied, setCopied] = useState(false)
 
   const timeoutRef = useRef<number | undefined>(undefined)
@@ -193,6 +195,27 @@ function BrandIdentity() {
         <Text textStyle="label" color="muted" textTransform="uppercase">
           {t('auth.authorizedPartner')} {partner.name}
         </Text>
+      ) : null}
+      {/* The footer credits only Basso and MHM, so the seller's own logo lives here. */}
+      {partner && partnerLogoUrl ? (
+        <WebsiteLink url={partner.website_url}>
+          <Flex
+            data-testid="partner-logo-tile"
+            align="center"
+            justify="center"
+            h="48px"
+            maxW="160px"
+            mt={2}
+            px={3}
+            py={1}
+            borderRadius="control"
+            bg={logoPlateBg(partner.logo_plate)}
+            border="1px solid"
+            borderColor="border"
+          >
+            <Image src={partnerLogoUrl} alt={partner.name} maxW="100%" maxH="100%" objectFit="contain" />
+          </Flex>
+        </WebsiteLink>
       ) : null}
       {/* The chip is four opaque characters on its own — it needs saying
           what they are before it means anything to a first-time reader. */}

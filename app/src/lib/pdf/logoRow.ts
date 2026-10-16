@@ -1,3 +1,4 @@
+import { BASSO_WEBSITE_URL, MHM_WEBSITE_URL } from '@/constants/credits'
 import type { LogoPlate } from '@/utils/logoPlate'
 
 export interface LogoSlot {
@@ -53,6 +54,13 @@ export function distinctLogos(logos: LoadedLogo[]): LoadedLogo[] {
     return true
   })
 }
+
+// The footer credits the distributor, then the producer, on every report; the seller
+// and the brand belong to the watermark (the commercial manager's call, 2026-10-16).
+export const FOOTER_CREDITS: { source: string; link: string }[] = [
+  { source: '/logos/basso/basso_160.png', link: BASSO_WEBSITE_URL },
+  { source: '/logos/mhm/mhm_160.png', link: MHM_WEBSITE_URL },
+]
 
 export const FOOTER_LOGO_HEIGHT_MM = 10
 export const FOOTER_LOGO_MAX_WIDTH_MM = 36
