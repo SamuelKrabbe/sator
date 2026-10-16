@@ -60,9 +60,9 @@ export function CodesGrid() {
     );
 }
 
-// The list without a page around it: a partner page's tab passes `partnerId`,
-// which fixes the partner filter and leaves the page title to that page.
-export function CodesGridContent({ partnerId }: { partnerId?: string }) {
+// The list without a page around it: a partner's or a brand's tab passes its id,
+// which fixes that filter and leaves the page title to that page.
+export function CodesGridContent({ partnerId, brandId }: { partnerId?: string; brandId?: string }) {
     const { t } = useLanguage();
     const {
         partners,
@@ -87,7 +87,7 @@ export function CodesGridContent({ partnerId }: { partnerId?: string }) {
     const [isDeleting, setIsDeleting] = useState(false);
 
     const partnerFilter = partnerId ?? searchParams.get("partner") ?? "";
-    const brandFilter = searchParams.get("brand") ?? "";
+    const brandFilter = brandId ?? searchParams.get("brand") ?? "";
 
     const setFilter = (key: "partner" | "brand", id: string) => {
         setPage(1);
@@ -209,7 +209,7 @@ export function CodesGridContent({ partnerId }: { partnerId?: string }) {
                             />
                         </HeaderActionOverlay>}
 
-                        <HeaderActionOverlay icon={<MdFilterList />} label={t('codes.brandFilterLabel')} closeLabel={t('common.close')}>
+                        {!brandId && <HeaderActionOverlay icon={<MdFilterList />} label={t('codes.brandFilterLabel')} closeLabel={t('common.close')}>
                             <AppSelect
                                 w={{ base: "full", md: "auto" }}
                                 minW={{ md: "200px" }}
@@ -220,10 +220,10 @@ export function CodesGridContent({ partnerId }: { partnerId?: string }) {
                                 onValueChange={(id) => setFilter("brand", id)}
                                 options={brandOptions.map((b) => ({ value: b.id, label: b.name }))}
                             />
-                        </HeaderActionOverlay>
+                        </HeaderActionOverlay>}
 
                         <Button
-                            {...addButtonStyle(!!partnerId)}
+                            {...addButtonStyle(!!(partnerId || brandId))}
                             size="md"
                             textStyle="label"
                             flexShrink={0}

@@ -4,7 +4,7 @@ import { Sidebar, MobileNav, Header, PageHeaderProvider } from '@/components/lay
 import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage, ProfilePage, PromotionNotifier } from '@/features/auth'
 import { CultivarPage, CultivarsTable } from '@/features/cultivars'
 import { UsersTable } from '@/features/users'
-import { PartnersList, PartnerPage, BrandsGrid, CodesGrid } from '@/features/partners'
+import { PartnersList, PartnerPage, BrandsList, BrandPage, CodesGrid } from '@/features/partners'
 import { StandardsPage } from '@/features/standards'
 import { FooterPage } from '@/features/footer'
 import { AcceptTerms, LegalPage, useLegalAcceptance } from '@/features/legal';
@@ -33,7 +33,8 @@ function Layout() {
                             <Route path="/" element={<Navigate to="/partners" replace />} />
                             <Route path="/partners" element={<PartnersList />} />
                             <Route path="/partners/:id" element={<PartnerPage />} />
-                            <Route path="/brands" element={<BrandsGrid />} />
+                            <Route path="/brands" element={<BrandsList />} />
+                            <Route path="/brands/:id" element={<BrandPage />} />
                             <Route path="/codes" element={<CodesGrid />} />
                             <Route path="/standards" element={<StandardsPage />} />
                             <Route path="/cultivars" element={<CultivarsTable />} />

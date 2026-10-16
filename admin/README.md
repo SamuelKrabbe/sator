@@ -94,14 +94,17 @@ OS picker sheet, which ignores the theme entirely.
 
 ### Lists and record pages
 
-Partners are a table from `md` and a two-line list below it; a row opens the
-record's own page (`/partners/:id`, `/cultivars/:id`), where the name, Editar and
-the ⋮ menu head the page and delete returns to the list. A partner page's tabs
-live in `?tab=` (`brands`, `codes`; none is the overview) and switch with
-`replace`, so Back leaves the record rather than walking its tabs. The Marcas
-and Códigos tabs are `BrandsGridContent`/`CodesGridContent` with `partnerId`
-set: the partner filter is gone, the page keeps its own title, and the add
-button is outlined because Editar is already the page's action.
+Partners and brands are a table from `md` and a two-line list below it; a row
+opens the record's own page (`/partners/:id`, `/brands/:id`, `/cultivars/:id`),
+where the name, Editar and the ⋮ menu head the page and delete returns to the
+list. Partner and brand pages share `recordPage.tsx` (header, tabs, the Sobre
+card) and keep their tab in `?tab=` through `useTabParam`: none is the overview,
+and a switch uses `replace`, so Back leaves the record rather than walking its
+tabs. Their list tabs are `BrandsListContent`/`CodesGridContent` with
+`partnerId` or `brandId` set: that filter is gone, the page keeps its own title,
+and the add button is outlined because Editar is already the page's action. A
+brand's Padrões tab is the same `StandardsSection` the Padrões page shows for one
+brand.
 
 ### Dialogs and popovers
 

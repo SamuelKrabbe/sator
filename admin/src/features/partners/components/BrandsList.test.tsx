@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthUserResponse } from '@/features/users'
 import type { PartnerResponse, Brand, PartnerBrand } from '@/features/partners'
 import { ApiError } from '@/lib/api'
-import { screen, userEvent, waitFor, fireEvent, within, loginAs, acceptLegalTerms } from '@/test/utils'
+import { toaster } from '@/components/ui'
+import { screen, userEvent, waitFor, fireEvent, within, loginAs, acceptLegalTerms, renderApp } from '@/test/utils'
 
 const {
     loginMock,
@@ -16,6 +17,7 @@ const {
     getCultivarsWithDetailsMock,
     getUsersMock,
     getImageURLsMock,
+    getStandardsMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getMeMock: vi.fn(),
@@ -28,6 +30,7 @@ const {
     getCultivarsWithDetailsMock: vi.fn(),
     getUsersMock: vi.fn(),
     getImageURLsMock: vi.fn(),
+    getStandardsMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -60,6 +63,10 @@ vi.mock('@/features/cultivars/api', () => ({
 }))
 vi.mock('@/features/users/api', () => ({
     getUsers: getUsersMock,
+}))
+vi.mock('@/features/standards/api', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    getStandards: getStandardsMock,
 }))
 vi.mock('@/features/images/api', () => ({
     getImageURL: vi.fn(),
@@ -138,6 +145,7 @@ beforeEach(() => {
     getImageURLsMock.mockResolvedValue({})
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
+    getStandardsMock.mockResolvedValue([])
 
     // Stub matchMedia wide: the compact header layout is HeaderActionOverlay's own
     // test, and these flows need the controls inline.
@@ -191,15 +199,15 @@ async function pickCardAction(
     await testUser.click(await screen.findByRole('menuitem', { name }))
 }
 
-describe('BrandsGrid flow', () => {
-    it('renders an empty brands grid after login', async () => {
+describe('BrandsList flow', () => {
+    it('renders an empty brands list after login', async () => {
         acceptLegalTerms()
         await loginAndGoToBrands()
 
         expect(await screen.findByText('Nenhuma marca encontrada.')).toBeInTheDocument()
     })
 
-    it('filters the grid by partner name via search', async () => {
+    it('filters the list by partner name via search', async () => {
         acceptLegalTerms()
         serverPartners = [partner(), partner({ id: 'partner-2', name: 'Green Fields', slug: 'green-fields' })]
         serverBrands = [
@@ -218,7 +226,7 @@ describe('BrandsGrid flow', () => {
         expect(screen.getByText('Ponto Alto')).toBeInTheDocument()
     })
 
-    it('narrows the grid via the partner filter dropdown', async () => {
+    it('narrows the list via the partner filter dropdown', async () => {
         acceptLegalTerms()
         serverPartners = [partner(), partner({ id: 'partner-2', name: 'Green Fields', slug: 'green-fields' })]
         serverBrands = [
@@ -230,7 +238,7 @@ describe('BrandsGrid flow', () => {
 
         await screen.findByText('Nova Safra')
 
-        // Only the grid's own filter exists yet, so a plain select lookup is unambiguous.
+        // Only the list's own filter exists yet, so a plain select lookup is unambiguous.
         const filterSelect = container.querySelector('select') as HTMLSelectElement
         fireEvent.change(filterSelect, { target: { value: 'partner-2' } })
 
@@ -334,70 +342,25 @@ describe('BrandsGrid flow', () => {
     })
 })
 
-describe('Brand logo preview', () => {
-    it('opens the logo preview from the card plate', async () => {
-        acceptLegalTerms()
-        serverPartners = [partner()]
-        serverBrands = [brand({ name: 'Sementes Germano Golden', logo_image_id: 'img-golden' })]
-        getImageURLsMock.mockResolvedValue({
-            'img-golden': { url: 'https://cdn/golden.png', expires_at: futureISO() },
-        })
-
-        const { testUser } = await loginAndGoToBrands()
-        await screen.findByText('Sementes Germano Golden')
-
-        await testUser.click(screen.getByRole('button', { name: /Ver o logo de Sementes Germano Golden/i }))
-
-        expect(await screen.findByRole('radio', { name: /escuro/i })).toBeInTheDocument()
-
-        // The focus trap restores focus on a timer; leaving the dialog open lets
-        // that fire after jsdom has torn the document down.
-        await testUser.keyboard('{Escape}')
-        await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
-    })
-
-    it('saves the plate picked in the preview', async () => {
-        acceptLegalTerms()
-        serverPartners = [partner()]
-        serverBrands = [brand({ id: 'brand-1', name: 'Golden', logo_image_id: 'img-golden' })]
-        getImageURLsMock.mockResolvedValue({
-            'img-golden': { url: 'https://cdn/golden.png', expires_at: futureISO() },
-        })
-        updateBrandMock.mockImplementation(async () => serverBrands[0])
-
-        const { testUser } = await loginAndGoToBrands()
-        await screen.findByText('Golden')
-
-        await testUser.click(screen.getByRole('button', { name: /Ver o logo de Golden/i }))
-        await testUser.click(await screen.findByRole('radio', { name: /escuro/i }))
-
-        await waitFor(() =>
-            expect(updateBrandMock).toHaveBeenCalledWith(
-                'brand-1',
-                expect.objectContaining({ logo_plate: 'dark' }),
-            ),
-        )
-
-        // The focus trap restores focus on a timer; leaving the dialog open lets
-        // that fire after jsdom has torn the document down.
-        await testUser.keyboard('{Escape}')
-        await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
-    })
-})
-
 describe('Brands and their codes', () => {
-    it('shows how many codes sell each brand', async () => {
+    // Counted from the live code list: a code write sends no `brands` event, so codes_count goes stale.
+    it('shows how many codes sell each brand, from the live code list', async () => {
         acceptLegalTerms()
         serverPartners = [partner()]
         serverBrands = [
-            brand({ id: 'brand-1', name: 'Ponto Alto', codes_count: 3 }),
-            brand({ id: 'brand-2', name: 'Nova Safra', codes_count: 1 }),
+            brand({ id: 'brand-1', name: 'Ponto Alto', codes_count: 0 }),
+            brand({ id: 'brand-2', name: 'Nova Safra', codes_count: 0 }),
+        ]
+        serverCodes = [
+            code({ id: 'c1', brand_id: 'brand-1', code: '1111' }),
+            code({ id: 'c2', brand_id: 'brand-1', code: '2222' }),
+            code({ id: 'c3', brand_id: 'brand-2', code: '3333', partner_id: 'partner-2' }),
         ]
         await loginAndGoToBrands()
-        await screen.findByText('Ponto Alto')
-        expect(screen.getByText('3 códigos')).toBeInTheDocument()
-        // Singular, not "1 códigos".
-        expect(screen.getByText('1 código')).toBeInTheDocument()
+        const row = (await screen.findByRole('link', { name: 'Ponto Alto' })).closest('tr') as HTMLElement
+        await waitFor(() => expect(within(row).getByText('2')).toBeInTheDocument())
+        const other = screen.getByRole('link', { name: 'Nova Safra' }).closest('tr') as HTMLElement
+        expect(within(other).getByText('1')).toBeInTheDocument()
     })
 
     it('names how many of the owner’s codes a delete takes with it', async () => {
@@ -427,6 +390,140 @@ describe('Brands and their codes', () => {
         expect(
             await screen.findByText('Outro parceiro ainda vende esta marca. Exclua os códigos dele em Códigos primeiro.'),
         ).toBeInTheDocument()
+    })
+})
+
+async function openBrandPage(path: string) {
+    getMeMock.mockResolvedValue(authUser())
+    return renderApp(path)
+}
+
+describe('BrandPage', () => {
+    beforeEach(() => toaster.remove())
+
+    it('opens from its row, and opens the logo preview from the page', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ name: 'Sementes Germano Golden', logo_image_id: 'img-golden' })]
+        getImageURLsMock.mockResolvedValue({
+            'img-golden': { url: 'https://cdn/golden.png', expires_at: futureISO() },
+        })
+
+        const { testUser } = await loginAndGoToBrands()
+        await testUser.click(await screen.findByRole('link', { name: 'Sementes Germano Golden' }))
+
+        expect(await screen.findByRole('heading', { name: 'Sementes Germano Golden' })).toBeInTheDocument()
+        await testUser.click(screen.getByRole('button', { name: /Ver o logo de Sementes Germano Golden/i }))
+        expect(await screen.findByRole('radio', { name: /escuro/i })).toBeInTheDocument()
+
+        // The focus trap restores focus on a timer; leaving the dialog open lets
+        // that fire after jsdom has torn the document down.
+        await testUser.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
+    })
+
+    it('saves the plate picked in the preview', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ id: 'brand-1', name: 'Golden', logo_image_id: 'img-golden' })]
+        getImageURLsMock.mockResolvedValue({
+            'img-golden': { url: 'https://cdn/golden.png', expires_at: futureISO() },
+        })
+        updateBrandMock.mockImplementation(async () => serverBrands[0])
+        const testUser = userEvent.setup()
+
+        await openBrandPage('/brands/brand-1')
+        await screen.findByRole('heading', { name: 'Golden' })
+        await testUser.click(screen.getByRole('button', { name: /Ver o logo de Golden/i }))
+        await testUser.click(await screen.findByRole('radio', { name: /escuro/i }))
+
+        await waitFor(() =>
+            expect(updateBrandMock).toHaveBeenCalledWith(
+                'brand-1',
+                expect.objectContaining({ logo_plate: 'dark' }),
+            ),
+        )
+
+        // The focus trap restores focus on a timer; leaving the dialog open lets
+        // that fire after jsdom has torn the document down.
+        await testUser.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
+    })
+
+    it('links the owner and says what the brand may sell', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ id: 'partner-1', name: 'Basso' })]
+        serverBrands = [brand({ id: 'brand-1', name: 'Ponto Alto', can_sell_brs: true })]
+
+        await openBrandPage('/brands/brand-1')
+
+        const about = await screen.findByRole('region', { name: 'Sobre' })
+        // Partners arrive on their own fetch, after the brand.
+        expect(await within(about).findByRole('link', { name: 'Basso' })).toHaveAttribute('href', '/partners/partner-1')
+        expect(within(about).getByText('Cultivares BRS').nextElementSibling).toHaveTextContent('Sim')
+        expect(within(about).getByText('Marca padrão BRS').nextElementSibling).toHaveTextContent('Não')
+    })
+
+    it('lands on the tab in the URL, showing every code that sells this brand', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ id: 'partner-1', name: 'Basso' }), partner({ id: 'partner-2', name: 'Germano' })]
+        serverBrands = [brand({ id: 'brand-1', name: 'Ponto Alto' }), brand({ id: 'brand-2', name: 'Outra Marca' })]
+        serverCodes = [
+            code({ id: 'c1', brand_id: 'brand-1', partner_id: 'partner-1', code: '1111' }),
+            code({ id: 'c2', brand_id: 'brand-1', partner_id: 'partner-2', code: '2222' }),
+            code({ id: 'c3', brand_id: 'brand-2', partner_id: 'partner-1', code: '3333' }),
+        ]
+
+        await openBrandPage('/brands/brand-1?tab=codes')
+
+        // A reseller's code sells the brand too, so it belongs on the brand's tab.
+        expect(await screen.findByText('1111')).toBeInTheDocument()
+        expect(screen.getByText('2222')).toBeInTheDocument()
+        expect(screen.queryByText('3333')).not.toBeInTheDocument()
+        expect(screen.getByRole('tab', { name: 'Códigos · 2' })).toHaveAttribute('aria-selected', 'true')
+        // The brand is the page; a reseller is still worth filtering by.
+        expect(screen.queryByText('Filtrar por marca')).not.toBeInTheDocument()
+        expect(screen.getByText('Filtrar por parceiro')).toBeInTheDocument()
+    })
+
+    it("switches to the brand's standards", async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ id: 'brand-1', name: 'Ponto Alto' })]
+        const testUser = userEvent.setup()
+
+        await openBrandPage('/brands/brand-1')
+        await testUser.click(await screen.findByRole('tab', { name: 'Padrões' }))
+
+        expect(await screen.findByText('Esta marca ainda não tem padrões. Adicione ao menos um.')).toBeInTheDocument()
+        expect(getStandardsMock).toHaveBeenCalledWith('brand-1')
+    })
+
+    it('says the brand is gone for an unknown id, with a way back', async () => {
+        acceptLegalTerms()
+        const testUser = userEvent.setup()
+
+        await openBrandPage('/brands/missing')
+
+        expect(await screen.findByText('Marca não encontrada')).toBeInTheDocument()
+        await testUser.click(screen.getByRole('button', { name: 'Voltar para Marcas' }))
+        expect(await screen.findByText('Nenhuma marca encontrada.')).toBeInTheDocument()
+    })
+
+    it('returns to the list after a delete', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ id: 'brand-1', name: 'Ponto Alto' })]
+        deleteBrandMock.mockImplementation(async () => { serverBrands = [] })
+        const testUser = userEvent.setup()
+
+        await openBrandPage('/brands/brand-1')
+        await screen.findByRole('heading', { name: 'Ponto Alto' })
+        await pickCardAction(testUser, 'Excluir marca')
+        await testUser.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar' }))
+
+        expect(await screen.findByText('Nenhuma marca encontrada.')).toBeInTheDocument()
+        expect(deleteBrandMock).toHaveBeenCalledWith('brand-1')
     })
 })
 
