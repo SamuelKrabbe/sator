@@ -120,14 +120,16 @@ export function Header() {
             </HStack>
             )}
 
+            {/* From lg the sidebar names the page; the h1 stays the first heading for a
+                screen reader. */}
             <Text
                 as="h1"
                 textStyle="sectionTitle"
                 color="text"
                 truncate
+                srOnly={showBrand}
                 flex="1 1 auto"
                 minW={0}
-                px={showBrand ? 4 : 0}
                 textAlign="start"
                 inert={isOverlayOpen}
                 aria-hidden={isOverlayOpen || undefined}

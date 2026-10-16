@@ -45,6 +45,30 @@ describe('Header', () => {
     expect(title).toHaveStyle({ fontSize: textStyles.sectionTitle.value.fontSize })
   })
 
+  // The sidebar names the page at lg; a painted title only repeated it.
+  it('keeps the title visible below `lg` and screen-reader-only at `lg`', () => {
+    const { unmount } = renderHeader('pageTitles.cultivars')
+    expect(screen.getByRole('heading', { name: 'Cultivares' })).not.toHaveStyle({ position: 'absolute' })
+    unmount()
+
+    const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addListener: () => { },
+      removeListener: () => { },
+      addEventListener: () => { },
+      removeEventListener: () => { },
+      dispatchEvent: () => false,
+    }))
+    try {
+      renderHeader('pageTitles.cultivars')
+      expect(screen.getByRole('heading', { level: 1, name: 'Cultivares' })).toHaveStyle({ position: 'absolute', width: '1px' })
+    } finally {
+      matchMediaSpy.mockRestore()
+    }
+  })
+
   it('mounts its own account trigger below `lg`, where the sidebar is hidden', () => {
     // matchMedia is stubbed to matches:false in the test setup, so `lg` never
     // matches — the regime Sidebar's own trigger is CSS-hidden in too.
