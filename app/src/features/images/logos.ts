@@ -28,18 +28,21 @@ export function getLogoDataUrl(imageId: string, sessionBrandId: string): Promise
   if (pending) return pending;
 
   const request = (async () => {
-    const cached = await getCachedLogo(imageId, sessionBrandId);
-    if (cached) return blobToDataUrl(cached);
+    try {
+      const cached = await getCachedLogo(imageId, sessionBrandId);
+      if (cached) return await blobToDataUrl(cached);
+    } catch (err) {
+      // Blocked site data rejects openDB; the network route can still serve the report.
+      console.warn("[logos] Could not read the logo cache", err);
+    }
 
     const startedAt = getLogoEpoch();
     const blob = await fetchLogoBlob(imageId);
-    if (getLogoEpoch() === startedAt) {
-      try {
-        await saveLogo(imageId, blob, sessionBrandId);
-      } catch (err) {
-        // Costs only the offline copy; this report still has its bytes.
-        console.warn("[logos] Could not cache the logo", err);
-      }
+    try {
+      await saveLogo(imageId, blob, sessionBrandId, startedAt);
+    } catch (err) {
+      // Costs only the offline copy; this report still has its bytes.
+      console.warn("[logos] Could not cache the logo", err);
     }
     return blobToDataUrl(blob);
   })().finally(() => inFlight.delete(key));

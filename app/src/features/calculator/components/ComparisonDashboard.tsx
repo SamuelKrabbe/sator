@@ -16,7 +16,7 @@ interface ComparisonDashboardProps {
 
 export function ComparisonDashboard({ metrics, a, b, labels }: ComparisonDashboardProps) {
     const { t, language, locale } = useLanguage()
-    const breakEven = breakEvenPricePerKg(a, b)
+    const breakEven = breakEvenPricePerKg(a, b, language)
     // Falls back to the bare name: a labels map that has not caught up with a
     // new pair must not blank the indicators.
     const nameOf = (entry: ComparisonEntry) => labels[entry.id]?.short ?? entry.cultivarName

@@ -51,12 +51,17 @@ export async function getCachedBrsStandards(sessionBrandId: string): Promise<Sta
 // Network only: the caller already holds the cached list and is the one that knows
 // whether falling back to it is right. The licence a copy was resolved under can
 // change, which is what the session_refresh frame exists to announce.
-export async function getBrsStandards(sessionBrandId: string): Promise<StandardWithPms[]> {
+// isCurrent is asked once the response is in: a session that ended mid-flight must
+// not write its rows over the next one's.
+export async function getBrsStandards(
+  sessionBrandId: string,
+  isCurrent: () => boolean,
+): Promise<StandardWithPms[]> {
   const res = await withRefresh(() => jsonFetch(ENDPOINT, "GET"));
   // No default BRS brand configured: an empty dropdown that falls through to
   // the "Other" custom-PMS option, not an error state.
   if (res.status === 404) return [];
   const standards = await parseResponse<StandardWithPms[]>(res, "Failed to fetch BRS standards");
-  await cacheBrsStandards(standards, sessionBrandId);
+  if (isCurrent()) await cacheBrsStandards(standards, sessionBrandId);
   return standards;
 }

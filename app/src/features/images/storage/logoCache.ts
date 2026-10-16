@@ -42,9 +42,13 @@ export async function getCachedLogo(id: string, sessionBrandId: string): Promise
   return new Blob([cached.bytes], { type: cached.type });
 }
 
-export async function saveLogo(id: string, blob: Blob, sessionBrandId: string): Promise<void> {
+// startedAt is the epoch the caller read before its fetch. Checked again after the
+// awaits below, immediately before the transaction, so a clear that committed in
+// between is not followed by a put of the old session's bytes.
+export async function saveLogo(id: string, blob: Blob, sessionBrandId: string, startedAt: number): Promise<void> {
   const bytes = await readBytes(blob);
   const db = await openDB();
+  if (epoch !== startedAt) return;
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");
     tx.objectStore(STORE).put({ id, bytes, type: blob.type, sessionBrandId } satisfies CachedLogo);

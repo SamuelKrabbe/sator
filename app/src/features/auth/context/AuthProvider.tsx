@@ -21,6 +21,12 @@ declare const __APP_NAME__: string;
 const APP_NAMESPACE = `@${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}`;
 const STORAGE_KEY = `${APP_NAMESPACE}:partner_brand`;
 
+// Every clear opens IndexedDB, which rejects under blocked site data; sign-out must
+// still finish, so a failed clear is logged rather than left unhandled.
+function warnOnFailure(what: string, pending: Promise<void>): void {
+    pending.catch((err) => console.warn(`[AuthProvider] ${what} failed:`, err));
+}
+
 function removeCachedBrand(): void {
     try {
         localStorage.removeItem(STORAGE_KEY);
@@ -106,10 +112,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const clearSession = useCallback((reason?: SessionEndReason) => {
         setBrand(null);
-        void deleteAllStandards();
-        void deleteAllBrsStandards();
-        void deleteCachedBrsBrand();
-        void deleteAllLogos();
+        warnOnFailure("deleteAllStandards", deleteAllStandards());
+        warnOnFailure("deleteAllBrsStandards", deleteAllBrsStandards());
+        warnOnFailure("deleteCachedBrsBrand", deleteCachedBrsBrand());
+        warnOnFailure("deleteAllLogos", deleteAllLogos());
         clearCultivarStandardFromSession();
         removeSession(CALCULATOR_COMPARISONS_STORAGE_KEY);
         removeSession(CALCULATOR_RESULT_STORAGE_KEY);

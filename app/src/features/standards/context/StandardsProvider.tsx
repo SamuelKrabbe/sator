@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, type ReactNode } from "react";
+import { useState, useEffect, useLayoutEffect, useCallback, useRef, type ReactNode } from "react";
 import { SSE_ENTITIES, useEntitySync, useEvents } from "@/features/events";
 import { useAuth } from "@/features/auth";
 import { getStandards } from "../api";
@@ -37,15 +37,28 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
     setBrsStandardsError(null);
   }
 
+  // A fetch outlives the session that started it: after a switch or sign-out its
+  // result would paint under, and overwrite the rows of, whichever brand is current.
+  // Every job captures its brand and asks this after each await.
+  const currentBrandRef = useRef(sessionBrandId);
+  // Layout, not passive: a fetch resolving between commit and a passive effect would
+  // still read the old brand.
+  useLayoutEffect(() => {
+    currentBrandRef.current = sessionBrandId;
+  }, [sessionBrandId]);
+
   // Stamps every row with the session brand, and surfaces a failed sync through
   // error so a caller cannot read it as a successful empty one.
   const syncStandardsToIndexedDB = useCallback(async () => {
     try {
       const data = await getStandards();
+      if (currentBrandRef.current !== sessionBrandId) return;
       await replaceAllStandards(data, sessionBrandId);
+      if (currentBrandRef.current !== sessionBrandId) return;
       setError(null);
     } catch (err) {
       console.error("[StandardsProvider] Background sync failed:", err);
+      if (currentBrandRef.current !== sessionBrandId) return;
       setError(err instanceof Error ? err : new Error(String(err)));
     }
   }, [sessionBrandId]);
@@ -55,11 +68,13 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
   const loadStandardsFromCache = useCallback(async (): Promise<boolean> => {
     try {
       const cached = await getAllStandards(sessionBrandId);
+      if (currentBrandRef.current !== sessionBrandId) return true;
       if (cached.length > 0) {
         setStandards(cached);
         return true;
       }
       const data = await getStandards();
+      if (currentBrandRef.current !== sessionBrandId) return true;
       const result = data ?? [];
       setStandards(result);
       if (result.length > 0) {
@@ -67,12 +82,14 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
       }
       return false;
     } catch (err) {
-      setError(err instanceof Error ? err : new Error(String(err)));
+      if (currentBrandRef.current === sessionBrandId) {
+        setError(err instanceof Error ? err : new Error(String(err)));
+      }
       // Treat a failed load as a cache hit so the caller still syncs: that is
       // the path most likely to recover.
       return true;
     } finally {
-      setIsLoading(false);
+      if (currentBrandRef.current === sessionBrandId) setIsLoading(false);
     }
   }, [sessionBrandId]);
 
@@ -85,11 +102,12 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
 
     const bootstrap = async () => {
       const servedFromCache = await loadStandardsFromCache();
+      if (!isMounted) return;
       if (servedFromCache) await syncStandardsToIndexedDB();
 
       if (isMounted) {
         const updatedStandards = await getAllStandards(sessionBrandId);
-        setStandards(updatedStandards);
+        if (isMounted) setStandards(updatedStandards);
       }
     };
 
@@ -102,6 +120,7 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
       await syncStandardsToIndexedDB();
 
       const updatedStandards = await getAllStandards(sessionBrandId);
+      if (currentBrandRef.current !== sessionBrandId) return;
       setStandards(updatedStandards);
     })();
   });
@@ -113,17 +132,21 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
   }, [syncStandardsToIndexedDB, loadStandardsFromCache]);
 
   const syncBrsStandards = useCallback(async () => {
+    const isCurrent = () => currentBrandRef.current === sessionBrandId;
     setBrsStandardsLoading(true);
     try {
-      setBrsStandards(await getBrsStandards(sessionBrandId));
+      const data = await getBrsStandards(sessionBrandId, isCurrent);
+      if (!isCurrent()) return;
+      setBrsStandards(data);
       setBrsStandardsError(null);
     } catch (err) {
       // Keep whatever the cache gave us: an offline sync must not collapse into an
       // empty list, which reads as a brand with no standards at all.
       console.error("[StandardsProvider] BRS standards sync failed:", err);
+      if (!isCurrent()) return;
       setBrsStandardsError(err instanceof Error ? err : new Error(String(err)));
     } finally {
-      setBrsStandardsLoading(false);
+      if (isCurrent()) setBrsStandardsLoading(false);
     }
   }, [sessionBrandId]);
 

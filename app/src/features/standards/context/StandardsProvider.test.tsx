@@ -2,6 +2,8 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
 import { StandardsProvider } from './StandardsProvider'
 import { useStandards } from '../useStandards'
+import { deleteAllStandards } from '../storage'
+import { openDB } from '@/lib/db'
 
 const { authState, eventsState, getStandardsMock, getBrsStandardsMock } = vi.hoisted(() => ({
     authState: { brand: null as { id: string; can_sell_brs: boolean } | null },
@@ -34,9 +36,30 @@ function LoadingProbe() {
     return <span data-testid="state">{standards.length}:{brsStandards.length}:{String(isLoading)}</span>
 }
 
+function IdsProbe() {
+    const { standards, brsStandards } = useStandards()
+    return <span data-testid="ids">{standards.map((x) => x.id).join(',')}|{brsStandards.map((x) => x.id).join(',')}</span>
+}
+
+async function readStoredRows(): Promise<{ id: string; sessionBrandId: string }[]> {
+    const db = await openDB()
+    return new Promise((resolve, reject) => {
+        const req = db.transaction('standards', 'readonly').objectStore('standards').getAll()
+        req.onsuccess = () => resolve(req.result)
+        req.onerror = () => reject(req.error)
+    })
+}
+
+function deferred<T>() {
+    let resolve!: (value: T) => void
+    const promise = new Promise<T>((r) => { resolve = r })
+    return { promise, resolve }
+}
+
 const renderProvider = () => render(<StandardsProvider><Probe /></StandardsProvider>)
 
-beforeEach(() => {
+beforeEach(async () => {
+    await deleteAllStandards()
     getStandardsMock.mockReset().mockResolvedValue([{ id: 's1', name: 'Podium', pms: {} }])
     getBrsStandardsMock.mockReset().mockResolvedValue([{ id: 'b1', name: 'Ponto Alto', pms: {} }])
     eventsState.refreshAt = 0
@@ -103,5 +126,67 @@ describe('StandardsProvider', () => {
         rerender(<StandardsProvider><LoadingProbe /></StandardsProvider>)
 
         expect(getByTestId('state').textContent).toBe('0:0:true')
+    })
+
+    // A slow fetch for brand A lands after the session moved to brand B: it must
+    // neither paint A's list nor replace B's rows with A's.
+    it('discards a standards fetch that resolves after the session brand changed', async () => {
+        const slowA = deferred<{ id: string; name: string; pms: object }[]>()
+        getStandardsMock
+            .mockReturnValueOnce(slowA.promise)
+            .mockResolvedValueOnce([{ id: 'sB', name: 'Do B', pms: {} }])
+        authState.brand = { id: 'brand-1', can_sell_brs: true }
+        const { getByTestId, rerender } = render(<StandardsProvider><IdsProbe /></StandardsProvider>)
+        await waitFor(() => expect(getStandardsMock).toHaveBeenCalledTimes(1))
+
+        authState.brand = { id: 'brand-2', can_sell_brs: true }
+        rerender(<StandardsProvider><IdsProbe /></StandardsProvider>)
+        await waitFor(() => expect(getByTestId('ids').textContent).toBe('sB|'))
+        await waitFor(async () => expect(await readStoredRows()).toEqual([
+            expect.objectContaining({ id: 'sB', sessionBrandId: 'brand-2' }),
+        ]))
+
+        slowA.resolve([{ id: 'sA', name: 'Do A', pms: {} }])
+        await new Promise((resolve) => setTimeout(resolve, 20))
+
+        expect(getByTestId('ids').textContent).toBe('sB|')
+        expect(await readStoredRows()).toEqual([
+            expect.objectContaining({ id: 'sB', sessionBrandId: 'brand-2' }),
+        ])
+    })
+
+    it('writes nothing for a fetch that resolves after sign-out', async () => {
+        const slowA = deferred<{ id: string; name: string; pms: object }[]>()
+        getStandardsMock.mockReturnValueOnce(slowA.promise)
+        authState.brand = { id: 'brand-1', can_sell_brs: true }
+        const { getByTestId, rerender } = render(<StandardsProvider><IdsProbe /></StandardsProvider>)
+        await waitFor(() => expect(getStandardsMock).toHaveBeenCalledTimes(1))
+
+        authState.brand = null
+        rerender(<StandardsProvider><IdsProbe /></StandardsProvider>)
+        slowA.resolve([{ id: 'sA', name: 'Do A', pms: {} }])
+        await new Promise((resolve) => setTimeout(resolve, 20))
+
+        expect(getByTestId('ids').textContent).toBe('|')
+        expect(await readStoredRows()).toEqual([])
+    })
+
+    it('discards a BRS fetch that resolves after the session brand changed', async () => {
+        const slowA = deferred<{ id: string; name: string; pms: object }[]>()
+        getBrsStandardsMock
+            .mockReturnValueOnce(slowA.promise)
+            .mockResolvedValueOnce([{ id: 'bB', name: 'Alto B', pms: {} }])
+        authState.brand = { id: 'brand-1', can_sell_brs: false }
+        const { getByTestId, rerender } = render(<StandardsProvider><IdsProbe /></StandardsProvider>)
+        await waitFor(() => expect(getBrsStandardsMock).toHaveBeenCalledTimes(1))
+
+        authState.brand = { id: 'brand-2', can_sell_brs: false }
+        rerender(<StandardsProvider><IdsProbe /></StandardsProvider>)
+        await waitFor(() => expect(getByTestId('ids').textContent).toBe('s1|bB'))
+
+        slowA.resolve([{ id: 'bA', name: 'Alto A', pms: {} }])
+        await new Promise((resolve) => setTimeout(resolve, 20))
+
+        expect(getByTestId('ids').textContent).toBe('s1|bB')
     })
 })

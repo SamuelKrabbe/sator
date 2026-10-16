@@ -58,7 +58,7 @@ export async function buildComparisonPdf(
   const pdfLabels = Object.fromEntries(
     Object.entries(labels).map(([id, label]) => [id, { ...label, short: named({ id } as ComparisonEntry) }]),
   )
-  const metrics = computeComparisonMetrics(a, b)
+  const metrics = computeComparisonMetrics(a, b, language)
 
   const { headerHeight, dateStr } = drawHeader(doc, `${labelA} × ${labelB}`, clientData, t, locale)
 
@@ -129,7 +129,7 @@ export async function buildComparisonPdf(
 
   currentY = doc.lastAutoTable.finalY + 5
 
-  const breakEven = breakEvenPricePerKg(a, b)
+  const breakEven = breakEvenPricePerKg(a, b, language)
   if (breakEven) {
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(8.5)
@@ -265,18 +265,18 @@ function calculationRows(
   const { form, result } = entry
   return [
     [t('pdf.standard'), entry.standardName || t('calculator.standardOther')],
-    [t('pdf.pms'), formatValue(result?.pms ? parseCalculatedNumber(result.pms) : form.customPMS || '-', locale, ' g')],
+    [t('pdf.pms'), formatValue(result?.pms ? parseCalculatedNumber(result.pms) : form.customPMS || '-', locale, language, ' g')],
     [
       t('pdf.plantationMethod'),
       form.plantationMethod === 'throw' ? t('calculator.methodThrow') : t('calculator.methodInline'),
     ],
     ...(form.plantationMethod === 'inline'
-      ? [[t('pdf.lineSpacing'), formatValue(form.plantationLineSpacing, locale, ' cm')]]
+      ? [[t('pdf.lineSpacing'), formatValue(form.plantationLineSpacing, locale, language, ' cm')]]
       : []),
-    [t('pdf.purity'), formatPercentage(form.purityPoint, locale)],
-    [t('pdf.viability'), formatPercentage(form.viability, locale)],
-    [t('pdf.germination'), formatPercentage(form.germination, locale)],
-    [t('pdf.weightPerHectare'), formatValue(form.weightPerHectare, locale, ' kg')],
+    [t('pdf.purity'), formatPercentage(form.purityPoint, locale, language)],
+    [t('pdf.viability'), formatPercentage(form.viability, locale, language)],
+    [t('pdf.germination'), formatPercentage(form.germination, locale, language)],
+    [t('pdf.weightPerHectare'), formatValue(form.weightPerHectare, locale, language, ' kg')],
     [t('pdf.pricePerKg'), formatCurrency(form.pricePerKg, language)],
   ]
 }

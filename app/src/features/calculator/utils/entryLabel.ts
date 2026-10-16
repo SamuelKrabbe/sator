@@ -72,7 +72,7 @@ const DISCRIMINATORS: {
 ]
 
 function decimal(value: string, language: Language): string {
-  const parsed = parseNumber(value)
+  const parsed = parseNumber(value, language)
   return Number.isFinite(parsed) ? toLocaleFormat(parsed, LOCALE_BY_LANGUAGE[language], 0, 2) : value
 }
 
@@ -83,9 +83,9 @@ function readField(entry: ComparisonEntry, field: keyof FormState): string {
 
 // Numeric where both sides parse, so "8" and "8,0" are not reported as a change
 // the user never made.
-function sameValue(a: string, b: string): boolean {
+function sameValue(a: string, b: string, language: Language): boolean {
   if (a === b) return true
-  const [x, y] = [parseNumber(a), parseNumber(b)]
+  const [x, y] = [parseNumber(a, language), parseNumber(b, language)]
   return Number.isFinite(x) && Number.isFinite(y) && x === y
 }
 
@@ -95,7 +95,7 @@ function findDiscriminator(entry: ComparisonEntry, other: ComparisonEntry, t: Tr
   for (const { field, label } of DISCRIMINATORS) {
     const mine = readField(entry, field)
     const theirs = readField(other, field)
-    if (!mine || !theirs || sameValue(mine, theirs)) continue
+    if (!mine || !theirs || sameValue(mine, theirs, language)) continue
     return label(mine, t, language)
   }
   return null

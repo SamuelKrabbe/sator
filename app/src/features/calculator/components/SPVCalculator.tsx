@@ -41,7 +41,7 @@ function PressableFull({ children }: { children: React.ReactNode }) {
 }
 
 export function SPVCalculator() {
-    const { t, locale } = useLanguage();
+    const { t, locale, language } = useLanguage();
     const { form, result, standards, standardsLoading, standardsError, comparisons, setForm, setResult, calculate, addToComparison, clearForm, isInline, isComparisonFull } = useSPVCalculator();
     const navigate = useNavigate();
     const { cultivarGroups, cultivars } = useCultivars();
@@ -57,7 +57,7 @@ export function SPVCalculator() {
     // standards, not from customPMS's null-ness, so a cultivar change stays correct.
     const isCustom = isCustomStandard(form, selectedCultivar, standards)
     const knownStandardPMS = !isCustom && selectedCultivar
-        ? formatValue(getPMS(selectedCultivar, form, standards), locale, ' g')
+        ? formatValue(getPMS(selectedCultivar, form, standards, language), locale, language, ' g')
         : '-'
     const hasUserInput = JSON.stringify(form) !== JSON.stringify(emptyForm)
 
@@ -96,7 +96,7 @@ export function SPVCalculator() {
             document.activeElement.blur();
         }
 
-        if (!isFormValid(form, selectedCultivar, standards)) {
+        if (!isFormValid(form, selectedCultivar, standards, language)) {
             toaster.create({
                 title: t('calculator.fillAllFieldsToast'),
                 type: "error",

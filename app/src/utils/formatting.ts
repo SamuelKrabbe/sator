@@ -1,5 +1,5 @@
 import { LOCALE_BY_LANGUAGE, type Language } from "@/i18n"
-import { parseNumber } from "@/utils/numbers"
+import { parseCalculatedNumber, parseNumber } from "@/utils/numbers"
 
 export function toLocaleFormat(value: number, locale: string, minDecimals = 0, maxDecimals = 3): string {
   return new Intl.NumberFormat(locale, {
@@ -8,11 +8,10 @@ export function toLocaleFormat(value: number, locale: string, minDecimals = 0, m
   }).format(value)
 }
 
-export function toDisplayFormat(value: string | number | null | undefined, locale: string, minDecimals = 0, maxDecimals = 3): string {
-  if (value === null || value === undefined || value === "") return ""
-  const number = typeof value === "number" ? value : parseNumber(value)
-  if (Number.isNaN(number)) return "-"
-  return toLocaleFormat(number, locale, minDecimals, maxDecimals)
+export function toDisplayFormat(value: number | null | undefined, locale: string, minDecimals = 0, maxDecimals = 3): string {
+  if (value === null || value === undefined) return ""
+  if (Number.isNaN(value)) return "-"
+  return toLocaleFormat(value, locale, minDecimals, maxDecimals)
 }
 
 // Seeds and plants are things you can count: a tenth of a plant is noise on
@@ -32,7 +31,8 @@ export function formatCountValue(
   scale?: number,
 ): string {
   if (value === null || value === undefined || value === '') return '-'
-  const num = typeof value === 'string' ? parseNumber(value) : value
+  // A stored string is a computed result (JS-formatted), never typed text.
+  const num = typeof value === 'string' ? parseCalculatedNumber(value) : value
   return formatCount(num, locale, scale ?? num)
 }
 
@@ -46,9 +46,9 @@ export function formatMass(value: number, locale: string): string {
 
 // Snapshots persisted by an older build can be missing a field entirely, and a
 // missing number must render as a dash, not crash the screen that reads it.
-export function formatValue(value: string | number | null | undefined, locale: string, suffix = ''): string {
+export function formatValue(value: string | number | null | undefined, locale: string, language: Language, suffix = ''): string {
   if (value === null || value === undefined) return '-';
-  const num = typeof value === 'string' ? parseNumber(value) : value;
+  const num = typeof value === 'string' ? parseNumber(value, language) : value;
   if (Number.isNaN(num)) return '-';
   return toLocaleFormat(num, locale) + suffix;
 };
@@ -56,7 +56,7 @@ export function formatValue(value: string | number | null | undefined, locale: s
 // pt → R$ (Brazilian Real), en/es → US$ (USD, same underlying number —
 // no exchange-rate conversion, out of scope)
 export function formatCurrency(value: string | number | null | undefined, language: Language): string {
-  const num = value === null || value === undefined ? NaN : typeof value === 'string' ? parseNumber(value) : value;
+  const num = value === null || value === undefined ? NaN : typeof value === 'string' ? parseNumber(value, language) : value;
   const locale = LOCALE_BY_LANGUAGE[language];
 
   if (language === 'pt') {
@@ -81,8 +81,8 @@ export function formatDeltaPercent(value: number, locale: string): string {
   return toLocaleFormat(value, locale, 1, 1) + '%'
 }
 
-export function formatPercentage(value: string | number, locale: string): string {
-  const num = typeof value === 'string' ? parseNumber(value) : value;
+export function formatPercentage(value: string | number, locale: string, language: Language): string {
+  const num = typeof value === 'string' ? parseNumber(value, language) : value;
   if (Number.isNaN(num)) return '-';
   return toLocaleFormat(num, locale) + '%';
 };

@@ -67,12 +67,12 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
     const isSideColumn = useBreakpointValue({ base: false, lg: true }) ?? false
 
     const investmentPerHaRaw = parseCalculatedNumber(result.investmentPerHectare)
-    const areaHa = parseNumber(areaInput)
+    const areaHa = parseNumber(areaInput, language)
     const validArea = !isNaN(areaHa) && areaHa > 0
 
     const currentAreaResult: AreaResult | null = validArea ? {
         areaHa,
-        totalSeeds: areaHa * parseNumber(weightPerHectare),
+        totalSeeds: areaHa * parseNumber(weightPerHectare, language),
         totalInvestment: areaHa * investmentPerHaRaw,
     } : null
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openDB } from '@/lib/db'
 import { textOf } from '@/test/blob'
-import { deleteAllLogos, getCachedLogo, saveLogo } from './logoCache'
+import { deleteAllLogos, getCachedLogo, getLogoEpoch, saveLogo } from './logoCache'
 
 async function readRaw(): Promise<{ id: string; sessionBrandId: string }[]> {
     const db = await openDB()
@@ -18,7 +18,7 @@ beforeEach(async () => {
 
 describe('logo cache', () => {
     it('stores the bytes keyed by image id, stamped with the session brand', async () => {
-        await saveLogo('img-1', new Blob(['abc'], { type: 'image/png' }), 'brand-1')
+        await saveLogo('img-1', new Blob(['abc'], { type: 'image/png' }), 'brand-1', getLogoEpoch())
 
         const raw = await readRaw()
         expect(raw).toHaveLength(1)
@@ -29,7 +29,7 @@ describe('logo cache', () => {
     })
 
     it('treats another brand\'s record as a miss', async () => {
-        await saveLogo('img-1', new Blob(['abc']), 'brand-1')
+        await saveLogo('img-1', new Blob(['abc']), 'brand-1', getLogoEpoch())
 
         await expect(getCachedLogo('img-1', 'brand-2')).resolves.toBeNull()
     })
@@ -39,10 +39,22 @@ describe('logo cache', () => {
     })
 
     it('deleteAllLogos empties the store', async () => {
-        await saveLogo('img-1', new Blob(['abc']), 'brand-1')
-        await saveLogo('img-2', new Blob(['def']), 'brand-1')
+        await saveLogo('img-1', new Blob(['abc']), 'brand-1', getLogoEpoch())
+        await saveLogo('img-2', new Blob(['def']), 'brand-1', getLogoEpoch())
 
         await deleteAllLogos()
+
+        await expect(readRaw()).resolves.toEqual([])
+    })
+
+    // The clear can commit while the save is still reading its bytes or opening the
+    // db; a put after it would leave the old brand's artwork on the device.
+    it('skips a write whose epoch was superseded by a clear while it was still preparing', async () => {
+        const startedAt = getLogoEpoch()
+
+        const save = saveLogo('img-1', new Blob(['abc']), 'brand-1', startedAt)
+        const clear = deleteAllLogos()
+        await Promise.all([save, clear])
 
         await expect(readRaw()).resolves.toEqual([])
     })

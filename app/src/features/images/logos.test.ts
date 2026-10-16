@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { textOf } from '@/test/blob'
-import { deleteAllLogos, getCachedLogo, saveLogo } from './storage/logoCache'
+import { deleteAllLogos, getCachedLogo, getLogoEpoch, saveLogo } from './storage/logoCache'
+import * as logoCache from './storage/logoCache'
 
 const { getImageURLMock } = vi.hoisted(() => ({ getImageURLMock: vi.fn() }))
 vi.mock('./api', () => ({ getImageURL: getImageURLMock }))
+// Wraps the real cache so one test can make a read fail the way blocked site data does.
+vi.mock('./storage/logoCache', async (importOriginal) => {
+    const real = await importOriginal<typeof import('./storage/logoCache')>()
+    return { ...real, getCachedLogo: vi.fn(real.getCachedLogo) }
+})
 
 import { getLogoDataUrl } from './logos'
 
@@ -27,7 +33,7 @@ afterEach(() => {
 
 describe('getLogoDataUrl', () => {
     it('answers from the cached bytes without touching the network', async () => {
-        await saveLogo('img-1', png(), 'brand-1')
+        await saveLogo('img-1', png(), 'brand-1', getLogoEpoch())
 
         const url = await getLogoDataUrl('img-1', 'brand-1')
 
@@ -46,12 +52,23 @@ describe('getLogoDataUrl', () => {
     })
 
     it('treats bytes cached for another brand as a miss', async () => {
-        await saveLogo('img-1', png(), 'brand-1')
+        await saveLogo('img-1', png(), 'brand-1', getLogoEpoch())
 
         await getLogoDataUrl('img-1', 'brand-2')
 
         expect(fetchMock).toHaveBeenCalledTimes(1)
         expect(await getCachedLogo('img-1', 'brand-2')).not.toBeNull()
+    })
+
+    // Blocked site data makes openDB reject; the report must still get its logo.
+    it('falls through to the network when the cache read fails', async () => {
+        vi.mocked(logoCache.getCachedLogo).mockRejectedValueOnce(new Error('IndexedDB blocked'))
+
+        const url = await getLogoDataUrl('img-1', 'brand-1')
+
+        expect(url).toMatch(/^data:image\/png;base64,/)
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+        expect(console.warn).toHaveBeenCalled()
     })
 
     it('throws when there is no cache and the presigned url cannot be had', async () => {

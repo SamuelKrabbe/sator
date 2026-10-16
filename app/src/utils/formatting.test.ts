@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCount, formatCountValue, formatMass } from './formatting'
+import { formatCount, formatCountValue, formatMass, formatValue } from './formatting'
 
 describe('formatCount', () => {
   it('drops the decimal once the count is worth counting whole', () => {
@@ -61,5 +61,12 @@ describe('formatMass', () => {
   it('prints zero as zero and never prints NaN', () => {
     expect(formatMass(0, 'pt-BR')).toBe('0')
     expect(formatMass(NaN, 'pt-BR')).toBe('-')
+  })
+})
+
+describe('formatValue', () => {
+  it('parses a typed string under the given language', () => {
+    expect(formatValue('1.125', 'en-US', 'en', ' g')).toBe('1.125 g')
+    expect(formatValue('1.125', 'en-US', 'pt', ' g')).toBe('1,125 g')
   })
 })

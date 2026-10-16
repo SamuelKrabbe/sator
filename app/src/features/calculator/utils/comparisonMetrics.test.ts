@@ -41,6 +41,7 @@ describe('computeComparisonMetrics', () => {
     const m = computeComparisonMetrics(
       entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
       entry({ id: 'b', weightPerHectare: '2,5', pricePerKg: '30' }),
+      'pt',
     )
     const pvs = find(m, 'pvsPerM2')
     expect(pvs.a).toBeCloseTo(40, 6)
@@ -54,6 +55,7 @@ describe('computeComparisonMetrics', () => {
     const m = computeComparisonMetrics(
       entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30', germination: '50' }),
       entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30', germination: '30' }),
+      'pt',
     )
     const plants = find(m, 'plantsPerM2')
     expect(plants.a).toBeCloseTo(20, 6)
@@ -66,6 +68,7 @@ describe('computeComparisonMetrics', () => {
     const m = computeComparisonMetrics(
       entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
       entry({ id: 'b', weightPerHectare: '4', pricePerKg: '20' }),
+      'pt',
     )
     const cost = find(m, 'costPerThousandPlants')
     expect(cost.higherIsBetter).toBe(false)
@@ -80,6 +83,7 @@ describe('computeComparisonMetrics', () => {
     const m = computeComparisonMetrics(
       entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
       entry({ id: 'b', weightPerHectare: '4', pricePerKg: '20' }),
+      'pt',
     )
     const cost = find(m, 'costPerThousandPlants')
     expect(cost.deltaPercent).toBeCloseTo(33.3333, 3)
@@ -90,6 +94,7 @@ describe('computeComparisonMetrics', () => {
     const m = computeComparisonMetrics(
       entry({ id: 'a', weightPerHectare: '0', pricePerKg: '30' }),
       entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30' }),
+      'pt',
     )
     const cost = find(m, 'costPerThousandPlants')
     expect(cost.winner).toBeNull()
@@ -101,6 +106,7 @@ describe('computeComparisonMetrics', () => {
     const m = computeComparisonMetrics(
       entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
       entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30' }),
+      'pt',
     )
     expect(find(m, 'pvsPerM2').winner).toBeNull()
     expect(m.overallWinner).toBeNull()
@@ -116,6 +122,7 @@ describe('computeComparisonMetrics', () => {
         plantationMethod: 'inline',
         plantationLineSpacing: '50',
       }),
+      'pt',
     )
     expect(m.basis).toBe('m2')
     expect(m.indicators.some((i) => i.key === 'pvsPerLinearM')).toBe(false)
@@ -138,6 +145,7 @@ describe('computeComparisonMetrics', () => {
         plantationMethod: 'inline',
         plantationLineSpacing: '25',
       }),
+      'pt',
     )
     expect(m.basis).toBe('m2+linear')
     const linear = find(m, 'pvsPerLinearM')
@@ -151,6 +159,7 @@ describe('computeComparisonMetrics', () => {
     const m = computeComparisonMetrics(
       { ...broken, result: {} as ComparisonEntry['result'] },
       entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30' }),
+      'pt',
     )
     expect(m.overallWinner).toBeNull()
     expect(m.indicators.every((i) => i.winner === null)).toBe(true)
@@ -163,6 +172,7 @@ describe('projectOverArea', () => {
     const m = computeComparisonMetrics(
       entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
       entry({ id: 'b', weightPerHectare: '2', pricePerKg: '30' }),
+      'pt',
     )
     const p = projectOverArea(m, 100)!
     expect(p.investmentDifference).toBeCloseTo(6000, 6)
@@ -175,6 +185,7 @@ describe('projectOverArea', () => {
     const m = computeComparisonMetrics(
       entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
       entry({ id: 'b', weightPerHectare: '2', pricePerKg: '30' }),
+      'pt',
     )
     expect(projectOverArea(m, 0)).toBeNull()
     expect(projectOverArea(m, -5)).toBeNull()
@@ -187,7 +198,7 @@ describe('breakEvenPricePerKg', () => {
     // a is R$ 0,30 per 1 000 plants; b is R$ 0,60, so b must reach R$ 60/ha to draw.
     const a = entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' })
     const b = entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30', germination: '50' })
-    const be = breakEvenPricePerKg(a, b)!
+    const be = breakEvenPricePerKg(a, b, 'pt')!
     expect(be.side).toBe('b')
     expect(be.price).toBeCloseTo(15, 6)
   })
@@ -195,7 +206,7 @@ describe('breakEvenPricePerKg', () => {
   it('always prices the side that lost on cost, whichever side that is', () => {
     const a = entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' })
     const b = entry({ id: 'b', weightPerHectare: '4', pricePerKg: '10' })
-    const be = breakEvenPricePerKg(a, b)!
+    const be = breakEvenPricePerKg(a, b, 'pt')!
     expect(be.side).toBe('a')
     expect(be.price).toBeCloseTo(10, 6)
   })
@@ -204,13 +215,13 @@ describe('breakEvenPricePerKg', () => {
     // Both land on R$ 0,30 per 1 000 plants — nothing to break even on.
     const a = entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' })
     const b = entry({ id: 'b', weightPerHectare: '2', pricePerKg: '30' })
-    expect(breakEvenPricePerKg(a, b)).toBeNull()
+    expect(breakEvenPricePerKg(a, b, 'pt')).toBeNull()
   })
 
   it('returns null when a snapshot cannot support the arithmetic', () => {
     const a = entry({ id: 'a', weightPerHectare: '0', pricePerKg: '30' })
     const b = entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30' })
-    expect(breakEvenPricePerKg(a, b)).toBeNull()
+    expect(breakEvenPricePerKg(a, b, 'pt')).toBeNull()
   })
 })
 
@@ -222,7 +233,7 @@ describe('computeComparisonMetrics with calculated strings', () => {
     const b = entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30' })
     b.result = { ...b.result, pms: '2.345' }
 
-    const pvs = find(computeComparisonMetrics(a, b), 'pvsPerM2')
+    const pvs = find(computeComparisonMetrics(a, b, 'pt'), 'pvsPerM2')
 
     expect(pvs.b).toBeCloseTo(400 / 2.345, 6)
   })

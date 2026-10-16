@@ -1,21 +1,23 @@
 import { parseNumber, parsePercentage } from '@/utils/numbers';
 import type { FormState, Result } from '@/features/calculator';
 import type { CultivarResponse, } from '@/features/cultivars';
+import type { Language } from '@/i18n';
 import type { StandardWithPms } from '@/features/standards';
 import { validatePercentRange, validatePositive } from './validation';
 
 export function getPMS(
   cultivar: CultivarResponse,
   form: FormState,
-  standards: StandardWithPms[]
+  standards: StandardWithPms[],
+  language: Language
 ): number {
   if (form.cultivarStandard === '') return 0
-  if (form.cultivarStandard === 'other') return parseNumber(form.customPMS ?? '')
+  if (form.cultivarStandard === 'other') return parseNumber(form.customPMS ?? '', language)
 
   const standard = standards.find(s => s.id === form.cultivarStandard)
   const recorded = standard?.pms[cultivar.id]
   // No recorded value is not an error: the user types it, exactly as 'other' does.
-  if (recorded === undefined) return parseNumber(form.customPMS ?? '')
+  if (recorded === undefined) return parseNumber(form.customPMS ?? '', language)
   return recorded
 }
 
@@ -45,13 +47,13 @@ export interface RawResult {
 
 // Shared with the comparison so the arithmetic exists once and nothing rounds
 // before a view formats it. Callers pass the PMS: a snapshot carries no standards.
-export function computeRawResults(form: FormState, pms: number): RawResult {
-  const viability = parsePercentage(form.viability)
-  const germination = parsePercentage(form.germination)
-  const purityPoint = parsePercentage(form.purityPoint)
-  const weightPerHectare = parseNumber(form.weightPerHectare)
-  const plantationLineSpacing = parseNumber(form.plantationLineSpacing) / 100
-  const pricePerKg = parseNumber(form.pricePerKg)
+export function computeRawResults(form: FormState, pms: number, language: Language): RawResult {
+  const viability = parsePercentage(form.viability, language)
+  const germination = parsePercentage(form.germination, language)
+  const purityPoint = parsePercentage(form.purityPoint, language)
+  const weightPerHectare = parseNumber(form.weightPerHectare, language)
+  const plantationLineSpacing = parseNumber(form.plantationLineSpacing, language) / 100
+  const pricePerKg = parseNumber(form.pricePerKg, language)
 
   const pureSeedsPerGram = (1000 / pms) * purityPoint
   const pureAndViableSeedsPerGram = pureSeedsPerGram * viability
@@ -81,12 +83,13 @@ export function computeRawResults(form: FormState, pms: number): RawResult {
 export function calculateResults(
   form: FormState,
   cultivar: CultivarResponse,
-  standards: StandardWithPms[]
+  standards: StandardWithPms[],
+  language: Language
 ): Result {
-  const pms = getPMS(cultivar, form, standards)
+  const pms = getPMS(cultivar, form, standards, language)
   if (!pms) throw new Error('PMS inválido')
 
-  const raw = computeRawResults(form, pms)
+  const raw = computeRawResults(form, pms, language)
 
   return {
     pureAndViableSeedsPerM2: raw.pureAndViableSeedsPerM2.toString(),
@@ -103,7 +106,8 @@ export function calculateResults(
 export function isFormValid(
   form: FormState | null,
   cultivar: CultivarResponse | undefined,
-  standards: StandardWithPms[]
+  standards: StandardWithPms[],
+  language: Language
 ): boolean {
   if (!form) return false;
 
@@ -111,22 +115,22 @@ export function isFormValid(
     !!form.cultivarName &&
     !!form.cultivarStandard &&
     !!form.plantationMethod &&
-    !validatePercentRange(form.purityPoint) &&
-    !validatePercentRange(form.viability) &&
-    !validatePercentRange(form.germination) &&
-    !validatePositive(form.weightPerHectare) &&
-    !validatePositive(form.pricePerKg);
+    !validatePercentRange(form.purityPoint, language) &&
+    !validatePercentRange(form.viability, language) &&
+    !validatePercentRange(form.germination, language) &&
+    !validatePositive(form.weightPerHectare, language) &&
+    !validatePositive(form.pricePerKg, language);
 
   if (!commonFieldsValid) return false;
 
   // Derived from form, cultivar and standards, not from customPMS's null-ness, which
   // only resynchronizes on a standard change.
-  if (isCustomStandard(form, cultivar, standards) && !!validatePositive(form.customPMS ?? '')) {
+  if (isCustomStandard(form, cultivar, standards) && !!validatePositive(form.customPMS ?? '', language)) {
     return false;
   }
 
   if (form.plantationMethod === 'inline') {
-    return !validatePositive(form.plantationLineSpacing);
+    return !validatePositive(form.plantationLineSpacing, language);
   }
 
   return true;

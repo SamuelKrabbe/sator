@@ -15,22 +15,29 @@ const otherCultivar = { id: otherCultivarId } as never;
 describe('getPMS', () => {
   it('reads the recorded value for the selected standard', () => {
     const form = { cultivarStandard: 'std-1', customPMS: '' } as never;
-    expect(getPMS(cultivar, form, standards)).toBe(12.5);
+    expect(getPMS(cultivar, form, standards, 'pt')).toBe(12.5);
   });
 
   it('falls back to the typed value when the standard has no record', () => {
     const form = { cultivarStandard: 'std-2', customPMS: '9,5' } as never;
-    expect(getPMS(cultivar, form, standards)).toBe(9.5);
+    expect(getPMS(cultivar, form, standards, 'pt')).toBe(9.5);
   });
 
   it('still supports the explicit other option', () => {
     const form = { cultivarStandard: 'other', customPMS: '7' } as never;
-    expect(getPMS(cultivar, form, standards)).toBe(7);
+    expect(getPMS(cultivar, form, standards, 'pt')).toBe(7);
+  });
+
+  // Three decimals are normal for PMS: an English user's "1.125" is 1.125 g, not 1125.
+  it('reads a typed PMS under the active language', () => {
+    const form = { cultivarStandard: 'other', customPMS: '1.125' } as never;
+    expect(getPMS(cultivar, form, standards, 'en')).toBe(1.125);
+    expect(getPMS(cultivar, form, standards, 'pt')).toBe(1125);
   });
 
   it('returns 0 when nothing is selected', () => {
     const form = { cultivarStandard: '', customPMS: '' } as never;
-    expect(getPMS(cultivar, form, standards)).toBe(0);
+    expect(getPMS(cultivar, form, standards, 'pt')).toBe(0);
   });
 });
 
@@ -73,18 +80,18 @@ describe('isFormValid', () => {
   it('is false after switching to a cultivar with no recorded PMS, while customPMS is still null', () => {
     const form = baseForm();
     expect(form.customPMS).toBeNull();
-    expect(isFormValid(form, otherCultivar, standards)).toBe(false);
+    expect(isFormValid(form, otherCultivar, standards, 'pt')).toBe(false);
   });
 
   it('is true once a value is typed in for that same cultivar/standard pair', () => {
     const form = { ...baseForm(), customPMS: '9,5' };
-    expect(isFormValid(form, otherCultivar, standards)).toBe(true);
+    expect(isFormValid(form, otherCultivar, standards, 'pt')).toBe(true);
   });
 
   // The inverse: a cultivar with a recorded PMS must not require a stale typed value.
   it('is true for a cultivar with a recorded PMS even if customPMS is a stale non-null value', () => {
     const form = { ...baseForm(), customPMS: '' };
-    expect(isFormValid(form, cultivar, standards)).toBe(true);
+    expect(isFormValid(form, cultivar, standards, 'pt')).toBe(true);
   });
 });
 
@@ -103,14 +110,14 @@ const fractionalForm = {
 
 describe('computeRawResults', () => {
   it('keeps the fractional part the old rounding discarded', () => {
-    const raw = computeRawResults(fractionalForm, 10);
+    const raw = computeRawResults(fractionalForm, 10, 'pt');
     expect(raw.pureAndViableSeedsPerM2).toBeCloseTo(40.4, 6);
     expect(raw.establishedPlantsPerM2).toBeCloseTo(40.4, 6);
   });
 
   it('agrees with calculateResults, which now stringifies without rounding', () => {
-    const raw = computeRawResults(fractionalForm, 10);
-    const result = calculateResults(fractionalForm, cultivar, standards);
+    const raw = computeRawResults(fractionalForm, 10, 'pt');
+    const result = calculateResults(fractionalForm, cultivar, standards, 'pt');
     expect(Number(result.pureAndViableSeedsPerM2)).toBeCloseTo(raw.pureAndViableSeedsPerM2, 6);
     // Binary floating point renders this '40.400000000000006', not '40.4' —
     // the point is that the .4 survives at all. The views round it for display

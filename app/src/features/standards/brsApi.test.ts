@@ -65,10 +65,19 @@ describe('getBrsStandards', () => {
     it('returns the parsed standards on a successful fetch and caches them', async () => {
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(STANDARDS), { status: 200 }))
 
-        await expect(getBrsStandards('brand-1')).resolves.toEqual(STANDARDS)
+        await expect(getBrsStandards('brand-1', () => true)).resolves.toEqual(STANDARDS)
 
         const cached = await readCache()
         expect(byId(cached)).toEqual(byId(STANDARDS.map((s) => ({ ...s, sessionBrandId: 'brand-1' }))))
+    })
+
+    // A response that lands after the session ended must not overwrite the store.
+    it('does not cache a response once the caller reports its session is over', async () => {
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(STANDARDS), { status: 200 }))
+
+        await expect(getBrsStandards('brand-1', () => false)).resolves.toEqual(STANDARDS)
+
+        expect(await readCache()).toEqual([])
     })
 
     // The caller holds the cached list already; swallowing the failure here would
@@ -77,13 +86,13 @@ describe('getBrsStandards', () => {
         await seedCache(STANDARDS.map((s) => ({ ...s, sessionBrandId: 'brand-1' })))
         fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
 
-        await expect(getBrsStandards('brand-1')).rejects.toThrow()
+        await expect(getBrsStandards('brand-1', () => true)).rejects.toThrow()
     })
 
     it('returns [] on a 404 (no default BRS brand configured) rather than throwing', async () => {
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'not found' }), { status: 404 }))
 
-        await expect(getBrsStandards('brand-1')).resolves.toEqual([])
+        await expect(getBrsStandards('brand-1', () => true)).resolves.toEqual([])
     })
 
     it('re-throws SessionExpiredError instead of falling back to the cache', async () => {
@@ -93,7 +102,7 @@ describe('getBrsStandards', () => {
         // 2nd call: POST /auth/brand/refresh -> also fails, refresh token is gone too
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
 
-        await expect(getBrsStandards('brand-1')).rejects.toBeInstanceOf(SessionExpiredError)
+        await expect(getBrsStandards('brand-1', () => true)).rejects.toBeInstanceOf(SessionExpiredError)
     })
 })
 

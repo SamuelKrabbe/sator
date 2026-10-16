@@ -90,11 +90,11 @@ export async function buildPdfDocument(
       [t('pdf.standard'), standardLabel(form, standards, t)],
       [
           t('pdf.pms'),
-          formatValue(result.pms ? parseCalculatedNumber(result.pms) : form.customPMS || '-', locale, ' g')
+          formatValue(result.pms ? parseCalculatedNumber(result.pms) : form.customPMS || '-', locale, language, ' g')
       ],
       [t('pdf.plantationMethod'), form.plantationMethod === 'throw' ? t('calculator.methodThrow') : t('calculator.methodInline')],
       ...(form.plantationMethod === 'inline'
-        ? [[t('pdf.lineSpacing'), formatValue(form.plantationLineSpacing, locale, ' cm')]]
+        ? [[t('pdf.lineSpacing'), formatValue(form.plantationLineSpacing, locale, language, ' cm')]]
         : []),
     ],
     theme: 'plain',
@@ -120,9 +120,9 @@ export async function buildPdfDocument(
   autoTable(doc, {
     startY: currentY + 3,
     body: [
-      [t('pdf.purity'), formatPercentage(form.purityPoint, locale)],
-      [t('pdf.viability'), formatPercentage(form.viability, locale)],
-      [t('pdf.germination'), formatPercentage(form.germination, locale)],
+      [t('pdf.purity'), formatPercentage(form.purityPoint, locale, language)],
+      [t('pdf.viability'), formatPercentage(form.viability, locale, language)],
+      [t('pdf.germination'), formatPercentage(form.germination, locale, language)],
     ],
     theme: 'plain',
     bodyStyles: {
@@ -147,7 +147,7 @@ export async function buildPdfDocument(
   autoTable(doc, {
     startY: currentY + 3,
     body: [
-      [t('pdf.weightPerHectare'), formatValue(form.weightPerHectare, locale, ' kg')],
+      [t('pdf.weightPerHectare'), formatValue(form.weightPerHectare, locale, language, ' kg')],
       [t('pdf.pricePerKg'), formatCurrency(form.pricePerKg, language)],
     ],
     theme: 'plain',
@@ -223,7 +223,7 @@ export async function buildPdfDocument(
     autoTable(doc, {
       startY: currentY + 4,
       body: [
-        [t('pdf.area'), formatValue(areaResult.areaHa, locale, ' ha')],
+        [t('pdf.area'), formatValue(areaResult.areaHa, locale, language, ' ha')],
         [t('pdf.totalSeeds'), `${formatMass(areaResult.totalSeeds, locale)} kg`],
         [t('pdf.totalInvestment'), formatCurrency(areaResult.totalInvestment, language)],
       ],

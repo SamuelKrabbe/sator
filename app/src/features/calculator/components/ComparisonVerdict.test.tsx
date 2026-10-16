@@ -39,7 +39,7 @@ function entry(
 }
 
 function renderVerdict(a: ComparisonEntry, b: ComparisonEntry) {
-    return render(<ComparisonVerdict metrics={computeComparisonMetrics(a, b)} a={a} b={b} labels={comparisonLabelsById([a, b], tPt, 'pt')} />)
+    return render(<ComparisonVerdict metrics={computeComparisonMetrics(a, b, 'pt')} a={a} b={b} labels={comparisonLabelsById([a, b], tPt, 'pt')} />)
 }
 
 describe('ComparisonVerdict', () => {
@@ -111,7 +111,7 @@ describe('ComparisonVerdict', () => {
 
         const a2 = entry('Marandu', '4', '30', '100', '120')
         const b2 = entry('Mombaça', '2', '30')
-        rerender(<ComparisonVerdict metrics={computeComparisonMetrics(a2, b2)} a={a2} b={b2} labels={comparisonLabelsById([a2, b2], tPt, 'pt')} />)
+        rerender(<ComparisonVerdict metrics={computeComparisonMetrics(a2, b2, 'pt')} a={a2} b={b2} labels={comparisonLabelsById([a2, b2], tPt, 'pt')} />)
 
         expect(screen.getByTestId('comparison-area')).toHaveValue('75')
     })

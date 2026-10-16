@@ -47,7 +47,7 @@ function readFromStorage<T>(key: string, fallback: T): T {
 // Reads the standards context; StandardsProvider owns the bootstrap and the SSE
 // listener for every call site. Thread the result down as a prop.
 export function useSPVCalculator() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { cultivars } = useCultivars();
   const {
     standards,
@@ -109,7 +109,7 @@ export function useSPVCalculator() {
   const calculate = () => {
     if (!selectedCultivar || !form.cultivarStandard) return;
 
-    const newResult = calculateResults(form, selectedCultivar, activeStandards);
+    const newResult = calculateResults(form, selectedCultivar, activeStandards, language);
     setResult(newResult);
     return newResult;
   };

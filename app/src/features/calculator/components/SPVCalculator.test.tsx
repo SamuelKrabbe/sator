@@ -227,7 +227,7 @@ describe('SPVCalculator flow', () => {
         await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
 
         // Derived from the real utility so the assertion cannot drift from the formula.
-        const expected = calculateResults(form, cultivar(), standards())
+        const expected = calculateResults(form, cultivar(), standards(), 'pt')
 
         await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
         // The result screen formats counts at render (they are no longer

@@ -41,7 +41,7 @@ function entry(overrides: {
 }
 
 function renderDashboard(a: ComparisonEntry, b: ComparisonEntry) {
-    return render(<ComparisonDashboard metrics={computeComparisonMetrics(a, b)} a={a} b={b} labels={comparisonLabelsById([a, b], tPt, 'pt')} />)
+    return render(<ComparisonDashboard metrics={computeComparisonMetrics(a, b, 'pt')} a={a} b={b} labels={comparisonLabelsById([a, b], tPt, 'pt')} />)
 }
 
 describe('ComparisonDashboard', () => {

@@ -117,7 +117,7 @@ export function GeneratePdfDialog({
             return;
         }
 
-        if (!isFormValid(spvFormState, selectedCultivar, activeStandards)) {
+        if (!isFormValid(spvFormState, selectedCultivar, activeStandards, language)) {
             toaster.create({
                 title: t('calculator.fillAllFieldsPdfToast'),
                 type: "error",

@@ -17,7 +17,7 @@ interface CalculationTraceProps {
 // checkable by hand. A sheet, not an inline disclosure: opened on the page it
 // buried the argument it exists to defend.
 export function CalculationTrace({ entries, labels }: CalculationTraceProps) {
-    const { t, locale } = useLanguage()
+    const { t, locale, language } = useLanguage()
     const [isOpen, setIsOpen] = useState(false)
 
     // Falls back to the bare name: a labels map that has not caught up with a
@@ -25,8 +25,8 @@ export function CalculationTrace({ entries, labels }: CalculationTraceProps) {
     const nameOf = (entry: ComparisonEntry) => labels[entry.id]?.short ?? entry.cultivarName
 
     const traces = useMemo(
-        () => entries.map((entry) => buildCalculationTrace(entry, locale)),
-        [entries, locale],
+        () => entries.map((entry) => buildCalculationTrace(entry, locale, language)),
+        [entries, locale, language],
     )
 
     return (

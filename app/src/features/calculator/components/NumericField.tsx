@@ -30,9 +30,9 @@ export function NumericField({
     onEnter = 'advance',
     testId,
 }: NumericFieldProps) {
-    const { t } = useLanguage()
+    const { t, language } = useLanguage()
     const [touched, setTouched] = useState(false)
-    const errorKey = touched ? validate?.(value) ?? null : null
+    const errorKey = touched ? validate?.(value, language) ?? null : null
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key !== 'Enter' || onEnter === 'submit') return

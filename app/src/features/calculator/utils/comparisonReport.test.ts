@@ -44,7 +44,7 @@ describe('buildComparisonReport', () => {
   it('names the winner and quantifies the stand', () => {
     const a = entry('Marandu', '4', '30')
     const b = entry('Mombaça', '4', '30', '50')
-    const paragraphs = buildComparisonReport(computeComparisonMetrics(a, b), a, b, tFor('pt'), format, percent, comparisonLabelsById([a, b], tFor('pt'), 'pt'))
+    const paragraphs = buildComparisonReport(computeComparisonMetrics(a, b, 'pt'), a, b, tFor('pt'), format, percent, comparisonLabelsById([a, b], tFor('pt'), 'pt'))
 
     expect(paragraphs[0]).toContain('Marandu')
     expect(paragraphs.join(' ')).toContain('Mombaça')
@@ -62,7 +62,7 @@ describe('buildComparisonReport', () => {
     const dearWinner = entry('Marandu', '4', '40')
     const cheapLoser = entry('Mombaça', '4', '30', '50')
     const withPremium = buildComparisonReport(
-      computeComparisonMetrics(dearWinner, cheapLoser),
+      computeComparisonMetrics(dearWinner, cheapLoser, 'pt'),
       dearWinner,
       cheapLoser,
       tFor('pt'),
@@ -75,7 +75,7 @@ describe('buildComparisonReport', () => {
     const cheapWinner = entry('Marandu', '4', '10')
     const dearLoser = entry('Mombaça', '4', '40', '50')
     const withoutPremium = buildComparisonReport(
-      computeComparisonMetrics(cheapWinner, dearLoser),
+      computeComparisonMetrics(cheapWinner, dearLoser, 'pt'),
       cheapWinner,
       dearLoser,
       tFor('pt'),
@@ -89,7 +89,7 @@ describe('buildComparisonReport', () => {
   it('degrades to the neutral form on a tie', () => {
     const a = entry('Marandu', '4', '30')
     const b = entry('Mombaça', '4', '30')
-    const paragraphs = buildComparisonReport(computeComparisonMetrics(a, b), a, b, tFor('pt'), format, percent, comparisonLabelsById([a, b], tFor('pt'), 'pt'))
+    const paragraphs = buildComparisonReport(computeComparisonMetrics(a, b, 'pt'), a, b, tFor('pt'), format, percent, comparisonLabelsById([a, b], tFor('pt'), 'pt'))
     expect(paragraphs[0]).toBe(dictionaries.pt.comparison.reportTie)
   })
 
@@ -98,7 +98,7 @@ describe('buildComparisonReport', () => {
     const b = entry('Mombaça', '4', '30', '50')
     for (const language of ['pt', 'en', 'es'] as Language[]) {
       const paragraphs = buildComparisonReport(
-        computeComparisonMetrics(a, b),
+        computeComparisonMetrics(a, b, 'pt'),
         a,
         b,
         tFor(language),

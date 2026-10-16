@@ -26,7 +26,7 @@ export function ComparisonPage() {
     const [a, b] = comparisons
     // Snapshots are frozen, so entry identity changes only on add or remove — exactly
     // when the metrics should recompute.
-    const metrics = useMemo(() => (a && b ? computeComparisonMetrics(a, b) : null), [a, b])
+    const metrics = useMemo(() => (a && b ? computeComparisonMetrics(a, b, language) : null), [a, b, language])
     // Two entries of the same cultivar under the same standard read identically,
     // so the pair — never one entry alone — decides how each is named.
     const labelList = useMemo(() => comparisonLabels(comparisons, t, language), [comparisons, t, language])

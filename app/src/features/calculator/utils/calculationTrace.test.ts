@@ -25,13 +25,13 @@ const entry = (overrides: Partial<ComparisonEntry> = {}): ComparisonEntry => ({
   cultivarName: 'Marandu',
   standardName: 'Padrão',
   form,
-  result: { ...computeRawResults(form, 8), pms: '8' } as unknown as ComparisonEntry['result'],
+  result: { ...computeRawResults(form, 8, 'pt'), pms: '8' } as unknown as ComparisonEntry['result'],
   ...overrides,
 })
 
 describe('buildCalculationTrace', () => {
   it('restates every input the derivation consumes', () => {
-    const trace = buildCalculationTrace(entry(), 'pt-BR')
+    const trace = buildCalculationTrace(entry(), 'pt-BR', 'pt')
     expect(trace.inputs.map((i) => i.labelKey)).toEqual([
       'calculator.pmsLabel',
       'calculator.purityLabel',
@@ -43,8 +43,8 @@ describe('buildCalculationTrace', () => {
   })
 
   it('ends each step at the value computeRawResults produces', () => {
-    const raw = computeRawResults(form, 8)
-    const trace = buildCalculationTrace(entry(), 'pt-BR')
+    const raw = computeRawResults(form, 8, 'pt')
+    const trace = buildCalculationTrace(entry(), 'pt-BR', 'pt')
 
     const plantsPerM2 = trace.steps.find((s) => s.labelKey === 'trace.plantsPerM2')
     expect(plantsPerM2?.value).toBe(raw.establishedPlantsPerM2.toLocaleString('pt-BR', { maximumFractionDigits: 1 }))
@@ -60,8 +60,9 @@ describe('buildCalculationTrace', () => {
     // total stayed 239.757.
     const messy: FormState = { ...form, purityPoint: '89.7', viability: '83', germination: '61.3', weightPerHectare: '9.4' }
     const trace = buildCalculationTrace(
-      entry({ form: messy, result: { ...computeRawResults(messy, 7.3), pms: '7.3' } as unknown as ComparisonEntry['result'] }),
+      entry({ form: messy, result: { ...computeRawResults(messy, 7.3, 'pt'), pms: '7.3' } as unknown as ComparisonEntry['result'] }),
       'pt-BR',
+      'pt',
     )
 
     const hectare = trace.steps.find((s) => s.labelKey === 'trace.plantsPerHectare')
@@ -71,7 +72,7 @@ describe('buildCalculationTrace', () => {
   })
 
   it('keeps money at two decimals so a column of costs lines up', () => {
-    const trace = buildCalculationTrace(entry(), 'pt-BR')
+    const trace = buildCalculationTrace(entry(), 'pt-BR', 'pt')
     const cost = trace.steps.find((s) => s.labelKey === 'trace.costPerThousandPlants')
 
     // 250 ÷ 630.000 × 1.000: the plain-language order, not a ÷ (b ÷ c).
@@ -81,23 +82,23 @@ describe('buildCalculationTrace', () => {
   })
 
   it('adds the per-linear-metre steps only for an inline plantation', () => {
-    const keysOf = (e: ComparisonEntry) => buildCalculationTrace(e, 'pt-BR').steps.map((s) => s.labelKey)
+    const keysOf = (e: ComparisonEntry) => buildCalculationTrace(e, 'pt-BR', 'pt').steps.map((s) => s.labelKey)
 
     expect(keysOf(entry())).not.toContain('trace.pvsPerLinearM')
 
     const inlineForm: FormState = { ...form, plantationMethod: 'inline', plantationLineSpacing: '50' }
     const inline = entry({
       form: inlineForm,
-      result: { ...computeRawResults(inlineForm, 8), pms: '8' } as unknown as ComparisonEntry['result'],
+      result: { ...computeRawResults(inlineForm, 8, 'pt'), pms: '8' } as unknown as ComparisonEntry['result'],
     })
     expect(keysOf(inline)).toContain('trace.pvsPerLinearM')
-    expect(buildCalculationTrace(inline, 'pt-BR').inputs.map((i) => i.labelKey)).toContain(
+    expect(buildCalculationTrace(inline, 'pt-BR', 'pt').inputs.map((i) => i.labelKey)).toContain(
       'calculator.lineSpacingLabel',
     )
   })
 
   it('renders a dash rather than NaN when a snapshot carries no PMS', () => {
-    const trace = buildCalculationTrace(entry({ result: { pms: '' } as ComparisonEntry['result'] }), 'pt-BR')
+    const trace = buildCalculationTrace(entry({ result: { pms: '' } as ComparisonEntry['result'] }), 'pt-BR', 'pt')
     expect(trace.steps.every((s) => !s.value.includes('NaN'))).toBe(true)
     expect(trace.steps[0].value).toBe('-')
   })

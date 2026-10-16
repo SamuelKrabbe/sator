@@ -31,7 +31,7 @@ export function ComparisonVerdict({ metrics, a, b, labels }: ComparisonVerdictPr
     // new pair must not blank the verdict.
     const nameOf = (entry: ComparisonEntry) => labels[entry.id]?.short ?? entry.cultivarName
     const winner = metrics.overallWinner === 'a' ? a : metrics.overallWinner === 'b' ? b : null
-    const projection = projectOverArea(metrics, parseNumber(areaInput))
+    const projection = projectOverArea(metrics, parseNumber(areaInput, language))
 
     return (
         <Stack gap={4} p={4} borderRadius="surface" bg="surfaceContainer.low">

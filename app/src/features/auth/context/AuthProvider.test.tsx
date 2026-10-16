@@ -73,7 +73,7 @@ vi.mock('@/features/standards', async (importOriginal) => {
 })
 
 import { deleteAllStandards } from '@/features/standards'
-import { getCachedLogo, saveLogo } from '@/features/images/storage/logoCache'
+import { getCachedLogo, getLogoEpoch, saveLogo } from '@/features/images/storage/logoCache'
 
 function brandWithPartner(overrides: Partial<AuthBrandResponse> = {}): AuthBrandResponse {
     return {
@@ -126,7 +126,7 @@ describe('AuthProvider partner re-sync', () => {
     it('empties the cached logo bytes on sign-out', async () => {
         acceptLegalTerms()
         seedBrand()
-        await saveLogo('logo-1', new Blob(['png'], { type: 'image/png' }), 'brand-1')
+        await saveLogo('logo-1', new Blob(['png'], { type: 'image/png' }), 'brand-1', getLogoEpoch())
         getPartnerByIDMock.mockRejectedValue(
             new ApiError('partner is not active', 403, 'partner_inactive'),
         )
@@ -136,6 +136,26 @@ describe('AuthProvider partner re-sync', () => {
         await waitFor(async () => {
             expect(await getCachedLogo('logo-1', 'brand-1')).toBeNull()
         })
+    })
+
+    // Blocked site data rejects every clear; a bare `void` leaves each one unhandled.
+    it('warns instead of leaving an unhandled rejection when a cache clear fails on sign-out', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        vi.mocked(deleteAllStandards).mockRejectedValueOnce(new Error('IndexedDB blocked'))
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+        getPartnerByIDMock.mockRejectedValue(
+            new ApiError('partner is not active', 403, 'partner_inactive'),
+        )
+
+        renderApp('/')
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/sign-in', expect.anything()))
+        await waitFor(() => expect(warn).toHaveBeenCalledWith(
+            expect.stringContaining('deleteAllStandards'),
+            expect.any(Error),
+        ))
+        warn.mockRestore()
     })
 
     // useSpvCalculator restores the result card from this key, so a survivor would

@@ -1,7 +1,7 @@
 import { parseCalculatedNumber, parseNumber, parsePercentage } from '@/utils/numbers'
 import { toLocaleFormat } from '@/utils/formatting'
 import type { ComparisonEntry } from '@/features/calculator'
-import type { DictKey } from '@/i18n'
+import type { DictKey, Language } from '@/i18n'
 import { computeRawResults } from './spvCalculations'
 
 export interface TraceStep {
@@ -33,17 +33,17 @@ const money = (value: number, locale: string) =>
 const ratio = (value: number, locale: string) =>
   Number.isFinite(value) ? toLocaleFormat(value, locale, 1, 1) : '-'
 
-export function buildCalculationTrace(entry: ComparisonEntry, locale: string): EntryTrace {
+export function buildCalculationTrace(entry: ComparisonEntry, locale: string, language: Language): EntryTrace {
   const form = entry.form
   const pms = parseCalculatedNumber(entry.result?.pms)
-  const raw = computeRawResults(form, pms)
+  const raw = computeRawResults(form, pms, language)
 
-  const purity = parsePercentage(form.purityPoint)
-  const viability = parsePercentage(form.viability)
-  const germination = parsePercentage(form.germination)
-  const weightPerHectare = parseNumber(form.weightPerHectare)
-  const pricePerKg = parseNumber(form.pricePerKg)
-  const spacingM = parseNumber(form.plantationLineSpacing) / 100
+  const purity = parsePercentage(form.purityPoint, language)
+  const viability = parsePercentage(form.viability, language)
+  const germination = parsePercentage(form.germination, language)
+  const weightPerHectare = parseNumber(form.weightPerHectare, language)
+  const pricePerKg = parseNumber(form.pricePerKg, language)
+  const spacingM = parseNumber(form.plantationLineSpacing, language) / 100
   const isInline = form.plantationMethod === 'inline'
 
   const pureSeedsPerGram = (1000 / pms) * purity
@@ -63,7 +63,7 @@ export function buildCalculationTrace(entry: ComparisonEntry, locale: string): E
   if (isInline) {
     inputs.push({
       labelKey: 'calculator.lineSpacingLabel',
-      value: `${num(parseNumber(form.plantationLineSpacing), locale)} cm`,
+      value: `${num(parseNumber(form.plantationLineSpacing, language), locale)} cm`,
     })
   }
 

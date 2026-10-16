@@ -1,5 +1,6 @@
 import { parseCalculatedNumber, parseNumber } from '@/utils/numbers'
 import type { ComparisonEntry } from '@/features/calculator'
+import type { Language } from '@/i18n'
 import { computeRawResults, type RawResult } from './spvCalculations'
 
 export type Winner = 'a' | 'b' | null
@@ -67,7 +68,7 @@ function indicator(key: IndicatorKey, a: number, b: number, higherIsBetter: bool
 
 // A stored snapshot can predate a field and must not throw in render: an unusable
 // PMS yields NaN, which every indicator reports as no winner.
-function rawOf(entry: ComparisonEntry): RawResult {
+function rawOf(entry: ComparisonEntry, language: Language): RawResult {
   const pms = parseCalculatedNumber(entry.result?.pms)
   if (!usable(pms)) {
     return {
@@ -79,12 +80,12 @@ function rawOf(entry: ComparisonEntry): RawResult {
       pms: NaN,
     }
   }
-  return computeRawResults(entry.form, pms)
+  return computeRawResults(entry.form, pms, language)
 }
 
-export function computeComparisonMetrics(a: ComparisonEntry, b: ComparisonEntry): ComparisonMetrics {
-  const rawA = rawOf(a)
-  const rawB = rawOf(b)
+export function computeComparisonMetrics(a: ComparisonEntry, b: ComparisonEntry, language: Language): ComparisonMetrics {
+  const rawA = rawOf(a, language)
+  const rawB = rawOf(b, language)
 
   const plantsHaA = rawA.establishedPlantsPerM2 * 10000
   const plantsHaB = rawB.establishedPlantsPerM2 * 10000
@@ -163,8 +164,9 @@ export function projectOverArea(metrics: ComparisonMetrics, areaHa: number): Are
 export function breakEvenPricePerKg(
   a: ComparisonEntry,
   b: ComparisonEntry,
+  language: Language,
 ): { side: Winner; price: number } | null {
-  const metrics = computeComparisonMetrics(a, b)
+  const metrics = computeComparisonMetrics(a, b, language)
   const cost = metrics.indicators.find((i) => i.key === 'costPerThousandPlants')
   const plants = metrics.indicators.find((i) => i.key === 'plantsPerHectare')
   if (!cost || !plants || cost.winner === null) return null
@@ -172,7 +174,7 @@ export function breakEvenPricePerKg(
   const loser = cost.winner === 'a' ? 'b' : 'a'
   const winningCostPerThousand = cost.winner === 'a' ? cost.a : cost.b
   const loserPlantsHa = loser === 'a' ? plants.a : plants.b
-  const loserWeight = parseNumber((loser === 'a' ? a : b).form?.weightPerHectare ?? '')
+  const loserWeight = parseNumber((loser === 'a' ? a : b).form?.weightPerHectare ?? '', language)
   if (!usable(winningCostPerThousand) || !usable(loserPlantsHa) || !usable(loserWeight)) return null
 
   const price = (winningCostPerThousand * (loserPlantsHa / 1000)) / loserWeight

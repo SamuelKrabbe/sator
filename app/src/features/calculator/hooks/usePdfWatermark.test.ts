@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
-import { deleteAllLogos, saveLogo } from '@/features/images'
+import { deleteAllLogos, getLogoEpoch, saveLogo } from '@/features/images'
 import { usePdfWatermark } from './usePdfWatermark'
 
 const { authState, getBrsBrandMock, getImageURLMock, getPartnerByIDMock } = vi.hoisted(() => ({
@@ -121,8 +121,8 @@ describe('usePdfWatermark offline', () => {
     // Both calls need the network; before the cache an offline report carried the
     // bundled Basso logos instead of the seller's own.
     it('stamps the cached partner and brand logos when the presigned url cannot be had', async () => {
-        await saveLogo('plogo-1', logoBlob(), 'brand-1')
-        await saveLogo('logo-1', logoBlob(), 'brand-1')
+        await saveLogo('plogo-1', logoBlob(), 'brand-1', getLogoEpoch())
+        await saveLogo('logo-1', logoBlob(), 'brand-1', getLogoEpoch())
         getImageURLMock.mockRejectedValue(new TypeError('Failed to fetch'))
         const { result } = renderHook(() => usePdfWatermark(false))
 
@@ -145,7 +145,7 @@ describe('usePdfWatermark offline', () => {
 
     it('resolves a licensed brand\'s logo from the cache offline', async () => {
         authState.brand.can_sell_brs = true
-        await saveLogo('logo-1', logoBlob(), 'brand-1')
+        await saveLogo('logo-1', logoBlob(), 'brand-1', getLogoEpoch())
         getImageURLMock.mockRejectedValue(new TypeError('Failed to fetch'))
 
         const { result } = renderHook(() => usePdfWatermark(true))
