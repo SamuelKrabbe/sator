@@ -363,7 +363,11 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
     // test would hide the failure the regression cases below stage.
     beforeEach(async () => {
         await deleteAllLogos()
-        globalThis.fetch = vi.fn(async () => new Response(new Blob(['png'], { type: 'image/png' }))) as typeof fetch
+        // Not a real Response: Node 22's rejects a jsdom Blob body ("object.stream is not
+        // a function"), which only CI's Node showed.
+        globalThis.fetch = vi.fn(async () => ({
+            ok: true, status: 200, blob: async () => new Blob(['png'], { type: 'image/png' }),
+        })) as unknown as typeof fetch
     })
 
     afterEach(() => {

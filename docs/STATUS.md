@@ -72,6 +72,18 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 - **No database backup exists**, and `dev-sator-api` was taken down on purpose on
   2026-10-07 — production is the only environment with an API.
 
+## Found: `app-ci` red from 5.5.5 to 5.7.0, so the API stopped deploying, 2026-10-16
+
+`GeneratePDFDialog.test.tsx`'s BRS pre-flight stub (added in 4a9ca40) returned
+`new Response(new Blob(...))`. Node 24 accepts a jsdom `Blob` there; CI's Node 22
+does not (`TypeError: object.stream is not a function`), so the two tests failed
+on every push from 62ff28e to 4d6921c while local runs stayed green. With **Wait
+for CI** on, every `sator-api` deploy in that window was skipped: production
+answered 5.5.3 with no current-password rate limit and no `GET /credits`. The
+stub is now a plain `{ ok, status, blob }` object, like `usePdfWatermark.test.ts`.
+Run the suites under Node 22 (`nvm exec 22`) before committing, and stub `fetch`
+without wrapping a jsdom `Blob` in a real `Response`.
+
 ## Landed: the first sheet open no longer stutters, 2026-10-16
 
 On a Poco X6 the first one or two cultivar sheet opens after every launch stuttered
