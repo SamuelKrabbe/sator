@@ -27,6 +27,7 @@ import {
 import { useImageURLs } from "@/features/images";
 import { ApiError } from "@/lib/api";
 import { logoPlateBg } from "@/utils/logoPlate";
+import { addButtonStyle } from "./addButtonStyle";
 import { useLanguage } from "@/i18n";
 
 const PAGE_SIZE = 12;
@@ -50,6 +51,18 @@ function SellerLogo({ name, url, isResolving }: { name: string; url: string | un
 
 export function CodesGrid() {
     usePageHeader('pageTitles.codes');
+    return (
+        <Box flex="1" minH="full" bg="bg">
+            <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
+                <CodesGridContent />
+            </Box>
+        </Box>
+    );
+}
+
+// The list without a page around it: a partner page's tab passes `partnerId`,
+// which fixes the partner filter and leaves the page title to that page.
+export function CodesGridContent({ partnerId }: { partnerId?: string }) {
     const { t } = useLanguage();
     const {
         partners,
@@ -73,7 +86,7 @@ export function CodesGrid() {
     const [deletingCode, setDeletingCode] = useState<PartnerBrand | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
-    const partnerFilter = searchParams.get("partner") ?? "";
+    const partnerFilter = partnerId ?? searchParams.get("partner") ?? "";
     const brandFilter = searchParams.get("brand") ?? "";
 
     const setFilter = (key: "partner" | "brand", id: string) => {
@@ -86,6 +99,12 @@ export function CodesGrid() {
 
     const partnersById = useMemo(() => new Map(partners.map((p) => [p.id, p])), [partners]);
     const brandsById = useMemo(() => new Map(allBrands.map((b) => [b.id, b])), [allBrands]);
+    // A seller's codes can sell another partner's brand, so its own brands are not the list to offer.
+    const brandOptions = useMemo(() => {
+        if (!partnerId) return allBrands;
+        const sold = new Set(allCodes.filter((c) => c.partner_id === partnerId).map((c) => c.brand_id));
+        return allBrands.filter((b) => sold.has(b.id));
+    }, [partnerId, allBrands, allCodes]);
 
     const filtered = allCodes.filter((c) => {
         if (partnerFilter && c.partner_id !== partnerFilter) return false;
@@ -160,183 +179,177 @@ export function CodesGrid() {
 
     return (
         <>
-            <Box flex="1" minH="full" bg="bg">
-                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
-                    {isLoading ? (
-                        <LoadingState rows={4} rowHeight="112px" columns={CARD_LOADING_COLUMNS} />
-                    ) : error ? (
-                        <ErrorState message={t('codes.loadError')} onRetry={refetch} />
-                    ) : (
-                        <>
-                            <PageActions>
-                                <HeaderActionOverlay icon={<MdSearch />} label={t('codes.searchPlaceholder')} closeLabel={t('common.close')}>
-                                    <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
-                                        <SearchBar
-                                            value={search}
-                                            placeholder={t('codes.searchPlaceholder')}
-                                            onChange={(val) => { setSearch(val); setPage(1); }}
-                                        />
-                                    </Box>
-                                </HeaderActionOverlay>
+            {isLoading ? (
+                <LoadingState rows={4} rowHeight="112px" columns={CARD_LOADING_COLUMNS} />
+            ) : error ? (
+                <ErrorState message={t('codes.loadError')} onRetry={refetch} />
+            ) : (
+                <>
+                    <PageActions>
+                        <HeaderActionOverlay icon={<MdSearch />} label={t('codes.searchPlaceholder')} closeLabel={t('common.close')}>
+                            <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
+                                <SearchBar
+                                    value={search}
+                                    placeholder={t('codes.searchPlaceholder')}
+                                    onChange={(val) => { setSearch(val); setPage(1); }}
+                                />
+                            </Box>
+                        </HeaderActionOverlay>
 
-                                <HeaderActionOverlay icon={<MdFilterList />} label={t('codes.partnerFilterLabel')} closeLabel={t('common.close')}>
-                                    <AppSelect
-                                        w={{ base: "full", md: "auto" }}
-                                        minW={{ md: "200px" }}
-                                        label={t('codes.partnerFilterLabel')}
-                                        placeholder={t('codes.allPartnersOption')}
-                                        emptyOptionLabel={t('codes.allPartnersOption')}
-                                        value={partnerFilter}
-                                        onValueChange={(id) => setFilter("partner", id)}
-                                        options={partners.map((p) => ({ value: p.id, label: p.name }))}
-                                    />
-                                </HeaderActionOverlay>
-
-                                <HeaderActionOverlay icon={<MdFilterList />} label={t('codes.brandFilterLabel')} closeLabel={t('common.close')}>
-                                    <AppSelect
-                                        w={{ base: "full", md: "auto" }}
-                                        minW={{ md: "200px" }}
-                                        label={t('codes.brandFilterLabel')}
-                                        placeholder={t('codes.allBrandsOption')}
-                                        emptyOptionLabel={t('codes.allBrandsOption')}
-                                        value={brandFilter}
-                                        onValueChange={(id) => setFilter("brand", id)}
-                                        options={allBrands.map((b) => ({ value: b.id, label: b.name }))}
-                                    />
-                                </HeaderActionOverlay>
-
-                                <Button
-                                    bg="primary"
-                                    color="onPrimary"
-                                    size="md"
-                                    textStyle="label"
-                                    flexShrink={0}
-                                    // Square while icon-only, so four actions still leave the title whole at 360.
-                                    minW="44px"
-                                    px={{ base: 0, md: 4 }}
-                                    _hover={{ bg: "primaryHover" }}
-                                    onClick={handleAdd}
-                                >
-                                    <MdAdd />
-                                    <Box as="span" display={{ base: "none", md: "inline" }}>
-                                        {t('codes.addButton')}
-                                    </Box>
-                                </Button>
-                            </PageActions>
-
-                            {paginated.length === 0 ? (
-                                <EmptyState icon={MdList} title={t('codes.emptyState')} />
-                            ) : (
-                                <SimpleGrid columns={{ base: 1, sm: 2, md: 3, lg: 4 }} gap={4}>
-                                    {paginated.map((c) => {
-                                        const seller = partnersById.get(c.partner_id);
-                                        const brand = brandsById.get(c.brand_id);
-                                        return (
-                                            <Box
-                                                key={c.id}
-                                                data-testid="code-card"
-                                                bg="surface"
-                                                border="1px solid"
-                                                borderColor="border"
-                                                borderRadius="surface"
-                                                overflow="hidden"
-                                                display="flex"
-                                                flexDirection={{ base: "row", sm: "column" }}
-                                                transition="box-shadow 0.15s, border-color 0.15s"
-                                                _hover={{ shadow: "md", borderColor: "primary" }}
-                                            >
-                                                <Flex
-                                                    align="center"
-                                                    justify="center"
-                                                    bg={logoPlateBg(seller?.logo_plate)}
-                                                    w={{ base: "90px", sm: "auto" }}
-                                                    h={{ base: "auto", sm: "100px" }}
-                                                    p={3}
-                                                    borderBottom={{ base: "none", sm: "1px solid" }}
-                                                    borderRight={{ base: "1px solid", sm: "none" }}
-                                                    borderColor="border"
-                                                    flexShrink={0}
-                                                >
-                                                    <SellerLogo
-                                                        name={seller?.name ?? ""}
-                                                        url={seller ? sellerLogoUrls[seller.logo_image_id] : undefined}
-                                                        isResolving={!!seller && isLogoResolving(seller.logo_image_id)}
-                                                    />
-                                                </Flex>
-
-                                                <Flex direction="column" flex="1" minW={0}>
-                                                    <Box p={{ base: 3, sm: 4 }} flex="1" display="flex" flexDirection="column" gap={1}>
-                                                        <Text textStyle="cardTitle" color="text" lineClamp={1}>
-                                                            {seller?.name}
-                                                        </Text>
-
-                                                        <Text textStyle="bodySm" color="muted" lineClamp={1}>
-                                                            {brand?.name}
-                                                        </Text>
-
-                                                        <Text textStyle="bodySm" color="muted" fontFamily="mono">
-                                                            {c.code}
-                                                        </Text>
-
-                                                        {/* A bare dot and a number read as neither logins
-                                                            nor sessions, so the row says which it is. */}
-                                                        <HStack gap={1}>
-                                                            <Box
-                                                                boxSize="2"
-                                                                borderRadius="indicator"
-                                                                flexShrink={0}
-                                                                bg={c.active_sessions > 0 ? "primary" : "border"}
-                                                            />
-                                                            <Text textStyle="label" color="muted" lineClamp={1}>
-                                                                {c.active_sessions === 1
-                                                                    ? t('codes.activeSessionsOne')
-                                                                    : t('codes.activeSessions', { count: c.active_sessions })}
-                                                            </Text>
-                                                        </HStack>
-                                                    </Box>
-
-                                                    <Separator borderColor="border" />
-                                                    <CardActions
-                                                        primary={{
-                                                            key: 'analytics',
-                                                            label: t('brandAnalytics.openAria'),
-                                                            icon: <MdOutlineInsights />,
-                                                            onSelect: () => setAnalyticsCode(c),
-                                                        }}
-                                                        actions={[
-                                                            {
-                                                                key: 'edit',
-                                                                label: t('codes.editAria'),
-                                                                icon: <MdEdit />,
-                                                                onSelect: () => handleEdit(c),
-                                                            },
-                                                            {
-                                                                key: 'delete',
-                                                                label: t('codes.deleteAria'),
-                                                                icon: <MdDeleteOutline />,
-                                                                destructive: true,
-                                                                onSelect: () => setDeletingCode(c),
-                                                            },
-                                                        ]}
-                                                    />
-                                                </Flex>
-                                            </Box>
-                                        );
-                                    })}
-                                </SimpleGrid>
-                            )}
-
-                            <TablePagination
-                                page={page}
-                                totalPages={totalPages}
-                                totalRecords={filtered.length}
-                                pageSize={PAGE_SIZE}
-                                onPageChange={setPage}
+                        {!partnerId && <HeaderActionOverlay icon={<MdFilterList />} label={t('codes.partnerFilterLabel')} closeLabel={t('common.close')}>
+                            <AppSelect
+                                w={{ base: "full", md: "auto" }}
+                                minW={{ md: "200px" }}
+                                label={t('codes.partnerFilterLabel')}
+                                placeholder={t('codes.allPartnersOption')}
+                                emptyOptionLabel={t('codes.allPartnersOption')}
+                                value={partnerFilter}
+                                onValueChange={(id) => setFilter("partner", id)}
+                                options={partners.map((p) => ({ value: p.id, label: p.name }))}
                             />
-                        </>
+                        </HeaderActionOverlay>}
+
+                        <HeaderActionOverlay icon={<MdFilterList />} label={t('codes.brandFilterLabel')} closeLabel={t('common.close')}>
+                            <AppSelect
+                                w={{ base: "full", md: "auto" }}
+                                minW={{ md: "200px" }}
+                                label={t('codes.brandFilterLabel')}
+                                placeholder={t('codes.allBrandsOption')}
+                                emptyOptionLabel={t('codes.allBrandsOption')}
+                                value={brandFilter}
+                                onValueChange={(id) => setFilter("brand", id)}
+                                options={brandOptions.map((b) => ({ value: b.id, label: b.name }))}
+                            />
+                        </HeaderActionOverlay>
+
+                        <Button
+                            {...addButtonStyle(!!partnerId)}
+                            size="md"
+                            textStyle="label"
+                            flexShrink={0}
+                            // Square while icon-only, so four actions still leave the title whole at 360.
+                            minW="44px"
+                            px={{ base: 0, md: 4 }}
+                            onClick={handleAdd}
+                        >
+                            <MdAdd />
+                            <Box as="span" display={{ base: "none", md: "inline" }}>
+                                {t('codes.addButton')}
+                            </Box>
+                        </Button>
+                    </PageActions>
+
+                    {paginated.length === 0 ? (
+                        <EmptyState icon={MdList} title={t('codes.emptyState')} />
+                    ) : (
+                        <SimpleGrid columns={{ base: 1, sm: 2, md: 3, lg: 4 }} gap={4}>
+                            {paginated.map((c) => {
+                                const seller = partnersById.get(c.partner_id);
+                                const brand = brandsById.get(c.brand_id);
+                                return (
+                                    <Box
+                                        key={c.id}
+                                        data-testid="code-card"
+                                        bg="surface"
+                                        border="1px solid"
+                                        borderColor="border"
+                                        borderRadius="surface"
+                                        overflow="hidden"
+                                        display="flex"
+                                        flexDirection={{ base: "row", sm: "column" }}
+                                        transition="box-shadow 0.15s, border-color 0.15s"
+                                        _hover={{ shadow: "md", borderColor: "primary" }}
+                                    >
+                                        <Flex
+                                            align="center"
+                                            justify="center"
+                                            bg={logoPlateBg(seller?.logo_plate)}
+                                            w={{ base: "90px", sm: "auto" }}
+                                            h={{ base: "auto", sm: "100px" }}
+                                            p={3}
+                                            borderBottom={{ base: "none", sm: "1px solid" }}
+                                            borderRight={{ base: "1px solid", sm: "none" }}
+                                            borderColor="border"
+                                            flexShrink={0}
+                                        >
+                                            <SellerLogo
+                                                name={seller?.name ?? ""}
+                                                url={seller ? sellerLogoUrls[seller.logo_image_id] : undefined}
+                                                isResolving={!!seller && isLogoResolving(seller.logo_image_id)}
+                                            />
+                                        </Flex>
+
+                                        <Flex direction="column" flex="1" minW={0}>
+                                            <Box p={{ base: 3, sm: 4 }} flex="1" display="flex" flexDirection="column" gap={1}>
+                                                <Text textStyle="cardTitle" color="text" lineClamp={1}>
+                                                    {seller?.name}
+                                                </Text>
+
+                                                <Text textStyle="bodySm" color="muted" lineClamp={1}>
+                                                    {brand?.name}
+                                                </Text>
+
+                                                <Text textStyle="bodySm" color="muted" fontFamily="mono">
+                                                    {c.code}
+                                                </Text>
+
+                                                {/* A bare dot and a number read as neither logins
+                                                    nor sessions, so the row says which it is. */}
+                                                <HStack gap={1}>
+                                                    <Box
+                                                        boxSize="2"
+                                                        borderRadius="indicator"
+                                                        flexShrink={0}
+                                                        bg={c.active_sessions > 0 ? "primary" : "border"}
+                                                    />
+                                                    <Text textStyle="label" color="muted" lineClamp={1}>
+                                                        {c.active_sessions === 1
+                                                            ? t('codes.activeSessionsOne')
+                                                            : t('codes.activeSessions', { count: c.active_sessions })}
+                                                    </Text>
+                                                </HStack>
+                                            </Box>
+
+                                            <Separator borderColor="border" />
+                                            <CardActions
+                                                primary={{
+                                                    key: 'analytics',
+                                                    label: t('brandAnalytics.openAria'),
+                                                    icon: <MdOutlineInsights />,
+                                                    onSelect: () => setAnalyticsCode(c),
+                                                }}
+                                                actions={[
+                                                    {
+                                                        key: 'edit',
+                                                        label: t('codes.editAria'),
+                                                        icon: <MdEdit />,
+                                                        onSelect: () => handleEdit(c),
+                                                    },
+                                                    {
+                                                        key: 'delete',
+                                                        label: t('codes.deleteAria'),
+                                                        icon: <MdDeleteOutline />,
+                                                        destructive: true,
+                                                        onSelect: () => setDeletingCode(c),
+                                                    },
+                                                ]}
+                                            />
+                                        </Flex>
+                                    </Box>
+                                );
+                            })}
+                        </SimpleGrid>
                     )}
-                </Box>
-            </Box>
+
+                    <TablePagination
+                        page={page}
+                        totalPages={totalPages}
+                        totalRecords={filtered.length}
+                        pageSize={PAGE_SIZE}
+                        onPageChange={setPage}
+                    />
+                </>
+            )}
 
             <CodeFormDialog
                 open={formOpen}

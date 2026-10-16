@@ -1,4 +1,5 @@
-export * from "./PartnersGrid";
+export * from "./PartnersList";
+export * from "./PartnerPage";
 export * from "./PartnerDialog";
 export * from "./BrandsGrid";
 export * from "./BrandFormDialog";

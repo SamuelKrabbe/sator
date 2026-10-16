@@ -25,6 +25,7 @@ import {
 import { useImageURLs } from "@/features/images";
 import { ApiError } from "@/lib/api";
 import { logoPlateBg, type LogoPlate } from "@/utils/logoPlate";
+import { addButtonStyle } from "./addButtonStyle";
 import { useLanguage } from "@/i18n";
 
 const PAGE_SIZE = 12;
@@ -50,6 +51,18 @@ function BrandLogo({ name, url, isResolving }: { name: string; url: string | und
 
 export function BrandsGrid() {
     usePageHeader('pageTitles.brands');
+    return (
+        <Box flex="1" minH="full" bg="bg">
+            <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
+                <BrandsGridContent />
+            </Box>
+        </Box>
+    );
+}
+
+// The list without a page around it: a partner page's tab passes `partnerId`,
+// which fixes the partner filter and leaves the page title to that page.
+export function BrandsGridContent({ partnerId }: { partnerId?: string }) {
     const { t } = useLanguage();
     const {
         partners,
@@ -74,7 +87,7 @@ export function BrandsGrid() {
     const [deletingBrand, setDeletingBrand] = useState<Brand | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
-    const partnerFilter = searchParams.get("partner") ?? "";
+    const partnerFilter = partnerId ?? searchParams.get("partner") ?? "";
 
     const setPartnerFilter = (id: string) => {
         setPage(1);
@@ -195,203 +208,197 @@ export function BrandsGrid() {
 
     return (
         <>
-            <Box flex="1" minH="full" bg="bg">
-                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
-                    {isLoading ? (
-                        <LoadingState rows={4} rowHeight="112px" columns={CARD_LOADING_COLUMNS} />
-                    ) : error ? (
-                        <ErrorState message={t('brands.loadError')} onRetry={refetch} />
-                    ) : (
-                        <>
-                            <PageActions>
-                                <HeaderActionOverlay icon={<MdSearch />} label={t('brands.searchPlaceholder')} closeLabel={t('common.close')}>
-                                    <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
-                                        <SearchBar
-                                            value={search}
-                                            placeholder={t('brands.searchPlaceholder')}
-                                            onChange={(val) => { setSearch(val); setPage(1); }}
-                                        />
-                                    </Box>
-                                </HeaderActionOverlay>
+            {isLoading ? (
+                <LoadingState rows={4} rowHeight="112px" columns={CARD_LOADING_COLUMNS} />
+            ) : error ? (
+                <ErrorState message={t('brands.loadError')} onRetry={refetch} />
+            ) : (
+                <>
+                    <PageActions>
+                        <HeaderActionOverlay icon={<MdSearch />} label={t('brands.searchPlaceholder')} closeLabel={t('common.close')}>
+                            <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
+                                <SearchBar
+                                    value={search}
+                                    placeholder={t('brands.searchPlaceholder')}
+                                    onChange={(val) => { setSearch(val); setPage(1); }}
+                                />
+                            </Box>
+                        </HeaderActionOverlay>
 
-                                <HeaderActionOverlay icon={<MdFilterList />} label={t('brands.partnerFilterLabel')} closeLabel={t('common.close')}>
-                                    <AppSelect
-                                        w={{ base: "full", md: "auto" }}
-                                        // 180px cut "Todos os parceiros" to "Todos os…".
-                                        minW={{ md: "200px" }}
-                                        label={t('brands.partnerFilterLabel')}
-                                        placeholder={t('brands.allPartnersOption')}
-                                        emptyOptionLabel={t('brands.allPartnersOption')}
-                                        value={partnerFilter}
-                                        onValueChange={setPartnerFilter}
-                                        options={partners.map((p) => ({ value: p.id, label: p.name }))}
-                                    />
-                                </HeaderActionOverlay>
-
-                                <Button
-                                    bg="primary"
-                                    color="onPrimary"
-                                    size="md"
-                                    textStyle="label"
-                                    flexShrink={0}
-                                    _hover={{ bg: "primaryHover" }}
-                                    onClick={handleAdd}
-                                >
-                                    <MdAdd />
-                                    <Box as="span" display={{ base: "none", md: "inline" }}>
-                                        {t('partnersBrandsDialog.addButton')}
-                                    </Box>
-                                </Button>
-                            </PageActions>
-
-                            {paginated.length === 0 ? (
-                                <EmptyState icon={MdList} title={t('brands.emptyState')} />
-                            ) : (
-                                <SimpleGrid columns={{ base: 1, sm: 2, md: 3, lg: 4 }} gap={4}>
-                                    {paginated.map((brand) => {
-                                        const partner = partnersById.get(brand.partner_id);
-                                        return (
-                                            <Box
-                                                key={brand.id}
-                                                bg="surface"
-                                                border="1px solid"
-                                                borderColor="border"
-                                                borderRadius="surface"
-                                                overflow="hidden"
-                                                display="flex"
-                                                flexDirection={{ base: "row", sm: "column" }}
-                                                transition="box-shadow 0.15s, border-color 0.15s"
-                                                _hover={{ shadow: "md", borderColor: "primary" }}
-                                            >
-                                                <Flex
-                                                    as="button"
-                                                    data-testid="brand-logo-plate"
-                                                    aria-label={t('logoPreview.openAria', { name: brand.name })}
-                                                    onClick={() => setPreviewBrandId(brand.id)}
-                                                    cursor="pointer"
-                                                    align="center"
-                                                    justify="center"
-                                                    // Which plate is the brand's own choice: artwork is fixed ink that cannot be
-                                                    // recoloured, and a light wordmark disappears on the light one.
-                                                    bg={logoPlateBg(brand.logo_plate)}
-                                                    w={{ base: "90px", sm: "auto" }}
-                                                    h={{ base: "auto", sm: "100px" }}
-                                                    p={3}
-                                                    borderBottom={{ base: "none", sm: "1px solid" }}
-                                                    borderRight={{ base: "1px solid", sm: "none" }}
-                                                    borderColor="border"
-                                                    flexShrink={0}
-                                                >
-                                                    <BrandLogo
-                                                        name={brand.name}
-                                                        url={logoUrls[brand.logo_image_id]}
-                                                        isResolving={isLogoResolving(brand.logo_image_id)}
-                                                    />
-                                                </Flex>
-
-                                                <Flex direction="column" flex="1" minW={0}>
-                                                    <Box p={{ base: 3, sm: 4 }} flex="1" display="flex" flexDirection="column" gap={1}>
-                                                        <Text textStyle="cardTitle" color="text" lineClamp={1}>
-                                                            {brand.name}
-                                                        </Text>
-
-                                                        <Text textStyle="label" color="muted" lineClamp={1}>
-                                                            {brand.codes_count === 1
-                                                                ? t('brands.codesCountOne')
-                                                                : t('brands.codesCount', { count: brand.codes_count })}
-                                                        </Text>
-
-                                                        {partner && (
-                                                            <HStack gap={1} mt={1}>
-                                                                <Box
-                                                                    w="16px" h="16px" flexShrink={0}
-                                                                    borderRadius="control" overflow="hidden"
-                                                                    bg={logoPlateBg(partner.logo_plate)} display="flex" alignItems="center" justifyContent="center"
-                                                                >
-                                                                    <Image
-                                                                        src={partnerLogoUrls[partner.logo_image_id]}
-                                                                        alt={partner.name}
-                                                                        w="full" h="full" objectFit="contain"
-                                                                    />
-                                                                </Box>
-                                                                <Text textStyle="bodySm" color="muted" lineClamp={1}>
-                                                                    {partner.name}
-                                                                </Text>
-                                                            </HStack>
-                                                        )}
-
-                                                        <HStack gap={1} mt={1} wrap="wrap">
-                                                            {brand.can_sell_brs && (
-                                                                <Box
-                                                                    px={2} py={1} borderRadius="full"
-                                                                    bg="primaryContainer"
-                                                                    color="onPrimaryContainer"
-                                                                    textStyle="label"
-                                                                >
-                                                                    {t('brands.brsBadge')}
-                                                                </Box>
-                                                            )}
-                                                            {brand.is_default_brs_brand && (
-                                                                <Box
-                                                                    px={2} py={1} borderRadius="full"
-                                                                    bg="warningContainer"
-                                                                    color="onWarningContainer"
-                                                                    textStyle="label"
-                                                                >
-                                                                    {t('brands.defaultBrsBadge')}
-                                                                </Box>
-                                                            )}
-                                                        </HStack>
-                                                    </Box>
-
-                                                    <Separator borderColor="border" />
-                                                    <CardActions
-                                                        primary={{
-                                                            key: 'standards',
-                                                            label: t('partnersBrandsDialog.standardsAria'),
-                                                            icon: <MdStraighten />,
-                                                            onSelect: () => navigate(`/standards?brand=${brand.id}`),
-                                                        }}
-                                                        secondary={{
-                                                            key: 'codes',
-                                                            label: t('brands.codesAria'),
-                                                            icon: <MdKey />,
-                                                            onSelect: () => navigate(`/codes?brand=${brand.id}`),
-                                                        }}
-                                                        actions={[
-                                                            {
-                                                                key: 'edit',
-                                                                label: t('partnersBrandsDialog.editAria'),
-                                                                icon: <MdEdit />,
-                                                                onSelect: () => handleEdit(brand),
-                                                            },
-                                                            {
-                                                                key: 'delete',
-                                                                label: t('partnersBrandsDialog.deleteAria'),
-                                                                icon: <MdDeleteOutline />,
-                                                                destructive: true,
-                                                                onSelect: () => setDeletingBrand(brand),
-                                                            },
-                                                        ]}
-                                                    />
-                                                </Flex>
-                                            </Box>
-                                        );
-                                    })}
-                                </SimpleGrid>
-                            )}
-
-                            <TablePagination
-                                page={page}
-                                totalPages={totalPages}
-                                totalRecords={filtered.length}
-                                pageSize={PAGE_SIZE}
-                                onPageChange={setPage}
+                        {!partnerId && <HeaderActionOverlay icon={<MdFilterList />} label={t('brands.partnerFilterLabel')} closeLabel={t('common.close')}>
+                            <AppSelect
+                                w={{ base: "full", md: "auto" }}
+                                // 180px cut "Todos os parceiros" to "Todos os…".
+                                minW={{ md: "200px" }}
+                                label={t('brands.partnerFilterLabel')}
+                                placeholder={t('brands.allPartnersOption')}
+                                emptyOptionLabel={t('brands.allPartnersOption')}
+                                value={partnerFilter}
+                                onValueChange={setPartnerFilter}
+                                options={partners.map((p) => ({ value: p.id, label: p.name }))}
                             />
-                        </>
+                        </HeaderActionOverlay>}
+
+                        <Button
+                            {...addButtonStyle(!!partnerId)}
+                            size="md"
+                            textStyle="label"
+                            flexShrink={0}
+                            onClick={handleAdd}
+                        >
+                            <MdAdd />
+                            <Box as="span" display={{ base: "none", md: "inline" }}>
+                                {t('partnersBrandsDialog.addButton')}
+                            </Box>
+                        </Button>
+                    </PageActions>
+
+                    {paginated.length === 0 ? (
+                        <EmptyState icon={MdList} title={t('brands.emptyState')} />
+                    ) : (
+                        <SimpleGrid columns={{ base: 1, sm: 2, md: 3, lg: 4 }} gap={4}>
+                            {paginated.map((brand) => {
+                                const partner = partnersById.get(brand.partner_id);
+                                return (
+                                    <Box
+                                        key={brand.id}
+                                        bg="surface"
+                                        border="1px solid"
+                                        borderColor="border"
+                                        borderRadius="surface"
+                                        overflow="hidden"
+                                        display="flex"
+                                        flexDirection={{ base: "row", sm: "column" }}
+                                        transition="box-shadow 0.15s, border-color 0.15s"
+                                        _hover={{ shadow: "md", borderColor: "primary" }}
+                                    >
+                                        <Flex
+                                            as="button"
+                                            data-testid="brand-logo-plate"
+                                            aria-label={t('logoPreview.openAria', { name: brand.name })}
+                                            onClick={() => setPreviewBrandId(brand.id)}
+                                            cursor="pointer"
+                                            align="center"
+                                            justify="center"
+                                            // Which plate is the brand's own choice: artwork is fixed ink that cannot be
+                                            // recoloured, and a light wordmark disappears on the light one.
+                                            bg={logoPlateBg(brand.logo_plate)}
+                                            w={{ base: "90px", sm: "auto" }}
+                                            h={{ base: "auto", sm: "100px" }}
+                                            p={3}
+                                            borderBottom={{ base: "none", sm: "1px solid" }}
+                                            borderRight={{ base: "1px solid", sm: "none" }}
+                                            borderColor="border"
+                                            flexShrink={0}
+                                        >
+                                            <BrandLogo
+                                                name={brand.name}
+                                                url={logoUrls[brand.logo_image_id]}
+                                                isResolving={isLogoResolving(brand.logo_image_id)}
+                                            />
+                                        </Flex>
+
+                                        <Flex direction="column" flex="1" minW={0}>
+                                            <Box p={{ base: 3, sm: 4 }} flex="1" display="flex" flexDirection="column" gap={1}>
+                                                <Text textStyle="cardTitle" color="text" lineClamp={1}>
+                                                    {brand.name}
+                                                </Text>
+
+                                                <Text textStyle="label" color="muted" lineClamp={1}>
+                                                    {brand.codes_count === 1
+                                                        ? t('brands.codesCountOne')
+                                                        : t('brands.codesCount', { count: brand.codes_count })}
+                                                </Text>
+
+                                                {partner && (
+                                                    <HStack gap={1} mt={1}>
+                                                        <Box
+                                                            w="16px" h="16px" flexShrink={0}
+                                                            borderRadius="control" overflow="hidden"
+                                                            bg={logoPlateBg(partner.logo_plate)} display="flex" alignItems="center" justifyContent="center"
+                                                        >
+                                                            <Image
+                                                                src={partnerLogoUrls[partner.logo_image_id]}
+                                                                alt={partner.name}
+                                                                w="full" h="full" objectFit="contain"
+                                                            />
+                                                        </Box>
+                                                        <Text textStyle="bodySm" color="muted" lineClamp={1}>
+                                                            {partner.name}
+                                                        </Text>
+                                                    </HStack>
+                                                )}
+
+                                                <HStack gap={1} mt={1} wrap="wrap">
+                                                    {brand.can_sell_brs && (
+                                                        <Box
+                                                            px={2} py={1} borderRadius="full"
+                                                            bg="primaryContainer"
+                                                            color="onPrimaryContainer"
+                                                            textStyle="label"
+                                                        >
+                                                            {t('brands.brsBadge')}
+                                                        </Box>
+                                                    )}
+                                                    {brand.is_default_brs_brand && (
+                                                        <Box
+                                                            px={2} py={1} borderRadius="full"
+                                                            bg="warningContainer"
+                                                            color="onWarningContainer"
+                                                            textStyle="label"
+                                                        >
+                                                            {t('brands.defaultBrsBadge')}
+                                                        </Box>
+                                                    )}
+                                                </HStack>
+                                            </Box>
+
+                                            <Separator borderColor="border" />
+                                            <CardActions
+                                                primary={{
+                                                    key: 'standards',
+                                                    label: t('partnersBrandsDialog.standardsAria'),
+                                                    icon: <MdStraighten />,
+                                                    onSelect: () => navigate(`/standards?brand=${brand.id}`),
+                                                }}
+                                                secondary={{
+                                                    key: 'codes',
+                                                    label: t('brands.codesAria'),
+                                                    icon: <MdKey />,
+                                                    onSelect: () => navigate(`/codes?brand=${brand.id}`),
+                                                }}
+                                                actions={[
+                                                    {
+                                                        key: 'edit',
+                                                        label: t('partnersBrandsDialog.editAria'),
+                                                        icon: <MdEdit />,
+                                                        onSelect: () => handleEdit(brand),
+                                                    },
+                                                    {
+                                                        key: 'delete',
+                                                        label: t('partnersBrandsDialog.deleteAria'),
+                                                        icon: <MdDeleteOutline />,
+                                                        destructive: true,
+                                                        onSelect: () => setDeletingBrand(brand),
+                                                    },
+                                                ]}
+                                            />
+                                        </Flex>
+                                    </Box>
+                                );
+                            })}
+                        </SimpleGrid>
                     )}
-                </Box>
-            </Box>
+
+                    <TablePagination
+                        page={page}
+                        totalPages={totalPages}
+                        totalRecords={filtered.length}
+                        pageSize={PAGE_SIZE}
+                        onPageChange={setPage}
+                    />
+                </>
+            )}
 
             <BrandFormDialog
                 open={formOpen}

@@ -92,6 +92,17 @@ they hide each other, including whichever was just clicked.
 Every select is `components/ui/AppSelect.tsx`. A `NativeSelect` hands Android the
 OS picker sheet, which ignores the theme entirely.
 
+### Lists and record pages
+
+Partners are a table from `md` and a two-line list below it; a row opens the
+record's own page (`/partners/:id`, `/cultivars/:id`), where the name, Editar and
+the ⋮ menu head the page and delete returns to the list. A partner page's tabs
+live in `?tab=` (`brands`, `codes`; none is the overview) and switch with
+`replace`, so Back leaves the record rather than walking its tabs. The Marcas
+and Códigos tabs are `BrandsGridContent`/`CodesGridContent` with `partnerId`
+set: the partner filter is gone, the page keeps its own title, and the add
+button is outlined because Editar is already the page's action.
+
 ### Dialogs and popovers
 
 The traps — childless `Dialog.CloseTrigger`, `size="full"` losing to the recipe's

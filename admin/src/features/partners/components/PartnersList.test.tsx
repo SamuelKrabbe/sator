@@ -3,7 +3,7 @@ import type { AuthUserResponse } from '@/features/users'
 import type { PartnerResponse, Brand, PartnerBrand } from '@/features/partners'
 import { ApiError } from '@/lib/api'
 import { toaster } from '@/components/ui'
-import { screen, userEvent, waitFor, fireEvent, loginAs, acceptLegalTerms } from '@/test/utils'
+import { screen, userEvent, waitFor, within, fireEvent, loginAs, acceptLegalTerms, renderApp } from '@/test/utils'
 
 const {
     loginMock,
@@ -106,8 +106,8 @@ function brand(id: string, partnerId: string): Brand {
     }
 }
 
-function code(id: string, partnerId: string, brandId: string): PartnerBrand {
-    return { id, partner_id: partnerId, brand_id: brandId, code: '1234', active_sessions: 0, created_at: '', updated_at: '' }
+function code(id: string, partnerId: string, brandId: string, value = '1234'): PartnerBrand {
+    return { id, partner_id: partnerId, brand_id: brandId, code: value, active_sessions: 0, created_at: '', updated_at: '' }
 }
 
 async function loginToPartners() {
@@ -146,8 +146,8 @@ async function pickCardAction(
     await testUser.click(await screen.findByRole('menuitem', { name }))
 }
 
-describe('PartnersGrid flow', () => {
-    it('renders an empty partners grid after login', async () => {
+describe('PartnersList flow', () => {
+    it('renders an empty partners list after login', async () => {
         acceptLegalTerms()
 
         await loginToPartners()
@@ -182,8 +182,8 @@ describe('PartnersGrid flow', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        // PartnersGrid renders a LoadingState skeleton in place of the whole
-        // header/grid until the bootstrap sync (mocked getPartners) resolves.
+        // PartnersList renders a LoadingState skeleton in place of the whole
+        // toolbar and list until the bootstrap sync (mocked getPartners) resolves.
         await screen.findByText('Nenhum parceiro encontrado.')
 
         // The label is responsive-hidden at jsdom's base breakpoint, so the accessible
@@ -372,7 +372,7 @@ describe('PartnersGrid flow', () => {
 
 // The old fallback pointed <img src> at ui-avatars.com while the real URL was
 // still resolving, so every card painted a stranger's avatar and then swapped.
-describe('PartnersGrid logo states', () => {
+describe('PartnersList logo states', () => {
     it('never requests a third-party avatar', async () => {
         acceptLegalTerms()
         serverPartners = [partner({ id: 'p-third-party', logo_image_id: 'img-third-party' })]
@@ -413,26 +413,6 @@ describe('PartnersGrid logo states', () => {
 
         expect(await screen.findByText('Missing Seeds')).toBeInTheDocument()
         await waitFor(() => expect(screen.queryByAltText('Missing Seeds')).not.toBeInTheDocument())
-    })
-    it('opens the logo preview from the card plate', async () => {
-        acceptLegalTerms()
-        serverPartners = [partner({ id: 'p-1', name: 'Sementes Germano', logo_image_id: 'img-germano' })]
-        getImageURLsMock.mockResolvedValue({
-            'img-germano': { url: 'https://cdn/germano.png', expires_at: futureISO() },
-        })
-
-        const testUser = userEvent.setup()
-        await loginToPartners()
-        await screen.findByText('Sementes Germano')
-
-        await testUser.click(screen.getByRole('button', { name: /Ver o logo de Sementes Germano/i }))
-
-        expect(await screen.findByRole('radio', { name: /escuro/i })).toBeInTheDocument()
-
-        // The focus trap restores focus on a timer; leaving the dialog open lets
-        // that fire after jsdom has torn the document down.
-        await testUser.keyboard('{Escape}')
-        await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
     })
 })
 
@@ -495,12 +475,113 @@ describe('Partners, their brands and their codes', () => {
     })
 })
 
+describe('PartnersList order', () => {
+    it('lists active partners first, each group by name', async () => {
+        acceptLegalTerms()
+        serverPartners = [
+            partner({ id: 'p-z', name: 'Zeta Seeds' }),
+            partner({ id: 'p-off', name: 'Alfa Seeds', is_active: false }),
+            partner({ id: 'p-b', name: 'Beta Seeds' }),
+        ]
+        await loginToPartners()
+        await screen.findByText('Zeta Seeds')
+
+        const names = screen.getAllByRole('link').map((a) => a.textContent).filter((n) => n?.endsWith('Seeds'))
+        expect(names).toEqual(['Beta Seeds', 'Zeta Seeds', 'Alfa Seeds'])
+    })
+})
+
+async function openPartnerPage(path: string) {
+    getMeMock.mockResolvedValue(authUser())
+    return renderApp(path)
+}
+
+describe('PartnerPage', () => {
+    beforeEach(() => toaster.remove())
+
+    it('opens from its row, and opens the logo preview from the page', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ id: 'p-1', name: 'Sementes Germano', logo_image_id: 'img-germano' })]
+        getImageURLsMock.mockResolvedValue({
+            'img-germano': { url: 'https://cdn/germano.png', expires_at: futureISO() },
+        })
+
+        const testUser = userEvent.setup()
+        await loginToPartners()
+        await testUser.click(await screen.findByRole('link', { name: 'Sementes Germano' }))
+
+        expect(await screen.findByRole('heading', { name: 'Sementes Germano' })).toBeInTheDocument()
+        await testUser.click(screen.getByRole('button', { name: /Ver o logo de Sementes Germano/i }))
+        expect(await screen.findByRole('radio', { name: /escuro/i })).toBeInTheDocument()
+
+        // The focus trap restores focus on a timer; leaving the dialog open lets
+        // that fire after jsdom has torn the document down.
+        await testUser.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
+    })
+
+    it('lands on the tab in the URL, showing only the codes this partner sells', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ id: 'p1', name: 'Basso' }), partner({ id: 'p2', name: 'Germano' })]
+        getAllBrandsMock.mockResolvedValue([brand('b1', 'p1'), brand('b3', 'p2')])
+        getAllPartnerBrandsMock.mockResolvedValue([code('c1', 'p1', 'b3', '1111'), code('c3', 'p2', 'b1', '3333')])
+
+        await openPartnerPage('/partners/p1?tab=codes')
+
+        expect(await screen.findByText('1111')).toBeInTheDocument()
+        expect(screen.queryByText('3333')).not.toBeInTheDocument()
+        expect(screen.getByRole('tab', { name: 'Códigos · 1' })).toHaveAttribute('aria-selected', 'true')
+        // The partner is the page: a filter that could pick another one would contradict it.
+        expect(screen.queryByRole('button', { name: 'Filtrar por parceiro' })).not.toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Filtrar por marca' })).toBeInTheDocument()
+    })
+
+    it('switches to the brands this partner owns', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ id: 'p1', name: 'Basso' }), partner({ id: 'p2', name: 'Germano' })]
+        getAllBrandsMock.mockResolvedValue([brand('Ponto Alto', 'p1'), brand('Outra Marca', 'p2')])
+        const testUser = userEvent.setup()
+
+        await openPartnerPage('/partners/p1')
+        await testUser.click(await screen.findByRole('tab', { name: 'Marcas · 1' }))
+
+        expect(await screen.findByText('Ponto Alto')).toBeInTheDocument()
+        expect(screen.queryByText('Outra Marca')).not.toBeInTheDocument()
+    })
+
+    it('says the partner is gone for an unknown id, with a way back', async () => {
+        acceptLegalTerms()
+        const testUser = userEvent.setup()
+
+        await openPartnerPage('/partners/missing')
+
+        expect(await screen.findByText('Parceiro não encontrado')).toBeInTheDocument()
+        await testUser.click(screen.getByRole('button', { name: 'Voltar para Parceiros' }))
+        expect(await screen.findByText('Nenhum parceiro encontrado.')).toBeInTheDocument()
+    })
+
+    it('returns to the list after a delete', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ id: 'p1', name: 'Basso' })]
+        deletePartnerMock.mockImplementation(async () => { serverPartners = [] })
+        const testUser = userEvent.setup()
+
+        await openPartnerPage('/partners/p1')
+        await screen.findByRole('heading', { name: 'Basso' })
+        await pickCardAction(testUser, 'Excluir parceiro')
+        await testUser.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar' }))
+
+        expect(await screen.findByText('Nenhum parceiro encontrado.')).toBeInTheDocument()
+        expect(deletePartnerMock).toHaveBeenCalledWith('p1')
+    })
+})
+
 function futureISO() {
     return new Date(Date.now() + 60 * 60 * 1000).toISOString()
 }
 
 // Last: the toggle tests open a card menu without waiting for the sync, and after this test that race loses.
-describe('PartnersGrid edit clears', () => {
+describe('PartnersList edit clears', () => {
     it('sends a cleared website and description so the API can drop them', async () => {
         acceptLegalTerms()
 
@@ -515,8 +596,8 @@ describe('PartnersGrid edit clears', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        // Wait for the synced card: a menu opened before the sync re-renders it never opens.
-        await screen.findByText('acme.com.br')
+        // Wait for the synced row: a menu opened before the sync re-renders it never opens.
+        await screen.findByRole('link', { name: 'Acme Seeds' })
         await pickCardAction(testUser, 'Editar')
         await testUser.clear(await screen.findByDisplayValue('https://acme.com.br'))
         await testUser.clear(screen.getByDisplayValue('Sementes'))
@@ -528,12 +609,12 @@ describe('PartnersGrid edit clears', () => {
                 expect.objectContaining({ website_url: '', description: '' }),
             ),
         )
-        // Let the save's refetch land so it doesn't bleed into the next test.
-        await waitFor(() => expect(screen.queryByText('acme.com.br')).not.toBeInTheDocument())
+        // Let the dialog close so its focus trap doesn't bleed into the next test.
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     })
 })
 
-describe('PartnersGrid failed save', () => {
+describe('PartnersList failed save', () => {
     // The toaster is a module singleton: toasts from earlier tests in the file otherwise crowd this one out.
     beforeEach(() => toaster.remove())
 
