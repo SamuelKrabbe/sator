@@ -3,12 +3,13 @@ import { openDB } from "@/lib/db";
 
 const STORE = "feedback_queue";
 
-export async function enqueueFeedback(payload: FeedbackPayload): Promise<void> {
+export async function enqueueFeedback(payload: FeedbackPayload, sessionBrandId: string): Promise<void> {
   const db = await openDB();
   const item: QueuedFeedback = {
     ...payload,
     id: crypto.randomUUID(),
     queuedAt: new Date().toISOString(),
+    sessionBrandId,
   };
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");

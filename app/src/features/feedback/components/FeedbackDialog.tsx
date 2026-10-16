@@ -10,11 +10,13 @@ import { MdChatBubbleOutline } from "react-icons/md";
 import { toaster } from '@/components/ui';
 import { FormField, FormSelect } from '@/components/common';
 import { useLanguage } from '@/i18n';
+import { useAuth } from '@/features/auth';
 import { sendFeedback, enqueueFeedback } from '@/features/feedback';
 import type { FeedbackCategory } from '@/features/feedback';
 
 export function FeedbackDialog(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
     const { t } = useLanguage();
+    const { brand } = useAuth();
     const { open, onOpenChange } = props;
 
     const [category, setCategory] = useState<string>("");
@@ -41,7 +43,7 @@ export function FeedbackDialog(props: { open: boolean; onOpenChange: (open: bool
 
         try {
             if (!navigator.onLine) {
-                await enqueueFeedback(payload);
+                await enqueueFeedback(payload, brand?.id ?? '');
                 toaster.create({
                     title: t('feedback.queuedTitle'),
                     description: t('feedback.queuedDescription'),
@@ -63,7 +65,7 @@ export function FeedbackDialog(props: { open: boolean; onOpenChange: (open: bool
                     // Only a network TypeError is worth queueing; a server-returned error would just
                     // fail again.
                     if (err instanceof TypeError) {
-                        await enqueueFeedback(payload);
+                        await enqueueFeedback(payload, brand?.id ?? '');
                         toaster.create({
                             title: t('feedback.queuedTitle'),
                             description: t('feedback.queuedDescription'),
