@@ -16,8 +16,6 @@ export interface CardAction {
 interface CardActionsProps {
     /** The action worth a permanent target; everything else lives in the menu. */
     primary?: CardAction;
-    /** A second shortcut, for a card whose two destinations are both routine; the two split the row evenly. */
-    secondary?: CardAction;
     actions: CardAction[];
 }
 
@@ -43,7 +41,7 @@ function ShortcutButton({ action }: { action: CardAction }) {
 // Five unlabelled icons in a row asked the reader to recognise five glyphs and
 // put delete next to the action they press most. One primary target plus a menu
 // of named actions is the M3 shape, and it survives a 320px card.
-export function CardActions({ primary, secondary, actions }: CardActionsProps) {
+export function CardActions({ primary, actions }: CardActionsProps) {
     const { t } = useLanguage();
     const routine = actions.filter((a) => !a.destructive);
     const destructive = actions.filter((a) => a.destructive);
@@ -51,7 +49,6 @@ export function CardActions({ primary, secondary, actions }: CardActionsProps) {
     return (
         <HStack px={{ base: 2, sm: 3 }} py={{ base: 1, sm: 2 }} gap={2}>
             {primary && <ShortcutButton action={primary} />}
-            {secondary && <ShortcutButton action={secondary} />}
 
             <Menu.Root positioning={{ placement: "bottom-end" }}>
                 <Menu.Trigger asChild>
