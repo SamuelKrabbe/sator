@@ -122,12 +122,18 @@ describe('AccountPanel', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('links to credits below lg too', () => {
+    renderPanel()
+    expect(screen.getByRole('link', { name: /Créditos|Credits/ })).toHaveAttribute('href', '/credits')
+  })
+
   it('leaves users to the sidebar from lg up', () => {
     const original = window.matchMedia
     window.matchMedia = ((query: string) => ({ ...original(query), matches: true })) as typeof window.matchMedia
     try {
       renderPanel()
       expect(screen.queryByRole('link', { name: /Usuários|Users/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /Créditos|Credits/ })).not.toBeInTheDocument()
     } finally {
       window.matchMedia = original
     }

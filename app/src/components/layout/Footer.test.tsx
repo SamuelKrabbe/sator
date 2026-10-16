@@ -1,27 +1,27 @@
 import { render, screen } from '@testing-library/react'
 import { ChakraProvider } from '@chakra-ui/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { PartnerResponse } from '@/features/partners'
+import type { FooterCredit } from '@/features/credits'
 import { Footer } from '@/components/layout/Footer'
 import { system } from '@/theme'
 
-const { useAuthMock, useImageURLMock, useNavigationVariantMock } = vi.hoisted(() => ({
-    useAuthMock: vi.fn(),
-    useImageURLMock: vi.fn(),
+const { useFooterCreditsMock, useNavigationVariantMock } = vi.hoisted(() => ({
+    useFooterCreditsMock: vi.fn(),
     useNavigationVariantMock: vi.fn(),
 }))
 
-vi.mock('@/features/auth', () => ({ useAuth: useAuthMock }))
-vi.mock('@/features/images', () => ({ useImageURL: useImageURLMock }))
+vi.mock('@/features/credits', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    useFooterCredits: useFooterCreditsMock,
+}))
 vi.mock('@/components/layout/Navigation', () => ({ useNavigationVariant: useNavigationVariantMock }))
 
-function renderFooter({ partner = null, url = null, variant = 'bar' }: {
-    partner?: Partial<PartnerResponse> | null
-    url?: string | null
+async function renderFooter({ credits, variant = 'bar' }: {
+    credits?: FooterCredit[] | null
     variant?: 'bar' | 'rail'
 } = {}) {
-    useAuthMock.mockReturnValue({ partner })
-    useImageURLMock.mockReturnValue({ url, isLoading: false })
+    const { BUNDLED_CREDITS } = await import('@/features/credits')
+    useFooterCreditsMock.mockReturnValue(credits === undefined ? BUNDLED_CREDITS : credits)
     useNavigationVariantMock.mockReturnValue(variant)
     render(
         <ChakraProvider value={system}>
@@ -31,37 +31,51 @@ function renderFooter({ partner = null, url = null, variant = 'bar' }: {
 }
 
 describe('Footer credits', () => {
-    it('links MHM and Basso without fetching any partner list', () => {
-        renderFooter()
-        expect(screen.getByAltText('MHM Logo').closest('a')).toHaveAttribute('href', 'https://www.instagram.com/mhmagro/')
-        expect(screen.getByAltText('Basso Pancotte Logo').closest('a')).toHaveAttribute('href', 'https://bassopancotte.com.br')
+    it('falls back to Basso then MHM, each linked to its site', async () => {
+        await renderFooter()
+        expect(screen.getAllByRole('img').map((i) => i.getAttribute('alt'))).toEqual(['Basso Pancotte', 'MHM'])
+        expect(screen.getByAltText('Basso Pancotte').closest('a')).toHaveAttribute('href', 'https://bassopancotte.com.br')
+        expect(screen.getByAltText('MHM').closest('a')).toHaveAttribute('href', 'https://www.instagram.com/mhmagro/')
+        expect(screen.getAllByRole('separator')).toHaveLength(1)
+    })
+
+    it('draws the configured credits in order, from their cached logos', async () => {
+        await renderFooter({
+            credits: [
+                { id: 'a', name: 'Acme', logo: 'data:image/png;base64,QQ==', plate: 'light', link: 'https://acme.example' },
+                { id: 'b', name: 'Beta', logo: 'data:image/png;base64,Qg==', plate: 'dark' },
+                { id: 'c', name: 'Gama', logo: 'data:image/png;base64,Qw==', plate: 'light' },
+            ],
+        })
+
+        const imgs = screen.getAllByRole('img')
+        expect(imgs.map((i) => i.getAttribute('alt'))).toEqual(['Acme', 'Beta', 'Gama'])
+        expect(imgs[0]).toHaveAttribute('src', 'data:image/png;base64,QQ==')
+        expect(imgs[0].closest('a')).toHaveAttribute('href', 'https://acme.example')
+        // A credit with no site is not a dead link.
+        expect(imgs[1].closest('a')).toBeNull()
+        expect(screen.getAllByRole('separator')).toHaveLength(2)
+    })
+
+    it('draws no logo while the credits are still being read', async () => {
+        await renderFooter({ credits: null })
+        expect(screen.queryAllByRole('img')).toHaveLength(0)
+        expect(screen.getByRole('contentinfo')).toBeInTheDocument()
     })
 })
 
 describe('Footer bottom padding', () => {
     // Only the bar variant has a fixed bar to clear, asserted by the safe-area calc
     // rather than the theme's pixel value.
-    it('clears the fixed nav bar in the bar variant', () => {
-        renderFooter()
+    it('clears the fixed nav bar in the bar variant', async () => {
+        await renderFooter()
 
         expect(getComputedStyle(screen.getByRole('contentinfo')).paddingBottom).toContain('env(safe-area-inset-bottom)')
     })
 
-    it.each(['rail'] as const)('does not add nav-bar clearance in the %s variant', (variant) => {
-        renderFooter({ variant })
+    it.each(['rail'] as const)('does not add nav-bar clearance in the %s variant', async (variant) => {
+        await renderFooter({ variant })
 
         expect(getComputedStyle(screen.getByRole('contentinfo')).paddingBottom).not.toContain('env(safe-area-inset-bottom)')
-    })
-})
-
-describe('Footer credits order', () => {
-    const store = (overrides: Partial<PartnerResponse>) =>
-        ({ id: 'p', slug: 'p', logo_image_id: 'img', is_active: true, created_at: '', updated_at: '', ...overrides })
-
-    it('shows only Basso then MHM, whoever is signed in', () => {
-        renderFooter({ partner: store({ name: 'Vetmais', logo_plate: 'light' }), url: 'blob:vetmais' })
-        const alts = screen.getAllByRole('img').map((i) => i.getAttribute('alt'))
-        expect(alts).toEqual(['Basso Pancotte Logo', 'MHM Logo'])
-        expect(screen.getAllByRole('separator')).toHaveLength(1)
     })
 })

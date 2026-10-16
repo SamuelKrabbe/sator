@@ -220,7 +220,9 @@ export function PartnersGrid() {
                 title: t('partners.removeErrorToast'),
                 description: err instanceof ApiError && err.code === 'brand_resold'
                     ? t('partners.resoldError')
-                    : t('partners.removeErrorDescription'),
+                    : err instanceof ApiError && err.code === 'partner_is_credited'
+                        ? t('partners.creditedError')
+                        : t('partners.removeErrorDescription'),
                 type: "error",
                 duration: 4000,
                 closable: true,

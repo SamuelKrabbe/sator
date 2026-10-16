@@ -437,6 +437,9 @@ describe('PartnersGrid logo states', () => {
 })
 
 describe('Partners, their brands and their codes', () => {
+    // Two delete-refusal toasts in a row: the first one's would crowd the second out.
+    beforeEach(() => toaster.remove())
+
     it('explains why a partner whose brand is resold cannot be deleted', async () => {
         acceptLegalTerms()
         serverPartners = [partner({ name: 'Basso' })]
@@ -448,6 +451,20 @@ describe('Partners, their brands and their codes', () => {
         await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
         expect(
             await screen.findByText('Outro parceiro ainda vende uma marca deste parceiro. Exclua os códigos dele em Códigos primeiro.'),
+        ).toBeInTheDocument()
+    })
+
+    it('explains why a credited partner cannot be deleted', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ name: 'Basso' })]
+        deletePartnerMock.mockRejectedValue(new ApiError('prose the client must not read', 409, 'partner_is_credited'))
+        await loginToPartners()
+        const testUser = userEvent.setup()
+        await screen.findByText('Basso')
+        await pickCardAction(testUser, 'Excluir parceiro')
+        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+        expect(
+            await screen.findByText('Este parceiro está nos créditos do rodapé. Remova-o em Créditos primeiro.'),
         ).toBeInTheDocument()
     })
 

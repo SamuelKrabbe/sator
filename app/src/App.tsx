@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { AppShell, PageContainer } from "@/components/layout"
 import { useWarmReportLogos } from "@/features/calculator/hooks/useWarmReportLogos"
 import { ProtectedRoute, GuestRoute, SignIn } from "@/features/auth"
+import { CreditsProvider } from "@/features/credits"
 import { useLegalAcceptance, AcceptTerms } from "@/features/legal"
 import { SPVCalculator } from "@/features/calculator"
 import { ComparisonPage } from "@/features/calculator/components/ComparisonPage"
@@ -27,7 +28,9 @@ function Layout() {
     const location = useLocation();
     useWarmReportLogos();
 
+    // Inside the protected route: credit logos resolve only for a signed-in brand.
     return (
+        <CreditsProvider>
         <AppShell>
             <PageContainer>
                 {/* M3 fade-through between destinations: the outgoing page leaves
@@ -53,6 +56,7 @@ function Layout() {
                 </AnimatePresence>
             </PageContainer>
         </AppShell>
+        </CreditsProvider>
     );
 }
 

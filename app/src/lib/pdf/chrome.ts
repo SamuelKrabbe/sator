@@ -2,7 +2,9 @@ import type { ClientData } from '@/features/calculator';
 import type { DictKey } from '@/i18n';
 import { BASSO_WEBSITE_URL } from '@/constants/credits';
 import type { WatermarkData, WatermarkFallbacks } from './types';
-import { FOOTER_CREDITS, FOOTER_LOGO_HEIGHT_MM, layoutFooterLogos, loadLogos } from './logoRow';
+import { BUNDLED_CREDITS } from '@/features/credits/footerCredits';
+import type { FooterCredit } from '@/features/credits/types';
+import { FOOTER_LOGO_HEIGHT_MM, layoutFooterLogos, loadLogos } from './logoRow';
 
 declare const __APP_NAME__: string
 declare const __APP_VERSION__: string
@@ -81,8 +83,12 @@ export const PDF_COLORS = {
   neutralMedium: [233, 236, 239] as [number, number, number],
   text: [52, 58, 64] as [number, number, number],
   textLight: [108, 117, 125] as [number, number, number],
-  white: [255, 255, 255] as [number, number, number]
+  white: [255, 255, 255] as [number, number, number],
+  // logoPlateDark (gray.900): light-ink artwork disappears on the white page without it.
+  logoPlateDark: [21, 26, 22] as [number, number, number],
 }
+
+const FOOTER_PLATE_PAD_MM = 1.2
 
 export interface DrawnHeader {
   headerHeight: number
@@ -206,6 +212,8 @@ export async function drawWatermarksAndFooter(
   watermarkData: WatermarkData,
   watermarkFallbacks: WatermarkFallbacks,
   t: Translate,
+  // The seller and the brand belong to the watermark; the footer credits only these.
+  footerCredits: FooterCredit[] = BUNDLED_CREDITS,
 ): Promise<boolean> {
   const colors = PDF_COLORS
   const pageWidth = doc.internal.pageSize.width
@@ -266,13 +274,13 @@ const footerY = pageHeight - 15
 const logoY = footerY - 1
 
 const footerPx = Math.round((FOOTER_LOGO_HEIGHT_MM / MM_PER_INCH) * 300)
-const footerImages: { dataUrl: string; aspect: number; link: string }[] = []
-for (const credit of FOOTER_CREDITS) {
+const footerImages: { dataUrl: string; aspect: number; link?: string; plate: FooterCredit['plate'] }[] = []
+for (const credit of footerCredits) {
   try {
-    const { dataUrl, width, height } = await loadImageWithOpacity(await fetchImageAsDataUrl(credit.source), 1, footerPx)
-    footerImages.push({ dataUrl, aspect: width / height, link: credit.link })
+    const { dataUrl, width, height } = await loadImageWithOpacity(await fetchImageAsDataUrl(credit.logo), 1, footerPx)
+    footerImages.push({ dataUrl, aspect: width / height, link: credit.link, plate: credit.plate })
   } catch (e) {
-    console.warn(`Could not render footer logo (${credit.source}):`, e)
+    console.warn(`Could not render footer logo (${credit.name}):`, e)
   }
 }
 const footerSlots = layoutFooterLogos(footerImages.map((f) => f.aspect), 210)
@@ -300,8 +308,19 @@ for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
   footerImages.forEach((img, i) => {
     const slot = footerSlots[i]
     const y = logoY + (FOOTER_LOGO_HEIGHT_MM - slot.height) / 2
-    doc.addImage(img.dataUrl, 'PNG', slot.x, y, slot.width, slot.height)
-    doc.link(slot.x, y, slot.width, slot.height, { url: img.link })
+    let art = { x: slot.x, y, width: slot.width, height: slot.height }
+    if (img.plate === 'dark') {
+      // Inset inside the slot rather than padded out of it: a padded plate ran into
+      // the line of text under the row.
+      const pad = FOOTER_PLATE_PAD_MM
+      const height = slot.height - 2 * pad
+      const width = height * img.aspect
+      art = { x: slot.x + (slot.width - width) / 2, y: y + pad, width, height }
+      doc.setFillColor(...colors.logoPlateDark)
+      doc.roundedRect(art.x - pad, y, width + 2 * pad, slot.height, pad, pad, 'F')
+    }
+    doc.addImage(img.dataUrl, 'PNG', art.x, art.y, art.width, art.height)
+    if (img.link) doc.link(art.x, art.y, art.width, art.height, { url: img.link })
   })
 
   doc.setFontSize(7)

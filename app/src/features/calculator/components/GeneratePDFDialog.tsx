@@ -141,7 +141,7 @@ export function GeneratePdfDialog({
             setIsLoading(true);
 
             const { buildPdfDocument } = await import("@/lib/pdf");
-            const { watermarkData, watermarkFallbacks } = await resolveForGeneration();
+            const { watermarkData, watermarkFallbacks, footerCredits } = await resolveForGeneration();
 
             const built = await buildPdfDocument(
                 spvResult,
@@ -152,6 +152,7 @@ export function GeneratePdfDialog({
                 language,
                 activeStandards,
                 spvAreaResult ?? undefined,
+                footerCredits,
             );
 
             if (!built) {

@@ -46,5 +46,7 @@
   "src/components/common/ConfirmDialog.tsx",
   "src/components/common/LogoPreviewDialog.tsx",
   "src/components/common/logoArtwork.tsx",
-  "src/components/common/CardActions.tsx"
+  "src/components/common/CardActions.tsx",
+  "src/features/credits/components/CreditsPage.tsx",
+  "src/features/credits/components/CreditDialog.tsx"
 ]

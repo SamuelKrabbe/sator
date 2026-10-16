@@ -56,7 +56,7 @@ src/
 ├── assets/        # icon masters; the shipped icons live in public/
 ├── components/    # shared primitives (common/, layout/, ui/)
 ├── constants/
-├── features/      # auth, brs, calculator, cultivars, events,
+├── features/      # auth, brs, calculator, credits, cultivars, events,
 │                  # feedback, images, legal, partners, standards
 ├── i18n/          # translations/{pt,en,es}.ts — all three need every key
 ├── lib/           # db (IndexedDB), pdf, pwa (worker registration + update prompt)
@@ -163,6 +163,21 @@ carries no value, which reads as `light` — the same plate it was already drawn
 on, so no `DB_VERSION` bump was needed.
 
 The watermark takes no plate: it bakes at 9% alpha onto white paper regardless.
+
+### Credits
+
+Both footers, the screen's and the report's, draw the credits staff order in
+`admin/` (`GET /credits`, at most four). `CreditsProvider` sits inside the signed-in
+layout, shows the IndexedDB copy first and replaces it from the network on mount
+and on `credits` events; the store is global, not brand-scoped, and survives
+sign-out. Logos go through the report logo cache, so a footer seen online still
+draws offline. An empty list, a list never fetched, or one whose logos none could
+be had shows the bundled Basso then MHM (`BUNDLED_CREDITS`); while the cache is
+still being read the plate stays empty rather than flash that pair.
+
+Each credit carries its own plate. The row keeps one shared plate for dark-ink
+artwork; a `dark` credit gets a `logoPlateDark` patch of its own, in the report
+inset inside its slot so it cannot reach the text line below.
 
 ### Code splitting
 

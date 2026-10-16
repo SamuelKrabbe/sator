@@ -6,4 +6,5 @@ export const SSE_ENTITIES = {
   cultivars: ["cultivars", "cultivar_details"],
   standards: ["brand_standards"],
   partners: ["partners"],
+  credits: ["credits"],
 } as const;

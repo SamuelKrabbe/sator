@@ -3,6 +3,7 @@ import { useAuth, SessionExpiredError } from '@/features/auth';
 import { getPartnerByID } from '@/features/partners';
 import { getLogoDataUrl } from '@/features/images';
 import { getBrsBrand, type BrsBrand } from '@/features/brs';
+import { BUNDLED_CREDITS, loadFooterCredits, type FooterCredit } from '@/features/credits';
 import type { WatermarkData, WatermarkFallbacks } from '@/lib/pdf';
 
 export type BrsError = 'unconfigured' | 'logo-failed' | 'session-expired' | null;
@@ -10,6 +11,7 @@ export type BrsError = 'unconfigured' | 'logo-failed' | 'session-expired' | null
 export interface ResolvedWatermark {
     watermarkData: WatermarkData;
     watermarkFallbacks: WatermarkFallbacks;
+    footerCredits: FooterCredit[];
 }
 
 // One message per failure mode: the generic copy names only one of the three ways
@@ -151,7 +153,10 @@ export function usePdfWatermark(isBrs: boolean) {
             partnerWebsiteUrl,
         };
 
+        const footerCredits = brand?.id ? await loadFooterCredits(brand.id) : BUNDLED_CREDITS;
+
         return {
+            footerCredits,
             watermarkData: resolveWatermark(isBrs, sessionWatermark, brsWatermarkData)!,
             watermarkFallbacks: isBrs
                 // No fallback for the licensed logo: an approximate brand mark on a BRS report is

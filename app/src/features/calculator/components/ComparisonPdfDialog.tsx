@@ -92,7 +92,7 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
             setIsLoading(true);
 
             const { buildComparisonPdf } = await import('@/lib/pdf');
-            const { watermarkData, watermarkFallbacks } = await resolveForGeneration();
+            const { watermarkData, watermarkFallbacks, footerCredits } = await resolveForGeneration();
 
             const built = await buildComparisonPdf(
                 a,
@@ -101,6 +101,7 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
                 watermarkData,
                 watermarkFallbacks,
                 language,
+                footerCredits,
             );
 
             if (!built) {

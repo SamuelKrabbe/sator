@@ -13,6 +13,7 @@ import {
   type ComparisonEntry,
   type ClientData,
 } from '@/features/calculator';
+import type { FooterCredit } from '@/features/credits/types';
 import type { WatermarkData, WatermarkFallbacks } from './types';
 import { PDF_COLORS, drawHeader, drawWatermarksAndFooter } from './chrome';
 import type { BuiltPdf } from './pdf';
@@ -30,6 +31,7 @@ export async function buildComparisonPdf(
   watermarkData: WatermarkData,
   watermarkFallbacks: WatermarkFallbacks,
   language: Language,
+  footerCredits?: FooterCredit[],
 ): Promise<BuiltPdf | null> {
   const t = (key: DictKey, params?: Record<string, string | number>) =>
     interpolate(lookup(dictionaries[language], key), params)
@@ -204,7 +206,7 @@ export async function buildComparisonPdf(
     currentY = doc.lastAutoTable.finalY + 8
   }
 
-  if (!(await drawWatermarksAndFooter(doc, watermarkData, watermarkFallbacks, t))) {
+  if (!(await drawWatermarksAndFooter(doc, watermarkData, watermarkFallbacks, t, footerCredits))) {
     return null
   }
 

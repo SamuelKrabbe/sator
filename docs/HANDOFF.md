@@ -289,6 +289,8 @@ event (a credited partner's update emits one too), and `credits` is on the brand
 sessions' visible-entity allowlist. An empty table means the clients fall back to
 the bundled Basso and MHM. A credited partner cannot be deleted
 (`partner_is_credited`). Routes, bodies and codes: `api/README.md`, "Credits".
+Staff edit the list on `admin/`'s `/credits`; `app/` caches it in IndexedDB and
+draws both footers from it (`app/README.md`, "Credits").
 
 ### 3.4 Images
 
@@ -343,11 +345,11 @@ measures the contrast on each plate and names the one that clears AA.
 
 A report's watermark carries the seller partner and the brand (Basso is the
 seller when Basso's own code is in use). Both footers, the app's and the
-report's, credit Basso then MHM and nothing else, whoever is signed in — the
-commercial manager's rule; the form asked which logos a report carries, not
-where. The seller's own logo is in the app's account panel instead, under the
-partner line. The credits' links come from `app/src/constants/credits.ts`, not
-from the partner list.
+report's, draw the credits staff configure in `admin/` (§3.3a), the same for
+whoever is signed in — never the seller's own logo, which is in the app's account
+panel instead, under the partner line. `app/` caches the list in IndexedDB and
+falls back to the bundled Basso then MHM while it is empty or was never fetched;
+those two links live in `app/src/constants/credits.ts`.
 
 **`GET /partners` is staff-only, and answers a brand session 403, not 401.** The
 footer used to fetch it, which cached every partner on every device and let one
