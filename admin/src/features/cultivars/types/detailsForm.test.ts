@@ -1,20 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
-import { DetailsForm } from './DetailsForm';
+import { describe, it, expect } from 'vitest';
 import {
   cleanDetailsDTO,
   detailsToForm,
   detailsFormError,
   emptyDetailsForm,
   type CultivarDetailsResponse,
-  type CultivarDetailsRequest,
 } from '@/features/cultivars';
-import { render, screen, fireEvent } from '@/test/utils';
-import { dictionaries, lookup } from '@/i18n';
-
-// Resolve labels through the same dictionary rather than hardcoding copy that could
-// drift from the translations.
-const growthFormLabel = lookup(dictionaries.pt, 'cultivarsDetails.growthForm');
-const usageLabel = lookup(dictionaries.pt, 'cultivarsDetails.usage');
 
 function details(overrides: Partial<CultivarDetailsResponse> = {}): CultivarDetailsResponse {
   return {
@@ -58,46 +49,6 @@ describe('detailsToForm', () => {
   });
 });
 
-describe('DetailsForm', () => {
-  it("renders the value the mapper produced — the staff member's original language", () => {
-    const form = detailsToForm(
-      details({
-        growth_form: { pt: 'Touceira', en: 'Bunch grass', es: '', source_lang: 'en' },
-      }),
-    );
-
-    render(<DetailsForm form={form} onChange={vi.fn()} />);
-
-    expect(screen.getByLabelText(growthFormLabel)).toHaveValue('Bunch grass');
-  });
-
-  // These used to send null on clear, which COALESCE reads as "leave unchanged", so
-  // clearing never cleared. They must send the empty string through.
-  it('sends an empty string, not null, when a field is cleared', () => {
-    const onChange = vi.fn();
-    const form: CultivarDetailsRequest = { ...emptyDetailsForm(), growth_form: 'Touceira' };
-
-    render(<DetailsForm form={form} onChange={onChange} />);
-
-    fireEvent.change(screen.getByLabelText(growthFormLabel), { target: { value: '' } });
-
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ growth_form: '' }));
-  });
-
-  it('sends an empty string, not null, when usage is cleared', () => {
-    const onChange = vi.fn();
-    const form: CultivarDetailsRequest = { ...emptyDetailsForm(), usage: 'Pastejo' };
-
-    render(<DetailsForm form={form} onChange={onChange} />);
-
-    fireEvent.change(screen.getByLabelText(usageLabel), { target: { value: '' } });
-
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ usage: '' }));
-  });
-});
-
-// Every resend of unchanged text re-runs DeepL (up to six calls), so an outage would
-// block a range-only edit with a 502.
 describe('cleanDetailsDTO text', () => {
   const loaded = detailsToForm(
     details({
@@ -171,22 +122,5 @@ describe('detailsFormError', () => {
   it('flags a decimal rainfall or indicator', () => {
     expect(detailsFormError({ ...base, rainfall_min_mm: 800.5 })).toBe('integerRequiredError');
     expect(detailsFormError({ ...base, ind_cold_tolerance: 3.5 })).toBe('integerRequiredError');
-  });
-});
-
-describe('DetailsForm validation', () => {
-  it('shows the translated message for an inverted range and keeps whole-number steps', () => {
-    const form: CultivarDetailsRequest = { ...emptyDetailsForm(), height_cm: { lower: '120', upper: '80' } };
-
-    render(<DetailsForm form={form} onChange={vi.fn()} error="rangeInvertedError" />);
-
-    expect(screen.getByRole('alert')).toHaveTextContent(lookup(dictionaries.pt, 'cultivarsDetails.rangeInvertedError'));
-    expect(screen.getByLabelText(lookup(dictionaries.pt, 'cultivarsDetails.minRainfallMm'))).toHaveAttribute('step', '1');
-  });
-
-  it('renders no alert when the form is valid', () => {
-    render(<DetailsForm form={emptyDetailsForm()} onChange={vi.fn()} error={null} />);
-
-    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

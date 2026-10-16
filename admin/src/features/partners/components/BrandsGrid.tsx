@@ -214,12 +214,11 @@ export function BrandsGrid() {
                                     </Box>
                                 </HeaderActionOverlay>
 
-                                {/* Inline from lg: at 768 it squeezed the title to "M…". */}
-                                <HeaderActionOverlay icon={<MdFilterList />} label={t('brands.partnerFilterLabel')} closeLabel={t('common.close')} inlineFrom="lg">
+                                <HeaderActionOverlay icon={<MdFilterList />} label={t('brands.partnerFilterLabel')} closeLabel={t('common.close')}>
                                     <AppSelect
-                                        w={{ base: "full", lg: "auto" }}
+                                        w={{ base: "full", md: "auto" }}
                                         // 180px cut "Todos os parceiros" to "Todos os…".
-                                        minW={{ lg: "200px" }}
+                                        minW={{ md: "200px" }}
                                         label={t('brands.partnerFilterLabel')}
                                         placeholder={t('brands.allPartnersOption')}
                                         emptyOptionLabel={t('brands.allPartnersOption')}

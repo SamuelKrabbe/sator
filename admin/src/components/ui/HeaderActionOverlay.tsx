@@ -8,14 +8,12 @@ export interface HeaderActionOverlayProps {
   label: string;
   closeLabel: string;
   children: ReactNode;
-  /** Where the control goes inline. A page with more actions than the row holds at
-      md collapses them until a wider breakpoint. */
-  inlineFrom?: "md" | "lg" | "xl";
 }
 
 // Below md the header cannot hold these controls, so they collapse to an icon over
-// a full-width panel. One shared openOverlayId keeps two panels off one row.
-export function HeaderActionOverlay({ icon, label, closeLabel, children, inlineFrom = "md" }: HeaderActionOverlayProps) {
+// a full-width panel; from md PageActions is a toolbar with room for them all. One
+// shared openOverlayId keeps two panels off one row.
+export function HeaderActionOverlay({ icon, label, closeLabel, children }: HeaderActionOverlayProps) {
   const id = useId();
   const { openOverlayId, openOverlay, closeOverlay } = useHeaderOverlay();
   const expanded = openOverlayId === id;
@@ -27,7 +25,7 @@ export function HeaderActionOverlay({ icon, label, closeLabel, children, inlineF
 
   // Branch in JS: a CSS toggle would leave the inline and overlay copies both
   // mounted and reactive.
-  const isWide = useBreakpointValue({ base: false, [inlineFrom]: true }, { ssr: false }) ?? false;
+  const isWide = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
 
   useEffect(() => {
     if (!expanded) return;

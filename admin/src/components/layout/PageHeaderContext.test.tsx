@@ -1,6 +1,10 @@
-import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi } from 'vitest'
+import { render as rtlRender, screen } from '@testing-library/react'
+import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { PageHeaderProvider, usePageHeader, usePageHeaderTitle, PageActions, PAGE_ACTIONS_SLOT_ID } from './PageHeaderContext'
+
+// PageActions branches on a Chakra breakpoint, so every render needs the system.
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: ({ children }) => <ChakraProvider value={defaultSystem}>{children}</ChakraProvider> })
 
 function HeaderProbe() {
   const titleKey = usePageHeaderTitle()
@@ -64,5 +68,21 @@ describe('PageHeaderContext', () => {
       </PageHeaderProvider>,
     )
     expect(screen.getByTestId('slot')).toContainElement(screen.getByRole('button', { name: 'Novo usuário' }))
+  })
+
+  it('renders actions in place as a toolbar from md, leaving the header slot empty', () => {
+    const spy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: true, media: query, onchange: null, addListener: () => {}, removeListener: () => {},
+      addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    }))
+    render(
+      <PageHeaderProvider>
+        <HeaderProbe />
+        <Page titleKey="pageTitles.users" />
+      </PageHeaderProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Novo usuário' })).toBeInTheDocument()
+    expect(screen.getByTestId('slot')).toBeEmptyDOMElement()
+    spy.mockRestore()
   })
 })

@@ -2,7 +2,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Box, Flex } from '@chakra-ui/react';
 import { Sidebar, MobileNav, Header, PageHeaderProvider } from '@/components/layout';
 import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage, ProfilePage, PromotionNotifier } from '@/features/auth'
-import { CultivarsTable } from '@/features/cultivars'
+import { CultivarPage, CultivarsTable } from '@/features/cultivars'
 import { UsersTable } from '@/features/users'
 import { PartnersGrid, BrandsGrid, CodesGrid } from '@/features/partners'
 import { StandardsPage } from '@/features/standards'
@@ -36,6 +36,7 @@ function Layout() {
                             <Route path="/codes" element={<CodesGrid />} />
                             <Route path="/standards" element={<StandardsPage />} />
                             <Route path="/cultivars" element={<CultivarsTable />} />
+                            <Route path="/cultivars/:id" element={<CultivarPage />} />
                             <Route path="/users" element={<UsersTable />} />
                             <Route path="/credits" element={<CreditsPage />} />
                             <Route path="/profile" element={<ProfilePage />} />

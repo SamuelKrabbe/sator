@@ -179,12 +179,10 @@ export function CodesGrid() {
                                     </Box>
                                 </HeaderActionOverlay>
 
-                                {/* Four actions overflow the 52px row until xl: at 768 they pushed the title
-                                    out and the add button off-screen. */}
-                                <HeaderActionOverlay icon={<MdFilterList />} label={t('codes.partnerFilterLabel')} closeLabel={t('common.close')} inlineFrom="xl">
+                                <HeaderActionOverlay icon={<MdFilterList />} label={t('codes.partnerFilterLabel')} closeLabel={t('common.close')}>
                                     <AppSelect
-                                        w={{ base: "full", xl: "auto" }}
-                                        minW={{ xl: "200px" }}
+                                        w={{ base: "full", md: "auto" }}
+                                        minW={{ md: "200px" }}
                                         label={t('codes.partnerFilterLabel')}
                                         placeholder={t('codes.allPartnersOption')}
                                         emptyOptionLabel={t('codes.allPartnersOption')}
@@ -194,10 +192,10 @@ export function CodesGrid() {
                                     />
                                 </HeaderActionOverlay>
 
-                                <HeaderActionOverlay icon={<MdFilterList />} label={t('codes.brandFilterLabel')} closeLabel={t('common.close')} inlineFrom="xl">
+                                <HeaderActionOverlay icon={<MdFilterList />} label={t('codes.brandFilterLabel')} closeLabel={t('common.close')}>
                                     <AppSelect
-                                        w={{ base: "full", xl: "auto" }}
-                                        minW={{ xl: "200px" }}
+                                        w={{ base: "full", md: "auto" }}
+                                        minW={{ md: "200px" }}
                                         label={t('codes.brandFilterLabel')}
                                         placeholder={t('codes.allBrandsOption')}
                                         emptyOptionLabel={t('codes.allBrandsOption')}

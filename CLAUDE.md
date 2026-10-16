@@ -227,11 +227,12 @@ paints as an opaque block in WhatsApp). `compress: true`: 3.9MB → 110KB.
 its dep tree in — anchor the match at the package boundary.
 
 ### admin/ specifics
-A page does not render its own actions: `usePageHeader(titleKey)` plus
-`PageActions` into `PAGE_ACTIONS_SLOT_ID`, ordered search, filter, create, empty
-slots omitted; below `md` they collapse into icon triggers over the 52px header
-row — or below `inlineFrom` (`lg`/`xl`) where the row cannot hold them; measure
-every width in Chromium, not jsdom. Branch with `useBreakpointValue(..., { ssr: false })` and one early return,
+A page places its actions with `usePageHeader(titleKey)` plus `PageActions`,
+ordered search, filter, create (always last), empty slots omitted. From `md`
+`PageActions` is a toolbar above the content it sits in, create pushed to the
+end, as in Cloud Console; below `md` it portals into `PAGE_ACTIONS_SLOT_ID` and
+the controls collapse into icon triggers over the 52px header row. Measure every
+width in Chromium, not jsdom. Branch with `useBreakpointValue(..., { ssr: false })` and one early return,
 never a CSS `display` toggle. Every select is `components/ui/AppSelect.tsx`.
 `boxSizing="content-box"` plus `w="full"` adds the padding *on top* of 100% —
 carry a safe-area inset in the height instead.

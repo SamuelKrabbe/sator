@@ -3,6 +3,7 @@
    surfaces for one mechanism. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { HStack, useBreakpointValue } from '@chakra-ui/react'
 import type { DictKey } from '@/i18n'
 
 export const PAGE_ACTIONS_SLOT_ID = 'page-actions-slot'
@@ -68,7 +69,11 @@ export function usePageHeader(titleKey: DictKey | null): void {
   }, [titleKey, setTitleKey])
 }
 
+// From md the actions are a toolbar above the content they act on, as in Cloud
+// Console: search and filters at the start, create (always last) at the end. Below
+// md the 52px top app bar holds them as icons, the M3 phone shape.
 export function PageActions({ children }: { children: React.ReactNode }) {
+  const inToolbar = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false
   const [slot, setSlot] = useState<HTMLElement | null>(null)
 
   // The slot is not in the DOM during the page's first render, so it resolves in an
@@ -78,6 +83,13 @@ export function PageActions({ children }: { children: React.ReactNode }) {
     setSlot(document.getElementById(PAGE_ACTIONS_SLOT_ID))
   }, [])
 
+  if (inToolbar) {
+    return (
+      <HStack gap={2} mb={6} flexWrap="wrap" css={{ "& > :last-child": { marginInlineStart: "auto" } }}>
+        {children}
+      </HStack>
+    )
+  }
   if (!slot) return null
   return createPortal(children, slot)
 }

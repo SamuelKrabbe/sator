@@ -16,7 +16,13 @@ are for browsing media. This adopts that shape.
 
 - At `lg` and up the sidebar names the page, so the header `<h1>` is `srOnly`:
   still the page's first heading for a screen reader, no longer painted. The
-  header holds brand + page actions.
+  header holds the brand and app-wide items only.
+- **Create, search and filter move out of the header** into a toolbar directly
+  above the list they act on (search start, create end), as Cloud Console does.
+  On a detail page's tab the toolbar sits inside the tab panel, so "Novo código"
+  is above the codes and prefilled with the record; it is outlined there, since
+  the record's own Editar is the page's primary action. Reverses the
+  `PageActions`-into-header rule in `CLAUDE.md`; update it when this lands.
 - Below `lg` there is no sidebar; the title stays visible (M3 top app bar).
 - A detail page's breadcrumb is its visible heading (below).
 
@@ -54,19 +60,29 @@ the cross-partner views.
 The user finds the current details drawer (`CultivarDetailsDrawer`) messy. It
 moves to the same detail-page shape so all records read alike:
 
-- Heading row: breadcrumb (`Cultivares › <name>`), species trade name
-  (`species_genus`, read from the field, never parsed from the binomial),
-  BRS flag, actions.
-- Sections in M3 grouped lists instead of one long form: **Identificação**,
-  **Ciclo e porte** (ranges render "—" when missing), **Uso e forma de
-  crescimento** (per-locale fields, a bare string is a pre-i18n Portuguese
-  record), **Padrões**.
-- Read view by default; **Editar** switches a section to its form, saved per
-  section, so a long form no longer scrolls under a sticky button. Edits still
-  start from the fresh `refreshDetails` read.
-- Before designing the sections, screenshot the current drawer in Chromium at
-  360 and 1440 and list what is wrong with it; the sections above are the
-  starting point, not final.
+- Heading row: breadcrumb (`Cultivares › <name>`), name, BRS chip, species
+  trade name (`species_genus`, read from the field, never parsed from the
+  binomial) beside the binomial. Name and BRS are edited from the header
+  (Renomear + ⋮, which also holds delete → back to the list); no
+  Identificação card.
+- Cards of label/value rows instead of one long form, two columns from `lg`:
+  **Ciclo e porte** (cycle, height, sowing depth, min rainfall), **Produção e
+  qualidade** (forage production, protein), **Indicadores** (0–20), **Uso e
+  forma de crescimento** (per-locale fields, a bare string is a pre-i18n
+  Portuguese record; show which language it was written in). Units sit on the
+  value ("100–150 cm"); missing renders "—". Labels sentence case, muted.
+- Indicator bars are **one colour** (primary). The old red/yellow/green judged
+  each score good or bad, which misleads: a high soil-fertility score means the
+  grass needs richer soil.
+- No Padrões card: PMS stays on the Padrões page.
+- Read view by default; **Editar** turns one card into its form with Salvar /
+  Cancelar inside the card — no sticky footer. One card open at a time; opening
+  another with unsaved changes asks first. A range error shows under its field,
+  not only in a toast. Edits still start from the fresh details read.
+- Below `lg`: one column, labels above values, top bar with back arrow + name
+  instead of the breadcrumb.
+- Mockup (approved 2026-10-16, v2):
+  https://claude.ai/code/artifact/4e2d2725-6565-4fc1-a0a3-f94a85b50953
 
 ## Order of work
 

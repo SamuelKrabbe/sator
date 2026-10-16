@@ -10,6 +10,7 @@ import {
     Badge,
 } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { MdDeleteOutline, MdEdit, MdAdd, MdList, MdSearch, MdFilterList } from "react-icons/md";
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
@@ -19,7 +20,6 @@ import {
   useCultivars,
   CultivarDialog,
   type CultivarSubmitData,
-  CultivarDetailsDrawer
 } from "@/features/cultivars";
 import { useLanguage } from "@/i18n";
 import { density } from "@/theme/density";
@@ -30,7 +30,7 @@ export function CultivarsTable() {
     usePageHeader('pageTitles.cultivars');
     const { cultivars, species, isLoading, error, refetch, create, update, remove } = useCultivars();
     const { t } = useLanguage();
-    const [cultivarDetails, setCultivarDetails] = useState<CultivarResponse | null>(null);
+    const navigate = useNavigate();
     const [search, setSearch] = useState("");
     const [genus, setGenus] = useState("");
     const [page, setPage] = useState(1);
@@ -152,12 +152,11 @@ export function CultivarsTable() {
                                 />
                             </Box>
                         </HeaderActionOverlay>
-                        {/* Inline from lg: at 768 it squeezed the title to "Cu…". */}
-                        <HeaderActionOverlay icon={<MdFilterList />} label={t('cultivars.genusFilterLabel')} closeLabel={t('common.close')} inlineFrom="lg">
+                        <HeaderActionOverlay icon={<MdFilterList />} label={t('cultivars.genusFilterLabel')} closeLabel={t('common.close')}>
                             <AppSelect
-                                w={{ base: "full", lg: "auto" }}
+                                w={{ base: "full", md: "auto" }}
                                 // 180px wrapped "Todos os gêneros" onto a hidden second line.
-                                minW={{ lg: "200px" }}
+                                minW={{ md: "200px" }}
                                 label={t('cultivars.genusFilterLabel')}
                                 placeholder={t('cultivars.genusFilterAll')}
                                 emptyOptionLabel={t('cultivars.genusFilterAll')}
@@ -202,7 +201,7 @@ export function CultivarsTable() {
                                             transition="all 0.15s ease"
                                             _hover={{ borderColor: "primary", boxShadow: "sm" }}
                                             _active={{ transform: "scale(0.98)", bg: "border" }}
-                                            onClick={() => setCultivarDetails(cultivar)}
+                                            onClick={() => navigate(`/cultivars/${cultivar.id}`)}
                                         >
                                             <Card.Body p={3}>
                                                 <Stack direction="row" justify="space-between" alignItems="center" gap={2}>
@@ -305,7 +304,7 @@ export function CultivarsTable() {
                                                             borderColor="primary" color="primary"
                                                             borderRadius="full" px={2} textStyle="label"
                                                             _hover={{ bg: "primaryContainer" }}
-                                                            onClick={() => setCultivarDetails(cultivar)}
+                                                            onClick={() => navigate(`/cultivars/${cultivar.id}`)}
                                                         >
                                                             <MdList />
                                                             <Box as="span" display={{ base: "inline", md: "inline" }}>
@@ -351,11 +350,6 @@ export function CultivarsTable() {
                 </Box>
             </Box>
 
-            <CultivarDetailsDrawer
-                cultivar={cultivarDetails}
-                open={!!cultivarDetails}
-                onClose={() => setCultivarDetails(null)}
-            />
             <ConfirmDialog
                 open={!!deletingCultivar}
                 title={t('cultivars.deleteDialogTitle', { name: deletingCultivar?.name ?? '' })}

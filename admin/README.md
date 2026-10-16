@@ -68,18 +68,17 @@ src/
 
 ## Notes a maintainer needs
 
-### The header owns page actions
+### Page actions: a toolbar from md, the top bar below
 
-A page calls `usePageHeader(titleKey)` and portals its controls through
-`PageActions`; the order is search, filter, create, and empty slots are omitted.
-Below `md` they collapse into icon triggers over the 52px header row
-(`HeaderActionOverlay.tsx`), which is why the header is `position: relative`. Only
-one overlay may be open at a time, and that is a flag on the provider rather than
-per-component state — two absolute panels on one row have no defined winner. A
-page whose actions overflow the row at `md` passes `inlineFrom`: Marcas and
-Cultivares keep their filter collapsed until `lg`, Códigos its two filters until
-`xl`. Before that, at 768 the title shrank to "M…" and Códigos pushed its add
-button off-screen.
+A page calls `usePageHeader(titleKey)` and wraps its controls in `PageActions`;
+the order is search, filter, create, and empty slots are omitted. From `md` they
+render in place as a toolbar above the list they act on, create pushed to the
+end, as Cloud Console does: in the header they sat far from what they changed,
+and at 768 four of them pushed the title out. Below `md` they portal into the
+52px header and collapse into icon triggers (`HeaderActionOverlay.tsx`), which
+is why the header is `position: relative`. Only one overlay may be open at a
+time, and that is a flag on the provider rather than per-component state — two
+absolute panels on one row have no defined winner.
 
 From `lg` the sidebar names the page, so the header's `<h1>` is `srOnly` there:
 still the page's first heading for a screen reader, no longer painted. Below `lg`
