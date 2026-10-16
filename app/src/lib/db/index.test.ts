@@ -80,4 +80,36 @@ describe('openDB', () => {
         })
         expect(kept).toEqual({ id: 'keep' })
     })
+
+    // Credits arrived in v8; a cached logo must outlive the upgrade.
+    it('upgrades a v7 database by adding credits and keeping cached logos', async () => {
+        await openDB()
+        await new Promise<void>((resolve, reject) => {
+            const req = indexedDB.deleteDatabase(DB_NAME)
+            req.onsuccess = () => resolve()
+            req.onerror = () => reject(req.error)
+            req.onblocked = () => reject(new Error('delete blocked'))
+        })
+        await new Promise<void>((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME, 7)
+            req.onupgradeneeded = () => {
+                req.result.createObjectStore('logo_images', { keyPath: 'id' }).put({ id: 'logo' })
+            }
+            req.onsuccess = () => {
+                req.result.close()
+                resolve()
+            }
+            req.onerror = () => reject(req.error)
+        })
+
+        const db = await openDB()
+
+        expect(db.objectStoreNames.contains('credits')).toBe(true)
+        const kept = await new Promise((resolve, reject) => {
+            const req = db.transaction('logo_images', 'readonly').objectStore('logo_images').get('logo')
+            req.onsuccess = () => resolve(req.result)
+            req.onerror = () => reject(req.error)
+        })
+        expect(kept).toEqual({ id: 'logo' })
+    })
 })

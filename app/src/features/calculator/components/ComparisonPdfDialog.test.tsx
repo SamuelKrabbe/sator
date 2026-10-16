@@ -10,6 +10,7 @@ const { buildComparisonPdf, shareOrDownloadPdf, resolveForGeneration, usePdfWate
     resolveForGeneration: vi.fn(async () => ({
         watermarkData: { partnerLogoUrl: '', partnerBrandLogoUrl: '' },
         watermarkFallbacks: { partnerLogo: null, partnerBrandLogo: null },
+        footerCredits: [{ id: 'c1', name: 'Acme', logo: 'data:acme', plate: 'light' }],
     })),
     usePdfWatermarkMock: vi.fn(),
 }))
@@ -71,8 +72,9 @@ describe('ComparisonPdfDialog', () => {
         await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
 
         await waitFor(() => expect(buildComparisonPdf).toHaveBeenCalledOnce())
-        const [a, b] = buildComparisonPdf.mock.calls[0]
+        const [a, b, , , , , footerCredits] = buildComparisonPdf.mock.calls[0]
         expect([a.cultivarName, b.cultivarName]).toEqual(['Marandu', 'Mombaça'])
+        expect(footerCredits.map((c: { name: string }) => c.name)).toEqual(['Acme'])
 
         expect(await screen.findByText('Pré-visualizar PDF')).toBeInTheDocument()
     })

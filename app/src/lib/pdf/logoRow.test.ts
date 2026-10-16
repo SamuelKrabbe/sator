@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
     distinctLogos,
-    FOOTER_CREDITS,
     layoutFooterLogos,
     loadLogos,
     FOOTER_LOGO_HEIGHT_MM,
     FOOTER_LOGO_MAX_WIDTH_MM,
     FOOTER_LOGO_GAP_MM,
 } from './logoRow'
-import { BASSO_WEBSITE_URL, MHM_WEBSITE_URL } from '@/constants/credits'
 
 const BASSO = '/logos/basso/basso.png'
 const logo = (source: string) => ({ dataUrl: `data:${source}`, source })
@@ -71,15 +69,5 @@ describe('layoutFooterLogos', () => {
         expect(slots[1].height).toBeCloseTo(FOOTER_LOGO_MAX_WIDTH_MM / 10)
         const total = slots[0].width + FOOTER_LOGO_GAP_MM + slots[1].width
         expect(slots[0].x).toBeCloseTo((210 - total) / 2)
-    })
-})
-
-describe('FOOTER_CREDITS', () => {
-    // The footer credits the distributor and the producer only; seller and brand are the watermark's.
-    it('is Basso then MHM, each linked to its site', () => {
-        expect(FOOTER_CREDITS.map((c) => [c.source, c.link])).toEqual([
-            ['/logos/basso/basso_160.png', BASSO_WEBSITE_URL],
-            ['/logos/mhm/mhm_160.png', MHM_WEBSITE_URL],
-        ])
     })
 })

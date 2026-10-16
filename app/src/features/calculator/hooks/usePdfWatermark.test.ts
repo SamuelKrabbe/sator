@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
+import { BUNDLED_CREDITS, replaceCredits } from '@/features/credits'
 import { deleteAllLogos, getLogoEpoch, saveLogo } from '@/features/images'
 import { usePdfWatermark } from './usePdfWatermark'
 
@@ -38,6 +39,7 @@ afterEach(() => {
 
 beforeEach(async () => {
     await deleteAllLogos()
+    await replaceCredits([])
     fetchMock.mockReset().mockImplementation(async () => ({ ok: true, status: 200, blob: async () => logoBlob() }))
     globalThis.fetch = fetchMock as unknown as typeof fetch
     vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -109,6 +111,27 @@ describe('usePdfWatermark at generate time', () => {
 
         expect(getPartnerByIDMock).toHaveBeenCalledWith('p1')
         expect(watermarkData.partnerWebsiteUrl).toBe('https://fetched.com.br')
+    })
+})
+
+describe('usePdfWatermark footer credits', () => {
+    // Offline in the field: the credits and their logos both come from the cache.
+    it('credits the cached list in the report footer, logos from the logo cache', async () => {
+        await replaceCredits([{ id: 'c1', position: 0, partner_id: null, name: 'Acme', logo_image_id: 'clogo-1', logo_plate: 'dark', website_url: 'https://acme.example' }])
+        await saveLogo('clogo-1', logoBlob(), 'brand-1', getLogoEpoch())
+        getImageURLMock.mockRejectedValue(new TypeError('Failed to fetch'))
+        const { result } = renderHook(() => usePdfWatermark(false))
+
+        const { footerCredits } = await result.current.resolveForGeneration()
+
+        expect(footerCredits).toEqual([expect.objectContaining({ name: 'Acme', plate: 'dark', link: 'https://acme.example' })])
+        expect(footerCredits[0].logo).toMatch(/^data:image\/png;base64,/)
+    })
+
+    it('credits Basso then MHM when the credits were never fetched', async () => {
+        const { result } = renderHook(() => usePdfWatermark(false))
+        const { footerCredits } = await result.current.resolveForGeneration()
+        expect(footerCredits).toBe(BUNDLED_CREDITS)
     })
 })
 
