@@ -74,6 +74,18 @@ describe('StandardDialog source picker', () => {
     });
 });
 
+describe('StandardDialog radio', () => {
+    it('marks the chosen source with a dot inside its ring', async () => {
+        renderDialog();
+
+        const radios = screen.getAllByRole('radio', { hidden: true });
+        fireEvent.click(radios[1]);
+
+        // ItemControl alone renders no dot, so a checked radio was only a fill.
+        await waitFor(() => expect(document.querySelectorAll('[data-checked] .dot')).toHaveLength(1));
+    });
+});
+
 describe('StandardDialog duplicate name handling', () => {
     it('shows the field-level duplicateName error instead of a generic toast on a 409', async () => {
         createStandardMock.mockRejectedValue(new ApiError('conflict', 409));

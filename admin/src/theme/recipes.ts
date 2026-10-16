@@ -147,6 +147,25 @@ export const slotRecipes = {
       },
     },
   },
+  // M3 radio: an outline ring that turns primary with a dot. Chakra's default
+  // `solid` fills the disc from the gray palette, near-white on a dark dialog.
+  radioGroup: {
+    slots: ["root", "label", "item", "itemText", "itemControl", "indicator", "itemAddon", "itemIndicator"],
+    variants: {
+      variant: {
+        outline: {
+          itemControl: {
+            borderWidth: "2px",
+            borderColor: "outline",
+            _checked: { color: "primary", borderColor: "primary" },
+            _focusVisible: { outlineColor: "primary" },
+            "& .dot": { scale: "0.5" },
+          },
+        },
+      },
+    },
+    defaultVariants: { variant: "outline" },
+  },
   tooltip: {
     slots: ["content", "arrow", "arrowTip"],
     base: {

@@ -64,7 +64,8 @@ function renderPage() {
 }
 
 function rowNames(): string[] {
-    return screen.getAllByRole('listitem').map((li) => within(li).getAllByText(/./)[0].textContent ?? '')
+    // \D skips the row's position number.
+    return screen.getAllByRole('listitem').map((li) => within(li).getAllByText(/\D/)[0].textContent ?? '')
 }
 
 // The setup stubs matchMedia to never match, which is the phone layout.
@@ -96,12 +97,26 @@ describe('CreditsPage', () => {
 
         await screen.findByText('Basso')
         expect(rowNames()).toEqual(['Basso', 'MHM'])
-        expect(screen.getByText('Parceiro · basso.example')).toBeInTheDocument()
+        expect(screen.getByRole('link', { name: 'basso.example' })).toHaveAttribute('href', 'https://basso.example')
+        expect(screen.getByRole('link', { name: 'basso.example' })).toHaveAttribute('target', '_blank')
+        expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Parceiro · basso.example')
 
         await user.click(screen.getAllByRole('button', { name: 'Mais ações' })[0])
         expect(await screen.findByRole('menuitem', { name: 'Remover' })).toBeInTheDocument()
         expect(screen.queryByRole('menuitem', { name: 'Editar' })).not.toBeInTheDocument()
         expect(screen.getByRole('menuitem', { name: 'Mover para cima' })).toHaveAttribute('aria-disabled', 'true')
+    })
+
+    it('previews the footer left to right in list order, numbering each row', async () => {
+        getCreditsMock.mockResolvedValue([basso, mhm])
+        renderPage()
+
+        await screen.findByText('Basso')
+        const preview = screen.getByTestId('credits-preview')
+        expect(Array.from(preview.querySelectorAll('[data-credit-id]'), (el) => el.getAttribute('data-credit-id')))
+            .toEqual(['credit-basso', 'credit-mhm'])
+        expect(screen.getAllByRole('listitem').map((li) => li.firstElementChild?.textContent)).toEqual(['1', '2'])
+        expect(screen.getByText(/O primeiro fica à esquerda/)).toBeInTheDocument()
     })
 
     it('moves a credit from the menu on a phone, sending every id in the new order', async () => {

@@ -161,12 +161,12 @@ export function CreditDialog({ open, onClose, credit, partners, onSubmit }: Prop
                                             <Stack gap={2}>
                                                 <RadioGroup.Item value="partner" disabled={partners.length === 0}>
                                                     <RadioGroup.ItemHiddenInput />
-                                                    <RadioGroup.ItemControl />
+                                                    <RadioGroup.ItemIndicator />
                                                     <RadioGroup.ItemText>{t('creditDialog.kindPartner')}</RadioGroup.ItemText>
                                                 </RadioGroup.Item>
                                                 <RadioGroup.Item value="own">
                                                     <RadioGroup.ItemHiddenInput />
-                                                    <RadioGroup.ItemControl />
+                                                    <RadioGroup.ItemIndicator />
                                                     <RadioGroup.ItemText>{t('creditDialog.kindOwn')}</RadioGroup.ItemText>
                                                 </RadioGroup.Item>
                                             </Stack>

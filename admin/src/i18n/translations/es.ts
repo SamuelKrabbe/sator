@@ -530,8 +530,10 @@ export const es = {
     loadAllError: 'No se pudieron cargar los estándares.',
   },
   credits: {
-    intro: 'Aparecen en el pie de la app y de los informes PDF, en este orden. Caben hasta {{max}}.',
-    full: 'El pie está completo con {{max}} créditos. Quite uno para agregar otro.',
+    footerPreview: 'Vista previa del pie',
+    intro: 'Así aparecen en el pie de la app y de los informes PDF. El primero queda a la izquierda; use las flechas para cambiar el orden.',
+    capacity: 'Caben hasta {{max}}.',
+    full: 'El pie está completo con {{max}}: quite uno para agregar otro.',
     addButton: 'Agregar crédito',
     emptyState: 'Aún no hay créditos',
     emptyDescription: 'Mientras la lista esté vacía, la app y los informes muestran Basso y MHM.',

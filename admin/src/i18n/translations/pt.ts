@@ -528,8 +528,10 @@ export const pt = {
     loadAllError: 'Não foi possível carregar os padrões.',
   },
   credits: {
-    intro: 'Aparecem no rodapé do app e dos relatórios PDF, nesta ordem. Cabem até {{max}}.',
-    full: 'O rodapé está completo: são {{max}} créditos. Remova um para adicionar outro.',
+    footerPreview: 'Prévia do rodapé',
+    intro: 'É assim que aparecem no rodapé do app e dos relatórios PDF. O primeiro fica à esquerda; use as setas para mudar a ordem.',
+    capacity: 'Cabem até {{max}}.',
+    full: 'O rodapé está completo com {{max}}: remova um para adicionar outro.',
     addButton: 'Adicionar crédito',
     emptyState: 'Nenhum crédito cadastrado',
     emptyDescription: 'Enquanto a lista estiver vazia, o app e os relatórios mostram Basso e MHM.',

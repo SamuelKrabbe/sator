@@ -530,8 +530,10 @@ export const en = {
     loadAllError: 'Could not load standards.',
   },
   credits: {
-    intro: 'Shown in the footer of the app and of PDF reports, in this order. Up to {{max}}.',
-    full: 'The footer is full at {{max}} credits. Remove one to add another.',
+    footerPreview: 'Footer preview',
+    intro: 'This is how they appear in the footer of the app and of PDF reports. The first sits on the left; use the arrows to change the order.',
+    capacity: 'Up to {{max}}.',
+    full: 'The footer is full at {{max}}: remove one to add another.',
     addButton: 'Add credit',
     emptyState: 'No credits yet',
     emptyDescription: 'While the list is empty, the app and reports show Basso and MHM.',

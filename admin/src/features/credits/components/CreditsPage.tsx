@@ -1,5 +1,5 @@
-import { Box, Button, Flex, HStack, Icon, IconButton, Image, Skeleton, Text, useBreakpointValue } from "@chakra-ui/react";
-import { useMemo, useState } from "react";
+import { Box, Button, Flex, HStack, Icon, IconButton, Image, Link, Separator, Skeleton, Stack, Text, useBreakpointValue } from "@chakra-ui/react";
+import { Fragment, useMemo, useState } from "react";
 import {
     MdAdd, MdArrowDownward, MdArrowUpward, MdDeleteOutline, MdEdit, MdHideImage, MdOutlineCopyright,
 } from "react-icons/md";
@@ -50,6 +50,61 @@ function CreditLogo({ credit, url, isResolving }: { credit: Credit; url: string 
             ) : (
                 <Icon color="outlineVariant" boxSize="20px"><MdHideImage /></Icon>
             )}
+        </Flex>
+    );
+}
+
+// The app footer's plate and left-to-right order, so a move shows where a logo
+// lands. Hidden from screen readers: the numbered list already says the order.
+function FooterPreview({ credits, urls, isResolving }: {
+    credits: Credit[];
+    urls: Record<string, string | undefined>;
+    isResolving: (id: string) => boolean;
+}) {
+    return (
+        <Flex
+            data-testid="credits-preview"
+            aria-hidden
+            justify="center"
+            bg="surface"
+            border="1px solid"
+            borderColor="border"
+            borderRadius="surface"
+            px={4}
+            py={6}
+        >
+            <HStack
+                gap={credits.length > 2 ? 3 : 6}
+                minW={0}
+                maxW="full"
+                bg="logoPlate"
+                borderRadius="surface"
+                px={4}
+                py={2}
+            >
+                {credits.map((credit, i) => {
+                    const url = urls[credit.logo_image_id];
+                    return (
+                        <Fragment key={credit.id}>
+                            {i > 0 && <Separator orientation="vertical" h="24px" borderColor="onLogoPlate" />}
+                            <Flex
+                                data-credit-id={credit.id}
+                                align="center"
+                                minW={0}
+                                {...(credit.logo_plate === "dark" && { bg: "logoPlateDark", borderRadius: "control", px: 2, py: 1 })}
+                            >
+                                {isResolving(credit.logo_image_id) ? (
+                                    <Skeleton w="72px" h="32px" borderRadius="control" />
+                                ) : url ? (
+                                    <Image src={url} alt="" display="block" h="32px" w="auto" maxW="full" objectFit="contain" />
+                                ) : (
+                                    <Icon color="outlineVariant" boxSize="20px"><MdHideImage /></Icon>
+                                )}
+                            </Flex>
+                        </Fragment>
+                    );
+                })}
+            </HStack>
         </Flex>
     );
 }
@@ -179,7 +234,7 @@ export function CreditsPage() {
 
     return (
         <>
-            <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }} maxW="3xl">
+            <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }} maxW="3xl" w="full" mx="auto">
                 <PageActions>
                     <Button
                         bg="primary"
@@ -208,9 +263,13 @@ export function CreditsPage() {
                     />
                 ) : (
                     <>
-                        <Text textStyle="bodySm" color="muted" mb={4}>
-                            {isFull ? t('credits.full', { max: MAX_CREDITS }) : t('credits.intro', { max: MAX_CREDITS })}
-                        </Text>
+                        <Stack gap={2} mb={6}>
+                            <Text textStyle="label" color="text">{t('credits.footerPreview')}</Text>
+                            <FooterPreview credits={credits} urls={logoUrls} isResolving={isResolving} />
+                            <Text textStyle="bodySm" color="muted">
+                                {t('credits.intro')} {isFull ? t('credits.full', { max: MAX_CREDITS }) : t('credits.capacity', { max: MAX_CREDITS })}
+                            </Text>
+                        </Stack>
                         <Box
                             as="ol"
                             listStyleType="none"
@@ -236,6 +295,9 @@ export function CreditsPage() {
                                         borderTop={index === 0 ? "none" : "1px solid"}
                                         borderColor="border"
                                     >
+                                        <Text aria-hidden textStyle="label" color="muted" w="4" textAlign="center" flexShrink={0}>
+                                            {index + 1}
+                                        </Text>
                                         <CreditLogo
                                             credit={credit}
                                             url={logoUrls[credit.logo_image_id]}
@@ -244,7 +306,21 @@ export function CreditsPage() {
                                         <Box flex="1" minW={0}>
                                             <Text textStyle="body" color="text" truncate>{credit.name}</Text>
                                             <Text textStyle="bodySm" color="muted" truncate>
-                                                {[isPartner ? t('credits.partnerChip') : null, site].filter(Boolean).join(" · ") || "—"}
+                                                {isPartner && t('credits.partnerChip')}
+                                                {isPartner && site && " · "}
+                                                {site && credit.website_url ? (
+                                                    // Opens what the footer logo opens, as a partner card's site does.
+                                                    <Link
+                                                        href={credit.website_url}
+                                                        display="inline"
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        color="primary"
+                                                        _hover={{ textDecoration: "underline" }}
+                                                    >
+                                                        {site}
+                                                    </Link>
+                                                ) : !isPartner && "—"}
                                             </Text>
                                         </Box>
                                         <HStack gap={0} flexShrink={0}>

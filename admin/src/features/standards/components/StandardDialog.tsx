@@ -132,17 +132,17 @@ export function StandardDialog({ open, brandId, onClose, onCreated }: Props) {
                                         <Stack gap={2}>
                                             <RadioGroup.Item value="empty">
                                                 <RadioGroup.ItemHiddenInput />
-                                                <RadioGroup.ItemControl />
+                                                <RadioGroup.ItemIndicator />
                                                 <RadioGroup.ItemText>{t('standards.sourceEmpty')}</RadioGroup.ItemText>
                                             </RadioGroup.Item>
                                             <RadioGroup.Item value="copy">
                                                 <RadioGroup.ItemHiddenInput />
-                                                <RadioGroup.ItemControl />
+                                                <RadioGroup.ItemIndicator />
                                                 <RadioGroup.ItemText>{t('standards.sourceCopy')}</RadioGroup.ItemText>
                                             </RadioGroup.Item>
                                             <RadioGroup.Item value="share">
                                                 <RadioGroup.ItemHiddenInput />
-                                                <RadioGroup.ItemControl />
+                                                <RadioGroup.ItemIndicator />
                                                 <RadioGroup.ItemText>{t('standards.sourceShare')}</RadioGroup.ItemText>
                                             </RadioGroup.Item>
                                         </Stack>
