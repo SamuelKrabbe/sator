@@ -2,12 +2,16 @@ package partner
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"testing"
 
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/credit"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Nil embed: any unstubbed method panics loudly. Only the read paths are stubbed.
@@ -156,5 +160,23 @@ func TestResolveName(t *testing.T) {
 	}
 	if _, err := resolveName("Old", &blank); err != myerrors.ErrPartnerNameRequired {
 		t.Fatalf("expected ErrPartnerNameRequired, got %v", err)
+	}
+}
+
+func TestClassifyDeleteError(t *testing.T) {
+	credits := &pgconn.PgError{Code: "23503", ConstraintName: credit.PartnerFKConstraint}
+	reseller := &pgconn.PgError{Code: "23503", ConstraintName: "partner_brands_brand_id_fkey"}
+
+	if got := classifyDeleteError(fmt.Errorf("deleting: %w", credits)); !errors.Is(got, myerrors.ErrPartnerIsCredited) {
+		t.Errorf("the credits FK: got %v, want ErrPartnerIsCredited", got)
+	}
+	if got := classifyDeleteError(reseller); !errors.Is(got, myerrors.ErrBrandResold) {
+		t.Errorf("another FK: got %v, want ErrBrandResold", got)
+	}
+	if got := classifyDeleteError(&pgconn.PgError{Code: "23505"}); got != nil {
+		t.Errorf("a non-FK violation must pass through, got %v", got)
+	}
+	if got := classifyDeleteError(errors.New("boom")); got != nil {
+		t.Errorf("a plain error must pass through, got %v", got)
 	}
 }

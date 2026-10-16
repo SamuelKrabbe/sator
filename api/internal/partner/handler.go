@@ -5,7 +5,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"net/url"
 	"strconv"
 
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
@@ -107,8 +106,8 @@ func (h *PartnerHandler) UpdatePartner(w http.ResponseWriter, r *http.Request) {
 	if val := r.FormValue("slug"); val != "" {
 		req.Slug = &val
 	}
-	req.WebsiteURL = clearableFormValue(r.PostForm, "website_url")
-	req.Description = clearableFormValue(r.PostForm, "description")
+	req.WebsiteURL = helpers.ClearableFormValue(r.PostForm, "website_url")
+	req.Description = helpers.ClearableFormValue(r.PostForm, "description")
 	if val := r.FormValue("is_active"); val != "" {
 		if parsed, err := strconv.ParseBool(val); err == nil {
 			req.IsActive = &parsed
@@ -215,13 +214,4 @@ func (h *PartnerHandler) DeletePartner(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusNoContent)
-}
-
-// Sent empty clears the column (UpdatePartner NULLIFs an empty string); absent leaves it alone.
-func clearableFormValue(form url.Values, key string) *string {
-	if _, ok := form[key]; !ok {
-		return nil
-	}
-	val := form.Get(key)
-	return &val
 }

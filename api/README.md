@@ -46,6 +46,7 @@ cmd/api/main.go        # entrypoint and every operator subcommand
 config/                # env loading
 internal/
 ├── auth/              # shared JWT, middleware, CSRF, rate limiting
+├── credit/            # the footer's credits: partner or own entries, ordered, at most 4
 ├── cultivar/          # cultivars, details, the accepted species list
 ├── db/                # migrations, queries, generated sqlc
 ├── image/             # S3-compatible storage for partner/brand/user images
@@ -114,6 +115,42 @@ A subject that fails its post-refresh check therefore cannot be revoked by
 presenting cookie value alone — that row is already gone. Revoking *all* of the
 subject's tokens is what actually ends access, and it has to end on every device,
 not just the one that happened to hit the endpoint.
+
+### Credits
+
+`credits` is the footer's list, in position order, at most **4** (the 360px footer).
+A row is either a *partner credit* (`partner_id` only; name, logo, plate and site are
+read live from the partner through `COALESCE` in `ListCredits`, so editing the
+partner edits the credit) or an *own credit* (its own `name`, `logo_image_id`,
+`logo_plate`, optional `website_url`); a `CHECK` allows exactly one shape. An empty
+table means the clients show their bundled Basso and MHM — the migration seeds
+nothing, so removing every credit restores the default.
+
+| Route | Who | Body |
+|---|---|---|
+| `GET /credits` | staff and brand sessions | — |
+| `POST /credits` | staff | multipart: `partner_id`, or `name`, `logo` (file), `logo_plate`, `website_url` |
+| `PATCH /credits/{id}` | staff | multipart, own credits only: any of `name`, `logo`, `logo_plate`, `website_url` (empty clears it) |
+| `DELETE /credits/{id}` | staff | — |
+| `PUT /credits/order` | staff | JSON `{"ids": [...]}`, every credit exactly once |
+
+`GET` and `PUT /credits/order` answer `[{id, position, partner_id | null, name,
+logo_image_id, logo_plate, website_url | null}]`. Codes: `credits_full`,
+`partner_already_credited`, `partner_is_credited` (deleting a credited partner),
+`credit_is_partner` (409); `credit_not_found` (404); `credits_order_mismatch`,
+`credit_name_required`, `credit_logo_required`, `credit_shape_invalid` (400).
+
+Every credits write takes one transaction-scoped advisory lock first
+(`LockCredits`), which is what keeps the cap, `max(position)+1` and a delete's
+renumbering honest under concurrency; `position` is `UNIQUE DEFERRABLE INITIALLY
+DEFERRED` so a reorder rewrites every row in one transaction, and positions stay
+compact `0..n-1`. Writes emit a `credits` event, and so does `PATCH /partners/{id}`
+when that partner is credited. `credits` is on the brand sessions' SSE allowlist
+because the app's footer is a brand session. A brand session may presign any credit
+logo (`IsImageVisibleToBrand`), and an own credit's logo counts as referenced for
+`CheckImageIsReferenced`; a replaced or deleted own logo is deleted after commit.
+`credits.partner_id` is `ON DELETE RESTRICT`: `DeletePartner` checks first and also
+maps that FK's constraint name to `partner_is_credited`, not `brand_resold`.
 
 ### Species are not parsed
 

@@ -278,11 +278,23 @@ Moving a code to another brand also broadcasts a `brand_standards` event, becaus
 the app reloads standards only on that entity and the code's brand just changed
 under it.
 
+### 3.3a Credits
+
+`credits` holds the footer's ordered list, at most 4: a row is a partner credit
+(`partner_id`, everything else read live from the partner) or an own credit (name,
+logo, plate, optional site). `GET /credits` is open to staff and brand sessions;
+`POST`, `PATCH /credits/{id}`, `DELETE` and `PUT /credits/order` are staff-only.
+Every write takes one advisory lock inside its transaction and emits a `credits`
+event (a credited partner's update emits one too), and `credits` is on the brand
+sessions' visible-entity allowlist. An empty table means the clients fall back to
+the bundled Basso and MHM. A credited partner cannot be deleted
+(`partner_is_credited`). Routes, bodies and codes: `api/README.md`, "Credits".
+
 ### 3.4 Images
 
 A brand session may fetch the image of its seller partner, of the brand it sells,
-and of the default BRS brand and that brand's owner. Nothing else is visible to
-it.
+and of the default BRS brand and that brand's owner, plus every credit's logo (an
+own credit's, or a credited partner's). Nothing else is visible to it.
 
 Partner logos, brand logos and user avatars go through `internal/image` to
 S3-compatible storage (R2 in production, MinIO locally), deduplicated by

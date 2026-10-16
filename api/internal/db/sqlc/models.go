@@ -78,6 +78,18 @@ type BrandStandard struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+type Credit struct {
+	ID          uuid.UUID  `json:"id"`
+	Position    int32      `json:"position"`
+	PartnerID   *uuid.UUID `json:"partner_id"`
+	Name        *string    `json:"name"`
+	LogoImageID *uuid.UUID `json:"logo_image_id"`
+	LogoPlate   *string    `json:"logo_plate"`
+	WebsiteUrl  *string    `json:"website_url"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+}
+
 type Cultivar struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`

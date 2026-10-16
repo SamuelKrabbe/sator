@@ -23,6 +23,7 @@ func TestIsVisibleTo_BrandSessionAllowlist(t *testing.T) {
 		{"cultivar_details", true},
 		{"partners", true},
 		{"brand_standards", true},
+		{"credits", true},
 		{"users", false},
 		{"partner_brands", false},
 	}

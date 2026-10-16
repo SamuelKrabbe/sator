@@ -23,6 +23,7 @@ type Querier interface {
 	ClearDefaultBrsBrand(ctx context.Context) error
 	CopyPmsSetValues(ctx context.Context, arg CopyPmsSetValuesParams) error
 	CountActivePartnerBrandSessions(ctx context.Context, subjectID uuid.UUID) (int64, error)
+	CountCredits(ctx context.Context) (int32, error)
 	CountStandardsByPmsSet(ctx context.Context, pmsSetID uuid.UUID) (int64, error)
 	CountSuperusers(ctx context.Context) (int64, error)
 	CreateBrand(ctx context.Context, arg CreateBrandParams) (Brand, error)
@@ -38,6 +39,7 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteBrand(ctx context.Context, id uuid.UUID) error
 	DeleteBrandStandard(ctx context.Context, id uuid.UUID) error
+	DeleteCredit(ctx context.Context, id uuid.UUID) error
 	DeleteCultivar(ctx context.Context, id uuid.UUID) error
 	DeleteCultivarDetails(ctx context.Context, cultivarID uuid.UUID) error
 	DeleteImage(ctx context.Context, id uuid.UUID) error
@@ -59,6 +61,7 @@ type Querier interface {
 	GetBrandSessionGuardByID(ctx context.Context, id uuid.UUID) (GetBrandSessionGuardByIDRow, error)
 	GetBrandStandardByID(ctx context.Context, id uuid.UUID) (BrandStandard, error)
 	GetBrsBrandForPartnerBrand(ctx context.Context, id uuid.UUID) (GetBrsBrandForPartnerBrandRow, error)
+	GetCreditByID(ctx context.Context, id uuid.UUID) (Credit, error)
 	GetCultivarByID(ctx context.Context, id uuid.UUID) (Cultivar, error)
 	GetCultivarByName(ctx context.Context, name string) (Cultivar, error)
 	GetCultivarDetailsByCultivarID(ctx context.Context, cultivarID uuid.UUID) (CultivarDetail, error)
@@ -73,6 +76,7 @@ type Querier interface {
 	GetPartnerByID(ctx context.Context, id uuid.UUID) (GetPartnerByIDRow, error)
 	GetPartnerBySlug(ctx context.Context, slug string) (GetPartnerBySlugRow, error)
 	GetRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshToken, error)
+	GetResolvedCreditByID(ctx context.Context, id uuid.UUID) (GetResolvedCreditByIDRow, error)
 	// The seller's state, not the owner's: deactivating Basso must not end a store's code.
 	GetSellerActiveByPartnerBrandID(ctx context.Context, id uuid.UUID) (bool, error)
 	GetSessionBrandID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
@@ -81,14 +85,20 @@ type Querier interface {
 	GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow, error)
 	GetUserByInviteToken(ctx context.Context, inviteToken *uuid.UUID) (User, error)
 	GetUserByResetToken(ctx context.Context, resetToken *uuid.UUID) (User, error)
+	InsertCredit(ctx context.Context, arg InsertCreditParams) (Credit, error)
 	InsertLoginAnalyticsEvent(ctx context.Context, arg InsertLoginAnalyticsEventParams) error
 	// A brand session (brand_id is its partner_brands id) may resolve its seller's logo
-	// and its brand's, plus the default BRS brand's logo and its owner's.
+	// and its brand's, plus the default BRS brand's logo and its owner's, plus every
+	// credit's logo: the footer shows the same credits to every session.
 	IsImageVisibleToBrand(ctx context.Context, arg IsImageVisibleToBrandParams) (bool, error)
+	IsPartnerCredited(ctx context.Context, partnerID *uuid.UUID) (bool, error)
 	ListAllBrandStandards(ctx context.Context) ([]ListAllBrandStandardsRow, error)
 	ListBrandStandardsByBrand(ctx context.Context, brandID uuid.UUID) ([]BrandStandard, error)
 	ListBrands(ctx context.Context) ([]ListBrandsRow, error)
 	ListBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]ListBrandsByPartnerIDRow, error)
+	ListCreditIDs(ctx context.Context) ([]uuid.UUID, error)
+	// A partner credit reads name, logo, plate and site live from its partner.
+	ListCredits(ctx context.Context) ([]ListCreditsRow, error)
 	ListCultivarDetails(ctx context.Context) ([]CultivarDetail, error)
 	// Rows created before migration 00021 only ever had *_pt text (the
 	// pre-i18n columns, renamed in place). A row needs backfill on a field when
@@ -113,13 +123,20 @@ type Querier interface {
 	ListStandardsWithPmsByBrand(ctx context.Context, brandID uuid.UUID) ([]ListStandardsWithPmsByBrandRow, error)
 	ListSuperuserIDsForUpdate(ctx context.Context) ([]uuid.UUID, error)
 	ListUsers(ctx context.Context) ([]ListUsersRow, error)
+	// One transaction-scoped lock for every credits write, so two adds cannot both pass the
+	// cap check and a reorder cannot interleave with a delete's renumbering.
+	LockCredits(ctx context.Context) error
+	MaxCreditPosition(ctx context.Context) (int32, error)
 	PartnerOwnsDefaultBrsBrand(ctx context.Context, partnerID uuid.UUID) (bool, error)
 	RecordLegalAcceptance(ctx context.Context, arg RecordLegalAcceptanceParams) error
+	// Closes the gap a delete leaves; the position key is deferred, so the shift is safe.
+	RenumberCredits(ctx context.Context) error
 	ResetUserPassword(ctx context.Context, arg ResetUserPasswordParams) (uuid.UUID, error)
 	RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUserParams) (User, error)
 	// Second precision on purpose: compared against a JWT iat, which has no finer.
 	RevokeBrandSessions(ctx context.Context, id uuid.UUID) error
 	SearchCultivarsByName(ctx context.Context, dollar_1 *string) ([]Cultivar, error)
+	SetCreditPosition(ctx context.Context, arg SetCreditPositionParams) error
 	SetUserResetToken(ctx context.Context, arg SetUserResetTokenParams) error
 	SetUserSuperuser(ctx context.Context, arg SetUserSuperuserParams) (User, error)
 	UpdateBrand(ctx context.Context, arg UpdateBrandParams) (Brand, error)
@@ -139,6 +156,8 @@ type Querier interface {
 	// positional parameters cannot be mixed in one query, so all of them are
 	// named.
 	UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error)
+	// NULL leaves a column alone; an empty website_url clears it. Own credits only.
+	UpdateOwnCredit(ctx context.Context, arg UpdateOwnCreditParams) (Credit, error)
 	UpdatePartner(ctx context.Context, arg UpdatePartnerParams) (Partner, error)
 	UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrandParams) (PartnerBrand, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error)

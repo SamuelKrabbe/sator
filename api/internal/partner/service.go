@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/credit"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/image"
@@ -206,6 +207,12 @@ func (s *PartnerService) UpdatePartner(
 		return PartnerModel{}, fmt.Errorf("checking default BRS ownership: %w", err)
 	}
 
+	// A credit reads this partner's name, logo and site live, so the footer must refetch.
+	credited, err := qtx.IsPartnerCredited(ctx, &partnerID)
+	if err != nil {
+		return PartnerModel{}, fmt.Errorf("checking whether the partner is credited: %w", err)
+	}
+
 	partner := FromDB(dbPartner)
 	if newImgModel != nil {
 		partner.LogoImage = &image.ImageSummaryModel{
@@ -225,12 +232,27 @@ func (s *PartnerService) UpdatePartner(
 	if err != nil {
 		return PartnerModel{}, fmt.Errorf("creating event: %w", err)
 	}
+	var creditEvent *sqlc.Event
+	if credited {
+		ev, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
+			Type:      "credit_updated",
+			Entity:    "credits",
+			CreatedBy: actorID,
+		})
+		if err != nil {
+			return PartnerModel{}, fmt.Errorf("creating credit event: %w", err)
+		}
+		creditEvent = &ev
+	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return PartnerModel{}, fmt.Errorf("committing transaction: %w", err)
 	}
 
 	s.e.Broadcast(event)
+	if creditEvent != nil {
+		s.e.Broadcast(*creditEvent)
+	}
 	if brsFallbackNeedsRefresh(ownsDefaultBrs, existing.LogoImageID, logoImageID) {
 		s.e.RefreshAllSessions(genericauth.PartnerBrandSubjectType)
 	}
@@ -264,6 +286,15 @@ func (s *PartnerService) DeletePartner(
 
 	qtx := sqlc.New(tx)
 
+	// The FK would refuse the delete too; asking first names the reason.
+	credited, err := qtx.IsPartnerCredited(ctx, &partner.ID)
+	if err != nil {
+		return fmt.Errorf("checking whether the partner is credited: %w", err)
+	}
+	if credited {
+		return myerrors.ErrPartnerIsCredited
+	}
+
 	// Its codes cascade with it, so their sessions have to go in the same
 	// transaction; another partner's code on one of its brands refuses the delete.
 	codeIDs, err := qtx.ListPartnerBrandIDsByPartnerID(ctx, partner.ID)
@@ -291,8 +322,8 @@ func (s *PartnerService) DeletePartner(
 		brandLogoIDs = append(brandLogoIDs, b.LogoImageID)
 	}
 	if err := qtx.DeletePartner(ctx, partner.ID); err != nil {
-		if helpers.IsForeignKeyViolation(err) {
-			return myerrors.ErrBrandResold
+		if mapped := classifyDeleteError(err); mapped != nil {
+			return mapped
 		}
 		return fmt.Errorf("deleting partner: %w", err)
 	}
@@ -383,6 +414,18 @@ func (s *PartnerService) GetPartnerBySlug(
 		return PartnerModel{}, fmt.Errorf("getting partner by slug: %w", err)
 	}
 	return FromSlugRow(dbPartner), nil
+}
+
+// Nil when the error is not a foreign-key violation. The credits FK also restricts the delete,
+// so the constraint name is what tells a credited partner from another partner's code.
+func classifyDeleteError(err error) error {
+	if !helpers.IsForeignKeyViolation(err) {
+		return nil
+	}
+	if credit.IsPartnerCreditedViolation(err) {
+		return myerrors.ErrPartnerIsCredited
+	}
+	return myerrors.ErrBrandResold
 }
 
 // Brands deduplicate their artwork, so one image id may repeat; a second delete would only fail.

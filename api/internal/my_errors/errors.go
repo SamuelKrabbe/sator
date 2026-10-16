@@ -82,6 +82,16 @@ var (
 	ErrImageDimensionsTooLarge = errors.New("image dimensions exceed the maximum allowed size")
 	ErrInvalidLogoPlate        = errors.New("logo plate must be either light or dark")
 
+	ErrCreditsFull            = errors.New("the footer holds at most 4 credits")
+	ErrPartnerAlreadyCredited = errors.New("this partner is already credited")
+	ErrPartnerIsCredited      = errors.New("this partner is credited in the footer; remove the credit first")
+	ErrCreditNotFound         = errors.New("credit not found")
+	ErrCreditIsPartner        = errors.New("a partner credit is edited through its partner")
+	ErrCreditsOrderMismatch   = errors.New("the order must list every credit exactly once")
+	ErrCreditNameRequired     = errors.New("credit name is required")
+	ErrCreditLogoRequired     = errors.New("credit logo is required")
+	ErrCreditShapeInvalid     = errors.New("a partner credit takes no name, site, plate or logo")
+
 	ErrFeedbackDeliveryFailed = errors.New("failed to deliver feedback email")
 
 	ErrLegalAcceptanceNotFound = errors.New("no acceptance recorded for this document version")
@@ -137,7 +147,11 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrInvalidStandardSource),
 		errors.Is(err, ErrPmsNotPositive),
 		errors.Is(err, ErrPmsOutOfRange),
-		errors.Is(err, ErrPmsTooPrecise):
+		errors.Is(err, ErrPmsTooPrecise),
+		errors.Is(err, ErrCreditsOrderMismatch),
+		errors.Is(err, ErrCreditNameRequired),
+		errors.Is(err, ErrCreditLogoRequired),
+		errors.Is(err, ErrCreditShapeInvalid):
 		return http.StatusBadRequest
 
 	// 401: authentication failures.
@@ -171,7 +185,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrNoBrsBrandConfigured),
 		errors.Is(err, ErrStandardNotFound),
 		errors.Is(err, ErrSourceStandardNotFound),
-		errors.Is(err, ErrLegalAcceptanceNotFound):
+		errors.Is(err, ErrLegalAcceptanceNotFound),
+		errors.Is(err, ErrCreditNotFound):
 		return http.StatusNotFound
 
 	// 409: state conflicts, mostly uniqueness constraints.
@@ -186,7 +201,11 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrImageInUse),
 		errors.Is(err, ErrImageHashExists),
 		errors.Is(err, ErrAlreadySuperuser),
-		errors.Is(err, ErrStandardNameUnavailable):
+		errors.Is(err, ErrStandardNameUnavailable),
+		errors.Is(err, ErrCreditsFull),
+		errors.Is(err, ErrPartnerAlreadyCredited),
+		errors.Is(err, ErrPartnerIsCredited),
+		errors.Is(err, ErrCreditIsPartner):
 		return http.StatusConflict
 
 	// 429: rate limiter tripped.
@@ -237,6 +256,24 @@ func Code(err error) string {
 		return "pms_out_of_range"
 	case errors.Is(err, ErrPmsTooPrecise):
 		return "pms_too_precise"
+	case errors.Is(err, ErrCreditsFull):
+		return "credits_full"
+	case errors.Is(err, ErrPartnerAlreadyCredited):
+		return "partner_already_credited"
+	case errors.Is(err, ErrPartnerIsCredited):
+		return "partner_is_credited"
+	case errors.Is(err, ErrCreditNotFound):
+		return "credit_not_found"
+	case errors.Is(err, ErrCreditIsPartner):
+		return "credit_is_partner"
+	case errors.Is(err, ErrCreditsOrderMismatch):
+		return "credits_order_mismatch"
+	case errors.Is(err, ErrCreditNameRequired):
+		return "credit_name_required"
+	case errors.Is(err, ErrCreditLogoRequired):
+		return "credit_logo_required"
+	case errors.Is(err, ErrCreditShapeInvalid):
+		return "credit_shape_invalid"
 	default:
 		return ""
 	}
