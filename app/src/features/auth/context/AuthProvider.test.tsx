@@ -73,6 +73,7 @@ vi.mock('@/features/standards', async (importOriginal) => {
 })
 
 import { deleteAllStandards } from '@/features/standards'
+import { getCachedLogo, saveLogo } from '@/features/images/storage/logoCache'
 
 function brandWithPartner(overrides: Partial<AuthBrandResponse> = {}): AuthBrandResponse {
     return {
@@ -118,6 +119,23 @@ describe('AuthProvider partner re-sync', () => {
         })
         expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
         expect(deleteAllStandards).toHaveBeenCalled()
+    })
+
+    // The logos are the brand's own artwork, cached for offline reports; the next
+    // sign-in on this device must not inherit them.
+    it('empties the cached logo bytes on sign-out', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        await saveLogo('logo-1', new Blob(['png'], { type: 'image/png' }), 'brand-1')
+        getPartnerByIDMock.mockRejectedValue(
+            new ApiError('partner is not active', 403, 'partner_inactive'),
+        )
+
+        renderApp('/')
+
+        await waitFor(async () => {
+            expect(await getCachedLogo('logo-1', 'brand-1')).toBeNull()
+        })
     })
 
     // useSpvCalculator restores the result card from this key, so a survivor would

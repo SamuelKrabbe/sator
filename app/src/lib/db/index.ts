@@ -3,7 +3,7 @@ declare const __APP_NAME__: string;
 // Namespaced by app: app/ and admin/ share an origin on localhost, and a shared
 // name would collide their DB_VERSIONs into a VersionError.
 const DB_NAME = `${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}_db`;
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -36,6 +36,9 @@ export function openDB(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains("brs_standards")) {
         db.createObjectStore("brs_standards", { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains("logo_images")) {
+        db.createObjectStore("logo_images", { keyPath: "id" });
       }
     };
     req.onsuccess = () => {

@@ -148,7 +148,9 @@ Alpha is baked into the pixels rather than set as PDF opacity because some
 renderers, WhatsApp's preview among them, paint a transparency group as an
 opaque block. The watermark stamps the seller partner and the brand, and both logos are fetched from presigned R2 URLs, so
 this is the code that depends on the bucket's CORS policy; when that fetch
-fails, `chrome.ts` falls back to the bundled logos and only warns.
+fails, `chrome.ts` falls back to the bundled logos and only warns. The bytes are
+cached per image id in IndexedDB (`features/images/logos.ts`, warmed at sign-in by
+`useWarmReportLogos`), so an offline report still carries them.
 
 ### The logo plate
 

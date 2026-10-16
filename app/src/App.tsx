@@ -3,6 +3,7 @@ import { Flex, Spinner } from "@chakra-ui/react"
 import { Routes, Route, Navigate, useLocation } from "react-router-dom"
 import { AnimatePresence, motion } from "motion/react"
 import { AppShell, PageContainer } from "@/components/layout"
+import { useWarmReportLogos } from "@/features/calculator/hooks/useWarmReportLogos"
 import { ProtectedRoute, GuestRoute, SignIn } from "@/features/auth"
 import { useLegalAcceptance, AcceptTerms } from "@/features/legal"
 import { SPVCalculator } from "@/features/calculator"
@@ -24,6 +25,7 @@ function RouteFallback() {
 
 function Layout() {
     const location = useLocation();
+    useWarmReportLogos();
 
     return (
         <AppShell>

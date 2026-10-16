@@ -1,0 +1,49 @@
+import { getImageURL } from "./api";
+import { getCachedLogo, getLogoEpoch, saveLogo } from "./storage/logoCache";
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function fetchLogoBlob(imageId: string): Promise<Blob> {
+  const { url } = await getImageURL(imageId);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch logo ${imageId} (${res.status})`);
+  return res.blob();
+}
+
+// Warm-up and generation ask for the same logo at once; one request serves both.
+const inFlight = new Map<string, Promise<string>>();
+
+// Cache first, then the network: offline, a logo warmed while online still reaches
+// the report. Throws when neither has it, so the caller picks its own fallback.
+export function getLogoDataUrl(imageId: string, sessionBrandId: string): Promise<string> {
+  const key = `${sessionBrandId}:${imageId}`;
+  const pending = inFlight.get(key);
+  if (pending) return pending;
+
+  const request = (async () => {
+    const cached = await getCachedLogo(imageId, sessionBrandId);
+    if (cached) return blobToDataUrl(cached);
+
+    const startedAt = getLogoEpoch();
+    const blob = await fetchLogoBlob(imageId);
+    if (getLogoEpoch() === startedAt) {
+      try {
+        await saveLogo(imageId, blob, sessionBrandId);
+      } catch (err) {
+        // Costs only the offline copy; this report still has its bytes.
+        console.warn("[logos] Could not cache the logo", err);
+      }
+    }
+    return blobToDataUrl(blob);
+  })().finally(() => inFlight.delete(key));
+
+  inFlight.set(key, request);
+  return request;
+}

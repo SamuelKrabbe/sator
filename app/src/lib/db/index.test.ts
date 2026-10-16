@@ -47,4 +47,37 @@ describe('openDB', () => {
         expect(reopened).not.toBe(db)
         expect(() => reopened.transaction('standards', 'readonly')).not.toThrow()
     })
+
+    // A v6 install has no logo store; the bump is what creates it, and what an
+    // existing queue survives.
+    it('upgrades a v6 database by adding logo_images and keeping existing rows', async () => {
+        await openDB()
+        await new Promise<void>((resolve, reject) => {
+            const req = indexedDB.deleteDatabase(DB_NAME)
+            req.onsuccess = () => resolve()
+            req.onerror = () => reject(req.error)
+            req.onblocked = () => reject(new Error('delete blocked'))
+        })
+        await new Promise<void>((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME, 6)
+            req.onupgradeneeded = () => {
+                req.result.createObjectStore('feedback_queue', { keyPath: 'id' }).put({ id: 'keep' })
+            }
+            req.onsuccess = () => {
+                req.result.close()
+                resolve()
+            }
+            req.onerror = () => reject(req.error)
+        })
+
+        const db = await openDB()
+
+        expect(db.objectStoreNames.contains('logo_images')).toBe(true)
+        const kept = await new Promise((resolve, reject) => {
+            const req = db.transaction('feedback_queue', 'readonly').objectStore('feedback_queue').get('keep')
+            req.onsuccess = () => resolve(req.result)
+            req.onerror = () => reject(req.error)
+        })
+        expect(kept).toEqual({ id: 'keep' })
+    })
 })

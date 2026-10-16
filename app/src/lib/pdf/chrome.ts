@@ -10,7 +10,9 @@ declare const __APP_VERSION__: string
 type Doc = import('jspdf').jsPDF
 type Translate = (key: DictKey, params?: Record<string, string | number>) => string
 
-async function fetchImageAsDataUrl(path: string): Promise<string> {
+// A data url is already the bytes; the CSP's connect-src would block fetching it.
+export async function fetchImageAsDataUrl(path: string): Promise<string> {
+  if (path.startsWith('data:')) return path
   const res = await fetch(path)
   if (!res.ok) {
     throw new Error(`Failed to fetch image (${res.status}): ${path}`)

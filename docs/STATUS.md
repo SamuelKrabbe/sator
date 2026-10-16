@@ -86,6 +86,15 @@ store and the brand). Design: `docs/superpowers/specs/2026-10-14-resellers-desig
 Reversed on 2026-10-16 by the commercial manager: both footers show Basso then MHM
 only; the seller and the brand stay in the report's watermark, and the seller's
 logo moved to the app's account panel.
+
+Also on 2026-10-16: staff emails match case-insensitively (stored as typed). Migration
+00028 adds a unique index on `lower(email)` only when no two rows collide; if prod
+has a case-only duplicate it logs a WARNING and skips, and `UpdateUser`/invite still
+refuse new ones in the tx. Check the deploy log for that warning. The app keeps
+report logo bytes in IndexedDB (`logo_images`, DB_VERSION 7), warmed right after
+sign-in by `useWarmReportLogos`, so an offline report keeps the seller's, brand's
+and licensed BRS logos; sign-out clears it. Queued feedback is stamped with its
+brand and only sent while that brand is signed in.
 Version 5.4.0 is bumped in a separate final commit so the head touches all three.
 
 Open from it:

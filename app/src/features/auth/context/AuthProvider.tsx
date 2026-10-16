@@ -12,6 +12,7 @@ import {
 } from "@/features/partners";
 import { deleteAllStandards, deleteAllBrsStandards } from "@/features/standards";
 import { deleteCachedBrsBrand } from "@/features/brs";
+import { deleteAllLogos } from '@/features/images/storage/logoCache';
 import { clearImageCache } from '@/lib/imageCache';
 import { removeSession } from '@/lib/sessionStore';
 
@@ -108,6 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         void deleteAllStandards();
         void deleteAllBrsStandards();
         void deleteCachedBrsBrand();
+        void deleteAllLogos();
         clearCultivarStandardFromSession();
         removeSession(CALCULATOR_COMPARISONS_STORAGE_KEY);
         removeSession(CALCULATOR_RESULT_STORAGE_KEY);

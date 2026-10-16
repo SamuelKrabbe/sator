@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth, SessionExpiredError } from '@/features/auth';
 import { getPartnerByID } from '@/features/partners';
-import { getImageURL } from '@/features/images';
+import { getLogoDataUrl } from '@/features/images';
 import { getBrsBrand, type BrsBrand } from '@/features/brs';
 import type { WatermarkData, WatermarkFallbacks } from '@/lib/pdf';
 
@@ -71,7 +71,7 @@ export function usePdfWatermark(isBrs: boolean) {
 
                 let partnerBrandLogoUrl = '';
                 try {
-                    partnerBrandLogoUrl = (await getImageURL(resolvedBrand.brand_logo_image_id)).url;
+                    partnerBrandLogoUrl = await getLogoDataUrl(resolvedBrand.brand_logo_image_id, brand?.id ?? '');
                 } catch (apiError) {
                     console.warn("Unable to retrieve the BRS brand logo:", apiError);
                 }
@@ -129,7 +129,7 @@ export function usePdfWatermark(isBrs: boolean) {
                     : await getPartnerByID(brand.partner_id);
                 partnerWebsiteUrl = partnerData?.website_url || undefined;
                 if (partnerData?.logo_image_id) {
-                    partnerLogoUrl = (await getImageURL(partnerData.logo_image_id)).url;
+                    partnerLogoUrl = await getLogoDataUrl(partnerData.logo_image_id, brand.id);
                 }
             } catch (apiError) {
                 console.warn("Unable to retrieve partner data for the watermark:", apiError);
@@ -139,7 +139,7 @@ export function usePdfWatermark(isBrs: boolean) {
         let partnerBrandLogoUrl = '';
         if (!isBrs && brand?.logo_image_id) {
             try {
-                partnerBrandLogoUrl = (await getImageURL(brand.logo_image_id)).url;
+                partnerBrandLogoUrl = await getLogoDataUrl(brand.logo_image_id, brand.id);
             } catch (apiError) {
                 console.warn("Unable to retrieve brand logo for the watermark:", apiError);
             }

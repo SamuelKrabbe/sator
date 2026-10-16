@@ -1,5 +1,6 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
+import { deleteAllLogos, saveLogo } from '@/features/images'
 import { usePdfWatermark } from './usePdfWatermark'
 
 const { authState, getBrsBrandMock, getImageURLMock, getPartnerByIDMock } = vi.hoisted(() => ({
@@ -23,10 +24,23 @@ vi.mock('@/features/auth', () => ({
     SessionExpiredError: class SessionExpiredError extends Error { },
 }))
 vi.mock('@/features/brs', () => ({ getBrsBrand: getBrsBrandMock }))
-vi.mock('@/features/images', () => ({ getImageURL: getImageURLMock }))
+vi.mock('@/features/images/api', () => ({ getImageURL: getImageURLMock }))
 vi.mock('@/features/partners', () => ({ getPartnerByID: getPartnerByIDMock }))
 
-beforeEach(() => {
+const fetchMock = vi.fn()
+const realFetch = globalThis.fetch
+
+const logoBlob = () => new Blob(['logo-bytes'], { type: 'image/png' })
+
+afterEach(() => {
+    globalThis.fetch = realFetch
+})
+
+beforeEach(async () => {
+    await deleteAllLogos()
+    fetchMock.mockReset().mockImplementation(async () => ({ ok: true, status: 200, blob: async () => logoBlob() }))
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
     getBrsBrandMock.mockReset().mockResolvedValue(null)
     getImageURLMock.mockReset().mockResolvedValue({ url: 'https://cdn/logo.png' })
     authState.brand.can_sell_brs = true
@@ -97,3 +111,60 @@ describe('usePdfWatermark at generate time', () => {
         expect(watermarkData.partnerWebsiteUrl).toBe('https://fetched.com.br')
     })
 })
+
+describe('usePdfWatermark offline', () => {
+    beforeEach(() => {
+        authState.partner = { id: 'p1', logo_image_id: 'plogo-1' } as typeof authState.partner
+        authState.brand.can_sell_brs = false
+    })
+
+    // Both calls need the network; before the cache an offline report carried the
+    // bundled Basso logos instead of the seller's own.
+    it('stamps the cached partner and brand logos when the presigned url cannot be had', async () => {
+        await saveLogo('plogo-1', logoBlob(), 'brand-1')
+        await saveLogo('logo-1', logoBlob(), 'brand-1')
+        getImageURLMock.mockRejectedValue(new TypeError('Failed to fetch'))
+        const { result } = renderHook(() => usePdfWatermark(false))
+
+        const { watermarkData } = await result.current.resolveForGeneration()
+
+        expect(watermarkData.partnerLogoUrl).toMatch(/^data:image\/png;base64,/)
+        expect(watermarkData.partnerBrandLogoUrl).toMatch(/^data:image\/png;base64,/)
+        expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('falls back to empty urls, which the report turns into the bundled logos, when nothing is cached', async () => {
+        getImageURLMock.mockRejectedValue(new TypeError('Failed to fetch'))
+        const { result } = renderHook(() => usePdfWatermark(false))
+
+        const { watermarkData } = await result.current.resolveForGeneration()
+
+        expect(watermarkData.partnerLogoUrl).toBe('')
+        expect(watermarkData.partnerBrandLogoUrl).toBe('')
+    })
+
+    it('resolves a licensed brand\'s logo from the cache offline', async () => {
+        authState.brand.can_sell_brs = true
+        await saveLogo('logo-1', logoBlob(), 'brand-1')
+        getImageURLMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+        const { result } = renderHook(() => usePdfWatermark(true))
+
+        await waitFor(() => expect(result.current.brsWatermarkData).not.toBeNull())
+        expect(result.current.brsWatermarkData?.partnerBrandLogoUrl).toMatch(/^data:image\/png;base64,/)
+        expect(result.current.brsError).toBeNull()
+    })
+
+    // An approximate brand mark on a BRS report is the compliance failure, so no
+    // cache and no network still refuses.
+    it('still refuses a BRS report when the licensed logo is neither cached nor reachable', async () => {
+        authState.brand.can_sell_brs = true
+        getImageURLMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+        const { result } = renderHook(() => usePdfWatermark(true))
+
+        await waitFor(() => expect(result.current.brsError).toBe('logo-failed'))
+        expect(result.current.brsUnavailable).toBe(true)
+    })
+})
+

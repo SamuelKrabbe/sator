@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthBrandResponse } from '@/features/partners'
 import type { CultivarResponse } from '@/features/cultivars'
 import type { StandardWithPms } from '@/features/standards'
@@ -8,6 +8,7 @@ import type { BuiltPdf, WatermarkData } from '@/lib/pdf'
 import { LanguageProvider } from '@/i18n'
 import { toaster } from '@/components/ui'
 import { render, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
+import { deleteAllLogos } from '@/features/images'
 import { GeneratePdfDialog } from './GeneratePDFDialog'
 
 // jsdom lacks the DOM APIs zag's Select touches.
@@ -356,6 +357,19 @@ async function openGeneratePdfDialogForBrsCultivar() {
 }
 
 describe('GeneratePdfDialog BRS pre-flight resolution', () => {
+    const realFetch = globalThis.fetch
+
+    // The logo bytes now come from the presigned url, and a logo cached by an earlier
+    // test would hide the failure the regression cases below stage.
+    beforeEach(async () => {
+        await deleteAllLogos()
+        globalThis.fetch = vi.fn(async () => new Response(new Blob(['png'], { type: 'image/png' }))) as typeof fetch
+    })
+
+    afterEach(() => {
+        globalThis.fetch = realFetch
+    })
+
     // Heaviest interaction in the suite; 5000ms is too tight on a slow runner.
     it('shows the licensed brand and enables Generate when the brand and both logos resolve', async () => {
         getBrsBrandMock.mockResolvedValue(BRS_BRAND)
