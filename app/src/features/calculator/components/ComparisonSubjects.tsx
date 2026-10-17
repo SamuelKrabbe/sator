@@ -31,7 +31,7 @@ export function ComparisonSubjects({ entries, labels, onRemove, ref }: Compariso
                         px={3}
                         py={2}
                         borderRadius="control"
-                        bg="surfaceContainer.low"
+                        bg="surfaceContainer"
                     >
                         <Flex align="center" gap={2} minW={0}>
                             {label?.chip && <SubjectChip chip={label.chip} />}

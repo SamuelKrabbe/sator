@@ -65,23 +65,17 @@ describe('CalculationTrace', () => {
         expect(columnA.textContent).toContain('Golden')
     })
 
-    it('states the percentage rule about the two cultivars by name', async () => {
+    it('explains both kinds of percentage with round numbers', async () => {
         await openTrace([entry('a', 'Marandu', '24'), entry('b', 'Mombaça', '25')])
 
-        const rule = await screen.findByText(/a porcentagem compara/i)
-        expect(rule.textContent).toContain('Marandu 50% melhor que Mombaça')
-        expect(rule.textContent).not.toMatch(/\bA 50% melhor que B\b/)
+        const rule = await screen.findByText(/quando mais é melhor/i)
+        expect(rule.textContent).toContain('125 plantas contra 100 são 25% a mais')
+        expect(rule.textContent).toContain('R$ 80 contra R$ 100 são 20% mais barato')
     })
 
-    it('falls back to the letters when the two entries share a name', async () => {
-        const a = entry('a', 'Decumbens Basilisk', '24')
-        const b = entry('b', 'Decumbens Basilisk', '25')
+    it('warns that a hand check can differ by rounding', async () => {
+        await openTrace([entry('a', 'Marandu', '24'), entry('b', 'Mombaça', '25')])
 
-        await openTrace([a, b])
-
-        // Naming both sides "Decumbens Basilisk" would say nothing: here the
-        // chip is the only thing that tells them apart.
-        const rule = await screen.findByText(/a porcentagem compara/i)
-        expect(rule.textContent).toContain('A 50% melhor que B')
+        expect(await screen.findByText(/a tela mostra os números arredondados/i)).toBeInTheDocument()
     })
 })

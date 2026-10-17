@@ -42,7 +42,7 @@ export function ComparisonDetails({ entries, onRemove, defaultOpen = false }: Co
                     px={3}
                     py={3}
                     borderRadius="control"
-                    bg="surfaceContainer.low"
+                    bg="surfaceContainer"
                     color="text"
                 >
                     <MdExpandMore size={18} />

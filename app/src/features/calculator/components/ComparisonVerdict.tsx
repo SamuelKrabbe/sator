@@ -34,7 +34,7 @@ export function ComparisonVerdict({ metrics, a, b, labels }: ComparisonVerdictPr
     const projection = projectOverArea(metrics, parseNumber(areaInput, language))
 
     return (
-        <Stack gap={4} p={4} borderRadius="surface" bg="surfaceContainer.low">
+        <Stack gap={4} p={4} borderRadius="surface" bg="surfaceContainer">
             <Text textStyle="pageTitle" color="text">
                 {winner
                     ? t('comparison.verdictWinner', { cultivar: nameOf(winner) })

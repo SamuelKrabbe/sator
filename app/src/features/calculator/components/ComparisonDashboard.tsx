@@ -139,7 +139,8 @@ function IndicatorValue({
             minW={0}
             p={3}
             borderRadius="control"
-            bg={isWinner ? 'successContainer' : 'surfaceContainer.low'}
+            // Not surfaceContainer.low: in dark it is the page bg itself, and the loser's card vanished.
+            bg={isWinner ? 'successContainer' : 'surfaceContainer'}
             color={isWinner ? 'onSuccessContainer' : 'text'}
             data-winner={isWinner ? 'true' : undefined}
         >
