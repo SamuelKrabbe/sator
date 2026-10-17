@@ -1,17 +1,20 @@
 package sse
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	partnerauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands/auth"
+	"github.com/google/uuid"
 )
 
 // What a brand session may observe. Events carry no payload beyond ids, so these
@@ -83,11 +86,12 @@ func (s *EventService) RegisterClient(
 	s.clients[c] = struct{}{}
 	s.clientsSemaphore.Unlock()
 
+	// Never closed: Broadcast sends to a snapshot, so a send can still land after the
+	// stream has gone, and a send on a closed channel panics the whole server.
 	defer func() {
 		s.clientsSemaphore.Lock()
 		delete(s.clients, c)
 		s.clientsSemaphore.Unlock()
-		close(c.events)
 	}()
 
 	ctx := r.Context()
@@ -123,11 +127,7 @@ func (s *EventService) RegisterClient(
 			// tells the session to refetch its own brand and the standards under it.
 			fmt.Fprintf(w, "event: session_refresh\ndata: {}\n\n")
 			flusher.Flush()
-		case e, ok := <-c.events:
-			if !ok {
-				return
-			}
-
+		case e := <-c.events:
 			// Skip what the catch-up query above already sent.
 			if lastSentID > 0 && e.ID <= lastSentID {
 				continue
@@ -137,7 +137,7 @@ func (s *EventService) RegisterClient(
 				continue
 			}
 
-			if err := writeEvent(w, e); err != nil {
+			if err := writeEvent(w, e, subjectType); err != nil {
 				continue
 			}
 			flusher.Flush()
@@ -159,7 +159,11 @@ func isVisibleTo(subjectType, entity string) bool {
 }
 
 func (s *EventService) Broadcast(e sqlc.Event) {
-	for _, c := range s.snapshotClients() {
+	deliver(s.snapshotClients(), e)
+}
+
+func deliver(clients []*client, e sqlc.Event) {
+	for _, c := range clients {
 		if !isVisibleTo(c.subjectType, e.Entity) {
 			continue
 		}
@@ -238,10 +242,12 @@ func (s *EventService) replayMissedEvents(
 	sinceID int64,
 	subjectType string,
 ) int64 {
-	events, err := s.q.ListEventsSinceID(ctx, sinceID)
+	// Events carry no payload, so the newest per entity says all a backlog would.
+	events, err := s.q.ListLatestEventPerEntitySinceID(ctx, sinceID)
 	if err != nil {
 		return sinceID
 	}
+	slices.SortFunc(events, func(a, b sqlc.Event) int { return cmp.Compare(a.ID, b.ID) })
 
 	highestID := sinceID
 	for _, e := range events {
@@ -254,14 +260,19 @@ func (s *EventService) replayMissedEvents(
 		if !isVisibleTo(subjectType, e.Entity) {
 			continue
 		}
-		if err := writeEvent(w, e); err == nil {
+		if err := writeEvent(w, e, subjectType); err == nil {
 			flusher.Flush()
 		}
 	}
 	return highestID
 }
 
-func writeEvent(w http.ResponseWriter, e sqlc.Event) error {
+func writeEvent(w io.Writer, e sqlc.Event, subjectType string) error {
+	// A brand session is one guessed code away, and which staff member changed
+	// something is no part of the refetch signal.
+	if subjectType == partnerauth.SubjectType {
+		e.CreatedBy = uuid.Nil
+	}
 	data, err := json.Marshal(e)
 	if err != nil {
 		return err

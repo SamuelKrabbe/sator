@@ -62,6 +62,54 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 - **No database backup exists**, and `dev-sator-api` was taken down on purpose on
   2026-10-07 — production is the only environment with an API.
 
+## Landed: deep pass over auth, SSE and offline sync, 2026-10-17
+
+A second review of API auth, the SSE service and `app/`'s session handling. Every
+fix has a test that failed first for the stated reason.
+
+- **SSE could panic the whole server.** `Broadcast` sends to a snapshot of clients,
+  and a stream's `events` channel was closed when it ended, so a send landing after
+  the close panicked the process. The channel is never closed now.
+- **Replay is the newest event per entity**, not every event since the client's id,
+  and a brand session's events carry no staff id (`created_by` zeroed). The old
+  "SSE is live-only" note was wrong: `app/` sends its stored `lastEventID`.
+- **Each app acts as its own session.** `www.` and `admin.` are one site, so a
+  browser signed into both sent both cookies, and a route open to both resolved the
+  first: `admin/` ran as the brand on `GET /partners` and got 403. Access tokens
+  now carry the requesting Origin as `aud`, and `RequireAuth` takes the cookie
+  issued to the caller. Tokens minted before this have no `aud` and fall back to
+  the old first-cookie rule until they expire, 15 minutes after deploy.
+- **The client address is `X-Real-IP`, never `X-Forwarded-For`**, whose leftmost
+  entry is whatever the client wrote. IPv6 is limited per /64, since one subscriber
+  holds a whole /64 and a per-address key gave each device 2^64 fresh budgets.
+- **The brand-login backstop is charged by every wrong code** (F-4 below). Charging
+  only exhausted IPs never reached it under address rotation.
+- **Refresh tokens no longer pile up.** Minting prunes the subject's expired rows,
+  and deleting a user deletes its tokens; there is no foreign key since 00013.
+- **A password reset revokes sessions before it spends the reset token**, so a
+  revoke failure leaves the old password in place and the link still usable,
+  instead of a new password beside live old sessions.
+- **A refresh 401 now means only "no such token".** It answered 401 for a database
+  failure too, which became a sign-out for every seller once the next fix landed;
+  a failure is 500.
+- **`app/` no longer keeps a dead session on screen.** `getMe` resolving null left
+  the cached brand up while every call failed; it now signs out with a "session
+  expired" banner. A refresh 403 carries its reason through, anything else is
+  transient, and a refreshed 401 retries once, since another tab may have rotated
+  the token and left a fresh access cookie behind.
+- **`app/`'s event stream follows the session.** It opened at boot whatever the
+  session, so it 401-looped on the sign-in page, and after signing in as another
+  brand it stayed authenticated as the first: that brand's revoke signed the new
+  one out. `AuthProvider` binds it with `bindSession`. A connect still in flight
+  for the old brand could also open a second stream; state is per effect run now.
+- `CultivarsProvider` no longer clears the cultivars store before writing into an
+  empty one, a clear outside the transaction that could wipe a concurrent sync.
+
+Still open: `TRUST_PROXY_HEADERS` must be `true` in production for any of the
+per-IP limits to see real addresses, and Railway documents `X-Real-IP` as the
+client address without saying it overwrites a client-sent one. Unverified either
+way; the Railway MCP shows no variable values.
+
 ## Found: SSE held every service-worker update, 2026-10-17
 
 The API route in `sw.ts` matched `/events`, so the endless SSE response went
@@ -1923,9 +1971,11 @@ the three below afterwards. Two leave standing constraints:
   `TestSecurity_BrandPresignIsScopedToWhatItMaySee` /
   `TestSecurity_StaffPresignIsNotScoped` run against real Postgres.
 - ~~**Brand-login global backstop is also a global lockout** (F-4)~~ — fixed. The
-  global bucket is charged once per *exhausted* IP, so ordinary mistyping never
-  approaches it and the lockout needs 50 burnt-out IPs (~300 failed attempts) in
-  one window. **The limiters are still in-memory per process, which is now a
+  global bucket is charged by every wrong code, 100 per 15 minutes; honest
+  mistyping stays far below it. Until 2026-10-17 it was charged once per
+  *exhausted* IP, which an attacker rotating addresses never triggers. The
+  trade-off stands: about 20 addresses can close brand sign-in for a window, and
+  four-digit codes stay enumerable at that rate, so longer codes are the real fix. **The limiters are still in-memory per process, which is now a
   documented single-replica assumption**: scaling `dev-sator-api` or the
   production API past one replica multiplies both budgets and must be preceded by
   moving `internal/auth/ratelimit.go` onto shared state.

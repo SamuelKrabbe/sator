@@ -87,9 +87,9 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	feedbackHandler := feedback.NewFeedbackHandler(feedbackService)
 	legalHandler := legal.NewLegalHandler(legalService)
 
+	// Both cookies: the access token's audience picks the one the calling app was issued.
 	requireAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName, partnerauth.AuthCookieName)
-	// One cookie each: a browser holding both sessions against the same API host
-	// would otherwise resolve to whichever cookie requireAuth checks first.
+	// One cookie each, so a route meant for one session never parses the other's.
 	requireStaffAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName)
 	requireBrandAuth := auth.RequireAuth(partnerGenericAuth, partnerauth.AuthCookieName)
 	requireStaff := auth.RequireSubjectType(userauth.SubjectType)
@@ -106,21 +106,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	}
 	staffOnly := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireStaffAuth(requireStaff(h))) }
 	// A brand session must get 403 here, not 401: an installed app rotates its refresh token on every 401.
-	staffOrForbidBrand := func(h http.HandlerFunc) http.Handler {
-		staff := staffOnly(h)
-		other := csrfProtect(requireBrandAuth(requireStaff(h)))
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if _, err := r.Cookie(userauth.AuthCookieName); err == nil {
-				staff.ServeHTTP(w, r)
-				return
-			}
-			if _, err := r.Cookie(userauth.RefreshCookieName); err == nil {
-				staff.ServeHTTP(w, r)
-				return
-			}
-			other.ServeHTTP(w, r)
-		})
-	}
+	staffOrForbidBrand := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireAuth(requireStaff(h))) }
 	brandOnly := func(h http.HandlerFunc) http.Handler {
 		return csrfProtect(requireBrandAuth(requireBrand(requireActivePartner(h))))
 	}
@@ -264,9 +250,13 @@ func (s *Server) handleSessionRefresh(
 			return
 		}
 
-		accessToken, refreshToken, err := genericAuth.RefreshAccessToken(r.Context(), cookie.Value)
-		if err != nil {
+		accessToken, refreshToken, err := genericAuth.RefreshAccessToken(r.Context(), cookie.Value, r.Header.Get("Origin"))
+		if errors.Is(err, myerrors.ErrInvalidRefreshToken) {
 			helpers.WriteError(w, http.StatusUnauthorized, errors.New("invalid or expired session"))
+			return
+		}
+		if err != nil {
+			helpers.WriteError(w, http.StatusInternalServerError, err)
 			return
 		}
 

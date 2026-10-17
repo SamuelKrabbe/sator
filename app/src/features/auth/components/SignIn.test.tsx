@@ -287,6 +287,16 @@ describe('SignIn partner-deactivated banner', () => {
         ).toBeInTheDocument()
     })
 
+    it('says the session expired when that is why it ended', async () => {
+        acceptLegalTerms()
+        renderApp({ pathname: '/sign-in', state: { reason: 'session_expired' } })
+
+        await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(4))
+        expect(
+            screen.getByText('Sua sessão expirou. Entre novamente com o código da sua marca.'),
+        ).toBeInTheDocument()
+    })
+
     it('does not show the banner on a plain /sign-in visit', async () => {
         acceptLegalTerms()
         renderApp('/sign-in')

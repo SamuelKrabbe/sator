@@ -33,7 +33,7 @@ ones that change behaviour rather than credentials:
 
 | Variable | Effect |
 | --- | --- |
-| `TRUST_PROXY_HEADERS` | Reads `X-Forwarded-For`. Only true behind a proxy that overwrites it, or the value is attacker-controlled and the brand-login rate limiter is defeated |
+| `TRUST_PROXY_HEADERS` | Reads the client address from `X-Real-IP`, which Railway's edge sets. Only true behind a proxy that overwrites it, or the value is attacker-controlled and the per-IP login limit is defeated. `X-Forwarded-For` is never read |
 | `ALLOWED_ORIGINS` | CORS *and* CSRF origin allowlist |
 | `INVITE_ALLOWED_ORIGINS` | Origins allowed to supply their own `appURL` on an invite, so no deploy's domain is hardcoded here |
 | `DEEPL_BASE_URL` | Must match the key's tier: `:fx` keys only reach `api-free.deepl.com`, paid keys only `api.deepl.com`, either crossed returns 403 |
@@ -78,13 +78,16 @@ claim does, and `RequireSubjectType` is the check that enforces it. Without it a
 brand session — obtainable with a guessed 4-digit code — would reach every
 admin-only route.
 
-Cookies are scoped to the API host, not the frontend origin, so one browser can
-hold a staff and a brand session at the same time against the same API. That is
-why `staffOnly` and `brandOnly` build on `RequireAuth` with a *single* cookie
-name each: a two-cookie `RequireAuth` resolves whichever it checks first and then
-403s a still-valid session of the other type. It is also why `/auth/me` and both
-logout routes are subject-scoped rather than merely authenticated, and why
-`handleSessionLogout` clears only the cookie pair matching its own subject type.
+Cookies are scoped to the API host, not the frontend origin, and `www.` and
+`admin.` are one site, so one browser sends a staff and a brand session to every
+request. That is why `staffOnly` and `brandOnly` build on `RequireAuth` with a
+*single* cookie name each, why `/auth/me` and both logout routes are
+subject-scoped, and why `handleSessionLogout` clears only its own cookie pair.
+Routes open to both read both cookies and choose by audience: an access token's
+`aud` is the Origin that signed in or refreshed, `RequireAuth` takes the cookie
+issued to the request's Origin, and skips one issued to another (a 401, so that
+app refreshes its own). Only with no Origin or no `aud` does the first usable
+cookie win.
 
 Adding a third subject type means extending the branching in `routes.go`,
 `handleSessionRefresh` and `handleSessionMe` — there is no registry to add to.
@@ -115,6 +118,12 @@ A subject that fails its post-refresh check therefore cannot be revoked by
 presenting cookie value alone — that row is already gone. Revoking *all* of the
 subject's tokens is what actually ends access, and it has to end on every device,
 not just the one that happened to hit the endpoint.
+
+Only a token that is not there, or whose subject is gone, answers 401. `app/`
+signs out on a refresh 401, so a database failure answers 500 instead, which the
+app treats as transient. Minting a token prunes the subject's expired rows, and
+deleting a user deletes its tokens in the same transaction: there has been no
+foreign key since migration 00013.
 
 ### Footer entries
 

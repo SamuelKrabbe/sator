@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { 
   type SessionEndReason,
   type SSEEvent,
@@ -34,31 +34,34 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     const [revokedAt, setRevokedAt] = useState(0);
     const [revokeReason, setRevokeReason] = useState<SessionEndReason>("sessions_revoked");
     const [refreshAt, setRefreshAt] = useState(0);
-
-    const esRef = useRef<EventSource | null>(null);
-    const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const cancelledRef = useRef(false);
-    const attemptsRef = useRef(0);
+    const [sessionKey, bindSession] = useState<string | null>(null);
 
     useEffect(() => {
-        cancelledRef.current = false;
+        if (sessionKey === null) return;
 
-        function retryLater(connect: () => void) {
-            const delay = Math.min(RETRY_BASE_MS * 2 ** attemptsRef.current, RETRY_MAX_MS);
-            attemptsRef.current += 1;
-            retryTimeoutRef.current = setTimeout(connect, delay);
+        // Per run, not refs: a connect still awaiting for the previous brand must see
+        // its own run cancelled, not the next run's fresh flag.
+        let cancelled = false;
+        let es: EventSource | null = null;
+        let retryTimeout: ReturnType<typeof setTimeout> | null = null;
+        let attempts = 0;
+
+        function retryLater() {
+            const delay = Math.min(RETRY_BASE_MS * 2 ** attempts, RETRY_MAX_MS);
+            attempts += 1;
+            retryTimeout = setTimeout(connect, delay);
         }
 
         async function connect() {
-            if (cancelledRef.current) return;
+            if (cancelled) return;
 
-            if (esRef.current) {
-                esRef.current.close();
-                esRef.current = null;
+            if (es) {
+                es.close();
+                es = null;
             }
-            if (retryTimeoutRef.current) {
-                clearTimeout(retryTimeoutRef.current);
-                retryTimeoutRef.current = null;
+            if (retryTimeout) {
+                clearTimeout(retryTimeout);
+                retryTimeout = null;
             }
 
             setError(null);
@@ -66,24 +69,24 @@ export function EventsProvider({ children }: { children: ReactNode }) {
             try {
                 // A stream that died on an expired access cookie stays dead:
                 // EventSource sends no header and cannot renew one itself.
-                if (attemptsRef.current > 0) await refreshSession();
-                if (cancelledRef.current) return;
+                if (attempts > 0) await refreshSession();
+                if (cancelled) return;
 
                 const lastID = await getLastEventID();
-                if (cancelledRef.current) return;
+                if (cancelled) return;
 
                 const url = new URL(`${API_URL}/events`);
                 if (lastID !== null) url.searchParams.set("lastEventID", String(lastID));
 
-                const es = new EventSource(url.toString(), { withCredentials: true });
-                esRef.current = es;
+                const source = new EventSource(url.toString(), { withCredentials: true });
+                es = source;
 
-                es.onopen = () => {
-                    attemptsRef.current = 0;
+                source.onopen = () => {
+                    attempts = 0;
                     setError(null);
                 };
 
-                es.onmessage = async (e) => {
+                source.onmessage = async (e) => {
                     try {
                         const parsed = JSON.parse(e.data);
                         if (!parsed?.id) return;
@@ -98,41 +101,41 @@ export function EventsProvider({ children }: { children: ReactNode }) {
 
                 // A named frame, carried outside the numbered stream: this is not a
                 // change to catch up on, it is an order to stop.
-                es.addEventListener("session_revoked", (e) => {
+                source.addEventListener("session_revoked", (e) => {
                     setRevokeReason(revokeReasonOf(e.data));
                     setRevokedAt(Date.now());
                 });
 
                 // Not a change to catch up on either: an order to refetch this
                 // session's own brand and the standards resolved under it.
-                es.addEventListener("session_refresh", () => {
+                source.addEventListener("session_refresh", () => {
                     setRefreshAt(Date.now());
                 });
 
-                es.onerror = () => {
-                    es.close();
-                    esRef.current = null;
-                    if (!cancelledRef.current) {
+                source.onerror = () => {
+                    source.close();
+                    if (es === source) es = null;
+                    if (!cancelled) {
                         setError(new Error("Conexão com o servidor perdida. Reconectando…"));
-                        retryLater(connect);
+                        retryLater();
                     }
                 };
             } catch (err) {
-                if (!cancelledRef.current) {
+                if (!cancelled) {
                     setError(err instanceof Error ? err : new Error(String(err)));
-                    retryLater(connect);
+                    retryLater();
                 }
             }
         }
 
         const handleOnline = () => {
-            if (retryTimeoutRef.current) {
-                clearTimeout(retryTimeoutRef.current);
-                retryTimeoutRef.current = null;
+            if (retryTimeout) {
+                clearTimeout(retryTimeout);
+                retryTimeout = null;
             }
             // The wait was for the network, not for a server that keeps refusing:
             // don't make a device that just came back sit through a long backoff.
-            attemptsRef.current = Math.min(attemptsRef.current, 1);
+            attempts = Math.min(attempts, 1);
             connect();
         };
 
@@ -140,16 +143,16 @@ export function EventsProvider({ children }: { children: ReactNode }) {
         connect();
 
         return () => {
-            cancelledRef.current = true;
+            cancelled = true;
             window.removeEventListener("online", handleOnline);
-            if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
-            esRef.current?.close();
-            esRef.current = null;
+            if (retryTimeout) clearTimeout(retryTimeout);
+            es?.close();
+            es = null;
         };
-    }, []);
+    }, [sessionKey]);
 
     return (
-        <EventsContext.Provider value={{ lastEvent, error, revokedAt, revokeReason, refreshAt }}>
+        <EventsContext.Provider value={{ lastEvent, error, revokedAt, revokeReason, refreshAt, bindSession }}>
             {children}
         </EventsContext.Provider>
     );

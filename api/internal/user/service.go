@@ -386,6 +386,14 @@ func (s *UserService) DeleteUser(
 		return fmt.Errorf("deleting user: %w", err)
 	}
 
+	// No foreign key since migration 00013, so the delete does not cascade to them.
+	if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
+		SubjectID:   userID,
+		SubjectType: genericauth.StaffSubjectType,
+	}); err != nil {
+		return fmt.Errorf("deleting refresh tokens: %w", err)
+	}
+
 	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
 		Type:      "user_deleted",
 		Entity:    "users",

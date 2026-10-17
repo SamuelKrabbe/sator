@@ -17,7 +17,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-const SubjectType = "user"
+const SubjectType = genericauth.StaffSubjectType
 
 // Distinct from the brand cookie names: both apps talk to one API host in dev,
 // so shared names would overwrite each other.
@@ -91,9 +91,11 @@ func (s *UserAuthService) Login(
 	ctx context.Context,
 	email,
 	password,
-	clientIP string,
+	clientIP,
+	origin string,
 ) (AuthUserModel, string, string, error) {
-	if err := s.rl.Allow(clientIP); err != nil {
+	ipKey := genericauth.RateLimitKey(clientIP)
+	if err := s.rl.Allow(ipKey); err != nil {
 		return AuthUserModel{}, "", "", err
 	}
 
@@ -105,7 +107,7 @@ func (s *UserAuthService) Login(
 		return AuthUserModel{}, "", "", myerrors.ErrInvalidCredentials
 	}
 
-	s.rl.Reset(clientIP)
+	s.rl.Reset(ipKey)
 
 	subj := genericauth.Subject{
 		ID:          user.ID.String(),
@@ -113,7 +115,7 @@ func (s *UserAuthService) Login(
 		IsSuperuser: user.IsSuperuser,
 	}
 
-	accessToken, err := s.a.GenerateAccessToken(subj)
+	accessToken, err := s.a.GenerateAccessToken(subj, origin)
 	if err != nil {
 		return AuthUserModel{}, "", "", err
 	}
@@ -176,7 +178,7 @@ func (s *UserAuthService) RequestPasswordReset(
 	ctx context.Context,
 	email, appURL, lang, clientIP string,
 ) error {
-	if err := s.rlReset.Allow(clientIP); err != nil {
+	if err := s.rlReset.Allow(genericauth.RateLimitKey(clientIP)); err != nil {
 		return myerrors.ErrPasswordResetRateLimitExceeded
 	}
 
@@ -246,15 +248,17 @@ func (s *UserAuthService) ResetPassword(ctx context.Context, token, password str
 		return myerrors.ErrPasswordHash
 	}
 
+	// Revoke first: the reset spends the token, so a failure after it could not be
+	// retried, and a new password beside live old sessions keeps an intruder in.
+	if err := s.a.RevokeAllRefreshTokensBySubject(ctx, dbUser.ID.String(), SubjectType); err != nil {
+		return fmt.Errorf("revoking sessions before password reset: %w", err)
+	}
+
 	if _, err := s.q.ResetUserPassword(ctx, sqlc.ResetUserPasswordParams{
 		ID:           dbUser.ID,
 		PasswordHash: string(hash),
 	}); err != nil {
 		return fmt.Errorf("resetting password: %w", err)
-	}
-
-	if err := s.a.RevokeAllRefreshTokensBySubject(ctx, dbUser.ID.String(), SubjectType); err != nil {
-		fmt.Printf("warn: failed to revoke sessions after password reset for user %s: %v\n", dbUser.ID, err)
 	}
 
 	return nil

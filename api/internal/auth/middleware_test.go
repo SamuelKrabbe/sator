@@ -42,7 +42,7 @@ func TestRequireAuth_InvalidCookie(t *testing.T) {
 
 func TestRequireAuth_ValidCookiePutsClaimsInContext(t *testing.T) {
 	s := testAuthService(time.Hour)
-	tok, err := s.GenerateAccessToken(Subject{ID: "u1", Type: "user", IsSuperuser: true})
+	tok, err := s.GenerateAccessToken(Subject{ID: "u1", Type: "user", IsSuperuser: true}, "")
 	if err != nil {
 		t.Fatalf("GenerateAccessToken: %v", err)
 	}
@@ -69,7 +69,7 @@ func TestRequireAuth_ValidCookiePutsClaimsInContext(t *testing.T) {
 
 func TestRequireSubjectType_Allowed(t *testing.T) {
 	s := testAuthService(time.Hour)
-	tok, _ := s.GenerateAccessToken(Subject{ID: "u1", Type: "user"})
+	tok, _ := s.GenerateAccessToken(Subject{ID: "u1", Type: "user"}, "")
 
 	h := RequireAuth(s, "auth_token")(RequireSubjectType("user")(newTestHandler()))
 
@@ -85,7 +85,7 @@ func TestRequireSubjectType_Allowed(t *testing.T) {
 
 func TestRequireSubjectType_Denied(t *testing.T) {
 	s := testAuthService(time.Hour)
-	tok, _ := s.GenerateAccessToken(Subject{ID: "brand1", Type: "partner_brand"})
+	tok, _ := s.GenerateAccessToken(Subject{ID: "brand1", Type: "partner_brand"}, "")
 
 	h := RequireAuth(s, "auth_token")(RequireSubjectType("user")(newTestHandler()))
 
@@ -200,5 +200,88 @@ func TestCSRFProtect_UnsafeMethodAllowedOrigin(t *testing.T) {
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200 for POST with allowed Origin, got %d", rec.Code)
+	}
+}
+
+const (
+	adminOrigin = "https://admin.example.com"
+	appOrigin   = "https://www.example.com"
+)
+
+// Serves a request carrying both sessions and reports whose claims it ran under.
+func subjectFor(t *testing.T, s *AuthService, origin string, cookies map[string]string) (int, string) {
+	t.Helper()
+	var subject string
+	inner := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if claims, err := GetClaimsFromContext(r.Context()); err == nil {
+			subject = claims.SubjectID
+		}
+		w.WriteHeader(http.StatusOK)
+	})
+	h := RequireAuth(s, "staff_token", "brand_token")(inner)
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	if origin != "" {
+		req.Header.Set("Origin", origin)
+	}
+	for _, name := range []string{"staff_token", "brand_token"} {
+		if value, ok := cookies[name]; ok {
+			req.AddCookie(&http.Cookie{Name: name, Value: value})
+		}
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec.Code, subject
+}
+
+// admin. and www. are one site, so one browser holds both sessions against the API
+// host; the customer app used to run as the staff member signed in next door.
+func TestRequireAuth_PicksTheSessionIssuedToTheRequestingOrigin(t *testing.T) {
+	s := testAuthService(time.Hour)
+	staff, _ := s.GenerateAccessToken(Subject{ID: "staff-1", Type: "user"}, adminOrigin)
+	brand, _ := s.GenerateAccessToken(Subject{ID: "brand-1", Type: "partner_brand"}, appOrigin)
+	both := map[string]string{"staff_token": staff, "brand_token": brand}
+
+	if code, subject := subjectFor(t, s, appOrigin, both); code != http.StatusOK || subject != "brand-1" {
+		t.Fatalf("app request ran as %q (%d), want brand-1", subject, code)
+	}
+	if code, subject := subjectFor(t, s, adminOrigin, both); code != http.StatusOK || subject != "staff-1" {
+		t.Fatalf("admin request ran as %q (%d), want staff-1", subject, code)
+	}
+}
+
+// With only the other app's session left, the request must 401 so this app
+// refreshes its own, not borrow the neighbour's.
+func TestRequireAuth_IgnoresASessionIssuedToAnotherOrigin(t *testing.T) {
+	s := testAuthService(time.Hour)
+	staff, _ := s.GenerateAccessToken(Subject{ID: "staff-1", Type: "user"}, adminOrigin)
+
+	if code, subject := subjectFor(t, s, appOrigin, map[string]string{"staff_token": staff}); code != http.StatusUnauthorized {
+		t.Fatalf("got %d as %q, want 401", code, subject)
+	}
+}
+
+// Tokens minted before the audience existed, and same-origin GETs that send no
+// Origin, keep the first-cookie rule.
+func TestRequireAuth_FallsBackToTheFirstCookieWithoutAnAudienceMatch(t *testing.T) {
+	s := testAuthService(time.Hour)
+	legacy, _ := s.GenerateAccessToken(Subject{ID: "staff-1", Type: "user"}, "")
+	brand, _ := s.GenerateAccessToken(Subject{ID: "brand-1", Type: "partner_brand"}, appOrigin)
+
+	if code, subject := subjectFor(t, s, adminOrigin, map[string]string{"staff_token": legacy}); code != http.StatusOK || subject != "staff-1" {
+		t.Fatalf("legacy token ran as %q (%d), want staff-1", subject, code)
+	}
+	if code, subject := subjectFor(t, s, "", map[string]string{"staff_token": legacy, "brand_token": brand}); code != http.StatusOK || subject != "staff-1" {
+		t.Fatalf("no-Origin request ran as %q (%d), want staff-1", subject, code)
+	}
+}
+
+// An unusable first cookie must not hide a valid second one.
+func TestRequireAuth_SkipsAnInvalidCookie(t *testing.T) {
+	s := testAuthService(time.Hour)
+	brand, _ := s.GenerateAccessToken(Subject{ID: "brand-1", Type: "partner_brand"}, appOrigin)
+
+	if code, subject := subjectFor(t, s, appOrigin, map[string]string{"staff_token": "garbage", "brand_token": brand}); code != http.StatusOK || subject != "brand-1" {
+		t.Fatalf("got %d as %q, want brand-1", code, subject)
 	}
 }

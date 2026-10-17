@@ -25,6 +25,9 @@ const (
 	ownerEmail    = "owner@test.local"
 	ownerPassword = "owner-super-secret-password-123"
 	testOrigin    = "https://test.local"
+	// The customer app's origin when a test needs the two apps apart; prod's are
+	// one site, so a browser sends both apps' cookies to the API.
+	testAppOrigin = "https://app.test.local"
 )
 
 type testEnv struct {
@@ -47,7 +50,7 @@ func newTestEnv(t *testing.T) *testEnv {
 		JWTSecret:              "integration-test-secret-value-at-least-32-bytes",
 		JWTExpiration:          15 * time.Minute,
 		RefreshTokenExpiration: 7 * 24 * time.Hour,
-		AllowedOrigins:         []string{testOrigin},
+		AllowedOrigins:         []string{testOrigin, testAppOrigin},
 		AllowedInviteOrigins:   []string{testOrigin},
 		IsDev:                  true,
 		SuperuserEmail:         ownerEmail,
@@ -130,6 +133,11 @@ type apiResponse struct {
 
 func (e *testEnv) do(t *testing.T, client *http.Client, method, path string, body io.Reader, contentType string) (*http.Response, apiResponse) {
 	t.Helper()
+	return e.doFrom(t, client, testOrigin, method, path, body, contentType)
+}
+
+func (e *testEnv) doFrom(t *testing.T, client *http.Client, origin, method, path string, body io.Reader, contentType string) (*http.Response, apiResponse) {
+	t.Helper()
 	req, err := http.NewRequest(method, e.api+path, body)
 	if err != nil {
 		t.Fatalf("new request: %v", err)
@@ -137,7 +145,7 @@ func (e *testEnv) do(t *testing.T, client *http.Client, method, path string, bod
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
-	req.Header.Set("Origin", testOrigin)
+	req.Header.Set("Origin", origin)
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -773,6 +781,45 @@ func TestUsers_InviteUpdateDelete(t *testing.T) {
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("self-delete failed: %d %s", resp.StatusCode, body.Error)
 	}
+	// No foreign key since migration 00013, so nothing else removes them.
+	var left int
+	if err := e.pool.QueryRow(context.Background(),
+		"SELECT COUNT(*) FROM refresh_tokens WHERE subject_id = $1", staffID,
+	).Scan(&left); err != nil {
+		t.Fatalf("counting refresh tokens: %v", err)
+	}
+	if left != 0 {
+		t.Fatalf("%d refresh token(s) outlived their deleted user", left)
+	}
+}
+
+// Nothing else removes a token whose device never came back.
+func TestAuth_MintingPrunesTheSubjectsExpiredRefreshTokens(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	var ownerID string
+	if err := e.pool.QueryRow(ctx, "SELECT id FROM users WHERE email = $1", ownerEmail).Scan(&ownerID); err != nil {
+		t.Fatalf("reading owner id: %v", err)
+	}
+	if _, err := e.pool.Exec(ctx,
+		"INSERT INTO refresh_tokens (subject_id, subject_type, token_hash, expires_at) VALUES ($1, 'user', 'stale-hash', now() - interval '1 day')",
+		ownerID,
+	); err != nil {
+		t.Fatalf("seeding an expired token: %v", err)
+	}
+
+	e.loginOwner(t)
+
+	var expired, live int
+	if err := e.pool.QueryRow(ctx,
+		"SELECT COUNT(*) FILTER (WHERE expires_at <= now()), COUNT(*) FILTER (WHERE expires_at > now()) FROM refresh_tokens WHERE subject_id = $1",
+		ownerID,
+	).Scan(&expired, &live); err != nil {
+		t.Fatalf("counting tokens: %v", err)
+	}
+	if expired != 0 || live != 1 {
+		t.Fatalf("expired %d, live %d; want 0 and 1", expired, live)
+	}
 }
 
 func TestUsers_LoginIgnoresEmailCase(t *testing.T) {
@@ -1148,6 +1195,27 @@ func TestSecurity_StaffAndBrandSessionsDoNotCollideInSameCookieJar(t *testing.T)
 	resp, body = e.doJSON(t, owner, http.MethodPost, "/auth/brand/logout", nil)
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("expected 204 for brand session on POST /auth/brand/logout despite a staff cookie in the same jar, got %d: %s", resp.StatusCode, body.Error)
+	}
+}
+
+// One browser, admin signed in on one origin and the customer app on the other: each
+// app must act as its own session on the routes that admit both cookies.
+func TestSecurity_EachAppActsAsTheSessionIssuedToItsOrigin(t *testing.T) {
+	e := newTestEnv(t)
+	jar := e.loginOwner(t)
+	p := e.createPartner(t, jar, "Both Co", "both-co")
+	e.createBrand(t, jar, p.ID, "Both Brand", "3333")
+
+	login, _ := json.Marshal(map[string]string{"code": "3333"})
+	if resp, body := e.doFrom(t, jar, testAppOrigin, http.MethodPost, "/auth/brand/login", bytes.NewReader(login), "application/json"); resp.StatusCode != http.StatusOK {
+		t.Fatalf("brand login failed: %d %s", resp.StatusCode, body.Error)
+	}
+
+	if resp, body := e.doFrom(t, jar, testAppOrigin, http.MethodGet, "/partners", nil, ""); resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("app listing partners with a staff cookie beside it: got %d %s, want 403", resp.StatusCode, body.Error)
+	}
+	if resp, body := e.doFrom(t, jar, testOrigin, http.MethodGet, "/partners", nil, ""); resp.StatusCode != http.StatusOK {
+		t.Fatalf("admin listing partners with a brand cookie beside it: got %d %s, want 200", resp.StatusCode, body.Error)
 	}
 }
 

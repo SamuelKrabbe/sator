@@ -35,6 +35,8 @@ type Querier interface {
 	CreatePartner(ctx context.Context, arg CreatePartnerParams) (Partner, error)
 	CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrandParams) (PartnerBrand, error)
 	CreatePmsSet(ctx context.Context, createdBy uuid.UUID) (PmsSet, error)
+	// Prunes the subject's expired rows on the way: nothing else removes a token
+	// whose device never came back.
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) error
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteBrand(ctx context.Context, id uuid.UUID) error
@@ -107,11 +109,11 @@ type Querier interface {
 	ListCultivars(ctx context.Context) ([]Cultivar, error)
 	ListCultivarsWithDetails(ctx context.Context) ([]ListCultivarsWithDetailsRow, error)
 	ListEventsByEntitySinceID(ctx context.Context, arg ListEventsByEntitySinceIDParams) ([]Event, error)
-	ListEventsSinceID(ctx context.Context, id int64) ([]Event, error)
 	// A partner entry reads name, logo, plate and site live from its partner.
 	ListFooterEntries(ctx context.Context) ([]ListFooterEntriesRow, error)
 	ListFooterEntryIDs(ctx context.Context) ([]uuid.UUID, error)
 	ListImages(ctx context.Context) ([]Image, error)
+	ListLatestEventPerEntitySinceID(ctx context.Context, id int64) ([]Event, error)
 	ListLatestEvents(ctx context.Context, limit int32) ([]Event, error)
 	ListLatestEventsByEntity(ctx context.Context, arg ListLatestEventsByEntityParams) ([]Event, error)
 	ListPartnerBrandIDsByBrandID(ctx context.Context, brandID uuid.UUID) ([]uuid.UUID, error)

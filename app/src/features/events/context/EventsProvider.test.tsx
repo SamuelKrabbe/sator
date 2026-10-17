@@ -1,8 +1,10 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
+import { useEffect, type ReactNode } from 'react'
 import { act, render, waitFor } from '@testing-library/react'
 import { EventsProvider } from './EventsProvider'
 import { useEvents } from './EventsContext'
 import { refreshSession } from '@/features/auth/api/auth'
+import { getLastEventID } from '@/features/events/storage'
 
 // jsdom has no EventSource; this stub records the instance so a test can fire a
 // named frame at it the way the server would.
@@ -37,6 +39,13 @@ vi.mock('@/features/auth/api/auth', () => ({
     refreshSession: vi.fn().mockResolvedValue(true),
 }))
 
+// What AuthProvider does: the stream follows whichever brand is signed in.
+function Session({ id, children }: { id: string | null; children?: ReactNode }) {
+    const { bindSession } = useEvents()
+    useEffect(() => bindSession(id), [bindSession, id])
+    return <>{children}</>
+}
+
 function Probe() {
     const { refreshAt } = useEvents()
     return <span data-testid="refresh">{refreshAt}</span>
@@ -46,12 +55,13 @@ beforeEach(() => {
     FakeEventSource.last = null
     FakeEventSource.opened = 0
     vi.mocked(refreshSession).mockClear()
+    vi.mocked(getLastEventID).mockResolvedValue(null)
     vi.stubGlobal('EventSource', FakeEventSource)
 })
 
 describe('EventsProvider session_refresh', () => {
     it('starts at zero and bumps refreshAt on every frame', async () => {
-        const { getByTestId } = render(<EventsProvider><Probe /></EventsProvider>)
+        const { getByTestId } = render(<EventsProvider><Session id="brand-1"><Probe /></Session></EventsProvider>)
         await waitFor(() => expect(FakeEventSource.last).not.toBeNull())
         expect(getByTestId('refresh').textContent).toBe('0')
 
@@ -72,7 +82,7 @@ function RevokeProbe() {
 
 describe('EventsProvider session_revoked', () => {
     it('carries the server\'s reason, and reads a bare frame as staff ending the session', async () => {
-        const { getByTestId } = render(<EventsProvider><RevokeProbe /></EventsProvider>)
+        const { getByTestId } = render(<EventsProvider><Session id="brand-1"><RevokeProbe /></Session></EventsProvider>)
         await waitFor(() => expect(FakeEventSource.last).not.toBeNull())
 
         FakeEventSource.last!.emit('session_revoked', '{"reason":"partner_inactive"}')
@@ -89,7 +99,7 @@ describe('EventsProvider reconnect', () => {
     afterEach(() => vi.useRealTimers())
 
     it('renews the session before reopening a stream that dropped', async () => {
-        render(<EventsProvider><Probe /></EventsProvider>)
+        render(<EventsProvider><Session id="brand-1"><Probe /></Session></EventsProvider>)
         await vi.advanceTimersByTimeAsync(0)
         const dropped = FakeEventSource.last!
 
@@ -103,7 +113,7 @@ describe('EventsProvider reconnect', () => {
     })
 
     it('backs off instead of reconnecting every three seconds', async () => {
-        render(<EventsProvider><Probe /></EventsProvider>)
+        render(<EventsProvider><Session id="brand-1"><Probe /></Session></EventsProvider>)
         await vi.advanceTimersByTimeAsync(0)
         expect(FakeEventSource.opened).toBe(1)
 
@@ -121,7 +131,7 @@ describe('EventsProvider reconnect', () => {
     })
 
     it('starts over at the short delay once a stream opens', async () => {
-        render(<EventsProvider><Probe /></EventsProvider>)
+        render(<EventsProvider><Session id="brand-1"><Probe /></Session></EventsProvider>)
         await vi.advanceTimersByTimeAsync(0)
 
         act(() => FakeEventSource.last!.onerror!())
@@ -131,5 +141,47 @@ describe('EventsProvider reconnect', () => {
         act(() => FakeEventSource.last!.onerror!())
         await vi.advanceTimersByTimeAsync(3000)
         expect(FakeEventSource.opened).toBe(3)
+    })
+})
+
+describe('EventsProvider session binding', () => {
+    it('opens no stream while nobody is signed in', async () => {
+        render(<EventsProvider><Session id={null} /></EventsProvider>)
+        await act(async () => {})
+
+        expect(FakeEventSource.opened).toBe(0)
+    })
+
+    // A stream authenticated as the previous brand would carry its revoke into the
+    // next session and miss the new brand's own frames.
+    it('reopens the stream for the next brand and closes it on sign-out', async () => {
+        const { rerender } = render(<EventsProvider><Session id="brand-a" /></EventsProvider>)
+        await waitFor(() => expect(FakeEventSource.opened).toBe(1))
+        const first = FakeEventSource.last!
+
+        rerender(<EventsProvider><Session id="brand-b" /></EventsProvider>)
+        await waitFor(() => expect(FakeEventSource.opened).toBe(2))
+        expect(first.close).toHaveBeenCalled()
+        const second = FakeEventSource.last!
+
+        rerender(<EventsProvider><Session id={null} /></EventsProvider>)
+        await waitFor(() => expect(second.close).toHaveBeenCalled())
+        expect(FakeEventSource.opened).toBe(2)
+    })
+
+    it('does not let a connect still in flight for the previous brand open a stream', async () => {
+        let release!: (id: number | null) => void
+        vi.mocked(getLastEventID).mockImplementationOnce(() => new Promise((resolve) => { release = resolve }))
+
+        const { rerender } = render(<EventsProvider><Session id="brand-a" /></EventsProvider>)
+        await waitFor(() => expect(release).toBeDefined())
+        rerender(<EventsProvider><Session id="brand-b" /></EventsProvider>)
+        await waitFor(() => expect(FakeEventSource.opened).toBe(1))
+        const current = FakeEventSource.last!
+
+        await act(async () => release(null))
+
+        expect(FakeEventSource.opened).toBe(1)
+        expect(current.close).not.toHaveBeenCalled()
     })
 })

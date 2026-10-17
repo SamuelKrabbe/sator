@@ -92,7 +92,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [brand, setBrandState] = useState<AuthBrandResponse | null>(() => getCachedBrand());
     const [partner, setPartner] = useState<PartnerResponse | null>(null);
     const [isLoading] = useState<boolean>(false);
-    const { revokedAt, revokeReason, refreshAt } = useEvents();
+    const { revokedAt, revokeReason, refreshAt, bindSession } = useEvents();
+
+    useEffect(() => bindSession(brand?.id ?? null), [brand?.id, bindSession]);
 
     const setBrand = useCallback((newBrand: AuthBrandResponse | null) => {
         if (newBrand) {
@@ -196,7 +198,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         void (async () => {
             try {
                 const fresh = await getMe();
-                if (!isMounted || !fresh) return;
+                if (!isMounted) return;
+                if (!fresh) {
+                    clearSession("session_expired");
+                    return;
+                }
                 if (fresh.can_sell_brs !== cachedLicence) void deleteCachedBrsBrand();
                 setBrand(fresh);
             } catch (err) {

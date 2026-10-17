@@ -56,7 +56,7 @@ func TestLogin_RejectsWrongCodeLength(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
-	_, _, _, err := s.Login(context.Background(), "12", "1.2.3.4", "test-agent/1.0", "")
+	_, _, _, err := s.Login(context.Background(), "12", "1.2.3.4", "test-agent/1.0", "", "")
 	if err != myerrors.ErrBrandCodeLength {
 		t.Fatalf("expected ErrBrandCodeLength, got %v", err)
 	}
@@ -66,7 +66,7 @@ func TestLogin_UnknownCodeRejected(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
-	_, _, _, err := s.Login(context.Background(), "9999", "1.2.3.5", "test-agent/1.0", "")
+	_, _, _, err := s.Login(context.Background(), "9999", "1.2.3.5", "test-agent/1.0", "", "")
 	if err != myerrors.ErrInvalidBrandCode {
 		t.Fatalf("expected ErrInvalidBrandCode, got %v", err)
 	}
@@ -78,58 +78,72 @@ func TestLogin_PerIPRateLimitTripsAfterFiveAttempts(t *testing.T) {
 
 	const ip = "9.9.9.9"
 	for i := 0; i < 5; i++ {
-		if _, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", ""); err != myerrors.ErrInvalidBrandCode {
+		if _, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", "", ""); err != myerrors.ErrInvalidBrandCode {
 			t.Fatalf("attempt %d: expected ErrInvalidBrandCode (below rate limit), got %v", i+1, err)
 		}
 	}
-	if _, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", ""); err != myerrors.ErrRateLimitExceeded {
+	if _, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", "", ""); err != myerrors.ErrRateLimitExceeded {
 		t.Fatalf("6th attempt: expected ErrRateLimitExceeded, got %v", err)
 	}
 }
 
-// F-4: the backstop is charged per exhausted IP, not per attempt, so traffic that
-// never burns a per-IP budget cannot close brand login for everyone.
-func TestLogin_OrdinaryFailuresNeverChargeTheGlobalBackstop(t *testing.T) {
+// F-4: the backstop's budget sits well above honest mistyping, so ordinary traffic
+// cannot close brand login for everyone.
+func TestLogin_OrdinaryFailuresNeverTripTheGlobalBackstop(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
-	// Well past the global budget of 50, but nobody mistypes more than twice.
-	for i := 0; i < 60; i++ {
+	// Nobody mistypes more than twice, and 80 failures in one window is a busy day.
+	for i := 0; i < 40; i++ {
 		ip := fmt.Sprintf("10.0.%d.1", i)
 		for try := 0; try < 2; try++ {
-			if _, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", ""); err != myerrors.ErrInvalidBrandCode {
+			if _, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", "", ""); err != myerrors.ErrInvalidBrandCode {
 				t.Fatalf("ip %s attempt %d: expected ErrInvalidBrandCode, got %v", ip, try+1, err)
 			}
 		}
 	}
 
-	if _, _, _, err := s.Login(context.Background(), "0000", "10.9.9.9", "test-agent/1.0", ""); err != myerrors.ErrInvalidBrandCode {
-		t.Fatalf("expected a fresh IP to still be served after 120 ordinary failures, got %v", err)
+	if _, _, _, err := s.Login(context.Background(), "0000", "10.9.9.9", "test-agent/1.0", "", ""); err != myerrors.ErrInvalidBrandCode {
+		t.Fatalf("expected a fresh IP to still be served after 80 ordinary failures, got %v", err)
 	}
 }
 
-// A rotating X-Forwarded-For must not buy unlimited attempts at the 4-digit code
-// space, so 50 burnt-out IPs inside the window still close the door.
-func TestLogin_GlobalBackstopTripsAfterFiftyExhaustedIPs(t *testing.T) {
+// An attacker rotating addresses stops one short of each per-IP limit, so only a
+// charge per failed code ever reaches the backstop.
+func TestLogin_GlobalBackstopTripsUnderIPRotation(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
-	for i := 0; i < 50; i++ {
+	for i := 0; i < 25; i++ {
 		ip := fmt.Sprintf("172.16.%d.1", i)
-		// Five allowed attempts, then one refusal — the refusal is what charges.
-		for try := 0; try < 6; try++ {
-			_, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", "")
-			if try < 5 && err != myerrors.ErrInvalidBrandCode {
+		for try := 0; try < 4; try++ {
+			if _, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", "", ""); err != myerrors.ErrInvalidBrandCode {
 				t.Fatalf("ip %s attempt %d: expected ErrInvalidBrandCode, got %v", ip, try+1, err)
-			}
-			if try == 5 && err != myerrors.ErrRateLimitExceeded {
-				t.Fatalf("ip %s: expected the per-IP limit to trip on attempt 6, got %v", ip, err)
 			}
 		}
 	}
 
-	if _, _, _, err := s.Login(context.Background(), "0000", "172.31.0.1", "test-agent/1.0", ""); err != myerrors.ErrRateLimitExceeded {
-		t.Fatalf("expected the global backstop to refuse a fresh IP after 50 exhausted ones, got %v", err)
+	if _, _, _, err := s.Login(context.Background(), "0000", "172.31.0.1", "test-agent/1.0", "", ""); err != myerrors.ErrRateLimitExceeded {
+		t.Fatalf("expected the global backstop to refuse a fresh IP after 100 failed codes, got %v", err)
+	}
+}
+
+// One IPv6 subscriber is handed a whole /64, so a per-address key is no limit.
+func TestLogin_IPv6AddressesInOneSlash64ShareABudget(t *testing.T) {
+	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
+	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
+
+	for i := 1; i <= 5; i++ {
+		ip := fmt.Sprintf("2001:db8:1:2::%x", i)
+		if _, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", "", ""); err != myerrors.ErrInvalidBrandCode {
+			t.Fatalf("attempt %d: expected ErrInvalidBrandCode, got %v", i, err)
+		}
+	}
+	if _, _, _, err := s.Login(context.Background(), "0000", "2001:db8:1:2:ffff::1", "test-agent/1.0", "", ""); err != myerrors.ErrRateLimitExceeded {
+		t.Fatalf("expected the /64 to be out of attempts, got %v", err)
+	}
+	if _, _, _, err := s.Login(context.Background(), "0000", "2001:db8:1:3::1", "test-agent/1.0", "", ""); err != myerrors.ErrInvalidBrandCode {
+		t.Fatalf("expected the neighbouring /64 to keep its own budget, got %v", err)
 	}
 }
 
@@ -140,12 +154,12 @@ func TestLogin_SuccessResetsPerIPCounterButNotGlobal(t *testing.T) {
 
 	const ip = "8.8.8.8"
 	for i := 0; i < 4; i++ {
-		if _, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", ""); err != myerrors.ErrInvalidBrandCode {
+		if _, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", "", ""); err != myerrors.ErrInvalidBrandCode {
 			t.Fatalf("warm-up attempt %d: expected ErrInvalidBrandCode, got %v", i+1, err)
 		}
 	}
 	// A success needs only token generation from the store, so use the real code here.
-	_, _, _, err := s.Login(context.Background(), "1234", ip, "test-agent/1.0", "")
+	_, _, _, err := s.Login(context.Background(), "1234", ip, "test-agent/1.0", "", "")
 	if err != nil {
 		t.Fatalf("expected successful login on valid code, got %v", err)
 	}
@@ -153,7 +167,7 @@ func TestLogin_SuccessResetsPerIPCounterButNotGlobal(t *testing.T) {
 	// Per-IP budget was reset by the success, so 4 more failed attempts are
 	// allowed again before hitting the per-IP limit.
 	for i := 0; i < 4; i++ {
-		if _, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", ""); err != myerrors.ErrInvalidBrandCode {
+		if _, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", "", ""); err != myerrors.ErrInvalidBrandCode {
 			t.Fatalf("post-success attempt %d: expected ErrInvalidBrandCode, got %v", i+1, err)
 		}
 	}
@@ -181,7 +195,7 @@ func TestLogin_RecordsAnalyticsEventOnSuccess(t *testing.T) {
 	spy := &spyRecorder{}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, spy)
 
-	_, _, _, err := s.Login(context.Background(), "1234", "1.2.3.6", "test-agent/1.0", "America/Sao_Paulo")
+	_, _, _, err := s.Login(context.Background(), "1234", "1.2.3.6", "test-agent/1.0", "America/Sao_Paulo", "")
 	if err != nil {
 		t.Fatalf("expected successful login, got %v", err)
 	}
@@ -199,7 +213,7 @@ func TestLogin_DoesNotRecordOnFailedLogin(t *testing.T) {
 	spy := &spyRecorder{}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, spy)
 
-	_, _, _, err := s.Login(context.Background(), "9999", "1.2.3.7", "test-agent/1.0", "")
+	_, _, _, err := s.Login(context.Background(), "9999", "1.2.3.7", "test-agent/1.0", "", "")
 	if err == nil {
 		t.Fatal("expected an error for an unknown code")
 	}
@@ -213,7 +227,7 @@ func TestLogin_RejectsInactivePartner(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{"1234": brand}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
-	_, _, _, err := s.Login(context.Background(), "1234", "7.7.7.7", "test-agent/1.0", "")
+	_, _, _, err := s.Login(context.Background(), "1234", "7.7.7.7", "test-agent/1.0", "", "")
 	if err != myerrors.ErrPartnerInactive {
 		t.Fatalf("expected ErrPartnerInactive, got %v", err)
 	}

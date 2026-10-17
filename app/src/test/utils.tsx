@@ -38,11 +38,18 @@ export function acceptLegalTerms() {
 // context — the real one opens an EventSource jsdom does not have.
 export function renderApp(
     initialRoute: string | { pathname: string; state?: unknown } = '/',
-    events: Partial<{ lastEvent: null; error: null; revokedAt: number; revokeReason: SessionEndReason; refreshAt: number }> = {},
+    events: Partial<{
+        lastEvent: null
+        error: null
+        revokedAt: number
+        revokeReason: SessionEndReason
+        refreshAt: number
+        bindSession: (sessionKey: string | null) => void
+    }> = {},
 ) {
     return renderWithProvider(
         <MemoryRouter initialEntries={[initialRoute]}>
-            <EventsContext.Provider value={{ lastEvent: null, error: null, revokedAt: 0, refreshAt: 0, ...events }}>
+            <EventsContext.Provider value={{ lastEvent: null, error: null, revokedAt: 0, refreshAt: 0, bindSession: () => {}, ...events }}>
                 <AuthProvider>
                     <StandardsProvider>
                         <CultivarsProvider>

@@ -11,7 +11,6 @@ import {
   getCultivarsWithDetails,
   getAllCultivars,
   saveCultivars,
-  deleteAllCultivars,
   getCultivarDetailsByCultivarID,
   getCachedDetailsByCultivarID,
   saveCultivarDetails,
@@ -74,10 +73,9 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
                 const result = data ?? [];
                 setCultivars(result);
                 setCultivarsCount(result.length);
-                if (result.length > 0) {
-                    await deleteAllCultivars();
-                    await saveCultivars(result);
-                }
+                // The cache was empty, so there is nothing to clear; a clear here could
+                // only wipe a replace that committed in between, outside its transaction.
+                if (result.length > 0) await saveCultivars(result);
             }
             setError(null);
         } catch (err) {

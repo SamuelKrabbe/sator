@@ -2,11 +2,10 @@ package userauth
 
 import (
 	"errors"
-	"net"
 	"net/http"
-	"strings"
 	"time"
 
+	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 )
@@ -31,16 +30,8 @@ func (h *UserAuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// X-Forwarded-For is attacker-controlled unless a trusted proxy overwrites it —
-	// same guard as partner_brands/auth/handler.go.
-	clientIP, _, _ := net.SplitHostPort(r.RemoteAddr)
-	if h.trustProxy {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			clientIP = strings.TrimSpace(strings.Split(xff, ",")[0])
-		}
-	}
-
-	user, accessToken, refreshToken, err := h.s.Login(r.Context(), req.Email, req.Password, clientIP)
+	clientIP := genericauth.ClientIP(r, h.trustProxy)
+	user, accessToken, refreshToken, err := h.s.Login(r.Context(), req.Email, req.Password, clientIP, r.Header.Get("Origin"))
 	if err != nil {
 		status := myerrors.HTTPStatus(err)
 		if status == http.StatusInternalServerError {
@@ -99,13 +90,7 @@ func (h *UserAuthHandler) ForgotPassword(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	clientIP, _, _ := net.SplitHostPort(r.RemoteAddr)
-	if h.trustProxy {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			clientIP = strings.TrimSpace(strings.Split(xff, ",")[0])
-		}
-	}
-
+	clientIP := genericauth.ClientIP(r, h.trustProxy)
 	// 202 either way: RequestPasswordReset returns nil for an unknown email so this
 	// cannot tell the cases apart. Rate-limit and allowlist errors still surface.
 	if err := h.s.RequestPasswordReset(r.Context(), req.Email, req.AppURL, req.Lang, clientIP); err != nil {

@@ -267,6 +267,7 @@ export const pt = {
     signOut: 'Sair',
     sessionsRevokedBanner: 'Sua sessão foi encerrada pela equipe. Entre novamente com o código atual da sua marca.',
     partnerInactiveBanner: 'Este acesso foi desativado. Entre em contato com seu parceiro.',
+    sessionExpiredBanner: 'Sua sessão expirou. Entre novamente com o código da sua marca.',
   },
   pdf: {
     title: 'RECOMENDAÇÃO TÉCNICA',

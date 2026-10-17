@@ -368,6 +368,39 @@ describe('AuthProvider session revocation', () => {
     })
 })
 
+// A dead refresh token used to leave the cached brand on screen while every call
+// behind it failed, with no way back but signing out by hand.
+describe('AuthProvider session expiry', () => {
+    it('signs out with a reason when the server no longer knows the session', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
+        getMeMock.mockResolvedValue(null)
+
+        renderApp('/')
+
+        await waitFor(() => {
+            expect(navigateMock).toHaveBeenCalledWith('/sign-in', {
+                state: { reason: 'session_expired' },
+            })
+        })
+        expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+    })
+
+    it('binds the event stream to the signed-in brand and releases it on sign-out', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
+        getMeMock.mockResolvedValue(null)
+        const bindSession = vi.fn()
+
+        renderApp('/', { bindSession })
+
+        await waitFor(() => expect(bindSession).toHaveBeenCalledWith('brand-1'))
+        await waitFor(() => expect(bindSession).toHaveBeenLastCalledWith(null))
+    })
+})
+
 describe('AuthProvider session refresh', () => {
     it('refreshes the cached brand on boot, so a licence flip cannot ossify at login', async () => {
         acceptLegalTerms()

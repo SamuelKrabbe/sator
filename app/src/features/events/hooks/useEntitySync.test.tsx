@@ -14,7 +14,7 @@ let currentEvent: SSEEvent | null = null
 
 function wrapper({ children }: { children: ReactNode }) {
     return (
-        <EventsContext.Provider value={{ lastEvent: currentEvent, error: null, revokedAt: 0, refreshAt: 0 }}>
+        <EventsContext.Provider value={{ lastEvent: currentEvent, error: null, revokedAt: 0, refreshAt: 0, bindSession: () => {} }}>
             {children}
         </EventsContext.Provider>
     )

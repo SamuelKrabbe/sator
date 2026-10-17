@@ -74,15 +74,15 @@ func (q *Queries) ListEventsByEntitySinceID(ctx context.Context, arg ListEventsB
 	return items, nil
 }
 
-const listEventsSinceID = `-- name: ListEventsSinceID :many
-SELECT id, type, entity, created_by, created_at
+const listLatestEventPerEntitySinceID = `-- name: ListLatestEventPerEntitySinceID :many
+SELECT DISTINCT ON (entity) id, type, entity, created_by, created_at
 FROM events
 WHERE id > $1
-ORDER BY id ASC
+ORDER BY entity, id DESC
 `
 
-func (q *Queries) ListEventsSinceID(ctx context.Context, id int64) ([]Event, error) {
-	rows, err := q.db.Query(ctx, listEventsSinceID, id)
+func (q *Queries) ListLatestEventPerEntitySinceID(ctx context.Context, id int64) ([]Event, error) {
+	rows, err := q.db.Query(ctx, listLatestEventPerEntitySinceID, id)
 	if err != nil {
 		return nil, err
 	}

@@ -7,5 +7,6 @@ export interface SSEEvent {
 }
 
 
-// The API error codes a session can end with; the revoke frame carries the same one.
-export type SessionEndReason = "partner_inactive" | "sessions_revoked";
+// The API error codes a session can end with, which the revoke frame carries too, plus
+// the client's own finding that the refresh token is gone.
+export type SessionEndReason = "partner_inactive" | "sessions_revoked" | "session_expired";

@@ -218,10 +218,12 @@ which system issued a token. The `subject_type` claim does, and
 by guessing one of ten thousand codes — reaches every admin route. **This is the
 single most important invariant in the codebase.**
 
-Cookies are scoped to the API host, not the frontend origin, so one browser can
-hold a staff and a brand session against the same API — in dev both apps do.
-Hence separate cookie names per system, middleware reading a single cookie name
-rather than trying both, and subject-scoped session endpoints. A third subject
+Cookies are scoped to the API host, not the frontend origin, and `www.` and
+`admin.` are one site, so one browser sends a staff and a brand session to every
+request. Hence separate cookie names per system, routes for one system reading
+only its cookie, and subject-scoped session endpoints. Routes open to both pick by
+audience: an access token's `aud` is the Origin that signed in, and `RequireAuth`
+takes the cookie issued to the calling app. A third subject
 type means extending `routes.go`, `handleSessionRefresh` and `handleSessionMe`;
 there is no registry.
 
@@ -240,10 +242,13 @@ path revokes every refresh token for the subject, not just the one presented —
 and pushes `session_revoked` to each of its codes, so an open app leaves at once
 instead of at its next request.
 
-Brute force is held off by an in-memory per-key limiter plus a global counter.
-The global one is the backstop, because `X-Forwarded-For` is attacker-controlled
-unless a trusted proxy overwrites it — which is what `TRUST_PROXY_HEADERS`
-decides. Turning it on without such a proxy makes the per-IP limit resettable.
+Brute force is held off by an in-memory limiter keyed per IPv4 address or IPv6
+/64, plus a global counter charged by every wrong code and closing brand sign-in
+for the window after 100. The global one is the backstop against an attacker
+rotating addresses. The client address is `X-Real-IP` when `TRUST_PROXY_HEADERS`
+is on, the header Railway's edge documents as the client's; turning it on
+without such a proxy makes the per-IP limit resettable. Four digits is ten thousand codes, so the backstop
+slows enumeration rather than preventing it: longer codes are the real fix.
 
 ### 3.3 Events and SSE
 
@@ -252,9 +257,11 @@ only identifiers — id, type, entity, who, when — never data; clients use it 
 signal to refetch what they were already authorised to read. Brand sessions see a
 restricted subset of entities, staff see everything.
 
-Two things to remember. SSE is **live-only**: a client offline when an event
-fired never catches up, so anything that must survive a disconnect needs its own
-reconciliation on mount. And the backend's broadcast string and the frontend's
+Two things to remember. A reconnect replays only the **newest event per entity**
+since the client's stored `lastEventID`: events carry no payload, so that is all a
+backlog would say, and a client with no stored id gets nothing. Control frames are
+never replayed, so anything that must survive a disconnect still reconciles on
+mount. And the backend's broadcast string and the frontend's
 check string are maintained separately and easy to typo apart — a mismatch fails
 silently, nothing errors, the screen just never updates.
 

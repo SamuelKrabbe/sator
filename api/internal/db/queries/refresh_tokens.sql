@@ -1,4 +1,10 @@
 -- name: CreateRefreshToken :exec
+-- Prunes the subject's expired rows on the way: nothing else removes a token
+-- whose device never came back.
+WITH pruned AS (
+    DELETE FROM refresh_tokens
+    WHERE subject_id = $1 AND subject_type = $2 AND expires_at <= now()
+)
 INSERT INTO refresh_tokens (subject_id, subject_type, token_hash, expires_at)
 VALUES ($1, $2, $3, $4);
 

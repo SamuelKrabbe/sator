@@ -5,9 +5,12 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"fmt"
 	"time"
 
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
+	"github.com/jackc/pgx/v5"
 )
 
 func (s *AuthService) GenerateRefreshToken(
@@ -35,28 +38,36 @@ func (s *AuthService) GenerateRefreshToken(
 
 func (s *AuthService) RefreshAccessToken(
 	ctx context.Context,
-	rawToken string,
+	rawToken, audience string,
 ) (string, string, error) {
 	hash := sha256.Sum256([]byte(rawToken))
 	hashStr := hex.EncodeToString(hash[:])
 
+	// Only a miss means the session is over: clients sign out on it, so a database
+	// failure must surface as itself.
 	rt, err := s.store.GetRefreshTokenByHash(ctx, hashStr)
-	if err != nil {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", myerrors.ErrInvalidRefreshToken
 	}
+	if err != nil {
+		return "", "", fmt.Errorf("looking up refresh token: %w", err)
+	}
 
-	// Delete before minting: a reused refresh token (stolen, or double-submitted) must
-	// miss on the lookup instead of both callers succeeding off one row.
+	// Delete before minting, so a token replayed after rotation misses the lookup. Two
+	// concurrent refreshes can both pass it; refusing one would sign out a racing tab.
 	if err := s.store.DeleteRefreshTokenByHash(ctx, hashStr); err != nil {
 		return "", "", err
 	}
 
 	subj, err := s.resolver.ResolveSubject(ctx, rt.SubjectID, rt.SubjectType)
+	if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, myerrors.ErrSubjectTypeMismatch) {
+		return "", "", myerrors.ErrInvalidRefreshToken
+	}
 	if err != nil {
-		return "", "", err
+		return "", "", fmt.Errorf("resolving refresh token subject: %w", err)
 	}
 
-	newAccessToken, err := s.GenerateAccessToken(subj)
+	newAccessToken, err := s.GenerateAccessToken(subj, audience)
 	if err != nil {
 		return "", "", err
 	}

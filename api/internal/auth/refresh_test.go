@@ -8,6 +8,7 @@ import (
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
+	"github.com/jackc/pgx/v5"
 )
 
 type fakeTokenRow struct {
@@ -20,6 +21,7 @@ type fakeTokenRow struct {
 // In-memory stand-in for the sqlc-backed store, so rotation is testable without a DB.
 type fakeStore struct {
 	rows           map[string]fakeTokenRow
+	lookupErr      error
 	resolveErr     error
 	deleteCalls    []string
 	deleteBySubj   []string
@@ -37,9 +39,12 @@ func (f *fakeStore) CreateRefreshToken(_ context.Context, subjectID, subjectType
 }
 
 func (f *fakeStore) GetRefreshTokenByHash(_ context.Context, tokenHash string) (RefreshTokenRecord, error) {
+	if f.lookupErr != nil {
+		return RefreshTokenRecord{}, f.lookupErr
+	}
 	row, ok := f.rows[tokenHash]
 	if !ok {
-		return RefreshTokenRecord{}, errors.New("not found")
+		return RefreshTokenRecord{}, pgx.ErrNoRows
 	}
 	return RefreshTokenRecord{SubjectID: row.subjectID, SubjectType: row.subjectType, ExpiresAt: row.expiresAt}, nil
 }
@@ -102,7 +107,7 @@ func TestRefreshAccessToken_RotatesAndDeletesOldHash(t *testing.T) {
 		t.Fatalf("GenerateRefreshToken: %v", err)
 	}
 
-	newAccess, newRefresh, err := s.RefreshAccessToken(context.Background(), raw)
+	newAccess, newRefresh, err := s.RefreshAccessToken(context.Background(), raw, "")
 	if err != nil {
 		t.Fatalf("RefreshAccessToken: %v", err)
 	}
@@ -114,11 +119,11 @@ func TestRefreshAccessToken_RotatesAndDeletesOldHash(t *testing.T) {
 	}
 
 	// The old token must no longer work (deleted, not just superseded).
-	if _, _, err := s.RefreshAccessToken(context.Background(), raw); err != myerrors.ErrInvalidRefreshToken {
+	if _, _, err := s.RefreshAccessToken(context.Background(), raw, ""); err != myerrors.ErrInvalidRefreshToken {
 		t.Fatalf("expected ErrInvalidRefreshToken reusing a rotated token, got %v", err)
 	}
 
-	if _, _, err := s.RefreshAccessToken(context.Background(), newRefresh); err != nil {
+	if _, _, err := s.RefreshAccessToken(context.Background(), newRefresh, ""); err != nil {
 		t.Fatalf("expected the newly rotated token to work, got %v", err)
 	}
 }
@@ -127,7 +132,7 @@ func TestRefreshAccessToken_UnknownHash(t *testing.T) {
 	store := newFakeStore()
 	s := newRefreshTestService(store)
 
-	if _, _, err := s.RefreshAccessToken(context.Background(), "never-issued"); err != myerrors.ErrInvalidRefreshToken {
+	if _, _, err := s.RefreshAccessToken(context.Background(), "never-issued", ""); err != myerrors.ErrInvalidRefreshToken {
 		t.Fatalf("expected ErrInvalidRefreshToken, got %v", err)
 	}
 }
@@ -142,7 +147,7 @@ func TestRefreshAccessToken_ResolverErrorPropagates(t *testing.T) {
 		t.Fatalf("GenerateRefreshToken: %v", err)
 	}
 
-	if _, _, err := s.RefreshAccessToken(context.Background(), raw); err != store.resolveErr {
+	if _, _, err := s.RefreshAccessToken(context.Background(), raw, ""); !errors.Is(err, store.resolveErr) || errors.Is(err, myerrors.ErrInvalidRefreshToken) {
 		t.Fatalf("expected resolver error to propagate, got %v", err)
 	}
 
@@ -150,6 +155,34 @@ func TestRefreshAccessToken_ResolverErrorPropagates(t *testing.T) {
 	// resolver failure must not leave the old token usable.
 	if len(store.rows) != 0 {
 		t.Fatalf("expected old token deleted despite resolver failure, %d rows remain", len(store.rows))
+	}
+}
+
+// The app signs out on a refresh 401, so a database blip must not read as one.
+func TestRefreshAccessToken_ALookupFailureIsNotAnInvalidToken(t *testing.T) {
+	store := newFakeStore()
+	store.lookupErr = errors.New("connection refused")
+	s := newRefreshTestService(store)
+
+	_, _, err := s.RefreshAccessToken(context.Background(), "any-token", "")
+	if errors.Is(err, myerrors.ErrInvalidRefreshToken) || !errors.Is(err, store.lookupErr) {
+		t.Fatalf("expected the lookup failure itself, got %v", err)
+	}
+}
+
+func TestRefreshAccessToken_AVanishedSubjectIsAnInvalidToken(t *testing.T) {
+	for _, resolveErr := range []error{pgx.ErrNoRows, myerrors.ErrSubjectTypeMismatch} {
+		store := newFakeStore()
+		store.resolveErr = resolveErr
+		s := newRefreshTestService(store)
+
+		raw, err := s.GenerateRefreshToken(context.Background(), "u1", "user")
+		if err != nil {
+			t.Fatalf("GenerateRefreshToken: %v", err)
+		}
+		if _, _, err := s.RefreshAccessToken(context.Background(), raw, ""); err != myerrors.ErrInvalidRefreshToken {
+			t.Fatalf("resolver %v: expected ErrInvalidRefreshToken, got %v", resolveErr, err)
+		}
 	}
 }
 
@@ -184,5 +217,25 @@ func TestRevokeAllRefreshTokensBySubject(t *testing.T) {
 	}
 	if len(store.rows) != 1 {
 		t.Fatalf("expected u2's token to survive, got %d rows", len(store.rows))
+	}
+}
+
+// A refresh re-binds the session to the page that asked, or every token after the
+// first 15 minutes would fall back to the first-cookie rule.
+func TestRefreshAccessToken_CarriesTheAudience(t *testing.T) {
+	store := newFakeStore()
+	s := newRefreshTestService(store)
+	raw, _ := s.GenerateRefreshToken(context.Background(), "u1", "user")
+
+	access, _, err := s.RefreshAccessToken(context.Background(), raw, "https://www.example.com")
+	if err != nil {
+		t.Fatalf("RefreshAccessToken: %v", err)
+	}
+	claims, err := s.ValidateAccessToken(access)
+	if err != nil {
+		t.Fatalf("ValidateAccessToken: %v", err)
+	}
+	if len(claims.Audience) != 1 || claims.Audience[0] != "https://www.example.com" {
+		t.Fatalf("audience %v", claims.Audience)
 	}
 }

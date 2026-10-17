@@ -11,6 +11,10 @@ import (
 // RequireActivePartner needs to compare against it too.
 const PartnerBrandSubjectType = "partner_brand"
 
+// Here for the same reason: internal/user deletes staff tokens and cannot import
+// user/auth, which imports it.
+const StaffSubjectType = "user"
+
 type Claims struct {
 	SubjectID   string `json:"subject_id"`
 	SubjectType string `json:"subject_type"`

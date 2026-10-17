@@ -44,7 +44,7 @@ type Config struct {
 	LogLevel              string
 	AllowUserRegistration bool
 
-	// Only safe behind a proxy that overwrites X-Forwarded-For; otherwise any caller
+	// Only safe behind a proxy that overwrites X-Real-IP; otherwise any caller
 	// spoofs it and resets their own rate-limit budget.
 	TrustProxyHeaders bool
 

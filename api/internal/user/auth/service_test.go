@@ -2,6 +2,7 @@ package userauth
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"testing"
 	"time"
@@ -87,6 +88,7 @@ type fakeTokenStore struct {
 	revokeCalled       bool
 	revokedSubjectID   string
 	revokedSubjectType string
+	revokeErr          error
 }
 
 func (f *fakeTokenStore) CreateRefreshToken(context.Context, string, string, string, time.Time) error {
@@ -100,7 +102,7 @@ func (f *fakeTokenStore) DeleteRefreshTokensBySubject(_ context.Context, subject
 	f.revokeCalled = true
 	f.revokedSubjectID = subjectID
 	f.revokedSubjectType = subjectType
-	return nil
+	return f.revokeErr
 }
 
 func testConfig() *config.Config {
@@ -252,5 +254,21 @@ func TestResetPassword_SuccessHashesPasswordAndRevokesAllSessions(t *testing.T) 
 	}
 	if store.revokedSubjectID != userID.String() || store.revokedSubjectType != SubjectType {
 		t.Fatalf("expected revoke for (%s, %s), got (%s, %s)", userID, SubjectType, store.revokedSubjectID, store.revokedSubjectType)
+	}
+}
+
+// A reset is how a staff member locks out whoever took the account; a new password
+// with the old sessions still alive is that attacker kept in.
+func TestResetPassword_KeepsTheOldPasswordWhenSessionsCannotBeRevoked(t *testing.T) {
+	token := uuid.New()
+	q := &fakeUserQuerier{byResetToken: map[uuid.UUID]sqlc.User{token: {ID: uuid.New()}}}
+	store := &fakeTokenStore{revokeErr: errors.New("db down")}
+	s := newTestService(q, store)
+
+	if err := s.ResetPassword(context.Background(), token.String(), "brandNewPassword1"); err == nil {
+		t.Fatal("expected an error when sessions could not be revoked")
+	}
+	if len(q.resetPwCalls) != 0 {
+		t.Fatal("password changed although the old sessions survive; the token is spent and the user cannot retry")
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
@@ -13,25 +14,12 @@ type contextKey string
 
 const ClaimsKey contextKey = "claims"
 
-// Reads the first cookie name present. Staff and brand sessions use different
-// names so one browser can hold both against the same API host.
+// Staff and brand sessions use different cookie names, and one browser can hold
+// both: the session issued to the request's Origin wins, then the first usable one.
 func RequireAuth(authService *AuthService, cookieNames ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			var token string
-			found := false
-			for _, name := range cookieNames {
-				if cookie, err := r.Cookie(name); err == nil {
-					token = cookie.Value
-					found = true
-					break
-				}
-			}
-			if !found {
-				helpers.WriteError(w, http.StatusUnauthorized, errors.New("authentication required"))
-				return
-			}
-			claims, err := authService.ValidateAccessToken(token)
+			claims, err := sessionFor(authService, r, cookieNames)
 			if err != nil {
 				helpers.WriteError(w, http.StatusUnauthorized, err)
 				return
@@ -40,6 +28,38 @@ func RequireAuth(authService *AuthService, cookieNames ...string) func(http.Hand
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
+}
+
+func sessionFor(authService *AuthService, r *http.Request, cookieNames []string) (*Claims, error) {
+	origin := r.Header.Get("Origin")
+	var fallback *Claims
+	err := errors.New("authentication required")
+	for _, name := range cookieNames {
+		cookie, cerr := r.Cookie(name)
+		if cerr != nil {
+			continue
+		}
+		claims, verr := authService.ValidateAccessToken(cookie.Value)
+		if verr != nil {
+			err = verr
+			continue
+		}
+		if origin == "" || len(claims.Audience) == 0 {
+			if fallback == nil {
+				fallback = claims
+			}
+			continue
+		}
+		if slices.Contains(claims.Audience, origin) {
+			return claims, nil
+		}
+		// Issued to the other app: a 401 makes this one refresh its own session.
+		err = myerrors.ErrInvalidToken
+	}
+	if fallback != nil {
+		return fallback, nil
+	}
+	return nil, err
 }
 
 func CorsMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {

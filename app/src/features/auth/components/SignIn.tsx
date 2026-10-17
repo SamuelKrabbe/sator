@@ -14,9 +14,16 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toaster } from "@/components/ui";
 import { login, useAuth } from "@/features/auth";
-import { useLanguage } from "@/i18n";
+import { useLanguage, type DictKey } from "@/i18n";
+import type { SessionEndReason } from "@/features/events";
 
 declare const __APP_NAME__: string;
+
+const SIGN_OUT_BANNERS: Record<SessionEndReason, DictKey> = {
+    partner_inactive: "auth.partnerInactiveBanner",
+    sessions_revoked: "auth.sessionsRevokedBanner",
+    session_expired: "auth.sessionExpiredBanner",
+};
 
 export function SignIn() {
     const navigate = useNavigate();
@@ -28,8 +35,7 @@ export function SignIn() {
     const { t } = useLanguage();
 
     const signOutReason = (location.state as { reason?: string } | null)?.reason;
-    const wasDeactivated = signOutReason === "partner_inactive";
-    const wasRevoked = signOutReason === "sessions_revoked";
+    const bannerKey = signOutReason ? SIGN_OUT_BANNERS[signOutReason as SessionEndReason] : undefined;
 
     async function triggerLogin(fullCode: string) {
         const cleanCode = fullCode.trim().toUpperCase();
@@ -121,7 +127,7 @@ export function SignIn() {
 
                     {/* Persistent inline banner, not a toast: a toast fired during
                         the redirect to /sign-in would be missed. */}
-                    {(wasDeactivated || wasRevoked) && (
+                    {bannerKey && (
                         <Box
                             role="status"
                             bg="warningContainer"
@@ -130,7 +136,7 @@ export function SignIn() {
                             py={3}
                         >
                             <Text textStyle="bodySm" color="onWarningContainer">
-                                {t(wasDeactivated ? 'auth.partnerInactiveBanner' : 'auth.sessionsRevokedBanner')}
+                                {t(bannerKey)}
                             </Text>
                         </Box>
                     )}

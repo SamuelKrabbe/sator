@@ -7,7 +7,9 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-func (s *AuthService) GenerateAccessToken(subj Subject) (string, error) {
+// The audience is the Origin that asked for the session: admin. and www. are one
+// site, so a browser sends both apps' cookies, and this is what tells them apart.
+func (s *AuthService) GenerateAccessToken(subj Subject, audience string) (string, error) {
 	claims := Claims{
 		SubjectID:   subj.ID,
 		SubjectType: subj.Type,
@@ -16,6 +18,9 @@ func (s *AuthService) GenerateAccessToken(subj Subject) (string, error) {
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(s.cfg.JWTExpiration)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
+	}
+	if audience != "" {
+		claims.Audience = jwt.ClaimStrings{audience}
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	return token.SignedString([]byte(s.cfg.JWTSecret))

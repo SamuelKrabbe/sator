@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { login, logout } from './auth'
+import { getMe, login, logout } from './auth'
+import { ApiError } from '@/lib/api'
 
 describe('logout', () => {
     let fetchMock: ReturnType<typeof vi.fn>
@@ -34,10 +35,63 @@ describe('logout', () => {
         // Both the access token and the refresh token are expired/invalid.
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
 
         // handleLogout has no catch, so a throw here aborts clearing local state — which
         // is exactly what "logout doesn't work" looks like.
         await expect(logout()).resolves.toBeUndefined()
+    })
+})
+
+describe('getMe', () => {
+    let fetchMock: ReturnType<typeof vi.fn>
+
+    beforeEach(() => {
+        fetchMock = vi.fn()
+        vi.stubGlobal('fetch', fetchMock)
+    })
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    const unauthorized = () => new Response(JSON.stringify({ error: 'expired' }), { status: 401 })
+    const brand = { id: 'brand-1', name: 'Brand' }
+
+    it('reports the session over only when the refresh token is refused', async () => {
+        fetchMock.mockResolvedValueOnce(unauthorized())
+        fetchMock.mockResolvedValueOnce(unauthorized())
+        fetchMock.mockResolvedValueOnce(unauthorized())
+
+        await expect(getMe()).resolves.toBeNull()
+    })
+
+    // Another tab can rotate the refresh token first: this one's refresh then misses,
+    // but the cookie jar already holds the new access token.
+    it('retries once with whatever session another tab left behind', async () => {
+        fetchMock.mockResolvedValueOnce(unauthorized())
+        fetchMock.mockResolvedValueOnce(unauthorized())
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ data: brand }), { status: 200 }))
+
+        await expect(getMe()).resolves.toEqual(brand)
+    })
+
+    it('carries a deactivation found at refresh through to the caller', async () => {
+        fetchMock.mockResolvedValueOnce(unauthorized())
+        fetchMock.mockResolvedValueOnce(
+            new Response(JSON.stringify({ error: 'partner is not active', code: 'partner_inactive' }), { status: 403 }),
+        )
+
+        await expect(getMe()).rejects.toMatchObject({ code: 'partner_inactive' })
+    })
+
+    // Signing a seller out on a server blip loses nothing on the server and
+    // everything in front of the customer.
+    it('treats a failed refresh as transient, not as the end of the session', async () => {
+        fetchMock.mockResolvedValueOnce(unauthorized())
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'internal server error' }), { status: 500 }))
+
+        await expect(getMe()).rejects.toBeInstanceOf(ApiError)
     })
 })
 

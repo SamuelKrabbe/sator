@@ -22,7 +22,7 @@ func TestGenerateAndValidateAccessToken_RoundTrip(t *testing.T) {
 	s := testAuthService(time.Hour)
 	subj := Subject{ID: "11111111-1111-1111-1111-111111111111", Type: "user", IsSuperuser: true}
 
-	tok, err := s.GenerateAccessToken(subj)
+	tok, err := s.GenerateAccessToken(subj, "")
 	if err != nil {
 		t.Fatalf("GenerateAccessToken: %v", err)
 	}
@@ -38,7 +38,7 @@ func TestGenerateAndValidateAccessToken_RoundTrip(t *testing.T) {
 
 func TestValidateAccessToken_Expired(t *testing.T) {
 	s := testAuthService(-time.Minute) // already expired the moment it's issued
-	tok, err := s.GenerateAccessToken(Subject{ID: "u1", Type: "user"})
+	tok, err := s.GenerateAccessToken(Subject{ID: "u1", Type: "user"}, "")
 	if err != nil {
 		t.Fatalf("GenerateAccessToken: %v", err)
 	}
@@ -50,7 +50,7 @@ func TestValidateAccessToken_Expired(t *testing.T) {
 
 func TestValidateAccessToken_WrongSecret(t *testing.T) {
 	issuer := testAuthService(time.Hour)
-	tok, err := issuer.GenerateAccessToken(Subject{ID: "u1", Type: "user"})
+	tok, err := issuer.GenerateAccessToken(Subject{ID: "u1", Type: "user"}, "")
 	if err != nil {
 		t.Fatalf("GenerateAccessToken: %v", err)
 	}
@@ -65,7 +65,7 @@ func TestValidateAccessToken_WrongSecret(t *testing.T) {
 
 func TestValidateAccessToken_TamperedPayload(t *testing.T) {
 	s := testAuthService(time.Hour)
-	tok, err := s.GenerateAccessToken(Subject{ID: "u1", Type: "user"})
+	tok, err := s.GenerateAccessToken(Subject{ID: "u1", Type: "user"}, "")
 	if err != nil {
 		t.Fatalf("GenerateAccessToken: %v", err)
 	}
@@ -118,5 +118,20 @@ func TestAccessTokenExpiration(t *testing.T) {
 	s := testAuthService(42 * time.Minute)
 	if got := s.AccessTokenExpiration(); got != 42*time.Minute {
 		t.Fatalf("AccessTokenExpiration() = %v, want 42m", got)
+	}
+}
+
+func TestGenerateAccessToken_CarriesTheAudience(t *testing.T) {
+	s := testAuthService(time.Hour)
+	tok, err := s.GenerateAccessToken(Subject{ID: "u1", Type: "user"}, "https://admin.example.com")
+	if err != nil {
+		t.Fatalf("GenerateAccessToken: %v", err)
+	}
+	claims, err := s.ValidateAccessToken(tok)
+	if err != nil {
+		t.Fatalf("ValidateAccessToken: %v", err)
+	}
+	if len(claims.Audience) != 1 || claims.Audience[0] != "https://admin.example.com" {
+		t.Fatalf("audience %v", claims.Audience)
 	}
 }

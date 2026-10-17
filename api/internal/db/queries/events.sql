@@ -9,11 +9,11 @@ FROM events
 ORDER BY id DESC
 LIMIT $1;
 
--- name: ListEventsSinceID :many
-SELECT id, type, entity, created_by, created_at
+-- name: ListLatestEventPerEntitySinceID :many
+SELECT DISTINCT ON (entity) id, type, entity, created_by, created_at
 FROM events
 WHERE id > $1
-ORDER BY id ASC;
+ORDER BY entity, id DESC;
 
 -- name: ListLatestEventsByEntity :many
 SELECT id, type, entity, created_by, created_at

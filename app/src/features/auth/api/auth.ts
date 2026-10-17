@@ -14,12 +14,18 @@ interface LoginPayload {
   code: string;
 }
 
-// Deduplicates concurrent refresh calls into a single in-flight request
+// Deduplicates concurrent refresh calls into a single in-flight request. Only a 401
+// means the session is over: a 403 carries why, and anything else is transient, so
+// both throw rather than signing the seller out.
 let refreshPromise: Promise<boolean> | null = null;
 async function refresh(): Promise<boolean> {
   if (!refreshPromise) {
     refreshPromise = jsonFetch(`${ENDPOINT}/brand/refresh`, "POST")
-      .then((r) => r.ok)
+      .then(async (r) => {
+        if (r.status === 401) return false;
+        await parseResponse<void>(r, "Failed to refresh session");
+        return true;
+      })
       .finally(() => (refreshPromise = null));
   }
   return refreshPromise;
@@ -35,8 +41,11 @@ export async function withRefresh(fn: () => Promise<Response>): Promise<Response
   const res = await fn();
   if (res.status !== 401) return res;
   const refreshed = await refresh();
-  if (!refreshed) throw new SessionExpiredError();
-  return fn();
+  // A refresh that lost a race to another tab still leaves that tab's session in the
+  // cookie jar, so only a second 401 means this one is over.
+  const retried = await fn();
+  if (!refreshed && retried.status === 401) throw new SessionExpiredError();
+  return retried;
 }
 
 export async function login(payload: LoginPayload): Promise<AuthBrandResponse | null> {

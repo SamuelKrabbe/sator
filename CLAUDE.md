@@ -73,7 +73,11 @@ manual *Deploy Latest Commit*, to ever ship.
 - Two non-interchangeable auth systems (`internal/user/auth` staff,
   `internal/partner_brands/auth`) share one JWT secret; `subject_type` +
   `RequireSubjectType` is the entire boundary. A third means editing `routes.go`,
-  `handleSessionRefresh` and `handleSessionMe`.
+  `handleSessionRefresh` and `handleSessionMe`. `www.` and `admin.` are one site,
+  so a browser sends both sessions: an access token's `aud` is the Origin that
+  signed in, and `RequireAuth` takes the cookie issued to the caller.
+- **Only a refresh 401 ends an `app/` session**; it signs out on one. A database
+  failure on refresh must answer 500, never 401, or a blip signs out every seller.
 - Domain errors live in `internal/my_errors` and must be added to the
   `HTTPStatus` switch. Frontends branch on `code`, never message text.
 - Images (partner/brand/user only) via `internal/image` (R2/MinIO). No public URL
@@ -127,7 +131,9 @@ manual *Deploy Latest Commit*, to ever ship.
   `session_revoked`/`session_refresh` stay unthrottled — orders, not changes.
   A sync that replaces a cached list must clear and write in **one** transaction,
   or a concurrent read sees an empty store and the UI shows a brand with nothing.
-  SSE is live-only — an offline client never catches up.
+  A reconnect replays only the newest event per entity since the stored
+  `lastEventID`; control frames never replay. `app/`'s stream follows the session
+  (`bindSession`): one opened as the last brand carried its revoke into the next.
   `EventSource` sends no header and cannot renew an expired access cookie, so
   `EventsProvider` calls `refreshSession()` before each reconnect and backs off
   3s → 60s; import it **by path** (the auth barrel imports the provider back).

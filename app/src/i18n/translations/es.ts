@@ -269,6 +269,7 @@ export const es = {
     signOut: 'Cerrar Sesión',
     sessionsRevokedBanner: 'Su sesión fue finalizada por el equipo. Inicie sesión nuevamente con el código actual de su marca.',
     partnerInactiveBanner: 'Este acceso fue desactivado. Póngase en contacto con su socio.',
+    sessionExpiredBanner: 'Su sesión expiró. Inicie sesión nuevamente con el código de su marca.',
   },
   pdf: {
     title: 'RECOMENDACIÓN TÉCNICA',

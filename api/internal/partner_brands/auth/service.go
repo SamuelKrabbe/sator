@@ -44,30 +44,27 @@ func NewPartnerAuthService(
 		q:        q,
 		cfg:      cfg,
 		recorder: recorder,
-		rl:       genericauth.NewRateLimiter(5, 15*time.Minute), // 5 attempts per 15 minutes, per IP
+		rl:       genericauth.NewRateLimiter(5, 15*time.Minute), // 5 attempts per 15 minutes, per IP or IPv6 /64
 		// Global cap behind the per-IP one: the 4-digit code space is 10,000 wide and
-		// falls in seconds to an attacker rotating their claimed IP.
-		global: genericauth.NewRateLimiter(50, 15*time.Minute),
+		// falls in minutes to an attacker rotating addresses.
+		global: genericauth.NewRateLimiter(globalFailureBudget, 15*time.Minute),
 	}
 }
 
-const globalRateLimitKey = "global"
+const (
+	globalRateLimitKey = "global"
+	// Far above honest mistyping, which never reaches a fifth of it in a window.
+	globalFailureBudget = 100
+)
 
 func (s *PartnerAuthService) Login(
 	ctx context.Context,
-	code, clientIP, userAgent, clientTimezone string,
+	code, clientIP, userAgent, clientTimezone, origin string,
 ) (AuthBrandModel, string, string, error) {
-	justExhausted, err := s.rl.AllowReportingExhaustion(clientIP)
-	if err != nil {
-		// Only a burnt-out IP charges the backstop, and only once: ordinary mistyping
-		// must never move the bucket that closes brand login for everyone.
-		if justExhausted {
-			_ = s.global.Allow(globalRateLimitKey)
-		}
+	ipKey := genericauth.RateLimitKey(clientIP)
+	if err := s.rl.Allow(ipKey); err != nil {
 		return AuthBrandModel{}, "", "", err
 	}
-	// The backstop defends a 10,000-wide code space against an attacker rotating IPs;
-	// it takes 50 exhausted IPs inside the window to reach it.
 	if s.global.Exhausted(globalRateLimitKey) {
 		return AuthBrandModel{}, "", "", myerrors.ErrRateLimitExceeded
 	}
@@ -78,10 +75,13 @@ func (s *PartnerAuthService) Login(
 
 	brand, err := s.q.GetBrandSessionByCode(ctx, code)
 	if err != nil {
+		// Every wrong code charges: an attacker rotating addresses stops short of each
+		// per-IP limit, so charging only exhausted IPs never reached the backstop.
+		_ = s.global.Allow(globalRateLimitKey)
 		return AuthBrandModel{}, "", "", myerrors.ErrInvalidBrandCode
 	}
 
-	s.rl.Reset(clientIP)
+	s.rl.Reset(ipKey)
 
 	if !brand.PartnerIsActive {
 		return AuthBrandModel{}, "", "", myerrors.ErrPartnerInactive
@@ -93,7 +93,7 @@ func (s *PartnerAuthService) Login(
 		IsSuperuser: false,
 	}
 
-	accessToken, err := s.a.GenerateAccessToken(subj)
+	accessToken, err := s.a.GenerateAccessToken(subj, origin)
 	if err != nil {
 		return AuthBrandModel{}, "", "", err
 	}

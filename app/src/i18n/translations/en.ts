@@ -269,6 +269,7 @@ export const en = {
     signOut: 'Sign Out',
     sessionsRevokedBanner: "Your session was ended by staff. Sign in again with your brand's current code.",
     partnerInactiveBanner: 'This access has been deactivated. Please contact your partner.',
+    sessionExpiredBanner: "Your session has expired. Sign in again with your brand's code.",
   },
   pdf: {
     title: 'TECHNICAL RECOMMENDATION',

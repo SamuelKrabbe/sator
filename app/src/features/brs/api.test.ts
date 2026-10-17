@@ -105,6 +105,8 @@ describe('getBrsBrand', () => {
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
         // 2nd call: POST /auth/brand/refresh -> also fails, refresh token is gone too
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
+        // 3rd call: the one retry, in case another tab had already rotated the session
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
 
         await expect(getBrsBrand('brand-1')).rejects.toBeInstanceOf(SessionExpiredError)
     })

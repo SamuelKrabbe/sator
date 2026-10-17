@@ -12,6 +12,9 @@ interface EventsContextValue {
   // Bumped when the server tells this session its own data changed. A counter for
   // the same reason revokedAt is one: the second signal must not look like none.
   refreshAt: number;
+  // The signed-in brand's id, or null: the stream is authenticated as whoever held the
+  // cookie when it opened, so it has to follow the session rather than outlive it.
+  bindSession: (sessionKey: string | null) => void;
 }
 
 export const EventsContext = createContext<EventsContextValue>({
@@ -19,5 +22,6 @@ export const EventsContext = createContext<EventsContextValue>({
   error: null,
   revokedAt: 0,
   refreshAt: 0,
+  bindSession: () => {},
 });
 export const useEvents = () => useContext(EventsContext);
