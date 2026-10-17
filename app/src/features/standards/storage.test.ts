@@ -68,8 +68,7 @@ describe('replaceAllStandards', () => {
         await expect(getAllStandards('brand-1')).resolves.toEqual([replacement])
     })
 
-    // An SSE sync that cleared the store and wrote it back left a window where a
-    // concurrent read saw no standards at all — which the UI shows as a brand with none.
+    // Clearing then writing left a window where a read saw no standards, a brand with none.
     // openDB is pre-warmed so both calls below queue their transactions in call order.
     it('never exposes an empty store between the clear and the write', async () => {
         await saveStandards([standard()], 'brand-1')

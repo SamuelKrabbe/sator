@@ -81,9 +81,8 @@ export function usePageHeader(titleKey: DictKey | null, backTo: string | null = 
   }, [titleKey, backTo, setTitleKey, setBackTo])
 }
 
-// From md the actions are a toolbar above the content they act on, as in Cloud
-// Console: search and filters at the start, create (always last) at the end. Below
-// md the 52px top app bar holds them as icons, the M3 phone shape.
+// From md a toolbar above the content, as in Cloud Console, with create last at the
+// end. Below md the 52px app bar holds them as icons, the M3 phone shape.
 export function PageActions({ children }: { children: React.ReactNode }) {
   const inToolbar = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false
   const [slot, setSlot] = useState<HTMLElement | null>(null)

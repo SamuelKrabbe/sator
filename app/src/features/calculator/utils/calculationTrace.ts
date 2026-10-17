@@ -115,9 +115,8 @@ export function buildCalculationTrace(entry: ComparisonEntry, locale: string, la
     {
       labelKey: 'trace.plantsPerHectare',
       helpKey: 'trace.plantsPerHectareHelp',
-      // Four decimals, not the step's own one: ×10.000 only moves the comma, so
-      // the printed line reproduces the printed total exactly. At one decimal a
-      // client checking it on paper reads 24 × 10.000 and gets 240.000.
+      // Four decimals: ×10.000 only moves the comma, so the line reproduces the total. At
+      // one, a client checking on paper reads 24 × 10.000 and gets 240.000.
       expression: `${num(raw.establishedPlantsPerM2, locale, 4)} × ${num(10000, locale, 0)}`,
       value: num(plantsPerHectare, locale, 0),
     },

@@ -525,9 +525,8 @@ export function ProfilePage() {
                             </Stack>
                         </SectionCard>
 
-                        {/* Sign out sits outside the rows group on purpose: it is
-                            the surface's one leaving action, separated here exactly
-                            as app/'s AccountPanel separates it. */}
+                        {/* Outside the rows group: the surface's one leaving action, set apart as
+                            app/'s AccountPanel does. */}
                         <Stack gap={4}>
                             {userIsSuperuser && (
                                 <Stack gap={2} data-account-rows>

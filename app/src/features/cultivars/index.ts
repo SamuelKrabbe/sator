@@ -2,6 +2,5 @@
 // puts them back in the entry chunk and the split yields no chunk.
 export * from './api';
 export * from './context';
-export * from './data';
 export * from './storage';
 export * from './types';

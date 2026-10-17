@@ -70,9 +70,8 @@ export function useSPVCalculator() {
   const standardsLoading = useBrsStandards ? brsStandardsLoading : false;
   const standardsError = useBrsStandards ? brsStandardsError : null;
 
-  // An SSE sync can replace either list under a held selection. Leaving it costs the
-  // user a blank select with no reason given, or a result computed against a standard
-  // that no longer exists — both silent.
+  // An SSE sync can replace either list under a held selection, leaving a blank select
+  // or a result computed against a standard that no longer exists, both silently.
   useEffect(() => {
     const stale = findStaleSelection(form, cultivars, activeStandards, standardsLoading);
     if (!stale) return;

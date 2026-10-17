@@ -19,9 +19,8 @@ const CodePartnerInactive = "partner_inactive"
 // Same wire contract as CodePartnerInactive, for the sign-out staff triggered.
 const CodeSessionsRevoked = "sessions_revoked"
 
-// The SSE frame only reaches a live stream, so this is what actually ends a
-// backgrounded or offline session: an access token minted before the revoke is
-// refused for its whole remaining life. A missing iat fails closed.
+// The SSE frame reaches only live streams; this ends a backgrounded or offline session
+// by refusing any access token minted before the revoke. A missing iat fails closed.
 func tokenPredatesRevoke(issuedAt *jwt.NumericDate, revokedAt *time.Time) bool {
 	if revokedAt == nil {
 		return false

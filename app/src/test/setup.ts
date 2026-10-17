@@ -4,22 +4,15 @@ import '@testing-library/jest-dom'
 import { afterEach } from 'vitest'
 import { cleanup } from '@testing-library/react'
 
-// Unmounting a dialog schedules a return-focus timer inside zag's focus trap. Left
-// pending when a file ends, it fires against a torn-down document and kills the
-// worker — "Worker exited unexpectedly", 64 of 65 files passed and nothing failing
-// to look at. Unmount here rather than leaving it to Testing Library's own hook,
-// which runs after this one and would re-arm the timer.
+// zag's focus trap arms a return-focus timer on unmount that kills the worker if it
+// fires after the file ends. Unmount here: Testing Library's later hook would re-arm it.
 afterEach(async () => {
   cleanup()
   await new Promise((resolve) => setTimeout(resolve, 0))
 })
 
-// No test may reach the network. Left unstubbed, provider bootstraps fetched
-// VITE_API_BASE for real — api.example.com.br on CI, and localhost:8080 (a live
-// dev API) here. A rejection landing after its file finished is an unhandled
-// rejection, which Node turns into an uncaughtException and takes the worker
-// down with: "Worker exited unexpectedly", one file short of the total.
-// A test that needs a response stubs fetch itself.
+// No test may reach the network: a rejection landing after its file ends is unhandled
+// and kills the worker. A test that needs a response stubs fetch itself.
 globalThis.fetch = (() =>
   Promise.resolve(
     new Response(JSON.stringify({ error: 'network disabled in tests' }), {
@@ -28,9 +21,8 @@ globalThis.fetch = (() =>
     }),
   )) as typeof fetch
 
-// zag's popper drives @floating-ui's autoUpdate from a rAF that can outlive the
-// test, and jsdom has no ResizeObserver: the throw lands as an unhandled rejection
-// with no test to attach it to, which the handler below turns into a dead worker.
+// zag's popper runs autoUpdate from a rAF that can outlive the test, and jsdom has no
+// ResizeObserver: the throw becomes an unhandled rejection and a dead worker.
 if (typeof globalThis.ResizeObserver === 'undefined') {
   globalThis.ResizeObserver = class {
     observe() { }

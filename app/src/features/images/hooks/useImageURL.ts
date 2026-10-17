@@ -15,9 +15,8 @@ const inFlight = new Map<string, Promise<CacheEntry>>();
 // Ids currently part of an in-flight *batch* request, so a burst of re-renders
 // (e.g. React re-running effects) doesn't fire the same batch call twice.
 const batchPending = new Set<string>();
-// Ids a request has already settled for, successfully or not. An image that is
-// deleted or invisible is simply absent from the response, and without this a
-// consumer could not tell that apart from one still in flight.
+// Ids a request has settled, either way: a deleted or invisible image is just absent
+// from the response, and without this it looks like one still in flight.
 const attempted = new Set<string>();
 
 function isFresh(entry: CacheEntry | undefined): entry is CacheEntry {

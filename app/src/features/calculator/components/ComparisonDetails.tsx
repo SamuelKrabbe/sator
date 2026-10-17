@@ -15,9 +15,8 @@ interface ComparisonDetailsProps {
 // costing no height above the verdict.
 export function ComparisonDetails({ entries, onRemove, defaultOpen = false }: ComparisonDetailsProps) {
     const { t } = useLanguage()
-    // The cards sit side by side showing the same quantity, so the decimals are
-    // decided across all of them rather than per card. An entry whose snapshot
-    // carries no figure simply does not vote.
+    // Side-by-side cards show one quantity, so decimals are decided across all of them; an
+    // entry whose snapshot has no figure does not vote.
     const seedFigures = entries
         .map((entry) =>
             parseCalculatedNumber(

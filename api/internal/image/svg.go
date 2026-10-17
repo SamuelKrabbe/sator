@@ -11,9 +11,8 @@ import (
 	"github.com/srwiley/rasterx"
 )
 
-// SVG has no magic number, so sniffing means looking for the root tag. The
-// prologue (BOM, declaration, DOCTYPE, comments) can precede it, hence a window
-// rather than a prefix check.
+// SVG has no magic number and a prologue (BOM, declaration, DOCTYPE, comments) can
+// precede its root tag, so sniffing searches a window rather than a prefix.
 const svgSniffWindow = 1024
 
 var svgRoot = []byte("<svg")
@@ -26,12 +25,8 @@ func isSVG(data []byte) bool {
 	return bytes.Contains(window, svgRoot) || bytes.Contains(window, []byte("<SVG"))
 }
 
-// Rasterizes at maxDim rather than the nominal viewBox: the source is vector, so
-// a 24x24 icon should still upload as a full-size logo.
-//
-// oksvg covers paths, shapes and gradients but not <text>, which it silently
-// drops — logos with live text must be uploaded with their text converted to
-// outlines, or as a raster format.
+// At maxDim, not the viewBox, so a vector 24x24 icon still uploads full size. oksvg
+// silently drops <text>: a logo with live text must ship it as outlines or a raster.
 func rasterizeSVG(data []byte, maxDim int) (image.Image, error) {
 	icon, err := oksvg.ReadIconStream(bytes.NewReader(data))
 	if err != nil {

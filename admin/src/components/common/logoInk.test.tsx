@@ -50,9 +50,8 @@ afterEach(() => {
 })
 
 describe('useLogoFacts', () => {
-    // The upload dialogs measure the file the user just picked, which the API's
-    // 1024 bounding box has not been applied to yet. Reading it at its natural
-    // size froze the tab for seconds and spiked the heap into the gigabytes.
+    // The dialogs measure the picked file before the API's 1024 box; read at natural
+    // size it froze the tab for seconds and pushed the heap into gigabytes.
     it('samples an oversized file within the cap the API stores', async () => {
         const recorded: RecordedContext = {}
         stubCanvas(recorded)
@@ -79,9 +78,8 @@ describe('useLogoFacts', () => {
         expect(recorded.readFrom).toEqual({ width: 800, height: 300 })
     })
 
-    // Nearest-neighbour drops a wordmark thinner than ~3 rows in a 5000px file,
-    // and a lost population flips the recommendation to the invisible-wordmark
-    // answer. Averaging cannot lose one.
+    // Nearest-neighbour drops a wordmark under ~3 rows in a 5000px file, and a lost
+    // population flips the answer to the invisible-wordmark one. Averaging cannot.
     it('downscales by averaging, never by point sampling', async () => {
         const recorded: RecordedContext = {}
         stubCanvas(recorded)

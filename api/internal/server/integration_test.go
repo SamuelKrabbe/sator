@@ -458,10 +458,8 @@ func TestAuth_BrandLoginAndMe(t *testing.T) {
 		t.Fatal("a brand created without the BRS licence reported can_sell_brs true")
 	}
 
-	// Dev deploys share one API host, so a leftover cookie from the other app must not
-	// authenticate here — admin/ once "logged in" as a stray brand session. 401, not
-	// 403: each system's RequireAuth reads only its own cookie name, so the other
-	// app's session is not a wrong credential, it is no credential at all.
+	// Dev deploys share one API host, so the other app's leftover cookie must not sign in
+	// here. 401, not 403: RequireAuth reads only its own cookie name, so it is no credential.
 	resp, _ = e.doJSON(t, brandClient, http.MethodGet, "/auth/me", nil)
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("expected 401 for brand cookie on staff /auth/me, got %d", resp.StatusCode)
@@ -1091,9 +1089,8 @@ func TestSecurity_BrandTokenRejectedOnStaffRoutes(t *testing.T) {
 		t.Fatalf("brand login failed: %d", resp.StatusCode)
 	}
 
-	// 401 because a staff route reads only the staff cookie name, so the brand's
-	// cookie is never even parsed. RequireSubjectType's 403 is the second line of
-	// defence, for the routes that do admit both cookies.
+	// 401: a staff route reads only the staff cookie, so the brand's is never parsed.
+	// RequireSubjectType's 403 guards the routes that admit both cookies.
 	resp, _ = e.doJSON(t, brandClient, http.MethodPost, "/cultivars", map[string]string{
 		"name": "Should Not Exist",
 	})
@@ -1851,9 +1848,8 @@ func TestSecurity_DeactivatedPartnerBrandRevokesAllSessions(t *testing.T) {
 	}
 }
 
-// The SSE frame reaches live streams only, so this is what actually ends a
-// session that was backgrounded or offline through the rotation: the access token
-// already in hand stops working, rather than living out JWT_EXPIRATION.
+// The SSE frame reaches live streams only, so a session offline through the rotation
+// is ended by its access token failing, not left to run out JWT_EXPIRATION.
 func TestSecurity_RotatingBrandCodeKillsIssuedAccessTokens(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)

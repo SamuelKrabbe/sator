@@ -178,9 +178,8 @@ func writeRevokeFrame(w io.Writer, reason string) {
 	fmt.Fprintf(w, "event: session_revoked\ndata: %s\n\n", data)
 }
 
-// Tells one subject's live streams to sign out, with the API error code the guard
-// would answer their next request with. Offline or disconnected sessions hear
-// nothing and are stopped instead by that request failing.
+// Signs out one subject's live streams with the code its next request would get; an
+// offline session hears nothing and is stopped by that request failing instead.
 func (s *EventService) RevokeSessions(subjectType, subjectID, reason string) {
 	for _, c := range s.snapshotClients() {
 		if c.subjectType != subjectType || c.subjectID != subjectID {

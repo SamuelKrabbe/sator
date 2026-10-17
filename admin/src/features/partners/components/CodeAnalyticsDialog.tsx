@@ -111,9 +111,8 @@ export function CodeAnalyticsDialog({ code, title, onClose }: Props) {
                                                         </Text>
                                                     </Box>
                                                     <HStack gap={2} flexShrink={0}>
-                                                        {/* The table's column header carries this
-                                                            meaning at wider widths; stacked, the
-                                                            number has to name itself. */}
+                                                        {/* Stacked there is no column header, so
+                                                            the number names itself. */}
                                                         <Box textAlign="end">
                                                             <Text textStyle="metric" color="text">
                                                                 {row.event_count}

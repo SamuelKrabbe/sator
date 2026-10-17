@@ -105,7 +105,9 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
         })
         .sort((a, b) => a.name.localeCompare(b.name));
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    // A delete or a sync can empty the last page under the reader.
+    const currentPage = Math.min(page, totalPages);
+    const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
     const { urls: logoUrls, isResolving } = useImageURLs(paginated.map((b) => b.logo_image_id));
 
     const codesText = (b: Brand) => {
@@ -236,7 +238,7 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
                     )}
 
                     <TablePagination
-                        page={page}
+                        page={currentPage}
                         totalPages={totalPages}
                         totalRecords={filtered.length}
                         pageSize={PAGE_SIZE}

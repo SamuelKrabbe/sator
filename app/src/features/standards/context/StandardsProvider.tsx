@@ -37,9 +37,8 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
     setBrsStandardsError(null);
   }
 
-  // A fetch outlives the session that started it: after a switch or sign-out its
-  // result would paint under, and overwrite the rows of, whichever brand is current.
-  // Every job captures its brand and asks this after each await.
+  // A fetch can outlive its session and overwrite the next brand's rows, so every job
+  // captures its brand and asks this after each await.
   const currentBrandRef = useRef(sessionBrandId);
   // Layout, not passive: a fetch resolving between commit and a passive effect would
   // still read the old brand.

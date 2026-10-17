@@ -7,11 +7,8 @@ import { useEvents } from "../context/EventsContext";
 // enough that a lone edit still feels live once the trailing run lands.
 export const SYNC_COALESCE_MS = 800;
 
-/**
- * Runs `onSync` when an SSE event for one of `entities` arrives, throttled with a
- * trailing run. Each event used to trigger its own refetch and full cache rewrite,
- * so a bulk edit upstream cost one of each per row on whatever device was open.
- */
+// Throttled with a trailing run: one refetch and cache rewrite per event made a bulk
+// edit upstream cost one of each per row on every open device.
 export function useEntitySync(entities: readonly string[], onSync: () => void): void {
   const { lastEvent } = useEvents();
 

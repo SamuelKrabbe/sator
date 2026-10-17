@@ -25,17 +25,12 @@ interface BottomSheetProps {
   titleHidden?: boolean
 }
 
-// One shell for every bottom sheet in the app. They drifted apart the moment
-// there were two of them — different dismiss controls, different headers — and a
-// sheet the user has already learned should not have to be learned again.
-//
-// The backdrop is now the close button, so it has to be big enough to hit: a
-// tenth of the viewport, or the notch plus a gutter where that is taller.
+// One shell for every sheet, since two hand-rolled ones drifted apart at once. The
+// backdrop is the close control, so it is a tenth of the viewport or the notch plus a gutter.
 const SHEET_TOP_GAP = 'max(calc(env(safe-area-inset-top) + var(--chakra-spacing-6)), 10dvh)'
 
-// Out by drag, by backdrop tap, or by Escape — no close button. An X beside the
-// grabber said the same thing twice and crowded the sheet's own actions; the
-// backdrop keeps a single-pointer route for anyone who does not drag.
+// Out by drag, backdrop tap or Escape, with no X: beside the grabber it said that twice,
+// and the backdrop keeps a single-pointer route for anyone who does not drag.
 export function BottomSheet({
   open,
   onOpenChange,
@@ -109,14 +104,8 @@ export function BottomSheet({
                 : 'transform var(--chakra-durations-standard) var(--chakra-easings-m3EmphasizedDecelerate)',
             }}
           >
-            {/* The strip of backdrop above the sheet is what makes it read as a
-                sheet and not a page, but on its own it is just a dark band. The
-                grabber names the gesture that band implies.
-
-                touchAction "none" is what makes that gesture actually work on a
-                phone: anywhere the browser is allowed to scroll, it can claim a
-                drag mid-gesture and cancel the pointer, which looked like the
-                sheet twitching and snapping back. */}
+            {/* The grabber names the gesture the backdrop strip implies. touchAction "none":
+                where the browser may scroll, it claims the drag and the sheet snaps back. */}
             {!asDialog && (
               <Box
                 pt={2}
@@ -156,9 +145,8 @@ export function BottomSheet({
                   </VStack>
                   <HStack gap={2} flexShrink={0}>
                     {actions}
-                    {/* The dialog has no drag and no backdrop strip to aim at, so it
-                        needs the one control a pointer expects. Not CloseTrigger:
-                        that slot is positioned absolutely and lands on the actions. */}
+                    {/* No drag and no strip to aim at, so a pointer needs this. Not
+                        CloseTrigger: that slot is absolutely positioned onto the actions. */}
                     {asDialog && (
                       <CloseButton
                         size="md"

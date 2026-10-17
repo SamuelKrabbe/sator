@@ -1,10 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { springs, defaultSprings, type Spring } from './springs'
 
-// M3 publishes damping *ratio*; the animation library consumes an absolute
-// damping coefficient. These literals are the independently computed
-// c = 2ζ√(k·m), m = 1 — hardcoded on purpose so a wrong formula in springs.ts
-// produces a different number and fails here.
+// M3 publishes a damping ratio; motion takes c = 2ζ√(k·m), m = 1. Computed
+// independently and hardcoded, so a wrong formula in springs.ts fails here.
 const EXPECTED: Record<string, { dampingRatio: number; stiffness: number; damping: number }> = {
   'expressive.spatial.default': { dampingRatio: 0.8, stiffness: 380, damping: 31.189741903388683 },
   'expressive.spatial.fast': { dampingRatio: 0.6, stiffness: 800, damping: 33.94112549695428 },

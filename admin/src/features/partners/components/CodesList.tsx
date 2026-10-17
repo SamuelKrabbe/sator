@@ -96,7 +96,9 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
         return pa.localeCompare(pb) || ba.localeCompare(bb) || a.code.localeCompare(b.code);
     });
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    // A delete or a sync can empty the last page under the reader.
+    const currentPage = Math.min(page, totalPages);
+    const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
     // A partner's tab names each row by its brand, so the logo follows the name.
     const { urls: logoUrls, isResolving: isLogoResolving } = useImageURLs(
@@ -315,7 +317,7 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
                     )}
 
                     <TablePagination
-                        page={page}
+                        page={currentPage}
                         totalPages={totalPages}
                         totalRecords={filtered.length}
                         pageSize={PAGE_SIZE}

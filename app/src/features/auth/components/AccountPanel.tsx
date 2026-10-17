@@ -220,6 +220,7 @@ function BrandIdentity() {
     }
     setCopied(true)
     toaster.create({ title: t('auth.codeCopiedToast'), type: 'success', duration: 3000, closable: true })
+    window.clearTimeout(timeoutRef.current)
     timeoutRef.current = window.setTimeout(() => setCopied(false), 2000)
   }
 

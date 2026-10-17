@@ -1,6 +1,5 @@
-// Uploaded artwork is fixed ink that cannot be recoloured, so the plate behind a
-// logo is chosen per entity rather than per theme. Kept in step with the API's
-// image.LogoPlate values by hand; there are two and they never grow.
+// Artwork is fixed ink, so the plate is chosen per entity, not per theme. Kept in
+// step with the API's image.LogoPlate values by hand; there are two, and only two.
 export type LogoPlate = 'light' | 'dark'
 
 // Fixed hexes, not theme roles: a swatch has to show the plate the artwork will
@@ -10,9 +9,8 @@ export const PLATE_SWATCHES: { plate: LogoPlate; hex: string }[] = [
     { plate: 'dark', hex: '#151A16' },
 ]
 
-// The bounding box image.ProcessLogo fits every upload into. Sampling at the
-// same size means a preview measures the artwork that will actually be stored,
-// and that every already-uploaded logo is measured at its full resolution.
+// image.ProcessLogo's bounding box, so a preview measures the artwork as it will be
+// stored, and a stored logo at its full resolution.
 export const SAMPLE_MAX_DIM = 1024
 
 // Fits artwork into a square bounding box without upscaling. The dialogs measure
@@ -89,9 +87,8 @@ export interface InkAnalysis {
     hasTransparency: boolean
 }
 
-// Running totals per population rather than a list of pixels: keeping one
-// [r,g,b] array per ink pixel cost 122MB and 173ms for a 1024x1024 logo, and a
-// raw file picked in the upload dialog is not capped at 1024.
+// Running totals, not a list of pixels: one [r,g,b] array per ink pixel cost 122MB
+// and 173ms at 1024x1024, and a raw picked file is larger still.
 class InkPopulation {
     count = 0
     private r = 0

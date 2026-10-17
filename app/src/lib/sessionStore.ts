@@ -1,7 +1,5 @@
-// Persistence here is best-effort: state lives in React first, and sessionStorage
-// only carries it across the reload Android forces on a backgrounded PWA. A
-// failed write therefore costs the user nothing until they reload — which is
-// exactly why they have to be told it happened.
+// Best-effort: sessionStorage only carries state across Android's forced reload, so a
+// failed write costs nothing until then, which is why the user has to be told.
 let hasWarned = false
 
 export function writeSession(key: string, value: unknown): boolean {

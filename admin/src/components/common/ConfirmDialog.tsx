@@ -15,9 +15,8 @@ interface ConfirmDialogProps {
     onClose: () => void;
 }
 
-// The grids used to confirm in place, swapping an icon for the word "Confirmar"
-// inside a five-button row — it cramped every neighbour and never said what it
-// would do. The account surface always used a dialog; this is that shape, shared.
+// Confirming in place swapped an icon for "Confirmar" in a five-button row, cramping
+// it and never saying what it would do; this is the account surface's dialog, shared.
 export function ConfirmDialog({
     open,
     title,

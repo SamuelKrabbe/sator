@@ -6,11 +6,8 @@ import type { ComparisonEntry, FormState } from '@/features/calculator'
 
 type Translate = (key: DictKey, params?: Record<string, string | number>) => string
 
-// Two entries of one cultivar under different padroes read identically without the
-// standard, so every surface names both. A real standard is part of how the seed
-// is sold — "Marandu Golden" is the product's name, and bracketing it demotes it
-// to a footnote. Only the fallback keeps its parentheses: there it is a note
-// about a missing field, not a name.
+// One cultivar under two padroes reads identically without the standard. "Marandu
+// Golden" is the product's name, so only the missing-field fallback is bracketed.
 export function entryLabel(entry: ComparisonEntry, t: Translate): string {
   const name = entry.cultivarName || '—'
   if (!entry.standardName) return `${name} (${t('calculator.standardOther')})`

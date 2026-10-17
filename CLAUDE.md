@@ -152,10 +152,11 @@ manual *Deploy Latest Commit*, to ever ship.
   Providers above the router must gate their bootstrap on `sessionBrandId`.
 - The PWA update path — `src/lib/pwa.ts`, `pwa.test.ts`, `src/sw.ts` — is
   **byte-identical across both apps and CI-diffed**: edit `app/`'s copy and `cp`
-  it across. Updates are **silent and applied only at startup**, from `main.tsx`
-  outside React: no prompt, no toast, and never mid-session — the users are
-  selling with the app open. A build that installs later takes over on the next
-  launch. The worker is hand-written (`injectManifest`) so `SKIP_WAITING` binds
+  it across. Updates are **silent and applied only at startup** (or on a return
+  after 30 minutes hidden), from `main.tsx` outside React: no prompt, no toast,
+  and never mid-session — the users are selling with the app open. A build that
+  installs later takes over on the next launch or long resume. The worker is
+  hand-written (`injectManifest`) so `SKIP_WAITING` binds
   synchronously; `dist/sw.js` must stay free of `import`/`export` (`check:sw`);
   reload only once the new worker reports `activated`. A frozen worker answers no
   `SKIP_WAITING` at all (retrying was measured and reverted), so a frozen app

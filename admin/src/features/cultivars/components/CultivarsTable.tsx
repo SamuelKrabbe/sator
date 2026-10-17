@@ -53,7 +53,9 @@ export function CultivarsTable() {
     });
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    // A delete or a sync can empty the last page under the reader.
+    const currentPage = Math.min(page, totalPages);
+    const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
     const handleSubmit = async (data: CultivarSubmitData) => {
         try {
@@ -242,7 +244,7 @@ export function CultivarsTable() {
                     )}
 
                     <TablePagination
-                        page={page}
+                        page={currentPage}
                         totalPages={totalPages}
                         totalRecords={filtered.length}
                         pageSize={PAGE_SIZE}

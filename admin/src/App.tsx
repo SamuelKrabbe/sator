@@ -25,9 +25,8 @@ function Layout() {
                         flex="1"
                         overflow="auto"
                         p={{ base: 4, md: 8 }}
-                        // The bar renders up to lg, so the clearance must too — at md it dropped and the
-                        // bar covered the last row of every table.
-                        // Below md a page's create FAB floats over the content too.
+                        // The bar renders up to lg, so the clearance must too; below md the create
+                        // FAB floats over the content as well.
                         pb={{
                             base: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + ${FAB_SIZE} + 2rem)`,
                             md: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + 1rem)`,

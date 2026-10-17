@@ -36,10 +36,8 @@ async function getImageDimensions(dataUrl: string): Promise<{ width: number; hei
   })
 }
 
-// Alpha baked into the pixels rather than ExtGState opacity: some renderers,
-// WhatsApp's preview among them, paint the transparency group as an opaque block.
-// Resampled to the size it is actually stamped at: a 1024px brand logo embedded
-// whole put a 3.9MB watermark in a report nobody can share over WhatsApp.
+// Alpha baked into the pixels: WhatsApp's preview paints ExtGState opacity as a block.
+// Resampled to the stamped size: a whole 1024px logo made a 3.9MB report.
 async function loadImageWithOpacity(
   dataUrl: string,
   opacity: number,

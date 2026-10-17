@@ -1,6 +1,5 @@
-// Standalone on purpose: the auth provider has to clear image caches on sign-out,
-// and importing the images feature there would close an auth → images → auth cycle
-// (the images API calls fetchWithRefresh).
+// Standalone: auth clears image caches on sign-out, and importing the images feature
+// there would close an auth → images → auth cycle through fetchWithRefresh.
 
 export const IMAGE_URL_STORAGE_KEY = "sator-image-urls";
 

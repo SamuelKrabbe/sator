@@ -267,9 +267,8 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
                                     </Box>
                                 </FormField>
 
-                                {/* Only once there is artwork: a light/dark choice with
-                                    nothing on screen is a guess. A local file measures
-                                    same-origin, so the numbers need no bucket CORS here. */}
+                                {/* Only once there is artwork: a plate over nothing is a guess. A
+                                    local file is same-origin, so no bucket CORS. */}
                                 {displayUrl && (
                                     <Stack gap={4}>
                                         <LogoPlateField

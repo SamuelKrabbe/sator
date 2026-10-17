@@ -2,9 +2,8 @@ package image
 
 import myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 
-// Uploaded artwork is fixed ink that cannot be recoloured, so the plate behind it
-// is chosen per entity rather than per theme: a light wordmark measures 1.7:1 on
-// the white plate every surface used before, and 10.3:1 on the dark one.
+// Artwork is fixed ink, so its plate is chosen per entity, not per theme: a light
+// wordmark measures 1.7:1 on a white plate and 10.3:1 on the dark one.
 const (
 	LogoPlateLight = "light"
 	LogoPlateDark  = "dark"

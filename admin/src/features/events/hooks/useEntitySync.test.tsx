@@ -77,9 +77,8 @@ describe('useEntitySync', () => {
         expect(onSync).toHaveBeenCalledTimes(1)
     })
 
-    // Staff editing rows in bulk used to cost one full refetch and cache rewrite per
-    // row — on a phone, mid-sale. The burst collapses into the leading run plus one
-    // trailing run that carries the final state.
+    // A bulk edit upstream cost one refetch and cache rewrite per row, on a phone mid-sale.
+    // The burst collapses into the leading run plus one trailing run with the final state.
     it('collapses a burst into one leading and one trailing run', () => {
         const onSync = vi.fn()
         const { emit } = mount(['cultivars'], onSync)

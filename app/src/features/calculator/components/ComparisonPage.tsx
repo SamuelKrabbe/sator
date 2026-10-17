@@ -107,10 +107,8 @@ export function ComparisonPage() {
                     defaultOpen={comparisons.length < 2}
                 />
 
-                {/* What you do *with* a finished comparison, at the end of it.
-                    There is no clear-all: the cap is two entries and each subject
-                    row carries its own remove, so a bulk action saved one tap and
-                    cost a third button that had no symmetric place to stand. */}
+                {/* No clear-all: with two entries each removable, it saved one tap and cost a third
+                    button with no symmetric place to stand. */}
                 <Stack
                     direction={{ base: 'column', sm: 'row' }}
                     gap={2}

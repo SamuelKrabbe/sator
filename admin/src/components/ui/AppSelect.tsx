@@ -21,9 +21,8 @@ export interface AppSelectProps extends Omit<SelectRootProps, "collection" | "va
     groups?: AppSelectGroup[];
     placeholder: string;
     label: string;
-    /** Renders a first item that selects the empty value — how a filter gets
-        back to "all" once something is picked, since the placeholder is only
-        reachable before the first selection. */
+    // A first item selecting the empty value: the filter's way back to "all", since the
+    // placeholder is reachable only before the first pick.
     emptyOptionLabel?: string;
 }
 
@@ -94,12 +93,8 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
                         {groups
                             ? groups.map((group) => (
                                 <Select.ItemGroup key={group.label} _notFirst={{ mt: 2 }}>
-                                    {/* M3's list subheader, matching app/'s
-                                        FormSelect — a muted line at option size
-                                        reads as one more option, and a heavy
-                                        tinted slab reads as a third kind of row.
-                                        The fill still has to be opaque: it is
-                                        what options scroll behind. */}
+                                    {/* M3's list subheader, as in app/: muted it read as an option,
+                                        tinted as a row. Opaque: options scroll under it. */}
                                     <Select.ItemGroupLabel
                                         textStyle="label"
                                         color="muted"

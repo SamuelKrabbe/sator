@@ -198,10 +198,8 @@ export function Sidebar() {
                         <Box flex={isOpen ? 1 : undefined} minW={0}>
                             <AccountSurface trigger={<AccountFooterRow isOpen={isOpen} />} />
                         </Box>
-                        {/* Sign out stays a one-click action next to the row
-                            rather than only inside the account panel; it
-                            cannot live inside the row itself, which is
-                            already a button. */}
+                        {/* One click from the row, not only inside the account panel; it cannot sit
+                            inside the row, which is already a button. */}
                         <IconButton
                             aria-label={t('sidebar.signOut')}
                             variant="ghost"

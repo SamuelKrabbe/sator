@@ -160,10 +160,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return () => { isMounted = false; };
     }, [brand?.partner_id, syncPartnerToDB]);
 
-    // Staff ended this brand's sessions, or deactivated its partner. The refresh token is already dead
-    // server-side; this only spares the user the wait for it to matter.
-    // One sign-out per signal: revokedAt only moves forward, so without this a
-    // sign-in on the same page is torn down by the revoke that preceded it.
+    // After a staff revoke the refresh token is already dead; this spares the wait. One sign-out
+    // per signal: revokedAt only moves forward, so it would tear down the next sign-in too.
     const handledRevokeRef = useRef(0);
     useEffect(() => {
         if (!revokedAt || revokedAt === handledRevokeRef.current) return;

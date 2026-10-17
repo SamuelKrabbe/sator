@@ -148,9 +148,8 @@ export function SPVCalculator() {
             return
         }
         navigate('/comparison')
-        // After the new route paints, not before: scrolling the outgoing page to the
-        // top leaves the incoming one wherever the browser put it. Never smooth
-        // across a route change — it animates over a page being replaced.
+        // After the new route paints, or the outgoing page scrolls and the incoming one stays
+        // put. Never smooth: it would animate over a page being replaced.
         requestAnimationFrame(() => scrollPageToTop('auto'))
     }
 

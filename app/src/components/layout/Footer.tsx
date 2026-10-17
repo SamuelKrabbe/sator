@@ -69,15 +69,8 @@ export function Footer() {
                 mx="auto"
                 px={{ base: 4, md: 8 }}
             >
-                {/* Vertical spacing lives on the outer Box (pt/pb) only —
-                    doubling it here as well grew the footer with no visual
-                    benefit. */}
-                {/* Logo artwork is fixed ink that cannot be recoloured, so dark
-                    mode needs a light plate under it. One plate around the row, not
-                    one per logo: separate patches of different widths read as a
-                    defect, a single panel reads as a logo card. Light mode needs
-                    no plate — the surface is already light — but keeps the padding
-                    so both modes hold the same footprint. */}
+                {/* The outer Box owns vertical spacing. Fixed-ink artwork needs a light plate in
+                    dark mode, one around the row: a patch per logo reads as a defect. */}
                 {entries && (
                     <Flex justify="center">
                         <HStack

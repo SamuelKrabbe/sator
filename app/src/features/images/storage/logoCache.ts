@@ -2,10 +2,8 @@ import { openDB } from "@/lib/db";
 
 const STORE = "logo_images";
 
-// Keyed by image id: the API content-addresses images, so the bytes for an id never
-// change. sessionBrandId only keeps one brand's artwork from outliving its session
-// into another's. Raw bytes rather than a Blob: IndexedDB's Blob support has been
-// unreliable on Safari, an ArrayBuffer clones everywhere.
+// Ids are content-addressed, so their bytes never change; sessionBrandId keeps one brand's artwork
+// out of another's session. Bytes, not a Blob: Safari's IndexedDB Blobs are unreliable.
 interface CachedLogo {
   id: string;
   bytes: ArrayBuffer;
@@ -42,9 +40,8 @@ export async function getCachedLogo(id: string, sessionBrandId: string): Promise
   return new Blob([cached.bytes], { type: cached.type });
 }
 
-// startedAt is the epoch the caller read before its fetch. Checked again after the
-// awaits below, immediately before the transaction, so a clear that committed in
-// between is not followed by a put of the old session's bytes.
+// startedAt is the epoch read before the fetch, checked again just before the
+// transaction, so a clear that committed meanwhile is not followed by stale bytes.
 export async function saveLogo(id: string, blob: Blob, sessionBrandId: string, startedAt: number): Promise<void> {
   const bytes = await readBytes(blob);
   const db = await openDB();

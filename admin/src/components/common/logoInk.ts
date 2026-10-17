@@ -8,9 +8,8 @@ export interface LogoFacts {
     ink: InkAnalysis | null;
 }
 
-// Loaded through a second Image rather than the one on screen: the sample needs
-// crossOrigin, and a bucket that does not answer with CORS headers would then
-// leave the reader with no logo at all instead of no numbers.
+// A second Image, not the one on screen: the sample needs crossOrigin, and a bucket
+// without CORS would then cost the reader the logo instead of just the numbers.
 export function useLogoFacts(url: string | null): LogoFacts | null {
     // The measured URL is stored with its result so a switch to another logo
     // reads as "not measured yet" without a synchronous reset in the effect.
@@ -44,20 +43,16 @@ export function useLogoFacts(url: string | null): LogoFacts | null {
 
 function measureInk(img: HTMLImageElement): InkAnalysis | null {
     try {
-        // Bounded before the pixels are ever read: the upload dialogs measure the
-        // raw file the user picked, and getImageData over a 5000x5000 one hands
-        // back 100MB and blocks the main thread for seconds.
+        // Bounded before reading pixels: the dialogs measure the raw picked file, and
+        // getImageData over 5000x5000 returns 100MB and blocks the main thread for seconds.
         const { width, height } = sampleDimensions(img.naturalWidth, img.naturalHeight, SAMPLE_MAX_DIM);
         const canvas = document.createElement("canvas");
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext("2d");
         if (!ctx) return null;
-        // Averaged, not point-sampled: nearest-neighbour drops a wordmark under
-        // ~3 rows in a 5000px file outright, and losing a population flips the
-        // recommendation to the invisible-wordmark answer this panel exists to
-        // prevent. Averaging is premultiplied, so ink over a transparent
-        // background comes back as its own colour rather than a blend.
+        // Averaged: point sampling drops a thin wordmark and flips the plate advice. It is
+        // premultiplied, so ink over transparency keeps its own colour rather than a blend.
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(img, 0, 0, width, height);

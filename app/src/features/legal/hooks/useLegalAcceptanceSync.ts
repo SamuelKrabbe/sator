@@ -4,9 +4,8 @@ import { recordLegalAcceptance } from "../api/legal";
 
 const SYNCED_KEY = "legalAcceptanceSynced";
 
-// The acceptance gate runs above the router and before sign-in, so there is no
-// session to attach the proof to. This posts it once a session exists; the
-// endpoint is idempotent on (subject, version), so a repeat POST is harmless.
+// The gate runs before sign-in, with no session to attach the proof to, so this posts
+// it once one exists. The endpoint is idempotent on (subject, version).
 export function useLegalAcceptanceSync(isAuthenticated: boolean) {
     useEffect(() => {
         if (!isAuthenticated) return;

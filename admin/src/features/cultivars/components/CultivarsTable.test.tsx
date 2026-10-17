@@ -138,8 +138,6 @@ async function loginAndGoToCultivars() {
     return { container, testUser }
 }
 
-// Both the card list and the table stay mounted: the split is a CSS media query
-// jsdom never evaluates, so every assertion is scoped to the table role.
 // The BRS info tip is a popover with role="dialog" too, and both portal to body.
 async function findFormDialog(): Promise<HTMLElement> {
     const all = await screen.findAllByRole('dialog', { hidden: true })
@@ -228,10 +226,7 @@ describe('CultivarsTable flow', () => {
         const created = cultivar({ id: 'cult-new', name: 'Marandu' })
         createCultivarMock.mockResolvedValue(created)
 
-        // jsdom never matches the sm override, so the label stays hidden and the button's
-        // accessible name is empty — find it by text instead.
-        // Async: PageActions portals into the header slot a commit after the page renders.
-        const addButton = (await screen.findByText('Adicionar cultivar')).closest('button') as HTMLButtonElement
+        const addButton = await screen.findByRole('button', { name: 'Adicionar cultivar' })
         await testUser.click(addButton)
 
         const dialog = await findFormDialog()
@@ -375,6 +370,27 @@ describe('CultivarsTable genus filter', () => {
         await pickGenus(testUser, 'Panicum')
 
         await waitFor(() => expect(screen.getByText('1 / 1')).toBeInTheDocument())
+    })
+
+    it('steps back a page when the last row of the last page is deleted', async () => {
+        acceptLegalTerms()
+        const many = Array.from({ length: 11 }, (_, i) => cultivar({ id: `c-${i}`, name: `Cultivar ${i}` }))
+        getCultivarsWithDetailsMock.mockResolvedValue(many.map((c) => ({ ...c, details: null })))
+        deleteCultivarMock.mockResolvedValue(undefined)
+
+        const { testUser } = await loginAndGoToCultivars()
+        const table = await waitFor(() => getTable())
+        await waitFor(() => expect(within(table).getByText('Cultivar 0')).toBeInTheDocument())
+
+        await testUser.click(screen.getByRole('button', { name: 'Próxima' }))
+        await waitFor(() => expect(screen.getByText('2 / 2')).toBeInTheDocument())
+        const [, lastRow] = within(table).getAllByRole('row')
+
+        await pickRowAction(testUser, lastRow, 'Excluir cultivar')
+        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+
+        await waitFor(() => expect(screen.getByText('1 / 1')).toBeInTheDocument())
+        expect(within(table).getByText('Cultivar 0')).toBeInTheDocument()
     })
 })
 

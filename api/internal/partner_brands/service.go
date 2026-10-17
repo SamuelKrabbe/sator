@@ -213,9 +213,8 @@ func codeChanged(existing string, requested *string) bool {
 	return requested != nil && *requested != existing
 }
 
-// A code edit is either a typo fix, which should disturb nobody, or a rotation
-// after a leak, which must end every session. Only the admin knows which, so the
-// request says — and says "revoke" when it stays silent.
+// A code edit is a typo fix that should disturb nobody or a rotation after a leak that
+// must end every session. Only the admin knows which; a request that is silent revokes.
 func shouldRevokeOnCodeChange(existing string, req PartnerBrandUpdateRequest) bool {
 	if !codeChanged(existing, req.Code) {
 		return false

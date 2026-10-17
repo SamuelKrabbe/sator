@@ -52,9 +52,8 @@ const IndicatorBar = memo(({ label, value }: { label: string; value: number | nu
         <Box>
             <HStack justify="space-between" alignItems="center" gap={3} mb={2}>
                 <Text textStyle="body" color="text">{label}</Text>
-                {/* A tonal badge, not loose coloured caps: the level is a value
-                    like the dots below it, and bare red text on a white row
-                    reads as an error message instead. */}
+                {/* A tonal badge: the level is a value like the dots below, and bare red text
+                    on a white row reads as an error message. */}
                 <Box
                     px={2}
                     py="2px"

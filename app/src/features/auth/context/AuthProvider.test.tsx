@@ -270,9 +270,8 @@ describe('AuthProvider session revocation', () => {
         })
     })
 
-    // revokedAt only ever moves forward, so a second sign-in in the same page sees
-    // the same stale timestamp. Signing out again would lock the brand out of its
-    // own code until a full reload.
+    // revokedAt only moves forward, so a second sign-in in the same page sees the same
+    // stale timestamp; signing out again would lock the brand out until a reload.
     it('lets the brand sign in again while the revoke timestamp still stands', async () => {
         acceptLegalTerms()
         getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })

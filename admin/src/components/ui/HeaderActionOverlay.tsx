@@ -10,9 +10,8 @@ export interface HeaderActionOverlayProps {
   children: ReactNode;
 }
 
-// Below md the header cannot hold these controls, so they collapse to an icon over
-// a full-width panel; from md PageActions is a toolbar with room for them all. One
-// shared openOverlayId keeps two panels off one row.
+// Below md the controls collapse to an icon over a full-width panel; from md the
+// toolbar has room. One shared openOverlayId keeps two panels off one row.
 export function HeaderActionOverlay({ icon, label, closeLabel, children }: HeaderActionOverlayProps) {
   const id = useId();
   const { openOverlayId, openOverlay, closeOverlay } = useHeaderOverlay();

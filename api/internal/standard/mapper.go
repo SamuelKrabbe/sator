@@ -33,9 +33,8 @@ func validateCreateSource(mode SourceMode, from *uuid.UUID) error {
 	}
 }
 
-// pms_set_values.pms is NUMERIC(10,3): seven integer digits, three decimals. Refusing
-// rather than rounding keeps a stored value equal to what was typed, and keeps an
-// overflow from surfacing as a 500.
+// pms_set_values.pms is NUMERIC(10,3). Refusing rather than rounding keeps the stored
+// value as typed, and keeps an overflow from surfacing as a 500.
 func validatePms(v float64) error {
 	if math.IsNaN(v) || v <= 0 {
 		return myerrors.ErrPmsNotPositive

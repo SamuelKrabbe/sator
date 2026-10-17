@@ -30,9 +30,8 @@ describe('replaceCultivarCache', () => {
         await expect(listCachedCultivarDetails()).resolves.toEqual([zuriDetails])
     })
 
-    // The SSE sync cleared each store and wrote it back, leaving a window where a
-    // concurrent read — the details effect, or a PDF about to be built — saw no
-    // cultivars at all. openDB is pre-warmed so the reads below queue after the write.
+    // Clearing then writing each store left a window where a concurrent read saw no
+    // cultivars. openDB is pre-warmed so the reads below queue after the write.
     it('never exposes an empty store between the clear and the write', async () => {
         await cacheCultivars([marandu])
         await cacheCultivarDetails(maranduDetails)

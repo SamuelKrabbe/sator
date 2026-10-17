@@ -13,9 +13,8 @@ interface CalculationTraceProps {
     labels: Record<string, EntryLabel>
 }
 
-// The verdict is a sales argument, so the arithmetic behind it has to be
-// checkable by hand. A sheet, not an inline disclosure: opened on the page it
-// buried the argument it exists to defend.
+// The verdict is a sales argument, so its arithmetic must be checkable by hand. A sheet:
+// opened inline on the page, it buried the argument it exists to defend.
 export function CalculationTrace({ entries, labels }: CalculationTraceProps) {
     const { t, locale, language } = useLanguage()
     const [isOpen, setIsOpen] = useState(false)

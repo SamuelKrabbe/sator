@@ -365,9 +365,8 @@ describe('theme system', () => {
   })
 
   it('tints the light toast material, which white over white cannot show', () => {
-    // A white material on a white page composites to white, so the blur has
-    // nothing to reveal and the banner reads as a solid card. Reported from a
-    // phone screenshot where the toast sat over empty page.
+    // A white material on a white page composites to white, so the blur reveals nothing
+    // and the banner reads as a solid card, as a phone screenshot showed.
     const root = (slotRecipes.toast.base as Record<string, Record<string, unknown>>).root
     const bg = root.bg as Record<string, string>
     // A literal, not a token: `gray.100/70` does not resolve inside a recipe and

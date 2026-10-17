@@ -1,8 +1,7 @@
 import { useEffect } from 'react'
 
-// index.html's boot overlay continues the OS splash, so it outlives React's first
-// commit and leaves by a fade rather than a swap. Render it under Provider, so the
-// app's own surface is already painted underneath when the fade starts.
+// The boot overlay continues the OS splash, so it fades out after React's first commit.
+// Render it under Provider, so the app's surface is already painted beneath the fade.
 export function BootHandoff() {
     useEffect(() => {
         const boot = document.getElementById('boot')

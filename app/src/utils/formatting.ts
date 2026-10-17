@@ -14,11 +14,8 @@ export function toDisplayFormat(value: number | null | undefined, locale: string
   return toLocaleFormat(value, locale, minDecimals, maxDecimals)
 }
 
-// Seeds and plants are things you can count: a tenth of a plant is noise on
-// screen. Below 10 the tenth is the whole signal, so it stays — rounding 0,4
-// plants/m² to "0" would read as none at all. Pass `scale` — the largest value
-// shown alongside this one — so that call is made once for the whole row: a
-// "8,4" beside a "240" would otherwise read as two different measurements.
+// A tenth of a plant is noise, except below 10, where 0,4 must not read as none. `scale`
+// is the row's largest value, so "8,4" beside "240" is not a different measure.
 export function formatCount(value: number, locale: string, scale = value): string {
   if (!Number.isFinite(value)) return '-'
   const decimals = Number.isFinite(scale) && Math.abs(scale) < 10 ? 1 : 0

@@ -9,9 +9,8 @@ interface CreateActionProps {
   disabled?: boolean
 }
 
-// A page's create action, placed last in PageActions. Below md it is M3's FAB over
-// the navigation bar, as in Gmail and Drive: a filled square in the 52px app bar
-// outweighed the title it sat next to.
+// Below md, M3's FAB over the navigation bar, as in Gmail and Drive: a filled square
+// in the 52px app bar outweighed the title beside it.
 export function CreateAction({ label, onClick, disabled }: CreateActionProps) {
   const inToolbar = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false
 

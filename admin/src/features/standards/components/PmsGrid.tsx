@@ -85,7 +85,9 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
         v.cultivar_name?.toLowerCase().includes(search.toLowerCase())
     );
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    // A delete or a sync can empty the last page under the reader.
+    const currentPage = Math.min(page, totalPages);
+    const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
     // Returns whether the commit was accepted, so the row can revert its draft.
     const handleCommit = useCallback(async (cultivarId: string, raw: string): Promise<boolean> => {
@@ -227,7 +229,7 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
                                     </Box>
 
                                     <TablePagination
-                                        page={page}
+                                        page={currentPage}
                                         totalPages={totalPages}
                                         totalRecords={filtered.length}
                                         pageSize={PAGE_SIZE}

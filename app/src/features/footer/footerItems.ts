@@ -9,9 +9,8 @@ export const BUNDLED_FOOTER_ITEMS: FooterItem[] = [
   { id: "mhm", name: "MHM", logo: "/logos/mhm/mhm_160.png", plate: "light", link: MHM_WEBSITE_URL, bundled: "mhm" },
 ];
 
-// Logos through the report logo cache, so a footer seen online still draws offline.
-// An entry whose logo cannot be had is left out; with none left the footer would be
-// blank, so it falls back to the bundled pair.
+// Through the report logo cache, so a footer seen online draws offline. An entry with
+// no logo is dropped, and with none left the bundled pair stands in.
 export async function resolveFooterItems(entries: FooterEntry[], sessionBrandId: string): Promise<FooterItem[]> {
   const resolved = await Promise.all(entries.map(async (entry): Promise<FooterItem | null> => {
     try {

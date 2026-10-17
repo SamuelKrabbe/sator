@@ -13,9 +13,8 @@ const { eventsState, authState } = vi.hoisted(() => ({
 
 vi.mock('@/features/auth', () => ({ useAuth: () => authState }))
 
-// Both hooks fetch and touch IndexedDB, so they are stubbed; a BRS cultivar is
-// included for the tests below. The lists are mutable so a test can replace one
-// under a held selection, exactly as an SSE sync does.
+// Both hooks fetch and touch IndexedDB, so they are stubbed; the lists are mutable so
+// a test can replace one under a held selection, as an SSE sync does.
 const { cultivarsState, standardsState } = vi.hoisted(() => ({
   cultivarsState: {
     cultivars: [] as { id: string; name: string; is_brs: boolean }[],
@@ -206,9 +205,8 @@ describe('useSPVCalculator BRS standards', () => {
   })
 })
 
-// The lists are replaced wholesale by an SSE sync. A held selection that no longer
-// resolves used to leave a blank select and, worse, a result on screen computed
-// against a standard that had been deleted.
+// An SSE sync replaces the lists wholesale; a held selection that no longer resolved
+// left a blank select and a result computed against a deleted standard.
 describe('useSPVCalculator stale selections', () => {
   beforeEach(() => {
     sessionStorage.clear()

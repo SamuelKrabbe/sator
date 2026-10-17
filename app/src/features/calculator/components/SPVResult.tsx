@@ -154,10 +154,8 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                         )}
                     </Box>
 
-                    {/* Two long Portuguese labels ("Adicionar à comparação" / "Gerar
-                        Relatório") don't fit side by side at 360px — stack them and
-                        keep the primary action (PDF) last; from sm up there's room to
-                        sit them in a row. */}
+                    {/* The two Portuguese labels do not fit side by side at 360px, so they stack
+                        with the primary action (PDF) last; from sm they share a row. */}
                     <Stack direction={{ base: 'column', sm: 'row' }} gap={2} pt={3} borderTop="1px solid" borderColor="border">
                         <Pressable flex="1">
                             {/* Tonal, not outline: next to the solid PDF button an

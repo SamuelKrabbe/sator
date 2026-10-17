@@ -1,7 +1,5 @@
-// The SSE entity vocabulary, maintained separately from the backend's own strings
-// and typo-mismatching silently. One file, so a rename can be checked against
-// api/internal/*/service.go and sse.brandVisibleEntities — the allowlist that
-// decides what a brand session is ever sent — in one place.
+// Kept apart from the backend's strings, so a typo mismatches silently: check renames
+// against api/internal/*/service.go and the sse.brandVisibleEntities allowlist.
 export const SSE_ENTITIES = {
   cultivars: ["cultivars", "cultivar_details"],
   standards: ["brand_standards"],

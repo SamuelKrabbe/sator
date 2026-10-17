@@ -259,9 +259,8 @@ func (s *BrandService) UpdateBrand(
 	}
 
 	s.e.Broadcast(event)
-	// After the commit: a signalled client refetches, and must not race a
-	// transaction that could still roll back.
-	// Every code selling this brand reads its name, logo and licence through it.
+	// After the commit, so a signalled client's refetch cannot race a rollback. Every
+	// code selling this brand reads its name, logo and licence through its session.
 	for _, id := range codeIDs {
 		s.e.RefreshSessions(genericauth.PartnerBrandSubjectType, id.String())
 	}

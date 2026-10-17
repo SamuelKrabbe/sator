@@ -4,12 +4,8 @@ import type { FormState } from "../types";
 
 export type StaleSelection = "cultivar" | "standard" | null;
 
-/**
- * Reports a held selection the live lists can no longer resolve, after staff edited
- * or deleted the row mid-session. Silent whenever a list may simply not have arrived
- * yet: a false positive wipes a form the user is still filling in, which is worse
- * than showing a stale name for one more sync.
- */
+// Silent while a list may not have arrived yet: a false positive wipes a form still
+// being filled in, which is worse than a stale name for one more sync.
 export function findStaleSelection(
   form: Pick<FormState, "cultivarName" | "cultivarStandard">,
   cultivars: CultivarResponse[],

@@ -96,14 +96,15 @@ their bootstrap on the session brand id, or they fire unauthenticated on
 and `pwa.test.ts`, are **byte-identical with `admin/`'s copies and diffed in CI**
 — edit here and `cp` across, never hand-edit both.
 
-**Updates are silent and only happen at startup.** `main.tsx` calls
+**Updates are silent and only happen at the start of a visit.** `main.tsx` calls
 `registerServiceWorker()` outside React; if a build is already waiting it takes
-over while the boot screen is still up, and if one arrives later it sits there
-until the next launch. There is no prompt and no toast: the people using this are
-mid-visit with a farmer, a reload under them drops the screen they are showing,
-and the state of the service worker is not something they should be asked about.
-The cost is that a phone left open all day runs yesterday's build until it is
-opened again, which is the trade we chose.
+over while the boot screen is still up, and if one arrives later it waits for the
+next launch, or for a return to the app after at least 30 minutes hidden
+(`RESUME_APPLY_AFTER_MS`), which is the next visit on a phone that never closes
+it. There is no prompt and no toast: the people using this are mid-visit with a
+farmer, a reload under them drops the screen they are showing, and the state of
+the service worker is not something they should be asked about. The cost is that
+a build can wait out a whole visit, which is the trade we chose.
 
 The worker is hand-written (`strategies: 'injectManifest'`) because Workbox's
 `generateSW` attaches its `message` listener inside an async module callback that
@@ -117,6 +118,11 @@ The worker never skips waiting on its own — taking over mid-session swaps the
 precache under a page whose lazy chunks resolved to old hashes. `pwa.ts` hands
 over and reloads **only once the new worker reports activated**; a timed reload
 comes back on the old precache and offers the same update forever.
+
+The worker never routes the SSE stream (`Accept: text/event-stream`). An
+`EventSource` request handled by the worker is a fetch event that never ends, and
+a waiting worker cannot activate while the old one still has one in flight, so
+every update stalled for as long as the app was open.
 
 A worker the phone froze answers no `SKIP_WAITING` at all — not the first and not
 a fourth twelve seconds later, both measured on a real device — so activation

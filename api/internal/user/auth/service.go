@@ -195,9 +195,8 @@ func (s *UserAuthService) RequestPasswordReset(
 		return nil
 	}
 
-	// Backgrounded so a known email is not measurably slower than an unknown one,
-	// which would leak the same fact by timing. ctx dies with the 202.
-	// The stored address, not the typed one: the lookup ignores case, a mailbox may not.
+	// Backgrounded so timing cannot tell a known email from an unknown; ctx dies with the
+	// 202. The stored address: the lookup ignores case, a mailbox may not.
 	go s.sendPasswordResetAsync(dbUser.ID, dbUser.Email, resolvedAppURL, lang)
 
 	return nil

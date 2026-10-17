@@ -95,7 +95,9 @@ export function PartnersList() {
             p.slug?.toLowerCase().includes(search.toLowerCase()))
         .sort((a, b) => Number(b.is_active) - Number(a.is_active) || a.name.localeCompare(b.name));
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    // A delete or a sync can empty the last page under the reader.
+    const currentPage = Math.min(page, totalPages);
+    const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
     const { urls: logoUrls, isResolving } = useImageURLs(paginated.map((p) => p.logo_image_id));
 
     const count = (n: number, one: Parameters<typeof t>[0], many: Parameters<typeof t>[0]) => `${n} ${t(n === 1 ? one : many)}`;
@@ -211,7 +213,7 @@ export function PartnersList() {
                     )}
 
                     <TablePagination
-                        page={page}
+                        page={currentPage}
                         totalPages={totalPages}
                         totalRecords={filtered.length}
                         pageSize={PAGE_SIZE}

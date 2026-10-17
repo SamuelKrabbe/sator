@@ -175,5 +175,25 @@ describe('buildComparisonPdf', () => {
       expect(pages).toBeGreaterThan(1)
       for (const line of written) expect(line.y).toBeLessThan(height - 10)
     })
+
+    it('keeps a subject name that wraps clear of its first step', async () => {
+      const firstLabel = lookup(dictionaries.pt, buildCalculationTrace(a, LOCALE_BY_LANGUAGE.pt, 'pt').steps[0].labelKey)
+      // Space from the name's last line to the step below it, assuming jsPDF's 1.15 leading at 11pt.
+      async function gapBelowName(subject: ComparisonEntry) {
+        written.length = 0
+        await buildComparisonPdf(subject, b, { clientName: '', farmName: '' }, watermark, fallbacks, 'pt')
+        const titleAt = written.map((line) => line.text).lastIndexOf(lookup(dictionaries.pt, 'trace.title'))
+        const labelAt = written.findIndex((line, i) => i > titleAt && line.text === firstLabel)
+        let nameAt = labelAt - 1
+        while (written[nameAt - 1].y === written[labelAt - 1].y) nameAt--
+        const nameLines = labelAt - nameAt
+        return written[labelAt].y - (written[nameAt].y + (nameLines - 1) * 11 * 1.15 * (25.4 / 72))
+      }
+
+      const short = await gapBelowName(a)
+      const long = await gapBelowName(entry('Brachiaria brizantha cv. Marandu '.repeat(4).trim(), '4'))
+
+      expect(long).toBeGreaterThanOrEqual(short - 0.5)
+    })
   })
 })

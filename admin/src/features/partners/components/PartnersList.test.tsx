@@ -300,9 +300,8 @@ describe('PartnersList flow', () => {
 
         await pickCardAction(testUser, 'Desativar')
 
-        // The card flipped optimistically, so the item now reads "Ativar" — and
-        // it stays disabled until the write settles, which is what stops a second
-        // request going out.
+        // Flipped optimistically to "Ativar", and disabled until the write settles, which is
+        // what stops a second request.
         await testUser.click((await screen.findAllByRole('button', { name: 'Mais ações' }))[0])
         expect(await screen.findByRole('menuitem', { name: 'Ativar' })).toHaveAttribute('data-disabled')
 

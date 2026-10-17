@@ -74,9 +74,8 @@ registerRoute(
         cacheName: IMAGE_CACHE,
         plugins: [
             {
-                // Presigned URLs carry a signature that changes on every presign, so
-                // keying on the full URL meant this cache never once hit — it only
-                // accumulated duplicates of the same object.
+                // Every presign changes the signature, so keying on the full URL never
+                // once hit and only piled up duplicates of one object.
                 cacheKeyWillBeUsed: async ({ request }) => {
                     const url = new URL(request.url)
                     return `${url.origin}${url.pathname}`

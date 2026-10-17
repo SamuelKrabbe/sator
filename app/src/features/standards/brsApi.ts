@@ -48,11 +48,8 @@ export async function getCachedBrsStandards(sessionBrandId: string): Promise<Sta
   return cached.map((s) => ({ id: s.id, name: s.name, pms: s.pms }));
 }
 
-// Network only: the caller already holds the cached list and is the one that knows
-// whether falling back to it is right. The licence a copy was resolved under can
-// change, which is what the session_refresh frame exists to announce.
-// isCurrent is asked once the response is in: a session that ended mid-flight must
-// not write its rows over the next one's.
+// Network only: the caller holds the cache and decides on falling back. isCurrent is
+// asked once the response is in, so a session that ended mid-flight writes nothing.
 export async function getBrsStandards(
   sessionBrandId: string,
   isCurrent: () => boolean,

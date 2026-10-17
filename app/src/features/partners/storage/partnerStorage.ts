@@ -33,9 +33,8 @@ export async function getPartnerByID(id: string): Promise<PartnerResponse | null
   });
 }
 
-// Clear and write in one transaction: a separate clear leaves a window where a
-// read sees no partner, and this also purges partners cached before a brand
-// session could only read its own.
+// One transaction, or a read between clear and write sees no partner; it also purges
+// partners cached before a brand session could read only its own.
 export async function replacePartners(partners: PartnerResponse[]): Promise<void> {
   const db = await openDB();
   return new Promise((resolve, reject) => {

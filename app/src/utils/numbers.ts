@@ -4,11 +4,8 @@ export function parsePercentage(value: string, language: Language): number {
   return parseNumber(value, language) / 100
 }
 
-// Typed text. The comma is a decimal separator in every language. Under pt and es a
-// dot is a thousands separator only in a well-formed group ("1.250" is 1250),
-// otherwise a lone dot is a decimal point ("1.5"); the first group cannot lead with
-// 0, so "0.500" is 0.5. Under en a dot is always the decimal point: PMS is typed
-// with three decimals ("1.125"), and reading that as 1125 is off by a thousand.
+// The comma is always decimal. Under pt/es a dot groups thousands only in a valid group
+// ("1.250" = 1250, "0.500" = 0.5); under en it is decimal, as PMS has three places.
 const THOUSANDS_GROUPED = /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/
 const PLAIN_DECIMAL = /^(?=.*\d)\d*[.,]?\d*$/
 

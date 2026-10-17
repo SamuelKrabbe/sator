@@ -1,7 +1,5 @@
-// The boot stylesheet gives html and body `height: 100%; overflow: auto`, so the
-// page scrolls inside the body box and the viewport has nothing to scroll —
-// window.scrollTo silently does nothing. Scroll whichever box actually holds the
-// offset instead of guessing which one it is.
+// The boot stylesheet makes body the scrolling box, so window.scrollTo does nothing;
+// scroll whichever box actually holds the offset.
 export function scrollPageToTop(behavior: ScrollBehavior = 'smooth'): void {
   const boxes = [document.scrollingElement, document.documentElement, document.body]
   for (const box of boxes) {

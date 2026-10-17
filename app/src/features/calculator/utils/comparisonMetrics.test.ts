@@ -77,9 +77,8 @@ describe('computeComparisonMetrics', () => {
   })
 
   it('reports a cost advantage as the saving, which can never pass 100%', () => {
-    // 30 vs 20 per kg over the same stand: the winner costs a third less, and
-    // "33,3% cheaper" is the only reading of that a buyer can act on. As a ratio
-    // it would read 50%, which is the loser's surcharge, not the saving.
+    // 30 vs 20 per kg over one stand: "33,3% cheaper" is the reading a buyer can act on;
+    // as a ratio it reads 50%, the loser's surcharge rather than the saving.
     const m = computeComparisonMetrics(
       entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
       entry({ id: 'b', weightPerHectare: '4', pricePerKg: '20' }),

@@ -15,9 +15,8 @@ interface Props {
     onPlateChange?: (plate: LogoPlate) => void;
 }
 
-// Kept in step by hand with WATERMARK_OPACITY in app/src/lib/pdf/chrome.ts —
-// there is no shared package, and a preview that lies about the report is worse
-// than none.
+// Kept in step by hand with WATERMARK_OPACITY in app/src/lib/pdf/chrome.ts: a preview
+// that lies about the report is worse than none.
 const WATERMARK_OPACITY = 0.09;
 const WATERMARK_PERCENT = Math.round(WATERMARK_OPACITY * 100);
 

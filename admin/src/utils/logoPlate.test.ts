@@ -80,11 +80,8 @@ describe('analyseInk', () => {
     })
 })
 
-// It used to push one [r,g,b] array per ink pixel into two lists, and mean()
-// then allocated another per pixel in its reduce. A server-capped 1024x1024
-// logo cost 122MB of garbage and 173ms on the main thread; a raw 5000x5000 file
-// picked in the upload dialog cost 1.5GB and 3.1s, which is the freeze.
-// The margin here is wide on purpose: the signal is two orders of magnitude.
+// One [r,g,b] array per ink pixel cost 1.5GB and 3.1s on a raw 5000px pick: the
+// freeze. The margin is wide on purpose; the signal is two orders of magnitude.
 it('analyses a megapixel of ink without allocating per-pixel', () => {
     const px = 1024 * 1024
     const data = new Uint8ClampedArray(px * 4)
@@ -103,9 +100,7 @@ it('analyses a megapixel of ink without allocating per-pixel', () => {
     expect(grewMB).toBeLessThan(20)
 })
 
-// The dialogs measure the raw file the user just picked, which the server has
-// not capped yet. Sampling it at its natural size is what put seconds of frozen
-// main thread behind a logo upload.
+// The dialogs measure the raw picked file, which the server has not capped yet.
 describe('sampleDimensions', () => {
     // Anything already stored went through the API's 1024 bounding box, so every
     // existing logo is measured exactly as before.

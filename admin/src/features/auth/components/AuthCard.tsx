@@ -64,9 +64,8 @@ export function AuthCard({ icon: IconComponent, title, subtitle, children, foote
                                 <IconComponent size={24} />
                             </Flex>
                             <VStack gap={1} align="center">
-                                {/* The stack centres the block, not the text
-                                    inside it — without this a title that wraps
-                                    sits left-aligned under a centred subtitle. */}
+                                {/* The stack centres the block, not its text: a wrapping title sat
+                                    left-aligned under a centred subtitle. */}
                                 <Heading as="h1" textStyle="pageTitle" color="text" textAlign="center">
                                     {title}
                                 </Heading>

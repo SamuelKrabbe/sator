@@ -8,13 +8,11 @@ const INSTALL_TIMEOUT_MS = 15000
 // A live worker activates in well under a second; a frozen one never answers at
 // all, measured on a real device against both one message and four.
 const ACTIVATION_TIMEOUT_MS = 4000
-// One attempt per document: a worker that cannot activate would otherwise cost a
-// reload on every launch of the same session. Cleared as soon as a startup finds
-// nothing waiting, or a document Android keeps alive for days is capped forever.
+// One attempt per session, or a worker that cannot activate costs a reload per launch.
+// Cleared once a startup finds nothing waiting, or a days-long document stays capped.
 const UPDATE_RELOAD_KEY = 'pwa-update-reload'
-// Android resumes a frozen PWA into the same document, so "startup" alone never
-// comes round again. Coming back after this long is someone opening the app for
-// the next visit, not switching away from WhatsApp mid-demo.
+// Android resumes a frozen PWA into the same document, so startup can be days away.
+// Back after this long is the next visit, not a switch to WhatsApp mid-demo.
 const RESUME_APPLY_AFTER_MS = 30 * 60 * 1000
 
 function markUpdateReload(): void {
@@ -43,9 +41,8 @@ function clearUpdateReload(): void {
     }
 }
 
-// Last resort when the waiting worker will not take over: drop the registration
-// and reload, which is what clearing site data by hand used to do. The next load
-// precaches again from scratch, so it costs one download, not offline support.
+// Last resort when the waiting worker will not take over, as clearing site data by hand
+// was: the next load precaches from scratch, costing one download, not offline support.
 async function discardAndReload(reload: () => void): Promise<void> {
     try {
         const registration = await navigator.serviceWorker.getRegistration('/')
@@ -75,8 +72,7 @@ function after(ms: number): Promise<'timeout'> {
     return new Promise((resolve) => window.setTimeout(() => resolve('timeout'), ms))
 }
 
-// Hands over to the build already downloaded and reloads onto it. Reloading only
-// once the worker reports `activated` matters: a timed reload came back on the
+// Reloads only once the worker reports `activated`: a timed reload came back on the
 // old precache and re-offered the same update forever.
 async function applyWaitingWorker(worker: ServiceWorker, reload: () => void): Promise<void> {
     try {
@@ -107,14 +103,8 @@ async function applyWaitingWorker(worker: ServiceWorker, reload: () => void): Pr
     }
 }
 
-// The worker never skips waiting on its own: taking over mid-session swaps the
-// precache under a page whose lazy chunks resolve to the old hashes.
-//
-// So a new build is applied at startup, and on a resume from a long absence —
-// Android brings a frozen PWA back into the *same* document, so startup alone can
-// be days away. The people using this are selling to a farmer with the app open:
-// a reload mid-visit would drop the screen they are showing, and a prompt would
-// ask them to care about something that is not their job.
+// Applied at startup or on a long-absence resume, never mid-visit and never by prompt:
+// users sell with the app open. app/README.md, "Service worker updates".
 export function registerServiceWorker(): () => void {
     if (!('serviceWorker' in navigator)) return () => { }
     // The dev server serves no /sw.js, so registering there only logs a 404.
@@ -166,9 +156,7 @@ export function registerServiceWorker(): () => void {
                     hiddenSince = Date.now()
                     return
                 }
-                // Android resumes a frozen PWA into the same document, so waiting for
-                // the next startup can mean waiting for days. Coming back after a long
-                // absence is the same moment as opening the app, so treat it as one.
+                // A return after a long absence is the next visit, so it applies like a startup.
                 const away = hiddenSince === null ? 0 : Date.now() - hiddenSince
                 hiddenSince = null
                 void registration

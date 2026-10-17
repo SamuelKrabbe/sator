@@ -295,8 +295,9 @@ function drawTraceAppendix(
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(11)
     doc.setTextColor(...colors.text)
-    doc.text(doc.splitTextToSize(named(entry), 182), 14, y)
-    y += 6
+    const name = doc.splitTextToSize(named(entry), 182)
+    doc.text(name, 14, y)
+    y += name.length * 5 + 1
 
     // One table per step: a row is never split across pages, so the label, its
     // sentence and its arithmetic are kept together by ensureRoom alone.

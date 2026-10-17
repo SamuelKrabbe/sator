@@ -38,9 +38,8 @@ function ShortcutButton({ action }: { action: CardAction }) {
     );
 }
 
-// Five unlabelled icons in a row asked the reader to recognise five glyphs and
-// put delete next to the action they press most. One primary target plus a menu
-// of named actions is the M3 shape, and it survives a 320px card.
+// Five unlabelled icons put delete beside the most-pressed action. One primary target
+// plus a menu of named actions is the M3 shape, and it survives a 320px card.
 export function CardActions({ primary, actions }: CardActionsProps) {
     const { t } = useLanguage();
     const routine = actions.filter((a) => !a.destructive);

@@ -199,8 +199,8 @@ This app is a PWA too, and its update path is **the same implementation as
 `app/`'s**: `src/sw.ts`, `src/lib/pwa.ts` and `pwa.test.ts` are byte-identical
 across both apps and diffed in CI. Edit `app/`'s copy and `cp` it here — this app
 once ran a stale fork whose update button did nothing at all, on every device.
-That button is gone: updates are silent and applied at startup only, from
-`main.tsx`.
+That button is gone: updates are silent and applied only at the start of a visit,
+from `main.tsx`.
 `app/README.md`'s service-worker section explains the rest and applies verbatim.
 
 Per-app is the precache list in `vite.config.ts`: `admin/` precaches only

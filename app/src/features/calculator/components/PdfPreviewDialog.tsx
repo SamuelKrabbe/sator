@@ -164,9 +164,8 @@ export function PdfPreviewDialog({
         >
             <Portal>
                 <Dialog.Backdrop />
-                {/* The app's dialog recipe insets every dialog (10vh top, 4 side)
-                    and caps its height; size="full" loses to that base, so the
-                    full-bleed geometry is set here instead. */}
+                {/* size="full" loses to the recipe's inset and height cap, so the full-bleed
+                    geometry is set here. */}
                 <Dialog.Positioner p={0} alignItems="stretch">
                     <Dialog.Content
                         bg="surfaceContainer.low"
@@ -179,11 +178,8 @@ export function PdfPreviewDialog({
                         m={0}
                         borderRadius="0"
                     >
-                        {/* Three unlabelled glyphs on an empty band read as a
-                            browser's own PDF chrome, not as this app's. The
-                            title says what the surface is and the share action
-                            carries its word, so only the download stays a bare
-                            glyph — the one action a reader can guess. */}
+                        {/* Three bare glyphs read as the browser's PDF chrome, so share carries its
+                            word; only download, the guessable one, stays a glyph. */}
                         <Dialog.Header
                             // M3's app bar tints only once content passes under it, so it separates from the
                             // document only when there is something to separate from.
@@ -199,11 +195,8 @@ export function PdfPreviewDialog({
                             py={3}
                             pt={`calc(var(--chakra-spacing-3) + env(safe-area-inset-top))`}
                         >
-                            {/* A plain button, not Dialog.CloseTrigger: the
-                                recipe positions that slot absolutely at the top
-                                right, which is the one place this X must not be.
-                                onOpenChange already routes Escape and the
-                                backdrop to the same handler. */}
+                            {/* Not CloseTrigger, which the recipe pins top right, where this X must
+                                not be. Escape and the backdrop route here too. */}
                             <CloseButton
                                 size="md"
                                 variant="ghost"
@@ -224,9 +217,8 @@ export function PdfPreviewDialog({
                                 )}
                             </Dialog.Title>
 
-                            {/* Close on the left, actions on the right — the
-                                close button already cancels, so there is no
-                                second cancel at the bottom. */}
+                            {/* The close button already cancels, so there is no second cancel at
+                                the bottom. */}
                             <HStack gap={1} flexShrink={0}>
                                 <IconButton
                                     variant="ghost"
@@ -239,9 +231,8 @@ export function PdfPreviewDialog({
                                     <MdOutlineFileDownload />
                                 </IconButton>
 
-                                {/* Sharing is what this screen exists for — it is
-                                    the only tinted control on it, and the only
-                                    one that spells out what it does. */}
+                                {/* Sharing is what this screen is for: the only tinted control, and
+                                    the only one that spells out what it does. */}
                                 <Button
                                     size="sm"
                                     bg="primary"

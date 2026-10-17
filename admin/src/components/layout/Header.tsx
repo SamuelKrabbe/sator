@@ -71,9 +71,8 @@ export function Header() {
             position="relative"
             flexShrink={0}
             w="full"
-            // A notched phone must grow the 52px row, not eat into it — but in the
-            // height, never via content-box: with w="full" that added px on both
-            // sides and clipped the avatar off the right edge.
+            // A notch grows the 52px row through the height: content-box with w="full" added the
+            // inset on both sides and clipped the avatar off the right edge.
             h="calc(52px + env(safe-area-inset-top))"
             align="center"
             justify="space-between"

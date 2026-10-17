@@ -22,11 +22,8 @@ export interface BuiltPdf {
   shareText: string
 }
 
-// Basso stands in for any logo that fails to load (the commercial manager's call),
-// never for a BRS licence holder's.
-// Full-size sources on purpose: the watermark is stamped far larger than the
-// 160px footer asset, which upsampled into a blur. It is resampled before it is
-// embedded, so the bigger file never reaches the PDF.
+// Basso stands in for a logo that fails to load, never a BRS licence holder's. Full
+// size: the watermark is stamped larger than the footer asset, and resampled anyway.
 export const BUNDLED_FALLBACK_LOGO = '/logos/basso/basso.png'
 export const BUNDLED_WATERMARK_FALLBACKS: WatermarkFallbacks = {
   partnerLogo: BUNDLED_FALLBACK_LOGO,

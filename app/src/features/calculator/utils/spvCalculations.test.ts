@@ -119,9 +119,8 @@ describe('computeRawResults', () => {
     const raw = computeRawResults(fractionalForm, 10, 'pt');
     const result = calculateResults(fractionalForm, cultivar, standards, 'pt');
     expect(Number(result.pureAndViableSeedsPerM2)).toBeCloseTo(raw.pureAndViableSeedsPerM2, 6);
-    // Binary floating point renders this '40.400000000000006', not '40.4' —
-    // the point is that the .4 survives at all. The views round it for display
-    // only, so every downstream percentage still runs on the full value.
+    // Floating point renders '40.400000000000006': the point is that the .4 survives.
+    // Views round for display only, so downstream percentages run on the full value.
     expect(result.pureAndViableSeedsPerM2).not.toBe('40');
     expect(Number(result.pureAndViableSeedsPerM2)).toBeCloseTo(40.4, 6);
   });

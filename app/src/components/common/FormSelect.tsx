@@ -30,9 +30,8 @@ type Props = {
     /** Advance focus to the next field once a value is picked. Only fires inside a <form>, so it's a no-op wherever the select isn't part of a longer field sequence. */
     advanceOnSelect?: boolean;
     disabled?: boolean;
-    /** Options are still loading. The trigger stays mounted and focusable — a
-        removed field silently drops out of focusNextField's DOM-order chain and
-        the advance lands on the field after it. */
+    // Still loading: the trigger stays mounted and focusable, as a removed field drops out
+    // of focusNextField's DOM-order chain and the advance skips past it.
     loading?: boolean;
     /** Shown below the field in place of the required-field message, regardless of touched state — for surfacing an async load failure rather than a validation error. */
     errorText?: string;
@@ -82,10 +81,8 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
             >
                 <Select.HiddenSelect />
                 <Select.Control>
-                    {/* h={12} = 48px, app/'s touch density floor (spec 3.5); the global
-                        :focus-visible ring replaces any hand-rolled _focus style. A
-                        border-colour-only hover survives — app/ is touch-first, but this
-                        control also renders on desktop at lg+ (spec 3.9). */}
+                    {/* 48px, the touch floor. A border-only hover stays: this also renders on
+                        desktop. */}
                     <Select.Trigger
                         ref={triggerRef}
                         h={12}
@@ -120,12 +117,8 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                         {groups
                             ? groups.map((group) => (
                                 <Select.ItemGroup key={group.label} _notFirst={{ mt: 2 }}>
-                                    {/* A plain muted line read as one more
-                                        option in the list — the genus header
-                                        needs to be a different kind of thing:
-                                        smaller, tracked out, on its own tinted
-                                        band that stays put while the group
-                                        scrolls. */}
+                                    {/* A muted genus read as one more option, so it is smaller,
+                                        tracked out, on a band that stays put. */}
                                     <Select.ItemGroupLabel
                                         textStyle="label"
                                         color="muted"

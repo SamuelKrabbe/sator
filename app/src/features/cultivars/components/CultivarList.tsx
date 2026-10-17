@@ -52,10 +52,8 @@ export function CultivarList() {
     return (
         <>
             <Box maxW="7xl" mx="auto" minH="full">
-                {/* Gated on cultivarsCount, not the raw flags: the provider reuses
-                    isLoading/error for the per-cultivar details fetch too (see
-                    CultivarsProvider.tsx:125-147), so opening the drawer would
-                    otherwise blank the whole grid mid-session. */}
+                {/* Gated on cultivarsCount: the provider reuses isLoading/error for the details
+                    fetch, so opening the drawer would otherwise blank the whole grid. */}
                 {error && cultivarsCount === 0 ? (
                     <ErrorState message={t('cultivars.loadFailedBody')} onRetry={refetch} />
                 ) : isLoading && cultivarsCount === 0 ? (

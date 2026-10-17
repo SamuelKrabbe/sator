@@ -181,9 +181,8 @@ export function SignIn() {
                                 </PinInput.Root>
                             </Flex>
 
-                            {/* The form auto-submits on the fourth character, so
-                                without this the only feedback is the inputs going
-                                disabled — which reads as the app having frozen. */}
+                            {/* The form submits on the fourth character; without this the only
+                                feedback is disabled inputs, which read as a frozen app. */}
                             <Flex
                                 justify="center"
                                 align="center"
