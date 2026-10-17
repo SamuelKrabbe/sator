@@ -162,8 +162,8 @@ function LinkRow({ to, label, icon, onClick }: { to: string; label: string; icon
   )
 }
 
-// One tonal card holds who is signed in, as Google's account sheet does, with
-// the profile behind the pill where Google puts "Manage your account".
+// One tonal card for who is signed in, as Google's account sheet, with the
+// profile behind the pill where Google puts "Manage your account".
 function UserIdentity({ onClose }: { onClose: () => void }) {
   const { user } = useAuth()
   const { t } = useLanguage()

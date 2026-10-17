@@ -482,8 +482,9 @@ describe('BrandPage', () => {
         expect(screen.queryByText('3333')).not.toBeInTheDocument()
         expect(screen.getByRole('tab', { name: 'Códigos · 2' })).toHaveAttribute('aria-selected', 'true')
         // The brand is the page; a reseller is still worth filtering by.
+        // PageActions mounts a commit after its slot does: wait on what should be there first.
+        expect(await screen.findByText('Filtrar por parceiro')).toBeInTheDocument()
         expect(screen.queryByText('Filtrar por marca')).not.toBeInTheDocument()
-        expect(screen.getByText('Filtrar por parceiro')).toBeInTheDocument()
     })
 
     it("switches to the brand's standards", async () => {
@@ -497,6 +498,19 @@ describe('BrandPage', () => {
 
         expect(await screen.findByText('Esta marca ainda não tem padrões. Adicione ao menos um.')).toBeInTheDocument()
         expect(getStandardsMock).toHaveBeenCalledWith('brand-1')
+    })
+
+    // The page's error is the partners sync's; retrying brands alone left it stuck.
+    it('recovers from a failed partners sync on retry', async () => {
+        acceptLegalTerms()
+        serverBrands = [brand({ id: 'brand-1', name: 'Ponto Alto' })]
+        getPartnersMock.mockRejectedValueOnce(new Error('offline'))
+        const testUser = userEvent.setup()
+
+        await openBrandPage('/brands/brand-1')
+        await testUser.click(await screen.findByRole('button', { name: 'Tentar novamente' }))
+
+        expect(await screen.findByRole('heading', { name: 'Ponto Alto' })).toBeInTheDocument()
     })
 
     it('says the brand is gone for an unknown id, with a way back', async () => {

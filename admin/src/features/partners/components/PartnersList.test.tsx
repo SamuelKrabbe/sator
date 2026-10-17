@@ -532,8 +532,9 @@ describe('PartnerPage', () => {
         expect(screen.queryByText('3333')).not.toBeInTheDocument()
         expect(screen.getByRole('tab', { name: 'Códigos · 1' })).toHaveAttribute('aria-selected', 'true')
         // The partner is the page: a filter that could pick another one would contradict it.
+        // PageActions mounts a commit after its slot does: wait on what should be there first.
+        expect(await screen.findByRole('button', { name: 'Filtrar por marca' })).toBeInTheDocument()
         expect(screen.queryByRole('button', { name: 'Filtrar por parceiro' })).not.toBeInTheDocument()
-        expect(screen.getByRole('button', { name: 'Filtrar por marca' })).toBeInTheDocument()
     })
 
     it('switches to the brands this partner owns', async () => {

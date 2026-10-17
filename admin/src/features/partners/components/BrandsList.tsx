@@ -76,7 +76,7 @@ export function BrandsList() {
 export function BrandsListContent({ partnerId }: { partnerId?: string }) {
     const { t } = useLanguage();
     const navigate = useNavigate();
-    const { partners, allBrands, allCodes, isBrandsLoading: isLoading, error, refetchBrands: refetch } = usePartners();
+    const { partners, allBrands, allCodes, isBrandsLoading: isLoading, error, refetch: refetchPartners, refetchBrands } = usePartners();
     const [searchParams, setSearchParams] = useSearchParams();
     const partnerFilter = partnerId ?? searchParams.get("partner") ?? "";
     const { openAdd, menuActions, dialogs } = useBrandActions({ defaultPartnerId: partnerFilter || undefined });
@@ -132,7 +132,8 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
             {isLoading ? (
                 <LoadingState rows={4} columns={["64px", "1fr", "96px"]} />
             ) : error ? (
-                <ErrorState message={t('brands.loadError')} onRetry={refetch} />
+                // `error` is only ever a partners failure, so a brands refetch alone never clears it.
+                <ErrorState message={t('brands.loadError')} onRetry={() => { refetchPartners(); refetchBrands(); }} />
             ) : (
                 <>
                     <PageActions>

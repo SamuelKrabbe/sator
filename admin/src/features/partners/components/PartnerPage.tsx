@@ -50,7 +50,8 @@ export function PartnerPage() {
     };
 
     if (isLoading) return <LoadingState rows={4} columns={["136px", "1fr"]} />;
-    if (error) return <ErrorState message={t('partners.loadError')} onRetry={refetch} />;
+    // Dialogs stay mounted: a failed background sync must not close an edit mid-typing.
+    if (error) return <><ErrorState message={t('partners.loadError')} onRetry={refetch} />{dialogs}</>;
 
     if (!partner) {
         return (
