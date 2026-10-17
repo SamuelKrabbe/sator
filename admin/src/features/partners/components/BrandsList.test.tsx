@@ -220,7 +220,7 @@ describe('BrandsList flow', () => {
         await screen.findByText('Nova Safra')
         expect(screen.getByText('Ponto Alto')).toBeInTheDocument()
 
-        await testUser.type(screen.getByPlaceholderText('Buscar marca ou parceiro...'), 'Green Fields')
+        await testUser.type(screen.getByPlaceholderText('Buscar marca ou proprietário...'), 'Green Fields')
 
         await waitFor(() => expect(screen.queryByText('Nova Safra')).not.toBeInTheDocument())
         expect(screen.getByText('Ponto Alto')).toBeInTheDocument()
