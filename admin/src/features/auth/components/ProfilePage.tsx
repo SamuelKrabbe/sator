@@ -297,7 +297,7 @@ export function ProfilePage() {
     return (
         <>
             <Box flex="1" minH="full" bg="bg">
-                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
+                <Box>
                     <Stack gap={6} w="full" maxW="640px" mx="auto">
                         <Box
                             bg="surface"

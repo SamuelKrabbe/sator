@@ -1,7 +1,7 @@
 import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
-import { Box, Button, Link, Stack, Tabs, Text } from "@chakra-ui/react";
+import { Box, Link, Stack, Tabs, Text } from "@chakra-ui/react";
 import { MdSearchOff } from "react-icons/md";
-import { CardActions, EmptyState, ErrorState, LoadingState } from "@/components/common";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common";
 // Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
 import { usePageHeader } from "@/components/layout/PageHeaderContext";
 import { usePartners } from "@/features/partners/context";
@@ -9,15 +9,15 @@ import { useImageURLs } from "@/features/images";
 import { StandardsSection } from "@/features/standards";
 import { useLanguage } from "@/i18n";
 import { BrandLogo, BrsChips } from "./BrandsList";
-import { CodesGridContent } from "./CodesGrid";
-import { AboutCard, AboutRow, LogoButton, Missing, PlateRow, RecordHeader, RecordTabs } from "./recordPage";
+import { CodesListContent } from "./CodesList";
+import { AboutCard, AboutRow, LogoButton, Missing, PlateRow, RecordActions, RecordHeader, RecordTabs } from "@/components/common/recordPage";
 import { useBrandActions } from "./useBrandActions";
 import { useTabParam } from "./useTabParam";
 
 const TABS = ["overview", "standards", "codes"] as const;
 
 export function BrandPage() {
-    usePageHeader('pageTitles.brands');
+    usePageHeader('pageTitles.brands', '/brands');
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { t } = useLanguage();
@@ -64,7 +64,7 @@ export function BrandPage() {
 
     return (
         <>
-            <Stack gap={6} maxW="6xl" mx="auto" w="full">
+            <Stack gap={6}>
                 <RecordHeader
                     breadcrumbAria={t('brandPage.breadcrumbAria')}
                     parentTo="/brands"
@@ -82,15 +82,11 @@ export function BrandPage() {
                         </>
                     )}
                     actions={(
-                        <>
-                            <Button
-                                size="sm" variant="outline" borderColor="outline" color="primary" textStyle="label"
-                                onClick={() => openEdit(brand)}
-                            >
-                                {t('partnersBrandsDialog.editAria')}
-                            </Button>
-                            <CardActions actions={menuActions(brand, { withEdit: false })} />
-                        </>
+                        <RecordActions
+                            editLabel={t('partnersBrandsDialog.editAria')}
+                            onEdit={() => openEdit(brand)}
+                            menu={menuActions(brand, { withEdit: false })}
+                        />
                     )}
                 />
 
@@ -122,7 +118,7 @@ export function BrandPage() {
                         </Box>
                     </Tabs.Content>
                     <Tabs.Content value="codes" p={0}>
-                        <CodesGridContent brandId={brand.id} />
+                        <CodesListContent brandId={brand.id} />
                     </Tabs.Content>
                 </RecordTabs>
             </Stack>

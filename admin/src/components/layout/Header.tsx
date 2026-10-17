@@ -1,11 +1,12 @@
-import { Flex, Heading, Text, HStack, Image, useBreakpointValue, type FlexProps } from "@chakra-ui/react";
-import { MdVerifiedUser, MdAccountCircle } from "react-icons/md";
+import { Flex, Heading, IconButton, Text, HStack, Image, useBreakpointValue, type FlexProps } from "@chakra-ui/react";
+import { Link as RouterLink } from "react-router-dom";
+import { MdArrowBack, MdVerifiedUser, MdAccountCircle } from "react-icons/md";
 import { ToggleTip } from "@/components/ui";
 import { useAuth } from "@/features/auth";
 import { useImageURL } from "@/features/images";
 import { useLanguage } from "@/i18n";
 import { AccountSurface } from "./AccountSurface";
-import { PAGE_ACTIONS_SLOT_ID, useHeaderOverlay, usePageHeaderTitle } from "./PageHeaderContext";
+import { PAGE_ACTIONS_SLOT_ID, useHeaderOverlay, usePageHeaderBack, usePageHeaderTitle } from "./PageHeaderContext";
 
 declare const __APP_NAME__: string;
 
@@ -52,6 +53,7 @@ export function Header() {
     const { t } = useLanguage();
     const { userIsSuperuser } = useAuth();
     const titleKey = usePageHeaderTitle();
+    const backTo = usePageHeaderBack();
     // Selected in JS, not CSS: two mounted surfaces both react to the URL param, and
     // each drawer's hideOthers() marks the other aria-hidden.
     const isSidebarVisible = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
@@ -118,6 +120,25 @@ export function Header() {
                     </ToggleTip>
                 )}
             </HStack>
+            )}
+
+            {/* M3's phone detail page: up goes to the parent list, which the sidebar and
+                breadcrumb carry from lg. A link, not history.back(): a shared URL has no history. */}
+            {backTo && !showBrand && (
+                <IconButton
+                    asChild
+                    variant="ghost"
+                    color="text"
+                    borderRadius="full"
+                    boxSize="44px"
+                    ms={-3}
+                    me={1}
+                    flexShrink={0}
+                    aria-label={t('common.back')}
+                    inert={isOverlayOpen}
+                >
+                    <RouterLink to={backTo}><MdArrowBack /></RouterLink>
+                </IconButton>
             )}
 
             {/* From lg the sidebar names the page; the h1 stays the first heading for a

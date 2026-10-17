@@ -1,6 +1,7 @@
 import { Link as RouterLink } from "react-router-dom";
-import { Box, Button, Flex, Grid, HStack, Link, Stack, Tabs, Text } from "@chakra-ui/react";
-import { MdChevronRight } from "react-icons/md";
+import { Box, Button, Flex, Grid, HStack, IconButton, Link, Stack, Tabs, Text, useBreakpointValue } from "@chakra-ui/react";
+import { MdChevronRight, MdEdit } from "react-icons/md";
+import { type CardAction, CardActions } from "./CardActions";
 import { type LogoPlate } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
 
@@ -11,28 +12,66 @@ export function RecordHeader({ breadcrumbAria, parentTo, parentLabel, name, logo
     parentTo: string;
     parentLabel: string;
     name: string;
-    logo: React.ReactNode;
+    logo?: React.ReactNode;
     facts: React.ReactNode;
     actions: React.ReactNode;
 }) {
+    // Below lg the app bar's back arrow is the way up, so the breadcrumb would say it twice.
+    const showBreadcrumb = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
     return (
         <Stack gap={2}>
-            <HStack as="nav" aria-label={breadcrumbAria} gap={1} color="muted" textStyle="bodySm">
-                <Link asChild color="primary">
-                    <RouterLink to={parentTo}>{parentLabel}</RouterLink>
-                </Link>
-                <MdChevronRight aria-hidden="true" />
-                <Text as="span" aria-current="page" truncate>{name}</Text>
-            </HStack>
-            <Flex align="center" gap={4} flexWrap="wrap">
+            {showBreadcrumb && (
+                <HStack as="nav" aria-label={breadcrumbAria} gap={1} color="muted" textStyle="bodySm">
+                    <Link asChild color="primary">
+                        <RouterLink to={parentTo}>{parentLabel}</RouterLink>
+                    </Link>
+                    <MdChevronRight aria-hidden="true" />
+                    <Text as="span" aria-current="page" truncate translate="no">{name}</Text>
+                </HStack>
+            )}
+            {/* One row at 360: the actions are icons there, so name and actions never wrap apart. */}
+            <Flex align="flex-start" gap={{ base: 3, md: 4 }}>
                 {logo}
-                <Stack gap={1} flex="1 1 12rem" minW={0}>
-                    <Text as="h2" textStyle="sectionTitle" color="text">{name}</Text>
+                <Stack gap={1} flex="1" minW={0}>
+                    {/* Proper names: a page translator turned "Ponto Alto" into "High Point". */}
+                    <Text as="h2" textStyle="sectionTitle" color="text" translate="no">{name}</Text>
                     <HStack gap={3} minW={0} flexWrap="wrap">{facts}</HStack>
                 </Stack>
                 <HStack gap={0} flexShrink={0}>{actions}</HStack>
             </Flex>
         </Stack>
+    );
+}
+
+// Editar plus the ⋮ menu, as every record page carries them. Below md a labelled
+// button costs the name its row, so it is a pencil the size of the ⋮ beside it.
+export function RecordActions({ editLabel, onEdit, menu }: {
+    editLabel: string;
+    onEdit: () => void;
+    menu: CardAction[];
+}) {
+    const isWide = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
+    return (
+        <>
+            {isWide ? (
+                <Button size="sm" variant="outline" borderColor="outline" color="primary" textStyle="label" onClick={onEdit}>
+                    {editLabel}
+                </Button>
+            ) : (
+                <IconButton
+                    size="xs"
+                    variant="ghost"
+                    color="muted"
+                    borderRadius="control"
+                    aria-label={editLabel}
+                    _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
+                    onClick={onEdit}
+                >
+                    <MdEdit />
+                </IconButton>
+            )}
+            <CardActions actions={menu} />
+        </>
     );
 }
 
@@ -81,7 +120,7 @@ export function RecordTabs({ ariaLabel, tabs, value, onChange, children }: {
 
 export function AboutCard({ title, children }: { title: string; children: React.ReactNode }) {
     return (
-        <Box as="section" aria-label={title} bg="surface" border="1px solid" borderColor="border" borderRadius="surface" maxW="3xl">
+        <Box as="section" aria-label={title} bg="surface" border="1px solid" borderColor="border" borderRadius="surface">
             <Text as="h3" textStyle="cardTitle" color="text" px={4} pt={4}>{title}</Text>
             <Box px={4} pb={2}>{children}</Box>
         </Box>

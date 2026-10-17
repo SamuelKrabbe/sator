@@ -94,17 +94,24 @@ OS picker sheet, which ignores the theme entirely.
 
 ### Lists and record pages
 
-Partners and brands are a table from `md` and a two-line list below it; a row
-opens the record's own page (`/partners/:id`, `/brands/:id`, `/cultivars/:id`),
-where the name, Editar and the ⋮ menu head the page and delete returns to the
-list. Partner and brand pages share `recordPage.tsx` (header, tabs, the Sobre
-card) and keep their tab in `?tab=` through `useTabParam`: none is the overview,
-and a switch uses `replace`, so Back leaves the record rather than walking its
-tabs. Their list tabs are `BrandsListContent`/`CodesGridContent` with
-`partnerId` or `brandId` set: that filter is gone, the page keeps its own title,
-and the add button is outlined because Editar is already the page's action. A
-brand's Padrões tab is the same `StandardsSection` the Padrões page shows for one
-brand.
+Partners, brands and codes are a table from `md` and a two-line list below it.
+A partner or brand row opens its page (`/partners/:id`, `/brands/:id`, as
+cultivars open `/cultivars/:id`); a code has no page, so its row opens the code's
+access history. Every page fills the content area, as Cloud Console's do — only
+the legal pages (reading width) and Profile (a settings column) cap it — and the
+gutter is `App.tsx`'s alone; a page adds no padding of its own.
+
+All three record pages use `components/common/recordPage.tsx`: header, Editar
+plus ⋮ (`RecordActions`; a pencil icon below `md`), tabs, the Sobre card. Below
+`lg` the breadcrumb gives way to a back arrow in the app bar, which
+`usePageHeader(titleKey, backTo)` turns on. Tabs live in `?tab=` through
+`useTabParam`: none is the overview, and a switch uses `replace`, so Back leaves
+the record rather than walking its tabs. List tabs are
+`BrandsListContent`/`CodesListContent` with `partnerId` or `brandId` set: that
+filter and column are gone, and the page keeps its own title. The add button is
+the same filled one everywhere. A brand's Padrões tab is the same
+`StandardsSection` the Padrões page shows for one brand. Codes' two filters stack
+over the list below `md` rather than sit in the app bar as two identical funnels.
 
 ### Dialogs and popovers
 

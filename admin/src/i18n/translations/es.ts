@@ -2,6 +2,7 @@ import type { pt } from './pt'
 
 export const es = {
   common: {
+    back: 'Volver',
     moreActions: 'Más acciones',
     cancel: 'Cancelar',
     save: 'Guardar',
@@ -372,6 +373,10 @@ export const es = {
     addConfirmButton: 'Agregar',
   },
   codes: {
+    columnPartner: 'Socio',
+    columnBrand: 'Marca',
+    columnCode: 'Código',
+    columnSessions: 'Sesiones activas',
     searchPlaceholder: 'Buscar socio, marca o código...',
     emptyState: 'No se encontraron códigos.',
     loadError: 'No se pudieron cargar los códigos.',

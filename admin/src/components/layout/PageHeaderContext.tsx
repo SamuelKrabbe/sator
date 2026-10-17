@@ -11,6 +11,9 @@ export const PAGE_ACTIONS_SLOT_ID = 'page-actions-slot'
 interface PageHeaderContextValue {
   titleKey: DictKey | null
   setTitleKey: (key: DictKey | null) => void
+  /** A record page's parent list: the phone app bar's back arrow goes there. */
+  backTo: string | null
+  setBackTo: (path: string | null) => void
   // One flag here makes "one overlay open at a time" structural: tracking it per
   // instance let two absolute panels stack on the same row with no winner.
   openOverlayId: string | null
@@ -22,6 +25,7 @@ const PageHeaderContext = createContext<PageHeaderContextValue | null>(null)
 
 export function PageHeaderProvider({ children }: { children: React.ReactNode }) {
   const [titleKey, setTitleKey] = useState<DictKey | null>(null)
+  const [backTo, setBackTo] = useState<string | null>(null)
   const [openOverlayId, setOpenOverlayId] = useState<string | null>(null)
 
   const openOverlay = useCallback((id: string) => setOpenOverlayId(id), [])
@@ -35,8 +39,8 @@ export function PageHeaderProvider({ children }: { children: React.ReactNode }) 
   // Every routed page consumes this, so an unmemoized literal re-rendered the whole
   // page whenever one overlay opened.
   const value = useMemo(
-    () => ({ titleKey, setTitleKey, openOverlayId, openOverlay, closeOverlay }),
-    [titleKey, setTitleKey, openOverlayId, openOverlay, closeOverlay],
+    () => ({ titleKey, setTitleKey, backTo, setBackTo, openOverlayId, openOverlay, closeOverlay }),
+    [titleKey, setTitleKey, backTo, setBackTo, openOverlayId, openOverlay, closeOverlay],
   )
 
   return <PageHeaderContext.Provider value={value}>{children}</PageHeaderContext.Provider>
@@ -52,6 +56,10 @@ export function usePageHeaderTitle(): DictKey | null {
   return usePageHeaderContext().titleKey
 }
 
+export function usePageHeaderBack(): string | null {
+  return usePageHeaderContext().backTo
+}
+
 // Consumed by HeaderActionOverlay (mutual exclusion) and by Header (to
 // `inert` the app name / avatar while any panel covers the bar).
 export function useHeaderOverlay() {
@@ -61,12 +69,16 @@ export function useHeaderOverlay() {
 
 // A DictKey is a string, so it is a stable effect dependency. Actions are JSX
 // and are not, which is why they travel by portal instead.
-export function usePageHeader(titleKey: DictKey | null): void {
-  const { setTitleKey } = usePageHeaderContext()
+export function usePageHeader(titleKey: DictKey | null, backTo: string | null = null): void {
+  const { setTitleKey, setBackTo } = usePageHeaderContext()
   useEffect(() => {
     setTitleKey(titleKey)
-    return () => setTitleKey(null)
-  }, [titleKey, setTitleKey])
+    setBackTo(backTo)
+    return () => {
+      setTitleKey(null)
+      setBackTo(null)
+    }
+  }, [titleKey, backTo, setTitleKey, setBackTo])
 }
 
 // From md the actions are a toolbar above the content they act on, as in Cloud

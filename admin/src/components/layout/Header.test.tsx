@@ -16,14 +16,14 @@ vi.mock('@/features/images', () => ({ useImageURL: () => ({ url: null }) }))
 const { authState } = vi.hoisted(() => ({ authState: { user: null, userIsSuperuser: false } }))
 vi.mock('@/features/auth', () => ({ useAuth: () => authState }))
 
-function renderHeader(titleKey?: DictKey) {
+function renderHeader(titleKey?: DictKey, backTo?: string) {
   return render(
     // The app's own system, not defaultSystem: this file asserts on a type
     // role, which only resolves against the real textStyles.
     <ChakraProvider value={system}>
       <MemoryRouter>
         <PageHeaderProvider>
-          <TitleSetter titleKey={titleKey} />
+          <TitleSetter titleKey={titleKey} backTo={backTo} />
           <Header />
         </PageHeaderProvider>
       </MemoryRouter>
@@ -31,8 +31,8 @@ function renderHeader(titleKey?: DictKey) {
   )
 }
 
-function TitleSetter({ titleKey }: { titleKey?: DictKey }) {
-  usePageHeader(titleKey ?? 'pageTitles.cultivars')
+function TitleSetter({ titleKey, backTo }: { titleKey?: DictKey; backTo?: string }) {
+  usePageHeader(titleKey ?? 'pageTitles.cultivars', backTo)
   return null
 }
 
@@ -67,6 +67,17 @@ describe('Header', () => {
     } finally {
       matchMediaSpy.mockRestore()
     }
+  })
+
+  // A record page on a phone has no sidebar and no breadcrumb: the arrow is the only way up.
+  it('shows a back arrow to the parent list below `lg` on a record page', () => {
+    renderHeader('pageTitles.partners', '/partners')
+    expect(screen.getByRole('link', { name: 'Voltar' })).toHaveAttribute('href', '/partners')
+  })
+
+  it('shows no back arrow on a list page', () => {
+    renderHeader('pageTitles.partners')
+    expect(screen.queryByRole('link', { name: 'Voltar' })).not.toBeInTheDocument()
   })
 
   it('mounts its own account trigger below `lg`, where the sidebar is hidden', () => {

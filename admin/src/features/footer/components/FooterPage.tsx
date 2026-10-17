@@ -219,14 +219,14 @@ export function FooterPage() {
 
     if (isLoading) {
         return (
-            <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
+            <Box>
                 <LoadingState rows={2} columns={["72px", "1fr", "96px"]} />
             </Box>
         );
     }
     if (error) {
         return (
-            <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
+            <Box>
                 <ErrorState message={t('footer.loadError')} onRetry={refetch} />
             </Box>
         );
@@ -234,7 +234,7 @@ export function FooterPage() {
 
     return (
         <>
-            <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }} maxW="3xl" w="full" mx="auto">
+            <Box>
                 <PageActions>
                     <Button
                         bg="primary"

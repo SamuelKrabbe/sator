@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
-import { Badge, Box, Button, Flex, Grid, HStack, Input, Link, Stack, Text } from "@chakra-ui/react";
-import { MdChevronRight, MdDeleteOutline, MdSearchOff } from "react-icons/md";
-import { CardActions, ConfirmDialog, EmptyState, LoadingState } from "@/components/common";
+import { useNavigate, useParams } from "react-router-dom";
+import { Badge, Box, Grid, Input, Stack, Text } from "@chakra-ui/react";
+import { MdDeleteOutline, MdSearchOff } from "react-icons/md";
+import { ConfirmDialog, EmptyState, LoadingState } from "@/components/common";
+import { RecordActions, RecordHeader } from "@/components/common/recordPage";
 import { AppSelect, toaster } from "@/components/ui";
 // Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
 import { usePageHeader } from "@/components/layout/PageHeaderContext";
@@ -50,7 +51,7 @@ function sourceLanguage(value: LocalizedText | string | null | undefined): strin
 }
 
 export function CultivarPage() {
-    usePageHeader('pageTitles.cultivars');
+    usePageHeader('pageTitles.cultivars', '/cultivars');
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { t, language } = useLanguage();
@@ -182,53 +183,42 @@ export function CultivarPage() {
         : null;
 
     return (
-        <Stack gap={6} maxW="6xl" mx="auto" w="full">
-            <Stack gap={2}>
-                <HStack as="nav" aria-label={t('cultivarPage.breadcrumbAria')} gap={1} color="muted" textStyle="bodySm">
-                    <Link asChild color="primary">
-                        <RouterLink to="/cultivars">{t('pageTitles.cultivars')}</RouterLink>
-                    </Link>
-                    <MdChevronRight aria-hidden="true" />
-                    <Text as="span" aria-current="page" truncate>{cultivar.name}</Text>
-                </HStack>
-                {/* Wraps rather than shrinks: at 360px the actions squeezed the species to one word a line. */}
-                <Flex align="flex-start" gap={3} flexWrap="wrap">
-                    <Stack gap={1} flex="1 1 16rem" minW={0}>
-                        <Text as="h2" textStyle="sectionTitle" color="text" translate="no">{cultivar.name}</Text>
-                        <HStack gap={2} flexWrap="wrap">
-                            {cultivar.is_brs && (
-                                <Badge borderRadius="full" px={2} bg="primaryContainer" color="onPrimaryContainer" textStyle="label">
-                                    BRS
-                                </Badge>
-                            )}
-                            {/* The trade genus is its own field: it diverges from the binomial for Brachiaria and Panicum. */}
-                            {cultivar.species_genus && (
-                                <Text textStyle="body" color="muted">
-                                    {cultivar.species_genus}
-                                    {cultivar.species && <> · <Text as="span" fontStyle="italic">{cultivar.species}</Text></>}
-                                </Text>
-                            )}
-                        </HStack>
-                    </Stack>
-                    <HStack gap={0} flexShrink={0}>
-                        <Button
-                            size="sm" variant="outline" borderColor="outline" color="primary" textStyle="label"
-                            onClick={() => setIdentityOpen(true)}
-                        >
-                            {t('cultivarPage.editCultivar')}
-                        </Button>
-                        <CardActions
-                            actions={[{
-                                key: "delete",
-                                label: t('cultivars.deleteAria'),
-                                icon: <MdDeleteOutline />,
-                                destructive: true,
-                                onSelect: () => setConfirmingDelete(true),
-                            }]}
-                        />
-                    </HStack>
-                </Flex>
-            </Stack>
+        <Stack gap={6}>
+            <RecordHeader
+                breadcrumbAria={t('cultivarPage.breadcrumbAria')}
+                parentTo="/cultivars"
+                parentLabel={t('pageTitles.cultivars')}
+                name={cultivar.name}
+                facts={(
+                    <>
+                        {cultivar.is_brs && (
+                            <Badge borderRadius="full" px={2} bg="primaryContainer" color="onPrimaryContainer" textStyle="label">
+                                BRS
+                            </Badge>
+                        )}
+                        {/* The trade genus is its own field: it diverges from the binomial for Brachiaria and Panicum. */}
+                        {cultivar.species_genus && (
+                            <Text textStyle="body" color="muted">
+                                {cultivar.species_genus}
+                                {cultivar.species && <> · <Text as="span" fontStyle="italic">{cultivar.species}</Text></>}
+                            </Text>
+                        )}
+                    </>
+                )}
+                actions={(
+                    <RecordActions
+                        editLabel={t('cultivarPage.editCultivar')}
+                        onEdit={() => setIdentityOpen(true)}
+                        menu={[{
+                            key: "delete",
+                            label: t('cultivars.deleteAria'),
+                            icon: <MdDeleteOutline />,
+                            destructive: true,
+                            onSelect: () => setConfirmingDelete(true),
+                        }]}
+                    />
+                )}
+            />
 
             <Grid templateColumns={{ base: "1fr", lg: "repeat(2, minmax(0, 1fr))" }} gap={6} alignItems="start">
                 <Stack gap={6}>

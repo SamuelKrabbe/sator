@@ -10,7 +10,6 @@ import { usePartners } from "@/features/partners/context";
 import { useImageURLs } from "@/features/images";
 import { logoPlateBg } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
-import { addButtonStyle } from "./addButtonStyle";
 import { useBrandActions } from "./useBrandActions";
 
 const PAGE_SIZE = 12;
@@ -22,7 +21,7 @@ export function BrandLogo({ brand, url, isResolving, size = "sm" }: {
     size?: "sm" | "lg";
 }) {
     const box = size === "lg"
-        ? { w: { base: "96px", md: "136px" }, h: { base: "64px", md: "88px" }, p: { base: 2, md: 3 } }
+        ? { w: { base: "72px", md: "136px" }, h: { base: "48px", md: "88px" }, p: { base: 1, md: 3 } }
         : { w: { base: "48px", md: "64px" }, h: { base: "32px", md: "40px" }, p: 1 };
     return (
         // The brand's own plate: artwork is fixed ink, and a light wordmark vanishes on the light one.
@@ -162,7 +161,7 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
                         </HeaderActionOverlay>}
 
                         <Button
-                            {...addButtonStyle(!!partnerId)}
+                            bg="primary" color="onPrimary" _hover={{ bg: "primaryHover" }}
                             size="md"
                             textStyle="label"
                             flexShrink={0}

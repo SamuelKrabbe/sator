@@ -5,5 +5,5 @@ export * from "./BrandsList";
 export * from "./BrandPage";
 export * from "./BrandFormDialog";
 export * from "./CodeAnalyticsDialog";
-export * from "./CodesGrid";
+export * from "./CodesList";
 export * from "./CodeFormDialog";

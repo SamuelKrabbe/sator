@@ -15,6 +15,7 @@ const {
     getCultivarsWithDetailsMock,
     getUsersMock,
     getImageURLsMock,
+    getPartnerBrandLoginAnalyticsMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getMeMock: vi.fn(),
@@ -26,6 +27,7 @@ const {
     getCultivarsWithDetailsMock: vi.fn(),
     getUsersMock: vi.fn(),
     getImageURLsMock: vi.fn(),
+    getPartnerBrandLoginAnalyticsMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -51,7 +53,7 @@ vi.mock('@/features/partners/api', () => ({
     updatePartnerBrand: vi.fn(),
     deletePartnerBrand: deletePartnerBrandMock,
     suggestPartnerBrandCode: vi.fn().mockResolvedValue('0000'),
-    getPartnerBrandLoginAnalytics: vi.fn(),
+    getPartnerBrandLoginAnalytics: getPartnerBrandLoginAnalyticsMock,
 }))
 vi.mock('@/features/cultivars/api', () => ({
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
@@ -189,7 +191,7 @@ async function pickCardAction(
     await testUser.click(await screen.findByRole('menuitem', { name }))
 }
 
-describe('CodesGrid', () => {
+describe('CodesList', () => {
     function seed() {
         serverPartners = [
             partner({ id: 'p-bas', name: 'Basso', slug: 'basso' }),
@@ -206,16 +208,41 @@ describe('CodesGrid', () => {
         ]
     }
 
-    it('lists one card per code with its seller, brand, code and sessions', async () => {
+    it('lists one row per code with its seller, brand, code and sessions', async () => {
         acceptLegalTerms()
         seed()
         await loginAndGoToCodes()
-        // Scoped to the card: the filter selects carry the same names as options.
-        const card = (await screen.findByText('4321')).closest('[data-testid="code-card"]') as HTMLElement
-        expect(within(card).getByText('Vetmais')).toBeInTheDocument()
-        expect(within(card).getByText('Ponto Alto')).toBeInTheDocument()
-        expect(within(card).getByText('1 sessão ativa')).toBeInTheDocument()
-        expect(screen.getAllByTestId('code-card')).toHaveLength(3)
+        // Scoped to the row: the filter selects carry the same names as options.
+        const row = (await screen.findByText('4321')).closest('[data-testid="code-row"]') as HTMLElement
+        expect(within(row).getByText('Vetmais')).toBeInTheDocument()
+        expect(within(row).getByText('Ponto Alto')).toBeInTheDocument()
+        expect(within(row).getByLabelText('1 sessão ativa')).toBeInTheDocument()
+        expect(screen.getAllByTestId('code-row')).toHaveLength(3)
+    })
+
+    it('orders rows by partner, then brand', async () => {
+        acceptLegalTerms()
+        seed()
+        await loginAndGoToCodes()
+        await screen.findByText('4321')
+        const codes = screen.getAllByTestId('code-row').map((r) => within(r).getByText(/^\d{4}$/).textContent)
+        expect(codes).toEqual(['2222', '1111', '4321'])
+    })
+
+    // A code has no page of its own; its access history is what a row opens.
+    it("opens the code's access history from its row", async () => {
+        acceptLegalTerms()
+        seed()
+        getPartnerBrandLoginAnalyticsMock.mockResolvedValue([])
+        const { testUser } = await loginAndGoToCodes()
+        await testUser.click(await screen.findByText('4321'))
+        const dialog = await screen.findByRole('dialog')
+        expect(within(dialog).getByText('Vetmais · Ponto Alto')).toBeInTheDocument()
+        await waitFor(() => expect(getPartnerBrandLoginAnalyticsMock).toHaveBeenCalledWith('c2'))
+
+        // The focus trap restores focus on a timer; leaving the dialog open lets it fire after teardown.
+        await testUser.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     })
 
     it('narrows to one brand from the brand filter', async () => {
@@ -251,7 +278,7 @@ describe('CodesGrid', () => {
         await waitFor(() => expect(screen.queryByText('1111')).not.toBeInTheDocument())
         expect(screen.queryByText('2222')).not.toBeInTheDocument()
         expect(screen.getByText('4321')).toBeInTheDocument()
-        expect(screen.getAllByTestId('code-card')).toHaveLength(1)
+        expect(screen.getAllByTestId('code-row')).toHaveLength(1)
     })
 
     it('deletes the confirmed code by its id', async () => {
@@ -259,8 +286,8 @@ describe('CodesGrid', () => {
         seed()
         deletePartnerBrandMock.mockResolvedValue(undefined)
         const { testUser } = await loginAndGoToCodes()
-        const card = (await screen.findByText('4321')).closest('[data-testid="code-card"]') as HTMLElement
-        await testUser.click(within(card).getByRole('button', { name: 'Mais ações' }))
+        const row = (await screen.findByText('4321')).closest('[data-testid="code-row"]') as HTMLElement
+        await testUser.click(within(row).getByRole('button', { name: 'Mais ações' }))
         await testUser.click(await screen.findByRole('menuitem', { name: 'Excluir código' }))
         await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
         await waitFor(() => expect(deletePartnerBrandMock).toHaveBeenCalledWith('c2'))

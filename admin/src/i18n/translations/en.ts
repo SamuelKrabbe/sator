@@ -2,6 +2,7 @@ import type { pt } from './pt'
 
 export const en = {
   common: {
+    back: 'Back',
     moreActions: 'More actions',
     cancel: 'Cancel',
     save: 'Save',
@@ -372,6 +373,10 @@ export const en = {
     addConfirmButton: 'Add',
   },
   codes: {
+    columnPartner: 'Partner',
+    columnBrand: 'Brand',
+    columnCode: 'Code',
+    columnSessions: 'Active sessions',
     searchPlaceholder: 'Search partner, brand or code...',
     emptyState: 'No codes found.',
     loadError: 'Could not load the codes.',

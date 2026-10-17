@@ -229,7 +229,8 @@ paints as an opaque block in WhatsApp). `compress: true`: 3.9MB → 110KB.
 its dep tree in — anchor the match at the package boundary.
 
 ### admin/ specifics
-A page places its actions with `usePageHeader(titleKey)` plus `PageActions`,
+A page names itself with `usePageHeader(titleKey, backTo)` (`backTo` is a record
+page's parent list: the back arrow below `lg`) and places its actions with `PageActions`,
 ordered search, filter, create (always last), empty slots omitted. From `md`
 `PageActions` is a toolbar above the content it sits in, create pushed to the
 end, as in Cloud Console; below `md` it portals into `PAGE_ACTIONS_SLOT_ID` and
@@ -237,7 +238,8 @@ the controls collapse into icon triggers over the 52px header row. Measure every
 width in Chromium, not jsdom. Branch with `useBreakpointValue(..., { ssr: false })` and one early return,
 never a CSS `display` toggle. Every select is `components/ui/AppSelect.tsx`.
 `boxSizing="content-box"` plus `w="full"` adds the padding *on top* of 100% —
-carry a safe-area inset in the height instead.
+carry a safe-area inset in the height instead. Pages fill the content area and add no
+padding — the gutter is `App.tsx`'s; only Legal and Profile cap their width.
 
 The logo ink readout reads pixels on the main thread. Keep it bounded and
 allocation-free: sample through `sampleDimensions(..., SAMPLE_MAX_DIM)` (1024,

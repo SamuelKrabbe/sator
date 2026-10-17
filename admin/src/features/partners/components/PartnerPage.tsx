@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Button, Link, Stack, Tabs, Text } from "@chakra-ui/react";
+import { Link, Stack, Tabs, Text } from "@chakra-ui/react";
 import { MdSearchOff } from "react-icons/md";
-import { CardActions, EmptyState, ErrorState, LoadingState, LogoPreviewDialog } from "@/components/common";
+import { EmptyState, ErrorState, LoadingState, LogoPreviewDialog } from "@/components/common";
 import { toaster } from "@/components/ui";
 // Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
 import { usePageHeader } from "@/components/layout/PageHeaderContext";
@@ -11,17 +11,17 @@ import { useImageURLs } from "@/features/images";
 import { type LogoPlate } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
 import { BrandsListContent } from "./BrandsList";
-import { CodesGridContent } from "./CodesGrid";
+import { CodesListContent } from "./CodesList";
 import { PartnerLogo, StatusChip } from "./PartnersList";
 import { siteLabel } from "./format";
-import { AboutCard, AboutRow, LogoButton, Missing, PlateRow, RecordHeader, RecordTabs } from "./recordPage";
+import { AboutCard, AboutRow, LogoButton, Missing, PlateRow, RecordActions, RecordHeader, RecordTabs } from "@/components/common/recordPage";
 import { usePartnerActions } from "./usePartnerActions";
 import { useTabParam } from "./useTabParam";
 
 const TABS = ["overview", "brands", "codes"] as const;
 
 export function PartnerPage() {
-    usePageHeader('pageTitles.partners');
+    usePageHeader('pageTitles.partners', '/partners');
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { t } = useLanguage();
@@ -69,7 +69,7 @@ export function PartnerPage() {
 
     return (
         <>
-            <Stack gap={6} maxW="6xl" mx="auto" w="full">
+            <Stack gap={6}>
                 <RecordHeader
                     breadcrumbAria={t('partnerPage.breadcrumbAria')}
                     parentTo="/partners"
@@ -92,15 +92,11 @@ export function PartnerPage() {
                         </>
                     )}
                     actions={(
-                        <>
-                            <Button
-                                size="sm" variant="outline" borderColor="outline" color="primary" textStyle="label"
-                                onClick={() => openEdit(partner)}
-                            >
-                                {t('partners.editAria')}
-                            </Button>
-                            <CardActions actions={menuActions(partner, { withEdit: false })} />
-                        </>
+                        <RecordActions
+                            editLabel={t('partners.editAria')}
+                            onEdit={() => openEdit(partner)}
+                            menu={menuActions(partner, { withEdit: false })}
+                        />
                     )}
                 />
 
@@ -136,7 +132,7 @@ export function PartnerPage() {
                         <BrandsListContent partnerId={partner.id} />
                     </Tabs.Content>
                     <Tabs.Content value="codes" p={0}>
-                        <CodesGridContent partnerId={partner.id} />
+                        <CodesListContent partnerId={partner.id} />
                     </Tabs.Content>
                 </RecordTabs>
             </Stack>

@@ -181,7 +181,7 @@ export function UsersTable() {
     if (isLoading) {
         return (
             <Box flex="1" minH="full" bg="bg">
-                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
+                <Box>
                     <LoadingState rows={5} rowHeight={density.row} columns={["36px", "1fr", "100px"]} />
                 </Box>
             </Box>
@@ -190,7 +190,7 @@ export function UsersTable() {
     if (error) {
         return (
             <Box flex="1" minH="full" bg="bg">
-                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
+                <Box>
                     <ErrorState message={t('users.loadError')} onRetry={refetch} />
                 </Box>
             </Box>
@@ -200,7 +200,7 @@ export function UsersTable() {
     return (
         <>
             <Box flex="1" minH="full" bg="bg">
-                <Box px={{ base: 4, md: 8 }} py={{ base: 4, md: 8 }}>
+                <Box>
                     <PageActions>
                         <HeaderActionOverlay icon={<MdSearch />} label={t('users.searchPlaceholder')} closeLabel={t('common.close')}>
                             <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>

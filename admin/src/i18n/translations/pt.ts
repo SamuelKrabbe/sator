@@ -1,5 +1,6 @@
 export const pt = {
   common: {
+    back: 'Voltar',
     moreActions: 'Mais ações',
     cancel: 'Cancelar',
     save: 'Salvar',
@@ -370,6 +371,10 @@ export const pt = {
     addConfirmButton: 'Adicionar',
   },
   codes: {
+    columnPartner: 'Parceiro',
+    columnBrand: 'Marca',
+    columnCode: 'Código',
+    columnSessions: 'Sessões ativas',
     searchPlaceholder: 'Buscar parceiro, marca ou código...',
     emptyState: 'Nenhum código encontrado.',
     loadError: 'Não foi possível carregar os códigos.',

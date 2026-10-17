@@ -24,7 +24,7 @@ export function PartnerLogo({ partner, url, isResolving, size = "sm" }: {
     size?: "sm" | "lg";
 }) {
     const box = size === "lg"
-        ? { w: { base: "96px", md: "136px" }, h: { base: "64px", md: "88px" }, p: { base: 2, md: 3 } }
+        ? { w: { base: "72px", md: "136px" }, h: { base: "48px", md: "88px" }, p: { base: 1, md: 3 } }
         : { w: { base: "48px", md: "64px" }, h: { base: "32px", md: "40px" }, p: 1 };
     return (
         // The partner's own plate: artwork is fixed ink, and a light wordmark vanishes on the light one.
