@@ -143,9 +143,8 @@ function RadioPane<T extends string>({ title, options, active, onSelect, onBack,
 // Both logos share one column so the brand's name and the partner's start on one edge.
 const LOGO_COLUMN = '88px'
 
-// One tonal card holds who is signed in, as Google's account sheet does: the
-// brand, the partner selling it, and the code, read left to right instead of
-// stacked down the middle.
+// One tonal card for who is signed in, as Google's account sheet: brand, seller
+// and code read left to right, not stacked down the middle.
 function BrandIdentity() {
   const { brand, partner } = useAuth()
   const { t } = useLanguage()

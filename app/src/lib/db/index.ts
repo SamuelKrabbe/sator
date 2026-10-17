@@ -43,9 +43,16 @@ export function openDB(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains("footer_entries")) {
         db.createObjectStore("footer_entries", { keyPath: "id" });
       }
-      // v9 renamed the store; the old one would hold a stale footer forever.
+      // v9 renamed the store. Rows move rather than drop: an offline device would
+      // otherwise draw the bundled footer until it next reaches the API.
       if (db.objectStoreNames.contains("credits")) {
-        db.deleteObjectStore("credits");
+        const tx = (e.target as IDBOpenDBRequest).transaction!;
+        const old = tx.objectStore("credits").getAll();
+        old.onsuccess = () => {
+          const next = tx.objectStore("footer_entries");
+          for (const row of old.result) next.put(row);
+          db.deleteObjectStore("credits");
+        };
       }
     };
     req.onsuccess = () => {

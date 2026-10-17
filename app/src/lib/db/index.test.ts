@@ -139,5 +139,12 @@ describe('openDB', () => {
         expect(db.objectStoreNames.contains('credits')).toBe(false)
         expect(db.objectStoreNames.contains('footer_entries')).toBe(true)
         expect(db.objectStoreNames.contains('logo_images')).toBe(true)
+        // An offline device must keep its footer across the rename, not fall back to the bundled pair.
+        const moved = await new Promise((resolve, reject) => {
+            const req = db.transaction('footer_entries', 'readonly').objectStore('footer_entries').get('old')
+            req.onsuccess = () => resolve(req.result)
+            req.onerror = () => reject(req.error)
+        })
+        expect(moved).toEqual({ id: 'old' })
     })
 })
