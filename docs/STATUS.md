@@ -29,9 +29,6 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   longer sits hard left of a column the rest of the sheet centres. Both are
   jsdom-green only, and jsdom is not evidence for portals or popovers: check
   `www.calculadoraspv.com.br` at full width before the conference.
-- **The `injectManifest` service-worker work has not been seen on Vercel yet.**
-  Verified on a real Android device against a locally served build; the live
-  deploy is one look away and `check:csp` covers the only part that could differ.
 - **Legal documents are not split per app**, only updated as shared content.
 - **The Encarregado is a person, not a role.** Samuel, at
   `suporte.calculadoraspv@gmail.com`, which also stays the general support
@@ -39,28 +36,24 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   35.340.897/0001-87). Both transfer with the system — whoever takes it over
   takes art. 41 with it, and republishing the policy with the new name is the
   handover step nobody will remember. See the 2026-08-29 entry.
-- **`admin/` still eager-loads the six legal `.md` files.** `LegalPage` is
-  imported directly in `admin/src/App.tsx` and re-exported from the legal barrel,
-  which is the entry-chunk problem `app/` fixed by making it `lazy()` by path.
-  Not a regression, just untouched.
-- **Two commits carry the wrong attribution** (`351e6ac`, `8d52769`) from a
-  sibling agent's broad `git add`. Tree content is correct; worth one squash pass
-  at branch finish if clean history is wanted.
-- **`main` is the mainline as of 2026-08-28** and carries `development`'s tree.
-  See the entry below for how the two unrelated histories were joined.
-- **Production Railway wiring is mid-flight.** `sator-api` was still pointed at
-  the pre-rename `/back` directory, and its variable set predates the
-  `OWNER_*` → `SUPERUSER_*` rename and every `STORAGE_*`, `DEEPL_*` and MaxMind
-  key. Data moved onto a new `PostgresV2` service by `pg_dump`/`pg_restore`.
+- **Nothing enforces the policy's 5-year cap on acceptance records.**
+  `legal_acceptances` has no foreign key and no prune, so a deleted user's or
+  code's rows outlive it. See the 2026-10-16 legal entry.
 - **The app icon has no vector master.** Everything in `public/` is raster,
   generated and then corrected by hand. That blocks a transparent `favicon.svg`
   for browser tabs, and it is why the seed on the mark is still a plain circle
   rather than the teardrop it should be. See the 2026-08-26 entry.
-- **`development` has not received the `app-ci` fix.** Dependabot opens its PRs
-  against `development`, so they keep failing on the old timer until it is
-  fast-forwarded to `main` and the PRs are rebased.
-- **No database backup exists**, and `dev-sator-api` was taken down on purpose on
-  2026-10-07 — production is the only environment with an API.
+- **No database backup exists.** The Hobby plan takes no volume snapshots, so
+  production's Postgres is the only copy of every partner, code and standard.
+
+## Landed: `admin/` loads the legal documents on demand, 2026-10-17
+
+`LegalPage` is `lazy()` by path, as in `app/`, and `LEGAL_VERSION` moved to its
+own `version.ts`: in `documents.ts`, every reader of the version pulled in all six
+`.md` files. The entry chunk went from 700,917 to 470,167 bytes; the documents and
+the markdown pipeline are `LegalPage-*.js` (232,323 bytes), fetched only on
+`/legal/*`. Checked in Chromium against the production build: `/` requests no
+legal chunk, and `/legal/privacy` requests it once and renders the policy.
 
 ## Landed: deep pass over auth, SSE and offline sync, 2026-10-17
 
@@ -105,10 +98,8 @@ fix has a test that failed first for the stated reason.
 - `CultivarsProvider` no longer clears the cultivars store before writing into an
   empty one, a clear outside the transaction that could wipe a concurrent sync.
 
-Still open: `TRUST_PROXY_HEADERS` must be `true` in production for any of the
-per-IP limits to see real addresses, and Railway documents `X-Real-IP` as the
-client address without saying it overwrites a client-sent one. Unverified either
-way; the Railway MCP shows no variable values.
+`TRUST_PROXY_HEADERS` is `true` in production (confirmed 2026-10-17), so the per-IP
+limits key on the address Railway's edge reports.
 
 ## Found: SSE held every service-worker update, 2026-10-17
 
@@ -1975,7 +1966,8 @@ the three below afterwards. Two leave standing constraints:
   mistyping stays far below it. Until 2026-10-17 it was charged once per
   *exhausted* IP, which an attacker rotating addresses never triggers. The
   trade-off stands: about 20 addresses can close brand sign-in for a window, and
-  four-digit codes stay enumerable at that rate, so longer codes are the real fix. **The limiters are still in-memory per process, which is now a
+  four-digit codes stay enumerable at that rate. Codes stay four digits by the
+  owner's decision (2026-10-17): a discovered code does not matter. **The limiters are still in-memory per process, which is now a
   documented single-replica assumption**: scaling `dev-sator-api` or the
   production API past one replica multiplies both budgets and must be preceded by
   moving `internal/auth/ratelimit.go` onto shared state.

@@ -248,7 +248,8 @@ for the window after 100. The global one is the backstop against an attacker
 rotating addresses. The client address is `X-Real-IP` when `TRUST_PROXY_HEADERS`
 is on, the header Railway's edge documents as the client's; turning it on
 without such a proxy makes the per-IP limit resettable. Four digits is ten thousand codes, so the backstop
-slows enumeration rather than preventing it: longer codes are the real fix.
+slows enumeration rather than preventing it. That is accepted: codes stay four
+digits by the owner's decision, since a discovered code does not matter.
 
 ### 3.3 Events and SSE
 

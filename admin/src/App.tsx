@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Box, Flex } from '@chakra-ui/react';
 import { Sidebar, MobileNav, Header, PageHeaderProvider } from '@/components/layout';
@@ -7,8 +8,14 @@ import { UsersTable } from '@/features/users'
 import { PartnersList, PartnerPage, BrandsList, BrandPage, CodesList } from '@/features/partners'
 import { StandardsPage } from '@/features/standards'
 import { FooterPage } from '@/features/footer'
-import { AcceptTerms, LegalPage, useLegalAcceptance } from '@/features/legal';
+import { AcceptTerms, useLegalAcceptance } from '@/features/legal';
+import { LoadingSpinner } from '@/components/common';
 import { FAB_SIZE, MOBILE_NAV_TOTAL_HEIGHT } from '@/constants/layout';
+
+// Lazy so the six legal .md files and the markdown pipeline load only on /legal. By
+// path: the legal barrel no longer re-exports it.
+const LegalPage = lazy(() =>
+    import('@/features/legal/components/LegalPage').then(m => ({ default: m.LegalPage })))
 
 function Layout() {
     return (
@@ -67,7 +74,10 @@ function App() {
 
     return (
         <Routes>
-            <Route path="/legal/:document" element={<LegalPage />} />
+            <Route
+                path="/legal/:document"
+                element={<Suspense fallback={<LoadingSpinner />}><LegalPage /></Suspense>}
+            />
 
             <Route element={<GuestRoute />}>
                 <Route path="/sign-in" element={<SignIn />} />

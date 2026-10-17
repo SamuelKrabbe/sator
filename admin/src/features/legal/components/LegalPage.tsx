@@ -11,8 +11,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
     type LegalDocument,
     getDocuments,
-    MarkdownViewer,
-} from "@/features/legal";
+} from "../documents";
+import { MarkdownViewer } from "./MarkdownViewer";
 import { useLanguage } from "@/i18n";
 
 function BackButton({ label }: { label?: string }) {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
-import { LEGAL_VERSION } from '../documents'
+import { LEGAL_VERSION } from '../version'
 import { useLegalAcceptanceSync } from './useLegalAcceptanceSync'
 
 const { recordMock } = vi.hoisted(() => ({ recordMock: vi.fn() }))

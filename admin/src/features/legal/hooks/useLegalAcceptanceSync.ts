@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { LEGAL_VERSION } from "../documents";
+import { LEGAL_VERSION } from "../version";
 import { recordLegalAcceptance } from "../api/legal";
 
 const SYNCED_KEY = "legalAcceptanceSynced";

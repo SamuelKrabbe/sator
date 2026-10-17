@@ -31,7 +31,8 @@ filled a 360px drawer, so there is no drawer. The account surface is one shape
 in both apps; content differs, structure doesn't. No back-compat shims — no
 released client depends on an old shape, so rename and delete freely. That is not
 "not deployed": both frontends are live and the API answers on
-`api.calculadoraspv.com.br`, so a schema change meets real rows.
+`api.calculadoraspv.com.br`, so a schema change meets real rows. Brand codes stay
+four digits, the owner's decision: a discovered code does not matter.
 
 ## Versioning
 Root `VERSION` is truth; `./bump-version.sh [major|minor|patch]` copies it down —
