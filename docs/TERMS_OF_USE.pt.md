@@ -1,6 +1,6 @@
 # Termos de Uso
 
-**Última atualização:** 23 de julho de 2026
+**Última atualização:** 16 de outubro de 2026
 
 ---
 
@@ -29,6 +29,8 @@ O acesso aos aplicativos é restrito a usuários autorizados pelo Controlador.
 O acesso ao Sator Admin exige autenticação mediante endereço de e-mail e senha.
 
 O acesso ao Sator utiliza um código de acesso disponibilizado pelo Controlador ou por usuários autorizados.
+
+Cada código de acesso é emitido para um parceiro — a empresa proprietária da marca ou uma loja que a revende — e vinculado a uma marca.
 
 O usuário é responsável por manter suas credenciais em sigilo.
 
@@ -75,6 +77,8 @@ Ao enviar logotipos, imagens ou demais conteúdos, o usuário declara possuir au
 
 É proibido enviar conteúdo que viole direitos de terceiros.
 
+Os nomes, logotipos e endereços de site de marcas, de parceiros e das entradas do rodapé podem ser exibidos no aplicativo Sator e impressos nos relatórios em PDF gerados por ele. Ao cadastrá-los, o usuário declara possuir autorização também para esse uso.
+
 ---
 
 ## 7. Administração do sistema
@@ -98,6 +102,8 @@ O Controlador poderá, a qualquer momento, suspender ou encerrar contas quando h
 * uso contrário à legislação aplicável.
 
 Sempre que possível, o usuário será informado sobre a suspensão.
+
+As sessões abertas com um código de acesso também podem ser encerradas a qualquer momento — por exemplo, quando o código é alterado ou excluído, ou quando o parceiro que o recebeu é desativado ou excluído —, sem que isso indique irregularidade por parte do usuário. Sempre que possível, o aplicativo informa o motivo.
 
 ---
 

@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last updated:** July 23, 2026
+**Last updated:** October 16, 2026
 
 ---
 
@@ -29,6 +29,8 @@ Access to the applications is restricted to users authorized by the Controller.
 Access to Sator Admin requires authentication using an email address and password.
 
 Access to Sator uses an access code provided by the Controller or by authorized users.
+
+Each access code is issued to a partner — the company that owns the brand or a store that resells it — and tied to one brand.
 
 The user is responsible for keeping their credentials confidential.
 
@@ -75,6 +77,8 @@ By uploading logos, images, or other content, the user declares that they have a
 
 It is prohibited to upload content that infringes third-party rights.
 
+The names, logos, and website addresses of brands, partners, and footer entries may be shown in Sator and printed on the PDF reports it generates. By registering them, the user declares that they are also authorized for this use.
+
 ---
 
 ## 7. System administration
@@ -98,6 +102,8 @@ The Controller may, at any time, suspend or terminate accounts when there are in
 * use contrary to applicable law.
 
 Whenever possible, the user will be notified about the suspension.
+
+Sessions opened with an access code may also be ended at any time — for example, when the code is changed or deleted, or when the partner it was issued to is deactivated or deleted — without this implying any wrongdoing by the user. Whenever possible, the application states the reason.
 
 ---
 

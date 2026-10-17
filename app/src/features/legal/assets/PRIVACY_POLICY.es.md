@@ -1,6 +1,6 @@
 # Política de Privacidad
 
-**Última actualización:** 29 de agosto de 2026
+**Última actualización:** 16 de octubre de 2026
 
 ## 1. Presentación
 
@@ -49,11 +49,13 @@ Además, los usuarios con permiso adecuado podrán registrar:
 * Socios
 * Cultivares
 * Logotipos de marcas y socios
+* Códigos de acceso a la aplicación Sator
+* Entradas del pie de página de las aplicaciones y los informes (nombre, logotipo y sitio web de las empresas acreditadas)
 * Otros usuarios autorizados a utilizar el sistema administrativo
 
 #### Sator
 
-La aplicación Sator utiliza un sistema propio de autenticación mediante código de acceso.
+La aplicación Sator utiliza un sistema propio de autenticación mediante código de acceso. Cada código se emite para un socio — la empresa propietaria de la marca o una tienda que la revende — y está vinculado a una marca.
 
 Durante su uso podrán introducirse datos como:
 
@@ -93,11 +95,15 @@ Para garantizar el funcionamiento adecuado del sistema y aumentar su seguridad, 
 
 ### 4.1 Registros de acceso
 
-Cada entrada en la aplicación Sator genera un registro que contiene la dirección IP, la ubicación aproximada derivada de ella, el navegador, el sistema operativo, el tipo de dispositivo, la zona horaria informada por el navegador y la fecha y hora del acceso, asociado a la marca cuyo código de acceso se utilizó.
+Cada entrada en la aplicación Sator genera un registro que contiene la dirección IP, la ubicación aproximada derivada de ella, el navegador, el sistema operativo, el tipo de dispositivo, la zona horaria informada por el navegador y la fecha y hora del acceso, asociado al código de acceso utilizado y, a través de él, al socio que lo recibió y a la marca.
 
-Estos registros se conservan durante el plazo indicado en la sección 7 y se utilizan para seguridad, prevención del fraude y elaboración de estadísticas agregadas de uso por marca (por ejemplo, la proporción de accesos desde teléfonos o por región).
+Estos registros se conservan durante el plazo indicado en la sección 7 y se utilizan para seguridad, prevención del fraude y elaboración de estadísticas agregadas de uso por código de acceso y por marca (por ejemplo, la proporción de accesos desde teléfonos o por región).
 
 La ubicación aproximada se obtiene en el propio servidor del Responsable, a partir de una base de datos MaxMind GeoLite2 descargada previamente. **Ningún dato de usuario se envía a MaxMind para esa consulta.**
+
+### 4.2 Registro de aceptación
+
+Cuando el usuario acepta esta Política y los Términos de Uso, se registran la cuenta (en Sator Admin) o el código de acceso (en Sator) utilizados, la versión de los documentos aceptada y la fecha y hora de la aceptación. Este registro sirve para acreditar la aceptación y no contiene dirección IP ni datos del dispositivo.
 
 ---
 
@@ -113,6 +119,7 @@ Conforme a los arts. 7 y 9 de la LGPD, cada finalidad se apoya en una base legal
 | Prevención del fraude, seguridad del titular y auditoría | Interés legítimo (art. 7, IX) y prevención del fraude (art. 11, II, "g", cuando corresponda) |
 | Soporte técnico y mejora continua de las aplicaciones | Interés legítimo (art. 7, IX) |
 | Análisis estadístico de uso y planificación comercial | Interés legítimo (art. 7, IX), utilizando preferentemente información agregada |
+| Registro de la aceptación de los Términos de Uso y de esta Política | Ejercicio regular de derechos (art. 7, VI) |
 
 Cuando el tratamiento se apoya en el **interés legítimo**, el Responsable realiza la evaluación prevista en el art. 10 de la LGPD, ponderando sus finalidades legítimas, la necesidad del tratamiento y las expectativas razonables y los derechos del titular. El titular puede solicitar información sobre esa evaluación por el canal indicado en la sección 16.
 
@@ -133,10 +140,11 @@ Los datos son tratados por proveedores de servicios necesarios para el funcionam
 | Cloudflare R2 | Almacenamiento de logotipos e imágenes autorizadas |
 | Resend | Envío de invitaciones de acceso y de mensajes de comentarios y soporte por correo electrónico |
 | MaxMind | Suministro de la base de datos GeoLite2; la consulta ocurre localmente y ningún dato de usuario se transmite a MaxMind |
+| DeepL | Traducción automática de las descripciones de cultivares registradas en Sator Admin; ningún dato personal se envía a DeepL |
 
 ### 6.1 Transferencia internacional de datos
 
-**Todos los proveedores anteriores están establecidos en los Estados Unidos de América.** El funcionamiento de la plataforma implica, por tanto, una transferencia internacional de datos personales, conforme al Capítulo V de la LGPD.
+**Todos los proveedores anteriores están establecidos en los Estados Unidos de América**, excepto DeepL, establecida en Alemania, que no recibe datos personales. El funcionamiento de la plataforma implica, por tanto, una transferencia internacional de datos personales, conforme al Capítulo V de la LGPD.
 
 Esa transferencia se apoya en el art. 33, II, de la LGPD: el Responsable mantiene con cada encargado un contrato de tratamiento de datos que contiene cláusulas contractuales que ofrecen garantías de cumplimiento de los principios y de los derechos del titular previstos en la LGPD.
 
@@ -155,16 +163,17 @@ Los plazos de conservación son los siguientes:
 | Dato | Plazo |
 | --- | --- |
 | Cuentas de usuarios administrativos | Mientras dure la relación con el Responsable, y hasta 5 años después de su finalización, para la defensa frente a eventuales reclamaciones |
+| Registros de aceptación (sección 4.2) | Mientras dure la relación con el Responsable, y hasta 5 años después de su finalización, para acreditar la aceptación frente a eventuales reclamaciones |
 | Registros de acceso a la aplicación (sección 4.1) | 6 meses, plazo mínimo exigido por el art. 15 de la Lei nº 12.965/2014, tras lo cual los registros se eliminan |
 | Estadísticas agregadas, sin identificación del titular | Plazo indeterminado, por no constituir datos personales (art. 12 de la LGPD) |
-| Marcas, socios, cultivares y estándares | Mientras dure la relación comercial correspondiente |
+| Marcas, socios, códigos de acceso, cultivares y estándares | Mientras dure la relación comercial correspondiente |
 | Mensajes de comentarios | No se almacenan en el sistema; permanecen únicamente en el buzón de soporte |
 
 Finalizado el tratamiento, los datos se eliminan conforme al art. 15 de la LGPD, salvo los supuestos de conservación previstos en el art. 16.
 
 Se adoptan medidas técnicas y administrativas razonables para reducir los riesgos de acceso no autorizado, alteración, divulgación o destrucción de los datos. Aunque ningún sistema es completamente inmune a incidentes de seguridad, procuramos aplicar buenas prácticas de protección de la información.
 
-La aplicación Sator también mantiene, en el dispositivo del usuario, una copia local de datos operativos (como el catálogo de cultivares y los comentarios pendientes de envío) para permitir su funcionamiento sin conexión a internet. Esa copia local se elimina cuando el usuario cierra la sesión.
+La aplicación Sator también mantiene, en el dispositivo del usuario, una copia local de datos operativos (como el catálogo de cultivares, los logotipos usados en los informes y los comentarios pendientes de envío) para permitir su funcionamiento sin conexión a internet. Esa copia local se elimina cuando el usuario cierra la sesión.
 
 ---
 
@@ -182,7 +191,7 @@ El usuario podrá solicitar la eliminación definitiva de su cuenta por el canal
 
 Cuando se realice la eliminación, los datos personales asociados a la cuenta se retirarán del sistema, salvo los supuestos del art. 16 de la LGPD, en particular el cumplimiento de una obligación legal de conservación de registros.
 
-En la aplicación Sator el acceso se realiza mediante un código de marca, y no mediante una cuenta individual. Las solicitudes relativas a los registros de acceso asociados a una marca deben enviarse por el mismo canal.
+En la aplicación Sator el acceso se realiza mediante un código de acceso, y no mediante una cuenta individual. Las solicitudes relativas a los registros de acceso asociados a un código deben enviarse por el mismo canal.
 
 ---
 

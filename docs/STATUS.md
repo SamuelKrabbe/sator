@@ -84,6 +84,22 @@ stub is now a plain `{ ok, status, blob }` object, like `usePdfWatermark.test.ts
 Run the suites under Node 22 (`nvm exec 22`) before committing, and stub `fetch`
 without wrapping a jsdom `Blob` in a real `Response`.
 
+## Landed: legal documents follow resellers, 2026-10-16
+
+Both documents were last read against the schema on 2026-08-29, before resellers
+split codes from brands. All nine copies now say a code is issued to a partner,
+owner or reseller, and tied to one brand; access records are keyed to that code.
+The policy also discloses `legal_acceptances` (§4.2, basis art. 7º, VI), lists
+DeepL as a provider that receives no personal data, and names report logos in the
+on-device copy. The terms add that a code's sessions can end without wrongdoing
+(code changed or deleted, partner deactivated) and that registered names, logos
+and websites print on reports. `LEGAL_VERSION` is `2026-10-16` in both apps, so
+everyone accepts again.
+
+The policy caps acceptance records at "up to 5 years" after the relationship
+ends, and nothing enforces it: `legal_acceptances` has no foreign key and no
+prune, so a deleted user's or code's rows outlive the cap.
+
 ## Landed: the first sheet open no longer stutters, 2026-10-16
 
 On a Poco X6 the first one or two cultivar sheet opens after every launch stuttered
@@ -664,7 +680,7 @@ sections: a controller and Encarregado block, a purpose-to-legal-basis table
 (art. 33, II — Railway, Cloudflare R2, Resend and DeepL all sit outside Brazil),
 a retention table, the complete art. 18 rights list with the art. 19 deadlines,
 the art. 48 incident duty, an 18+ statement, and acceptance that is no longer
-consent-by-use. `LEGAL_VERSION` is `2026-08-29` in both apps.
+consent-by-use. `LEGAL_VERSION` was `2026-08-29` in both apps.
 
 **The controller block is filled** as of 2026-08-29, from the CNPJ card Samuel
 supplied: ALEXANDRE AULER KRABBE LTDA (AK Soluções Integradas), CNPJ

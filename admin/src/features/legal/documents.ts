@@ -9,7 +9,7 @@ import termsEs from "./assets/TERMS_OF_USE.es.md?raw";
 
 // Bump this whenever any PRIVACY_POLICY.*.md or TERMS_OF_USE.*.md changes materially.
 // Users who already accepted an older version will be prompted again.
-export const LEGAL_VERSION = "2026-08-29";
+export const LEGAL_VERSION = "2026-10-16";
 
 export type LegalDocument = "privacy" | "terms";
 

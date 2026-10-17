@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** 29 August 2026
+**Last updated:** 16 October 2026
 
 ## 1. Introduction
 
@@ -49,11 +49,13 @@ Users with the appropriate permission may additionally register:
 * Partners
 * Cultivars
 * Brand and partner logos
+* Access codes for Sator
+* Footer entries for the applications and reports (name, logo and website of the credited companies)
 * Other users authorised to use the administrative system
 
 #### Sator
 
-Sator uses its own access-code authentication system.
+Sator uses its own access-code authentication system. Each code is issued to a partner — the company that owns the brand or a store that resells it — and tied to one brand.
 
 The following may be entered during use:
 
@@ -93,11 +95,15 @@ To keep the system working correctly and to improve its security, the following 
 
 ### 4.1 Access records
 
-Each sign-in to Sator produces a record containing the IP address, the approximate location derived from it, the browser, the operating system, the device type, the time zone reported by the browser, and the date and time of access, associated with the brand whose access code was used.
+Each sign-in to Sator produces a record containing the IP address, the approximate location derived from it, the browser, the operating system, the device type, the time zone reported by the browser, and the date and time of access, associated with the access code used and, through it, with the partner that received it and with the brand.
 
-These records are retained for the period stated in section 7 and used for security, fraud prevention and the production of aggregate usage statistics per brand (for example, the proportion of sign-ins from phones, or by region).
+These records are retained for the period stated in section 7 and used for security, fraud prevention and the production of aggregate usage statistics per access code and per brand (for example, the proportion of sign-ins from phones, or by region).
 
 The approximate location is resolved on the Controller's own server from a MaxMind GeoLite2 database downloaded in advance. **No user data is sent to MaxMind for this lookup.**
+
+### 4.2 Acceptance records
+
+When the user accepts this Policy and the Terms of Use, the account (in Sator Admin) or the access code (in Sator) used, the version of the documents accepted, and the date and time of acceptance are recorded. This record exists to prove acceptance and holds no IP address or device data.
 
 ---
 
@@ -113,6 +119,7 @@ Under arts. 7 and 9 of the LGPD, each purpose rests on a specific legal basis:
 | Fraud prevention, security of the data subject, and audit | Legitimate interests (art. 7, IX) and fraud prevention (art. 11, II, "g", where applicable) |
 | Technical support and continuous improvement | Legitimate interests (art. 7, IX) |
 | Statistical usage analysis and commercial planning | Legitimate interests (art. 7, IX), using aggregated information wherever possible |
+| Recording acceptance of the Terms of Use and this Policy | Regular exercise of rights (art. 7, VI) |
 
 Where processing rests on **legitimate interests**, the Controller carries out the balancing assessment required by art. 10 of the LGPD, weighing its legitimate purposes, the necessity of the processing, and the reasonable expectations and rights of the data subject. Data subjects may request information about that assessment through the channel in section 16.
 
@@ -133,10 +140,11 @@ Data is processed by service providers necessary to operate the platform. They a
 | Cloudflare R2 | Storage of logos and authorised images |
 | Resend | Delivery of access invitations and feedback/support messages by email |
 | MaxMind | Supply of the GeoLite2 database; lookups happen locally and no user data is sent to MaxMind |
+| DeepL | Machine translation of the cultivar descriptions entered in Sator Admin; no personal data is sent to DeepL |
 
 ### 6.1 International data transfer
 
-**All of the providers above are established in the United States of America.** Operating the platform therefore involves an international transfer of personal data under Chapter V of the LGPD.
+**All of the providers above are established in the United States of America**, except DeepL, established in Germany, which receives no personal data. Operating the platform therefore involves an international transfer of personal data under Chapter V of the LGPD.
 
 That transfer rests on art. 33, II of the LGPD: the Controller maintains a data processing agreement with each processor containing contractual clauses that guarantee compliance with the principles and data subject rights set out in the LGPD.
 
@@ -155,16 +163,17 @@ Retention periods are as follows:
 | Data | Period |
 | --- | --- |
 | Administrative user accounts | For the duration of the relationship with the Controller, and for up to 5 years after it ends, for the defence of legal claims |
+| Acceptance records (section 4.2) | For the duration of the relationship with the Controller, and for up to 5 years after it ends, to prove acceptance in legal claims |
 | Application access records (section 4.1) | 6 months, the minimum required by art. 15 of Lei nº 12.965/2014, after which the records are deleted |
 | Aggregate statistics, with no identification of a data subject | Indefinite, as these do not constitute personal data (art. 12 of the LGPD) |
-| Brands, partners, cultivars and standards | For the duration of the corresponding commercial relationship |
+| Brands, partners, access codes, cultivars and standards | For the duration of the corresponding commercial relationship |
 | Feedback messages | Not stored in the system; they remain only in the support mailbox |
 
 Once processing ends, data is deleted under art. 15 of the LGPD, save for the retention grounds in art. 16.
 
 Reasonable technical and administrative measures are taken to reduce the risk of unauthorised access, alteration, disclosure or destruction. No system is entirely immune to security incidents, but we work to apply good information protection practice.
 
-Sator also keeps a local copy of operational data on the user's device (such as the cultivar catalogue and feedback pending delivery) so it can work without an internet connection. That local copy is cleared when the user signs out.
+Sator also keeps a local copy of operational data on the user's device (such as the cultivar catalogue, the logos used on reports and feedback pending delivery) so it can work without an internet connection. That local copy is cleared when the user signs out.
 
 ---
 
@@ -182,7 +191,7 @@ A user may request permanent deletion of their account through the channel in se
 
 Where deletion is carried out, the personal data associated with the account is removed from the system, save for the grounds in art. 16 of the LGPD, in particular compliance with a legal obligation to retain records.
 
-In the Sator application, access is by brand code rather than by individual account. Requests concerning the access records associated with a brand should be sent through the same channel.
+In the Sator application, access is by access code rather than by individual account. Requests concerning the access records associated with a code should be sent through the same channel.
 
 ---
 

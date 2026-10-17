@@ -1,6 +1,6 @@
 # Política de Privacidade
 
-**Última atualização:** 29 de agosto de 2026
+**Última atualização:** 16 de outubro de 2026
 
 ## 1. Apresentação
 
@@ -49,11 +49,13 @@ Além disso, usuários com permissão adequada poderão cadastrar:
 * Parceiros
 * Cultivares
 * Logotipos de marcas e parceiros
+* Códigos de acesso ao aplicativo Sator
+* Entradas do rodapé dos aplicativos e relatórios (nome, logotipo e site das empresas creditadas)
 * Outros usuários autorizados a utilizar o sistema administrativo
 
 #### Sator
 
-O aplicativo Sator utiliza um sistema próprio de autenticação por código de acesso.
+O aplicativo Sator utiliza um sistema próprio de autenticação por código de acesso. Cada código é emitido para um parceiro — a empresa proprietária da marca ou uma loja que a revende — e vinculado a uma marca.
 
 Durante sua utilização poderão ser informados dados como:
 
@@ -93,11 +95,15 @@ Para garantir o funcionamento adequado do sistema e aumentar sua segurança, pod
 
 ### 4.1 Registros de acesso
 
-Cada entrada no aplicativo Sator gera um registro contendo o endereço IP, a localização aproximada dele derivada, o navegador, o sistema operacional, o tipo de dispositivo, o fuso horário informado pelo navegador e a data e horário do acesso, associado à marca cujo código de acesso foi utilizado.
+Cada entrada no aplicativo Sator gera um registro contendo o endereço IP, a localização aproximada dele derivada, o navegador, o sistema operacional, o tipo de dispositivo, o fuso horário informado pelo navegador e a data e horário do acesso, associado ao código de acesso utilizado e, por meio dele, ao parceiro que o recebeu e à marca.
 
-Esses registros são conservados pelo prazo indicado na seção 7 e utilizados para segurança, prevenção de fraudes e produção de estatísticas agregadas de utilização por marca (por exemplo, a proporção de acessos por celular ou por região).
+Esses registros são conservados pelo prazo indicado na seção 7 e utilizados para segurança, prevenção de fraudes e produção de estatísticas agregadas de utilização por código de acesso e por marca (por exemplo, a proporção de acessos por celular ou por região).
 
 A localização aproximada é obtida no próprio servidor do Controlador, a partir de uma base de dados MaxMind GeoLite2 baixada previamente. **Nenhum dado de usuário é enviado à MaxMind para essa consulta.**
+
+### 4.2 Registro de aceite
+
+Quando o usuário aceita esta Política e os Termos de Uso, são registrados a conta (no Sator Admin) ou o código de acesso (no Sator) utilizados, a versão dos documentos aceita e a data e o horário do aceite. Esse registro serve para comprovar o aceite e não contém endereço IP nem dados do dispositivo.
 
 ---
 
@@ -113,6 +119,7 @@ Nos termos dos arts. 7º e 9º da LGPD, cada finalidade de tratamento apoia-se e
 | Prevenção a fraudes, segurança do titular e auditoria | Legítimo interesse (art. 7º, IX) e garantia da prevenção à fraude (art. 11, II, "g", quando aplicável) |
 | Suporte técnico e melhoria contínua dos aplicativos | Legítimo interesse (art. 7º, IX) |
 | Análise estatística de utilização e planejamento comercial | Legítimo interesse (art. 7º, IX), utilizando preferencialmente informações agregadas |
+| Registro do aceite dos Termos de Uso e desta Política | Exercício regular de direitos (art. 7º, VI) |
 
 Quando o tratamento se apoia em **legítimo interesse**, o Controlador realiza a avaliação prevista no art. 10 da LGPD, considerando suas finalidades legítimas, a necessidade do tratamento e as legítimas expectativas e os direitos do titular. O titular pode solicitar informações sobre essa avaliação pelo canal indicado na seção 16.
 
@@ -133,10 +140,11 @@ Os dados são processados por prestadores de serviços necessários ao funcionam
 | Cloudflare R2 | Armazenamento de logotipos e imagens autorizadas |
 | Resend | Envio de convites de acesso e de mensagens de feedback e suporte por e-mail |
 | MaxMind | Fornecimento da base de dados GeoLite2; a consulta ocorre localmente e nenhum dado de usuário é transmitido à MaxMind |
+| DeepL | Tradução automática das descrições de cultivares cadastradas no Sator Admin; nenhum dado pessoal é enviado à DeepL |
 
 ### 6.1 Transferência internacional de dados
 
-**Os fornecedores acima estão sediados nos Estados Unidos da América.** O funcionamento da plataforma implica, portanto, transferência internacional de dados pessoais, nos termos do Capítulo V da LGPD.
+**Os fornecedores acima estão sediados nos Estados Unidos da América**, exceto a DeepL, sediada na Alemanha, que não recebe dados pessoais. O funcionamento da plataforma implica, portanto, transferência internacional de dados pessoais, nos termos do Capítulo V da LGPD.
 
 Essa transferência apoia-se no art. 33, II, da LGPD: o Controlador mantém com cada operador contrato de tratamento de dados contendo cláusulas contratuais que oferecem garantias de conformidade com os princípios e os direitos do titular previstos na LGPD.
 
@@ -155,16 +163,17 @@ Os prazos de conservação são os seguintes:
 | Dado | Prazo |
 | --- | --- |
 | Cadastro de usuários administrativos | Enquanto durar a relação com o Controlador, e por até 5 anos após seu encerramento, para fins de defesa em eventual processo |
+| Registros de aceite (seção 4.2) | Enquanto durar a relação com o Controlador, e por até 5 anos após seu encerramento, para comprovação do aceite em eventual processo |
 | Registros de acesso ao aplicativo (seção 4.1) | 6 meses, prazo mínimo exigido pelo art. 15 da Lei nº 12.965/2014, após o que os registros são eliminados |
 | Estatísticas agregadas, sem identificação de titular | Prazo indeterminado, por não constituírem dados pessoais (art. 12 da LGPD) |
-| Marcas, parceiros, cultivares e padrões | Enquanto durar a relação comercial correspondente |
+| Marcas, parceiros, códigos de acesso, cultivares e padrões | Enquanto durar a relação comercial correspondente |
 | Mensagens de feedback | Não são armazenadas no sistema; permanecem apenas na caixa de e-mail do suporte |
 
 Encerrado o tratamento, os dados são eliminados nos termos do art. 15 da LGPD, ressalvadas as hipóteses de conservação previstas no art. 16.
 
 São adotadas medidas técnicas e administrativas razoáveis para reduzir riscos de acesso não autorizado, alteração, divulgação ou destruição dos dados. Embora nenhum sistema seja completamente imune a incidentes de segurança, buscamos adotar boas práticas de proteção das informações.
 
-O aplicativo Sator também mantém, no dispositivo do usuário, uma cópia local de dados operacionais (como o catálogo de cultivares e mensagens de feedback pendentes de envio) para permitir seu funcionamento mesmo sem conexão com a internet. Essa cópia local é removida quando o usuário encerra a sessão.
+O aplicativo Sator também mantém, no dispositivo do usuário, uma cópia local de dados operacionais (como o catálogo de cultivares, os logotipos usados nos relatórios e as mensagens de feedback pendentes de envio) para permitir seu funcionamento mesmo sem conexão com a internet. Essa cópia local é removida quando o usuário encerra a sessão.
 
 ---
 
@@ -182,7 +191,7 @@ O usuário poderá solicitar a exclusão definitiva de sua conta pelo canal indi
 
 Quando a exclusão for realizada, os dados pessoais associados à conta serão removidos do sistema, ressalvadas as hipóteses do art. 16 da LGPD, em especial o cumprimento de obrigação legal de conservação de registros.
 
-No aplicativo Sator o acesso ocorre por código de marca, e não por conta individual. Solicitações relativas aos registros de acesso associados a uma marca devem ser encaminhadas pelo mesmo canal.
+No aplicativo Sator o acesso ocorre por código de acesso, e não por conta individual. Solicitações relativas aos registros de acesso associados a um código devem ser encaminhadas pelo mesmo canal.
 
 ---
 
