@@ -45,7 +45,9 @@ const apiPattern = apiBase
     : /^https?:\/\/[^/]+\/api\//
 
 registerRoute(
-    apiPattern,
+    // EventSource stays unrouted: its endless stream is a fetch event that never ends,
+    // and skipWaiting cannot activate a new worker while the old one has one pending.
+    ({ url, request }) => apiPattern.test(url.href) && request.headers.get('Accept') !== 'text/event-stream',
     new NetworkFirst({
         cacheName: 'api-cache',
         networkTimeoutSeconds: 5,

@@ -39,13 +39,6 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   35.340.897/0001-87). Both transfer with the system — whoever takes it over
   takes art. 41 with it, and republishing the policy with the new name is the
   handover step nobody will remember. See the 2026-08-29 entry.
-- **`admin`'s origin needs to reach the *bucket*, not just the variable.** Samuel
-  confirmed on 2026-09-02 that `ALLOWED_ORIGINS` lists both origins, but the R2
-  policy only changes when `sync-cors` runs, and it needs an elevated storage
-  token (`api/README.md`). Until that run, the logo preview still opens and still
-  lets staff pick a plate; only the measured contrast is missing, and only where
-  the artwork comes from the bucket — the upload forms measure a local file and
-  are unaffected. Confirm the numbers appear in the console once 5.2.0 is live.
 - **`admin/` still eager-loads the six legal `.md` files.** `LegalPage` is
   imported directly in `admin/src/App.tsx` and re-exported from the legal barrel,
   which is the entry-chunk problem `app/` fixed by making it `lazy()` by path.
@@ -68,6 +61,24 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   fast-forwarded to `main` and the PRs are rebased.
 - **No database backup exists**, and `dev-sator-api` was taken down on purpose on
   2026-10-07 — production is the only environment with an API.
+
+## Found: SSE held every service-worker update, 2026-10-17
+
+The API route in `sw.ts` matched `/events`, so the endless SSE response went
+through Workbox's `NetworkFirst`, whose `cache.put` on it never resolves. Per the
+Service Worker spec, `skipWaiting` activates a new worker only once the old one
+has no pending events, so with SSE open the new build sat at `installed`
+indefinitely, and the page either waited out `ACTIVATION_TIMEOUT_MS` into the
+unregister fallback or kept the old build. Reported as "the old sw hadn't been
+replaced". Reproduced in Chromium against a production build with a local SSE
+stub: without SSE the new worker reached `activated`, with SSE it was still
+`installed` 8s after `SKIP_WAITING`; with the route skipping `Accept:
+text/event-stream` it activates, and SSE reports `fromServiceWorker: false` while
+API GETs stay routed. The 2026-08-29 "Service worker ignored SKIP_WAITING" on a
+frozen admin was most likely this, not the freeze; untested on the phone.
+
+The R2 CORS policy was checked in the Cloudflare dashboard the same day: it lists
+`admin.`, the bare domain and `www.`, GET only, so `sync-cors` has run.
 
 ## Landed: Tab then Enter calculates, and admin's create is a FAB, 2026-10-17
 

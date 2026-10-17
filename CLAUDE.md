@@ -160,7 +160,10 @@ manual *Deploy Latest Commit*, to ever ship.
   reload only once the new worker reports `activated`. A frozen worker answers no
   `SKIP_WAITING` at all (retrying was measured and reverted), so a frozen app
   updates through the unregister fallback — capped at one reload per session by a
-  `sessionStorage` flag, or a worker that cannot activate costs one per launch. A
+  `sessionStorage` flag, or a worker that cannot activate costs one per launch.
+  **`EventSource` never goes through the worker**: an endless stream is a fetch
+  event that never ends, and `skipWaiting` cannot activate a new worker past one —
+  routed, it held every update at `installed` while SSE was open. A
   renamed runtime cache is *not* pruned by `cleanupOutdatedCaches()` — sweep
   retired names on sign-out and `activate`, or they go on serving private images.
 - i18n is Portuguese-first; all three of `{pt,en,es}.ts` need every key. `app/`'s
