@@ -80,6 +80,12 @@ is why the header is `position: relative`. Only one overlay may be open at a
 time, and that is a flag on the provider rather than per-component state — two
 absolute panels on one row have no defined winner.
 
+Create is the exception: it is `CreateAction`, which below `md` is an M3 FAB above
+the navigation bar instead of an icon in the header, as in Gmail and Drive. A filled
+square beside the title outweighed it, and on three pages it had no accessible name.
+The FAB is portalled to `body` and `App.tsx` pads the content by its height, so the
+last row and the pagination scroll clear of it.
+
 From `lg` the sidebar names the page, so the header's `<h1>` is `srOnly` there:
 still the page's first heading for a screen reader, no longer painted. Below `lg`
 there is no sidebar and the title is visible, M3's top app bar.

@@ -34,7 +34,9 @@ const pressTransition = {
 
 function PressableFull({ children }: { children: React.ReactNode }) {
   return (
-    <motion.div style={{ width: '100%' }} whileTap={{ scale: 0.98 }} transition={pressTransition}>
+    // tabIndex -1: motion gives a whileTap element tabindex 0, putting this div in
+    // the Tab order ahead of the button, where Enter activates nothing.
+    <motion.div tabIndex={-1} style={{ width: '100%' }} whileTap={{ scale: 0.98 }} transition={pressTransition}>
       {children}
     </motion.div>
   )

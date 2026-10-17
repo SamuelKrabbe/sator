@@ -98,15 +98,21 @@ describe('AccountPanel', () => {
     window.localStorage.removeItem(LANGUAGE_STORAGE_KEY)
   })
 
-  it('shows the brand identity', () => {
+  it('names the seller and the brand, each with its role, seller first', () => {
     renderPanel()
-    expect(screen.getByText('Sementes Boa Vista')).toBeInTheDocument()
-    // The code is four opaque characters; the label is what makes it readable.
-    expect(screen.getByText('Código da marca')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Código da marca: ABC123' })).toBeInTheDocument()
-    expect(screen.getByText('ABC123')).toBeInTheDocument()
+    const seller = screen.getByText('Basso')
+    const sold = screen.getByText('Sementes Boa Vista')
     expect(screen.getByText('Parceiro autorizado')).toBeInTheDocument()
-    expect(screen.getByText('Basso')).toBeInTheDocument()
+    expect(screen.getByText('Marca')).toBeInTheDocument()
+    // The seller is who signed in; the brand is what it sells.
+    expect(seller.compareDocumentPosition(sold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('calls the code an access code, since it belongs to the seller and brand together', () => {
+    renderPanel()
+    expect(screen.getByText('Código de acesso')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Código de acesso: ABC123' })).toBeInTheDocument()
+    expect(screen.getByText('ABC123')).toBeInTheDocument()
   })
 
   describe('store logo', () => {
@@ -132,11 +138,13 @@ describe('AccountPanel', () => {
       expect(screen.getByAltText('Vetmais').closest('a')).toHaveAttribute('href', 'https://vetmais.com.br')
     })
 
-    it('leaves only the name while the logo is unresolved', () => {
+    it('keeps the tile, with a fallback icon on the ordinary surface, while the logo is unresolved', () => {
       partner = vetmais
-      renderPanel()
+      renderPanelDark()
       expect(screen.getByText('Vetmais')).toBeInTheDocument()
-      expect(screen.queryByTestId('partner-logo-tile')).toBeNull()
+      expect(getComputedStyle(screen.getByTestId('partner-logo-tile')).background).toContain(
+        '--chakra-colors-surface-container',
+      )
     })
   })
 

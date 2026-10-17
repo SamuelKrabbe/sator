@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { buildCalculationTrace } from '@/features/calculator/utils/calculationTrace'
+import { dictionaries, lookup, LOCALE_BY_LANGUAGE } from '@/i18n'
 import type { ComparisonEntry } from '@/features/calculator'
 
 // The chrome needs canvas, which jsdom lacks; what is testable is the assembled
@@ -6,6 +8,25 @@ import type { ComparisonEntry } from '@/features/calculator'
 const { drawWatermarksAndFooter } = vi.hoisted(() => ({
   drawWatermarksAndFooter: vi.fn(async () => true),
 }))
+
+// jsPDF binds its methods per instance, so a prototype spy sees nothing: wrap the
+// instance's own `text`, which autoTable also writes through.
+const written = vi.hoisted(() => [] as { text: string; y: number }[])
+
+vi.mock('jspdf', async () => {
+  const actual = await vi.importActual<typeof import('jspdf')>('jspdf')
+  class RecordingPdf extends actual.jsPDF {
+    constructor(...args: ConstructorParameters<typeof actual.jsPDF>) {
+      super(...args)
+      const original = this.text.bind(this)
+      this.text = ((text: string | string[], x: number, y: number, ...rest: unknown[]) => {
+        ;[text].flat().forEach((line) => written.push({ text: String(line), y }))
+        return (original as (...a: unknown[]) => unknown)(text, x, y, ...rest)
+      }) as typeof this.text
+    }
+  }
+  return { ...actual, default: RecordingPdf, jsPDF: RecordingPdf }
+})
 
 vi.mock('./chrome', () => ({
   PDF_COLORS: {
@@ -108,5 +129,51 @@ describe('buildComparisonPdf', () => {
     const built = await buildComparisonPdf(a, b, { clientName: '', farmName: '' }, watermark, fallbacks, 'pt')
 
     expect(built).toBeNull()
+  })
+
+  describe('calculation trace appendix', () => {
+    async function writtenText(language: 'pt' | 'en' | 'es') {
+      written.length = 0
+      const built = await buildComparisonPdf(a, b, { clientName: '', farmName: '' }, watermark, fallbacks, language)
+      return {
+        written: [...written],
+        pages: built?.doc.getNumberOfPages() ?? 0,
+        height: built?.doc.internal.pageSize.height ?? 0,
+      }
+    }
+
+    it.each(['pt', 'en', 'es'] as const)('derives both entries step by step in %s', async (language) => {
+      const { written } = await writtenText(language)
+      const all = written.map((line) => line.text)
+      // The indicator table above already prints some of the same labels.
+      const text = all.slice(all.lastIndexOf(lookup(dictionaries[language], 'trace.title')))
+      const dict = dictionaries[language]
+      const locale = LOCALE_BY_LANGUAGE[language]
+
+      expect(text.length).toBeGreaterThan(1)
+      for (const entryUnderTest of [a, b]) {
+        const trace = buildCalculationTrace(entryUnderTest, locale, language)
+        for (const step of trace.steps) {
+          expect(text).toContain(lookup(dict, step.labelKey))
+          // autoTable wraps a long sentence over several written lines.
+          expect(text.join(' ')).toContain(lookup(dict, step.helpKey))
+          expect(text).toContain(step.expression)
+        }
+      }
+      // One block per entry: each step appears once for A and once for B.
+      const plantsPerM2 = lookup(dict, 'trace.plantsPerM2')
+      expect(text.filter((line) => line === plantsPerM2)).toHaveLength(2)
+    })
+
+    it('puts the appendix after the report and keeps every line on the page', async () => {
+      const { written, pages, height } = await writtenText('pt')
+      const titleAt = written.map((line) => line.text).lastIndexOf(lookup(dictionaries.pt, 'trace.title'))
+      const reportAt = written.map((line) => line.text).indexOf(lookup(dictionaries.pt, 'comparison.reportTitle'))
+
+      expect(reportAt).toBeGreaterThanOrEqual(0)
+      expect(titleAt).toBeGreaterThan(reportAt)
+      expect(pages).toBeGreaterThan(1)
+      for (const line of written) expect(line.y).toBeLessThan(height - 10)
+    })
   })
 })

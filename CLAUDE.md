@@ -234,7 +234,9 @@ page's parent list: the back arrow below `lg`) and places its actions with `Page
 ordered search, filter, create (always last), empty slots omitted. From `md`
 `PageActions` is a toolbar above the content it sits in, create pushed to the
 end, as in Cloud Console; below `md` it portals into `PAGE_ACTIONS_SLOT_ID` and
-the controls collapse into icon triggers over the 52px header row. Measure every
+the controls collapse into icon triggers over the 52px header row. Create is always
+`CreateAction`: from `md` the toolbar's labelled button, below it an M3 FAB over the
+nav bar, portalled to `body`; `App.tsx` reserves its height. Measure every
 width in Chromium, not jsdom. Branch with `useBreakpointValue(..., { ssr: false })` and one early return,
 never a CSS `display` toggle. Every select is `components/ui/AppSelect.tsx`.
 `boxSizing="content-box"` plus `w="full"` adds the padding *on top* of 100% —

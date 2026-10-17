@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
-import { Box, Button, Flex, HStack, Icon, Image, Link, Skeleton, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
-import { MdAdd, MdFilterList, MdHideImage, MdList, MdSearch } from "react-icons/md";
+import { Box, Flex, HStack, Icon, Image, Link, Skeleton, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
+import { MdFilterList, MdHideImage, MdList, MdSearch } from "react-icons/md";
 import { CardActions, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay } from "@/components/ui";
-import { usePageHeader, PageActions } from "@/components/layout";
+import { usePageHeader, PageActions, CreateAction } from "@/components/layout";
 import { type Brand } from "@/features/partners/types";
 import { usePartners } from "@/features/partners/context";
 import { useImageURLs } from "@/features/images";
@@ -160,19 +160,7 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
                             />
                         </HeaderActionOverlay>}
 
-                        <Button
-                            bg="primary" color="onPrimary" _hover={{ bg: "primaryHover" }}
-                            size="md"
-                            textStyle="label"
-                            flexShrink={0}
-                            aria-label={t('partnersBrandsDialog.addButton')}
-                            onClick={openAdd}
-                        >
-                            <MdAdd />
-                            <Box as="span" display={{ base: "none", md: "inline" }}>
-                                {t('partnersBrandsDialog.addButton')}
-                            </Box>
-                        </Button>
+                        <CreateAction label={t('partnersBrandsDialog.addButton')} onClick={openAdd} />
                     </PageActions>
 
                     {paginated.length === 0 ? (

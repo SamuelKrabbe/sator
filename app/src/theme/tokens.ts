@@ -121,6 +121,8 @@ export const tokens = {
     // M3's bottom-sheet corner (28dp), separate from the nav indicator so the
     // two can move apart.
     sheet: { value: "28px" },
+    // M3's FAB corner (16dp), its own token because a FAB is not an indicator.
+    fab: { value: "16px" },
     // The floating banner corner. Deliberately rounder than `surface`: a toast
     // is a free-floating capsule, not a panel docked to anything.
     toast: { value: "22px" },

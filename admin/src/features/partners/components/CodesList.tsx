@@ -1,10 +1,10 @@
 import { useState, useMemo } from "react";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
-import { Box, Button, Flex, HStack, Link, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
-import { MdDeleteOutline, MdEdit, MdAdd, MdList, MdSearch, MdOutlineInsights } from "react-icons/md";
+import { Box, Flex, HStack, Link, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
+import { MdDeleteOutline, MdEdit, MdList, MdSearch, MdOutlineInsights } from "react-icons/md";
 import { type CardAction, CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
-import { usePageHeader, PageActions } from "@/components/layout";
+import { usePageHeader, PageActions, CreateAction } from "@/components/layout";
 import { type PartnerBrand, type UpdatePartnerBrandRequest } from "@/features/partners/types";
 import { usePartners } from "@/features/partners/context";
 import { useImageURLs } from "@/features/images";
@@ -253,21 +253,7 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
 
                         {isTable && filters}
 
-                        <Button
-                            bg="primary" color="onPrimary" _hover={{ bg: "primaryHover" }}
-                            size="md"
-                            textStyle="label"
-                            flexShrink={0}
-                            // Square while icon-only, so four actions still leave the title whole at 360.
-                            minW="44px"
-                            px={{ base: 0, md: 4 }}
-                            onClick={handleAdd}
-                        >
-                            <MdAdd />
-                            <Box as="span" display={{ base: "none", md: "inline" }}>
-                                {t('codes.addButton')}
-                            </Box>
-                        </Button>
+                        <CreateAction label={t('codes.addButton')} onClick={handleAdd} />
                     </PageActions>
 
                     {/* Two funnels side by side in the app bar told the filters apart by nothing,

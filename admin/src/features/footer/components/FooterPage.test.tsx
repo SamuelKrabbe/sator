@@ -186,8 +186,9 @@ describe('FooterPage', () => {
         const user = renderPage()
 
         await screen.findByText('Nenhuma empresa no rodapé')
-        const slot = document.getElementById(PAGE_ACTIONS_SLOT_ID)!
-        await user.click(within(slot).getByRole('button', { name: 'Adicionar empresa' }))
+        // The empty state carries its own add button beside the page's create action.
+        const [first] = screen.getAllByRole('button', { name: 'Adicionar empresa' })
+        await user.click(first)
         const dialog = await screen.findByRole('dialog')
         // No partners exist, so the dialog starts on the own-entry form.
         await user.type(within(dialog).getByPlaceholderText('Nome da empresa'), 'MHM')

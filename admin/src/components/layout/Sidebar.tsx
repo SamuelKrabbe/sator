@@ -10,7 +10,7 @@ import { useState } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/context";
 import { useBreakpointValue } from "@chakra-ui/react";
-import { NAV_ITEMS, type NavItem } from '@/constants/navigation';
+import { NAV_ITEMS, matchNavItem, navAriaCurrent, type NavItem } from '@/constants/navigation';
 import { useImageURL } from "@/features/images";
 import { useLanguage } from "@/i18n";
 import { AccountSurface } from "./AccountSurface";
@@ -129,7 +129,8 @@ export function Sidebar() {
 
                         <VStack gap={1} align="stretch">
                             {items.map((item) => {
-                                const isActive = pathname === item.path;
+                                const match = matchNavItem(pathname, item);
+                                const isActive = match !== null;
                                 const Icon = isActive ? item.iconActive : item.icon;
 
                                 return (
@@ -157,7 +158,7 @@ export function Sidebar() {
                                             // The visible label is dropped when collapsed, so the name
                                             // has to come from here or the row is an unlabelled icon.
                                             aria-label={t(item.labelKey)}
-                                            aria-current={isActive ? "page" : undefined}
+                                            aria-current={navAriaCurrent(match)}
                                             onClick={collapseOnMobile}
                                         >
                                             <Box

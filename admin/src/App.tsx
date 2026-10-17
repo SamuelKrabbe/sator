@@ -8,7 +8,7 @@ import { PartnersList, PartnerPage, BrandsList, BrandPage, CodesList } from '@/f
 import { StandardsPage } from '@/features/standards'
 import { FooterPage } from '@/features/footer'
 import { AcceptTerms, LegalPage, useLegalAcceptance } from '@/features/legal';
-import { MOBILE_NAV_TOTAL_HEIGHT } from '@/constants/layout';
+import { FAB_SIZE, MOBILE_NAV_TOTAL_HEIGHT } from '@/constants/layout';
 
 function Layout() {
     return (
@@ -27,7 +27,12 @@ function Layout() {
                         p={{ base: 4, md: 8 }}
                         // The bar renders up to lg, so the clearance must too — at md it dropped and the
                         // bar covered the last row of every table.
-                        pb={{ base: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + 1rem)`, lg: 8 }}
+                        // Below md a page's create FAB floats over the content too.
+                        pb={{
+                            base: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + ${FAB_SIZE} + 2rem)`,
+                            md: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + 1rem)`,
+                            lg: 8,
+                        }}
                     >
                         <Routes>
                             <Route path="/" element={<Navigate to="/partners" replace />} />

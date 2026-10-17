@@ -10,6 +10,7 @@ import {
   formatIndicator,
   rowScale,
   breakEvenPricePerKg,
+  buildCalculationTrace,
   type ComparisonEntry,
   type ClientData,
 } from '@/features/calculator';
@@ -206,6 +207,8 @@ export async function buildComparisonPdf(
     currentY = doc.lastAutoTable.finalY + 8
   }
 
+  drawTraceAppendix(doc, autoTable, [a, b], named, t, language, locale)
+
   if (!(await drawWatermarksAndFooter(doc, watermarkData, watermarkFallbacks, t, footerItems))) {
     return null
   }
@@ -256,6 +259,76 @@ function ensureRoom(doc: import('jspdf').jsPDF, y: number, needed: number): numb
   if (y + needed <= usableBottom) return y
   doc.addPage()
   return 20
+}
+
+// The derivation behind the figures above, on its own page so the argument stays
+// first. Inputs are not repeated: calculationRows already prints them.
+function drawTraceAppendix(
+  doc: import('jspdf').jsPDF,
+  autoTable: typeof import('jspdf-autotable').default,
+  entries: ComparisonEntry[],
+  named: (entry: ComparisonEntry) => string,
+  t: (key: DictKey, params?: Record<string, string | number>) => string,
+  language: Language,
+  locale: string,
+): void {
+  const colors = PDF_COLORS
+  doc.addPage()
+  let y = 20
+
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(12)
+  doc.setTextColor(...colors.text)
+  doc.text(t('trace.title'), 14, y)
+  y += 6
+
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(9.5)
+  const description = doc.splitTextToSize(t('trace.description'), 182)
+  doc.text(description, 14, y)
+  y += description.length * 5 + 4
+
+  for (const entry of entries) {
+    const trace = buildCalculationTrace(entry, locale, language)
+
+    y = ensureRoom(doc, y, 40)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(11)
+    doc.setTextColor(...colors.text)
+    doc.text(doc.splitTextToSize(named(entry), 182), 14, y)
+    y += 6
+
+    // One table per step: a row is never split across pages, so the label, its
+    // sentence and its arithmetic are kept together by ensureRoom alone.
+    for (const step of trace.steps) {
+      y = ensureRoom(doc, y, 34)
+      autoTable(doc, {
+        startY: y,
+        body: [
+          [{ content: t(step.labelKey), colSpan: 2, styles: { fontStyle: 'bold', fontSize: 9.5, textColor: colors.text } }],
+          [{ content: t(step.helpKey), colSpan: 2, styles: { fontSize: 8.5, textColor: colors.textLight } }],
+          [
+            { content: step.expression, styles: { textColor: colors.textLight } },
+            { content: `= ${step.value}`, styles: { halign: 'right', fontStyle: 'bold', textColor: colors.text } },
+          ],
+        ],
+        theme: 'plain',
+        bodyStyles: { fontSize: 9, cellPadding: { top: 1, bottom: 1, left: 2, right: 2 } },
+        columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 45 } },
+        margin: { left: 14, right: 14, bottom: 32 },
+      })
+      y = doc.lastAutoTable.finalY + 3
+    }
+    y += 5
+  }
+
+  y = ensureRoom(doc, y, 16)
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(8.5)
+  doc.setTextColor(...colors.textLight)
+  const check = doc.splitTextToSize(t('trace.checkItYourself'), 182)
+  y = ensureRoom(doc, y, check.length * 4 + 4)
+  doc.text(check, 14, y)
 }
 
 function calculationRows(

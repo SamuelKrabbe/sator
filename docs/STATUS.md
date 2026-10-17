@@ -29,9 +29,6 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   longer sits hard left of a column the rest of the sheet centres. Both are
   jsdom-green only, and jsdom is not evidence for portals or popovers: check
   `www.calculadoraspv.com.br` at full width before the conference.
-- **A PDF appendix for the calculation trace is not built.** The trace builder is
-  pure and locale-aware precisely so `lib/pdf` can consume it; the client keeps
-  the PDF, so that is where the derivation ultimately belongs.
 - **The `injectManifest` service-worker work has not been seen on Vercel yet.**
   Verified on a real Android device against a locally served build; the live
   deploy is one look away and `check:csp` covers the only part that could differ.
@@ -71,6 +68,23 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   fast-forwarded to `main` and the PRs are rebased.
 - **No database backup exists**, and `dev-sator-api` was taken down on purpose on
   2026-10-07 — production is the only environment with an API.
+
+## Landed: Tab then Enter calculates, and admin's create is a FAB, 2026-10-17
+
+`motion`'s `whileTap` gives an element without a `tabindex` attribute `tabIndex =
+0`, so the press wrappers around "Calcular resultados" and the result's buttons
+were Tab stops: Tab from the last field landed on a `div`, where Enter does
+nothing. Both wrappers now carry `tabIndex={-1}`; proved in Chromium, not only
+jsdom. Any new `whileTap` on a non-focusable wrapper needs the same.
+
+`admin/`'s create action is `CreateAction` on all six list pages: the labelled
+toolbar button from `md`, an M3 FAB over the navigation bar below it. The old
+phone shape was a filled square in the 52px app bar, and on Users, Codes and
+Cultivars it had no accessible name, since its only text was `display: none`. The
+navigation also lights a destination on its record pages now (`aria-current="true"`
+there, `"page"` only on the list), and Cultivars moved to the Brands list pattern.
+`app/`'s account card names seller and brand on two rows of one shape, seller
+first, and the PDF carries the calculation trace as an appendix.
 
 ## Found: `app-ci` red from 5.5.5 to 5.7.0, so the API stopped deploying, 2026-10-16
 

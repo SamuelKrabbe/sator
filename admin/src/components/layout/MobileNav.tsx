@@ -1,6 +1,6 @@
 import { Box, Flex, Icon, Text } from '@chakra-ui/react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
-import { NAV_ITEMS } from '@/constants/navigation';
+import { NAV_ITEMS, matchNavItem, navAriaCurrent } from '@/constants/navigation';
 import { MOBILE_NAV_HEIGHT } from '@/constants/layout';
 import { useLanguage } from '@/i18n';
 import { NavigationIndicator } from './NavigationIndicator';
@@ -33,7 +33,8 @@ export function MobileNav() {
             zIndex="sticky"
         >
             {MOBILE_NAV_ITEMS.map((item) => {
-                const isActive = location.pathname === item.path;
+                const match = matchNavItem(location.pathname, item);
+                const isActive = match !== null;
 
                 return (
                     <Flex
@@ -49,7 +50,7 @@ export function MobileNav() {
                         textDecoration="none"
                         color={isActive ? 'onSecondaryContainer' : 'muted'}
                     >
-                        <RouterLink to={item.path} aria-current={isActive ? 'page' : undefined}>
+                        <RouterLink to={item.path} aria-current={navAriaCurrent(match)}>
                             <Box position="relative" width="64px" maxW="100%" height="32px" display="flex" alignItems="center" justifyContent="center">
                                 {isActive && <NavigationIndicator radius="indicator" />}
                                 <Icon as={isActive ? item.iconActive : item.icon} boxSize="24px" position="relative" />

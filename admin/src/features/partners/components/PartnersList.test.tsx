@@ -188,7 +188,7 @@ describe('PartnersList flow', () => {
 
         // The label is responsive-hidden at jsdom's base breakpoint, so the accessible
         // name is empty — find the text, then click its button ancestor.
-        await testUser.click((await screen.findByText('Adicionar parceiro')).closest('button') as HTMLButtonElement)
+        await testUser.click(await screen.findByRole('button', { name: 'Adicionar parceiro' }))
 
         const nameInput = await screen.findByPlaceholderText('Nome do parceiro')
         await testUser.type(nameInput, created.name)
@@ -628,7 +628,7 @@ describe('PartnersList failed save', () => {
         const testUser = userEvent.setup()
         await screen.findByText('Nenhum parceiro encontrado.')
 
-        await testUser.click((await screen.findByText('Adicionar parceiro')).closest('button') as HTMLButtonElement)
+        await testUser.click(await screen.findByRole('button', { name: 'Adicionar parceiro' }))
         const nameInput = await screen.findByPlaceholderText('Nome do parceiro')
         await testUser.type(nameInput, 'Acme Seeds')
         const fileInput = (nameInput.closest('[role="dialog"]') as HTMLElement).querySelector('input[type="file"]') as HTMLInputElement

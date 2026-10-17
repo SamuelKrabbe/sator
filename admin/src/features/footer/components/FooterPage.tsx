@@ -1,12 +1,13 @@
-import { Box, Button, Flex, HStack, Icon, IconButton, Image, Link, Separator, Skeleton, Stack, Text, useBreakpointValue } from "@chakra-ui/react";
+import { Box, Flex, HStack, Icon, IconButton, Image, Link, Separator, Skeleton, Stack, Text, useBreakpointValue } from "@chakra-ui/react";
 import { Fragment, useMemo, useState } from "react";
 import {
-    MdAdd, MdArrowDownward, MdArrowUpward, MdDeleteOutline, MdEdit, MdHideImage, MdOutlineCallToAction,
+    MdArrowDownward, MdArrowUpward, MdDeleteOutline, MdEdit, MdHideImage, MdOutlineCallToAction,
 } from "react-icons/md";
 import { CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState } from "@/components/common";
 import { toaster } from "@/components/ui";
 // Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
 import { usePageHeader, PageActions } from "@/components/layout/PageHeaderContext";
+import { CreateAction } from "@/components/layout/CreateAction";
 import { useImageURLs } from "@/features/images";
 import { usePartners } from "@/features/partners";
 import { type DictKey, useLanguage } from "@/i18n";
@@ -236,22 +237,7 @@ export function FooterPage() {
         <>
             <Box>
                 <PageActions>
-                    <Button
-                        bg="primary"
-                        color="onPrimary"
-                        size="md"
-                        textStyle="label"
-                        flexShrink={0}
-                        _hover={{ bg: "primaryHover" }}
-                        onClick={openAdd}
-                        disabled={isFull}
-                        aria-label={t('footer.addButton')}
-                    >
-                        <MdAdd />
-                        <Box as="span" display={{ base: "none", md: "inline" }}>
-                            {t('footer.addButton')}
-                        </Box>
-                    </Button>
+                    <CreateAction label={t('footer.addButton')} onClick={openAdd} disabled={isFull} />
                 </PageActions>
 
                 {entries.length === 0 ? (

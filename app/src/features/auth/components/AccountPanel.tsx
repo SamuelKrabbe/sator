@@ -5,7 +5,8 @@ import {
   MdArrowBack,
   MdCheck,
   MdChevronRight,
-  MdAccountCircle,
+  MdStorefront,
+  MdEco,
   MdContentCopy,
   MdTranslate,
   MdSupportAgent,
@@ -14,7 +15,7 @@ import {
 } from 'react-icons/md'
 import { useAuth } from '@/features/auth/context/AuthContext'
 import { useImageURL } from '@/features/images'
-import { logoPlateBg } from '@/utils'
+import { logoPlateBg, type LogoPlate } from '@/utils'
 import { toaster, useThemePreference, type ThemePreference } from '@/components/ui'
 import { WebsiteLink } from '@/components/common'
 import { useLanguage, type Language, type DictKey } from '@/i18n'
@@ -140,11 +141,62 @@ function RadioPane<T extends string>({ title, options, active, onSelect, onBack,
   )
 }
 
-// Both logos share one column so the brand's name and the partner's start on one edge.
-const LOGO_COLUMN = '88px'
+// One tile size for both logos: two different sizes read as a rank between them.
+const LOGO_TILE = { w: '88px', h: '56px' }
 
-// One tonal card for who is signed in, as Google's account sheet: brand, seller
-// and code read left to right, not stacked down the middle.
+interface IdentityRowProps {
+  role: string
+  name: string
+  logoUrl: string | null | undefined
+  logoPlate: LogoPlate | undefined
+  fallbackIcon: React.ElementType
+  websiteUrl?: string | null
+  testId: string
+}
+
+function IdentityRow({ role, name, logoUrl, logoPlate, fallbackIcon, websiteUrl, testId }: IdentityRowProps) {
+  const tile = (
+    <Flex
+      data-testid={testId}
+      align="center"
+      justify="center"
+      w={LOGO_TILE.w}
+      h={LOGO_TILE.h}
+      flexShrink={0}
+      borderRadius="control"
+      // Which plate is the entity's own choice, measured in admin/. The fallback
+      // icon has no such constraint.
+      bg={logoUrl ? logoPlateBg(logoPlate) : 'surfaceContainer.high'}
+      border="1px solid"
+      borderColor="border"
+      overflow="hidden"
+      p={1}
+    >
+      {logoUrl ? (
+        <Image src={logoUrl} alt={name} maxW="100%" maxH="100%" objectFit="contain" />
+      ) : (
+        <Icon as={fallbackIcon} boxSize="28px" color="muted" />
+      )}
+    </Flex>
+  )
+
+  return (
+    <HStack gap={3} align="center">
+      {logoUrl && websiteUrl ? <WebsiteLink url={websiteUrl}>{tile}</WebsiteLink> : tile}
+      <Box minW={0}>
+        <Text textStyle="label" color="muted">
+          {role}
+        </Text>
+        <Text textStyle="cardTitle" color="text" lineClamp={2}>
+          {name}
+        </Text>
+      </Box>
+    </HStack>
+  )
+}
+
+// One tonal card for who is signed in, as Google's account sheet. The seller is
+// the one signed in, so it comes first; the brand is what it sells.
 function BrandIdentity() {
   const { brand, partner } = useAuth()
   const { t } = useLanguage()
@@ -173,75 +225,34 @@ function BrandIdentity() {
 
   return (
     <VStack align="stretch" gap={4} mx={3} mt={2} p={4} borderRadius="surface" bg="surfaceContainer.low">
-      <HStack gap={3} align="center">
-        <Flex
-          data-testid="brand-logo-tile"
-          align="center"
-          justify="center"
-          w={LOGO_COLUMN}
-          h="56px"
-          flexShrink={0}
-          borderRadius="control"
-          // Which plate is the brand's own choice, measured in admin/. The fallback
-          // icon has no such constraint.
-          bg={brandLogoUrl ? logoPlateBg(brand?.logo_plate) : 'surfaceContainer.high'}
-          border="1px solid"
-          borderColor="border"
-          overflow="hidden"
-          p={1}
-        >
-          {brandLogoUrl ? (
-            <Image src={brandLogoUrl} alt={brand?.name ?? ''} maxW="100%" maxH="100%" objectFit="contain" />
-          ) : (
-            <Icon as={MdAccountCircle} boxSize="28px" color="muted" />
-          )}
-        </Flex>
-        <Text textStyle="cardTitle" color="text" lineClamp={2} minW={0}>
-          {brand?.name ?? t('auth.myBrand')}
-        </Text>
-      </HStack>
-
-      {/* Who sells the brand. The footer shows only Basso and MHM, so the
-          seller's own logo lives here. */}
       {partner ? (
-        <HStack gap={3} align="center">
-          {partnerLogoUrl ? (
-            <WebsiteLink url={partner.website_url}>
-              <Flex
-                data-testid="partner-logo-tile"
-                align="center"
-                justify="center"
-                w={LOGO_COLUMN}
-                h="40px"
-                flexShrink={0}
-                px={2}
-                py={1}
-                borderRadius="control"
-                bg={logoPlateBg(partner.logo_plate)}
-                border="1px solid"
-                borderColor="border"
-              >
-                <Image src={partnerLogoUrl} alt={partner.name} maxW="100%" maxH="100%" objectFit="contain" />
-              </Flex>
-            </WebsiteLink>
-          ) : null}
-          <Box minW={0}>
-            <Text textStyle="label" color="muted">
-              {t('auth.authorizedPartner')}
-            </Text>
-            <Text textStyle="body" color="text" lineClamp={2}>
-              {partner.name}
-            </Text>
-          </Box>
-        </HStack>
+        <IdentityRow
+          testId="partner-logo-tile"
+          role={t('auth.authorizedPartner')}
+          name={partner.name}
+          logoUrl={partnerLogoUrl}
+          logoPlate={partner.logo_plate}
+          fallbackIcon={MdStorefront}
+          websiteUrl={partner.website_url}
+        />
       ) : null}
+      <IdentityRow
+        testId="brand-logo-tile"
+        role={t('auth.brandRole')}
+        name={brand?.name ?? t('auth.myBrand')}
+        logoUrl={brandLogoUrl}
+        logoPlate={brand?.logo_plate}
+        fallbackIcon={MdEco}
+      />
+
+      <Separator borderColor="border" />
 
       {/* The pill is Google's "Manage your account" slot. The code is four opaque
           characters on its own, so its label rides along inside the button. */}
       <Flex
         as="button"
         onClick={handleCopyCode}
-        aria-label={`${t('auth.brandCodeLabel')}: ${brand?.code ?? ''}`}
+        aria-label={`${t('auth.accessCodeLabel')}: ${brand?.code ?? ''}`}
         align="center"
         gap={2}
         px={4}
@@ -253,7 +264,7 @@ function BrandIdentity() {
         _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
       >
         <Text textStyle="body" color="muted" flex="1" textAlign="left">
-          {t('auth.brandCodeLabel')}
+          {t('auth.accessCodeLabel')}
         </Text>
         <Text textStyle="body" fontFamily="mono">
           {brand?.code ?? '—'}

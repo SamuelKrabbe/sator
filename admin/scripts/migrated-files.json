@@ -44,6 +44,7 @@
   "src/components/common/BottomSheet.tsx",
   "src/components/layout/AccountSurface.tsx",
   "src/components/layout/PageHeaderContext.tsx",
+  "src/components/layout/CreateAction.tsx",
   "src/components/ui/HeaderActionOverlay.tsx",
   "src/features/auth/components/AccountPanel.tsx",
   "src/features/partners/components/CodeAnalyticsDialog.tsx",

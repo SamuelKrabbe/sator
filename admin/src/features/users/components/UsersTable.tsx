@@ -8,13 +8,14 @@ import {
     Image,
 } from "@chakra-ui/react";
 import { useState } from "react";
-import { MdVerifiedUser, MdDeleteOutline, MdAdd, MdAccountCircle, MdGroup, MdSearch } from "react-icons/md";
+import { MdVerifiedUser, MdDeleteOutline, MdAccountCircle, MdGroup, MdSearch } from "react-icons/md";
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { ApiError } from "@/lib/api";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 // Direct path: the barrel re-exports AccountSurface, which reaches this file again,
 // and the cycle only resolves because every binding is a hoisted function.
 import { usePageHeader, PageActions } from "@/components/layout/PageHeaderContext";
+import { CreateAction } from "@/components/layout/CreateAction";
 import { useAuth } from "@/features/auth";
 import { useImageURLs } from "@/features/images";
 import {
@@ -212,20 +213,7 @@ export function UsersTable() {
                             </Box>
                         </HeaderActionOverlay>
                         {userIsSuperuser && (
-                            <Button
-                                bg="primary"
-                                color="onPrimary"
-                                size="md"
-                                textStyle="label"
-                                flexShrink={0}
-                                _hover={{ bg: "primaryHover" }}
-                                onClick={handleInvite}
-                            >
-                                <MdAdd />
-                                <Box as="span" display={{ base: "none", md: "inline" }}>
-                                    {t('users.inviteButton')}
-                                </Box>
-                            </Button>
+                            <CreateAction label={t('users.inviteButton')} onClick={handleInvite} />
                         )}
                     </PageActions>
 

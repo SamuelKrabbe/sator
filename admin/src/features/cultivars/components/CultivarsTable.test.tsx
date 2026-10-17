@@ -152,7 +152,28 @@ function getTable() {
     return screen.getByRole('table', { hidden: true })
 }
 
+// Edit and Delete live behind each row's kebab: open it, then pick the named item.
+async function pickRowAction(
+    testUser: ReturnType<typeof userEvent.setup>,
+    scope: HTMLElement,
+    name: string,
+) {
+    await testUser.click(within(scope).getByRole('button', { name: 'Mais ações', hidden: true }))
+    await testUser.click(await screen.findByRole('menuitem', { name }))
+}
+
 describe('CultivarsTable flow', () => {
+    // The list is one layout at a time: wide renders the table.
+    let matchMediaSpy: ReturnType<typeof mockWide>
+
+    beforeEach(() => {
+        matchMediaSpy = mockWide()
+    })
+
+    afterEach(() => {
+        matchMediaSpy.mockRestore()
+    })
+
     it('renders the table with the seeded cultivars', async () => {
         acceptLegalTerms()
         getCultivarsWithDetailsMock.mockResolvedValue([{ ...cultivar(), details: null }])
@@ -163,6 +184,19 @@ describe('CultivarsTable flow', () => {
         // skeleton has been replaced.
         const table = await waitFor(() => getTable())
         await waitFor(() => expect(within(table).getByText('Xaraes')).toBeInTheDocument())
+    })
+
+    it('opens the record page from a table row, with no separate details button', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue([{ ...cultivar({ name: 'Xaraes' }), details: null }])
+
+        const { testUser } = await loginAndGoToCultivars()
+        const table = await waitFor(() => getTable())
+        const row = (await within(table).findByText('Xaraes')).closest('tr') as HTMLTableRowElement
+
+        expect(within(row).queryByRole('button', { name: 'Detalhes' })).not.toBeInTheDocument()
+        await testUser.click(row)
+        expect(await screen.findByRole('heading', { name: 'Xaraes' })).toBeInTheDocument()
     })
 
     it('shows the empty state when there are no cultivars', async () => {
@@ -216,9 +250,7 @@ describe('CultivarsTable flow', () => {
         updateCultivarMock.mockResolvedValue(updated)
 
         const row = within(table).getByText('Marandu').closest('tr') as HTMLTableRowElement
-        // Role-query visibility is inherited, so descendants need hidden:true too, not
-        // just the table lookup.
-        await testUser.click(within(row).getByRole('button', { name: 'Editar', hidden: true }))
+        await pickRowAction(testUser, row, 'Editar')
 
         const editDialog = await findFormDialog()
         const nameInput = within(editDialog).getByPlaceholderText('Nome da cultivar') as HTMLInputElement
@@ -238,8 +270,8 @@ describe('CultivarsTable flow', () => {
         deleteCultivarMock.mockResolvedValue(undefined)
 
         const updatedRow = within(table).getByText('Marandu Atualizada').closest('tr') as HTMLTableRowElement
-        // The trash icon opens a confirmation dialog, which is outside the row.
-        await testUser.click(within(updatedRow).getByRole('button', { name: 'Excluir cultivar', hidden: true }))
+        // The menu item opens a confirmation dialog, which is outside the row.
+        await pickRowAction(testUser, updatedRow, 'Excluir cultivar')
         await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
 
         await waitFor(() => expect(deleteCultivarMock).toHaveBeenCalledWith('cult-new'))
@@ -307,21 +339,6 @@ describe('CultivarsTable genus filter', () => {
         expect(within(table).queryByText('Mombaça')).not.toBeInTheDocument()
     })
 
-    it('names the species on the mobile card, not only in the desktop table', async () => {
-        acceptLegalTerms()
-        getCultivarsWithDetailsMock.mockResolvedValue(threeCultivars().map((c) => ({ ...c, details: null })))
-        getCultivarSpeciesMock.mockResolvedValue(SPECIES_FIXTURE)
-
-        await loginAndGoToCultivars()
-        await waitFor(() => expect(within(getTable()).getByText('Marandu')).toBeInTheDocument())
-
-        // Both layouts are mounted at once and hidden by CSS, so the card has
-        // to be found by its own role rather than by the text it shares.
-        const card = screen.getAllByRole('button').find((el) => within(el).queryByText('Marandu'))
-        expect(card).toBeDefined()
-        expect(within(card!).getByText('Brachiaria brizantha (Urochloa brizantha)')).toBeInTheDocument()
-    })
-
     it('composes the genus filter with the search box', async () => {
         acceptLegalTerms()
         getCultivarsWithDetailsMock.mockResolvedValue(threeCultivars().map((c) => ({ ...c, details: null })))
@@ -371,7 +388,7 @@ describe('CultivarsTable failed save', () => {
         const { testUser } = await loginAndGoToCultivars()
         await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
 
-        await testUser.click((await screen.findByText('Adicionar cultivar')).closest('button') as HTMLButtonElement)
+        await testUser.click(await screen.findByRole('button', { name: 'Adicionar cultivar' }))
         const dialog = await findFormDialog()
         await testUser.type(within(dialog).getByPlaceholderText('Nome da cultivar'), 'Marandu')
         await testUser.click(within(dialog).getByRole('button', { name: 'Adicionar' }))
@@ -379,5 +396,90 @@ describe('CultivarsTable failed save', () => {
         await waitFor(() => expect(createCultivarMock).toHaveBeenCalledTimes(1))
         expect(await screen.findAllByText('Não foi possível salvar a cultivar. Tente novamente.')).toHaveLength(1)
         expect(within(await findFormDialog()).getByPlaceholderText('Nome da cultivar')).toHaveValue('Marandu')
+    })
+})
+
+describe('CultivarsTable record rows', () => {
+    // matchMedia is stubbed narrow by default, so these start on the phone list.
+    function seeded() {
+        return [
+            cultivar({ id: 'c-1', name: 'Marandu', is_brs: true, species: 'Urochloa brizantha', species_genus: 'Brachiaria', species_label: 'Brachiaria brizantha' }),
+            cultivar({ id: 'c-2', name: 'Basilisk' }),
+        ]
+    }
+
+    async function phoneRow(name: string) {
+        const row = (await screen.findAllByRole('listitem')).find((el) => within(el).queryByText(name))
+        if (!row) throw new Error(`no row for ${name}`)
+        return row
+    }
+
+    it('names the species and the BRS badge on the phone row', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue(seeded().map((c) => ({ ...c, details: null })))
+
+        await loginAndGoToCultivars()
+        const row = await phoneRow('Marandu')
+
+        expect(within(row).getByText('Brachiaria brizantha (Urochloa brizantha)')).toBeInTheDocument()
+        expect(within(row).getByText('BRS')).toBeInTheDocument()
+        expect(within(await phoneRow('Basilisk')).queryByText('BRS')).not.toBeInTheDocument()
+    })
+
+    it('keeps edit and delete off the row surface, behind one named menu', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue(seeded().map((c) => ({ ...c, details: null })))
+
+        const { testUser } = await loginAndGoToCultivars()
+        const row = await phoneRow('Marandu')
+
+        expect(within(row).queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument()
+        expect(within(row).queryByRole('button', { name: 'Excluir cultivar' })).not.toBeInTheDocument()
+        expect(within(row).queryByRole('button', { name: 'Detalhes' })).not.toBeInTheDocument()
+
+        await testUser.click(within(row).getByRole('button', { name: 'Mais ações' }))
+        expect(await screen.findByRole('menuitem', { name: 'Editar' })).toBeInTheDocument()
+        expect(screen.getByRole('menuitem', { name: 'Excluir cultivar' })).toBeInTheDocument()
+    })
+
+    it('opens the record page from the row, and not from the menu', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue(seeded().map((c) => ({ ...c, details: null })))
+
+        const { testUser } = await loginAndGoToCultivars()
+        const row = await phoneRow('Marandu')
+
+        await testUser.click(within(row).getByRole('button', { name: 'Mais ações' }))
+        await testUser.keyboard('{Escape}')
+        expect(screen.queryByRole('heading', { name: 'Marandu' })).not.toBeInTheDocument()
+
+        await testUser.click(within(row).getByText('Brachiaria brizantha (Urochloa brizantha)'))
+        expect(await screen.findByRole('heading', { name: 'Marandu' })).toBeInTheDocument()
+    })
+
+    it('edits from the menu without leaving the list', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue(seeded().map((c) => ({ ...c, details: null })))
+
+        const { testUser } = await loginAndGoToCultivars()
+        await pickRowAction(testUser, await phoneRow('Marandu'), 'Editar')
+
+        const dialog = await findFormDialog()
+        await waitFor(() => expect(within(dialog).getByPlaceholderText('Nome da cultivar')).toHaveValue('Marandu'))
+        expect(screen.queryByRole('heading', { name: 'Marandu' })).not.toBeInTheDocument()
+        await testUser.keyboard('{Escape}')
+    })
+
+    it('asks for confirmation before deleting from the menu', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue(seeded().map((c) => ({ ...c, details: null })))
+        deleteCultivarMock.mockResolvedValue(undefined)
+
+        const { testUser } = await loginAndGoToCultivars()
+        await pickRowAction(testUser, await phoneRow('Basilisk'), 'Excluir cultivar')
+
+        expect(deleteCultivarMock).not.toHaveBeenCalled()
+        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+        await waitFor(() => expect(deleteCultivarMock).toHaveBeenCalledWith('c-2'))
     })
 })

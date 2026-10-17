@@ -44,6 +44,19 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Usuários' })).toHaveAttribute('href', '/users')
   })
 
+  it('keeps the parent destination active on its record pages, current only on the exact route', () => {
+    renderSidebar('/cultivars/abc')
+    const cultivars = screen.getByRole('link', { name: 'Cultivares' })
+    expect(cultivars).toHaveAttribute('aria-current', 'true')
+    expect(glyphInLink('Cultivares')).toBe(glyphOf(NAV_ITEMS.find((i) => i.path === '/cultivars')!.iconActive))
+    expect(screen.getByRole('link', { name: 'Parceiros' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('does not match a destination whose path merely starts with another', () => {
+    renderSidebar('/partnersX')
+    expect(screen.getByRole('link', { name: 'Parceiros' })).not.toHaveAttribute('aria-current')
+  })
+
   it('fills the active destination glyph and outlines the rest', () => {
     renderSidebar('/users')
     const users = NAV_ITEMS.find((i) => i.path === '/users')!

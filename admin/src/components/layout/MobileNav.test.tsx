@@ -41,6 +41,19 @@ describe('MobileNav', () => {
     expect(screen.getByRole('link', { name: 'Parceiros' })).not.toHaveAttribute('aria-current')
   })
 
+  it('keeps the parent destination active on its record pages, current only on the exact route', () => {
+    renderNav('/partners/abc')
+    const partners = screen.getByRole('link', { name: 'Parceiros' })
+    expect(partners).toHaveAttribute('aria-current', 'true')
+    expect(glyphInLink('Parceiros')).toBe(glyphOf(NAV_ITEMS.find((i) => i.path === '/partners')!.iconActive))
+    expect(screen.getByRole('link', { name: 'Marcas' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('does not match a destination whose path merely starts with another', () => {
+    renderNav('/partnersX')
+    expect(screen.getByRole('link', { name: 'Parceiros' })).not.toHaveAttribute('aria-current')
+  })
+
   it('renders the sliding indicator inside the active destination only', () => {
     // One pill per bar, parented by the active link: two would cross-fade instead of
     // travelling.

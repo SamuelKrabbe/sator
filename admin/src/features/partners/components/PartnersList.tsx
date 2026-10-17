@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
-import { Box, Button, Flex, Icon, Image, Link, Skeleton, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
-import { MdAdd, MdHideImage, MdList, MdSearch } from "react-icons/md";
+import { Box, Flex, Icon, Image, Link, Skeleton, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
+import { MdHideImage, MdList, MdSearch } from "react-icons/md";
 import { CardActions, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay } from "@/components/ui";
-import { usePageHeader, PageActions } from "@/components/layout";
+import { usePageHeader, PageActions, CreateAction } from "@/components/layout";
 import { type PartnerResponse } from "@/features/partners/types";
 import { usePartners } from "@/features/partners/context";
 import { useImageURLs } from "@/features/images";
@@ -133,15 +133,7 @@ export function PartnersList() {
                                 />
                             </Box>
                         </HeaderActionOverlay>
-                        <Button
-                            bg="primary" color="onPrimary" size="md" textStyle="label" flexShrink={0}
-                            _hover={{ bg: "primaryHover" }}
-                            aria-label={t('partners.addButton')}
-                            onClick={openAdd}
-                        >
-                            <MdAdd />
-                            <Box as="span" display={{ base: "none", md: "inline" }}>{t('partners.addButton')}</Box>
-                        </Button>
+                        <CreateAction label={t('partners.addButton')} onClick={openAdd} />
                     </PageActions>
 
                     {paginated.length === 0 ? (

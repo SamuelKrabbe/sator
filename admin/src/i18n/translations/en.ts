@@ -187,8 +187,6 @@ export const en = {
     searchPlaceholder: 'Search cultivar...',
     columnName: 'Name',
     columnIsBrs: 'BRS',
-    columnActions: 'Actions',
-    detailsButton: 'Details',
     editAria: 'Edit',
     confirmButton: 'Confirm',
     emptyState: 'No cultivars found.',

@@ -28,3 +28,18 @@ export const NAV_ITEMS: NavItem[] = [
     { labelKey: "nav.footer", path: "/footer", icon: MdOutlineCallToAction, iconActive: MdCallToAction, section: "management", inMobileBar: false },
     { labelKey: "nav.profile", path: "/profile", icon: MdOutlineAccountCircle, iconActive: MdAccountCircle, section: "mobile", inMobileBar: false },
 ];
+
+export type NavMatch = 'exact' | 'child' | null;
+
+// A record page (/partners/:id) keeps its list destination lit; the trailing slash
+// stops /partnersX from matching /partners.
+export function matchNavItem(pathname: string, item: NavItem): NavMatch {
+    if (pathname === item.path) return 'exact';
+    return pathname.startsWith(`${item.path}/`) ? 'child' : null;
+}
+
+// WAI-ARIA reserves "page" for the page itself; a child page is only inside the destination.
+export function navAriaCurrent(match: NavMatch): 'page' | 'true' | undefined {
+    if (match === 'exact') return 'page';
+    return match === 'child' ? 'true' : undefined;
+}

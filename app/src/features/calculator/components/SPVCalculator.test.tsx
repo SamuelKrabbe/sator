@@ -282,6 +282,47 @@ describe('SPVCalculator flow', () => {
         await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
     }, 15000)
 
+    // motion makes a whileTap wrapper focusable, so Tab used to land on a div that
+    // Enter cannot activate.
+    it('calculates when Tab moves from the last field to the button and Enter is pressed', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+
+        await loginAs('ABCD')
+
+        const user = userEvent.setup()
+        const [cultivarSelect] = await waitFor(() => {
+            const combos = screen.getAllByRole('combobox')
+            expect(combos).toHaveLength(3)
+            return combos
+        })
+
+        await user.click(cultivarSelect)
+        await user.click(await screen.findByRole('option', { name: cultivar().name }))
+        await user.click(await screen.findByRole('option', { name: 'Podium' }))
+        await user.click(await screen.findByRole('option', { name: 'À lanço' }))
+
+        const numericInputs = screen
+            .getAllByRole('textbox')
+            .filter(el => el.getAttribute('data-testid') !== 'known-pms-input')
+        const [purityInput, viabilityInput, germinationInput, weightInput, priceInput] = numericInputs
+
+        await user.type(purityInput, '99')
+        await user.type(viabilityInput, '90')
+        await user.type(germinationInput, '85')
+        await user.type(weightInput, '15')
+        await user.type(priceInput, '25')
+        await user.tab()
+        expect(screen.getByRole('button', { name: 'Calcular resultados' })).toHaveFocus()
+        await user.keyboard('{Enter}')
+
+        await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
+        // The result's own press wrappers must stay out of the Tab order too.
+        // Ark parts (the toast root) are focusable on purpose; a bare div is not.
+        const wrappers = screen.getAllByRole('button').map(button => button.parentElement)
+        expect(wrappers.filter(el => el?.getAttribute('tabindex') === '0' && !el.hasAttribute('data-scope'))).toHaveLength(0)
+    }, 15000)
+
     // Guards the crash where a cultivar change left customPMS null while the field
     // rendered empty, so Calculate sailed past validation.
     it('requires a typed PMS after switching to a cultivar with no recorded value for the selected standard', async () => {
