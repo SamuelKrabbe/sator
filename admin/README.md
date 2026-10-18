@@ -202,6 +202,9 @@ once ran a stale fork whose update button did nothing at all, on every device.
 That button is gone: updates are silent and applied only at the start of a visit,
 from `main.tsx`.
 `app/README.md`'s service-worker section explains the rest and applies verbatim.
+Precaching no chunks makes a stale `lazy()` import likelier here, not rarer: any
+deploy removes the open tab's hashes. `AppErrorBoundary` is a per-app copy of
+`app/`'s, outside the CI diff.
 
 Per-app is the precache list in `vite.config.ts`: `admin/` precaches only
 `index.html` plus icons, enough to install and serve the SPA navigation fallback.

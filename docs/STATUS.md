@@ -91,6 +91,16 @@ on a device: the offline icon and its tip after 5s with DevTools offline, and a
 synthetic `beforeinstallprompt` dispatched before load.
 
 
+## Fixed: a startup update could blank the screen, 2026-10-18 (5.17.1)
+
+Seen on the owner's phone: opening Cultivares as 5.17.0 installed left only the
+background. The first visit loads `CultivarDetails`' chunk; the update applied at
+startup had deleted the old precache, Vercel answered the old hash with `index.html`,
+and with no error boundary the failed `lazy()` unmounted the whole root. Both apps
+now reload once on `vite:preloadError` and wrap `<App />` in `AppErrorBoundary`.
+Reproduced in Chromium against a build with the chunk deleted and an SPA fallback:
+one reload, then the error state instead of a blank page. Not checked on a device.
+
 ## Landed: phone-first PDF reports, 2026-10-18 (5.17.0, `development`)
 
 Both reports default to a 105×187 mm phone page; A4 is an option in both dialogs,

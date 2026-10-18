@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { registerServiceWorker } from './pwa'
+import { registerServiceWorker, reloadOnStaleChunk } from './pwa'
 
 // Covers what broke on a real phone: a build that is downloaded but never taken
 // over, and a worker the OS froze that answers nothing at all.
@@ -226,5 +226,30 @@ describe('registerServiceWorker', () => {
 
         await vi.advanceTimersByTimeAsync(1000)
         expect(navigator.serviceWorker.register).not.toHaveBeenCalled()
+    })
+})
+
+describe('reloadOnStaleChunk', () => {
+    function failChunk(): Event {
+        const event = new Event('vite:preloadError', { cancelable: true })
+        window.dispatchEvent(event)
+        return event
+    }
+
+    it('reloads onto the current build when a chunk of the replaced one fails to load', () => {
+        const dispose = reloadOnStaleChunk()
+        failChunk()
+        dispose()
+
+        expect(reload).toHaveBeenCalledTimes(1)
+    })
+
+    it('reloads only once a session, so a chunk that keeps failing cannot loop', () => {
+        const dispose = reloadOnStaleChunk()
+        failChunk()
+        failChunk()
+        dispose()
+
+        expect(reload).toHaveBeenCalledTimes(1)
     })
 })

@@ -103,6 +103,26 @@ async function applyWaitingWorker(worker: ServiceWorker, reload: () => void): Pr
     }
 }
 
+// Startup's update deletes the old precache under a document still running the old build,
+// and the host answers a missing chunk with index.html. Its next lazy import cannot load.
+const CHUNK_RELOAD_KEY = 'pwa-chunk-reload'
+
+export function reloadOnStaleChunk(): () => void {
+    const onPreloadError = () => {
+        try {
+            // A second failure after the reload is not a stale build; the error boundary shows it.
+            if (sessionStorage.getItem(CHUNK_RELOAD_KEY) !== null) return
+            sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
+        } catch (error) {
+            console.warn('Could not flag the chunk reload', error)
+            return
+        }
+        window.location.reload()
+    }
+    window.addEventListener('vite:preloadError', onPreloadError)
+    return () => window.removeEventListener('vite:preloadError', onPreloadError)
+}
+
 // Applied at startup or on a long-absence resume, never mid-visit and never by prompt:
 // users sell with the app open. app/README.md, "Service worker updates".
 export function registerServiceWorker(): () => void {

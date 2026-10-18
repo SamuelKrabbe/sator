@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { Provider, Toaster } from '@/components/ui'
 import { BootHandoff } from '@/components/common'
-import { registerServiceWorker } from '@/lib/pwa'
+import { registerServiceWorker, reloadOnStaleChunk } from '@/lib/pwa'
+import { AppErrorBoundary } from '@/components/common/AppErrorBoundary'
 import { AuthProvider } from "@/features/auth";
 import { EventsProvider } from "@/features/events";
 import { CultivarsProvider } from "@/features/cultivars";
@@ -24,6 +25,7 @@ window.addEventListener('error', (e) => {
 // Outside React on purpose: a new build is applied while the boot screen is still
 // up, and nothing about it belongs in the UI.
 registerServiceWorker()
+reloadOnStaleChunk()
 
 createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
@@ -36,7 +38,9 @@ createRoot(document.getElementById('root')!).render(
                   <Provider>
                     <MotionConfig reducedMotion="user">
                       <BootHandoff />
-                      <App />
+                      <AppErrorBoundary>
+                        <App />
+                      </AppErrorBoundary>
                       <Toaster />
                     </MotionConfig>
                   </Provider>

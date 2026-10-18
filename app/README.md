@@ -119,6 +119,12 @@ precache under a page whose lazy chunks resolved to old hashes. `pwa.ts` hands
 over and reloads **only once the new worker reports activated**; a timed reload
 comes back on the old precache and offers the same update forever.
 
+A lazy chunk can still miss: the handover at startup deletes the old precache while
+the old document is on screen, and Vercel answers a missing hash with `index.html`.
+`reloadOnStaleChunk` reloads once a session on `vite:preloadError`, onto the build
+now installed; `AppErrorBoundary` around `<App />` catches whatever is left, which
+before it unmounted the root and left only the page colour.
+
 The worker never routes the SSE stream (`Accept: text/event-stream`). An
 `EventSource` request handled by the worker is a fetch event that never ends, and
 a waiting worker cannot activate while the old one still has one in flight, so
