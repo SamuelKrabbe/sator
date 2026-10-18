@@ -1,3 +1,4 @@
+import { SegmentGroup } from '@chakra-ui/react'
 import type { FieldValidator, FormState } from '@/features/calculator'
 import { NumericField, validatePercentRange, validatePositive } from '@/features/calculator'
 import { useLanguage } from '@/i18n'
@@ -16,36 +17,73 @@ interface FieldSpec {
     unit: string;
     validate: FieldValidator;
     last: boolean;
+    helperText?: string;
 }
 
 export function NumericFields({ form, onUpdate, showErrors }: NumericFieldsProps) {
     const { t, language } = useLanguage();
     const currencySymbol = language === 'pt' ? 'R$' : 'US$';
+    const isTarget = form.quantityMode === 'target';
+    const unit = form.plantationMethod === 'inline' ? t('calculator.unitLinearM') : t('calculator.unitM2');
+
+    const quantityField: FieldSpec = isTarget
+        ? {
+            id: 'plantTarget',
+            // The same number the result shows as established plants, so it carries the same name.
+            label: t('calculator.establishedPlantsPerUnit', { unit }),
+            unit: '',
+            validate: validatePositive,
+            last: false,
+            helperText: t('calculator.targetHelper'),
+        }
+        : { id: 'weightPerHectare', label: t('calculator.weightPerHectareLabel'), unit: 'kg', validate: validatePositive, last: false };
 
     const fields: FieldSpec[] = [
         { id: 'purityPoint', label: t('calculator.purityLabel'), unit: '%', validate: validatePercentRange, last: false },
         { id: 'viability', label: t('calculator.viabilityLabel'), unit: '%', validate: validatePercentRange, last: false },
         { id: 'germination', label: t('calculator.germinationLabel'), unit: '%', validate: validatePercentRange, last: false },
-        { id: 'weightPerHectare', label: t('calculator.weightPerHectareLabel'), unit: 'kg', validate: validatePositive, last: false },
+        quantityField,
         { id: 'pricePerKg', label: t('calculator.pricePerKgLabel', { currencySymbol }), unit: currencySymbol, validate: validatePositive, last: true },
     ];
 
+    const renderField = (f: FieldSpec) => (
+        <NumericField
+            key={f.id}
+            label={f.label}
+            placeholder={t('calculator.valuePlaceholder')}
+            value={form[f.id] ?? ''}
+            onChange={(value) => onUpdate(f.id, value)}
+            validate={f.validate}
+            unit={f.unit || undefined}
+            unitPosition={f.id === 'pricePerKg' ? 'prefix' : 'suffix'}
+            onEnter={f.last ? 'submit' : 'advance'}
+            showError={showErrors}
+            helperText={f.helperText}
+        />
+    );
+
     return (
         <>
-            {fields.map(f => (
-                <NumericField
-                    key={f.id}
-                    label={f.label}
-                    placeholder={t('calculator.valuePlaceholder')}
-                    value={form[f.id] ?? ''}
-                    onChange={(value) => onUpdate(f.id, value)}
-                    validate={f.validate}
-                    unit={f.unit}
-                    unitPosition={f.id === 'pricePerKg' ? 'prefix' : 'suffix'}
-                    onEnter={f.last ? 'submit' : 'advance'}
-                    showError={showErrors}
+            {fields.slice(0, 3).map(renderField)}
+            {/* M3 segmented button: two peers that change which field follows, full width on a phone. */}
+            <SegmentGroup.Root
+                aria-label={t('calculator.quantityModeLabel')}
+                value={form.quantityMode}
+                onValueChange={(e) => onUpdate('quantityMode', e.value ?? 'weight')}
+                size="md"
+                width={{ base: "full", sm: "fit-content" }}
+                boxSizing="border-box"
+                css={{ '& [data-part="item"]': { flex: 1, justifyContent: 'center' } }}
+            >
+                <SegmentGroup.Indicator bg="secondaryContainer" boxShadow="none" />
+                <SegmentGroup.Items
+                    items={[
+                        { value: 'weight', label: t('calculator.modeWeight') },
+                        { value: 'target', label: t('calculator.modeTarget') },
+                    ]}
                 />
-            ))}
+            </SegmentGroup.Root>
+            {fields.slice(3).map(renderField)}
         </>
     );
 }

@@ -210,6 +210,15 @@ a pick it advances to the next field from `onExitComplete` plus one frame, becau
 zag refocuses the input one frame after closing and would close a select opened
 sooner.
 
+### Reverse calculation
+
+A segmented control above the weight field switches the form between kg/ha and a
+plant target (`FormState.quantityMode`, `plantTarget`). In target mode `calculate()`
+derives kg/ha through `resolveQuantity` (`utils/spvCalculations.ts`) and the result
+leads with "Quantidade necessária". Anything that reads a stored form (the session
+form, comparison entries) goes through `normalizeForm`, since snapshots from before
+5.16.0 lack both fields and must read as kg/ha mode. Details: `docs/HANDOFF.md` §2.1.
+
 ### Offline indicator
 
 `Header` shows an `MdCloudOff` button only while `useOffline()` holds: the browser

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { type ComparisonEntry, type FormState } from '@/features/calculator';
+import { normalizeForm } from '../utils/formState';
 import { useLanguage } from '@/i18n';
 import { writeSession } from '@/lib/sessionStore';
 import { warnComparisonsDropped, warnPersistenceFailed } from './persistence';
@@ -54,6 +55,8 @@ const FORM_FIELDS: (keyof FormState)[] = [
   'germination',
   'weightPerHectare',
   'pricePerKg',
+  'quantityMode',
+  'plantTarget',
 ];
 
 function isSameCalculation(a: ComparisonEntry, b: ComparisonEntry): boolean {
@@ -67,7 +70,7 @@ export function useComparisons() {
   const { t } = useLanguage();
   const [stored] = useState(() => readArrayFromStorage<ComparisonEntry>(COMPARISONS_STORAGE_KEY));
   const [comparisons, setComparisons] = useState<ComparisonEntry[]>(
-    () => stored.entries.slice(0, MAX_COMPARISONS),
+    () => stored.entries.slice(0, MAX_COMPARISONS).map((e) => ({ ...e, form: normalizeForm(e.form) })),
   );
   // Reported once per mount, not once per session: a user who reopens the page
   // and finds it empty again deserves the same explanation again.

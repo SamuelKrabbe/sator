@@ -3,7 +3,8 @@ import { renderHook, act } from '@testing-library/react'
 import type { SSEEvent } from '@/features/events'
 import { toaster } from '@/components/ui'
 import { dictionaries } from '@/i18n'
-import { emptyForm, useSPVCalculator } from './useSpvCalculator'
+import { emptyForm } from '@/features/calculator'
+import { useSPVCalculator } from './useSpvCalculator'
 
 // Mutated directly so a plain rerender picks up a new SSE event, as the real
 // provider would.
@@ -465,5 +466,47 @@ describe('useSPVCalculator area', () => {
     const { result } = renderHook(() => useSPVCalculator())
 
     expect(result.current.areaInput).toBe('7,5')
+  })
+})
+
+describe('useSPVCalculator target mode', () => {
+  beforeEach(() => sessionStorage.clear())
+
+  const targetForm = {
+    ...emptyForm,
+    cultivarName: 'Marandu',
+    cultivarStandard: 's1',
+    plantationMethod: 'throw' as const,
+    purityPoint: '99',
+    viability: '90',
+    germination: '80',
+    pricePerKg: '30',
+    quantityMode: 'target' as const,
+    plantTarget: '30',
+  }
+
+  it('calculate derives kg/ha, writes it into the form and runs the forward calculation on it', () => {
+    const { result } = renderHook(() => useSPVCalculator())
+    act(() => { result.current.setForm(targetForm) })
+
+    act(() => { result.current.calculate() })
+
+    // 30 x 10 / (8 g PMS: 125 x .99 x .9 x .8) = 3.367, up to 0.1.
+    expect(result.current.form.weightPerHectare).toBe('3,4')
+    expect(result.current.result?.investmentPerHectare).toBe('102')
+    expect(Number(result.current.result?.establishedPlantsPerM2)).toBeGreaterThanOrEqual(30)
+  })
+
+  it('reads a cached form without the new fields as kg/ha mode', () => {
+    const { quantityMode, plantTarget, ...cached } = targetForm
+    void quantityMode
+    void plantTarget
+    sessionStorage.setItem('spv-calculator-form', JSON.stringify(cached))
+
+    const { result } = renderHook(() => useSPVCalculator())
+
+    expect(result.current.form.quantityMode).toBe('weight')
+    expect(result.current.form.plantTarget).toBe('')
+    expect(result.current.form.purityPoint).toBe('99')
   })
 })

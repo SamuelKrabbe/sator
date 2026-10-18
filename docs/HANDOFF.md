@@ -56,6 +56,20 @@ established plants per m²    = pure viable seeds per m² × germination
 investment per hectare       = price per kg × kg/ha
 ```
 
+The seller can also ask for the kg/ha that reaches a plant target. Every result is
+linear in kg/ha, so the formula is solved for it (`requiredWeightPerHectare` in
+`utils/formState.ts`; spacing is centimetres in the form, metres here):
+
+```
+kg/ha (broadcast) = target × 10 ÷ (pure viable seeds per gram × germination)
+kg/ha (inline)    = target × 10 ÷ (pure viable seeds per gram × spacing m × germination)
+```
+
+The target is established plants per m² (per linear metre inline). The result is
+rounded **up** to 0.1 so the target is met, with an epsilon so float noise such as
+30.000000000000004 does not add a whole step. The figure is written into the form and
+the forward calculation runs on it unchanged.
+
 Two properties matter more than the arithmetic. **Nothing rounds before a view
 formats it** — `computeRawResults` returns raw numbers and the comparison feature
 derives from the same function, so the table and the report cannot disagree.

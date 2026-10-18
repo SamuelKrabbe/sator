@@ -242,6 +242,8 @@ describe('SPVCalculator flow', () => {
             germination: '85',
             weightPerHectare: '15',
             pricePerKg: '25',
+            quantityMode: 'weight',
+            plantTarget: '',
         }
 
         const numericInputs = screen
@@ -765,6 +767,8 @@ describe('SPVCalculator load channel', () => {
             germination: '85',
             weightPerHectare: '15',
             pricePerKg: '25',
+            quantityMode: 'weight',
+            plantTarget: '',
         }
         sessionStorage.setItem('spv-calculator-form', JSON.stringify(held))
         sessionStorage.setItem('spv-calculator-result', JSON.stringify(calculateResults(held, cultivar(), standards(), 'pt')))
@@ -896,6 +900,8 @@ describe('SPVCalculator edit from the comparison', () => {
         germination: '85',
         weightPerHectare: '15',
         pricePerKg: '25',
+        quantityMode: 'weight',
+        plantTarget: '',
     })
 
     const entry = (id: string, areaHa?: string) => ({
@@ -965,5 +971,117 @@ describe('SPVCalculator edit from the comparison', () => {
         expect(screen.queryByDisplayValue(cultivar().name)).not.toBeInTheDocument()
         expect(create).not.toHaveBeenCalledWith(expect.objectContaining({ action: expect.anything() }))
     }, 20000)
+})
+
+describe('SPVCalculator reverse calculation', () => {
+    const FORM_KEY = 'spv-calculator-form'
+
+    // PMS 200 is typed ("Outro"), so the numbers match the formula's worked example.
+    const targetForm = (overrides: Partial<FormState> = {}): FormState => ({
+        cultivarName: cultivar().name,
+        cultivarStandard: 'other',
+        customPMS: '200',
+        plantationMethod: 'throw',
+        plantationLineSpacing: '',
+        purityPoint: '98',
+        viability: '90',
+        germination: '85',
+        weightPerHectare: '',
+        pricePerKg: '25',
+        quantityMode: 'target',
+        plantTarget: '30',
+        ...overrides,
+    })
+
+    const seed = (form: object) => sessionStorage.setItem(FORM_KEY, JSON.stringify(form))
+    const storedForm = () => JSON.parse(sessionStorage.getItem(FORM_KEY) ?? '{}') as FormState
+
+    beforeEach(() => {
+        acceptLegalTerms()
+        localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify(brand()))
+    })
+
+    async function calculate(user: ReturnType<typeof userEvent.setup>) {
+        // The input shows the seeded name before the list loads, and Calculate does nothing
+        // until it has: an option in the list is the sign it is there.
+        await user.click(await screen.findByDisplayValue(cultivar().name))
+        await screen.findByRole('option', { name: cultivar().name })
+        await user.keyboard('{Escape}')
+        await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
+    }
+
+    it('target mode computes kg/ha, writes it into the form and leads the result with it', async () => {
+        seed(targetForm())
+        renderApp('/')
+        const user = userEvent.setup()
+
+        await calculate(user)
+
+        expect(await screen.findByText('Quantidade necessária: 80,1 kg/ha')).toBeInTheDocument()
+        await waitFor(() => expect(storedForm().weightPerHectare).toBe('80,1'))
+    }, 15000)
+
+    it('swaps the kg/ha field for the target field in target mode', async () => {
+        seed(targetForm())
+        renderApp('/')
+
+        expect(await screen.findByLabelText('Plantas estabelecidas / m²')).toHaveValue('30')
+        expect(screen.queryByLabelText('Kg por hectare')).not.toBeInTheDocument()
+        expect(screen.getByRole('radio', { name: 'Meta de plantas' })).toBeChecked()
+    }, 15000)
+
+    it('inline changes the target label to per linear metre', async () => {
+        seed(targetForm({ plantationMethod: 'inline', plantationLineSpacing: '50' }))
+        renderApp('/')
+
+        expect(await screen.findByLabelText('Plantas estabelecidas / m linear')).toBeInTheDocument()
+    }, 15000)
+
+    it('switching mode clears the result', async () => {
+        seed(targetForm())
+        renderApp('/')
+        const user = userEvent.setup()
+        await calculate(user)
+        await screen.findByText('Quantidade necessária: 80,1 kg/ha')
+
+        await user.click(screen.getByText('Quantidade (kg/ha)'))
+
+        await waitFor(() => expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument())
+        expect(screen.getByLabelText('Kg por hectare')).toBeInTheDocument()
+    }, 15000)
+
+    it('Calculate in target mode with blank purity marks purity and focuses it', async () => {
+        seed(targetForm({ purityPoint: '' }))
+        renderApp('/')
+        const user = userEvent.setup()
+
+        await calculate(user)
+
+        expect(await screen.findAllByText('Campo obrigatório.')).toHaveLength(1)
+        await waitFor(() => expect(screen.getByLabelText(/Ponto de pureza/)).toHaveFocus())
+        expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument()
+    }, 15000)
+
+    it('a blank target is marked, not the hidden kg/ha', async () => {
+        seed(targetForm({ plantTarget: '' }))
+        renderApp('/')
+        const user = userEvent.setup()
+
+        await calculate(user)
+
+        expect(await screen.findAllByText('Campo obrigatório.')).toHaveLength(1)
+        await waitFor(() => expect(screen.getByLabelText('Plantas estabelecidas / m²')).toHaveFocus())
+    }, 15000)
+
+    it('a form cached before the feature opens in kg/ha mode', async () => {
+        const { quantityMode, plantTarget, ...cached } = targetForm({ weightPerHectare: '15' })
+        void quantityMode
+        void plantTarget
+        seed(cached)
+        renderApp('/')
+
+        expect(await screen.findByLabelText('Kg por hectare')).toHaveValue('15')
+        expect(screen.getByRole('radio', { name: 'Quantidade (kg/ha)' })).toBeChecked()
+    }, 15000)
 })
 

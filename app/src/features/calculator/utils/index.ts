@@ -4,6 +4,7 @@ export * from './comparisonFormat';
 export * from './comparisonMetrics';
 export * from './comparisonReport';
 export * from './entryLabel';
+export * from './formState';
 export * from './shareText';
 export * from './spvCalculations';
 export * from './staleSelection';

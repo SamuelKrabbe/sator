@@ -24,6 +24,8 @@ const form = (name: string, germination = '100'): FormState => ({
   germination,
   weightPerHectare: '4',
   pricePerKg: '30',
+  quantityMode: 'weight',
+  plantTarget: '',
 })
 
 const result: Result = {
@@ -56,6 +58,22 @@ describe('buildResultShareText', () => {
     expect(text).toContain('Área (ha): 10')
     expect(text).toContain('Sementes totais: 40 Kg')
     expect(text).toContain('Investimento total: R$')
+  })
+
+  it('prints the target and the required quantity only for a target-mode form', () => {
+    const targeted = { ...form('Marandu'), quantityMode: 'target' as const, plantTarget: '30', weightPerHectare: '80,1' }
+    const text = buildResultShareText({ ...base, form: targeted, areaHa: null })
+    expect(text).toContain('Meta: 30 plantas / m²')
+    expect(text).toContain('Quantidade necessária: 80,1 kg/ha')
+
+    const plain = buildResultShareText({ ...base, areaHa: null })
+    expect(plain).not.toContain('Meta')
+    expect(plain).not.toContain('Quantidade necessária')
+  })
+
+  it('names the target per linear metre when inline', () => {
+    const targeted = { ...form('Marandu'), plantationMethod: 'inline' as const, quantityMode: 'target' as const, plantTarget: '15', weightPerHectare: '80,1' }
+    expect(buildResultShareText({ ...base, form: targeted, areaHa: null })).toContain('Meta: 15 plantas / m linear')
   })
 
   it('carries no link', () => {

@@ -1,6 +1,6 @@
 import { Button, Card, CloseButton, HStack, Stack, Text } from '@chakra-ui/react'
 import { MdEdit } from 'react-icons/md'
-import { formatCountValue, formatCurrency } from '@/utils/formatting'
+import { formatCountValue, formatCurrency, formatValue } from '@/utils/formatting'
 import { parseCalculatedNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { MetricRow } from '@/components/common'
@@ -53,6 +53,12 @@ export function ComparisonCard({ entry, onRemove, onEdit, countScale }: Comparis
                         label={t('calculator.pureSeedsPerUnit', { unit })}
                         value={formatCountValue(parseCalculatedNumber(seedsPerUnit), locale, countScale)}
                     />
+                    {entry.form.quantityMode === 'target' && (
+                        <CardRow
+                            label={t('pdf.target')}
+                            value={t('calculator.targetValue', { value: formatValue(entry.form.plantTarget, locale, language), unit })}
+                        />
+                    )}
                     <CardRow
                         label={t('calculator.weightPerHectareLabel')}
                         value={entry.form.weightPerHectare}

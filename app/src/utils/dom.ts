@@ -16,9 +16,9 @@ export function focusAndScrollIntoView(el: HTMLElement): void {
   }, 300)
 }
 
-// Skips read-only fields, Chakra's hidden native select and tabindex=-1 buttons (a combobox
-// chevron); other buttons stay so a Select trigger finds its place.
-const FOCUSABLE_SELECTOR = 'input:not([disabled]):not([readonly]):not([aria-hidden="true"]), select:not([disabled]):not([aria-hidden="true"]), button:not([disabled]):not([aria-hidden="true"]):not([tabindex="-1"])'
+// Skips read-only fields, radios (a segmented control is not typed into), Chakra's hidden native
+// select and tabindex=-1 buttons (a combobox chevron); other buttons stay so a Select trigger finds its place.
+const FOCUSABLE_SELECTOR = 'input:not([disabled]):not([type="radio"]):not([readonly]):not([aria-hidden="true"]), select:not([disabled]):not([aria-hidden="true"]), button:not([disabled]):not([aria-hidden="true"]):not([tabindex="-1"])'
 
 // Shared by every advance-to-next-field path, so DOM order is inferred once.
 export function focusNextField(current: HTMLElement, delay = 0): void {

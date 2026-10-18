@@ -140,6 +140,8 @@ describe('addComparison refusals', () => {
                 germination: '80',
                 weightPerHectare: '10',
                 pricePerKg: '25',
+                quantityMode: 'weight',
+                plantTarget: '',
                 ...overrides,
             },
             result: { pms: '8' },
@@ -169,5 +171,72 @@ describe('addComparison refusals', () => {
         act(() => { result.current.addComparison(dupEntry('a')) })
         act(() => { result.current.addComparison(dupEntry('b', { pricePerKg: '26' })) })
         act(() => { expect(result.current.addComparison(dupEntry('c', { pricePerKg: '27' }))).toBe('full') })
+    })
+})
+
+describe('entries cached before the reverse calculation', () => {
+    beforeEach(() => {
+        sessionStorage.clear()
+    })
+
+    const cachedForm = {
+        cultivarName: 'Humidicola',
+        cultivarStandard: 'other',
+        customPMS: '8',
+        plantationMethod: 'throw',
+        plantationLineSpacing: '',
+        purityPoint: '98',
+        viability: '90',
+        germination: '80',
+        weightPerHectare: '10',
+        pricePerKg: '25',
+    }
+
+    it('reads as kg/ha mode with no target', () => {
+        sessionStorage.setItem(
+            KEY,
+            JSON.stringify([{ id: 'old', addedAt: 1, cultivarName: 'Humidicola', standardName: '', form: cachedForm, result: { pms: '8' } }]),
+        )
+
+        const { result } = renderHook(() => useComparisons())
+
+        expect(result.current.comparisons[0].form.quantityMode).toBe('weight')
+        expect(result.current.comparisons[0].form.plantTarget).toBe('')
+    })
+
+    it('is a duplicate of the same calculation made today', () => {
+        sessionStorage.setItem(
+            KEY,
+            JSON.stringify([{ id: 'old', addedAt: 1, cultivarName: 'Humidicola', standardName: '', form: cachedForm, result: { pms: '8' } }]),
+        )
+        const { result } = renderHook(() => useComparisons())
+        const today = {
+            id: 'new',
+            addedAt: 2,
+            cultivarName: 'Humidicola',
+            standardName: '',
+            form: { ...cachedForm, quantityMode: 'weight', plantTarget: '' },
+            result: { pms: '8' },
+        } as unknown as ComparisonEntry
+
+        act(() => { expect(result.current.addComparison(today)).toBe('duplicate') })
+    })
+
+    it('tells a target-mode calculation from the same weight typed by hand', () => {
+        sessionStorage.setItem(
+            KEY,
+            JSON.stringify([{ id: 'old', addedAt: 1, cultivarName: 'Humidicola', standardName: '', form: cachedForm, result: { pms: '8' } }]),
+        )
+        const { result } = renderHook(() => useComparisons())
+        const targeted = {
+            id: 'new',
+            addedAt: 2,
+            cultivarName: 'Humidicola',
+            standardName: '',
+            form: { ...cachedForm, quantityMode: 'target', plantTarget: '30' },
+            result: { pms: '8' },
+        } as unknown as ComparisonEntry
+
+        act(() => { expect(result.current.addComparison(targeted)).toBe('added') })
     })
 })

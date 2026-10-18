@@ -201,6 +201,8 @@ function nonBrsFormState(): FormState {
         germination: '85',
         weightPerHectare: '15',
         pricePerKg: '25',
+        quantityMode: 'weight',
+        plantTarget: '',
     }
 }
 

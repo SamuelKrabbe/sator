@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateResults, computeRawResults, getPMS, isCustomStandard, isFormValid } from './spvCalculations';
+import { calculateResults, computeRawResults, getPMS, isCustomStandard, isFormValid, resolveQuantity } from './spvCalculations';
 import type { StandardWithPms } from '@/features/standards';
 import type { FormState } from '@/features/calculator';
 
@@ -71,6 +71,8 @@ function baseForm(): FormState {
     germination: '85',
     weightPerHectare: '15',
     pricePerKg: '25',
+    quantityMode: 'weight',
+    plantTarget: '',
   };
 }
 
@@ -92,6 +94,38 @@ describe('isFormValid', () => {
   it('is true for a cultivar with a recorded PMS even if customPMS is a stale non-null value', () => {
     const form = { ...baseForm(), customPMS: '' };
     expect(isFormValid(form, cultivar, standards, 'pt')).toBe(true);
+  });
+
+  it('accepts a blank kg/ha in target mode', () => {
+    const form: FormState = { ...baseForm(), quantityMode: 'target', plantTarget: '30', weightPerHectare: '' };
+    expect(isFormValid(form, cultivar, standards, 'pt')).toBe(true);
+  });
+
+  it('rejects a blank target in target mode', () => {
+    const form: FormState = { ...baseForm(), quantityMode: 'target', plantTarget: '', weightPerHectare: '15' };
+    expect(isFormValid(form, cultivar, standards, 'pt')).toBe(false);
+  });
+
+  it('still rejects a blank kg/ha in kg/ha mode', () => {
+    expect(isFormValid({ ...baseForm(), weightPerHectare: '' }, cultivar, standards, 'pt')).toBe(false);
+  });
+});
+
+describe('resolveQuantity', () => {
+  it('leaves a kg/ha form untouched', () => {
+    const form = baseForm();
+    expect(resolveQuantity(form, cultivar, standards, 'pt')).toBe(form);
+  });
+
+  it('fills kg/ha from the target in target mode', () => {
+    // PMS 12.5: 30 x 10 / (80 x .99 x .9 x .85) = 4.95, up to 5.
+    const form: FormState = { ...baseForm(), quantityMode: 'target', plantTarget: '30', weightPerHectare: '' };
+    expect(resolveQuantity(form, cultivar, standards, 'pt')?.weightPerHectare).toBe('5');
+  });
+
+  it('is null when the requirement cannot be computed', () => {
+    const form: FormState = { ...baseForm(), quantityMode: 'target', plantTarget: '' };
+    expect(resolveQuantity(form, cultivar, standards, 'pt')).toBeNull();
   });
 });
 

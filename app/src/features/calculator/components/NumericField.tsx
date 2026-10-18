@@ -19,6 +19,8 @@ interface NumericFieldProps {
     testId?: string
     // Submit marks every field at once, including ones the user never visited.
     showError?: boolean
+    // Supporting text under the field; an error takes its place, as in M3.
+    helperText?: string
 }
 
 export function NumericField({
@@ -32,6 +34,7 @@ export function NumericField({
     onEnter = 'advance',
     testId,
     showError = false,
+    helperText,
 }: NumericFieldProps) {
     const { t, language } = useLanguage()
     const [touched, setTouched] = useState(false)
@@ -83,10 +86,14 @@ export function NumericField({
                     color="text"
                 />
             </InputGroup>
-            {errorKey && (
+            {errorKey ? (
                 <Field.ErrorText textStyle="bodySm" color="danger">
                     {t(errorKey)}
                 </Field.ErrorText>
+            ) : helperText && (
+                <Field.HelperText textStyle="bodySm" color="muted">
+                    {helperText}
+                </Field.HelperText>
             )}
         </Field.Root>
     )

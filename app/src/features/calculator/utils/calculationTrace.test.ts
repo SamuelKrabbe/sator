@@ -14,6 +14,8 @@ const form: FormState = {
   germination: '70',
   weightPerHectare: '10',
   pricePerKg: '25',
+  quantityMode: 'weight',
+  plantTarget: '',
 }
 
 // "239.757" back to 239757: parseNumber would read that dot as a decimal point.

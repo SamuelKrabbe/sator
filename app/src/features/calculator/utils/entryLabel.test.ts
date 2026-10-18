@@ -20,6 +20,8 @@ const form = (overrides: Partial<FormState> = {}): FormState => ({
   germination: '80',
   weightPerHectare: '10',
   pricePerKg: '25',
+  quantityMode: 'weight',
+  plantTarget: '',
   ...overrides,
 })
 

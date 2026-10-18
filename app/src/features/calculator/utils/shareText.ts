@@ -1,5 +1,5 @@
 import type { DictKey, Language } from '@/i18n'
-import { formatCountValue, formatCurrency, formatDeltaPercent, formatMass, toLocaleFormat } from '@/utils/formatting'
+import { formatCountValue, formatCurrency, formatDeltaPercent, formatMass, formatValue, toLocaleFormat } from '@/utils/formatting'
 import { parseCalculatedNumber, parseNumber } from '@/utils/numbers'
 import type { ComparisonEntry, FormState, Result } from '@/features/calculator'
 import { formatIndicator } from './comparisonFormat'
@@ -30,6 +30,12 @@ export function buildResultShareText({ form, result, standardName, areaHa, t, la
     line(t('calculator.cultivarLabel'), form.cultivarName),
     line(t('calculator.standardLabel'), standardName),
     line(t('calculator.methodLabel'), t(isThrow ? 'calculator.methodThrow' : 'calculator.methodInline')),
+    ...(form.quantityMode === 'target'
+      ? [
+          line(t('pdf.target'), t('calculator.targetValue', { value: formatValue(form.plantTarget, locale, language), unit })),
+          t('calculator.requiredWeight', { value: formatValue(form.weightPerHectare, locale, language) }),
+        ]
+      : []),
     line(
       t('calculator.pureSeedsPerUnit', { unit }),
       formatCountValue(isThrow ? result.pureAndViableSeedsPerM2 : result.pureAndViableSeedsPerLinearM, locale),

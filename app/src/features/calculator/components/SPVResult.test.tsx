@@ -19,6 +19,8 @@ function formState(): FormState {
         germination: '85',
         weightPerHectare: '15',
         pricePerKg: '25',
+        quantityMode: 'weight',
+        plantTarget: '',
     }
 }
 
@@ -35,12 +37,12 @@ function result(overrides: Partial<Result> = {}): Result {
 }
 
 // The area lives in the calculator now; this stands in for it.
-function WithArea({ r, weightPerHectare }: { r: Result; weightPerHectare: string }) {
+function WithArea({ r, weightPerHectare, form = formState() }: { r: Result; weightPerHectare: string; form?: FormState }) {
     const [areaInput, setAreaInput] = useState('')
     return (
         <SPVResult
             result={r}
-            formState={formState()}
+            formState={form}
             weightPerHectare={weightPerHectare}
             areaInput={areaInput}
             onAreaChange={setAreaInput}
@@ -51,8 +53,8 @@ function WithArea({ r, weightPerHectare }: { r: Result; weightPerHectare: string
     )
 }
 
-function renderResult(r: Result, weightPerHectare = '15') {
-    return render(<WithArea r={r} weightPerHectare={weightPerHectare} />)
+function renderResult(r: Result, weightPerHectare = '15', form?: FormState) {
+    return render(<WithArea r={r} weightPerHectare={weightPerHectare} form={form} />)
 }
 
 describe('SPVResult', () => {
@@ -81,6 +83,37 @@ describe('SPVResult', () => {
         await user.type(screen.getByRole('textbox'), '100,5')
 
         expect(await screen.findByText('1.508 Kg')).toBeInTheDocument()
+    })
+
+    it('leads with the required quantity in target mode', () => {
+        const form: FormState = { ...formState(), quantityMode: 'target', plantTarget: '30', weightPerHectare: '80,1' }
+        renderResult(result(), '80,1', form)
+
+        const line = screen.getByText('Quantidade necessária: 80,1 kg/ha')
+        // Before the first metric row, so the answer reads first.
+        const firstMetric = screen.getByText('Sementes puras viáveis / m²')
+        expect(line.compareDocumentPosition(firstMetric) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('prints no required-quantity line in kg/ha mode', () => {
+        renderResult(result())
+
+        expect(screen.queryByText(/Quantidade necessária/)).not.toBeInTheDocument()
+    })
+
+    it('shares the target and the required quantity in target mode', async () => {
+        const share = vi.fn(async () => {})
+        Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+        const form: FormState = { ...formState(), quantityMode: 'target', plantTarget: '30', weightPerHectare: '80,1' }
+        renderResult(result(), '80,1', form)
+        const user = userEvent.setup()
+
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+
+        const [{ text }] = share.mock.calls[0] as unknown as [{ text: string }]
+        expect(text).toContain('Meta: 30 plantas / m²')
+        expect(text).toContain('Quantidade necessária: 80,1 kg/ha')
+        Reflect.deleteProperty(navigator, 'share')
     })
 
     describe('share', () => {

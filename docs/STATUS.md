@@ -90,6 +90,23 @@ the tick another closes is dismissed before it paints. Not yet checked in Chromi
 on a device: the offline icon and its tip after 5s with DevTools offline, and a
 synthetic `beforeinstallprompt` dispatched before load.
 
+
+## Landed: calculator QoL, batch 3 of 4, 2026-10-18 (5.16.0, `development`)
+
+Batch 3 adds the reverse calculation: a segmented control above the weight field
+switches "Quantidade (kg/ha)" for "Meta de plantas", a target of established plants
+per m² (per linear metre inline). `calculate()` solves the forward formula for kg/ha,
+rounds up to 0.1, writes it into the form and runs the forward calculation on it, and
+the result leads with "Quantidade necessária". `FormState` gained `quantityMode` and
+`plantTarget`; every snapshot reader goes through `normalizeForm`, so a form or
+comparison entry cached before 5.16.0 opens in kg/ha mode. A loaded entry in target
+mode recomputes kg/ha against today's PMS before it recalculates. The comparison card
+and the shared text print the target; the shared text also carries the required kg/ha.
+`focusNextField` now skips radios, or Enter on the pegamento field landed on the
+segmented control. Not yet in the PDFs: the "Meta" line in both reports is added after
+the PDF rework merges (`pdf.target` already exists). Checked in Chromium at 360px in
+pt: both segments fit on one line at 40px; not checked on a device.
+
 ## Landed: `admin/` loads the legal documents on demand, 2026-10-17
 
 `LegalPage` is `lazy()` by path, as in `app/`, and `LEGAL_VERSION` moved to its

@@ -2,7 +2,7 @@ import { Box, Button, IconButton, Stack, Text, useBreakpointValue } from '@chakr
 import { motion } from 'motion/react'
 import { lazy, Suspense } from 'react'
 import { MdShare } from 'react-icons/md'
-import { formatCountValue, formatCurrency, formatMass } from '@/utils/formatting'
+import { formatCountValue, formatCurrency, formatMass, formatValue } from '@/utils/formatting'
 import { parseCalculatedNumber, parseNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
@@ -127,6 +127,15 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                 <Text textStyle="cardTitle" color="text" mb={4}>
                     {t('calculator.resultsTitle')}
                 </Text>
+
+                {/* The answer to a reverse calculation, so it reads before the figures it produced. */}
+                {formState.quantityMode === 'target' && (
+                    <Box bg="primaryContainer" color="onPrimaryContainer" borderRadius="control" px={3} py={2} mb={4}>
+                        <Text textStyle="body" fontWeight="semibold">
+                            {t('calculator.requiredWeight', { value: formatValue(weightPerHectare, locale, language) })}
+                        </Text>
+                    </Box>
+                )}
 
                 <Stack gap={3}>
                     <MetricRow

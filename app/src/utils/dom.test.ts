@@ -49,4 +49,17 @@ describe('focusNextField', () => {
 
     expect(document.activeElement).toBe(document.getElementById('b'))
   })
+
+  it('skips a segmented control, which is not a field to type into', () => {
+    document.body.innerHTML = `<form>
+      <input id="a" />
+      <input type="radio" name="mode" value="weight" checked />
+      <input type="radio" name="mode" value="target" />
+      <input id="b" />
+    </form>`
+
+    focusNextField(document.getElementById('a') as HTMLElement)
+
+    expect(document.activeElement).toBe(document.getElementById('b'))
+  })
 })
