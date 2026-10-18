@@ -177,6 +177,7 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
         <>
             <Button
                 size="sm"
+                w="full"
                 bg="primary"
                 color="onPrimary"
                 borderRadius="control"

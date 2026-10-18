@@ -11,7 +11,7 @@ const { drawWatermarksAndFooter } = vi.hoisted(() => ({
 
 // jsPDF binds its methods per instance, so a prototype spy sees nothing: wrap the
 // instance's own `text`, which autoTable also writes through.
-const written = vi.hoisted(() => [] as { text: string; y: number }[])
+const written = vi.hoisted(() => [] as { text: string; x: number; y: number }[])
 
 vi.mock('jspdf', async () => {
   const actual = await vi.importActual<typeof import('jspdf')>('jspdf')
@@ -20,7 +20,7 @@ vi.mock('jspdf', async () => {
       super(...args)
       const original = this.text.bind(this)
       this.text = ((text: string | string[], x: number, y: number, ...rest: unknown[]) => {
-        ;[text].flat().forEach((line) => written.push({ text: String(line), y }))
+        ;[text].flat().forEach((line) => written.push({ text: String(line), x, y }))
         return (original as (...a: unknown[]) => unknown)(text, x, y, ...rest)
       }) as typeof this.text
     }
@@ -79,6 +79,15 @@ beforeEach(() => {
 })
 
 describe('buildComparisonPdf', () => {
+  it('right-aligns each subject header over its right-aligned column', async () => {
+    written.length = 0
+    await buildComparisonPdf(a, b, { clientName: '', farmName: '' }, watermark, fallbacks, 'pt')
+    const head = written.find((line) => line.text === 'Marandu Revestida')
+    // Margin, label column and head padding: where a left-aligned header would start.
+    const leftAligned = 14 + 82 + 2.5
+    expect(head!.x).toBeGreaterThan(leftAligned + 1)
+  })
+
   it('names the file after both subjects when no client was given', async () => {
     const built = await buildComparisonPdf(a, b, { clientName: '', farmName: '' }, watermark, fallbacks, 'pt')
 

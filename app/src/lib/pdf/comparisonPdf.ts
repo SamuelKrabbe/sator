@@ -102,7 +102,12 @@ export async function buildComparisonPdf(
 
   autoTable(doc, {
     startY: currentY + 3,
-    head: [[t('comparison.indicatorsTitle'), labelA, labelB]],
+    head: [[
+      t('comparison.indicatorsTitle'),
+      // columnStyles reach only the body; a header must sit over its right-aligned numbers.
+      { content: labelA, styles: { halign: 'right' } },
+      { content: labelB, styles: { halign: 'right' } },
+    ]],
     body: rows.map((indicator) => [
       t(INDICATOR_LABEL_KEY[indicator.key]),
       formatIndicator(indicator.key, indicator.a, language, locale, rowScale(indicator.a, indicator.b)),

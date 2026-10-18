@@ -146,18 +146,24 @@ export function ComparisonPage() {
                     align={{ base: 'stretch', sm: 'center' }}
                     pt={2}
                 >
-                    <ComparisonPdfDialog entries={comparisons} />
-                    <IconButton
-                        aria-label={t('common.share')}
-                        size="sm"
-                        bg="secondaryContainer"
-                        color="onSecondaryContainer"
-                        borderRadius="control"
-                        disabled={!metrics}
-                        onClick={handleShare}
-                    >
-                        <MdShare />
-                    </IconButton>
+                    <Stack direction="row" gap={2} flex="1" minW={0}>
+                        <Box flex="1" minW={0}>
+                            <ComparisonPdfDialog entries={comparisons} />
+                        </Box>
+                        <IconButton
+                            aria-label={t('common.share')}
+                            size="sm"
+                            bg="secondaryContainer"
+                            color="onSecondaryContainer"
+                            borderRadius="control"
+                            _hover={{ bg: { _light: 'pasture.200', _dark: 'pasture.700' } }}
+                            _active={{ bg: { _light: 'pasture.300', _dark: 'pasture.900' } }}
+                            disabled={!metrics}
+                            onClick={handleShare}
+                        >
+                            <MdShare />
+                        </IconButton>
+                    </Stack>
                     <CalculationTrace entries={comparisons} labels={labels} />
                 </Stack>
             </Stack>
