@@ -461,3 +461,32 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
         expect(within(dialog).getByRole('button', { name: 'Gerar Relatório' })).not.toBeDisabled()
     }, 15000)
 })
+
+describe('GeneratePdfDialog layout', () => {
+    it('builds the phone page by default', async () => {
+        renderGeneratePdfDialog(vi.fn())
+        const user = userEvent.setup()
+
+        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        const dialog = await screen.findByRole('dialog')
+        expect(within(dialog).getByRole('radio', { name: 'Celular' })).toBeChecked()
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+
+        await waitFor(() => expect(buildPdfDocumentMock).toHaveBeenCalledOnce())
+        expect(buildPdfDocumentMock.mock.calls[0][9]).toBe('mobile')
+    })
+
+    it('remembers the A4 choice at once and builds with it', async () => {
+        renderGeneratePdfDialog(vi.fn())
+        const user = userEvent.setup()
+
+        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        const dialog = await screen.findByRole('dialog')
+        await user.click(within(dialog).getByText('A4 (impressão)'))
+        expect(localStorage.getItem('sator-pdf-layout')).toBe('a4')
+
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+        await waitFor(() => expect(buildPdfDocumentMock).toHaveBeenCalledOnce())
+        expect(buildPdfDocumentMock.mock.calls[0][9]).toBe('a4')
+    })
+})

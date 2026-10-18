@@ -42,6 +42,7 @@ function entry(cultivarName: string): ComparisonEntry {
 
 beforeEach(() => {
     vi.clearAllMocks()
+    localStorage.clear()
     usePdfWatermarkMock.mockReturnValue({
         brsBrand: null,
         brsWatermarkData: null,
@@ -77,6 +78,36 @@ describe('ComparisonPdfDialog', () => {
         expect(footerItems.map((c: { name: string }) => c.name)).toEqual(['Acme'])
 
         expect(await screen.findByText('Pré-visualizar PDF')).toBeInTheDocument()
+    })
+
+    it('builds the phone page by default', async () => {
+        const user = userEvent.setup()
+        render(<ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />)
+
+        await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+        expect(screen.getByRole('radio', { name: 'Celular' })).toBeChecked()
+        await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+
+        await waitFor(() => expect(buildComparisonPdf).toHaveBeenCalledOnce())
+        expect(buildComparisonPdf.mock.calls[0][7]).toBe('mobile')
+    })
+
+    it('remembers the A4 choice at once, builds with it, and offers it again next time', async () => {
+        const user = userEvent.setup()
+        const { unmount } = render(<ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />)
+
+        await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+        await user.click(screen.getByText('A4 (impressão)'))
+        expect(localStorage.getItem('sator-pdf-layout')).toBe('a4')
+
+        await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+        await waitFor(() => expect(buildComparisonPdf).toHaveBeenCalledOnce())
+        expect(buildComparisonPdf.mock.calls[0][7]).toBe('a4')
+
+        unmount()
+        render(<ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />)
+        await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+        expect(screen.getByRole('radio', { name: 'A4 (impressão)' })).toBeChecked()
     })
 
     it('refuses to generate while the licensed brand is unresolved', async () => {

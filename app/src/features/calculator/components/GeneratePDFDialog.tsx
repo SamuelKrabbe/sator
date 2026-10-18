@@ -16,7 +16,9 @@ import { type CultivarResponse, useCultivars } from '@/features/cultivars';
 import type { StandardWithPms } from '@/features/standards';
 import { useLanguage } from '@/i18n';
 import { brsErrorMessageKey, usePdfWatermark } from '../hooks/usePdfWatermark';
+import { usePdfLayout } from '../hooks/usePdfLayout';
 import { ClientDataHeader } from './ClientDataHeader';
+import { PdfLayoutField } from './PdfLayoutField';
 import {
     type AreaResult,
     type FormState,
@@ -63,6 +65,7 @@ export function GeneratePdfDialog({
     const [isSharing, setIsSharing] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
     const [clientData, setClientData] = useState<ClientData>(emptyClientData);
+    const { layout, chooseLayout, reloadLayout } = usePdfLayout();
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const builtPdfRef = useRef<BuiltPdf | null>(null);
 
@@ -78,6 +81,7 @@ export function GeneratePdfDialog({
 
     const openDialog = () => {
         openSnapshotRef.current = { cultivar: liveCultivar, standards };
+        reloadLayout();
         setIsOpen(true);
     };
     const { brsBrand, brsWatermarkData, brsError, isBrsLoading, brsUnavailable, resolveForGeneration } =
@@ -153,6 +157,7 @@ export function GeneratePdfDialog({
                 activeStandards,
                 spvAreaResult ?? undefined,
                 footerItems,
+                layout,
             );
 
             if (!built) {
@@ -349,6 +354,8 @@ export function GeneratePdfDialog({
                                         />
                                         <Field.HelperText>{t('common.optional')}</Field.HelperText>
                                     </Field.Root>
+
+                                    <PdfLayoutField value={layout} onChange={chooseLayout} disabled={isLoading} />
                                 </Stack>
                             </Dialog.Body>
 

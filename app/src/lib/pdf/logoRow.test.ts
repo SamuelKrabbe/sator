@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-    distinctLogos,
-    layoutFooterLogos,
-    loadLogos,
-    FOOTER_LOGO_HEIGHT_MM,
-    FOOTER_LOGO_MAX_WIDTH_MM,
-    FOOTER_LOGO_GAP_MM,
-} from './logoRow'
+import { distinctLogos, layoutFooterLogos, loadLogos } from './logoRow'
+import { pdfLayoutSpec } from './layout'
 
 const BASSO = '/logos/basso/basso.png'
 const logo = (source: string) => ({ dataUrl: `data:${source}`, source })
@@ -62,12 +56,33 @@ describe('distinctLogos', () => {
 })
 
 describe('layoutFooterLogos', () => {
+    const a4 = pdfLayoutSpec('a4')
+    const mobile = pdfLayoutSpec('mobile')
+
     it('centres the row and caps a wide wordmark', () => {
-        const slots = layoutFooterLogos([1, 10], 210)
-        expect(slots[0].width).toBeCloseTo(FOOTER_LOGO_HEIGHT_MM)
-        expect(slots[1].width).toBe(FOOTER_LOGO_MAX_WIDTH_MM)
-        expect(slots[1].height).toBeCloseTo(FOOTER_LOGO_MAX_WIDTH_MM / 10)
-        const total = slots[0].width + FOOTER_LOGO_GAP_MM + slots[1].width
-        expect(slots[0].x).toBeCloseTo((210 - total) / 2)
+        const { logoHeight, logoMaxWidth, logoGap } = a4.footer
+        const slots = layoutFooterLogos([1, 10], a4)
+        expect(slots[0].width).toBeCloseTo(logoHeight)
+        expect(slots[1].width).toBe(logoMaxWidth)
+        expect(slots[1].height).toBeCloseTo(logoMaxWidth / 10)
+        const total = slots[0].width + logoGap + slots[1].width
+        expect(slots[0].x).toBeCloseTo((a4.pageWidth - total) / 2)
+    })
+
+    it('shrinks a row that would overrun the phone page, keeping it centred', () => {
+        const slots = layoutFooterLogos([10, 10, 10, 10], mobile)
+        const last = slots[slots.length - 1]
+
+        expect(slots[0].x).toBeGreaterThanOrEqual(mobile.marginX - 0.001)
+        expect(last.x + last.width).toBeLessThanOrEqual(mobile.pageWidth - mobile.marginX + 0.001)
+        expect(slots[0].x).toBeCloseTo(mobile.pageWidth - (last.x + last.width))
+        expect(slots[0].height).toBeLessThan(mobile.footer.logoMaxWidth / 10)
+    })
+
+    it('leaves a row that fits the phone page at its natural size', () => {
+        const slots = layoutFooterLogos([1, 4], mobile)
+
+        expect(slots[0].width).toBeCloseTo(mobile.footer.logoHeight)
+        expect(slots[1].width).toBeCloseTo(mobile.footer.logoMaxWidth)
     })
 })

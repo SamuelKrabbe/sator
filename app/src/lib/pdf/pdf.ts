@@ -12,6 +12,8 @@ import type { FooterItem } from '@/features/footer/types';
 import type { StandardWithPms } from '@/features/standards';
 import type { WatermarkData, WatermarkFallbacks } from './types';
 import { PDF_COLORS, drawHeader, drawWatermarksAndFooter } from './chrome';
+import { DEFAULT_PDF_LAYOUT, ensureRoom, pdfLayoutSpec, type PdfLayout } from './layout';
+import { tableBase, tableStartNeed, targetRow } from './tables';
 
 declare const __APP_NAME__: string
 
@@ -51,6 +53,7 @@ export async function buildPdfDocument(
   standards: StandardWithPms[],
   areaResult?: AreaResult,
   footerItems?: FooterItem[],
+  layout: PdfLayout = DEFAULT_PDF_LAYOUT,
 ): Promise<BuiltPdf | null> {
   const t = (key: DictKey, params?: Record<string, string | number>) =>
     interpolate(lookup(dictionaries[language], key), params)
@@ -66,138 +69,143 @@ export async function buildPdfDocument(
     import('jspdf-autotable'),
   ])
 
+  const spec = pdfLayoutSpec(layout)
+  const { marginX, font, space } = spec
+
   // Measured on the Mombaça report: 1.6MB of uncompressed streams against 110KB.
   // These are shared over WhatsApp from a phone on rural mobile data.
-  const doc = new jsPDF({ compress: true })
+  const doc = new jsPDF({ compress: true, format: spec.format })
+  doc.setLineHeightFactor(spec.lineHeightFactor)
 
   const colors = PDF_COLORS
 
   const headlineText = `${form.cultivarName || '-'} — ${standardLabel(form, standards, t)}`
-  const { headerHeight, dateStr, now } = drawHeader(doc, headlineText, clientData, t, locale)
+  const { headerHeight, dateStr, now } = drawHeader(doc, headlineText, clientData, t, locale, spec)
 
-  let currentY = headerHeight + 10
+  let currentY = headerHeight + space.afterHeader
 
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(12)
-  doc.setTextColor(...colors.text)
-  doc.text(t('pdf.cultivarDataTitle'), 14, currentY)
+  // Title plus the first row of the table under it; the rest of the table flows on by itself.
+  const roomFor = (firstRow: string[], fontSize: number, pad: typeof spec.table.pad.detail, labelWidth: number) =>
+    space.titleToTable +
+    tableStartNeed(doc, [labelWidth, spec.pageWidth - 2 * spec.table.margin - labelWidth], { cells: firstRow, fontSize, pad })
 
-  autoTable(doc, {
-    startY: currentY + 3,
-    body: [
+  const sectionTitle = (title: string, room: number) => {
+    currentY = ensureRoom(doc, currentY, room, spec)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(font.section)
+    doc.setTextColor(...colors.text)
+    doc.text(title, marginX, currentY)
+  }
+
+  const sectionBand = (title: string, room: number) => {
+    currentY = ensureRoom(doc, currentY, room, spec)
+    doc.setFillColor(...colors.primary)
+    doc.rect(marginX, currentY - 5, spec.contentWidth, 9, 'F')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(font.section)
+    doc.setTextColor(...colors.text)
+    doc.text(title, marginX + 4, currentY + 1)
+  }
+
+  const detailTable = (body: string[][], pad: typeof spec.table.pad.detail, valueStyle: Record<string, unknown> = {}) => {
+    autoTable(doc, {
+      ...tableBase(spec),
+      startY: currentY + space.titleToTable,
+      body,
+      bodyStyles: { fontSize: font.body, textColor: colors.text, cellPadding: pad },
+      columnStyles: {
+        0: { cellWidth: spec.table.labelWidth.detail, fontStyle: 'bold', textColor: colors.textLight },
+        1: { cellWidth: 'auto', halign: 'right', ...valueStyle },
+      },
+    })
+    currentY = doc.lastAutoTable.finalY + space.section
+  }
+
+  const detailSection = (
+    title: string,
+    body: string[][],
+    pad: typeof spec.table.pad.detail,
+    valueStyle: Record<string, unknown> = {},
+    band = false,
+  ) => {
+    const room = roomFor(body[0], font.body, pad, spec.table.labelWidth.detail)
+    if (band) sectionBand(title, room)
+    else sectionTitle(title, room)
+    detailTable(body, pad, valueStyle)
+  }
+
+  detailSection(
+    t('pdf.cultivarDataTitle'),
+    [
       [t('pdf.cultivarName'), form.cultivarName || '-'],
       [t('pdf.standard'), standardLabel(form, standards, t)],
       [
-          t('pdf.pms'),
-          formatValue(result.pms ? parseCalculatedNumber(result.pms) : form.customPMS || '-', locale, language, ' g')
+        t('pdf.pms'),
+        formatValue(result.pms ? parseCalculatedNumber(result.pms) : form.customPMS || '-', locale, language, ' g'),
       ],
       [t('pdf.plantationMethod'), form.plantationMethod === 'throw' ? t('calculator.methodThrow') : t('calculator.methodInline')],
       ...(form.plantationMethod === 'inline'
         ? [[t('pdf.lineSpacing'), formatValue(form.plantationLineSpacing, locale, language, ' cm')]]
         : []),
     ],
-    theme: 'plain',
-    bodyStyles: {
-      fontSize: 9.5, 
-      textColor: colors.text, 
-      cellPadding: 2.8 
-    },
-    columnStyles: { 
-      0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 
-      1: { cellWidth: 'auto', halign: 'right' }
-    },
-    alternateRowStyles: { fillColor: colors.neutral },
-    margin: { left: 14, right: 14 },
-  })
+    spec.table.pad.detail,
+  )
 
-  currentY = doc.lastAutoTable.finalY + 6
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(12)
-  doc.setTextColor(...colors.text)
-  doc.text(t('pdf.seedQualityTitle'), 14, currentY)
-
-  autoTable(doc, {
-    startY: currentY + 3,
-    body: [
+  detailSection(
+    t('pdf.seedQualityTitle'),
+    [
       [t('pdf.purity'), formatPercentage(form.purityPoint, locale, language)],
       [t('pdf.viability'), formatPercentage(form.viability, locale, language)],
       [t('pdf.germination'), formatPercentage(form.germination, locale, language)],
     ],
-    theme: 'plain',
-    bodyStyles: {
-      fontSize: 9.5, 
-      textColor: colors.text, 
-      cellPadding: 2.8 
-    },
-    columnStyles: { 
-      0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 
-      1: { cellWidth: 'auto', halign: 'right' } 
-    },
-    alternateRowStyles: { fillColor: colors.neutral },
-    margin: { left: 14, right: 14 },
-  })
+    spec.table.pad.detail,
+  )
 
-  currentY = doc.lastAutoTable.finalY + 6
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(12)
-  doc.setTextColor(...colors.text)
-  doc.text(t('pdf.economicInfoTitle'), 14, currentY)
-
-  autoTable(doc, {
-    startY: currentY + 3,
-    body: [
+  detailSection(
+    t('pdf.economicInfoTitle'),
+    [
+      ...(form.quantityMode === 'target' ? [targetRow(form, t, language, locale)] : []),
       [t('pdf.weightPerHectare'), formatValue(form.weightPerHectare, locale, language, ' kg')],
       [t('pdf.pricePerKg'), formatCurrency(form.pricePerKg, language)],
     ],
-    theme: 'plain',
-    bodyStyles: { 
-      fontSize: 9.5, 
-      textColor: colors.text, 
-      cellPadding: 2.8 
-    },
-    columnStyles: { 
-      0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 
-      1: { cellWidth: 'auto', halign: 'right' } 
-    },
-    alternateRowStyles: { fillColor: colors.neutral },
-    margin: { left: 14, right: 14 },
-  })
+    spec.table.pad.detail,
+  )
 
-  currentY = doc.lastAutoTable.finalY + 8
-  doc.setFillColor(...colors.primary)
-  doc.rect(14, currentY - 5, 182, 9, 'F')
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(12)
-  doc.setTextColor(...colors.text)
-  doc.text(t('pdf.calculatedResultsTitle'), 18, currentY + 1)
+  currentY += space.band - space.section
+  const resultRows: string[][] = [
+    ...(form.plantationMethod === 'throw'
+      ? [
+        [t('pdf.pureViableSeedsPerM2'), formatCountValue(parseCalculatedNumber(result.pureAndViableSeedsPerM2), locale)],
+        [t('pdf.establishedPlantsPerM2'), formatCountValue(parseCalculatedNumber(result.establishedPlantsPerM2), locale)],
+      ]
+      : [[
+          t('pdf.pureViableSeedsPerLinearM'),
+          formatCountValue(parseCalculatedNumber(result.pureAndViableSeedsPerLinearM), locale)
+        ],
+        [
+          t('pdf.establishedPlantsPerLinearM'),
+          formatCountValue(parseCalculatedNumber(result.establishedPlantsPerLinearM), locale)
+        ]]),
+    [t('pdf.investmentPerHectare'), formatCurrency(parseCalculatedNumber(result.investmentPerHectare), language)],
+  ]
+
+  sectionBand(
+    t('pdf.calculatedResultsTitle'),
+    roomFor(resultRows[0], font.result, spec.table.pad.result, spec.table.labelWidth.result),
+  )
 
   autoTable(doc, {
+    ...tableBase(spec),
     startY: currentY + 4,
-    body: [
-      ...(form.plantationMethod === 'throw'
-        ? [
-          [t('pdf.pureViableSeedsPerM2'), formatCountValue(parseCalculatedNumber(result.pureAndViableSeedsPerM2), locale)],
-          [t('pdf.establishedPlantsPerM2'), formatCountValue(parseCalculatedNumber(result.establishedPlantsPerM2), locale)],
-        ]
-        : [[
-            t('pdf.pureViableSeedsPerLinearM'),
-            formatCountValue(parseCalculatedNumber(result.pureAndViableSeedsPerLinearM), locale)
-          ],
-          [
-            t('pdf.establishedPlantsPerLinearM'),
-            formatCountValue(parseCalculatedNumber(result.establishedPlantsPerLinearM), locale)
-          ]]),
-      [t('pdf.investmentPerHectare'), formatCurrency(parseCalculatedNumber(result.investmentPerHectare), language)],
-    ],
-    theme: 'plain',
-    bodyStyles: { 
-      fontSize: 10.5,
-      textColor: colors.text, 
-      cellPadding: 3.5
+    body: resultRows,
+    bodyStyles: {
+      fontSize: font.result,
+      textColor: colors.text,
+      cellPadding: spec.table.pad.result,
     },
-    columnStyles: { 
-      0: { cellWidth: 120, fontStyle: 'bold', textColor: colors.text }, 
-      1: { cellWidth: 'auto', halign: 'right', fontStyle: 'bold', textColor: colors.text } 
+    columnStyles: {
+      0: { cellWidth: spec.table.labelWidth.result, fontStyle: 'bold', textColor: colors.text },
+      1: { cellWidth: 'auto', halign: 'right', fontStyle: 'bold', textColor: colors.text }
     },
     didParseCell: (data) => {
       if (data.section === 'body' && data.row.index === data.table.body.length - 1) {
@@ -206,42 +214,24 @@ export async function buildPdfDocument(
         data.cell.styles.fontStyle = 'bold';
       }
     },
-    alternateRowStyles: { fillColor: colors.neutral },
-    margin: { left: 14, right: 14 },
   })
+  currentY = doc.lastAutoTable.finalY + space.band
 
   if (areaResult) {
-    currentY = doc.lastAutoTable.finalY + 8
-    doc.setFillColor(...colors.primary)
-    doc.rect(14, currentY - 5, 182, 9, 'F')
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(12)
-    doc.setTextColor(...colors.text)
-    doc.text(t('pdf.areaResultsTitle'), 18, currentY + 1)
-
-    autoTable(doc, {
-      startY: currentY + 4,
-      body: [
+    detailSection(
+      t('pdf.areaResultsTitle'),
+      [
         [t('pdf.area'), formatValue(areaResult.areaHa, locale, language, ' ha')],
         [t('pdf.totalSeeds'), `${formatMass(areaResult.totalSeeds, locale)} kg`],
         [t('pdf.totalInvestment'), formatCurrency(areaResult.totalInvestment, language)],
       ],
-      theme: 'plain',
-      bodyStyles: { 
-        fontSize: 9.5, 
-        textColor: colors.text, 
-        cellPadding: 3
-      },
-      columnStyles: { 
-        0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight }, 
-        1: { cellWidth: 'auto', halign: 'right', fontStyle: 'bold', textColor: colors.text } 
-      },
-      alternateRowStyles: { fillColor: colors.neutral },
-      margin: { left: 14, right: 14 },
-    })
+      spec.table.pad.area,
+      { fontStyle: 'bold', textColor: colors.text },
+      true,
+    )
   }
 
-  if (!(await drawWatermarksAndFooter(doc, watermarkData, watermarkFallbacks, t, footerItems))) {
+  if (!(await drawWatermarksAndFooter(doc, watermarkData, watermarkFallbacks, t, spec, footerItems))) {
     return null
   }
 

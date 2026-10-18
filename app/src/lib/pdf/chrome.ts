@@ -4,7 +4,8 @@ import { BASSO_WEBSITE_URL } from '@/constants/footer';
 import type { WatermarkData, WatermarkFallbacks } from './types';
 import { BUNDLED_FOOTER_ITEMS } from '@/features/footer/footerItems';
 import type { FooterItem } from '@/features/footer/types';
-import { FOOTER_LOGO_HEIGHT_MM, layoutFooterLogos, loadLogos } from './logoRow';
+import { layoutFooterLogos, loadLogos } from './logoRow';
+import type { PdfLayoutSpec } from './layout';
 
 declare const __APP_NAME__: string
 declare const __APP_VERSION__: string
@@ -87,6 +88,7 @@ export const PDF_COLORS = {
 }
 
 const FOOTER_PLATE_PAD_MM = 1.2
+const MM_PER_INCH = 25.4
 
 export interface DrawnHeader {
   headerHeight: number
@@ -101,105 +103,103 @@ export function drawHeader(
   clientData: ClientData,
   t: Translate,
   locale: string,
+  layout: PdfLayoutSpec,
 ): DrawnHeader {
   const colors = PDF_COLORS
-const pageWidth = doc.internal.pageSize.width
-const marginX = 14
+  const { pageWidth, marginX, contentWidth, font, leading, header } = layout
+  const beside = header.clientBox === 'side'
+  const hasClientBox = Boolean(clientData.clientName || clientData.farmName)
+  const boxWidth = beside ? header.boxWidth : contentWidth
+  const boxInnerWidth = boxWidth - header.boxPad * 2
+  const headlineMaxWidth = hasClientBox && beside
+    ? pageWidth - marginX - boxWidth - header.boxGap - marginX
+    : contentWidth
 
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(font.headline)
+  const headlineLines: string[] = doc.splitTextToSize(headlineText, headlineMaxWidth)
+  const lastHeadlineY = header.headlineY + (headlineLines.length - 1) * leading.headline
 
-const hasClientBox = Boolean(clientData.clientName || clientData.farmName)
-const boxWidth = 68
-const boxGap = 10
-const headlineMaxWidth = hasClientBox
-  ? pageWidth - marginX - boxWidth - boxGap - marginX
-  : pageWidth - marginX * 2
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(font.clientValue)
+  const fields = [
+    { label: t('pdf.client'), value: clientData.clientName },
+    { label: t('pdf.farm'), value: clientData.farmName },
+  ]
+    .filter((field) => field.value)
+    .map((field) => ({ ...field, lines: doc.splitTextToSize(field.value, boxInnerWidth) as string[] }))
 
-doc.setFont('helvetica', 'bold')
-doc.setFontSize(22)
-const headlineLines = doc.splitTextToSize(headlineText, headlineMaxWidth)
-const headlineLineHeight = 8.5
+  const dateY = lastHeadlineY + header.dateOffset
+  // A phone has no room beside the headline, so the box sits under the date instead.
+  const boxY = beside ? 10 : dateY + 6
+  const fieldsEndY = fields.reduce(
+    (y, field) => y + header.labelToValue + field.lines.length * leading.clientValue + header.fieldGap,
+    boxY + header.firstLabelY,
+  )
+  const boxBottomY = fieldsEndY - leading.clientValue - header.fieldGap + header.boxPad
+  const headerHeight = beside
+    ? Math.max(header.minHeight, dateY + header.bottomPad)
+    : Math.max(header.minHeight, (hasClientBox ? boxBottomY : dateY) + header.bottomPad)
+  const boxHeight = beside ? headerHeight - boxY - 8 : boxBottomY - boxY
 
-const eyebrowY = 16
-const headlineStartY = 27
-const dateY = headlineStartY + (headlineLines.length - 1) * headlineLineHeight + 9
-const headerHeight = Math.max(50, dateY + 6)
+  doc.setFillColor(...colors.primary)
+  doc.rect(0, 0, pageWidth, headerHeight, 'F')
 
-doc.setFillColor(...colors.primary)
-doc.rect(0, 0, pageWidth, headerHeight, 'F')
+  doc.setFillColor(...colors.primaryDark)
+  doc.rect(0, 0, pageWidth, 2.5, 'F')
 
-doc.setFillColor(...colors.primaryDark)
-doc.rect(0, 0, pageWidth, 2.5, 'F')
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(font.eyebrow)
+  doc.setTextColor(...colors.accent)
+  doc.text(t('pdf.title'), marginX, header.eyebrowY, { charSpace: 0.5 })
 
-doc.setFont('helvetica', 'bold')
-doc.setFontSize(11)
-doc.setTextColor(...colors.accent)
-doc.text(t('pdf.title'), marginX, eyebrowY, { charSpace: 0.5 })
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(font.headline)
+  doc.setTextColor(...colors.text)
+  headlineLines.forEach((line, i) => doc.text(line, marginX, header.headlineY + i * leading.headline))
 
-doc.setFont('helvetica', 'bold')
-doc.setFontSize(22)
-doc.setTextColor(...colors.text)
-doc.text(headlineLines, marginX, headlineStartY)
+  if (hasClientBox) {
+    const boxX = beside ? pageWidth - marginX - boxWidth : marginX
 
-if (hasClientBox) {
-  const boxX = pageWidth - marginX - boxWidth
-  const boxY = 10
-  const boxPad = 4
-  const boxInnerWidth = boxWidth - boxPad * 2
-  const boxHeight = headerHeight - boxY - 8
+    doc.setFillColor(...colors.white)
+    doc.setDrawColor(...colors.primaryDark)
+    doc.setLineWidth(0.4)
+    doc.roundedRect(boxX, boxY, boxWidth, boxHeight, 2, 2, 'FD')
 
-  doc.setFillColor(...colors.white)
-  doc.setDrawColor(...colors.primaryDark)
-  doc.setLineWidth(0.4)
-  doc.roundedRect(boxX, boxY, boxWidth, boxHeight, 2, 2, 'FD')
+    let infoY = boxY + header.firstLabelY
+    for (const field of fields) {
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(font.clientLabel)
+      doc.setTextColor(...colors.textLight)
+      doc.text(field.label, boxX + header.boxPad, infoY, { charSpace: 0.3 })
 
-  let infoY = boxY + 6.5
-
-  if (clientData.clientName) {
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(7)
-    doc.setTextColor(...colors.textLight)
-    doc.text(t('pdf.client'), boxX + boxPad, infoY, { charSpace: 0.3 })
-
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(9.5)
-    doc.setTextColor(...colors.text)
-    const clientLines = doc.splitTextToSize(clientData.clientName, boxInnerWidth)
-    doc.text(clientLines, boxX + boxPad, infoY + 4.5)
-    infoY += 4.5 + (clientLines.length * 4) + 3.5
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(font.clientValue)
+      doc.setTextColor(...colors.text)
+      doc.text(field.lines, boxX + header.boxPad, infoY + header.labelToValue)
+      infoY += header.labelToValue + field.lines.length * leading.clientValue + header.fieldGap
+    }
   }
 
-  if (clientData.farmName) {
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(7)
-    doc.setTextColor(...colors.textLight)
-    doc.text(t('pdf.farm'), boxX + boxPad, infoY, { charSpace: 0.3 })
-
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(9.5)
-    doc.setTextColor(...colors.text)
-    const farmLines = doc.splitTextToSize(clientData.farmName, boxInnerWidth)
-    doc.text(farmLines, boxX + boxPad, infoY + 4.5)
+  if (beside) {
+    doc.setDrawColor(...colors.primaryDark)
+    doc.setLineWidth(0.3)
+    doc.line(marginX, dateY - 4, hasClientBox ? pageWidth - marginX - boxWidth - header.boxGap : pageWidth - marginX, dateY - 4)
   }
-}
 
-doc.setDrawColor(...colors.primaryDark)
-doc.setLineWidth(0.3)
-doc.line(marginX, dateY - 4, hasClientBox ? pageWidth - marginX - boxWidth - boxGap : pageWidth - marginX, dateY - 4)
-
-doc.setTextColor(...colors.textLight)
-doc.setFontSize(8)
-doc.setFont('helvetica', 'normal')
-const now = new Date()
-const dateStr = now.toLocaleDateString(
-  locale,
-  { day: '2-digit', month: 'long', year: 'numeric' }
-)
-const timeStr = now.toLocaleTimeString(
-  locale,
-  { hour: '2-digit', minute: '2-digit' }
-)
-doc.text(t('pdf.issuedAt', { date: dateStr, time: timeStr }), marginX, dateY)
-
+  doc.setTextColor(...colors[header.dateColor])
+  doc.setFontSize(font.date)
+  doc.setFont('helvetica', 'normal')
+  const now = new Date()
+  const dateStr = now.toLocaleDateString(
+    locale,
+    { day: '2-digit', month: 'long', year: 'numeric' }
+  )
+  const timeStr = now.toLocaleTimeString(
+    locale,
+    { hour: '2-digit', minute: '2-digit' }
+  )
+  doc.text(t('pdf.issuedAt', { date: dateStr, time: timeStr }), marginX, dateY)
 
   return { headerHeight, dateStr, timeStr, now }
 }
@@ -210,128 +210,125 @@ export async function drawWatermarksAndFooter(
   watermarkData: WatermarkData,
   watermarkFallbacks: WatermarkFallbacks,
   t: Translate,
+  layout: PdfLayoutSpec,
   // The seller and the brand belong to the watermark; the footer shows only these.
   footerItems: FooterItem[] = BUNDLED_FOOTER_ITEMS,
 ): Promise<boolean> {
   const colors = PDF_COLORS
-  const pageWidth = doc.internal.pageSize.width
-  const pageHeight = doc.internal.pageSize.height
-// Sized by ink area rather than by height: a near-square partner mark and a wide
-// wordmark set to the same height read as two very different logos.
-const WATERMARK_TARGET_AREA = 2200
-const WATERMARK_MAX_WIDTH = 120
-const WATERMARK_MAX_HEIGHT = 60
-const WATERMARK_SPACING = 18
-const WATERMARK_OPACITY = 0.09
-// A ghost at 9% alpha needs no more; 300dpi only inflated the file.
-const WATERMARK_DPI = 200
-const MM_PER_INCH = 25.4
+  const { pageWidth, pageHeight, marginX, watermark, footer } = layout
+  const WATERMARK_OPACITY = 0.09
+  // A ghost at 9% alpha needs no more; 300dpi only inflated the file.
+  const WATERMARK_DPI = 200
 
-// Every bundled stand-in is Basso's artwork (BUNDLED_FALLBACK_LOGO); brands have no site of their own.
-const loaded = await loadLogos([
-  { url: watermarkData.partnerLogoUrl || null, fallback: watermarkFallbacks.partnerLogo,
-    link: watermarkData.partnerWebsiteUrl || undefined, fallbackLink: BASSO_WEBSITE_URL },
-  { url: watermarkData.partnerBrandLogoUrl || null, fallback: watermarkFallbacks.partnerBrandLogo,
-    fallbackLink: BASSO_WEBSITE_URL },
-], fetchImageAsDataUrl)
-if (loaded === null) {
-  console.warn('A logo that nothing may stand in for failed to load; refusing the report.')
-  return false
-}
-
-// Decoded once and stamped per page: a two-page report would otherwise pay for the
-// fetch and alpha bake twice.
-const stamps: { dataUrl: string; width: number; height: number }[] = []
-
-for (const logo of loaded) {
-  try {
-    const { width: naturalW, height: naturalH } = await getImageDimensions(logo.dataUrl)
-    const aspect = naturalW / naturalH
-    const idealH = Math.sqrt(WATERMARK_TARGET_AREA / aspect)
-    const fit = Math.min(1, WATERMARK_MAX_WIDTH / (idealH * aspect), WATERMARK_MAX_HEIGHT / idealH)
-    const renderH = idealH * fit
-    const renderW = renderH * aspect
-
-    const { dataUrl: faded } = await loadImageWithOpacity(
-      logo.dataUrl,
-      WATERMARK_OPACITY,
-      Math.round((renderH / MM_PER_INCH) * WATERMARK_DPI),
-    )
-
-    stamps.push({ dataUrl: faded, width: renderW, height: renderH })
-  } catch (e) {
-    console.warn(`Could not render watermark (${logo.source}):`, e)
-  }
-}
-
-const totalWatermarkH = stamps.reduce((sum, stamp) => sum + stamp.height, 0)
-  + Math.max(0, stamps.length - 1) * WATERMARK_SPACING
-
-const footerY = pageHeight - 15
-
-const logoY = footerY - 1
-
-const footerPx = Math.round((FOOTER_LOGO_HEIGHT_MM / MM_PER_INCH) * 300)
-const footerImages: { dataUrl: string; aspect: number; link?: string; plate: FooterItem['plate'] }[] = []
-for (const entry of footerItems) {
-  try {
-    const { dataUrl, width, height } = await loadImageWithOpacity(await fetchImageAsDataUrl(entry.logo), 1, footerPx)
-    footerImages.push({ dataUrl, aspect: width / height, link: entry.link, plate: entry.plate })
-  } catch (e) {
-    console.warn(`Could not render footer logo (${entry.name}):`, e)
-  }
-}
-const footerSlots = layoutFooterLogos(footerImages.map((f) => f.aspect), 210)
-
-// Every page carries them: a comparison spills onto a second page, and drawing
-// only on the current one left page one bare.
-const pageCount = doc.getNumberOfPages()
-
-for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
-  doc.setPage(pageNumber)
-
-  let watermarkY = (pageHeight - totalWatermarkH) / 2
-  for (const stamp of stamps) {
-    doc.addImage(stamp.dataUrl, 'PNG', (pageWidth - stamp.width) / 2, watermarkY, stamp.width, stamp.height)
-    watermarkY += stamp.height + WATERMARK_SPACING
+  // Every bundled stand-in is Basso's artwork (BUNDLED_FALLBACK_LOGO); brands have no site of their own.
+  const loaded = await loadLogos([
+    { url: watermarkData.partnerLogoUrl || null, fallback: watermarkFallbacks.partnerLogo,
+      link: watermarkData.partnerWebsiteUrl || undefined, fallbackLink: BASSO_WEBSITE_URL },
+    { url: watermarkData.partnerBrandLogoUrl || null, fallback: watermarkFallbacks.partnerBrandLogo,
+      fallbackLink: BASSO_WEBSITE_URL },
+  ], fetchImageAsDataUrl)
+  if (loaded === null) {
+    console.warn('A logo that nothing may stand in for failed to load; refusing the report.')
+    return false
   }
 
-  doc.setDrawColor(...colors.primaryDark)
-  doc.setLineWidth(0.4)
-  doc.line(14, footerY - 5, 196, footerY - 5)
+  // Decoded once and stamped per page: a two-page report would otherwise pay for the
+  // fetch and alpha bake twice.
+  const stamps: { dataUrl: string; width: number; height: number }[] = []
 
-  doc.setFillColor(...colors.neutral)
-  doc.rect(0, footerY - 4, 210, 22, 'F')
+  for (const logo of loaded) {
+    try {
+      const { width: naturalW, height: naturalH } = await getImageDimensions(logo.dataUrl)
+      const aspect = naturalW / naturalH
+      const idealH = Math.sqrt(watermark.targetArea / aspect)
+      const fit = Math.min(1, watermark.maxWidth / (idealH * aspect), watermark.maxHeight / idealH)
+      const renderH = idealH * fit
+      const renderW = renderH * aspect
 
-  footerImages.forEach((img, i) => {
-    const slot = footerSlots[i]
-    const y = logoY + (FOOTER_LOGO_HEIGHT_MM - slot.height) / 2
-    let art = { x: slot.x, y, width: slot.width, height: slot.height }
-    if (img.plate === 'dark') {
-      // Inset inside the slot rather than padded out of it: a padded plate ran into
-      // the line of text under the row.
-      const pad = FOOTER_PLATE_PAD_MM
-      const height = slot.height - 2 * pad
-      const width = height * img.aspect
-      art = { x: slot.x + (slot.width - width) / 2, y: y + pad, width, height }
-      doc.setFillColor(...colors.logoPlateDark)
-      doc.roundedRect(art.x - pad, y, width + 2 * pad, slot.height, pad, pad, 'F')
+      const { dataUrl: faded } = await loadImageWithOpacity(
+        logo.dataUrl,
+        WATERMARK_OPACITY,
+        Math.round((renderH / MM_PER_INCH) * WATERMARK_DPI),
+      )
+
+      stamps.push({ dataUrl: faded, width: renderW, height: renderH })
+    } catch (e) {
+      console.warn(`Could not render watermark (${logo.source}):`, e)
     }
-    doc.addImage(img.dataUrl, 'PNG', art.x, art.y, art.width, art.height)
-    if (img.link) doc.link(art.x, art.y, art.width, art.height, { url: img.link })
-  })
+  }
 
-  doc.setFontSize(7)
-  doc.setTextColor(...colors.textLight)
+  const totalWatermarkH = stamps.reduce((sum, stamp) => sum + stamp.height, 0)
+    + Math.max(0, stamps.length - 1) * watermark.spacing
+
+  const ruleY = pageHeight - footer.top
+  const logoY = ruleY + footer.logoOffset
+
+  const footerPx = Math.round((footer.logoHeight / MM_PER_INCH) * 300)
+  const footerImages: { dataUrl: string; aspect: number; link?: string; plate: FooterItem['plate'] }[] = []
+  for (const entry of footerItems) {
+    try {
+      const { dataUrl, width, height } = await loadImageWithOpacity(await fetchImageAsDataUrl(entry.logo), 1, footerPx)
+      footerImages.push({ dataUrl, aspect: width / height, link: entry.link, plate: entry.plate })
+    } catch (e) {
+      console.warn(`Could not render footer logo (${entry.name}):`, e)
+    }
+  }
+  const footerSlots = layoutFooterLogos(footerImages.map((f) => f.aspect), layout)
+
+  doc.setFontSize(layout.font.footer)
   doc.setFont('helvetica', 'normal')
-  doc.text(
+  const footerLines: string[] = doc.splitTextToSize(
     t('pdf.footer', { appName: __APP_NAME__, version: __APP_VERSION__ }),
-    105,
-    footerY + 13,
-    { align: 'center' }
+    layout.contentWidth,
   )
-}
 
+  // Every page carries them: a comparison spills onto a second page, and drawing
+  // only on the current one left page one bare.
+  const pageCount = doc.getNumberOfPages()
+
+  for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
+    doc.setPage(pageNumber)
+
+    let watermarkY = (pageHeight - totalWatermarkH) / 2
+    for (const stamp of stamps) {
+      doc.addImage(stamp.dataUrl, 'PNG', (pageWidth - stamp.width) / 2, watermarkY, stamp.width, stamp.height)
+      watermarkY += stamp.height + watermark.spacing
+    }
+
+    doc.setDrawColor(...colors.primaryDark)
+    doc.setLineWidth(0.4)
+    doc.line(marginX, ruleY, pageWidth - marginX, ruleY)
+
+    if (footer.fill) {
+      doc.setFillColor(...colors.neutral)
+      doc.rect(0, ruleY + 1, pageWidth, 22, 'F')
+    }
+
+    footerImages.forEach((img, i) => {
+      const slot = footerSlots[i]
+      const y = logoY + (footer.logoHeight - slot.height) / 2
+      let art = { x: slot.x, y, width: slot.width, height: slot.height }
+      if (img.plate === 'dark') {
+        // Inset inside the slot rather than padded out of it: a padded plate ran into
+        // the line of text under the row.
+        const pad = FOOTER_PLATE_PAD_MM
+        const height = slot.height - 2 * pad
+        const width = height * img.aspect
+        art = { x: slot.x + (slot.width - width) / 2, y: y + pad, width, height }
+        doc.setFillColor(...colors.logoPlateDark)
+        doc.roundedRect(art.x - pad, y, width + 2 * pad, slot.height, pad, pad, 'F')
+      }
+      doc.addImage(img.dataUrl, 'PNG', art.x, art.y, art.width, art.height)
+      if (img.link) doc.link(art.x, art.y, art.width, art.height, { url: img.link })
+    })
+
+    doc.setFontSize(layout.font.footer)
+    doc.setTextColor(...colors.textLight)
+    doc.setFont('helvetica', 'normal')
+    footerLines.forEach((line, i) => {
+      doc.text(line, pageWidth / 2, ruleY + footer.textOffset + i * layout.leading.footer, { align: 'center' })
+    })
+  }
 
   return true
 }

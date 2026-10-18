@@ -11,7 +11,7 @@ const { drawWatermarksAndFooter } = vi.hoisted(() => ({
 
 // jsPDF binds its methods per instance, so a prototype spy sees nothing: wrap the
 // instance's own `text`, which autoTable also writes through.
-const written = vi.hoisted(() => [] as { text: string; x: number; y: number }[])
+const written = vi.hoisted(() => [] as { text: string; y: number; left: number; right: number; page: number }[])
 
 vi.mock('jspdf', async () => {
   const actual = await vi.importActual<typeof import('jspdf')>('jspdf')
@@ -20,7 +20,12 @@ vi.mock('jspdf', async () => {
       super(...args)
       const original = this.text.bind(this)
       this.text = ((text: string | string[], x: number, y: number, ...rest: unknown[]) => {
-        ;[text].flat().forEach((line) => written.push({ text: String(line), x, y }))
+        const align = (rest[0] as { align?: string } | undefined)?.align ?? 'left'
+        ;[text].flat().forEach((line) => {
+          const width = this.getTextWidth(String(line))
+          const left = align === 'right' ? x - width : align === 'center' ? x - width / 2 : x
+          written.push({ text: String(line), y, left, right: left + width, page: this.getCurrentPageInfo().pageNumber })
+        })
         return (original as (...a: unknown[]) => unknown)(text, x, y, ...rest)
       }) as typeof this.text
     }
@@ -44,6 +49,7 @@ vi.mock('./chrome', () => ({
 }))
 
 import { buildComparisonPdf } from './comparisonPdf'
+import { pdfLayoutSpec } from './layout'
 
 function entry(cultivarName: string, weightPerHectare: string, germination = '100'): ComparisonEntry {
   return {
@@ -79,13 +85,22 @@ beforeEach(() => {
 })
 
 describe('buildComparisonPdf', () => {
-  it('right-aligns each subject header over its right-aligned column', async () => {
+  it.each(['mobile', 'a4'] as const)('right-aligns each subject header over its column (%s)', async (layout) => {
     written.length = 0
-    await buildComparisonPdf(a, b, { clientName: '', farmName: '' }, watermark, fallbacks, 'pt')
-    const head = written.find((line) => line.text === 'Marandu Revestida')
-    // Margin, label column and head padding: where a left-aligned header would start.
-    const leftAligned = 14 + 82 + 2.5
-    expect(head!.x).toBeGreaterThan(leftAligned + 1)
+    await buildComparisonPdf(a, b, { clientName: '', farmName: '' }, watermark, fallbacks, 'pt', undefined, layout)
+    const headA = written.find((line) => line.text === 'Marandu' || line.text === 'Marandu Revestida')
+    const costA = written.find((line) => line.text.startsWith('R$'))
+    expect(headA!.right).toBeCloseTo(costA!.right, 0)
+  })
+
+  it('states the plant target only for the entry calculated from one', async () => {
+    written.length = 0
+    const targeted = { ...a, form: { ...a.form, quantityMode: 'target', plantTarget: '30' } } as ComparisonEntry
+    await buildComparisonPdf(targeted, b, { clientName: '', farmName: '' }, watermark, fallbacks, 'pt')
+    const texts = written.map((line) => line.text)
+
+    expect(texts).toContain('30 plantas / m²')
+    expect(texts.filter((text) => text === 'Meta')).toHaveLength(1)
   })
 
   it('names the file after both subjects when no client was given', async () => {
@@ -163,10 +178,11 @@ describe('buildComparisonPdf', () => {
       for (const entryUnderTest of [a, b]) {
         const trace = buildCalculationTrace(entryUnderTest, locale, language)
         for (const step of trace.steps) {
-          expect(text).toContain(lookup(dict, step.labelKey))
-          // autoTable wraps a long sentence over several written lines.
-          expect(text.join(' ')).toContain(lookup(dict, step.helpKey))
-          expect(text).toContain(step.expression)
+          // autoTable wraps a long label, sentence or expression over several written lines.
+          const joined = text.join(' ')
+          expect(joined).toContain(lookup(dict, step.labelKey))
+          expect(joined).toContain(lookup(dict, step.helpKey))
+          expect(joined).toContain(step.expression)
         }
       }
       // One block per entry: each step appears once for A and once for B.
@@ -190,7 +206,7 @@ describe('buildComparisonPdf', () => {
       // Space from the name's last line to the step below it, assuming jsPDF's 1.15 leading at 11pt.
       async function gapBelowName(subject: ComparisonEntry) {
         written.length = 0
-        await buildComparisonPdf(subject, b, { clientName: '', farmName: '' }, watermark, fallbacks, 'pt')
+        await buildComparisonPdf(subject, b, { clientName: '', farmName: '' }, watermark, fallbacks, 'pt', undefined, 'a4')
         const titleAt = written.map((line) => line.text).lastIndexOf(lookup(dictionaries.pt, 'trace.title'))
         const labelAt = written.findIndex((line, i) => i > titleAt && line.text === firstLabel)
         let nameAt = labelAt - 1
@@ -203,6 +219,70 @@ describe('buildComparisonPdf', () => {
       const long = await gapBelowName(entry('Brachiaria brizantha cv. Marandu '.repeat(4).trim(), '4'))
 
       expect(long).toBeGreaterThanOrEqual(short - 0.5)
+    })
+  })
+
+  describe('page layout', () => {
+    const noClient = { clientName: '', farmName: '' }
+    const longName = 'Brachiaria brizantha cv. Marandu '.repeat(4).trim()
+
+    it('is a 105 x 187 mm phone page unless told otherwise', async () => {
+      const built = await buildComparisonPdf(a, b, noClient, watermark, fallbacks, 'pt')
+
+      expect(built?.doc.internal.pageSize.width).toBeCloseTo(105)
+      expect(built?.doc.internal.pageSize.height).toBeCloseTo(187)
+    })
+
+    it('keeps A4 for printing', async () => {
+      const built = await buildComparisonPdf(a, b, noClient, watermark, fallbacks, 'pt', undefined, 'a4')
+
+      expect(built?.doc.internal.pageSize.width).toBeCloseTo(210)
+      expect(built?.doc.internal.pageSize.height).toBeCloseTo(297)
+    })
+
+    it('starts the indicator table on page 1 when its head and first row fit, even if the whole table does not', async () => {
+      written.length = 0
+      await buildComparisonPdf(entry('Brachiaria brizantha cv. Marandu Premium', '4'), b, noClient, watermark, fallbacks, 'pt')
+
+      const title = lookup(dictionaries.pt, 'comparison.indicatorsTitle')
+      expect(written.find((line) => line.text === title)?.page).toBe(1)
+      expect(written.find((line) => line.text.startsWith('Custo por'))?.page).toBe(1)
+    })
+
+    it.each(['mobile', 'a4'] as const)('names the indicator table once, in its section title and not again in its head (%s)', async (layout) => {
+      written.length = 0
+      await buildComparisonPdf(a, b, noClient, watermark, fallbacks, 'pt', undefined, layout)
+
+      const title = lookup(dictionaries.pt, 'comparison.indicatorsTitle')
+      expect(written.filter((line) => line.text === title)).toHaveLength(1)
+    })
+
+    it.each(['mobile', 'a4'] as const)('writes nothing past the content width in %s for a long cultivar name', async (layout) => {
+      const spec = pdfLayoutSpec(layout)
+      written.length = 0
+      await buildComparisonPdf(entry(longName, '4'), b, noClient, watermark, fallbacks, 'pt', undefined, layout)
+
+      expect(written.some((line) => line.text.includes('Marandu'))).toBe(true)
+      for (const line of written) {
+        expect(line.left, line.text).toBeGreaterThanOrEqual(spec.marginX - 0.5)
+        expect(line.right, line.text).toBeLessThanOrEqual(spec.pageWidth - spec.marginX + 0.5)
+      }
+    })
+
+    it('breaks a hyphenated name that has no space to wrap at', async () => {
+      const spec = pdfLayoutSpec('mobile')
+      written.length = 0
+      await buildComparisonPdf(entry('Brachiaria-brizantha-cv-Marandu-Premium-Selecionada', '4'), b, noClient, watermark, fallbacks, 'pt')
+
+      for (const line of written) expect(line.right, line.text).toBeLessThanOrEqual(spec.pageWidth - spec.marginX + 0.5)
+    })
+
+    it('paginates by the phone page: no line sits in the footer zone', async () => {
+      const spec = pdfLayoutSpec('mobile')
+      written.length = 0
+      await buildComparisonPdf(a, b, noClient, watermark, fallbacks, 'pt')
+
+      for (const line of written) expect(line.y, line.text).toBeLessThanOrEqual(spec.pageHeight - spec.footer.top)
     })
   })
 })

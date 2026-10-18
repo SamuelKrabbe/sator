@@ -23,6 +23,7 @@
   "src/features/calculator/components/CultivarCombobox.tsx",
   "src/features/calculator/components/GeneratePDFDialog.tsx",
   "src/features/calculator/components/NumericField.tsx",
+  "src/features/calculator/components/PdfLayoutField.tsx",
   "src/features/calculator/components/PdfPreviewDialog.tsx",
   "src/features/calculator/components/SPVCalculator.tsx",
   "src/features/calculator/components/SPVResult.tsx",

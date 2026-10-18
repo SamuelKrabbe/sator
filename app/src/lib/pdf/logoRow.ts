@@ -1,3 +1,5 @@
+import type { PdfLayoutSpec } from './layout'
+
 export interface LogoSlot {
   url: string | null
   // null: nothing may stand in for this logo (a BRS licence holder's), so the report is refused.
@@ -49,24 +51,26 @@ export function distinctLogos(logos: LoadedLogo[]): LoadedLogo[] {
   })
 }
 
-export const FOOTER_LOGO_HEIGHT_MM = 10
-export const FOOTER_LOGO_MAX_WIDTH_MM = 36
-export const FOOTER_LOGO_GAP_MM = 7
-
 export interface FooterSlot {
   x: number
   width: number
   height: number
 }
 
-// One height for every footer logo, a wide wordmark capped so it cannot crowd the row.
-export function layoutFooterLogos(aspects: number[], pageWidth: number): FooterSlot[] {
-  const widths = aspects.map((a) => Math.min(FOOTER_LOGO_HEIGHT_MM * a, FOOTER_LOGO_MAX_WIDTH_MM))
-  const total = widths.reduce((sum, w) => sum + w, 0) + Math.max(0, widths.length - 1) * FOOTER_LOGO_GAP_MM
-  let x = (pageWidth - total) / 2
-  return widths.map((width, i) => {
+// One height for every footer logo, a wide wordmark capped so it cannot crowd the row,
+// and the whole row shrunk to the content width when a narrow page cannot hold it.
+export function layoutFooterLogos(aspects: number[], layout: PdfLayoutSpec): FooterSlot[] {
+  const { logoHeight, logoMaxWidth, logoGap } = layout.footer
+  const widths = aspects.map((a) => Math.min(logoHeight * a, logoMaxWidth))
+  const gaps = Math.max(0, widths.length - 1) * logoGap
+  const natural = widths.reduce((sum, w) => sum + w, 0) + gaps
+  const scale = Math.min(1, layout.contentWidth / natural)
+  const total = natural * scale
+  let x = (layout.pageWidth - total) / 2
+  return widths.map((naturalWidth, i) => {
+    const width = naturalWidth * scale
     const slot = { x, width, height: width / aspects[i] }
-    x += width + FOOTER_LOGO_GAP_MM
+    x += width + logoGap * scale
     return slot
   })
 }

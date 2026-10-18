@@ -91,6 +91,15 @@ on a device: the offline icon and its tip after 5s with DevTools offline, and a
 synthetic `beforeinstallprompt` dispatched before load.
 
 
+## Landed: phone-first PDF reports, 2026-10-18 (5.17.0, `development`)
+
+Both reports default to a 105×187 mm phone page; A4 is an option in both dialogs,
+remembered per device (`sator-pdf-layout`). `app/README.md` has the layout rules.
+Every subject header is right-aligned over its numeric column, tables repeat their
+head on each page and never split a row, and a reverse calculation's target prints
+as a "Meta" row. Renders were checked through pdf.js at both sizes: a single report
+is 3 phone pages or 1 A4, a comparison 10 or 4. Not checked on a device.
+
 ## Landed: calculator QoL, batch 3 of 4, 2026-10-18 (5.16.0, `development`)
 
 Batch 3 adds the reverse calculation: a segmented control above the weight field
@@ -103,9 +112,9 @@ comparison entry cached before 5.16.0 opens in kg/ha mode. A loaded entry in tar
 mode recomputes kg/ha against today's PMS before it recalculates. The comparison card
 and the shared text print the target; the shared text also carries the required kg/ha.
 `focusNextField` now skips radios, or Enter on the pegamento field landed on the
-segmented control. Not yet in the PDFs: the "Meta" line in both reports is added after
-the PDF rework merges (`pdf.target` already exists). Checked in Chromium at 360px in
-pt: both segments fit on one line at 40px; not checked on a device.
+segmented control. Both PDFs print the target as a "Meta" row above kg/ha since 5.17.0.
+Checked in Chromium at 360px in pt: both segments fit on one line at 40px; not
+checked on a device.
 
 ## Landed: `admin/` loads the legal documents on demand, 2026-10-17
 

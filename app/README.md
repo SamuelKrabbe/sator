@@ -142,6 +142,15 @@ Android device. `docs/STATUS.md` records how to drive one over adb + CDP.
 
 ### PDF reports
 
+Two page layouts exist, chosen in both PDF dialogs and kept in `localStorage`
+(`sator-pdf-layout`): `mobile` (105×187 mm, the default, read on a phone with no
+zoom) and `a4` (for printing). `lib/pdf/layout.ts` derives one `PdfLayoutSpec`
+from the choice — page, margins, type scale, table widths, header, footer and
+watermark caps — and every builder reads it; no size is hard-coded elsewhere. The
+phone page follows Material 3: nothing under 10 pt, 1.45 line height, a 2 mm
+spacing grid, hairline row dividers instead of zebra fills. Import `layout.ts` by
+path from components: the barrel would pull jsPDF out of its lazy chunk.
+
 `lib/pdf` builds them with jsPDF. Two things there are measured, not chosen by
 eye. Watermarks are sized by **equal ink area** (2200 mm², capped 120×60 mm)
 rather than a fixed height, because a near-square partner mark and a wide

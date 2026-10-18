@@ -17,6 +17,8 @@ import {
 import type { FooterItem } from '@/features/footer/types';
 import type { WatermarkData, WatermarkFallbacks } from './types';
 import { PDF_COLORS, drawHeader, drawWatermarksAndFooter } from './chrome';
+import { DEFAULT_PDF_LAYOUT, ensureRoom, pdfLayoutSpec, type PdfLayout, type PdfLayoutSpec } from './layout';
+import { tableBase, tableStartNeed, targetRow } from './tables';
 import type { BuiltPdf } from './pdf';
 
 declare const __APP_NAME__: string
@@ -33,6 +35,7 @@ export async function buildComparisonPdf(
   watermarkFallbacks: WatermarkFallbacks,
   language: Language,
   footerItems?: FooterItem[],
+  layout: PdfLayout = DEFAULT_PDF_LAYOUT,
 ): Promise<BuiltPdf | null> {
   const t = (key: DictKey, params?: Record<string, string | number>) =>
     interpolate(lookup(dictionaries[language], key), params)
@@ -43,7 +46,10 @@ export async function buildComparisonPdf(
     import('jspdf-autotable'),
   ])
 
-  const doc = new jsPDF({ compress: true })
+  const spec = pdfLayoutSpec(layout)
+  const { marginX, font, leading, space } = spec
+  const doc = new jsPDF({ compress: true, format: spec.format })
+  doc.setLineHeightFactor(spec.lineHeightFactor)
   const colors = PDF_COLORS
 
   const labels = comparisonLabelsById([a, b], t, language)
@@ -63,65 +69,84 @@ export async function buildComparisonPdf(
   )
   const metrics = computeComparisonMetrics(a, b, language)
 
-  const { headerHeight, dateStr } = drawHeader(doc, `${labelA} × ${labelB}`, clientData, t, locale)
+  const { headerHeight, dateStr } = drawHeader(doc, `${labelA} × ${labelB}`, clientData, t, locale, spec)
 
-  let currentY = headerHeight + 10
+  let currentY = headerHeight + space.afterHeader
 
   const winner =
     metrics.overallWinner === 'a' ? a : metrics.overallWinner === 'b' ? b : null
 
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(13)
+  doc.setFontSize(font.verdict)
   doc.setTextColor(...colors.accent)
   const verdictLines = doc.splitTextToSize(
     winner
       ? t('comparison.verdictWinner', { cultivar: named(winner) })
       : t('comparison.verdictTie'),
-    182,
+    spec.contentWidth,
   )
-  doc.text(verdictLines, 14, currentY)
-  currentY += verdictLines.length * 6 + 4
+  doc.text(verdictLines, marginX, currentY)
+  currentY += verdictLines.length * leading.verdict + space.afterVerdict
 
   if (metrics.methodsDiffer) {
     doc.setFont('helvetica', 'normal')
-    doc.setFontSize(8.5)
+    doc.setFontSize(font.note)
     doc.setTextColor(...colors.textLight)
-    doc.text(t('comparison.basisNote'), 14, currentY)
-    currentY += 6
+    const basisNote = doc.splitTextToSize(t('comparison.basisNote'), spec.contentWidth)
+    doc.text(basisNote, marginX, currentY)
+    currentY += basisNote.length * leading.note + 2
   }
 
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(12)
-  doc.setTextColor(...colors.text)
-  doc.text(t('comparison.indicatorsTitle'), 14, currentY)
-
-  // The advantage rows restate two rows above them, exactly as on screen.
-  const rows = metrics.indicators.filter(
+  const valueWidth = (spec.pageWidth - 2 * spec.table.margin - spec.table.labelWidth.indicator) / 2
+  const indicatorRows = metrics.indicators.filter(
     (indicator) => indicator.key !== 'pvsAdvantage' && indicator.key !== 'plantsAdvantage',
   )
 
+  const indicatorCells = (indicator: (typeof indicatorRows)[number]) => [
+    t(INDICATOR_LABEL_KEY[indicator.key]),
+    formatIndicator(indicator.key, indicator.a, language, locale, rowScale(indicator.a, indicator.b)),
+    formatIndicator(indicator.key, indicator.b, language, locale, rowScale(indicator.a, indicator.b)),
+  ]
+
+  // The title, the head and the first row must fit; the rest of the table flows on with its head repeated.
+  currentY = ensureRoom(
+    doc,
+    currentY,
+    space.titleToTable +
+      tableStartNeed(
+        doc,
+        [spec.table.labelWidth.indicator, valueWidth, valueWidth],
+        { cells: indicatorCells(indicatorRows[0]), fontSize: font.body, pad: spec.table.pad.indicator },
+        { cells: ['', labelA, labelB], fontSize: font.tableHead, pad: spec.table.pad.head },
+      ),
+    spec,
+  )
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(font.section)
+  doc.setTextColor(...colors.text)
+  doc.text(t('comparison.indicatorsTitle'), marginX, currentY)
+
+  // The advantage rows restate two rows above them, exactly as on screen.
+  const rows = indicatorRows
+
   autoTable(doc, {
-    startY: currentY + 3,
+    ...tableBase(spec),
+    startY: currentY + space.titleToTable,
+    // The section title above already names the table.
     head: [[
-      t('comparison.indicatorsTitle'),
-      // columnStyles reach only the body; a header must sit over its right-aligned numbers.
+      '',
       { content: labelA, styles: { halign: 'right' } },
       { content: labelB, styles: { halign: 'right' } },
     ]],
-    body: rows.map((indicator) => [
-      t(INDICATOR_LABEL_KEY[indicator.key]),
-      formatIndicator(indicator.key, indicator.a, language, locale, rowScale(indicator.a, indicator.b)),
-      formatIndicator(indicator.key, indicator.b, language, locale, rowScale(indicator.a, indicator.b)),
-    ]),
-    theme: 'plain',
-    headStyles: { fontSize: 8.5, textColor: colors.textLight, fontStyle: 'bold', cellPadding: 2.5 },
-    bodyStyles: { fontSize: 9.5, textColor: colors.text, cellPadding: 2.8 },
+    body: rows.map(indicatorCells),
+    headStyles: { fontSize: font.tableHead, textColor: colors.textLight, fontStyle: 'bold', cellPadding: spec.table.pad.head },
+    bodyStyles: { fontSize: font.body, textColor: colors.text, cellPadding: spec.table.pad.indicator },
     columnStyles: {
-      0: { cellWidth: 82, fontStyle: 'bold', textColor: colors.textLight },
-      1: { cellWidth: 'auto', halign: 'right' },
-      2: { cellWidth: 'auto', halign: 'right' },
+      0: { cellWidth: spec.table.labelWidth.indicator, fontStyle: 'bold', textColor: colors.textLight },
+      // Fixed, or a long cultivar name in the head takes the width a figure needs and wraps "R$ 300,00".
+      1: { cellWidth: valueWidth, halign: 'right' },
+      2: { cellWidth: valueWidth, halign: 'right' },
     },
-    margin: { left: 14, right: 14 },
     // Tinting the winning cell is the whole argument; a reader scanning the
     // table must not have to compare two numbers per row themselves.
     didParseCell: (data) => {
@@ -135,22 +160,22 @@ export async function buildComparisonPdf(
     },
   })
 
-  currentY = doc.lastAutoTable.finalY + 5
+  currentY = doc.lastAutoTable.finalY + space.afterTable
 
   const breakEven = breakEvenPricePerKg(a, b, language)
   if (breakEven) {
     doc.setFont('helvetica', 'normal')
-    doc.setFontSize(8.5)
+    doc.setFontSize(font.note)
     doc.setTextColor(...colors.textLight)
-    doc.text(
+    const breakEvenNote = doc.splitTextToSize(
       t('comparison.breakEvenNote', {
         cultivar: named(breakEven.side === 'a' ? a : b),
         price: formatCurrency(breakEven.price, language),
       }),
-      14,
-      currentY,
+      spec.contentWidth,
     )
-    currentY += 8
+    doc.text(breakEvenNote, marginX, currentY)
+    currentY += breakEvenNote.length * leading.note + 4
   }
 
   const paragraphs = buildComparisonReport(
@@ -163,58 +188,72 @@ export async function buildComparisonPdf(
     pdfLabels,
   )
 
-  currentY = ensureRoom(doc, currentY, 40)
+  currentY = ensureRoom(doc, currentY, 40, spec)
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(12)
+  doc.setFontSize(font.section)
   doc.setTextColor(...colors.text)
-  doc.text(t('comparison.reportTitle'), 14, currentY)
-  currentY += 6
+  doc.text(t('comparison.reportTitle'), marginX, currentY)
+  currentY += space.titleToText
 
   doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9.5)
+  doc.setFontSize(font.body)
   doc.setTextColor(...colors.text)
   for (const paragraph of paragraphs) {
-    const lines = doc.splitTextToSize(paragraph, 182)
-    currentY = ensureRoom(doc, currentY, lines.length * 5 + 4)
-    doc.text(lines, 14, currentY)
-    currentY += lines.length * 5 + 3
+    const lines = doc.splitTextToSize(paragraph, spec.contentWidth)
+    currentY = ensureRoom(doc, currentY, lines.length * leading.body + 4, spec)
+    doc.text(lines, marginX, currentY)
+    currentY += lines.length * leading.body + space.paragraph
   }
 
-  currentY += 3
+  currentY += space.paragraph
 
   for (const entry of [a, b]) {
-    // Only the heading and a row or two need to fit: autoTable carries the
-    // rest over itself, and demanding room for the whole table wastes a page.
-    currentY = ensureRoom(doc, currentY, 24)
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(12)
-    doc.setTextColor(...colors.text)
+    doc.setFontSize(font.section)
     const label = labels[entry.id]
-    doc.text(
+    // A long cultivar name must wrap, not run off the page.
+    const heading = doc.splitTextToSize(
       label.chip ? `${label.chip} · ${label.full}${label.detail ? ` · ${label.detail}` : ''}` : label.full,
-      14,
-      currentY,
+      spec.contentWidth,
     )
+    const rows = calculationRows(entry, t, language, locale)
+    const tableWidth = spec.pageWidth - 2 * spec.table.margin
+    // Only the heading, the table's first row and its margin need to fit: autoTable carries the
+    // rest over itself, and demanding room for the whole table wastes a page.
+    currentY = ensureRoom(
+      doc,
+      currentY,
+      (heading.length - 1) * leading.section +
+        space.titleToTable +
+        tableStartNeed(
+          doc,
+          [spec.table.labelWidth.detail, tableWidth - spec.table.labelWidth.detail],
+          { cells: rows[0], fontSize: font.body, pad: spec.table.pad.comparison },
+        ),
+      spec,
+    )
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(font.section)
+    doc.setTextColor(...colors.text)
+    doc.text(heading, marginX, currentY)
 
     autoTable(doc, {
-      startY: currentY + 3,
-      body: calculationRows(entry, t, language, locale),
-      theme: 'plain',
-      bodyStyles: { fontSize: 9.5, textColor: colors.text, cellPadding: 2.5 },
+      ...tableBase(spec),
+      startY: currentY + (heading.length - 1) * leading.section + space.titleToTable,
+      body: rows,
+      bodyStyles: { fontSize: font.body, textColor: colors.text, cellPadding: spec.table.pad.comparison },
       columnStyles: {
-        0: { cellWidth: 125, fontStyle: 'bold', textColor: colors.textLight },
+        0: { cellWidth: spec.table.labelWidth.detail, fontStyle: 'bold', textColor: colors.textLight },
         1: { cellWidth: 'auto', halign: 'right' },
       },
-      alternateRowStyles: { fillColor: colors.neutral },
-      margin: { left: 14, right: 14 },
     })
 
-    currentY = doc.lastAutoTable.finalY + 8
+    currentY = doc.lastAutoTable.finalY + space.entry
   }
 
-  drawTraceAppendix(doc, autoTable, [a, b], named, t, language, locale)
+  drawTraceAppendix(doc, autoTable, [a, b], named, t, language, locale, spec)
 
-  if (!(await drawWatermarksAndFooter(doc, watermarkData, watermarkFallbacks, t, footerItems))) {
+  if (!(await drawWatermarksAndFooter(doc, watermarkData, watermarkFallbacks, t, spec, footerItems))) {
     return null
   }
 
@@ -258,14 +297,6 @@ export async function buildComparisonPdf(
   }
 }
 
-// jsPDF has no flow layout: a block written past the page edge is simply lost.
-function ensureRoom(doc: import('jspdf').jsPDF, y: number, needed: number): number {
-  const usableBottom = doc.internal.pageSize.height - 32
-  if (y + needed <= usableBottom) return y
-  doc.addPage()
-  return 20
-}
-
 // The derivation behind the figures above, on its own page so the argument stays
 // first. Inputs are not repeated: calculationRows already prints them.
 function drawTraceAppendix(
@@ -276,65 +307,66 @@ function drawTraceAppendix(
   t: (key: DictKey, params?: Record<string, string | number>) => string,
   language: Language,
   locale: string,
+  spec: PdfLayoutSpec,
 ): void {
   const colors = PDF_COLORS
+  const { marginX, font, leading, space } = spec
   doc.addPage()
-  let y = 20
+  let y = spec.pageTopY
 
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(12)
+  doc.setFontSize(font.section)
   doc.setTextColor(...colors.text)
-  doc.text(t('trace.title'), 14, y)
-  y += 6
+  doc.text(t('trace.title'), marginX, y)
+  y += space.titleToText
 
   doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9.5)
-  const description = doc.splitTextToSize(t('trace.description'), 182)
-  doc.text(description, 14, y)
-  y += description.length * 5 + 4
+  doc.setFontSize(font.body)
+  const description = doc.splitTextToSize(t('trace.description'), spec.contentWidth)
+  doc.text(description, marginX, y)
+  y += description.length * leading.body + 4
 
   for (const entry of entries) {
     const trace = buildCalculationTrace(entry, locale, language)
 
-    y = ensureRoom(doc, y, 40)
+    y = ensureRoom(doc, y, 40, spec)
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(11)
+    doc.setFontSize(font.subsection)
     doc.setTextColor(...colors.text)
-    const name = doc.splitTextToSize(named(entry), 182)
-    doc.text(name, 14, y)
-    y += name.length * 5 + 1
+    const name = doc.splitTextToSize(named(entry), spec.contentWidth)
+    doc.text(name, marginX, y)
+    y += name.length * leading.subsection + 1
 
     // One table per step: a row is never split across pages, so the label, its
     // sentence and its arithmetic are kept together by ensureRoom alone.
     for (const step of trace.steps) {
-      y = ensureRoom(doc, y, 34)
+      y = ensureRoom(doc, y, 34, spec)
       autoTable(doc, {
+        ...tableBase(spec),
         startY: y,
         body: [
-          [{ content: t(step.labelKey), colSpan: 2, styles: { fontStyle: 'bold', fontSize: 9.5, textColor: colors.text } }],
-          [{ content: t(step.helpKey), colSpan: 2, styles: { fontSize: 8.5, textColor: colors.textLight } }],
+          [{ content: t(step.labelKey), colSpan: 2, styles: { fontStyle: 'bold', fontSize: font.body, textColor: colors.text } }],
+          [{ content: t(step.helpKey), colSpan: 2, styles: { fontSize: font.note, textColor: colors.textLight } }],
           [
             { content: step.expression, styles: { textColor: colors.textLight } },
             { content: `= ${step.value}`, styles: { halign: 'right', fontStyle: 'bold', textColor: colors.text } },
           ],
         ],
-        theme: 'plain',
-        bodyStyles: { fontSize: 9, cellPadding: { top: 1, bottom: 1, left: 2, right: 2 } },
-        columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 45 } },
-        margin: { left: 14, right: 14, bottom: 32 },
+        bodyStyles: { fontSize: font.traceExpression, cellPadding: spec.table.pad.trace },
+        columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: spec.table.traceValueWidth } },
       })
-      y = doc.lastAutoTable.finalY + 3
+      y = doc.lastAutoTable.finalY + space.paragraph
     }
-    y += 5
+    y += space.afterTable
   }
 
-  y = ensureRoom(doc, y, 16)
+  y = ensureRoom(doc, y, 16, spec)
   doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8.5)
+  doc.setFontSize(font.note)
   doc.setTextColor(...colors.textLight)
-  const check = doc.splitTextToSize(t('trace.checkItYourself'), 182)
-  y = ensureRoom(doc, y, check.length * 4 + 4)
-  doc.text(check, 14, y)
+  const check = doc.splitTextToSize(t('trace.checkItYourself'), spec.contentWidth)
+  y = ensureRoom(doc, y, check.length * leading.note + 4, spec)
+  doc.text(check, marginX, y)
 }
 
 function calculationRows(
@@ -357,6 +389,7 @@ function calculationRows(
     [t('pdf.purity'), formatPercentage(form.purityPoint, locale, language)],
     [t('pdf.viability'), formatPercentage(form.viability, locale, language)],
     [t('pdf.germination'), formatPercentage(form.germination, locale, language)],
+    ...(form.quantityMode === 'target' ? [targetRow(form, t, language, locale)] : []),
     [t('pdf.weightPerHectare'), formatValue(form.weightPerHectare, locale, language, ' kg')],
     [t('pdf.pricePerKg'), formatCurrency(form.pricePerKg, language)],
   ]

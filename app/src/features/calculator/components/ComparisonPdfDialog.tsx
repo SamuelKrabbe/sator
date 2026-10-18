@@ -7,7 +7,9 @@ import { useLanguage } from '@/i18n';
 import { downloadFile } from '@/lib/share';
 import type { BuiltPdf } from '@/lib/pdf';
 import { brsErrorMessageKey, usePdfWatermark } from '../hooks/usePdfWatermark';
+import { usePdfLayout } from '../hooks/usePdfLayout';
 import { ClientDataHeader } from './ClientDataHeader';
+import { PdfLayoutField } from './PdfLayoutField';
 import { PdfPreviewDialog } from './PdfPreviewDialog';
 import type { ClientData } from './GeneratePDFDialog';
 import type { ComparisonEntry } from '../types';
@@ -27,6 +29,7 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
     const [isSharing, setIsSharing] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
     const [clientData, setClientData] = useState<ClientData>(emptyClientData);
+    const { layout, chooseLayout, reloadLayout } = usePdfLayout();
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const builtPdfRef = useRef<BuiltPdf | null>(null);
 
@@ -44,6 +47,7 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
 
     const openDialog = () => {
         openIsBrsRef.current = liveIsBrs;
+        reloadLayout();
         setIsOpen(true);
     };
     const { brsError, isBrsLoading, brsUnavailable, resolveForGeneration } = usePdfWatermark(isBrs);
@@ -102,6 +106,7 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
                 watermarkFallbacks,
                 language,
                 footerItems,
+                layout,
             );
 
             if (!built) {
@@ -249,6 +254,8 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
                                         />
                                         <Field.HelperText>{t('common.optional')}</Field.HelperText>
                                     </Field.Root>
+
+                                    <PdfLayoutField value={layout} onChange={chooseLayout} disabled={isLoading} />
                                 </Stack>
                             </Dialog.Body>
 
