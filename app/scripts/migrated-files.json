@@ -7,6 +7,7 @@
   "src/components/layout/NavigationBar.tsx",
   "src/components/layout/NavigationIndicator.tsx",
   "src/components/layout/NavigationRail.tsx",
+  "src/components/layout/OfflineIndicator.tsx",
   "src/features/auth/components/AccountPanel.tsx",
   "src/features/auth/components/SignIn.tsx",
   "src/features/calculator/components/CalculationTrace.tsx",
@@ -29,6 +30,7 @@
   "src/features/cultivars/components/CultivarList.tsx",
   "src/features/cultivars/components/exportCultivarSpecsImage.ts",
   "src/features/feedback/components/FeedbackDialog.tsx",
+  "src/features/install/InstallStepsSheet.tsx",
   "src/features/legal/components/AcceptTerms.tsx",
   "src/features/legal/components/LegalPage.tsx",
   "src/features/legal/components/MarkdownViewer.tsx"

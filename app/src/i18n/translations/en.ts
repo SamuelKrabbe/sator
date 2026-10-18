@@ -22,6 +22,8 @@ export const en = {
   header: {
     tooltip: 'Pure and Viable Seeds Calculator',
     languageLabel: 'Language',
+    offlineLabel: 'Offline',
+    offlineDetail: 'Offline. Data updated on {{when}}.',
   },
   account: {
     trigger: 'Account',
@@ -34,6 +36,14 @@ export const en = {
     language: 'Language',
     support: 'Support',
     version: 'Version',
+  },
+  install: {
+    row: 'Install app',
+    iosTitle: 'Install app',
+    iosStepShare: 'Tap Share',
+    iosStepAdd: 'Choose "Add to Home Screen"',
+    toast: 'Install the app to open it straight from your home screen',
+    action: 'Install',
   },
   feedback: {
     dialogTitle: 'Send feedback',

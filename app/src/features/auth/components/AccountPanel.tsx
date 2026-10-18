@@ -12,9 +12,11 @@ import {
   MdSupportAgent,
   MdLogout,
   MdBrightness6,
+  MdInstallMobile,
 } from 'react-icons/md'
 import { useAuth } from '@/features/auth/context/AuthContext'
 import { useImageURL } from '@/features/images'
+import { useInstall } from '@/features/install'
 import { logoPlateBg, type LogoPlate } from '@/utils'
 import { toaster, useThemePreference, type ThemePreference } from '@/components/ui'
 import { WebsiteLink } from '@/components/common'
@@ -30,6 +32,7 @@ export interface AccountPanelProps {
   onPaneChange: (pane: AccountPane) => void
   onClose: () => void
   onOpenSupport: () => void
+  onInstall: () => void
 }
 
 const THEME_OPTIONS: { value: ThemePreference; labelKey: DictKey }[] = [
@@ -276,9 +279,10 @@ function BrandIdentity() {
   )
 }
 
-export function AccountPanel({ pane, onPaneChange, onClose, onOpenSupport }: AccountPanelProps) {
+export function AccountPanel({ pane, onPaneChange, onClose, onOpenSupport, onInstall }: AccountPanelProps) {
   const { t, language, setLanguage } = useLanguage()
   const { handleLogout } = useAuth()
+  const { availability } = useInstall()
   const { themePreference, setThemePreference } = useThemePreference()
 
   if (pane === 'theme') {
@@ -325,6 +329,9 @@ export function AccountPanel({ pane, onPaneChange, onClose, onOpenSupport }: Acc
         <Row label={t('account.theme')} value={activeThemeLabel} icon={MdBrightness6} onClick={() => onPaneChange('theme')} />
         <Row label={t('account.language')} value={activeLanguageLabel} icon={MdTranslate} onClick={() => onPaneChange('language')} />
         <Row label={t('account.support')} icon={MdSupportAgent} onClick={onOpenSupport} />
+        {availability ? (
+          <Row label={t('install.row')} icon={MdInstallMobile} trailing={false} onClick={onInstall} />
+        ) : null}
       </Box>
       <Separator borderColor="border" my={2} />
       <Box px={2}>

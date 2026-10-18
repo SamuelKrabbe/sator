@@ -95,6 +95,10 @@ vi.mock('@/lib/pdf', async (importOriginal) => ({
     buildPdfDocument: buildPdfDocumentMock,
 }))
 
+const { maybeOfferInstallMock } = vi.hoisted(() => ({ maybeOfferInstallMock: vi.fn() }))
+
+vi.mock('@/features/install/installToast', () => ({ maybeOfferInstall: maybeOfferInstallMock }))
+
 vi.mock('@/lib/share', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     downloadFile: downloadFileMock,
@@ -388,6 +392,10 @@ describe('SPVCalculator flow', () => {
         // Podium is recorded for cultivar A: the PMS field renders read-only.
         expect(await screen.findByTestId('known-pms-input')).toBeInTheDocument()
         expect(screen.queryByTestId('custom-pms-input')).not.toBeInTheDocument()
+
+        // The method pick advances to the next field on a timer; let it land, or it steals
+        // focus from the standard select the next cultivar pick opens.
+        await waitFor(() => expect(document.activeElement).toHaveAttribute('inputmode', 'decimal'))
 
         // Switch only the cultivar — the standard selection (Podium) is
         // left untouched, same as the reported reproduction.
@@ -690,6 +698,17 @@ describe('SPVCalculator inline required-field errors', () => {
         await waitFor(() => expect(screen.getByLabelText(/Viabilidade/)).toHaveFocus())
         expect(screen.getAllByText('Campo obrigatório.')).toHaveLength(2)
         expect(create).not.toHaveBeenCalled()
+    }, 15000)
+
+    it('offers the install toast after a successful calculation, never after a rejected one', async () => {
+        const user = userEvent.setup()
+        await loginFillAndCalculate(user)
+        expect(maybeOfferInstallMock).toHaveBeenCalledTimes(1)
+
+        await user.clear(screen.getByLabelText(/Viabilidade/))
+        await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
+        await screen.findAllByText('Campo obrigatório.')
+        expect(maybeOfferInstallMock).toHaveBeenCalledTimes(1)
     }, 15000)
 
     it('errors clear once a valid calculation runs', async () => {

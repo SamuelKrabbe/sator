@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo, type ReactNode } from "react
 import { SSE_ENTITIES, useEntitySync } from "@/features/events";
 import { useAuth } from "@/features/auth";
 import { useLanguage } from "@/i18n";
+import { stampSync } from "@/lib/syncStamps";
 import {
   type CultivarResponse,
   type CultivarOptions,
@@ -57,10 +58,11 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
             }
 
             await replaceCultivarCache(cultivarsToCache, detailsToCache);
+            stampSync("cultivars", sessionBrandId);
         } catch (err) {
             console.error("[CultivarsProvider] Background sync failed:", err);
         }
-    }, []);
+    }, [sessionBrandId]);
 
     const loadCultivarsFromCache = useCallback(async () => {
         try {
@@ -75,7 +77,10 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
                 setCultivarsCount(result.length);
                 // The cache was empty, so there is nothing to clear; a clear here could
                 // only wipe a replace that committed in between, outside its transaction.
-                if (result.length > 0) await saveCultivars(result);
+                if (result.length > 0) {
+                    await saveCultivars(result);
+                    stampSync("cultivars", sessionBrandId);
+                }
             }
             setError(null);
         } catch (err) {
@@ -83,7 +88,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         } finally {
             setIsLoading(false);
         }
-    }, []);
+    }, [sessionBrandId]);
 
     const setCultivarId = useCallback((id: string | null) => {
         setCultivarIdState(id);

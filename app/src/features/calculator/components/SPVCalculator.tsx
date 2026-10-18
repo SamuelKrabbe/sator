@@ -6,6 +6,7 @@ import { focusAndScrollIntoView, scrollPageToTop } from '@/utils/dom'
 import { FormSelect } from '@/components/common'
 import { showUndoToast, toaster } from '@/components/ui'
 import { useCultivars } from '@/features/cultivars'
+import { maybeOfferInstall } from '@/features/install/installToast'
 import { CultivarCombobox } from './CultivarCombobox'
 import { formatValue } from '@/utils/formatting'
 import { useLanguage } from '@/i18n'
@@ -129,7 +130,10 @@ export function SPVCalculator() {
 
         setSubmitAttempted(false)
         const newResult = calculate() ?? null
-        if (newResult) shouldScrollRef.current = true
+        if (newResult) {
+            shouldScrollRef.current = true
+            maybeOfferInstall(t)
+        }
     }
 
     // After the errors render, so aria-invalid is on the DOM when the first one is looked up.

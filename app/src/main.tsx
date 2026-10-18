@@ -9,6 +9,7 @@ import { MotionConfig } from 'motion/react'
 import { Provider, Toaster } from "@/components/ui"
 import { BootHandoff } from "@/components/common"
 import { registerServiceWorker } from "@/lib/pwa"
+import '@/features/install/installPrompt'
 import { EventsProvider } from "@/features/events";
 import { CultivarsProvider } from "@/features/cultivars";
 import { StandardsProvider } from "@/features/standards";

@@ -63,6 +63,33 @@ and the test closes the method select before it taps. Neither race reproduces in
 browser with layout. Not yet checked in Chromium: the toast above the nav bar, the
 picker at 360px with the keyboard up, and the wake lock on a device.
 
+## Landed: calculator QoL, batch 2 of 4, 2026-10-18 (5.15.0, `development`)
+
+Batch 2 adds an offline indicator in the header and two install entry points: an
+"Instalar aplicativo" row in the account sheet and one toast after the first
+calculation. `SPVCalculator.test.tsx`'s "requires a typed PMS after switching to a
+cultivar..." failed under CPU load: the method select's delayed advance landed after
+the next cultivar pick and took focus from the standard select it had opened. The
+test now waits for that advance before switching.
+
+Offline means `navigator.onLine === false` or a failed event stream, held for 5s
+(`useOffline`), so an API deploy's dropped stream shows nothing, and recovery hides
+the icon at once. No toast on going offline. The data age is the older of the last
+cultivars sync and the last standards sync (`lib/syncStamps.ts`, localStorage,
+stamped only after a network-to-cache write, never on a cache read). The stamps carry
+the brand id and a mismatch reads as missing; `clearSession` empties them.
+
+Install capture lives in `features/install/installPrompt.ts`, imported by `main.tsx`
+before React mounts, and not in `lib/pwa.ts`, which is byte-identical with `admin/`.
+Capturing `beforeinstallprompt` with `preventDefault()` also suppresses Chrome
+Android's own mini-infobar, so the row and the single toast replace it. The toast's
+flag is set when it shows, and an unwritable flag means no toast. iOS Safari has no
+install API, so the row opens a steps sheet. The account surface opens that sheet
+from `onExitComplete`, the same shape as the support dialog, since a layer opened in
+the tick another closes is dismissed before it paints. Not yet checked in Chromium or
+on a device: the offline icon and its tip after 5s with DevTools offline, and a
+synthetic `beforeinstallprompt` dispatched before load.
+
 ## Landed: `admin/` loads the legal documents on demand, 2026-10-17
 
 `LegalPage` is `lazy()` by path, as in `app/`, and `LEGAL_VERSION` moved to its

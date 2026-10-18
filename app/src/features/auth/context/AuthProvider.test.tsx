@@ -73,6 +73,7 @@ vi.mock('@/features/standards', async (importOriginal) => {
 })
 
 import { deleteAllStandards } from '@/features/standards'
+import { readDataAge } from '@/lib/syncStamps'
 import { getCachedLogo, getLogoEpoch, saveLogo } from '@/features/images/storage/logoCache'
 
 function brandWithPartner(overrides: Partial<AuthBrandResponse> = {}): AuthBrandResponse {
@@ -176,6 +177,33 @@ describe('AuthProvider partner re-sync', () => {
         expect(sessionStorage.getItem('spv-calculator-result')).toBeNull()
         expect(sessionStorage.getItem('spv-calculator-comparisons')).toBeNull()
         expect(sessionStorage.getItem('spv-calculator-area')).toBeNull()
+    })
+
+    // A stamp surviving a sign-out would date the next brand's offline data with this one's.
+    it('clears the sync stamps on sign-out', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        const removeItem = vi.spyOn(Storage.prototype, 'removeItem')
+        getPartnerByIDMock.mockRejectedValue(
+            new ApiError('partner is not active', 403, 'partner_inactive'),
+        )
+
+        renderApp('/')
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/sign-in', expect.anything()))
+        expect(removeItem).toHaveBeenCalledWith('sator-sync-stamps')
+        removeItem.mockRestore()
+    })
+
+    it('stamps both syncs for the signed-in brand once they reach the cache', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Basso', logo_image_id: null })
+
+        renderApp('/')
+
+        await waitFor(() => expect(readDataAge('brand-1')).not.toBeNull())
+        expect(readDataAge('another-brand')).toBeNull()
     })
 
     it('does not sign out when the partner sync fails for any other reason', async () => {

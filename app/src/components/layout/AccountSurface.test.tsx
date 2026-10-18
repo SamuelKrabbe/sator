@@ -10,18 +10,31 @@ vi.mock('@/features/auth', () => ({
     pane,
     onPaneChange,
     onOpenSupport,
+    onInstall,
   }: {
     pane: string
     onPaneChange: (p: string) => void
     onOpenSupport: () => void
+    onInstall: () => void
   }) => (
     <div>
       <span data-testid="pane">{pane}</span>
       <button onClick={() => onPaneChange('theme')}>to theme</button>
       <button onClick={() => onPaneChange('root')}>to root</button>
       <button onClick={onOpenSupport}>open support</button>
+      <button onClick={onInstall}>install</button>
     </div>
   ),
+}))
+
+const { requestInstallMock, installState } = vi.hoisted(() => ({
+  requestInstallMock: vi.fn(),
+  installState: { availability: 'prompt' as 'prompt' | 'ios' | null },
+}))
+
+vi.mock('@/features/install', () => ({
+  useInstall: () => ({ availability: installState.availability, iosStepsOpen: false }),
+  requestInstall: requestInstallMock,
 }))
 
 vi.mock('@/features/feedback', () => ({
@@ -43,6 +56,8 @@ vi.mock('@chakra-ui/react', async (importOriginal) => {
 
 beforeEach(() => {
   breakpointOverride = undefined
+  installState.availability = 'prompt'
+  requestInstallMock.mockClear()
 })
 
 function LocationProbe() {
@@ -197,6 +212,21 @@ describe('AccountSurface', () => {
     await waitFor(() => expect(screen.getByTestId('feedback-open')).toHaveTextContent('true'))
     // The surface's own content is gone by the time the dialog is open.
     expect(screen.queryByRole('button', { name: 'open support' })).not.toBeInTheDocument()
+  })
+
+  it('asks for the browser install dialog straight away', async () => {
+    renderSurface('/cultivars?account=root')
+    await userEvent.click(screen.getByRole('button', { name: 'install' }))
+    expect(requestInstallMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the iOS steps only after the closing surface has finished its exit', async () => {
+    installState.availability = 'ios'
+    renderSurface('/cultivars?account=root')
+    await userEvent.click(screen.getByRole('button', { name: 'install' }))
+
+    await waitFor(() => expect(requestInstallMock).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('button', { name: 'install' })).not.toBeInTheDocument()
   })
 
   // Last in the file: fireEvent is needed to beat the exit settling, which leaves

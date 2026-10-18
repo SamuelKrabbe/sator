@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { BottomSheet } from '@/components/common/BottomSheet'
 import { AccountPanel, type AccountPane } from '@/features/auth'
 import { FeedbackDialog } from '@/features/feedback'
+import { requestInstall, useInstall } from '@/features/install'
 import { useLanguage } from '@/i18n'
 
 const ACCOUNT_PARAM = 'account'
@@ -72,22 +73,39 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
   const [supportOpen, setSupportOpen] = useState(false)
   const variant = useBreakpointValue({ base: 'drawer', md: 'popover' }, { ssr: false }) ?? 'drawer'
 
-  // Opened on onExitComplete, never in the same tick as close(): the outgoing
-  // focus reads as an outside click and dismisses the dialog before it paints.
-  const pendingSupportOpenRef = useRef(false)
+  // Run on onExitComplete, never in the same tick as close(): the outgoing focus reads
+  // as an outside click and dismisses the layer opened next before it paints.
+  const afterExitRef = useRef<(() => void) | null>(null)
   const handleOpenSupport = () => {
-    pendingSupportOpenRef.current = true
+    afterExitRef.current = () => setSupportOpen(true)
+    close()
+  }
+  // The browser's own install dialog is not a layer of ours and needs the tap's
+  // activation still fresh; only the iOS steps sheet has to wait for the exit.
+  const { availability } = useInstall()
+  const handleInstall = () => {
+    if (availability === 'ios') {
+      afterExitRef.current = requestInstall
+      close()
+      return
+    }
+    requestInstall()
     close()
   }
   const handleSurfaceExitComplete = () => {
-    if (pendingSupportOpenRef.current) {
-      pendingSupportOpenRef.current = false
-      setSupportOpen(true)
-    }
+    const next = afterExitRef.current
+    afterExitRef.current = null
+    next?.()
   }
 
   const panel = (
-    <AccountPanel pane={pane} onPaneChange={setPane} onClose={close} onOpenSupport={handleOpenSupport} />
+    <AccountPanel
+      pane={pane}
+      onPaneChange={setPane}
+      onClose={close}
+      onOpenSupport={handleOpenSupport}
+      onInstall={handleInstall}
+    />
   )
 
   // asChild forwards the real button so Ark's focus-restore can find it; a wrapping
@@ -105,7 +123,7 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
           open={isOpen}
           onOpenChange={(e) => {
             if (e.open) {
-              pendingSupportOpenRef.current = false
+              afterExitRef.current = null
               open()
             } else {
               close()
@@ -139,7 +157,7 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
             open={isOpen}
             onOpenChange={(next) => {
               if (next) {
-                pendingSupportOpenRef.current = false
+                afterExitRef.current = null
                 open()
               } else {
                 close()

@@ -7,6 +7,7 @@ import { useImageURL } from '@/features/images'
 import { logoPlateBg } from '@/utils'
 import { HEADER_HEIGHT } from '@/constants/layout'
 import { AccountSurface } from './AccountSurface'
+import { OfflineIndicator } from './OfflineIndicator'
 
 declare const __APP_NAME__: string
 
@@ -95,7 +96,10 @@ export function Header() {
                   </Text>
               </HStack>
             </ToggleTip>
-            <AccountSurface trigger={<AccountTrigger />} />
+            <HStack gap={1} flexShrink={0}>
+                <OfflineIndicator />
+                <AccountSurface trigger={<AccountTrigger />} />
+            </HStack>
         </Flex>
     )
 }

@@ -22,6 +22,8 @@ export const es = {
   header: {
     tooltip: 'Calculadora de Semillas Puras y Viables',
     languageLabel: 'Idioma',
+    offlineLabel: 'Sin conexión',
+    offlineDetail: 'Sin conexión. Datos actualizados el {{when}}.',
   },
   account: {
     trigger: 'Cuenta',
@@ -34,6 +36,14 @@ export const es = {
     language: 'Idioma',
     support: 'Soporte',
     version: 'Versión',
+  },
+  install: {
+    row: 'Instalar aplicación',
+    iosTitle: 'Instalar aplicación',
+    iosStepShare: 'Toca Compartir',
+    iosStepAdd: 'Elige "Añadir a pantalla de inicio"',
+    toast: 'Instala la app para abrirla directo desde la pantalla de inicio',
+    action: 'Instalar',
   },
   feedback: {
     dialogTitle: 'Enviar comentarios',

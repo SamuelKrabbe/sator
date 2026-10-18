@@ -19,7 +19,14 @@ vi.mock('@/components/ui', async (importOriginal) => ({
   toaster: { create: vi.fn() },
 }))
 
-const { useImageURLMock } = vi.hoisted(() => ({ useImageURLMock: vi.fn() }))
+const { useImageURLMock, installState } = vi.hoisted(() => ({
+  useImageURLMock: vi.fn(),
+  installState: { availability: null as 'prompt' | 'ios' | null },
+}))
+
+vi.mock('@/features/install', () => ({
+  useInstall: () => ({ availability: installState.availability, iosStepsOpen: false }),
+}))
 
 vi.mock('@/features/images', () => ({ useImageURL: useImageURLMock }))
 
@@ -47,6 +54,7 @@ function renderPanel(props: Partial<React.ComponentProps<typeof AccountPanel>> =
               onPaneChange={vi.fn()}
               onClose={vi.fn()}
               onOpenSupport={vi.fn()}
+              onInstall={vi.fn()}
               {...props}
             />
           </AuthContext.Provider>
@@ -78,6 +86,7 @@ function renderPanelDark(props: Partial<React.ComponentProps<typeof AccountPanel
               onPaneChange={vi.fn()}
               onClose={vi.fn()}
               onOpenSupport={vi.fn()}
+              onInstall={vi.fn()}
               {...props}
             />
           </AuthContext.Provider>
@@ -94,6 +103,7 @@ describe('AccountPanel', () => {
     vi.mocked(toaster.create).mockClear()
     useImageURLMock.mockReturnValue({ url: null })
     partner = basso
+    installState.availability = null
     // The language test persists 'en', which every later test would otherwise inherit.
     window.localStorage.removeItem(LANGUAGE_STORAGE_KEY)
   })
@@ -113,6 +123,29 @@ describe('AccountPanel', () => {
     expect(screen.getByText('Código de acesso')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Código de acesso: ABC123' })).toBeInTheDocument()
     expect(screen.getByText('ABC123')).toBeInTheDocument()
+  })
+
+  describe('install row', () => {
+    it('is absent when install is not possible', () => {
+      renderPanel()
+      expect(screen.queryByRole('button', { name: 'Instalar aplicativo' })).not.toBeInTheDocument()
+    })
+
+    it.each(['prompt', 'ios'] as const)('shows for %s and hands the tap to the surface', async (availability) => {
+      installState.availability = availability
+      const onInstall = vi.fn()
+      renderPanel({ onInstall })
+      await userEvent.click(screen.getByRole('button', { name: 'Instalar aplicativo' }))
+      expect(onInstall).toHaveBeenCalledTimes(1)
+    })
+
+    it('sits after Suporte and before Sair', () => {
+      installState.availability = 'prompt'
+      renderPanel()
+      const labels = ['Suporte', 'Instalar aplicativo', 'Sair'].map((name) => screen.getByRole('button', { name }))
+      expect(labels[0].compareDocumentPosition(labels[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(labels[1].compareDocumentPosition(labels[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
   })
 
   describe('store logo', () => {

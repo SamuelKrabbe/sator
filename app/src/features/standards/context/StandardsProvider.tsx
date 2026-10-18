@@ -1,6 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, type ReactNode } from "react";
 import { SSE_ENTITIES, useEntitySync, useEvents } from "@/features/events";
 import { useAuth } from "@/features/auth";
+import { stampSync } from "@/lib/syncStamps";
 import { getStandards } from "../api";
 import { getBrsStandards, getCachedBrsStandards } from "../brsApi";
 import { getAllStandards, replaceAllStandards } from "../storage";
@@ -54,6 +55,7 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
       if (currentBrandRef.current !== sessionBrandId) return;
       await replaceAllStandards(data, sessionBrandId);
       if (currentBrandRef.current !== sessionBrandId) return;
+      stampSync("standards", sessionBrandId);
       setError(null);
     } catch (err) {
       console.error("[StandardsProvider] Background sync failed:", err);
@@ -79,6 +81,8 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
       if (result.length > 0) {
         await replaceAllStandards(result, sessionBrandId);
       }
+      // Fetched just now, so fresh even when the brand has no standards to cache.
+      stampSync("standards", sessionBrandId);
       return false;
     } catch (err) {
       if (currentBrandRef.current === sessionBrandId) {

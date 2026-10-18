@@ -15,6 +15,7 @@ import { deleteCachedBrsBrand } from "@/features/brs";
 import { deleteAllLogos } from '@/features/images/storage/logoCache';
 import { clearImageCache } from '@/lib/imageCache';
 import { removeSession } from '@/lib/sessionStore';
+import { clearSyncStamps } from '@/lib/syncStamps';
 
 declare const __APP_NAME__: string;
 
@@ -123,6 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         removeSession(CALCULATOR_COMPARISONS_STORAGE_KEY);
         removeSession(CALCULATOR_RESULT_STORAGE_KEY);
         removeSession(CALCULATOR_AREA_STORAGE_KEY);
+        clearSyncStamps();
         navigate("/sign-in", reason ? { state: { reason } } : undefined);
     }, [navigate, setBrand]);
 

@@ -2,6 +2,7 @@ import { Box, Flex } from '@chakra-ui/react'
 import { useEffect, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { dismissUndoToastOutside } from '@/components/ui'
+import { InstallStepsSheet } from '@/features/install'
 import { Header } from './Header'
 import { Footer } from './Footer'
 import { Navigation, useNavigationVariant } from './Navigation'
@@ -39,6 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Footer />
         </Flex>
       </Flex>
+      <InstallStepsSheet />
     </Flex>
   )
 }

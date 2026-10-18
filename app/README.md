@@ -210,6 +210,23 @@ a pick it advances to the next field from `onExitComplete` plus one frame, becau
 zag refocuses the input one frame after closing and would close a select opened
 sooner.
 
+### Offline indicator
+
+`Header` shows an `MdCloudOff` button only while `useOffline()` holds: the browser
+reports offline or the event stream has failed, for 5s. Its tip gives the data age,
+the older of the last cultivars and standards syncs (`lib/syncStamps.ts`). Stamps
+are written only after a network-to-cache write, belong to one brand, and go with
+the session.
+
+### Installing
+
+`features/install/installPrompt.ts` captures `beforeinstallprompt` before React
+mounts (`main.tsx` imports it by path) and is deliberately not in `lib/pwa.ts`,
+which is shared with `admin/`. The account sheet shows "Instalar aplicativo" while
+install is possible and the app is not standalone; on iOS Safari it opens a steps
+sheet instead. After the first successful Calculate in a browser tab, one toast
+offers the same action (`sator-install-toast-shown` in localStorage, never again).
+
 ### Overlays, gestures and motion
 
 Every trap here — `motion` squaring off token radii, Ark portalling dialog

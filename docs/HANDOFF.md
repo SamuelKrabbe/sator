@@ -415,6 +415,13 @@ shapes several rules:
   not only null.
 - Offline availability comes from the Workbox precache, not from what
   `index.html` preloads.
+- **Offline is said, not guessed.** The header's offline icon needs the browser
+  offline or the event stream down for 5s, and its tip dates the data from
+  brand-scoped sync stamps (`lib/syncStamps.ts`) written after each
+  network-to-cache write. Install is captured outside `lib/pwa.ts`
+  (`features/install/installPrompt.ts`, imported before React mounts) because that
+  file is shared with `admin/`; the account row and one post-calculation toast
+  are its only entry points.
 
 The **service worker** has cost more debugging than anything else here. It is
 hand-written (`src/sw.ts`, `injectManifest`) rather than generated, so its
