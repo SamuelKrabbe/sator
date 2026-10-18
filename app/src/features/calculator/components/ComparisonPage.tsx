@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Box, Heading, Stack, Text } from '@chakra-ui/react'
+import { Box, Heading, IconButton, Stack, Text } from '@chakra-ui/react'
 import { useNavigate } from 'react-router-dom'
-import { MdOutlineBalance } from 'react-icons/md'
+import { MdOutlineBalance, MdShare } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
 import { EmptyState } from '@/components/common'
 import { formatDeltaPercent } from '@/utils/formatting'
-import { buildComparisonReport, computeComparisonMetrics, useComparisons } from '@/features/calculator'
+import { buildComparisonReport, computeComparisonMetrics, openInCalculator, useComparisons } from '@/features/calculator'
+import { showUndoToast } from '@/components/ui'
+import { shareOrCopyText } from '@/lib/share'
+import { useWakeLock } from '../hooks/useWakeLock'
 import { formatIndicator } from '../utils/comparisonFormat'
 import { comparisonLabels, comparisonLabelsById } from '../utils/entryLabel'
+import { buildComparisonShareText } from '../utils/shareText'
 import { CalculationTrace } from './CalculationTrace'
 import { ComparisonDashboard } from './ComparisonDashboard'
 import { ComparisonDetails } from './ComparisonDetails'
@@ -21,7 +25,24 @@ import { ComparisonVerdict } from './ComparisonVerdict'
 export function ComparisonPage() {
     const { t, language, locale } = useLanguage()
     const navigate = useNavigate()
-    const { comparisons, removeComparison } = useComparisons()
+    const { comparisons, removeComparison, insertComparison } = useComparisons()
+    useWakeLock(comparisons.length > 0)
+
+    const handleRemove = (id: string) => {
+        const index = comparisons.findIndex((entry) => entry.id === id)
+        const entry = comparisons[index]
+        if (!entry) return
+        removeComparison(id)
+        showUndoToast({
+            title: t('comparison.removedToast'),
+            actionLabel: t('common.undo'),
+            onUndo: () => insertComparison(entry, index),
+        })
+    }
+
+    // The calculator takes the entry over; it removes it there so a failed
+    // navigation never loses the calculation.
+    const handleEdit = (id: string) => openInCalculator(navigate, { kind: 'edit', entryId: id })
 
     const [a, b] = comparisons
     // Snapshots are frozen, so entry identity changes only on add or remove — exactly
@@ -64,6 +85,15 @@ export function ComparisonPage() {
         [metrics, a, b, t, language, locale, labels],
     )
 
+    // Built in the click, not ahead: navigator.share must run inside the gesture.
+    const handleShare = () => {
+        if (!a) return
+        shareOrCopyText(buildComparisonShareText({ a, b, metrics, labels, t, language, locale }), {
+            copied: t('common.summaryCopied'),
+            failed: t('common.copyFailed'),
+        })
+    }
+
     if (comparisons.length === 0) {
         return (
             <EmptyState
@@ -82,7 +112,7 @@ export function ComparisonPage() {
             <Heading textStyle="sectionTitle" color="text" mb={6}>{t('comparison.title')}</Heading>
 
             <Stack gap={6}>
-                <ComparisonSubjects entries={comparisons} labels={labels} onRemove={removeComparison} ref={subjectsRef} />
+                <ComparisonSubjects entries={comparisons} labels={labels} onRemove={handleRemove} ref={subjectsRef} />
 
                 {metrics && a && b ? (
                     <>
@@ -103,7 +133,8 @@ export function ComparisonPage() {
 
                 <ComparisonDetails
                     entries={comparisons}
-                    onRemove={removeComparison}
+                    onRemove={handleRemove}
+                    onEdit={handleEdit}
                     defaultOpen={comparisons.length < 2}
                 />
 
@@ -116,6 +147,17 @@ export function ComparisonPage() {
                     pt={2}
                 >
                     <ComparisonPdfDialog entries={comparisons} />
+                    <IconButton
+                        aria-label={t('common.share')}
+                        size="sm"
+                        bg="secondaryContainer"
+                        color="onSecondaryContainer"
+                        borderRadius="control"
+                        disabled={!metrics}
+                        onClick={handleShare}
+                    >
+                        <MdShare />
+                    </IconButton>
                     <CalculationTrace entries={comparisons} labels={labels} />
                 </Stack>
             </Stack>

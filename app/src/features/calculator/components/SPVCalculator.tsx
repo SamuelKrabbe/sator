@@ -1,11 +1,12 @@
 import { Box, Button, Stack, Text, Grid } from '@chakra-ui/react'
 import { motion, useReducedMotion } from 'motion/react'
-import { useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { scrollPageToTop } from '@/utils/dom'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { focusAndScrollIntoView, scrollPageToTop } from '@/utils/dom'
 import { FormSelect } from '@/components/common'
-import { toaster } from '@/components/ui'
+import { showUndoToast, toaster } from '@/components/ui'
 import { useCultivars } from '@/features/cultivars'
+import { CultivarCombobox } from './CultivarCombobox'
 import { formatValue } from '@/utils/formatting'
 import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
@@ -18,8 +19,11 @@ import {
   getPMS,
   isCustomStandard,
   isFormValid,
+  readCalculatorLoad,
   useSPVCalculator,
-  validatePositive
+  useWakeLock,
+  validatePositive,
+  type CalculatorLoad
 } from '@/features/calculator'
 
 // motion.create(Button) collides with Chakra's own transition prop; a motion.div
@@ -44,10 +48,17 @@ function PressableFull({ children }: { children: React.ReactNode }) {
 
 export function SPVCalculator() {
     const { t, locale, language } = useLanguage();
-    const { form, result, standards, standardsLoading, standardsError, comparisons, setForm, setResult, calculate, addToComparison, clearForm, isInline, isComparisonFull } = useSPVCalculator();
+    const { form, result, standards, standardsLoading, standardsError, comparisons, removeComparison, insertComparison, areaInput, setAreaInput, setForm, setResult, calculate, addToComparison, clearForm, selectCultivar, loadEntry, isInline, isComparisonFull } = useSPVCalculator();
+    useWakeLock(result !== null);
     const navigate = useNavigate();
+    const location = useLocation();
     const { cultivarGroups, cultivars } = useCultivars();
     const resultRef = useRef<HTMLDivElement | null>(null)
+    const formRef = useRef<HTMLDivElement | null>(null)
+    // Set by a rejected Calculate so every field shows its error at once. The counter
+    // re-fires the focus effect for each attempt, even when the flag is already set.
+    const [submitAttempted, setSubmitAttempted] = useState(false)
+    const [rejectedAttempts, setRejectedAttempts] = useState(0)
     // Only a user-triggered calculation scrolls, never a result restored from session.
     const shouldScrollRef = useRef(false)
     // MotionConfig already collapses the spring, but scrollIntoView is imperative DOM
@@ -63,18 +74,15 @@ export function SPVCalculator() {
         : '-'
     const hasUserInput = JSON.stringify(form) !== JSON.stringify(emptyForm)
 
+    const requiredErrorFor = (value: string) =>
+        submitAttempted && !value ? t('common.requiredField') : undefined
+
     const handleChange = (key: keyof FormState, value: string) => {
-        let nextForm = { ...form, [key]: value }
-        // The option list swaps wholesale on a cultivar change, so a retained id can point
-        // at nothing — which reads as "Other" with no PMS.
         if (key === 'cultivarName') {
-            const prevIsBrs = selectedCultivar?.is_brs ?? false
-            const nextIsBrs = cultivars.find(c => c.name === value)?.is_brs ?? false
-            if (prevIsBrs !== nextIsBrs) {
-                nextForm = { ...nextForm, cultivarStandard: '', customPMS: null }
-            }
+            selectCultivar(value)
+            return
         }
-        setForm(nextForm)
+        setForm({ ...form, [key]: value })
         setResult(null)
     }
 
@@ -91,6 +99,21 @@ export function SPVCalculator() {
         setResult(null)
     }
 
+    const handleClearForm = () => {
+        const snapshot = { form, result, areaInput }
+        setSubmitAttempted(false)
+        clearForm()
+        showUndoToast({
+            title: t('calculator.formClearedToast'),
+            actionLabel: t('common.undo'),
+            onUndo: () => {
+                setForm(snapshot.form)
+                setResult(snapshot.result)
+                setAreaInput(snapshot.areaInput)
+            },
+        })
+    }
+
     function handleCalculate(e?: React.SyntheticEvent) {
         if (e) e.preventDefault();
 
@@ -99,18 +122,60 @@ export function SPVCalculator() {
         }
 
         if (!isFormValid(form, selectedCultivar, standards, language)) {
-            toaster.create({
-                title: t('calculator.fillAllFieldsToast'),
-                type: "error",
-                duration: 4000,
-                closable: true,
-            })
+            setSubmitAttempted(true)
+            setRejectedAttempts(n => n + 1)
             return
         }
 
+        setSubmitAttempted(false)
         const newResult = calculate() ?? null
         if (newResult) shouldScrollRef.current = true
     }
+
+    // After the errors render, so aria-invalid is on the DOM when the first one is looked up.
+    useEffect(() => {
+        if (rejectedAttempts === 0) return
+        const firstInvalid = formRef.current?.querySelector<HTMLElement>(
+            '[aria-invalid="true"]:not([aria-hidden="true"])',
+        )
+        if (firstInvalid) focusAndScrollIntoView(firstInvalid)
+    }, [rejectedAttempts])
+
+    const applyLoad = useEffectEvent((load: CalculatorLoad) => {
+        if (load.kind === 'cultivar') {
+            selectCultivar(load.cultivarName)
+            return
+        }
+        const index = comparisons.findIndex((held) => held.id === load.entryId)
+        const entry = comparisons[index]
+        if (!entry) return
+        const snapshot = { form, result, areaInput }
+        setSubmitAttempted(false)
+        removeComparison(entry.id)
+        loadEntry(entry.form, entry.areaHa ?? '')
+        showUndoToast({
+            title: t('comparison.movedToast'),
+            actionLabel: t('common.undo'),
+            onUndo: () => {
+                setForm(snapshot.form)
+                setResult(snapshot.result)
+                setAreaInput(snapshot.areaInput)
+                insertComparison(entry, index)
+            },
+        })
+    })
+    // Router state is kept in history.state and survives a reload and an Android discard,
+    // so a load is cleared as it is read. The ref stops a StrictMode re-run applying it twice.
+    const consumedLoadKey = useRef<string | null>(null)
+    useEffect(() => {
+        const load = readCalculatorLoad(location.state)
+        if (!load || consumedLoadKey.current === location.key) return
+        // The BRS flag is read off the list, and a cached list can predate the cultivar.
+        if (load.kind === 'cultivar' && !cultivars.some((c) => c.name === load.cultivarName)) return
+        consumedLoadKey.current = location.key
+        applyLoad(load)
+        navigate(location.pathname, { replace: true, state: null })
+    }, [location.key, location.pathname, location.state, navigate, cultivars])
 
     // rAF starts the scroll on the frame the entrance spring begins, rather than a
     // timeout racing it.
@@ -126,7 +191,7 @@ export function SPVCalculator() {
         return () => cancelAnimationFrame(frame)
     }, [result, prefersReducedMotion])
 
-    const handleAddToComparison = (areaInput: string) => {
+    const handleAddToComparison = () => {
         // Counted before the add: the hook's state is stale for the rest of this render.
         const heldBefore = comparisons.length
         const outcome = addToComparison(areaInput)
@@ -134,10 +199,15 @@ export function SPVCalculator() {
             full: 'comparison.limitReached',
             duplicate: 'comparison.duplicate',
         } as const
+        // The first add teaches the flow: the form stays filled so one field can change
+        // for the second. The second add navigates away, so its short toast is enough.
+        const isFirstAdd = outcome === 'added' && heldBefore === 0
         toaster.create({
-            title: outcome === 'added' ? t('comparison.addedToast') : t(REFUSAL_KEY[outcome]),
+            title: outcome === 'added'
+                ? t(isFirstAdd ? 'comparison.addedFirstToast' : 'comparison.addedToast')
+                : t(REFUSAL_KEY[outcome]),
             type: outcome === 'added' ? 'success' : 'error',
-            duration: outcome === 'added' ? 2000 : 4000,
+            duration: isFirstAdd ? 6000 : outcome === 'added' ? 2000 : 4000,
             closable: true,
         })
         if (outcome !== 'added') return
@@ -169,12 +239,13 @@ export function SPVCalculator() {
                 borderRadius={{ lg: 'surface' }}
                 p={{ base: 0, lg: result ? 6 : 0 }}
             >
-                <Stack as="form" onSubmit={handleCalculate} gap={3}>
-                    <FormSelect
+                <Stack as="form" ref={formRef} onSubmit={handleCalculate} gap={3}>
+                    <CultivarCombobox
                         label={t('calculator.cultivarLabel')}
                         value={form.cultivarName}
                         groups={cultivarGroups}
-                        onChange={(v) => handleChange('cultivarName', v)}
+                        onChange={selectCultivar}
+                        errorText={requiredErrorFor(form.cultivarName)}
                     />
                     <FormSelect
                         label={t('calculator.standardLabel')}
@@ -185,7 +256,7 @@ export function SPVCalculator() {
                         ]}
                         onChange={handleStandardChange}
                         loading={standardsLoading}
-                        errorText={standardsError ? t('calculator.brsStandardsLoadError') : undefined}
+                        errorText={requiredErrorFor(form.cultivarStandard) ?? (standardsError ? t('calculator.brsStandardsLoadError') : undefined)}
                     />
 
                     {isCustom ? (
@@ -197,6 +268,7 @@ export function SPVCalculator() {
                             onChange={(value) => handleChange('customPMS', value)}
                             validate={validatePositive}
                             unit="g"
+                            showError={submitAttempted}
                         />
                     ) : (
                         <Box>
@@ -217,6 +289,7 @@ export function SPVCalculator() {
                             { label: t('calculator.methodInline'), value: 'inline' },
                         ]}
                         onChange={(v) => handleChange('plantationMethod', v)}
+                        errorText={requiredErrorFor(form.plantationMethod)}
                     />
 
                     {isInline && (
@@ -228,10 +301,11 @@ export function SPVCalculator() {
                             onChange={(value) => handleChange('plantationLineSpacing', value)}
                             validate={validatePositive}
                             unit="cm"
+                            showError={submitAttempted}
                         />
                     )}
 
-                    <NumericFields form={form} onUpdate={handleChange} />
+                    <NumericFields form={form} onUpdate={handleChange} showErrors={submitAttempted} />
 
                     <PressableFull>
                         <Button
@@ -256,7 +330,7 @@ export function SPVCalculator() {
                         size="sm"
                         color="muted"
                         disabled={!hasUserInput}
-                        onClick={clearForm}
+                        onClick={handleClearForm}
                     >
                         {t('comparison.clearForm')}
                     </Button>
@@ -269,8 +343,9 @@ export function SPVCalculator() {
                         result={result}
                         formState={form}
                         weightPerHectare={form.weightPerHectare}
+                        areaInput={areaInput}
+                        onAreaChange={setAreaInput}
                         standards={standards}
-                        onPdfDelivered={clearForm}
                         onAddToComparison={handleAddToComparison}
                         isComparisonFull={isComparisonFull}
                     />

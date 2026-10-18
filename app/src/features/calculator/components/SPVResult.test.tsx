@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { useState } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FormState, Result } from '@/features/calculator'
 import { render, screen, userEvent } from '@/test/utils'
 import { SPVResult } from './SPVResult'
@@ -33,17 +34,25 @@ function result(overrides: Partial<Result> = {}): Result {
     }
 }
 
-function renderResult(r: Result, weightPerHectare = '15') {
-    return render(
+// The area lives in the calculator now; this stands in for it.
+function WithArea({ r, weightPerHectare }: { r: Result; weightPerHectare: string }) {
+    const [areaInput, setAreaInput] = useState('')
+    return (
         <SPVResult
             result={r}
             formState={formState()}
             weightPerHectare={weightPerHectare}
+            areaInput={areaInput}
+            onAreaChange={setAreaInput}
             standards={[]}
             onAddToComparison={vi.fn()}
             isComparisonFull={false}
-        />,
+        />
     )
+}
+
+function renderResult(r: Result, weightPerHectare = '15') {
+    return render(<WithArea r={r} weightPerHectare={weightPerHectare} />)
 }
 
 describe('SPVResult', () => {
@@ -72,5 +81,39 @@ describe('SPVResult', () => {
         await user.type(screen.getByRole('textbox'), '100,5')
 
         expect(await screen.findByText('1.508 Kg')).toBeInTheDocument()
+    })
+
+    describe('share', () => {
+        afterEach(() => {
+            Reflect.deleteProperty(navigator, 'share')
+        })
+
+        it('hands the summary to the share sheet from the click itself', async () => {
+            const share = vi.fn(async () => {})
+            Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+            renderResult(result())
+            const user = userEvent.setup()
+
+            await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+
+            expect(share).toHaveBeenCalledOnce()
+            const [{ text }] = share.mock.calls[0] as unknown as [{ text: string }]
+            expect(text).toContain('Cultivar: Any')
+            expect(text).toContain('Padrão: Outro')
+            expect(text).not.toContain('Sementes totais')
+        })
+
+        it('includes the area totals once an area is typed', async () => {
+            const share = vi.fn(async () => {})
+            Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+            renderResult(result())
+            const user = userEvent.setup()
+
+            await user.type(screen.getByRole('textbox'), '10')
+            await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+
+            const [{ text }] = share.mock.calls[0] as unknown as [{ text: string }]
+            expect(text).toContain('Sementes totais: 150 Kg')
+        })
     })
 })

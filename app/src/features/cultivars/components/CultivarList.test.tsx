@@ -4,6 +4,7 @@ import type { AuthBrandResponse } from '@/features/partners'
 import type { CultivarWithDetailsResponse } from '@/features/cultivars'
 import { CultivarsContext } from '@/features/cultivars/context/CultivarsContext'
 import type { StandardWithPms } from '@/features/standards'
+import { MemoryRouter } from 'react-router-dom'
 import { act, render, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
 import { CultivarList } from './CultivarList'
 
@@ -171,7 +172,11 @@ function renderListWith(overrides: Partial<ContextType<typeof CultivarsContext>>
         error: null,
         refetch: vi.fn(),
     })
-    return render(<CultivarList />)
+    return render(
+        <MemoryRouter>
+            <CultivarList />
+        </MemoryRouter>,
+    )
 }
 
 // A user-provided name that would be a giveaway if it ever got routed
@@ -238,6 +243,22 @@ describe('CultivarList flow', () => {
         // The other cultivar's details must not leak into the open drawer.
         expect(screen.queryByText(second.details!.growth_form! as string)).not.toBeInTheDocument()
     })
+
+    it('the primary button opens the calculator with the cultivar', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+
+        await loginAs('ABCD')
+        const user = userEvent.setup()
+        await user.click(await waitFor(() => screen.getByRole('link', { name: 'Cultivares' })))
+        const [first] = cultivars()
+        await user.click(await screen.findByText(first.name))
+
+        await user.click(await screen.findByRole('button', { name: 'Calcular com esta cultivar' }))
+
+        expect(await screen.findByRole('button', { name: 'Calcular resultados' })).toBeInTheDocument()
+        expect(await screen.findByDisplayValue(first.name)).toBeInTheDocument()
+    }, 15000)
 
     it('renders zero standards cleanly, with no stat boxes on the cards', async () => {
         acceptLegalTerms()

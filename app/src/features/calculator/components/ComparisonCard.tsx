@@ -1,4 +1,5 @@
-import { Card, CloseButton, HStack, Stack, Text } from '@chakra-ui/react'
+import { Button, Card, CloseButton, HStack, Stack, Text } from '@chakra-ui/react'
+import { MdEdit } from 'react-icons/md'
 import { formatCountValue, formatCurrency } from '@/utils/formatting'
 import { parseCalculatedNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
@@ -8,11 +9,12 @@ import type { ComparisonEntry } from '@/features/calculator'
 interface ComparisonCardProps {
     entry: ComparisonEntry;
     onRemove: (id: string) => void;
+    onEdit: (id: string) => void;
     /** Largest seed figure across the sibling cards, so all of them round alike. */
     countScale?: number;
 }
 
-export function ComparisonCard({ entry, onRemove, countScale }: ComparisonCardProps) {
+export function ComparisonCard({ entry, onRemove, onEdit, countScale }: ComparisonCardProps) {
     const { t, language, locale } = useLanguage()
     const isThrow = entry.form.plantationMethod === 'throw'
     const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
@@ -32,11 +34,17 @@ export function ComparisonCard({ entry, onRemove, countScale }: ComparisonCardPr
                             {t('comparison.standardLabel')}: {entry.standardName || t('calculator.standardOther')}
                         </Text>
                     </Stack>
-                    <CloseButton
-                        size="sm"
-                        aria-label={t('comparison.removeLabel')}
-                        onClick={() => onRemove(entry.id)}
-                    />
+                    <HStack gap={1}>
+                        <Button variant="ghost" size="sm" onClick={() => onEdit(entry.id)}>
+                            <MdEdit />
+                            {t('comparison.editButton')}
+                        </Button>
+                        <CloseButton
+                            size="sm"
+                            aria-label={t('comparison.removeLabel')}
+                            onClick={() => onRemove(entry.id)}
+                        />
+                    </HStack>
                 </HStack>
 
                 <Stack gap={1}>

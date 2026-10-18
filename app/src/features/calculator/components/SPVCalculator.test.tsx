@@ -1,11 +1,16 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { AuthBrandResponse } from '@/features/partners'
 import type { CultivarResponse } from '@/features/cultivars'
 import type { StandardWithPms } from '@/features/standards'
 import { calculateResults, type FormState } from '@/features/calculator'
+import { toaster } from '@/components/ui'
 import { formatCountValue, formatCurrency } from '@/utils/formatting'
 import { parseCalculatedNumber } from '@/utils/numbers'
-import { act, screen, userEvent, waitFor, loginAs, acceptLegalTerms } from '@/test/utils'
+import { useLocation } from 'react-router-dom'
+import { act, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms, renderApp } from '@/test/utils'
+declare const __APP_NAME__: string
+const BRAND_STORAGE_KEY = `@${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}:partner_brand`
+
 if (typeof Element.prototype.hasPointerCapture !== 'function') {
     Element.prototype.hasPointerCapture = () => false
 }
@@ -79,6 +84,22 @@ vi.mock('@/features/standards/brsApi', () => ({
     getCachedBrsStandards: vi.fn().mockResolvedValue([]),
 }))
 
+const { buildPdfDocumentMock, downloadFileMock } = vi.hoisted(() => ({
+    buildPdfDocumentMock: vi.fn(),
+    downloadFileMock: vi.fn(),
+}))
+
+// A real jsPDF document is not exercisable under jsdom; only delivery matters here.
+vi.mock('@/lib/pdf', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    buildPdfDocument: buildPdfDocumentMock,
+}))
+
+vi.mock('@/lib/share', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    downloadFile: downloadFileMock,
+}))
+
 function brand(): AuthBrandResponse {
     return {
         id: 'brand-1',
@@ -124,6 +145,13 @@ beforeEach(() => {
     getPartnerByIDMock.mockResolvedValue(null)
     getStandardsMock.mockResolvedValue(standards())
     getBrsStandardsMock.mockResolvedValue([])
+    buildPdfDocumentMock.mockResolvedValue({
+        doc: { output: vi.fn(() => new Blob(['fake'], { type: 'application/pdf' })) },
+        filename: 'test.pdf',
+        shareTitle: 'Test title',
+        shareText: 'Test text',
+    })
+    downloadFileMock.mockImplementation(() => {})
 })
 
 // Both comparison tests need a calculated result on screen first.
@@ -392,9 +420,8 @@ describe('SPVCalculator flow', () => {
         await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
 
         // Must neither crash nor produce a result: the form is rejected until a PMS is typed.
-        await waitFor(() =>
-            expect(screen.getByText('Preencha todos os campos para calcular o resultado.')).toBeInTheDocument(),
-        )
+        await waitFor(() => expect(customPmsInput).toHaveFocus())
+        expect(screen.getAllByText('Campo obrigatório.')).toHaveLength(1)
         expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument()
 
         // Typing a value now lets the same submission succeed.
@@ -501,6 +528,12 @@ describe('SPVCalculator flow', () => {
         expect(await screen.findByTestId('known-pms-input')).toBeInTheDocument()
         expect(screen.queryByTestId('custom-pms-input')).not.toBeInTheDocument()
 
+        // Close the auto-opened method select first: jsdom has no layout, so zag deems the
+        // tapped input unfocusable and hands focus back to the select, closing the list.
+        await screen.findByRole('option', { name: 'À lanço' })
+        await user.keyboard('{Escape}')
+        await waitFor(() => expect(screen.getAllByRole('combobox')[2]).toHaveFocus())
+
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: brsCultivar.name }))
 
@@ -521,7 +554,7 @@ describe('SPVCalculator flow', () => {
         await user.click(screen.getByRole('button', { name: /adicionar à comparação/i }))
 
         // The form keeps its values so the user can tweak one and add again.
-        expect(screen.getByDisplayValue(cultivar().name)).toBeInTheDocument()
+        expect(await screen.findByDisplayValue(cultivar().name)).toBeInTheDocument()
         // The result panel is gone until the user calculates again.
         expect(screen.queryByText(/resultados da análise/i)).not.toBeInTheDocument()
     }, 15000)
@@ -599,3 +632,319 @@ describe('SPVCalculator flow', () => {
         expect(method).toHaveAttribute('aria-expanded', 'false')
     }, 15000)
 })
+
+describe('SPVCalculator inline required-field errors', () => {
+    let create: MockInstance<typeof toaster.create>
+
+    beforeEach(() => {
+        create = vi.spyOn(toaster, 'create')
+    })
+
+    afterEach(() => {
+        create.mockRestore()
+    })
+
+    async function openCalculator() {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+        await loginAs('ABCD')
+        const user = userEvent.setup()
+        const [cultivarSelect] = await waitFor(() => {
+            const combos = screen.getAllByRole('combobox')
+            expect(combos).toHaveLength(3)
+            return combos
+        })
+        // Sign-in raises its own welcome toast; only what Calculate raises counts.
+        create.mockClear()
+        return { user, cultivarSelect }
+    }
+
+    it('Calculate on an empty form marks every field and focuses the cultivar', async () => {
+        const { user, cultivarSelect } = await openCalculator()
+
+        await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
+
+        expect(create).not.toHaveBeenCalled()
+        // Cultivar, standard, method, then purity, viability, pegamento, kg/ha and price.
+        expect(await screen.findAllByText('Campo obrigatório.')).toHaveLength(8)
+        await waitFor(() => expect(cultivarSelect).toHaveFocus())
+    }, 15000)
+
+    it('focus lands on the first invalid field in form order', async () => {
+        const { user, cultivarSelect } = await openCalculator()
+
+        await user.click(cultivarSelect)
+        await user.click(await screen.findByRole('option', { name: cultivar().name }))
+        await user.click(await screen.findByRole('option', { name: 'Podium' }))
+        await user.click(await screen.findByRole('option', { name: 'À lanço' }))
+
+        const [purityInput, , germinationInput, weightInput] = screen
+            .getAllByRole('textbox')
+            .filter(el => el.getAttribute('data-testid') !== 'known-pms-input')
+        await user.type(purityInput, '99')
+        await user.type(germinationInput, '85')
+        await user.type(weightInput, '15')
+
+        await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
+
+        await waitFor(() => expect(screen.getByLabelText(/Viabilidade/)).toHaveFocus())
+        expect(screen.getAllByText('Campo obrigatório.')).toHaveLength(2)
+        expect(create).not.toHaveBeenCalled()
+    }, 15000)
+
+    it('errors clear once a valid calculation runs', async () => {
+        const user = userEvent.setup()
+        await loginFillAndCalculate(user)
+        // A result on screen came from a valid run; break the form and fail once.
+        await user.clear(screen.getByLabelText(/Viabilidade/))
+        await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
+        expect(await screen.findAllByText('Campo obrigatório.')).toHaveLength(1)
+
+        await user.type(screen.getByLabelText(/Viabilidade/), '90')
+        await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
+
+        await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
+        expect(screen.queryByText('Campo obrigatório.')).not.toBeInTheDocument()
+    }, 15000)
+})
+
+function LocationProbe() {
+    const location = useLocation()
+    return <output data-testid="router-state">{JSON.stringify(location.state)}</output>
+}
+
+describe('SPVCalculator load channel', () => {
+    beforeEach(() => {
+        acceptLegalTerms()
+        localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify(brand()))
+    })
+
+    it('applies a cultivar load once and leaves no state behind to reapply after a reload', async () => {
+        renderApp(
+            { pathname: '/', state: { calculatorLoad: { kind: 'cultivar', cultivarName: cultivar().name } } },
+            {},
+            <LocationProbe />,
+        )
+
+        expect(await screen.findByDisplayValue(cultivar().name)).toBeInTheDocument()
+        // history.state survives a reload, so the entry must not still carry the load.
+        await waitFor(() => expect(screen.getByTestId('router-state')).toHaveTextContent('null'))
+    }, 15000)
+
+    it('keeps other fields and resets the standard when the BRS status flips', async () => {
+        const brs = { ...cultivar(), id: 'cultivar-brs', name: 'BRS Zuri', is_brs: true }
+        getCultivarsMock.mockResolvedValue([cultivar(), brs])
+        getCultivarsWithDetailsMock.mockResolvedValue([cultivar(), brs].map((c) => ({ ...c, details: null })))
+        const held: FormState = {
+            cultivarName: cultivar().name,
+            cultivarStandard: 'podium',
+            customPMS: null,
+            plantationMethod: 'throw',
+            plantationLineSpacing: '',
+            purityPoint: '99',
+            viability: '90',
+            germination: '85',
+            weightPerHectare: '15',
+            pricePerKg: '25',
+        }
+        sessionStorage.setItem('spv-calculator-form', JSON.stringify(held))
+        sessionStorage.setItem('spv-calculator-result', JSON.stringify(calculateResults(held, cultivar(), standards(), 'pt')))
+
+        renderApp(
+            { pathname: '/', state: { calculatorLoad: { kind: 'cultivar', cultivarName: brs.name } } },
+            {},
+            <LocationProbe />,
+        )
+
+        expect(await screen.findByDisplayValue(brs.name)).toBeInTheDocument()
+        expect(screen.getByDisplayValue('99')).toBeInTheDocument()
+        expect(screen.queryByDisplayValue('Podium')).not.toBeInTheDocument()
+        expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument()
+    }, 15000)
+
+    it('ignores a malformed load instead of throwing', async () => {
+        renderApp(
+            { pathname: '/', state: { calculatorLoad: { kind: 'cultivar', cultivarName: 7 } } },
+            {},
+            <LocationProbe />,
+        )
+
+        expect(await screen.findByRole('button', { name: 'Calcular resultados' })).toBeInTheDocument()
+        expect(screen.queryByDisplayValue(cultivar().name)).not.toBeInTheDocument()
+    }, 15000)
+})
+
+describe('SPVCalculator comparison hint, clear with undo and PDF delivery', () => {
+    let create: MockInstance<typeof toaster.create>
+
+    beforeEach(() => {
+        create = vi.spyOn(toaster, 'create')
+    })
+
+    afterEach(() => {
+        create.mockRestore()
+    })
+
+    const numericInputs = () =>
+        screen.getAllByRole('textbox').filter(el => el.getAttribute('data-testid') !== 'known-pms-input')
+
+    it('first add shows the compare hint', async () => {
+        const user = userEvent.setup()
+        await loginFillAndCalculate(user)
+        create.mockClear()
+
+        await user.click(screen.getByRole('button', { name: /adicionar à comparação/i }))
+
+        expect(create).toHaveBeenCalledWith(
+            expect.objectContaining({
+                title: 'Adicionado. Altere um campo e calcule de novo para comparar.',
+                duration: 6000,
+            }),
+        )
+    }, 15000)
+
+    it('second add keeps the short toast and navigates to the comparison', async () => {
+        const user = userEvent.setup()
+        await loginFillAndCalculate(user)
+        await user.click(screen.getByRole('button', { name: /adicionar à comparação/i }))
+
+        const price = numericInputs()[4]
+        await user.clear(price)
+        await user.type(price, '30')
+        await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
+        await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
+        create.mockClear()
+        await user.click(screen.getByRole('button', { name: /adicionar à comparação/i }))
+
+        expect(create).toHaveBeenCalledWith(
+            expect.objectContaining({ title: 'Cálculo adicionado à comparação' }),
+        )
+        expect(await screen.findByText('Comparação de cálculos')).toBeInTheDocument()
+    }, 20000)
+
+    it('Limpar formulário offers undo that restores form, result and area', async () => {
+        const user = userEvent.setup()
+        await loginFillAndCalculate(user)
+        await user.type(screen.getByLabelText(/^Área/), '10')
+        create.mockClear()
+
+        await user.click(screen.getByRole('button', { name: /limpar formulário/i }))
+
+        expect(screen.queryByDisplayValue(cultivar().name)).not.toBeInTheDocument()
+        expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument()
+        const undoCall = create.mock.calls.find(([options]) => options.action)
+        expect(undoCall?.[0]).toEqual(
+            expect.objectContaining({ title: 'Formulário limpo', duration: 6000, action: expect.objectContaining({ label: 'Desfazer' }) }),
+        )
+
+        act(() => undoCall![0].action!.onClick())
+
+        expect(await screen.findByDisplayValue(cultivar().name)).toBeInTheDocument()
+        expect(screen.getByText('Resultados da análise')).toBeInTheDocument()
+        expect(screen.getByLabelText(/^Área/)).toHaveValue('10')
+    }, 20000)
+
+    it('a delivered PDF keeps the form and the result', async () => {
+        const user = userEvent.setup()
+        await loginFillAndCalculate(user)
+
+        // Both waits are on real async work (a lazy module, then the PDF build), which
+        // a loaded runner stretches past findBy's 1000ms default.
+        await user.click(await screen.findByRole('button', { name: 'Gerar Relatório' }, { timeout: 10000 }))
+        const dialog = await screen.findByRole('dialog')
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(await screen.findByRole('button', { name: 'Baixar' }, { timeout: 10000 }))
+        await waitFor(() => expect(downloadFileMock).toHaveBeenCalledTimes(1))
+
+        await act(() => new Promise((r) => setTimeout(r, 50)))
+        expect(await screen.findByDisplayValue(cultivar().name)).toBeInTheDocument()
+        expect(screen.getByText('Resultados da análise')).toBeInTheDocument()
+    }, 20000)
+})
+
+describe('SPVCalculator edit from the comparison', () => {
+    let create: MockInstance<typeof toaster.create>
+    const COMPARISONS_KEY = 'spv-calculator-comparisons'
+
+    const entryForm = (): FormState => ({
+        cultivarName: cultivar().name,
+        cultivarStandard: 'podium',
+        customPMS: null,
+        plantationMethod: 'throw',
+        plantationLineSpacing: '',
+        purityPoint: '99',
+        viability: '90',
+        germination: '85',
+        weightPerHectare: '15',
+        pricePerKg: '25',
+    })
+
+    const entry = (id: string, areaHa?: string) => ({
+        id,
+        addedAt: 1,
+        cultivarName: cultivar().name,
+        standardName: 'Podium',
+        form: entryForm(),
+        result: calculateResults(entryForm(), cultivar(), standards(), 'pt'),
+        ...(areaHa ? { areaHa } : {}),
+    })
+
+    const storedIds = () =>
+        (JSON.parse(sessionStorage.getItem(COMPARISONS_KEY) ?? '[]') as { id: string }[]).map((e) => e.id)
+
+    beforeEach(() => {
+        acceptLegalTerms()
+        localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify(brand()))
+        sessionStorage.setItem(COMPARISONS_KEY, JSON.stringify([entry('a', '12'), entry('b')]))
+        create = vi.spyOn(toaster, 'create')
+    })
+
+    afterEach(() => {
+        create.mockRestore()
+    })
+
+    const renderEdit = (entryId: string) =>
+        renderApp(
+            { pathname: '/', state: { calculatorLoad: { kind: 'edit', entryId } } },
+            {},
+            <LocationProbe />,
+        )
+
+    it('moves the entry into the calculator, recalculates and takes it off the comparison', async () => {
+        renderEdit('a')
+
+        expect(await screen.findByText('Resultados da análise')).toBeInTheDocument()
+        expect(await screen.findByDisplayValue(cultivar().name)).toBeInTheDocument()
+        expect(screen.getByLabelText(/^Área/)).toHaveValue('12')
+        await waitFor(() => expect(storedIds()).toEqual(['b']))
+        expect(create).toHaveBeenCalledWith(
+            expect.objectContaining({ title: 'Cálculo movido para a calculadora', duration: 6000 }),
+        )
+        await waitFor(() => expect(screen.getByTestId('router-state')).toHaveTextContent('null'))
+    }, 20000)
+
+    it('undo puts the entry back at its index and restores the calculator', async () => {
+        renderEdit('a')
+        await screen.findByText('Resultados da análise')
+        await waitFor(() => expect(storedIds()).toEqual(['b']))
+        const undoCall = create.mock.calls.find(([options]) => options.action)
+
+        act(() => undoCall![0].action!.onClick())
+
+        await waitFor(() => expect(storedIds()).toEqual(['a', 'b']))
+        // The combobox refills its input in an effect after the form state changes.
+        await waitFor(() => expect(screen.queryByDisplayValue(cultivar().name)).not.toBeInTheDocument())
+        expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument()
+    }, 20000)
+
+    it('an edit whose id is gone does nothing', async () => {
+        renderEdit('missing')
+
+        expect(await screen.findByRole('button', { name: 'Calcular resultados' })).toBeInTheDocument()
+        await waitFor(() => expect(screen.getByTestId('router-state')).toHaveTextContent('null'))
+        expect(storedIds()).toEqual(['a', 'b'])
+        expect(screen.queryByDisplayValue(cultivar().name)).not.toBeInTheDocument()
+        expect(create).not.toHaveBeenCalledWith(expect.objectContaining({ action: expect.anything() }))
+    }, 20000)
+})
+

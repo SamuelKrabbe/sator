@@ -7,6 +7,7 @@ type StringKeyOf<T> = Extract<keyof T, string>;
 interface NumericFieldsProps {
     form: FormState;
     onUpdate: (key: StringKeyOf<FormState>, value: string) => void;
+    showErrors: boolean;
 }
 
 interface FieldSpec {
@@ -17,7 +18,7 @@ interface FieldSpec {
     last: boolean;
 }
 
-export function NumericFields({ form, onUpdate }: NumericFieldsProps) {
+export function NumericFields({ form, onUpdate, showErrors }: NumericFieldsProps) {
     const { t, language } = useLanguage();
     const currencySymbol = language === 'pt' ? 'R$' : 'US$';
 
@@ -42,6 +43,7 @@ export function NumericFields({ form, onUpdate }: NumericFieldsProps) {
                     unit={f.unit}
                     unitPosition={f.id === 'pricePerKg' ? 'prefix' : 'suffix'}
                     onEnter={f.last ? 'submit' : 'advance'}
+                    showError={showErrors}
                 />
             ))}
         </>

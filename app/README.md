@@ -193,6 +193,23 @@ no chunk while still compiling. Verify in `dist/assets/`, never by reading sourc
 `__vitePreload` needs its own `manualChunks` entry in `vite.config.ts` or Rollup
 parks it in a vendor chunk and the entry drags that chunk eager.
 
+### Undo, not confirm
+
+Destructive taps in the calculator — clearing the form, removing a comparison,
+editing one — act at once and offer "Desfazer" in a 6s toast
+(`components/ui/undoToast.ts`). Only one undo toast lives at a time, and a route
+change dismisses it: an undo that restores state on a page the user has left would
+change something they cannot see. Generating a PDF no longer clears the form.
+
+### The cultivar picker
+
+`CultivarCombobox` replaces the cultivar select: type to filter, accent- and
+case-insensitive (`utils/search.ts`), groups kept. Its list mounts only while
+open, so a closed picker does not duplicate every cultivar name in the DOM. After
+a pick it advances to the next field from `onExitComplete` plus one frame, because
+zag refocuses the input one frame after closing and would close a select opened
+sooner.
+
 ### Overlays, gestures and motion
 
 Every trap here — `motion` squaring off token radii, Ark portalling dialog

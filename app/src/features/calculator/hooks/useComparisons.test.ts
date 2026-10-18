@@ -36,6 +36,28 @@ describe('useComparisons', () => {
     expect(stored().map((e: ComparisonEntry) => e.id)).toEqual(['b'])
   })
 
+  it('insertComparison restores an entry at its index', () => {
+    const { result } = renderHook(() => useComparisons())
+    act(() => result.current.addComparison(entry('a')))
+    act(() => result.current.addComparison(entry('b')))
+    act(() => result.current.removeComparison('a'))
+
+    act(() => result.current.insertComparison(entry('a'), 0))
+
+    expect(result.current.comparisons.map((e) => e.id)).toEqual(['a', 'b'])
+    expect(stored().map((e: ComparisonEntry) => e.id)).toEqual(['a', 'b'])
+  })
+
+  it('insertComparison never exceeds the limit nor repeats an id', () => {
+    const { result } = renderHook(() => useComparisons())
+    act(() => result.current.addComparison(entry('a')))
+    act(() => result.current.insertComparison(entry('a'), 0))
+    act(() => result.current.addComparison(entry('b')))
+    act(() => result.current.insertComparison(entry('c'), 0))
+
+    expect(result.current.comparisons.map((e) => e.id)).toEqual(['a', 'b'])
+  })
+
   it('drops entries whose required fields are present but not usable', () => {
     // `'form' in e` is satisfied by a null form, and the comparison card then
     // reads through it. Each of these survived the original key-presence check.

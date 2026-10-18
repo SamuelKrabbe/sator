@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import type { SSEEvent } from '@/features/events'
 import { toaster } from '@/components/ui'
-import { useSPVCalculator } from './useSpvCalculator'
+import { dictionaries } from '@/i18n'
+import { emptyForm, useSPVCalculator } from './useSpvCalculator'
 
 // Mutated directly so a plain rerender picks up a new SSE event, as the real
 // provider would.
@@ -305,5 +306,164 @@ describe('useSPVCalculator stale selections', () => {
 
     expect(result.current.form.cultivarStandard).toBe('b1')
     expect(toast).not.toHaveBeenCalled()
+  })
+})
+
+// Restore, edit and the cultivar sheet all hand the calculator a form from another
+// route: the numbers must come from today's standards, not a frozen snapshot.
+describe('useSPVCalculator loadEntry', () => {
+  const loadable = (overrides: Partial<Hook['form']> = {}): Hook['form'] => ({
+    ...emptyForm,
+    cultivarName: 'Marandu',
+    cultivarStandard: 's1',
+    plantationMethod: 'throw',
+    purityPoint: '99',
+    viability: '90',
+    germination: '80',
+    weightPerHectare: '10',
+    pricePerKg: '30',
+    ...overrides,
+  })
+
+  beforeEach(() => {
+    sessionStorage.clear()
+    vi.restoreAllMocks()
+    authState.brand = { id: 'brand-1', can_sell_brs: false }
+  })
+
+  it('recalculates against the current standards', () => {
+    const { result } = renderHook(() => useSPVCalculator())
+
+    act(() => { result.current.loadEntry(loadable(), '12') })
+
+    expect(result.current.form.cultivarName).toBe('Marandu')
+    expect(result.current.areaInput).toBe('12')
+    expect(result.current.result?.pms).toBe('8')
+  })
+
+  it('a vanished standard is cleared with the stale toast and no result, without throwing', () => {
+    const toast = vi.spyOn(toaster, 'create')
+    const { result } = renderHook(() => useSPVCalculator())
+
+    act(() => { result.current.loadEntry(loadable({ cultivarStandard: 'gone' })) })
+
+    expect(result.current.result).toBeNull()
+    expect(result.current.form.cultivarStandard).toBe('')
+    expect(toast).toHaveBeenCalledTimes(1)
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: dictionaries.pt.calculator.staleStandardToast }),
+    )
+  })
+
+  it('waits while the BRS standards load, then calculates', () => {
+    standardsState.brsStandardsLoading = true
+    const { result, rerender } = renderHook(() => useSPVCalculator())
+
+    act(() => {
+      result.current.loadEntry(loadable({ cultivarName: 'BRS Zuri', cultivarStandard: 'b1', customPMS: '10' }))
+    })
+    expect(result.current.result).toBeNull()
+
+    standardsState.brsStandardsLoading = false
+    act(() => { rerender() })
+
+    expect(result.current.result?.pms).toBe('10')
+  })
+
+  it('waits for the cultivar and standard lists on a cold start, then calculates', () => {
+    cultivarsState.cultivars = []
+    standardsState.standards = []
+    const { result, rerender } = renderHook(() => useSPVCalculator())
+
+    act(() => { result.current.loadEntry(loadable()) })
+    expect(result.current.result).toBeNull()
+
+    cultivarsState.cultivars = [...DEFAULT_CULTIVARS]
+    standardsState.standards = [...DEFAULT_STANDARDS]
+    act(() => { rerender() })
+
+    expect(result.current.form.cultivarName).toBe('Marandu')
+    expect(result.current.result?.pms).toBe('8')
+  })
+
+  it('an edit made while the lists are still loading drops the pending recalculation', () => {
+    cultivarsState.cultivars = []
+    standardsState.standards = []
+    const { result, rerender } = renderHook(() => useSPVCalculator())
+
+    act(() => { result.current.loadEntry(loadable()) })
+    act(() => { result.current.setForm({ ...result.current.form, pricePerKg: '31' }) })
+
+    cultivarsState.cultivars = [...DEFAULT_CULTIVARS]
+    standardsState.standards = [...DEFAULT_STANDARDS]
+    act(() => { rerender() })
+
+    expect(result.current.form.pricePerKg).toBe('31')
+    expect(result.current.result).toBeNull()
+  })
+
+  it('leaves no result when the loaded form is not calculable', () => {
+    const { result } = renderHook(() => useSPVCalculator())
+
+    act(() => { result.current.loadEntry(loadable({ viability: '' })) })
+
+    expect(result.current.result).toBeNull()
+    expect(result.current.form.viability).toBe('')
+  })
+})
+
+describe('useSPVCalculator selectCultivar', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    authState.brand = { id: 'brand-1', can_sell_brs: false }
+  })
+
+  it('keeps the other fields and clears the result', () => {
+    const { result } = renderHook(() => useSPVCalculator())
+    act(() => { result.current.setForm({ ...result.current.form, purityPoint: '99', cultivarName: 'Marandu', cultivarStandard: 's1' }) })
+
+    act(() => { result.current.selectCultivar('Marandu') })
+
+    expect(result.current.form.purityPoint).toBe('99')
+    expect(result.current.form.cultivarStandard).toBe('s1')
+  })
+
+  it('resets the standard and PMS when the BRS status flips', () => {
+    const { result } = renderHook(() => useSPVCalculator())
+    act(() => { result.current.setForm({ ...result.current.form, purityPoint: '99', cultivarName: 'Marandu', cultivarStandard: 's1', customPMS: '9' }) })
+
+    act(() => { result.current.selectCultivar('BRS Zuri') })
+
+    expect(result.current.form.cultivarName).toBe('BRS Zuri')
+    expect(result.current.form.purityPoint).toBe('99')
+    expect(result.current.form.cultivarStandard).toBe('')
+    expect(result.current.form.customPMS).toBeNull()
+  })
+})
+
+describe('useSPVCalculator area', () => {
+  beforeEach(() => sessionStorage.clear())
+
+  it('survives a field edit, is persisted, and clears with the form', () => {
+    const { result } = renderHook(() => useSPVCalculator())
+
+    act(() => { result.current.setAreaInput('10') })
+    act(() => { result.current.setForm({ ...result.current.form, purityPoint: '99' }) })
+
+    expect(result.current.areaInput).toBe('10')
+    expect(sessionStorage.getItem('spv-calculator-area')).toBe(JSON.stringify('10'))
+
+    act(() => { result.current.clearForm() })
+
+    expect(result.current.areaInput).toBe('')
+    expect(sessionStorage.getItem('spv-calculator-area')).toBeNull()
+  })
+
+  it('restores the area after a reload', () => {
+    sessionStorage.setItem('spv-calculator-area', JSON.stringify('7,5'))
+
+    const { result } = renderHook(() => useSPVCalculator())
+
+    expect(result.current.areaInput).toBe('7,5')
   })
 })

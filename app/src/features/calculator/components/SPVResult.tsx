@@ -1,11 +1,13 @@
-import { Box, Button, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
+import { Box, Button, IconButton, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { motion } from 'motion/react'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense } from 'react'
+import { MdShare } from 'react-icons/md'
 import { formatCountValue, formatCurrency, formatMass } from '@/utils/formatting'
 import { parseCalculatedNumber, parseNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
 import { MetricRow } from '@/components/common'
+import { shareOrCopyText } from '@/lib/share'
 import {
   type AreaResult,
   type FormState,
@@ -13,6 +15,7 @@ import {
   NumericField
 } from '@/features/calculator'
 import type { StandardWithPms } from '@/features/standards'
+import { buildResultShareText } from '../utils/shareText'
 
 // By path: eager code imports the barrel, so resolving through it left the dialog
 // in the entry chunk and this lazy() deferred nothing.
@@ -53,17 +56,18 @@ interface SPVResultDisplayProps {
     result: Result;
     formState: FormState;
     weightPerHectare: string;
+    areaInput: string;
+    onAreaChange: (value: string) => void;
     standards: StandardWithPms[];
     onPdfDelivered?: () => void;
-    onAddToComparison: (areaInput: string) => void;
+    onAddToComparison: () => void;
     isComparisonFull: boolean;
 }
 
-export function SPVResult({ result, formState, weightPerHectare, standards, onPdfDelivered, onAddToComparison, isComparisonFull }: SPVResultDisplayProps) {
+export function SPVResult({ result, formState, weightPerHectare, areaInput, onAreaChange, standards, onPdfDelivered, onAddToComparison, isComparisonFull }: SPVResultDisplayProps) {
     const { t, locale, language } = useLanguage()
     const isThrow = formState.plantationMethod === 'throw'
     const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
-    const [areaInput, setAreaInput] = useState('')
     // lg+ shows the result as a sticky side column next to the form — fade
     // only there, no rise, no layout shift (spec 5.3).
     const isSideColumn = useBreakpointValue({ base: false, lg: true }) ?? false
@@ -77,6 +81,26 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
         totalSeeds: areaHa * parseNumber(weightPerHectare, language),
         totalInvestment: areaHa * investmentPerHaRaw,
     } : null
+
+    // Built in the click, not ahead: navigator.share must run inside the gesture.
+    const handleShare = () => {
+        const standardName =
+            formState.cultivarStandard === 'other'
+                ? t('calculator.standardOther')
+                : (standards.find((standard) => standard.id === formState.cultivarStandard)?.name ?? '')
+        shareOrCopyText(
+            buildResultShareText({
+                form: formState,
+                result,
+                standardName,
+                areaHa: currentAreaResult ? currentAreaResult.areaHa : null,
+                t,
+                language,
+                locale,
+            }),
+            { copied: t('common.summaryCopied'), failed: t('common.copyFailed') },
+        )
+    }
 
     // Pure viable seeds per unit is what the comparison argues from — one metric
     // headline per screen.
@@ -133,7 +157,7 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                                 label={t('calculator.areaLabel')}
                                 placeholder={t('calculator.valuePlaceholder')}
                                 value={areaInput}
-                                onChange={setAreaInput}
+                                onChange={onAreaChange}
                                 unit="ha"
                                 onEnter="blur"
                             />
@@ -170,22 +194,36 @@ export function SPVResult({ result, formState, weightPerHectare, standards, onPd
                                 _hover={{ bg: { _light: 'pasture.200', _dark: 'pasture.700' } }}
                                 _active={{ bg: { _light: 'pasture.300', _dark: 'pasture.900' } }}
                                 disabled={isComparisonFull}
-                                onClick={() => onAddToComparison(areaInput)}
+                                onClick={onAddToComparison}
                             >
                                 {isComparisonFull ? t('comparison.limitReachedShort') : t('comparison.addButton')}
                             </Button>
                         </Pressable>
-                        <Box flex="1.4">
-                            <Suspense fallback={null}>
-                                <GeneratePdfDialog
-                                    spvResult={result}
-                                    spvFormState={formState}
-                                    spvAreaResult={currentAreaResult}
-                                    standards={standards}
-                                    onPdfDelivered={onPdfDelivered}
-                                />
-                            </Suspense>
-                        </Box>
+                        <Stack direction="row" gap={2} flex="1.4" minW={0}>
+                            <Box flex="1" minW={0}>
+                                <Suspense fallback={null}>
+                                    <GeneratePdfDialog
+                                        spvResult={result}
+                                        spvFormState={formState}
+                                        spvAreaResult={currentAreaResult}
+                                        standards={standards}
+                                        onPdfDelivered={onPdfDelivered}
+                                    />
+                                </Suspense>
+                            </Box>
+                            <IconButton
+                                aria-label={t('common.share')}
+                                size="md"
+                                bg="secondaryContainer"
+                                color="onSecondaryContainer"
+                                borderRadius="control"
+                                _hover={{ bg: { _light: 'pasture.200', _dark: 'pasture.700' } }}
+                                _active={{ bg: { _light: 'pasture.300', _dark: 'pasture.900' } }}
+                                onClick={handleShare}
+                            >
+                                <MdShare />
+                            </IconButton>
+                        </Stack>
                     </Stack>
                 </Stack>
             </Box>

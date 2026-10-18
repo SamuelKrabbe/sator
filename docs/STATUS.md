@@ -46,6 +46,23 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 - **No database backup exists.** The Hobby plan takes no volume snapshots, so
   production's Postgres is the only copy of every partner, code and standard.
 
+## Landed: calculator QoL, batch 1 of 4, 2026-10-18 (5.14.0, `development`)
+
+The plan is `docs/superpowers/plans/2026-10-18-app-qol.md`, from the spec next to it.
+Batch 1 adds inline form errors that focus the first invalid field, undo in place
+of confirms, editing a comparison entry, "Calcular com esta cultivar", a screen
+wake lock while the calculator is open, a searchable cultivar picker and sharing a
+result as text. The batch lives on `development` and merges into `main` only once
+all four batches land. `v5.13.3` is the rollback tag.
+
+The picker's flake under CPU load came from two jsdom-only focus races. zag treats
+nothing as focusable without layout, so an open select hands focus back to its own
+trigger when the user taps the input. Its `setFinalFocus` frame also closed a
+select the advance had opened before that frame. The advance now waits one frame,
+and the test closes the method select before it taps. Neither race reproduces in a
+browser with layout. Not yet checked in Chromium: the toast above the nav bar, the
+picker at 360px with the keyboard up, and the wake lock on a device.
+
 ## Landed: `admin/` loads the legal documents on demand, 2026-10-17
 
 `LegalPage` is `lazy()` by path, as in `app/`, and `LEGAL_VERSION` moved to its

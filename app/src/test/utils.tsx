@@ -46,6 +46,8 @@ export function renderApp(
         refreshAt: number
         bindSession: (sessionKey: string | null) => void
     }> = {},
+    // Rendered beside App inside the router, for a probe that reads router state.
+    extra?: React.ReactNode,
 ) {
     return renderWithProvider(
         <MemoryRouter initialEntries={[initialRoute]}>
@@ -55,6 +57,7 @@ export function renderApp(
                         <CultivarsProvider>
                             <FeedbackSyncProvider>
                                 <App />
+                                {extra}
                             </FeedbackSyncProvider>
                         </CultivarsProvider>
                     </StandardsProvider>

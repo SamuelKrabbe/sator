@@ -1,0 +1,90 @@
+import type { DictKey, Language } from '@/i18n'
+import { formatCountValue, formatCurrency, formatDeltaPercent, formatMass, toLocaleFormat } from '@/utils/formatting'
+import { parseCalculatedNumber, parseNumber } from '@/utils/numbers'
+import type { ComparisonEntry, FormState, Result } from '@/features/calculator'
+import { formatIndicator } from './comparisonFormat'
+import type { ComparisonMetrics } from './comparisonMetrics'
+import { buildComparisonReport } from './comparisonReport'
+import type { EntryLabel } from './entryLabel'
+
+type Translate = (key: DictKey, params?: Record<string, string | number>) => string
+
+interface ResultShareInput {
+  form: FormState
+  result: Result
+  standardName: string
+  areaHa: number | null
+  t: Translate
+  language: Language
+  locale: string
+}
+
+// Plain lines, no link: the text lands in chats and notes where markup shows as noise.
+export function buildResultShareText({ form, result, standardName, areaHa, t, language, locale }: ResultShareInput): string {
+  const isThrow = form.plantationMethod === 'throw'
+  const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
+  const line = (label: string, value: string) => `${label}: ${value}`
+
+  const lines = [
+    t('calculator.resultsTitle'),
+    line(t('calculator.cultivarLabel'), form.cultivarName),
+    line(t('calculator.standardLabel'), standardName),
+    line(t('calculator.methodLabel'), t(isThrow ? 'calculator.methodThrow' : 'calculator.methodInline')),
+    line(
+      t('calculator.pureSeedsPerUnit', { unit }),
+      formatCountValue(isThrow ? result.pureAndViableSeedsPerM2 : result.pureAndViableSeedsPerLinearM, locale),
+    ),
+    line(
+      t('calculator.establishedPlantsPerUnit', { unit }),
+      formatCountValue(isThrow ? result.establishedPlantsPerM2 : result.establishedPlantsPerLinearM, locale),
+    ),
+    line(t('calculator.totalInvestmentPerHa'), formatCurrency(result.investmentPerHectare, language)),
+  ]
+
+  if (areaHa !== null) {
+    lines.push(
+      line(t('calculator.areaLabel'), toLocaleFormat(areaHa, locale)),
+      line(t('calculator.totalSeeds'), `${formatMass(areaHa * parseNumber(form.weightPerHectare, language), locale)} Kg`),
+      line(
+        t('calculator.totalInvestment'),
+        formatCurrency(areaHa * parseCalculatedNumber(result.investmentPerHectare), language),
+      ),
+    )
+  }
+
+  return lines.join('\n')
+}
+
+interface ComparisonShareInput {
+  a: ComparisonEntry
+  b?: ComparisonEntry
+  metrics: ComparisonMetrics | null
+  labels: Record<string, EntryLabel>
+  t: Translate
+  language: Language
+  locale: string
+}
+
+export function buildComparisonShareText({ a, b, metrics, labels, t, language, locale }: ComparisonShareInput): string {
+  const entries = b ? [a, b] : [a]
+  const entryLines = entries.map((entry) => {
+    const label = labels[entry.id]
+    return label.chip ? `${label.chip}: ${label.full}` : label.full
+  })
+
+  const sections = [[t('comparison.title'), ...entryLines].join('\n')]
+  if (metrics && b) {
+    sections.push(
+      ...buildComparisonReport(
+        metrics,
+        a,
+        b,
+        t,
+        (key, value) => formatIndicator(key, value, language, locale),
+        (value) => formatDeltaPercent(value, locale),
+        labels,
+      ),
+    )
+  }
+  return sections.join('\n\n')
+}

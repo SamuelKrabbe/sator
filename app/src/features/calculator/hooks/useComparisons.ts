@@ -98,10 +98,22 @@ export function useComparisons() {
     setComparisons((prev) => prev.filter((entry) => entry.id !== id));
   };
 
+  // Puts back what an undo removed, in its old slot. Guarded like addComparison:
+  // the user may have added another entry before tapping undo.
+  const insertComparison = (entry: ComparisonEntry, index: number) => {
+    setComparisons((prev) => {
+      if (prev.length >= MAX_COMPARISONS || prev.some((held) => held.id === entry.id)) return prev;
+      const next = [...prev];
+      next.splice(Math.min(index, next.length), 0, entry);
+      return next;
+    });
+  };
+
   return {
     comparisons,
     isComparisonFull: comparisons.length >= MAX_COMPARISONS,
     addComparison,
     removeComparison,
+    insertComparison,
   };
 }

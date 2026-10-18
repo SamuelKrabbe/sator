@@ -17,6 +17,8 @@ interface NumericFieldProps {
     // closes the keyboard where there is no enclosing form.
     onEnter?: 'advance' | 'submit' | 'blur'
     testId?: string
+    // Submit marks every field at once, including ones the user never visited.
+    showError?: boolean
 }
 
 export function NumericField({
@@ -29,10 +31,11 @@ export function NumericField({
     unitPosition = 'suffix',
     onEnter = 'advance',
     testId,
+    showError = false,
 }: NumericFieldProps) {
     const { t, language } = useLanguage()
     const [touched, setTouched] = useState(false)
-    const errorKey = touched ? validate?.(value, language) ?? null : null
+    const errorKey = touched || showError ? validate?.(value, language) ?? null : null
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key !== 'Enter' || onEnter === 'submit') return

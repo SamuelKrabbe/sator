@@ -4,6 +4,7 @@ import type { CultivarResponse } from '@/features/cultivars'
 import { CultivarsContext } from '@/features/cultivars/context/CultivarsContext'
 import { LANGUAGE_STORAGE_KEY, type Language } from '@/i18n'
 import { toaster } from '@/components/ui'
+import { MemoryRouter } from 'react-router-dom'
 import { render, screen, userEvent, waitFor } from '@/test/utils'
 import { CultivarDetails } from './CultivarDetails'
 
@@ -57,7 +58,9 @@ function renderDetailsWith(overrides: Partial<ContextType<typeof CultivarsContex
         ...overrides,
     })
     return render(
-        <CultivarDetails selectedCultivarId="cultivar-1" isOpen={true} onOpenChange={vi.fn()} />,
+        <MemoryRouter>
+            <CultivarDetails selectedCultivarId="cultivar-1" isOpen={true} onOpenChange={vi.fn()} />
+        </MemoryRouter>,
     )
 }
 
@@ -174,6 +177,18 @@ describe('CultivarDetails', () => {
         })
 
         expect(await screen.findByText('Cespitosa')).toBeInTheDocument()
+    })
+
+    it('offers the calculator button only once the cultivar has resolved', () => {
+        renderDetailsWith({ cultivars: [], details: null })
+
+        expect(screen.getByRole('button', { name: 'Calcular com esta cultivar' })).toBeDisabled()
+    })
+
+    it('enables the calculator button for a resolved cultivar', () => {
+        renderDetailsWith({ details: null })
+
+        expect(screen.getByRole('button', { name: 'Calcular com esta cultivar' })).toBeEnabled()
     })
 
     describe('image export', () => {

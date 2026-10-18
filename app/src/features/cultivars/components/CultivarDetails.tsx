@@ -1,6 +1,7 @@
 import React, { memo, useMemo, useEffect, useRef, useState } from 'react';
 import {
     Box,
+    Button,
     Stack,
     HStack,
     Flex,
@@ -9,8 +10,10 @@ import {
     IconButton,
     Separator,
 } from '@chakra-ui/react';
+import { useNavigate } from 'react-router-dom';
 import { MdImage } from 'react-icons/md';
 import { localizedText, useCultivars } from '@/features/cultivars';
+import { openInCalculator } from '@/features/calculator/utils/calculatorLoad';
 import { useLanguage, type DictKey } from '@/i18n';
 import { toaster, useColorMode } from '@/components/ui';
 import { BottomSheet, ErrorState, LoadingState } from '@/components/common';
@@ -102,6 +105,7 @@ const DetailRow = memo(({ label, value }: { label: string; value: string | null 
 export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: CultivarDetailsProps) {
     const { t, language } = useLanguage();
     const { colorMode } = useColorMode();
+    const navigate = useNavigate();
     const { cultivars, details, isLoading, error, setCultivarId } = useCultivars();
     const [isExporting, setIsExporting] = useState(false);
     const specsRef = useRef<HTMLDivElement>(null);
@@ -183,6 +187,21 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                 >
                     <MdImage />
                 </IconButton>
+            }
+            footer={
+                <Button
+                    width="full"
+                    size="md"
+                    bg="primary"
+                    color="onPrimary"
+                    textStyle="label"
+                    borderRadius="control"
+                    _active={{ bg: 'primary.active' }}
+                    disabled={!selectedCultivar}
+                    onClick={() => selectedCultivar && openInCalculator(navigate, { kind: 'cultivar', cultivarName: selectedCultivar.name })}
+                >
+                    {t('cultivars.calculateWith')}
+                </Button>
             }
             // Every section below pads itself; the shell's gutters would double them.
             bodyProps={{ p: 0 }}

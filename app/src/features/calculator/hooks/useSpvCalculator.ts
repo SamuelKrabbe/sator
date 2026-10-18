@@ -3,7 +3,8 @@ import {
   type FormState,
   type Result,
   calculateResults,
-  findStaleSelection
+  findStaleSelection,
+  isFormValid
 } from '@/features/calculator';
 import { toaster } from '@/components/ui';
 import {
@@ -34,6 +35,17 @@ export const emptyForm: FormState = {
 // sessionStorage survives that but still clears when the tab closes.
 const FORM_STORAGE_KEY = 'spv-calculator-form';
 const RESULT_STORAGE_KEY = 'spv-calculator-result';
+const AREA_STORAGE_KEY = 'spv-calculator-area';
+
+function readAreaFromStorage(): string {
+  try {
+    const raw = sessionStorage.getItem(AREA_STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : '';
+    return typeof parsed === 'string' ? parsed : '';
+  } catch {
+    return '';
+  }
+}
 
 function readFromStorage<T>(key: string, fallback: T): T {
   try {
@@ -58,7 +70,11 @@ export function useSPVCalculator() {
   const { brand } = useAuth();
   const [form, setForm] = useState<FormState>(() => readFromStorage(FORM_STORAGE_KEY, emptyForm));
   const [result, setResult] = useState<Result | null>(() => readFromStorage(RESULT_STORAGE_KEY, null));
-  const { comparisons, isComparisonFull, addComparison, removeComparison } = useComparisons();
+  const [areaInput, setAreaInput] = useState(readAreaFromStorage);
+  // The form loadEntry set, recalculated once the lists it depends on have settled. Held by
+  // reference so any later edit drops it rather than recalculating unasked.
+  const [pendingRecalc, setPendingRecalc] = useState<FormState | null>(null);
+  const { comparisons, isComparisonFull, addComparison, removeComparison, insertComparison } = useComparisons();
 
   const selectedCultivar = cultivars.find((c: CultivarResponse) => c.name === form.cultivarName);
   const isBrsCultivar = selectedCultivar?.is_brs ?? false;
@@ -94,9 +110,35 @@ export function useSPVCalculator() {
     });
   }, [form, cultivars, activeStandards, standardsLoading, t]);
 
+  // Runs after the stale-selection effect, whose findings it reads from the same render:
+  // calculateResults throws on a zero PMS, which a vanished standard would produce.
+  useEffect(() => {
+    if (!pendingRecalc) return;
+    if (form !== pendingRecalc) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPendingRecalc(null);
+      return;
+    }
+    // A cold start reaches here before either list has arrived; consuming the flag
+    // then would drop the recalculation for good.
+    if (standardsLoading || cultivars.length === 0) return;
+    if (form.cultivarStandard !== '' && form.cultivarStandard !== 'other' && activeStandards.length === 0) return;
+    setPendingRecalc(null);
+    if (findStaleSelection(form, cultivars, activeStandards, false)) return;
+    if (!selectedCultivar || !isFormValid(form, selectedCultivar, activeStandards, language)) return;
+    setResult(calculateResults(form, selectedCultivar, activeStandards, language));
+  }, [pendingRecalc, standardsLoading, form, cultivars, activeStandards, selectedCultivar, language]);
+
   useEffect(() => {
     if (!writeSession(FORM_STORAGE_KEY, form)) warnPersistenceFailed(t);
   }, [form, t]);
+
+  useEffect(() => {
+    const persisted = areaInput
+      ? writeSession(AREA_STORAGE_KEY, areaInput)
+      : removeSession(AREA_STORAGE_KEY);
+    if (!persisted) warnPersistenceFailed(t);
+  }, [areaInput, t]);
 
   useEffect(() => {
     const persisted = result
@@ -137,6 +179,24 @@ export function useSPVCalculator() {
   const clearForm = () => {
     setForm(emptyForm);
     setResult(null);
+    setAreaInput('');
+  };
+
+  // The option list swaps wholesale on a BRS flip, so a retained standard id can point
+  // at nothing, which reads as "Other" with no PMS.
+  const selectCultivar = (name: string) => {
+    const nextIsBrs = cultivars.find((c: CultivarResponse) => c.name === name)?.is_brs ?? false;
+    const nextForm = { ...form, cultivarName: name };
+    setForm(isBrsCultivar !== nextIsBrs ? { ...nextForm, cultivarStandard: '', customPMS: null } : nextForm);
+    setResult(null);
+  };
+
+  // Always recalculates: a stored result is a snapshot, and the calculator shows today's data.
+  const loadEntry = (nextForm: FormState, areaHa = '') => {
+    setForm(nextForm);
+    setAreaInput(areaHa);
+    setResult(null);
+    setPendingRecalc(nextForm);
   };
 
   return {
@@ -152,7 +212,12 @@ export function useSPVCalculator() {
     calculate,
     addToComparison,
     removeComparison,
+    insertComparison,
     clearForm,
+    areaInput,
+    setAreaInput,
+    selectCultivar,
+    loadEntry,
     isInline: form.plantationMethod === 'inline',
   };
 }

@@ -165,6 +165,7 @@ describe('AuthProvider partner re-sync', () => {
         seedBrand()
         sessionStorage.setItem('spv-calculator-result', JSON.stringify({ pms: '25' }))
         sessionStorage.setItem('spv-calculator-comparisons', JSON.stringify([{ id: 'x' }]))
+        sessionStorage.setItem('spv-calculator-area', JSON.stringify('12'))
         getPartnerByIDMock.mockRejectedValue(
             new ApiError('partner is not active', 403, 'partner_inactive'),
         )
@@ -174,6 +175,7 @@ describe('AuthProvider partner re-sync', () => {
         await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/sign-in', expect.anything()))
         expect(sessionStorage.getItem('spv-calculator-result')).toBeNull()
         expect(sessionStorage.getItem('spv-calculator-comparisons')).toBeNull()
+        expect(sessionStorage.getItem('spv-calculator-area')).toBeNull()
     })
 
     it('does not sign out when the partner sync fails for any other reason', async () => {

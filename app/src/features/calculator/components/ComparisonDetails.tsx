@@ -8,12 +8,13 @@ import type { ComparisonEntry } from '@/features/calculator'
 interface ComparisonDetailsProps {
     entries: ComparisonEntry[]
     onRemove: (id: string) => void
+    onEdit: (id: string) => void
     defaultOpen?: boolean
 }
 
 // A disclosure, not a select: both calculations must stay on screen at once, while
 // costing no height above the verdict.
-export function ComparisonDetails({ entries, onRemove, defaultOpen = false }: ComparisonDetailsProps) {
+export function ComparisonDetails({ entries, onRemove, onEdit, defaultOpen = false }: ComparisonDetailsProps) {
     const { t } = useLanguage()
     // Side-by-side cards show one quantity, so decimals are decided across all of them; an
     // entry whose snapshot has no figure does not vote.
@@ -51,7 +52,13 @@ export function ComparisonDetails({ entries, onRemove, defaultOpen = false }: Co
             <Collapsible.Content>
                 <SimpleGrid columns={{ base: 1, md: 2 }} gap={4} pt={4}>
                     {entries.map((entry) => (
-                        <ComparisonCard key={entry.id} entry={entry} onRemove={onRemove} countScale={countScale} />
+                        <ComparisonCard
+                            key={entry.id}
+                            entry={entry}
+                            onRemove={onRemove}
+                            onEdit={onEdit}
+                            countScale={countScale}
+                        />
                     ))}
                 </SimpleGrid>
             </Collapsible.Content>

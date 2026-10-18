@@ -178,6 +178,12 @@ would read as none at all. Nothing upstream rounds — see §2.1 — so two entr
 can legitimately both display "127" while carrying a sub-1% delta computed on
 127.4 against 126.4.
 
+**A comparison entry is editable.** "Editar" removes the entry and loads its form
+and area into the calculator through router state (`openInCalculator`), consumed
+once and then replaced with `null`, since `history.state` survives a reload. Undo
+puts the entry back at its old index. The cultivar catalogue's "Calcular com esta
+cultivar" uses the same channel.
+
 ---
 
 ## 3. How the pieces fit

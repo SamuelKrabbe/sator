@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { focusAndScrollIntoView } from './dom'
+import { focusAndScrollIntoView, focusNextField } from './dom'
 
 describe('focusAndScrollIntoView', () => {
   afterEach(() => {
@@ -30,5 +30,23 @@ describe('focusAndScrollIntoView', () => {
     field.remove()
 
     expect(() => vi.advanceTimersByTime(300)).not.toThrow()
+  })
+})
+
+describe('focusNextField', () => {
+  afterEach(() => {
+    document.body.replaceChildren()
+  })
+
+  it('skips a control taken out of the tab order, such as a combobox chevron', () => {
+    document.body.innerHTML = `<form>
+      <input id="a" />
+      <button type="button" tabindex="-1" id="chevron"></button>
+      <input id="b" />
+    </form>`
+
+    focusNextField(document.getElementById('a') as HTMLElement)
+
+    expect(document.activeElement).toBe(document.getElementById('b'))
   })
 })

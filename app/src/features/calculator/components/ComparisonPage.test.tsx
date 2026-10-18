@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, it, expect, vi, beforeEach, type MockInstance } from 'vitest'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { LanguageProvider } from '@/i18n'
-import { render, screen, userEvent } from '@/test/utils'
+import { toaster } from '@/components/ui'
+import { act, render, screen, userEvent } from '@/test/utils'
 import { ComparisonPage } from './ComparisonPage'
 
 const { removeComparison, useComparisonsMock } = vi.hoisted(() => ({
@@ -15,8 +16,10 @@ vi.mock('@/features/calculator', async () => {
     const { ComparisonCard } = await import('./ComparisonCard')
     const metrics = await import('../utils/comparisonMetrics')
     const report = await import('../utils/comparisonReport')
+    const { openInCalculator } = await import('../utils/calculatorLoad')
     return {
         ComparisonCard,
+        openInCalculator,
         useComparisons: useComparisonsMock,
         ...metrics,
         ...report,
@@ -59,15 +62,25 @@ const twoComparisons = () => [
     comparisonEntry('b', 'Mombaça', '4', '50'),
 ]
 
+function LocationProbe() {
+    const location = useLocation()
+    return <output data-testid="location">{JSON.stringify({ path: location.pathname, state: location.state })}</output>
+}
+
 function renderComparisonPage() {
     return render(
         <MemoryRouter>
             <LanguageProvider>
                 <ComparisonPage />
+                <LocationProbe />
             </LanguageProvider>
         </MemoryRouter>
     )
 }
+
+afterEach(() => {
+    Reflect.deleteProperty(navigator, 'share')
+})
 
 beforeEach(() => {
     vi.clearAllMocks()
@@ -187,6 +200,31 @@ describe('ComparisonPage', () => {
         expect(pdfButton.compareDocumentPosition(traceButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
+    it('shares the comparison as text from the click itself', async () => {
+        const share = vi.fn(async () => {})
+        Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+        const user = userEvent.setup()
+        renderComparisonPage()
+
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+
+        expect(share).toHaveBeenCalledOnce()
+        const [{ text }] = share.mock.calls[0] as unknown as [{ text: string }]
+        expect(text).toContain('Marandu Podium')
+        expect(text).toContain('Mombaça Podium')
+        expect(text).toMatch(/valor entregue no campo/)
+    })
+
+    it('has nothing to share until there are two entries', () => {
+        useComparisonsMock.mockReturnValue({
+            comparisons: [comparisonEntry('a', 'Marandu', '4', '100')],
+            removeComparison,
+        })
+        renderComparisonPage()
+
+        expect(screen.getByRole('button', { name: 'Compartilhar' })).toBeDisabled()
+    })
+
     it('offers no clear-all: two rows with their own remove is the whole of it', () => {
         renderComparisonPage()
 
@@ -194,4 +232,55 @@ describe('ComparisonPage', () => {
         expect(screen.getAllByRole('button', { name: 'Remover cálculo' })).toHaveLength(2)
     })
 
+})
+
+describe('ComparisonPage remove and edit', () => {
+    let create: MockInstance<typeof toaster.create>
+
+    beforeEach(() => {
+        sessionStorage.clear()
+        create = vi.spyOn(toaster, 'create')
+    })
+
+    afterEach(() => {
+        create.mockRestore()
+        sessionStorage.clear()
+    })
+
+    it('removing an entry offers undo that puts it back first', async () => {
+        const { useComparisons: realUseComparisons } = await import('../hooks/useComparisons')
+        sessionStorage.setItem('spv-calculator-comparisons', JSON.stringify(twoComparisons()))
+        useComparisonsMock.mockImplementation(realUseComparisons)
+        const user = userEvent.setup()
+        renderComparisonPage()
+
+        await user.click(screen.getAllByRole('button', { name: 'Remover cálculo' })[0])
+
+        expect(screen.queryByText('Marandu', { exact: false })).not.toBeInTheDocument()
+        const undoCall = create.mock.calls.find(([options]) => options.action)
+        expect(undoCall?.[0]).toEqual(
+            expect.objectContaining({ title: 'Removido da comparação', duration: 6000 }),
+        )
+
+        act(() => undoCall![0].action!.onClick())
+
+        const names = screen.getAllByText(/^(Marandu|Mombaça)$/).map((el) => el.textContent)
+        expect(names[0]).toBe('Marandu')
+        expect(names[1]).toBe('Mombaça')
+        expect(JSON.parse(sessionStorage.getItem('spv-calculator-comparisons')!).map((e: { id: string }) => e.id)).toEqual(['a', 'b'])
+    })
+
+    it('Editar hands the entry to the calculator without removing it here', async () => {
+        const user = userEvent.setup()
+        renderComparisonPage()
+
+        await user.click(screen.getByRole('button', { name: /Dados dos cálculos/i }))
+        await user.click((await screen.findAllByRole('button', { name: 'Editar' }))[1])
+
+        expect(JSON.parse(screen.getByTestId('location').textContent!)).toEqual({
+            path: '/',
+            state: { calculatorLoad: { kind: 'edit', entryId: 'b' } },
+        })
+        expect(removeComparison).not.toHaveBeenCalled()
+    })
 })

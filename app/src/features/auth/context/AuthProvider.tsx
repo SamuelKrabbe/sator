@@ -66,6 +66,9 @@ const CALCULATOR_COMPARISONS_STORAGE_KEY = "spv-calculator-comparisons";
 // would see the previous one's numbers.
 const CALCULATOR_RESULT_STORAGE_KEY = "spv-calculator-result";
 
+// Typed for a client of the previous brand, and shown beside the next brand's result.
+const CALCULATOR_AREA_STORAGE_KEY = "spv-calculator-area";
+
 function clearCultivarStandardFromSession(): void {
     try {
         const raw = sessionStorage.getItem(CALCULATOR_FORM_STORAGE_KEY);
@@ -119,6 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         clearCultivarStandardFromSession();
         removeSession(CALCULATOR_COMPARISONS_STORAGE_KEY);
         removeSession(CALCULATOR_RESULT_STORAGE_KEY);
+        removeSession(CALCULATOR_AREA_STORAGE_KEY);
         navigate("/sign-in", reason ? { state: { reason } } : undefined);
     }, [navigate, setBrand]);
 

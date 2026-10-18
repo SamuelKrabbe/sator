@@ -19,6 +19,7 @@
   "src/features/calculator/components/ComparisonReport.tsx",
   "src/features/calculator/components/ComparisonSubjects.tsx",
   "src/features/calculator/components/ComparisonVerdict.tsx",
+  "src/features/calculator/components/CultivarCombobox.tsx",
   "src/features/calculator/components/GeneratePDFDialog.tsx",
   "src/features/calculator/components/NumericField.tsx",
   "src/features/calculator/components/PdfPreviewDialog.tsx",
