@@ -261,8 +261,12 @@ function renderForBrand(brandId: string) {
     )
 }
 
-// zag re-syncs the combobox input from a frame callback, so keystrokes inside one frame are lost under jsdom.
-const TYPING_DELAY_MS = 20
+// One input event, not a keystroke each: under jsdom zag's effect rewrites the combobox
+// between keys and a slow runner lost letters. Chromium keeps every key, even throttled 20x.
+async function typeClientName(user: ReturnType<typeof userEvent.setup>, field: HTMLElement, name: string) {
+    await user.click(field)
+    await user.paste(name)
+}
 
 async function generatePdfAndOpenPreview(user: ReturnType<typeof userEvent.setup>) {
     await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
@@ -289,11 +293,11 @@ describe('GeneratePdfDialog onPdfDelivered', () => {
     it('hands the typed client and farm to onPdfDelivered, captured before the form resets', async () => {
         const onPdfDelivered = vi.fn()
         renderGeneratePdfDialog(onPdfDelivered)
-        const user = userEvent.setup({ delay: TYPING_DELAY_MS })
+        const user = userEvent.setup()
 
         await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
-        await user.type(within(dialog).getByLabelText('Nome do Cliente'), 'João Silva')
+        await typeClientName(user, within(dialog).getByLabelText('Nome do Cliente'), 'João Silva')
         await user.type(within(dialog).getByLabelText('Nome da Fazenda'), 'Boa Vista')
         await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
         await user.click(await screen.findByRole('button', { name: 'Baixar' }))
@@ -423,12 +427,12 @@ async function openGeneratePdfDialogForBrsCultivar() {
 
 describe('GeneratePdfDialog client memory', () => {
     it('remembers a typed client when the report is generated, before it is delivered', async () => {
-        const user = userEvent.setup({ delay: TYPING_DELAY_MS })
+        const user = userEvent.setup()
         renderForBrand('pdf-brand-remember')
 
         await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
-        await user.type(within(dialog).getByLabelText('Nome do Cliente'), 'João Silva')
+        await typeClientName(user, within(dialog).getByLabelText('Nome do Cliente'), 'João Silva')
         await user.type(within(dialog).getByLabelText('Nome da Fazenda'), 'Boa Vista')
         await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
 

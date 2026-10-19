@@ -63,8 +63,12 @@ beforeEach(() => {
     })
 })
 
-// zag re-syncs the combobox input from a frame callback, so keystrokes inside one frame are lost under jsdom.
-const TYPING_DELAY_MS = 20
+// One input event, not a keystroke each: under jsdom zag's effect rewrites the combobox
+// between keys and a slow runner lost letters. Chromium keeps every key, even throttled 20x.
+async function typeClientName(user: ReturnType<typeof userEvent.setup>, field: HTMLElement, name: string) {
+    await user.click(field)
+    await user.paste(name)
+}
 
 describe('ComparisonPdfDialog', () => {
     it('cannot export until two calculations are held', () => {
@@ -206,11 +210,11 @@ describe('ComparisonPdfDialog', () => {
         it('remembers a typed client when the document is generated', async () => {
             brandCounter += 1
             const brandId = `comparison-brand-${brandCounter}`
-            const user = userEvent.setup({ delay: TYPING_DELAY_MS })
+            const user = userEvent.setup()
             renderForBrand(brandId)
 
             await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
-            await user.type(screen.getByLabelText('Nome do Cliente'), 'João Silva')
+            await typeClientName(user, screen.getByLabelText('Nome do Cliente'), 'João Silva')
             await user.type(screen.getByLabelText('Nome da Fazenda'), 'Boa Vista')
             await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
 

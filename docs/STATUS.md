@@ -106,6 +106,16 @@ every field red, because each field keeps its own `touched` flag and clearing on
 emptied the values; the form now remounts on clear. And a long dialog title ran
 under the close button in both apps; the dialog header now pads its end edge past it.
 
+## Fixed: App CI red on 5.19.0, 2026-10-18 (5.19.1)
+
+`GeneratePDFDialog.test` received "Joã iva" for a typed "João Silva" on CI only.
+Under jsdom, zag's combobox rewrites its input from an effect between keystrokes,
+and the slower runner lost letters even at a 20ms typing delay. It is jsdom-only:
+Chromium kept every key at 1x, 6x and 20x CPU throttling, so the client field is
+unchanged. The three dialog tests now paste the client name in one input event. The
+summary button's icon also changed from share to notes: it names the content, not
+the channel.
+
 ## Fixed: a startup update could blank the screen, 2026-10-18 (5.17.1)
 
 Seen on the owner's phone: opening Cultivares as 5.17.0 installed left only the

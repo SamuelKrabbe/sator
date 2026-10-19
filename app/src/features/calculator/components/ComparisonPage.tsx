@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Button, Heading, Stack, Text } from '@chakra-ui/react'
 import { useNavigate } from 'react-router-dom'
-import { MdOutlineBalance, MdShare } from 'react-icons/md'
+import { MdOutlineBalance, MdNotes } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
 import { EmptyState } from '@/components/common'
 import { formatDeltaPercent } from '@/utils/formatting'
@@ -160,7 +160,7 @@ export function ComparisonPage() {
                             disabled={!metrics}
                             onClick={handleShare}
                         >
-                            <MdShare />
+                            <MdNotes />
                             {t('common.sendSummary')}
                         </Button>
                         <Box flex="1" minW={0}>

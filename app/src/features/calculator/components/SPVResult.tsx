@@ -1,7 +1,7 @@
 import { Box, Button, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { motion } from 'motion/react'
 import { lazy, Suspense } from 'react'
-import { MdShare } from 'react-icons/md'
+import { MdNotes } from 'react-icons/md'
 import { formatCountValue, formatCurrency, formatMass, formatValue } from '@/utils/formatting'
 import { parseCalculatedNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
@@ -216,7 +216,7 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                                     _active={{ bg: { _light: 'pasture.300', _dark: 'pasture.900' } }}
                                     onClick={handleShare}
                                 >
-                                    <MdShare />
+                                    <MdNotes />
                                     {t('common.sendSummary')}
                                 </Button>
                             </Pressable>
