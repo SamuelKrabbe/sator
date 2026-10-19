@@ -144,6 +144,8 @@ const rowOf = async (name: RegExp | string) => {
 }
 
 async function openMenu(user: ReturnType<typeof userEvent.setup>, name: RegExp | string) {
+  // A menu still closing swallows the tap on the next trigger; CI's runner is slow enough to hit it.
+  await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
   const row = await rowOf(name)
   await user.click(within(row).getByRole('button', { name: 'Mais ações' }))
   return screen.findByRole('menu')
@@ -619,6 +621,7 @@ describe('HistorySheet comparisons', () => {
 
     await user.click(within(await openMenu(user, /Marandu × Mombaça/)).getByRole('menuitem', { name: 'Desafixar' }))
     await waitFor(() => expect(lastSnackbar()).toEqual(expect.objectContaining({ title: 'Comparação desafixada' })))
+    await waitFor(async () => expect((await listHistory(brandId))[0].pinned).toBeFalsy())
 
     await user.click(within(await openMenu(user, /Marandu × Mombaça/)).getByRole('menuitem', { name: 'Remover' }))
     await waitFor(async () => expect(await listHistory(brandId)).toEqual([]))
