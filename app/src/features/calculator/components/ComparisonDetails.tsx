@@ -41,9 +41,17 @@ export function ComparisonDetails({ entries, onRemove, onEdit, defaultOpen = fal
                     w="full"
                     px={3}
                     py={3}
+                    minH={12}
                     borderRadius="control"
                     bg="surfaceContainer"
                     color="text"
+                    // The trigger reads the collapsible's data-state; the icon is its child, so
+                    // the selector lives here. Reduced motion drops the turn, not the state.
+                    css={{
+                        '& > svg': { transition: 'transform 200ms ease' },
+                        '&[data-state=open] > svg': { transform: 'rotate(180deg)' },
+                        '@media (prefers-reduced-motion: reduce)': { '& > svg': { transition: 'none' } },
+                    }}
                 >
                     <MdExpandMore size={18} />
                     <Text textStyle="label">{t('comparison.detailsTitle')}</Text>

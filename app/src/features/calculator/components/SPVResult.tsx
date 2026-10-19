@@ -174,7 +174,7 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                                 <MetricRow
                                     label={t('calculator.totalSeeds')}
                                     value={formatMass(currentAreaResult.totalSeeds, locale)}
-                                    unit="Kg"
+                                    unit="kg"
                                 />
                                 <MetricRow
                                     label={t('calculator.totalInvestment')}
@@ -193,6 +193,7 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                             <Button
                                 width="100%"
                                 size="md"
+                                minH={12}
                                 bg="secondaryContainer"
                                 color="onSecondaryContainer"
                                 fontWeight="semibold"
@@ -210,6 +211,7 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                                 <Button
                                     width="100%"
                                     size="md"
+                                    minH={12}
                                     px={3}
                                     bg="secondaryContainer"
                                     color="onSecondaryContainer"

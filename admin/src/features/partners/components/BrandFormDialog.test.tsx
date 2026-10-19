@@ -127,10 +127,10 @@ describe('BrandFormDialog fields', () => {
             brand: BRAND,
             partners: [PARTNER, { ...PARTNER, id: '66666666-6666-4666-8666-666666666666', name: 'Basso', slug: 'basso' }],
         })
-        const selects = document.querySelectorAll('select')
-        const ownerSelect = selects[selects.length - 1] as HTMLSelectElement
+        const ownerSelect = screen.getByRole('combobox')
         await waitFor(() => expect(ownerSelect).not.toBeDisabled())
-        fireEvent.change(ownerSelect, { target: { value: '66666666-6666-4666-8666-666666666666' } })
+        await user.click(ownerSelect)
+        await user.click(await screen.findByRole('option', { name: 'Basso', hidden: true }))
         await user.click(screen.getByRole('button', { name: /salvar/i }))
         await waitFor(() =>
             expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ partner_id: '66666666-6666-4666-8666-666666666666' })),

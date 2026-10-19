@@ -54,6 +54,21 @@ export function formatMetric(metric: Metric, value: number, locale: string): str
   }
 }
 
+// For a card too narrow for the full figure: "R$ 1,2 mi" over "R$ 1.234.567,89".
+export function formatMetricCompact(metric: Metric, value: number, locale: string): string {
+  const number = new Intl.NumberFormat(locale, { notation: "compact" }).format(value);
+  switch (metric) {
+    case "volume_kg":
+      return `${number} kg`;
+    case "value_brl":
+      return `R$ ${number}`;
+    case "value_usd":
+      return `US$ ${number}`;
+    default:
+      return number;
+  }
+}
+
 export function metricOf(source: Pick<Totals, Metric>, metric: Metric): number {
   return source[metric];
 }

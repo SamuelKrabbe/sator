@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
 import { Box, Flex, HStack, Icon, Image, Link, Skeleton, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
-import { MdFilterList, MdHideImage, MdList, MdSearch } from "react-icons/md";
+import { MdFilterList, MdHideImage, MdList, MdSearch, MdSearchOff } from "react-icons/md";
 import { CardActions, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
-import { AppSelect, HeaderActionOverlay } from "@/components/ui";
+import { AppCombobox, HeaderActionOverlay } from "@/components/ui";
 import { usePageHeader, PageActions, CreateAction } from "@/components/layout";
 import { type Brand } from "@/features/partners/types";
 import { usePartners } from "@/features/partners/context";
@@ -88,6 +88,7 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
         setSearchParams(id ? { partner: id } : {});
     };
 
+    const partnerChoices = useMemo(() => partners.map((p) => ({ value: p.id, label: p.name })), [partners]);
     const partnersById = useMemo(() => new Map(partners.map((p) => [p.id, p])), [partners]);
     // Counted from the live code list, as the partners list does: a code write sends no `brands` event.
     const codeCounts = useMemo(() => {
@@ -104,6 +105,14 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
             return b.name.toLowerCase().includes(term) || partnerName.toLowerCase().includes(term);
         })
         .sort((a, b) => a.name.localeCompare(b.name));
+    // A partner's tab scopes the list itself, so only the rest counts as a filter the reader set.
+    const hasNoBrands = allBrands.every((b) => !!partnerId && b.partner_id !== partnerId);
+    const isFiltered = !partnerId && !!partnerFilter;
+    const clearSearch = () => {
+        setSearch("");
+        if (isFiltered) setPartnerFilter("");
+        else setPage(1);
+    };
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     // A delete or a sync can empty the last page under the reader.
     const currentPage = Math.min(page, totalPages);
@@ -149,8 +158,9 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
                         </HeaderActionOverlay>
 
                         {!partnerId && <HeaderActionOverlay icon={<MdFilterList />} label={t('brands.partnerFilterLabel')} closeLabel={t('common.close')}>
-                            <AppSelect
+                            <AppCombobox
                                 w={{ base: "full", md: "auto" }}
+                                noMatchText={t('common.noMatch')}
                                 // 180px cut "Todos os parceiros" to "Todos os…".
                                 minW={{ md: "200px" }}
                                 label={t('brands.partnerFilterLabel')}
@@ -158,15 +168,29 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
                                 emptyOptionLabel={t('brands.allPartnersOption')}
                                 value={partnerFilter}
                                 onValueChange={setPartnerFilter}
-                                options={partners.map((p) => ({ value: p.id, label: p.name }))}
+                                options={partnerChoices}
                             />
                         </HeaderActionOverlay>}
 
                         <CreateAction label={t('partnersBrandsDialog.addButton')} onClick={openAdd} />
                     </PageActions>
 
-                    {paginated.length === 0 ? (
-                        <EmptyState icon={MdList} title={t('brands.emptyState')} />
+                    {filtered.length === 0 ? (
+                        hasNoBrands ? (
+                            <EmptyState
+                                icon={MdList}
+                                title={t('brands.emptyTitle')}
+                                description={t('brands.emptyDescription')}
+                                action={{ label: t('partnersBrandsDialog.addButton'), onClick: openAdd }}
+                            />
+                        ) : (
+                            <EmptyState
+                                icon={MdSearchOff}
+                                title={t('searchBar.noResults')}
+                                description={isFiltered ? t('searchBar.noResultsFilterHint') : t('searchBar.noResultsHint')}
+                                action={{ label: isFiltered ? t('searchBar.clearFilters') : t('searchBar.clear'), onClick: clearSearch }}
+                            />
+                        )
                     ) : isTable ? (
                         <Box bg="surface" border="1px solid" borderColor="border" borderRadius="surface" overflowX="auto">
                             <Table.Root>
@@ -237,13 +261,15 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
                         </Stack>
                     )}
 
-                    <TablePagination
-                        page={currentPage}
-                        totalPages={totalPages}
-                        totalRecords={filtered.length}
-                        pageSize={PAGE_SIZE}
-                        onPageChange={setPage}
-                    />
+                    {filtered.length > 0 && (
+                        <TablePagination
+                            page={currentPage}
+                            totalPages={totalPages}
+                            totalRecords={filtered.length}
+                            pageSize={PAGE_SIZE}
+                            onPageChange={setPage}
+                        />
+                    )}
                 </>
             )}
             {dialogs}

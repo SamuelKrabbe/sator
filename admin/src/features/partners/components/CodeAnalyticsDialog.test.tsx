@@ -66,7 +66,7 @@ describe('CodeAnalyticsDialog', () => {
         // base (phone) layout: stacked rows, not the table.
         expect(await screen.findByText('Chrome')).toBeInTheDocument();
         expect(screen.getByText('Vetmais · Ponto Alto')).toBeInTheDocument();
-        expect(screen.getByText('Android · mobile')).toBeInTheDocument();
+        expect(screen.getByText('Android · Celular')).toBeInTheDocument();
         expect(screen.getByText('5')).toBeInTheDocument();
         expect(screen.getByText('São Paulo, SP, Brazil')).toBeInTheDocument();
         // City is labeled approximate per the spec's accuracy caveat.
@@ -98,6 +98,7 @@ describe('CodeAnalyticsDialog', () => {
         expect(await screen.findByRole('table')).toBeInTheDocument();
         expect(screen.getByRole('columnheader', { name: 'Navegador' })).toBeInTheDocument();
         expect(screen.getByRole('cell', { name: 'Android' })).toBeInTheDocument();
+        expect(screen.getByRole('cell', { name: 'Celular' })).toBeInTheDocument();
         expect(screen.getByRole('cell', { name: 'São Paulo, SP, Brazil' })).toBeInTheDocument();
     });
 
@@ -118,6 +119,20 @@ describe('CodeAnalyticsDialog', () => {
         // Unknown OS/device renders nothing next to the browser name; only
         // the location line falls back to a dash.
         expect(screen.getAllByText('—')).toHaveLength(1);
+    });
+
+    it('names an unrecognised device type as unknown instead of showing the raw value', async () => {
+        getPartnerBrandLoginAnalyticsMock.mockResolvedValue([
+            {
+                browser: 'Firefox', os: 'Linux', device_type: 'unknown',
+                geo_country: '', geo_state: '', geo_city: '',
+                event_count: 1,
+            },
+        ]);
+
+        renderDialog(code());
+
+        expect(await screen.findByText('Linux · Desconhecido')).toBeInTheDocument();
     });
 
     it('shows an empty state when the code has no logins yet', async () => {

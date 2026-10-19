@@ -1,7 +1,7 @@
 import { createSystem, defaultConfig, defineConfig } from "@chakra-ui/react"
 import { breakpoints, tokens, textStyles } from "./tokens"
 import { semanticTokens } from "./semantic"
-import { slotRecipes } from "./recipes"
+import { recipes, slotRecipes } from "./recipes"
 
 const config = defineConfig({
   globalCss: {
@@ -49,6 +49,7 @@ const config = defineConfig({
     tokens,
     semanticTokens,
     textStyles,
+    recipes,
     slotRecipes,
   },
 })

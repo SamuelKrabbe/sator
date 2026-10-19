@@ -545,13 +545,20 @@ describe('useSPVCalculator history', () => {
     authState.brand = { id: `history-brand-${brandCounter}`, can_sell_brs: false }
   })
 
-  const nextWrite = () =>
-    new Promise<void>((resolve) => {
+  // Keyed to this brand's put: a leftover write from an earlier describe also notifies, and on
+  // CI's slower runner it resolved the wait before this case's write landed.
+  const nextWrite = () => {
+    const from = vi.mocked(putHistory).mock.calls.length
+    return new Promise<void>((resolve) => {
       const off = subscribeHistory(() => {
+        const mock = vi.mocked(putHistory).mock
+        const index = mock.calls.findIndex((call, i) => i >= from && call[0].sessionBrandId === authState.brand.id)
+        if (index === -1) return
         off()
-        resolve()
+        void (mock.results[index].value as Promise<void>).then(() => resolve())
       })
     })
+  }
 
   async function calculateWith(result: { current: Hook }, form: Hook['form']) {
     act(() => { result.current.setForm(form) })

@@ -159,6 +159,11 @@ async function loginAndGoToUsers(identity: AuthUserResponse) {
     return { container, testUser }
 }
 
+async function openRowMenu(testUser: ReturnType<typeof userEvent.setup>, email: string) {
+    const row = (await screen.findByText(email)).closest('tr') as HTMLElement
+    await testUser.click(within(row).getByRole('button', { name: 'Mais ações' }))
+}
+
 describe('UsersTable flow', () => {
     describe('as owner', () => {
         it('shows a skeleton shaped like the table while loading, not a spinner', async () => {
@@ -214,7 +219,7 @@ describe('UsersTable flow', () => {
 
             await waitFor(() => expect(createUserMock).toHaveBeenCalledWith({ email: 'invitee@example.com' }))
             await waitFor(() => expect(screen.getByText('invitee@example.com')).toBeInTheDocument())
-            expect(screen.getByText('Pendente')).toBeInTheDocument()
+            expect(screen.getByText('Convite pendente')).toBeInTheDocument()
             await waitFor(() => expect(screen.getByText('Convite enviado')).toBeInTheDocument())
         })
 
@@ -227,17 +232,12 @@ describe('UsersTable flow', () => {
 
             await waitFor(() => expect(screen.getByText('target@example.com')).toBeInTheDocument())
 
-            // The delete button is icon-only, so scope by the row's email; a non-superuser row
-            // puts "Make superuser" ahead of it, so take the last button.
-            const row = screen.getByText('target@example.com').closest('div')?.parentElement?.parentElement
-            expect(row).toBeTruthy()
-            const rowButtons = row!.querySelectorAll('button')
-            const deleteButton = rowButtons[rowButtons.length - 1] as HTMLButtonElement
-            expect(deleteButton).toBeTruthy()
+            // The ⋮ menu is the row's only control, so scope it by the row's email.
+            await openRowMenu(testUser, 'target@example.com')
 
-            // The trash icon opens a confirmation dialog naming the account.
-            await testUser.click(deleteButton)
-            await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+            // The menu item opens a confirmation dialog naming the account.
+            await testUser.click(await screen.findByRole('menuitem', { name: 'Excluir usuário' }))
+            await testUser.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Excluir' }))
 
             await waitFor(() => expect(deleteUserMock).toHaveBeenCalledWith('user-3'))
             await waitFor(() => expect(screen.queryByText('target@example.com')).not.toBeInTheDocument())
@@ -253,6 +253,22 @@ describe('UsersTable flow', () => {
             expect(screen.queryByText('Tornar superusuário')).not.toBeInTheDocument()
         })
 
+        it('shows a pending invite by its email, with an invite status instead of a dash', async () => {
+            acceptLegalTerms()
+            getUsersMock.mockResolvedValue([ownerUser(), pendingUser()])
+
+            const { testUser } = await loginAndGoToUsers(ownerUser())
+
+            const row = (await screen.findByText('pending@example.com')).closest('tr') as HTMLElement
+            expect(within(row).getByText('Convite pendente')).toBeInTheDocument()
+            expect(screen.queryByText('—')).not.toBeInTheDocument()
+
+            // An invite has no account to promote: delete is the only action left.
+            await testUser.click(within(row).getByRole('button', { name: 'Mais ações' }))
+            expect(await screen.findByRole('menuitem', { name: 'Excluir usuário' })).toBeInTheDocument()
+            expect(screen.queryByRole('menuitem', { name: 'Tornar superusuário' })).not.toBeInTheDocument()
+        })
+
         it('promotes a user after confirming', async () => {
             acceptLegalTerms()
             getUsersMock.mockResolvedValue([ownerUser(), targetUser()])
@@ -262,13 +278,12 @@ describe('UsersTable flow', () => {
 
             await waitFor(() => expect(screen.getByText('target@example.com')).toBeInTheDocument())
 
-            const promoteButton = screen.getByText('Tornar superusuário').closest('button') as HTMLButtonElement
-            expect(promoteButton).toBeTruthy()
+            await openRowMenu(testUser, 'target@example.com')
 
             // Promotion is confirmed in a dialog that spells out what a
             // superuser may do.
-            await testUser.click(promoteButton)
-            await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+            await testUser.click(await screen.findByRole('menuitem', { name: 'Tornar superusuário' }))
+            await testUser.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Tornar superusuário' }))
 
             await waitFor(() => expect(promoteUserMock).toHaveBeenCalledWith('user-3'))
         })
@@ -283,9 +298,24 @@ describe('UsersTable flow', () => {
             await waitFor(() => expect(screen.getByText('target@example.com')).toBeInTheDocument())
             expect(screen.queryByText('Tornar superusuário')).not.toBeInTheDocument()
 
-            const row = screen.getByText('target@example.com').closest('div')?.parentElement?.parentElement
-            expect(row).toBeTruthy()
-            expect(row!.querySelectorAll('button').length).toBe(0)
+            const row = screen.getByText('target@example.com').closest('tr') as HTMLElement
+            expect(within(row).queryByRole('button')).not.toBeInTheDocument()
+        })
+
+        it('tells a search with no match apart from an empty list, and clears it', async () => {
+            acceptLegalTerms()
+            getUsersMock.mockResolvedValue([ownerUser(), targetUser()])
+
+            const { testUser } = await loginAndGoToUsers(ownerUser())
+            await testUser.type(screen.getByPlaceholderText('Buscar usuário...'), 'zzz')
+
+            expect(await screen.findByText('Nenhum resultado para a busca')).toBeInTheDocument()
+            expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument()
+
+            // The search field has its own clear button; the empty state's action comes last.
+            const clears = screen.getAllByRole('button', { name: 'Limpar busca' })
+            await testUser.click(clears[clears.length - 1])
+            expect(await screen.findByText('target@example.com')).toBeInTheDocument()
         })
     })
 

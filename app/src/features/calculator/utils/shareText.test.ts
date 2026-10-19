@@ -46,7 +46,7 @@ describe('buildResultShareText', () => {
     expect(lines[0]).toBe(dictionaries.pt.calculator.resultsTitle)
     expect(text).toContain('Cultivar: Marandu')
     expect(text).toContain('Padrão: Revestida')
-    expect(text).toContain('Método de plantio: À lanço')
+    expect(text).toContain('Método de plantio: A lanço')
     expect(text).toContain('Sementes puras viáveis / m²: 250')
     expect(text).toContain('Plantas estabelecidas / m²: 200')
     expect(text).toContain('Investimento total / ha: R$')
@@ -56,7 +56,7 @@ describe('buildResultShareText', () => {
     expect(buildResultShareText({ ...base, areaHa: null })).not.toContain(dictionaries.pt.calculator.totalSeeds)
     const text = buildResultShareText({ ...base, areaHa: 10 })
     expect(text).toContain('Área (ha): 10')
-    expect(text).toContain('Sementes totais: 40 Kg')
+    expect(text).toContain('Sementes totais: 40 kg')
     expect(text).toContain('Investimento total: R$')
   })
 

@@ -131,6 +131,21 @@ describe('FooterPage', () => {
         await waitFor(() => expect(rowNames()).toEqual(['MHM', 'Basso']))
     })
 
+    it('points to the menu in the intro below sm and to the arrows from sm up', async () => {
+        getFooterEntriesMock.mockResolvedValue([basso, mhm])
+        renderPage()
+        expect(await screen.findByText(/use o menu/)).toBeInTheDocument()
+        expect(screen.queryByText(/use as setas/)).not.toBeInTheDocument()
+    })
+
+    it('names the arrows in the intro from sm up', async () => {
+        atWidthSmAndUp()
+        getFooterEntriesMock.mockResolvedValue([basso, mhm])
+        renderPage()
+        expect(await screen.findByText(/use as setas/)).toBeInTheDocument()
+        expect(screen.queryByText(/use o menu/)).not.toBeInTheDocument()
+    })
+
     it('moves an entry with its own arrows from sm up, the ends disabled', async () => {
         atWidthSmAndUp()
         getFooterEntriesMock.mockResolvedValue([basso, mhm])

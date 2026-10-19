@@ -29,6 +29,7 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
             {action && (
                 <Button
                     size="sm"
+                    minH={density.control}
                     variant="outline"
                     borderColor="border"
                     borderRadius="control"

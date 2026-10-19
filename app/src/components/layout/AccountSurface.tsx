@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Box, Popover, Portal, useBreakpointValue } from '@chakra-ui/react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { BottomSheet } from '@/components/common/BottomSheet'
 import { AccountPanel, type AccountPane } from '@/features/auth'
 import { FeedbackDialog } from '@/features/feedback'
@@ -11,9 +11,31 @@ const ACCOUNT_PARAM = 'account'
 
 const PANES: AccountPane[] = ['root', 'theme', 'language', 'whatsNew']
 
-function useAccountSurface() {
+// Carried in history state, so a close pops exactly what this surface pushed. The base flag
+// marks a cold load that arrived open: popping to it still leaves the param to strip.
+interface AccountHistoryState {
+  accountDepth: number
+  accountBaseOpen: boolean
+}
+
+function readHistoryState(state: unknown): AccountHistoryState {
+  const value = (typeof state === 'object' && state !== null ? state : {}) as Partial<AccountHistoryState>
+  return { accountDepth: value.accountDepth ?? 0, accountBaseOpen: value.accountBaseOpen ?? false }
+}
+
+function withoutAccount(current: URLSearchParams) {
+  const params = new URLSearchParams(current)
+  params.delete(ACCOUNT_PARAM)
+  return params
+}
+
+// Only the phone sheet stacks history: Android back closes it. A desktop popover is a menu
+// and stays out of history, as an account menu does; a pop there raced the link clicked to dismiss it.
+function useAccountSurface(stacked: boolean) {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const { accountDepth, accountBaseOpen } = readHistoryState(location.state)
   const raw = searchParams.get(ACCOUNT_PARAM)
   const isOpen = raw !== null
   const pane: AccountPane = PANES.includes(raw as AccountPane) ? (raw as AccountPane) : 'root'
@@ -25,6 +47,17 @@ function useAccountSurface() {
   // Forward pane changes push, or the back button breaks. Only the root-return pops
   // the entry it pushed, rather than adding a third.
   const setPane = (next: AccountPane) => {
+    if (!stacked) {
+      setSearchParams(
+        (current) => {
+          const params = new URLSearchParams(current)
+          params.set(ACCOUNT_PARAM, next)
+          return params
+        },
+        { replace: true },
+      )
+      return
+    }
     const isReturnToRoot = next === 'root' && isOpen && pane !== 'root'
     if (isReturnToRoot) {
       if (reachedFromRootRef.current) {
@@ -38,30 +71,63 @@ function useAccountSurface() {
             params.set(ACCOUNT_PARAM, 'root')
             return params
           },
-          { replace: true },
+          { replace: true, state: { accountDepth, accountBaseOpen } },
         )
       }
       return
     }
 
     reachedFromRootRef.current = isOpen && pane === 'root' && next !== 'root'
-    setSearchParams((current) => {
-      const params = new URLSearchParams(current)
-      params.set(ACCOUNT_PARAM, next)
-      return params
-    })
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current)
+        params.set(ACCOUNT_PARAM, next)
+        return params
+      },
+      {
+        state: {
+          accountDepth: accountDepth + 1,
+          accountBaseOpen: accountDepth === 0 ? isOpen : accountBaseOpen,
+        },
+      },
+    )
   }
 
+  // A pop lands a tick later, so a second close in between would pop the page beneath too.
+  const poppingFromKeyRef = useRef<string | null>(null)
+  const stripOnArrivalRef = useRef(false)
+
+  // Closing pops what the surface pushed, so Android back afterwards leaves the page rather
+  // than reopening it. A cold load pushed nothing: replace, or close would leave the app.
   const close = () => {
-    setSearchParams((current) => {
-      const params = new URLSearchParams(current)
-      params.delete(ACCOUNT_PARAM)
-      return params
-    })
+    if (!isOpen || poppingFromKeyRef.current === location.key) return
+    // zag dismisses a quick outside click a frame late, after the link it hit has pushed; this
+    // render's location is then stale and a replace would overwrite the page just reached.
+    const liveKey = (window.history.state as { key?: string } | null)?.key
+    if (liveKey !== undefined && liveKey !== location.key) return
+    if (!stacked || accountDepth === 0) {
+      setSearchParams(withoutAccount, { replace: true })
+      return
+    }
+    poppingFromKeyRef.current = location.key
+    stripOnArrivalRef.current = accountBaseOpen
+    reachedFromRootRef.current = false
+    navigate(-accountDepth)
   }
+
+  useEffect(() => {
+    poppingFromKeyRef.current = null
+    if (!stripOnArrivalRef.current || accountDepth !== 0) return
+    stripOnArrivalRef.current = false
+    setSearchParams(withoutAccount, { replace: true })
+  }, [location.key, accountDepth, setSearchParams])
 
   return { isOpen, pane, open: () => setPane('root'), close, setPane }
 }
+
+// On the sheet the panel's links push their own route, and that push is what closes it.
+// Popping here as well races it: Chromium runs go(-1) after the push and undoes the link.
+const leaveHistoryToLink = () => {}
 
 export interface AccountSurfaceProps {
   trigger: React.ReactNode
@@ -69,9 +135,9 @@ export interface AccountSurfaceProps {
 
 export function AccountSurface({ trigger }: AccountSurfaceProps) {
   const { t } = useLanguage()
-  const { isOpen, pane, open, close, setPane } = useAccountSurface()
   const [supportOpen, setSupportOpen] = useState(false)
   const variant = useBreakpointValue({ base: 'drawer', md: 'popover' }, { ssr: false }) ?? 'drawer'
+  const { isOpen, pane, open, close, setPane } = useAccountSurface(variant === 'drawer')
 
   // Run on onExitComplete, never in the same tick as close(): the outgoing focus reads
   // as an outside click and dismisses the layer opened next before it paints.
@@ -102,7 +168,7 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
     <AccountPanel
       pane={pane}
       onPaneChange={setPane}
-      onClose={close}
+      onClose={variant === 'popover' ? close : leaveHistoryToLink}
       onOpenSupport={handleOpenSupport}
       onInstall={handleInstall}
     />

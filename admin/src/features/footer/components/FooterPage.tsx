@@ -253,7 +253,7 @@ export function FooterPage() {
                             <Text textStyle="label" color="text">{t('footer.footerPreview')}</Text>
                             <FooterPreview entries={entries} urls={logoUrls} isResolving={isResolving} />
                             <Text textStyle="bodySm" color="muted">
-                                {t('footer.intro')} {isFull ? t('footer.full', { max: MAX_FOOTER_ENTRIES }) : t('footer.capacity', { max: MAX_FOOTER_ENTRIES })}
+                                {showArrows ? t('footer.introArrows') : t('footer.introMenu')} {isFull ? t('footer.full', { max: MAX_FOOTER_ENTRIES }) : t('footer.capacity', { max: MAX_FOOTER_ENTRIES })}
                             </Text>
                         </Stack>
                         <Box

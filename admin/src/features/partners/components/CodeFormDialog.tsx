@@ -1,8 +1,8 @@
 import { CloseButton, Dialog, Button, Input, Stack, Field, Box, HStack, IconButton, Checkbox, Portal, Switch } from "@chakra-ui/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MdRefresh } from "react-icons/md";
 import type { Brand, PartnerBrand, PartnerResponse } from "@/features/partners";
-import { AppSelect } from "@/components/ui";
+import { AppCombobox } from "@/components/ui";
 import { FormField } from "@/components/common";
 import { useLanguage } from "@/i18n";
 
@@ -30,6 +30,8 @@ export function CodeFormDialog({ open, code, partners, brands, defaultPartnerId,
     const { t } = useLanguage();
     const isEdit = !!code;
     const isMountedRef = useRef(false);
+    const partnerOptions = useMemo(() => partners.map((p) => ({ value: p.id, label: p.name })), [partners]);
+    const brandOptions = useMemo(() => brands.map((b) => ({ value: b.id, label: b.name })), [brands]);
     const [partnerId, setPartnerId] = useState("");
     const [brandId, setBrandId] = useState("");
     const [value, setValue] = useState("");
@@ -111,24 +113,26 @@ export function CodeFormDialog({ open, code, partners, brands, defaultPartnerId,
                         <Dialog.Body>
                             <Stack gap={4}>
                                 <FormField label={t('codeFormDialog.partnerLabel')}>
-                                    <AppSelect
+                                    <AppCombobox
                                         w="full"
                                         disabled={isEdit}
                                         label={t('codeFormDialog.partnerLabel')}
                                         placeholder="—"
+                                        noMatchText={t('common.noMatch')}
                                         value={partnerId}
                                         onValueChange={setPartnerId}
-                                        options={partners.map((p) => ({ value: p.id, label: p.name }))}
+                                        options={partnerOptions}
                                     />
                                 </FormField>
                                 <FormField label={t('codeFormDialog.brandLabel')}>
-                                    <AppSelect
+                                    <AppCombobox
                                         w="full"
                                         label={t('codeFormDialog.brandLabel')}
                                         placeholder="—"
+                                        noMatchText={t('common.noMatch')}
                                         value={brandId}
                                         onValueChange={setBrandId}
-                                        options={brands.map((b) => ({ value: b.id, label: b.name }))}
+                                        options={brandOptions}
                                     />
                                 </FormField>
                                 <HStack align="end">
@@ -147,7 +151,7 @@ export function CodeFormDialog({ open, code, partners, brands, defaultPartnerId,
                                     <Field.Root>
                                         <Checkbox.Root checked={revoke} onCheckedChange={(e) => setRevoke(e.checked === true)} alignItems="flex-start">
                                             <Checkbox.HiddenInput />
-                                            <Checkbox.Control mt={1} borderColor="border"
+                                            <Checkbox.Control mt={1}
                                                 _checked={{ bg: "primary", borderColor: "primary", color: "onPrimary" }} />
                                             <Checkbox.Label textStyle="body" color="text">{t('codeFormDialog.revokeOnCodeChangeLabel')}</Checkbox.Label>
                                         </Checkbox.Root>

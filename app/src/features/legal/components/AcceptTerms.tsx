@@ -171,12 +171,14 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
           <Checkbox.Root
             checked={checked}
             onCheckedChange={(e) => setChecked(e.checked === true)}
-            alignItems="flex-start"
+            alignItems="center"
+            minH={density.control}
           >
             <Checkbox.HiddenInput />
             <Checkbox.Control
-              mt={1}
-              borderColor="border"
+              // outline, not border: the unchecked box must clear 3:1 on the surface.
+              borderWidth="2px"
+              borderColor="outline"
               _checked={{
                 bg: "primary",
                 borderColor: "primary",

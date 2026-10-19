@@ -206,6 +206,7 @@ export function ComparisonPage() {
                             flex="1"
                             minW={0}
                             size="sm"
+                            minH={12}
                             bg="secondaryContainer"
                             color="onSecondaryContainer"
                             fontWeight="semibold"

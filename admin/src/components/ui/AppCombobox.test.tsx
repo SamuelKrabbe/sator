@@ -111,3 +111,27 @@ it('keeps the input empty after picking the empty option with nothing selected',
     expect(onChange).not.toHaveBeenCalled()
     await waitFor(() => expect(input()).toHaveValue(''))
 })
+
+it('takes a flat options list and draws no group header for it', async () => {
+    const u = user()
+    const onChange = vi.fn()
+    render(
+        <AppCombobox
+            label="Parceiro"
+            placeholder="—"
+            noMatchText="Nada corresponde."
+            options={[{ label: 'Basso', value: 'basso' }, { label: 'Germano', value: 'germano' }]}
+            value=""
+            onValueChange={onChange}
+        />,
+    )
+    await u.click(screen.getByRole('combobox', { name: 'Parceiro' }))
+    expect(await screen.findByRole('option', { name: 'Basso' })).toBeInTheDocument()
+    expect(document.querySelector('[data-part="item-group-label"]')).toBeNull()
+    await u.type(screen.getByRole('combobox', { name: 'Parceiro' }), 'zzz')
+    expect(await screen.findByText('Nada corresponde.')).toBeInTheDocument()
+    await u.clear(screen.getByRole('combobox', { name: 'Parceiro' }))
+    await u.type(screen.getByRole('combobox', { name: 'Parceiro' }), 'germ')
+    await u.click(await screen.findByRole('option', { name: 'Germano' }))
+    expect(onChange).toHaveBeenCalledWith('germano')
+})

@@ -17,6 +17,7 @@ export function usePartnerActions({ onDeleted }: { onDeleted?: (partner: Partner
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingPartner, setEditingPartner] = useState<PartnerResponse | null>(null);
     const [deletingPartner, setDeletingPartner] = useState<PartnerResponse | null>(null);
+    const [deactivatingPartner, setDeactivatingPartner] = useState<PartnerResponse | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [togglingId, setTogglingId] = useState<string | null>(null);
     // Keyed by id, not a single boolean: the optimistic value has to survive
@@ -105,6 +106,13 @@ export function usePartnerActions({ onDeleted }: { onDeleted?: (partner: Partner
         }
     };
 
+    const handleDeactivateConfirm = () => {
+        if (!deactivatingPartner) return;
+        const partner = deactivatingPartner;
+        setDeactivatingPartner(null);
+        void toggleActive(partner);
+    };
+
     const handleDeleteConfirm = async () => {
         if (!deletingPartner) return;
         const partner = deletingPartner;
@@ -156,7 +164,8 @@ export function usePartnerActions({ onDeleted }: { onDeleted?: (partner: Partner
                 label: active ? t('partners.deactivateAria') : t('partners.activateAria'),
                 icon: active ? <MdPowerOff /> : <MdPowerSettingsNew />,
                 disabled: togglingId !== null,
-                onSelect: () => toggleActive(partner),
+                // Deactivating signs every seller of the partner out; activating undoes nothing, so it stays one tap.
+                onSelect: () => (active ? setDeactivatingPartner(partner) : toggleActive(partner)),
             },
             {
                 key: 'delete',
@@ -171,6 +180,15 @@ export function usePartnerActions({ onDeleted }: { onDeleted?: (partner: Partner
 
     const dialogs = (
         <>
+            <ConfirmDialog
+                open={!!deactivatingPartner}
+                tone="warning"
+                title={t('partners.deactivateDialogTitle', { name: deactivatingPartner?.name ?? '' })}
+                description={t('partners.deactivateDialogBody')}
+                confirmLabel={t('partners.deactivateConfirmButton')}
+                onConfirm={handleDeactivateConfirm}
+                onClose={() => setDeactivatingPartner(null)}
+            />
             <ConfirmDialog
                 open={!!deletingPartner}
                 title={t('partners.deleteDialogTitle', { name: deletingPartner?.name ?? '' })}

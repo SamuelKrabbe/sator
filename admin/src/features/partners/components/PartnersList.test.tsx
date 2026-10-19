@@ -146,13 +146,19 @@ async function pickCardAction(
     await testUser.click(await screen.findByRole('menuitem', { name }))
 }
 
+// Deactivating signs every seller out, so it asks first; the dialog's button repeats the verb.
+async function deactivate(testUser: ReturnType<typeof userEvent.setup>) {
+    await pickCardAction(testUser, 'Desativar')
+    await testUser.click(await screen.findByRole('button', { name: 'Desativar' }))
+}
+
 describe('PartnersList flow', () => {
     it('renders an empty partners list after login', async () => {
         acceptLegalTerms()
 
         await loginToPartners()
 
-        expect(await screen.findByText('Nenhum parceiro encontrado.')).toBeInTheDocument()
+        expect(await screen.findByText('Nenhum parceiro ainda')).toBeInTheDocument()
     })
 
     it('marks an inactive partner with a filled chip and a dimmed info block', async () => {
@@ -184,11 +190,11 @@ describe('PartnersList flow', () => {
 
         // PartnersList renders a LoadingState skeleton in place of the whole
         // toolbar and list until the bootstrap sync (mocked getPartners) resolves.
-        await screen.findByText('Nenhum parceiro encontrado.')
+        await screen.findByText('Nenhum parceiro ainda')
 
         // The label is responsive-hidden at jsdom's base breakpoint, so the accessible
         // name is empty — find the text, then click its button ancestor.
-        await testUser.click(await screen.findByRole('button', { name: 'Adicionar parceiro' }))
+        await testUser.click((await screen.findAllByRole('button', { name: 'Adicionar parceiro' }))[0])
 
         const nameInput = await screen.findByPlaceholderText('Nome do parceiro')
         await testUser.type(nameInput, created.name)
@@ -229,19 +235,18 @@ describe('PartnersList flow', () => {
             ),
         )
 
-        // The unnamed trash button toggles to Confirm; the second click deletes.
         deletePartnerMock.mockImplementation(async () => {
             serverPartners = serverPartners.filter((p) => p.id !== created.id)
         })
 
         await pickCardAction(testUser, 'Excluir parceiro')
-        expect(await screen.findByRole('button', { name: 'Confirmar' })).toBeInTheDocument()
+        expect(await screen.findByRole('button', { name: 'Excluir' })).toBeInTheDocument()
 
-        await testUser.click(screen.getByRole('button', { name: 'Confirmar' }))
+        await testUser.click(screen.getByRole('button', { name: 'Excluir' }))
 
         await waitFor(() => expect(deletePartnerMock).toHaveBeenCalledWith(created.id))
         expect(screen.queryByText(updated.name)).not.toBeInTheDocument()
-        expect(await screen.findByText('Nenhum parceiro encontrado.')).toBeInTheDocument()
+        expect(await screen.findByText('Nenhum parceiro ainda')).toBeInTheDocument()
     })
 
     it('flips the status chip immediately, before the write resolves', async () => {
@@ -258,7 +263,7 @@ describe('PartnersList flow', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        await pickCardAction(testUser, 'Desativar')
+        await deactivate(testUser)
 
         expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Inativo')
 
@@ -277,7 +282,7 @@ describe('PartnersList flow', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        await pickCardAction(testUser, 'Desativar')
+        await deactivate(testUser)
 
         await waitFor(() => {
             expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Ativo')
@@ -298,7 +303,7 @@ describe('PartnersList flow', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        await pickCardAction(testUser, 'Desativar')
+        await deactivate(testUser)
 
         // Flipped optimistically to "Ativar", and disabled until the write settles, which is
         // what stops a second request.
@@ -324,7 +329,7 @@ describe('PartnersList flow', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        await pickCardAction(testUser, 'Desativar')
+        await deactivate(testUser)
         await waitFor(() => expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Inativo'))
 
         // Another staff member reactivates it; the edit save below carries that row back.
@@ -362,10 +367,89 @@ describe('PartnersList flow', () => {
         // here: a second call would mean the deleted refetch() came back.
         getPartnersMock.mockClear()
 
-        await pickCardAction(testUser, 'Desativar')
+        await deactivate(testUser)
 
         await waitFor(() => expect(screen.getAllByText(/inativo/i).length).toBeGreaterThan(0))
         expect(getPartnersMock).not.toHaveBeenCalled()
+    })
+})
+
+describe('PartnersList deactivation', () => {
+    beforeEach(() => toaster.remove())
+
+    it('asks before deactivating, naming the sign-out, and sends nothing until confirmed', async () => {
+        acceptLegalTerms()
+        const activePartner = partner({ id: 'partner-active', is_active: true })
+        serverPartners = [activePartner]
+        updatePartnerMock.mockImplementation(async (_id: string, data: Partial<PartnerResponse>) => ({ ...activePartner, ...data }))
+        await loginToPartners()
+        const testUser = userEvent.setup()
+
+        await pickCardAction(testUser, 'Desativar')
+        const dialog = await screen.findByRole('dialog')
+        expect(within(dialog).getByText('Os vendedores deste parceiro serão desconectados do aplicativo.')).toBeInTheDocument()
+        expect(updatePartnerMock).not.toHaveBeenCalled()
+        expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Ativo')
+
+        await testUser.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+        expect(updatePartnerMock).not.toHaveBeenCalled()
+
+        await deactivate(testUser)
+        await waitFor(() => expect(updatePartnerMock).toHaveBeenCalledWith(activePartner.id, { is_active: false }))
+    })
+
+    it('reactivates in one tap, with no dialog', async () => {
+        acceptLegalTerms()
+        const inactivePartner = partner({ id: 'partner-off', is_active: false })
+        serverPartners = [inactivePartner]
+        updatePartnerMock.mockImplementation(async (_id: string, data: Partial<PartnerResponse>) => ({ ...inactivePartner, ...data }))
+        await loginToPartners()
+        const testUser = userEvent.setup()
+
+        await pickCardAction(testUser, 'Ativar')
+
+        await waitFor(() => expect(updatePartnerMock).toHaveBeenCalledWith(inactivePartner.id, { is_active: true }))
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+})
+
+describe('PartnersList empty states', () => {
+    it('invites the first partner when there are none, with no pagination', async () => {
+        acceptLegalTerms()
+        await loginToPartners()
+        const testUser = userEvent.setup()
+
+        expect(await screen.findByText('Nenhum parceiro ainda')).toBeInTheDocument()
+        expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Próxima' })).not.toBeInTheDocument()
+
+        // The page's create action and the empty state's are the same handler.
+        const buttons = screen.getAllByRole('button', { name: 'Adicionar parceiro' })
+        await testUser.click(buttons[buttons.length - 1])
+        expect(await screen.findByRole('dialog')).toBeInTheDocument()
+        await testUser.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    })
+
+    it('tells a search that matched nothing apart from an empty list, and clears it', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner({ name: 'Basso' })]
+        await loginToPartners()
+        const testUser = userEvent.setup()
+        await screen.findByText('Basso')
+
+        // Below md the search sits behind its icon.
+        await testUser.click(await screen.findByRole('button', { name: 'Buscar parceiro...' }))
+        await testUser.type(await screen.findByPlaceholderText('Buscar parceiro...'), 'zzz')
+
+        expect(await screen.findByText('Nenhum resultado para a busca')).toBeInTheDocument()
+        expect(screen.queryByText('Nenhum parceiro ainda')).not.toBeInTheDocument()
+        expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument()
+
+        const empty = screen.getByText('Nenhum resultado para a busca').parentElement as HTMLElement
+        await testUser.click(within(empty).getByRole('button', { name: 'Limpar busca' }))
+        expect(await screen.findByText('Basso')).toBeInTheDocument()
     })
 })
 
@@ -427,7 +511,7 @@ describe('Partners, their brands and their codes', () => {
         const testUser = userEvent.setup()
         await screen.findByText('Basso')
         await pickCardAction(testUser, 'Excluir parceiro')
-        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+        await testUser.click(await screen.findByRole('button', { name: 'Excluir' }))
         expect(
             await screen.findByText('Outro parceiro ainda vende uma marca deste parceiro. Exclua os códigos dele em Códigos primeiro.'),
         ).toBeInTheDocument()
@@ -441,7 +525,7 @@ describe('Partners, their brands and their codes', () => {
         const testUser = userEvent.setup()
         await screen.findByText('Basso')
         await pickCardAction(testUser, 'Excluir parceiro')
-        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+        await testUser.click(await screen.findByRole('button', { name: 'Excluir' }))
         expect(
             await screen.findByText('Este parceiro aparece no rodapé. Remova-o em Rodapé primeiro.'),
         ).toBeInTheDocument()
@@ -532,8 +616,8 @@ describe('PartnerPage', () => {
         expect(screen.getByRole('tab', { name: 'Códigos · 1' })).toHaveAttribute('aria-selected', 'true')
         // The partner is the page: a filter that could pick another one would contradict it.
         // PageActions mounts a commit after its slot does: wait on what should be there first.
-        expect(await screen.findByText('Filtrar por marca')).toBeInTheDocument()
-        expect(screen.queryByText('Filtrar por parceiro')).not.toBeInTheDocument()
+        expect(await screen.findByRole('combobox', { name: 'Filtrar por marca' })).toBeInTheDocument()
+        expect(screen.queryByRole('combobox', { name: 'Filtrar por parceiro' })).not.toBeInTheDocument()
     })
 
     it('switches to the brands this partner owns', async () => {
@@ -557,7 +641,7 @@ describe('PartnerPage', () => {
 
         expect(await screen.findByText('Parceiro não encontrado')).toBeInTheDocument()
         await testUser.click(screen.getByRole('button', { name: 'Voltar para Parceiros' }))
-        expect(await screen.findByText('Nenhum parceiro encontrado.')).toBeInTheDocument()
+        expect(await screen.findByText('Nenhum parceiro ainda')).toBeInTheDocument()
     })
 
     it('returns to the list after a delete', async () => {
@@ -569,9 +653,9 @@ describe('PartnerPage', () => {
         await openPartnerPage('/partners/p1')
         await screen.findByRole('heading', { name: 'Basso' })
         await pickCardAction(testUser, 'Excluir parceiro')
-        await testUser.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar' }))
+        await testUser.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Excluir' }))
 
-        expect(await screen.findByText('Nenhum parceiro encontrado.')).toBeInTheDocument()
+        expect(await screen.findByText('Nenhum parceiro ainda')).toBeInTheDocument()
         expect(deletePartnerMock).toHaveBeenCalledWith('p1')
     })
 })
@@ -625,9 +709,9 @@ describe('PartnersList failed save', () => {
 
         await loginToPartners()
         const testUser = userEvent.setup()
-        await screen.findByText('Nenhum parceiro encontrado.')
+        await screen.findByText('Nenhum parceiro ainda')
 
-        await testUser.click(await screen.findByRole('button', { name: 'Adicionar parceiro' }))
+        await testUser.click((await screen.findAllByRole('button', { name: 'Adicionar parceiro' }))[0])
         const nameInput = await screen.findByPlaceholderText('Nome do parceiro')
         await testUser.type(nameInput, 'Acme Seeds')
         const fileInput = (nameInput.closest('[role="dialog"]') as HTMLElement).querySelector('input[type="file"]') as HTMLInputElement

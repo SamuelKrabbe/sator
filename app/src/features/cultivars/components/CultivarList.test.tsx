@@ -233,7 +233,7 @@ describe('CultivarList flow', () => {
 
         await user.click(screen.getByText(first.name))
 
-        await waitFor(() => expect(screen.getByText('Detalhes completos do cultivar')).toBeInTheDocument())
+        await waitFor(() => expect(screen.getByText('Detalhes completos da cultivar')).toBeInTheDocument())
         // The subtitle is static chrome, but the specs under it wait on the per-cultivar
         // fetch — asserting them without a wait was a real flake.
         await waitFor(() => {
@@ -344,7 +344,7 @@ describe('CultivarList flow', () => {
         toDisplayFormatSpy.mockClear()
 
         await user.click(screen.getByText(first.name))
-        await waitFor(() => expect(screen.getByText('Detalhes completos do cultivar')).toBeInTheDocument())
+        await waitFor(() => expect(screen.getByText('Detalhes completos da cultivar')).toBeInTheDocument())
 
         expect(toDisplayFormatSpy).not.toHaveBeenCalled()
     })
@@ -415,5 +415,42 @@ describe('CultivarList search', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Limpar busca' }))
         expect(input).toHaveValue('')
         expect(screen.getByText('Xaraés')).toBeInTheDocument()
+    })
+
+    it('shows filtered of total while a query is active, and the plain total otherwise', async () => {
+        renderSearchable()
+        expect(screen.getByText('3 cultivares disponíveis')).toBeInTheDocument()
+
+        await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar cultivar' }), 'MARANDU')
+        expect(screen.getByText('1 de 3 cultivares disponíveis')).toBeInTheDocument()
+        expect(screen.queryByText('3 cultivares disponíveis')).not.toBeInTheDocument()
+
+        await userEvent.click(screen.getByRole('button', { name: 'Limpar busca' }))
+        expect(screen.getByText('3 cultivares disponíveis')).toBeInTheDocument()
+    })
+})
+
+describe('CultivarList keyboard', () => {
+    function renderCards() {
+        const list = cultivars()
+        return renderListWith({ cultivars: list, cultivarsCount: list.length })
+    }
+
+    it.each([['Enter', '{Enter}'], ['Space', ' ']])('%s on a focused card opens its details', async (_name, key) => {
+        renderCards()
+        const [first] = cultivars()
+        const card = screen.getAllByRole('button').find((el) => el.textContent?.includes(first.name))!
+        card.focus()
+        await userEvent.keyboard(key)
+        expect(await screen.findByText('Detalhes completos da cultivar')).toBeInTheDocument()
+    })
+
+    it('keeps the page from scrolling on Space', () => {
+        renderCards()
+        const [first] = cultivars()
+        const card = screen.getAllByRole('button').find((el) => el.textContent?.includes(first.name))!
+        const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
+        card.dispatchEvent(event)
+        expect(event.defaultPrevented).toBe(true)
     })
 })

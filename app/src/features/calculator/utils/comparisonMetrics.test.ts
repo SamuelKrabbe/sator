@@ -9,6 +9,8 @@ function entry(overrides: {
   weightPerHectare: string
   pricePerKg: string
   germination?: string
+  purityPoint?: string
+  viability?: string
   plantationMethod?: 'throw' | 'inline'
   plantationLineSpacing?: string
 }): ComparisonEntry {
@@ -23,8 +25,8 @@ function entry(overrides: {
       customPMS: '10',
       plantationMethod: overrides.plantationMethod ?? 'throw',
       plantationLineSpacing: overrides.plantationLineSpacing ?? '',
-      purityPoint: '100',
-      viability: '100',
+      purityPoint: overrides.purityPoint ?? '100',
+      viability: overrides.viability ?? '100',
       germination: overrides.germination ?? '100',
       weightPerHectare: overrides.weightPerHectare,
       pricePerKg: overrides.pricePerKg,
@@ -108,6 +110,58 @@ describe('computeComparisonMetrics', () => {
       'pt',
     )
     expect(find(m, 'pvsPerM2').winner).toBeNull()
+    expect(m.overallWinner).toBeNull()
+  })
+
+  it('calls float noise a tie: differing only in kg/ha leaves cost per 1 000 plants equal', () => {
+    // 3 and 4 kg/ha at one price and one stand rate: the ratio is mathematically
+    // equal but not bit-equal (~1e-14 apart), which used to crown a side at "0,0% melhor".
+    const m = computeComparisonMetrics(
+      entry({ id: 'a', weightPerHectare: '3', purityPoint: '97', viability: '90', germination: '83', pricePerKg: '17,3' }),
+      entry({ id: 'b', weightPerHectare: '4', purityPoint: '97', viability: '90', germination: '83', pricePerKg: '17,3' }),
+      'pt',
+    )
+    const cost = find(m, 'costPerThousandPlants')
+    expect(cost.winner).toBeNull()
+    expect(cost.deltaPercent).toBeNull()
+    expect(find(m, 'efficiencyIndex').winner).toBeNull()
+  })
+
+  it('treats a difference below the displayed 0,05% as a tie and 0,1% as a win', () => {
+    const tied = computeComparisonMetrics(
+      entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
+      entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30,01' }),
+      'pt',
+    )
+    expect(find(tied, 'costPerHectare').winner).toBeNull()
+
+    const decided = computeComparisonMetrics(
+      entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
+      entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30,1' }),
+      'pt',
+    )
+    expect(find(decided, 'costPerHectare').winner).toBe('a')
+  })
+
+  it('lets a tied metric cast no vote in the verdict', () => {
+    // Cost and efficiency tie on noise; only the stand has a real gap, so it alone decides.
+    const m = computeComparisonMetrics(
+      entry({ id: 'a', weightPerHectare: '4', purityPoint: '97', viability: '90', germination: '83', pricePerKg: '17,3' }),
+      entry({ id: 'b', weightPerHectare: '3', purityPoint: '97', viability: '90', germination: '83', pricePerKg: '17,3' }),
+      'pt',
+    )
+    expect(find(m, 'costPerThousandPlants').winner).toBeNull()
+    expect(find(m, 'efficiencyIndex').winner).toBeNull()
+    expect(find(m, 'plantsPerHectare').winner).toBe('a')
+    expect(m.overallWinner).toBe('a')
+  })
+
+  it('declares no overall winner when every voting metric ties', () => {
+    const m = computeComparisonMetrics(
+      entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
+      entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30' }),
+      'pt',
+    )
     expect(m.overallWinner).toBeNull()
   })
 

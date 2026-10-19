@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, userEvent } from '@/test/utils'
 import type { Totals } from '../types/report'
 import { Scorecards } from './Scorecards'
@@ -28,5 +28,30 @@ describe('Scorecards', () => {
         expect(screen.getByRole('button', { name: /^Negociações/ })).toHaveAttribute('aria-pressed', 'true')
         await user.click(screen.getByRole('button', { name: /^Volume negociado/ }))
         expect(onMetricChange).toHaveBeenCalledWith('volume_kg')
+    })
+
+    describe('long values', () => {
+        afterEach(() => vi.restoreAllMocks())
+
+        // jsdom has no layout: the card reports the widths a 360px phone would: natural text width, then box width.
+        function fakeLayout(natural: number, box: number) {
+            vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(natural)
+            vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(box)
+        }
+
+        it('shows the full value while it fits', () => {
+            fakeLayout(100, 124)
+            render(<Scorecards totals={totals({ value_brl: 1234567.89 })} compareTotals={totals()} metric="count" onMetricChange={vi.fn()} />)
+            expect(screen.getByText(/^R\$\s1\.234\.567,89$/)).toBeVisible()
+        })
+
+        it('compacts a value wider than its card and keeps the full one for readers', () => {
+            fakeLayout(175, 124)
+            render(<Scorecards totals={totals({ value_brl: 1234567.89 })} compareTotals={totals()} metric="count" onMetricChange={vi.fn()} />)
+            expect(screen.getByText(/^R\$\s1,2\smi$/)).toBeInTheDocument()
+            const card = screen.getByRole('button', { name: /^Valor negociado \(R\$\)/ })
+            expect(card).toHaveTextContent(/R\$\s1\.234\.567,89/)
+            expect(card.querySelector('[title]')).toHaveAttribute('title', expect.stringMatching(/R\$\s1\.234\.567,89/))
+        })
     })
 })

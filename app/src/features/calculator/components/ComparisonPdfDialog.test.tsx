@@ -84,7 +84,7 @@ describe('ComparisonPdfDialog', () => {
         render(<ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />)
 
         await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
-        await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+        await user.click(screen.getByRole('button', { name: /Gerar relatório/i }))
 
         await waitFor(() => expect(buildComparisonPdf).toHaveBeenCalledOnce())
         const [a, b, , , , , footerItems] = buildComparisonPdf.mock.calls[0]
@@ -100,7 +100,7 @@ describe('ComparisonPdfDialog', () => {
 
         await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
         expect(screen.getByRole('radio', { name: 'Celular' })).toBeChecked()
-        await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+        await user.click(screen.getByRole('button', { name: /Gerar relatório/i }))
 
         await waitFor(() => expect(buildComparisonPdf).toHaveBeenCalledOnce())
         expect(buildComparisonPdf.mock.calls[0][7]).toBe('mobile')
@@ -114,7 +114,7 @@ describe('ComparisonPdfDialog', () => {
         await user.click(screen.getByText('A4 (impressão)'))
         expect(localStorage.getItem('sator-pdf-layout')).toBe('a4')
 
-        await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+        await user.click(screen.getByRole('button', { name: /Gerar relatório/i }))
         await waitFor(() => expect(buildComparisonPdf).toHaveBeenCalledOnce())
         expect(buildComparisonPdf.mock.calls[0][7]).toBe('a4')
 
@@ -138,14 +138,14 @@ describe('ComparisonPdfDialog', () => {
 
         await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
 
-        expect(screen.getByRole('button', { name: /Gerar Relatório/i })).toBeDisabled()
+        expect(screen.getByRole('button', { name: /Gerar relatório/i })).toBeDisabled()
         expect(buildComparisonPdf).not.toHaveBeenCalled()
     })
 
     async function openPreview(user: ReturnType<typeof userEvent.setup>) {
         render(<ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />)
         await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
-        await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+        await user.click(screen.getByRole('button', { name: /Gerar relatório/i }))
         await screen.findByText('Pré-visualizar PDF')
     }
 
@@ -217,9 +217,9 @@ describe('ComparisonPdfDialog', () => {
             renderForBrand(brandId)
 
             await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
-            await typeClientName(user, screen.getByLabelText('Nome do Cliente'), 'João Silva')
-            await user.type(screen.getByLabelText('Nome da Fazenda'), 'Boa Vista')
-            await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+            await typeClientName(user, screen.getByLabelText('Nome do cliente'), 'João Silva')
+            await user.type(screen.getByLabelText('Nome da fazenda'), 'Boa Vista')
+            await user.click(screen.getByRole('button', { name: /Gerar relatório/i }))
 
             await screen.findByText('Pré-visualizar PDF')
             await waitFor(async () => {
@@ -234,8 +234,8 @@ describe('ComparisonPdfDialog', () => {
             renderForBrand(brandId)
 
             await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
-            await user.type(screen.getByLabelText('Nome da Fazenda'), 'Boa Vista')
-            await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+            await user.type(screen.getByLabelText('Nome da fazenda'), 'Boa Vista')
+            await user.click(screen.getByRole('button', { name: /Gerar relatório/i }))
 
             await screen.findByText('Pré-visualizar PDF')
             expect(await listClients(brandId)).toEqual([])
@@ -258,9 +258,9 @@ describe('ComparisonPdfDialog delivery', () => {
     async function generateFor(user: ReturnType<typeof userEvent.setup>, onPdfDelivered: () => void) {
         render(<ComparisonPdfDialog entries={pair()} onPdfDelivered={onPdfDelivered} />)
         await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
-        await typeClientName(user, screen.getByLabelText('Nome do Cliente'), 'João Silva')
-        await user.type(screen.getByLabelText('Nome da Fazenda'), 'Boa Vista')
-        await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+        await typeClientName(user, screen.getByLabelText('Nome do cliente'), 'João Silva')
+        await user.type(screen.getByLabelText('Nome da fazenda'), 'Boa Vista')
+        await user.click(screen.getByRole('button', { name: /Gerar relatório/i }))
         await screen.findByText('Pré-visualizar PDF')
     }
 
@@ -354,9 +354,9 @@ describe('ComparisonPdfDialog negotiation record', () => {
 
     async function openPreview(user: ReturnType<typeof userEvent.setup>) {
         await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
-        await typeClientName(user, screen.getByLabelText('Nome do Cliente'), 'João Silva')
-        await user.type(screen.getByLabelText('Nome da Fazenda'), 'Boa Vista')
-        await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+        await typeClientName(user, screen.getByLabelText('Nome do cliente'), 'João Silva')
+        await user.type(screen.getByLabelText('Nome da fazenda'), 'Boa Vista')
+        await user.click(screen.getByRole('button', { name: /Gerar relatório/i }))
         await screen.findByText('Pré-visualizar PDF')
     }
 
@@ -440,7 +440,7 @@ describe('ComparisonPdfDialog reshare from the history', () => {
 
         expect(await screen.findByText('Pré-visualizar PDF')).toBeInTheDocument()
         expect(screen.queryByRole('button', { name: /Gerar PDF/i })).not.toBeInTheDocument()
-        expect(screen.queryByRole('button', { name: /Gerar Relatório/i })).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /Gerar relatório/i })).not.toBeInTheDocument()
         expect(buildComparisonPdf).toHaveBeenCalledOnce()
         const [a, b, client] = buildComparisonPdf.mock.calls[0]
         expect([a.cultivarName, b.cultivarName]).toEqual(['Marandu', 'Mombaça'])

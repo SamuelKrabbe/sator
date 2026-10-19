@@ -1,7 +1,7 @@
 import { CloseButton, Dialog, Button, Input, Stack, RadioGroup, Spinner, Flex, Portal } from "@chakra-ui/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
-import { AppSelect, toaster } from "@/components/ui";
+import { AppCombobox, toaster } from "@/components/ui";
 import { FormField } from "@/components/common";
 import {
     type StandardResponse,
@@ -27,6 +27,10 @@ export function StandardDialog({ open, brandId, onClose, onCreated }: Props) {
     const [source, setSource] = useState<StandardSource>("empty");
     const [fromStandardId, setFromStandardId] = useState("");
     const [allStandards, setAllStandards] = useState<StandardWithBrand[] | null>(null);
+    const standardOptions = useMemo(
+        () => (allStandards ?? []).map((s) => ({ value: s.id, label: `${s.name} — ${s.brand_name}` })),
+        [allStandards],
+    );
     const [isLoadingAll, setIsLoadingAll] = useState(false);
     const [nameError, setNameError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -89,6 +93,12 @@ export function StandardDialog({ open, brandId, onClose, onCreated }: Props) {
                 from_standard_id: needsSourceStandard ? fromStandardId : undefined,
             });
             onCreated(created);
+            toaster.create({
+                title: t('standards.addedToast'),
+                type: "success",
+                duration: 3000,
+                closable: true,
+            });
         } catch (err) {
             if (err instanceof ApiError && err.status === 409) {
                 setNameError(t('standards.duplicateName'));
@@ -156,16 +166,14 @@ export function StandardDialog({ open, brandId, onClose, onCreated }: Props) {
                                                 <Spinner size="sm" />
                                             </Flex>
                                         ) : (
-                                            <AppSelect
+                                            <AppCombobox
                                                 w="full"
                                                 label={t('standards.sourceStandardLabel')}
                                                 placeholder="—"
+                                                noMatchText={t('common.noMatch')}
                                                 value={fromStandardId}
                                                 onValueChange={setFromStandardId}
-                                                options={(allStandards ?? []).map((s) => ({
-                                                    value: s.id,
-                                                    label: `${s.name} — ${s.brand_name}`,
-                                                }))}
+                                                options={standardOptions}
                                             />
                                         )}
                                     </FormField>

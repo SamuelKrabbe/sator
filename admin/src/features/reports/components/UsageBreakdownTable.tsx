@@ -1,5 +1,6 @@
 import { Box, Table, Text, chakra } from "@chakra-ui/react";
 import { useLanguage } from "@/i18n";
+import { deviceTypeLabel } from "@/utils/deviceType";
 import type { UsageBreakdownRow, UsageDimension } from "../types/usage";
 import { formatCount, formatDate } from "../utils/format";
 import { USAGE_DIMENSION_KEYS } from "../utils/labels";
@@ -20,7 +21,7 @@ export function UsageBreakdownTable({ rows, dimension, onRowClick, isRowClickabl
   const showActiveCodes = dimension !== "code";
 
   const nameOf = (row: UsageBreakdownRow): string => {
-    const base = row.label || t("reports.unknown");
+    const base = (dimension === "device_type" ? deviceTypeLabel(row.label, t) : row.label) || t("reports.unknown");
     return dimension === "city" && row.state ? `${base}/${row.state}` : base;
   };
 

@@ -11,12 +11,12 @@ import {
     Stack,
     Text,
 } from "@chakra-ui/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MdClose, MdHideImage } from "react-icons/md";
 import { FormField } from "@/components/common";
 import { LogoInkReadout, LogoPlateField } from "@/components/common/logoArtwork";
 import { useLogoFacts } from "@/components/common/logoInk";
-import { AppSelect } from "@/components/ui";
+import { AppCombobox } from "@/components/ui";
 import { useImageURL } from "@/features/images";
 import type { PartnerResponse } from "@/features/partners";
 import { useLanguage } from "@/i18n";
@@ -48,6 +48,7 @@ export function FooterEntryDialog({ open, onClose, entry, partners, onSubmit }: 
     const isEdit = !!entry;
     const fileInputRef = useRef<HTMLInputElement>(null);
     const isMountedRef = useRef(false);
+    const partnerOptions = useMemo(() => partners.map((p) => ({ label: p.name, value: p.id })), [partners]);
 
     const [kind, setKind] = useState<Kind>("partner");
     const [partnerId, setPartnerId] = useState("");
@@ -179,11 +180,12 @@ export function FooterEntryDialog({ open, onClose, entry, partners, onSubmit }: 
                                         label={t('footerEntryDialog.partnerLabel')}
                                         helpText={partners.length === 0 ? t('footerEntryDialog.noPartnersHint') : t('footerEntryDialog.partnerHint')}
                                     >
-                                        <AppSelect
+                                        <AppCombobox
                                             w="full"
                                             value={partnerId}
                                             onValueChange={setPartnerId}
-                                            options={partners.map((p) => ({ label: p.name, value: p.id }))}
+                                            options={partnerOptions}
+                                            noMatchText={t('common.noMatch')}
                                             placeholder={t('footerEntryDialog.partnerPlaceholder')}
                                             label={t('footerEntryDialog.partnerLabel')}
                                         />

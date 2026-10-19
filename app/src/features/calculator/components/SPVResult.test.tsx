@@ -75,8 +75,8 @@ describe('SPVResult', () => {
 
         await user.type(screen.getByRole('textbox'), '0,01')
 
-        expect(await screen.findByText('0,15 Kg')).toBeInTheDocument()
-        expect(screen.queryByText('0 Kg')).not.toBeInTheDocument()
+        expect(await screen.findByText('0,15 kg')).toBeInTheDocument()
+        expect(screen.queryByText('0 kg')).not.toBeInTheDocument()
     })
 
     it('keeps a large total in whole kilograms', async () => {
@@ -85,7 +85,7 @@ describe('SPVResult', () => {
 
         await user.type(screen.getByRole('textbox'), '100,5')
 
-        expect(await screen.findByText('1.508 Kg')).toBeInTheDocument()
+        expect(await screen.findByText('1.508 kg')).toBeInTheDocument()
     })
 
     it('leads with the required quantity in target mode', () => {
@@ -181,7 +181,7 @@ describe('SPVResult', () => {
             await user.click(screen.getByRole('button', { name: 'Enviar resumo' }))
 
             const [{ text }] = share.mock.calls[0] as unknown as [{ text: string }]
-            expect(text).toContain('Sementes totais: 150 Kg')
+            expect(text).toContain('Sementes totais: 150 kg')
         })
     })
 })

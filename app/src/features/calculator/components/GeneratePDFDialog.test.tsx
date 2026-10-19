@@ -273,7 +273,7 @@ async function generatePdfAndOpenPreview(user: ReturnType<typeof userEvent.setup
     await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
 
     const dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Gerar relatório' }))
 
     return screen.findByRole('button', { name: 'Baixar' })
 }
@@ -298,9 +298,9 @@ describe('GeneratePdfDialog onPdfDelivered', () => {
 
         await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
-        await typeClientName(user, within(dialog).getByLabelText('Nome do Cliente'), 'João Silva')
-        await user.type(within(dialog).getByLabelText('Nome da Fazenda'), 'Boa Vista')
-        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+        await typeClientName(user, within(dialog).getByLabelText('Nome do cliente'), 'João Silva')
+        await user.type(within(dialog).getByLabelText('Nome da fazenda'), 'Boa Vista')
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar relatório' }))
         await user.click(await screen.findByRole('button', { name: 'Baixar' }))
 
         await waitFor(() => expect(onPdfDelivered).toHaveBeenCalledWith({ clientName: 'João Silva', farmName: 'Boa Vista' }))
@@ -398,7 +398,7 @@ async function openGeneratePdfDialogForBrsCultivar() {
     await user.click(cultivarSelect)
     await user.click(await screen.findByRole('option', { name: cultivar().name }))
     await user.click(await screen.findByRole('option', { name: 'Podium' }))
-    await user.click(await screen.findByRole('option', { name: 'À lanço' }))
+    await user.click(await screen.findByRole('option', { name: 'A lanço' }))
 
     const numericInputs = screen
         .getAllByRole('textbox')
@@ -433,9 +433,9 @@ describe('GeneratePdfDialog client memory', () => {
 
         await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
-        await typeClientName(user, within(dialog).getByLabelText('Nome do Cliente'), 'João Silva')
-        await user.type(within(dialog).getByLabelText('Nome da Fazenda'), 'Boa Vista')
-        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+        await typeClientName(user, within(dialog).getByLabelText('Nome do cliente'), 'João Silva')
+        await user.type(within(dialog).getByLabelText('Nome da fazenda'), 'Boa Vista')
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar relatório' }))
 
         await screen.findByRole('button', { name: 'Baixar' })
         await waitFor(async () => {
@@ -449,8 +449,8 @@ describe('GeneratePdfDialog client memory', () => {
 
         await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
-        await user.type(within(dialog).getByLabelText('Nome da Fazenda'), 'Boa Vista')
-        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+        await user.type(within(dialog).getByLabelText('Nome da fazenda'), 'Boa Vista')
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar relatório' }))
 
         await screen.findByRole('button', { name: 'Baixar' })
         expect(await listClients('pdf-brand-blank')).toEqual([])
@@ -503,7 +503,7 @@ describe('GeneratePdfDialog reshare from the history', () => {
 
         expect(await screen.findByRole('button', { name: 'Baixar' })).toBeInTheDocument()
         expect(screen.queryByRole('button', { name: 'Gerar PDF' })).not.toBeInTheDocument()
-        expect(screen.queryByRole('button', { name: 'Gerar Relatório' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Gerar relatório' })).not.toBeInTheDocument()
         expect(buildPdfDocumentMock).toHaveBeenCalledOnce()
         const args = buildPdfDocumentMock.mock.calls[0]
         expect(args[0]).toEqual(spvResult())
@@ -598,9 +598,9 @@ describe('GeneratePdfDialog negotiation record', () => {
     async function openPreviewWithClient(user: ReturnType<typeof userEvent.setup>) {
         await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
-        await typeClientName(user, within(dialog).getByLabelText('Nome do Cliente'), 'João Silva')
-        await user.type(within(dialog).getByLabelText('Nome da Fazenda'), 'Boa Vista')
-        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+        await typeClientName(user, within(dialog).getByLabelText('Nome do cliente'), 'João Silva')
+        await user.type(within(dialog).getByLabelText('Nome da fazenda'), 'Boa Vista')
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar relatório' }))
         await screen.findByRole('button', { name: 'Baixar' })
     }
 
@@ -685,7 +685,7 @@ describe('GeneratePdfDialog negotiation record', () => {
         renderGeneratePdfDialog(vi.fn())
         await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
-        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar relatório' }))
 
         await user.click(await screen.findByRole('button', { name: 'Baixar' }))
 
@@ -727,7 +727,7 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
             ).toBeInTheDocument(),
         )
 
-        const generateButton = within(dialog).getByRole('button', { name: 'Gerar Relatório' })
+        const generateButton = within(dialog).getByRole('button', { name: 'Gerar relatório' })
         expect(generateButton).not.toBeDisabled()
 
         expect(getBrsBrandMock).toHaveBeenCalledWith('brand-1')
@@ -746,7 +746,7 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
             ).toBeInTheDocument(),
         )
 
-        const generateButton = within(dialog).getByRole('button', { name: 'Gerar Relatório' })
+        const generateButton = within(dialog).getByRole('button', { name: 'Gerar relatório' })
         expect(generateButton).toBeDisabled()
     }, 15000)
 
@@ -768,7 +768,7 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
             ).toBeInTheDocument(),
         )
 
-        const generateButton = within(dialog).getByRole('button', { name: 'Gerar Relatório' })
+        const generateButton = within(dialog).getByRole('button', { name: 'Gerar relatório' })
         expect(generateButton).toBeDisabled()
     }, 15000)
 
@@ -794,7 +794,7 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
 
         expect(getImageURLMock).toHaveBeenCalledWith(BRS_BRAND.brand_logo_image_id)
         expect(getImageURLMock).not.toHaveBeenCalledWith(BRS_BRAND.partner_logo_image_id)
-        expect(within(dialog).getByRole('button', { name: 'Gerar Relatório' })).not.toBeDisabled()
+        expect(within(dialog).getByRole('button', { name: 'Gerar relatório' })).not.toBeDisabled()
     }, 15000)
 })
 
@@ -806,7 +806,7 @@ describe('GeneratePdfDialog layout', () => {
         await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
         expect(within(dialog).getByRole('radio', { name: 'Celular' })).toBeChecked()
-        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar relatório' }))
 
         await waitFor(() => expect(buildPdfDocumentMock).toHaveBeenCalledOnce())
         expect(buildPdfDocumentMock.mock.calls[0][9]).toBe('mobile')
@@ -821,7 +821,7 @@ describe('GeneratePdfDialog layout', () => {
         await user.click(within(dialog).getByText('A4 (impressão)'))
         expect(localStorage.getItem('sator-pdf-layout')).toBe('a4')
 
-        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar relatório' }))
         await waitFor(() => expect(buildPdfDocumentMock).toHaveBeenCalledOnce())
         expect(buildPdfDocumentMock.mock.calls[0][9]).toBe('a4')
     })

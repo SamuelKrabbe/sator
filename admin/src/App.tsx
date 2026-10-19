@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { Box, Flex } from '@chakra-ui/react';
+import { Box, Flex, SkipNavLink } from '@chakra-ui/react';
 import { Sidebar, MobileNav, Header, PageHeaderProvider } from '@/components/layout';
 import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage, ProfilePage, PromotionNotifier, useAuth } from '@/features/auth'
 import { CultivarPage, CultivarsTable } from '@/features/cultivars'
@@ -11,6 +11,9 @@ import { FooterPage } from '@/features/footer'
 import { AcceptTerms, TermsUpdateDialog, useLegalAcceptance, useLegalAcceptanceSync } from '@/features/legal';
 import { LoadingSpinner } from '@/components/common';
 import { FAB_SIZE, MOBILE_NAV_TOTAL_HEIGHT } from '@/constants/layout';
+import { useLanguage } from '@/i18n';
+
+const MAIN_CONTENT_ID = 'main-content'
 
 // Lazy so the six legal .md files and the markdown pipeline load only on /legal. By
 // path: the legal barrel no longer re-exports it.
@@ -26,9 +29,29 @@ const NegotiationDetailPage = lazy(() =>
     import('@/features/reports/components/NegotiationDetailPage').then(m => ({ default: m.NegotiationDetailPage })))
 
 function Layout() {
+    const { t } = useLanguage();
     return (
         <PageHeaderProvider>
             <Flex direction="column" h="100vh" overflow="hidden">
+                {/* Before the header: the sidebar and app bar are a dozen Tab stops. */}
+                <SkipNavLink
+                    id={MAIN_CONTENT_ID}
+                    bg="primaryContainer"
+                    color="onPrimaryContainer"
+                    textStyle="label"
+                    borderRadius="control"
+                    px={4}
+                    py={3}
+                    zIndex="skipNav"
+                    boxShadow="popover"
+                    // A bare fragment link adds a history entry the Back button then has to undo.
+                    onClick={(e) => {
+                        e.preventDefault();
+                        document.getElementById(MAIN_CONTENT_ID)?.focus();
+                    }}
+                >
+                    {t('common.skipToContent')}
+                </SkipNavLink>
                 <PromotionNotifier />
                 <Header />
                 <Flex flex="1" minH={0} flexDirection={{ base: 'column', lg: 'row' }}>
@@ -37,6 +60,9 @@ function Layout() {
                     </Box>
 
                     <Box
+                        id={MAIN_CONTENT_ID}
+                        tabIndex={-1}
+                        outline="none"
                         flex="1"
                         overflow="auto"
                         p={{ base: 4, md: 8 }}

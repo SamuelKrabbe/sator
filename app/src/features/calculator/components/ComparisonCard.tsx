@@ -1,6 +1,6 @@
 import { Button, Card, CloseButton, HStack, Stack, Text } from '@chakra-ui/react'
 import { MdEdit } from 'react-icons/md'
-import { formatCountValue, formatCurrency, formatValue } from '@/utils/formatting'
+import { formatCountValue, formatCurrency, formatValue, toDisplayFormat } from '@/utils/formatting'
 import { parseCalculatedNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { MetricRow } from '@/components/common'
@@ -35,12 +35,13 @@ export function ComparisonCard({ entry, onRemove, onEdit, countScale }: Comparis
                         </Text>
                     </Stack>
                     <HStack gap={1}>
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(entry.id)}>
+                        <Button variant="ghost" size="sm" minH={12} onClick={() => onEdit(entry.id)}>
                             <MdEdit />
                             {t('comparison.editButton')}
                         </Button>
                         <CloseButton
                             size="sm"
+                            boxSize={12}
                             aria-label={t('comparison.removeLabel')}
                             onClick={() => onRemove(entry.id)}
                         />
@@ -48,7 +49,10 @@ export function ComparisonCard({ entry, onRemove, onEdit, countScale }: Comparis
                 </HStack>
 
                 <Stack gap={1}>
-                    <CardRow label={t('calculator.pmsLabel')} value={entry.result.pms} />
+                    <CardRow
+                        label={t('calculator.pmsLabel')}
+                        value={toDisplayFormat(parseCalculatedNumber(entry.result.pms), locale)}
+                    />
                     <CardRow
                         label={t('calculator.pureSeedsPerUnit', { unit })}
                         value={formatCountValue(parseCalculatedNumber(seedsPerUnit), locale, countScale)}
@@ -61,7 +65,7 @@ export function ComparisonCard({ entry, onRemove, onEdit, countScale }: Comparis
                     )}
                     <CardRow
                         label={t('calculator.weightPerHectareLabel')}
-                        value={entry.form.weightPerHectare}
+                        value={formatValue(entry.form.weightPerHectare, locale, language)}
                     />
                     <CardRow
                         label={t('pdf.pricePerKg')}
@@ -69,8 +73,8 @@ export function ComparisonCard({ entry, onRemove, onEdit, countScale }: Comparis
                     />
                     {!isThrow && (
                         <CardRow
-                            label={t('pdf.lineSpacing')}
-                            value={entry.form.plantationLineSpacing}
+                            label={t('calculator.lineSpacingLabel')}
+                            value={formatValue(entry.form.plantationLineSpacing, locale, language)}
                         />
                     )}
                     <CardRow

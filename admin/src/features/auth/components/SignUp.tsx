@@ -87,11 +87,6 @@ export function SignUp() {
                                 onChange={(e) => setEmail(e.target.value)}
                                 pl={8}
                                 textStyle="body"
-                                borderColor="border"
-                                _focus={{
-                                    borderColor: "primary",
-                                    boxShadow: "0 0 0 1px var(--chakra-colors-primary)",
-                                }}
                             />
                         </Box>
                     </Field.Root>
@@ -119,11 +114,6 @@ export function SignUp() {
                                 onChange={(e) => setPassword(e.target.value)}
                                 pl={8}
                                 textStyle="body"
-                                borderColor="border"
-                                _focus={{
-                                    borderColor: "primary",
-                                    boxShadow: "0 0 0 1px var(--chakra-colors-primary)",
-                                }}
                             />
                         </Box>
                     </Field.Root>
@@ -151,13 +141,6 @@ export function SignUp() {
                                 onChange={(e) => setConfirm(e.target.value)}
                                 pl={8}
                                 textStyle="body"
-                                borderColor={passwordMismatch ? "danger" : "border"}
-                                _focus={{
-                                    borderColor: passwordMismatch ? "danger" : "primary",
-                                    boxShadow: passwordMismatch
-                                        ? "0 0 0 1px var(--chakra-colors-danger)"
-                                        : "0 0 0 1px var(--chakra-colors-primary)",
-                                }}
                             />
                         </Box>
                         {passwordMismatch && (

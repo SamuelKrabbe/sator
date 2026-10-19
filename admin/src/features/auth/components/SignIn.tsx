@@ -82,11 +82,6 @@ export function SignIn() {
                                 onChange={(e) => setEmail(e.target.value)}
                                 pl={8}
                                 textStyle="body"
-                                borderColor="border"
-                                _focus={{
-                                    borderColor: "primary",
-                                    boxShadow: "0 0 0 1px var(--chakra-colors-primary)",
-                                }}
                             />
                         </Box>
                     </Field.Root>
@@ -115,11 +110,6 @@ export function SignIn() {
                                 onChange={(e) => setPassword(e.target.value)}
                                 pl={8}
                                 textStyle="body"
-                                borderColor="border"
-                                _focus={{
-                                    borderColor: "primary",
-                                    boxShadow: "0 0 0 1px var(--chakra-colors-primary)",
-                                }}
                             />
                         </Box>
                     </Field.Root>

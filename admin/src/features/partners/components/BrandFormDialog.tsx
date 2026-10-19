@@ -13,11 +13,11 @@ import {
     Switch,
     Portal,
 } from "@chakra-ui/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MdClose, MdHideImage } from "react-icons/md";
 import { type Brand, type PartnerResponse, type DefaultBrsBrandInfo } from "@/features/partners";
 import { useImageURL } from "@/features/images";
-import { AppSelect } from "@/components/ui";
+import { AppCombobox } from "@/components/ui";
 import { FormField } from "@/components/common";
 import { LogoInkReadout, LogoPlateField } from "@/components/common/logoArtwork";
 import { useLogoFacts } from "@/components/common/logoInk";
@@ -64,6 +64,7 @@ export function BrandFormDialog({
     onSubmit,
     onGetDefaultBrsBrandInfo,
 }: Props) {
+    const partnerOptions = useMemo(() => partners.map((p) => ({ value: p.id, label: p.name })), [partners]);
     const { t } = useLanguage();
     const isEdit = !!brand;
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -251,13 +252,14 @@ export function BrandFormDialog({
                         <Dialog.Body>
                             <Stack gap={4}>
                                 <FormField label={t('partnersBrandFormDialog.partnerLabel')}>
-                                    <AppSelect
+                                    <AppCombobox
                                         w="full"
                                         label={t('partnersBrandFormDialog.partnerLabel')}
                                         placeholder="—"
+                                        noMatchText={t('common.noMatch')}
                                         value={partnerId}
                                         onValueChange={setPartnerId}
-                                        options={partners.map((p) => ({ value: p.id, label: p.name }))}
+                                        options={partnerOptions}
                                     />
                                 </FormField>
 
@@ -379,7 +381,6 @@ export function BrandFormDialog({
                                         <Checkbox.HiddenInput />
                                         <Checkbox.Control
                                             mt={1}
-                                            borderColor="border"
                                             _checked={{
                                                 bg: "primary",
                                                 borderColor: "primary",

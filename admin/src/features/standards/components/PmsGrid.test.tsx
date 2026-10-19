@@ -12,17 +12,19 @@ const {
     getPmsValuesMock,
     setPmsValueMock,
     clearPmsValueMock,
+    updateStandardMock,
 } = vi.hoisted(() => ({
     getPmsValuesMock: vi.fn(),
     setPmsValueMock: vi.fn(),
     clearPmsValueMock: vi.fn(),
+    updateStandardMock: vi.fn(),
 }));
 
 vi.mock('@/features/standards/api', () => ({
     getStandards: vi.fn(),
     getAllStandards: vi.fn(),
     createStandard: vi.fn(),
-    updateStandard: vi.fn(),
+    updateStandard: updateStandardMock,
     deleteStandard: vi.fn(),
     getPmsValues: getPmsValuesMock,
     setPmsValue: setPmsValueMock,
@@ -50,11 +52,11 @@ function pmsValue(overrides: Partial<PmsValueResponse> = {}): PmsValueResponse {
     };
 }
 
-function renderGrid(std: StandardResponse | null) {
+function renderGrid(std: StandardResponse | null, onDetached?: (s: StandardResponse) => void) {
     return render(
         <Provider>
             <LanguageProvider>
-                <PmsGrid standard={std} onClose={() => {}} />
+                <PmsGrid standard={std} onClose={() => {}} onDetached={onDetached} />
             </LanguageProvider>
         </Provider>,
     );
@@ -248,6 +250,25 @@ describe('PmsGrid rejected values', () => {
         fireEvent.blur(input);
 
         await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: message })));
+        create.mockRestore();
+    });
+});
+
+describe('PmsGrid make independent', () => {
+    it('toasts that the standard is now independent', async () => {
+        const create = vi.spyOn(toaster, 'create').mockImplementation(() => '');
+        const shared = standard({ shared_with: [{ brand_id: 'brand-2', brand_name: 'Other Brand' }] });
+        const detached = standard();
+        getPmsValuesMock.mockResolvedValue([pmsValue()]);
+        updateStandardMock.mockResolvedValue(detached);
+        const onDetached = vi.fn();
+        renderGrid(shared, onDetached);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Make independent' }));
+
+        await waitFor(() => expect(onDetached).toHaveBeenCalledWith(detached));
+        expect(updateStandardMock).toHaveBeenCalledWith('standard-1', { detach: true });
+        expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Standard is now independent', type: 'success' }));
         create.mockRestore();
     });
 });

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Button, HStack, IconButton, Menu, Portal, Separator } from "@chakra-ui/react";
 import { MdMoreVert } from "react-icons/md";
 import { useLanguage } from "@/i18n";
+import { touchTarget } from "@/theme/density";
 
 export interface CardAction {
     key: string;
@@ -23,6 +24,7 @@ function ShortcutButton({ action }: { action: CardAction }) {
     return (
         <Button
             size="xs"
+            {...touchTarget("xs")}
             variant="ghost"
             color="muted"
             borderRadius="control"
@@ -46,13 +48,14 @@ export function CardActions({ primary, actions }: CardActionsProps) {
     const destructive = actions.filter((a) => a.destructive);
 
     return (
-        <HStack px={{ base: 2, sm: 3 }} py={{ base: 1, sm: 2 }} gap={2}>
+        <HStack px={{ base: 2, sm: 3 }} py={{ base: 0, sm: 2 }} gap={2}>
             {primary && <ShortcutButton action={primary} />}
 
             <Menu.Root positioning={{ placement: "bottom-end" }}>
                 <Menu.Trigger asChild>
                     <IconButton
                         size="xs"
+                        {...touchTarget("xs")}
                         variant="ghost"
                         color="muted"
                         borderRadius="control"

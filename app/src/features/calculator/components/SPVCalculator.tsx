@@ -81,7 +81,7 @@ export function SPVCalculator() {
     const isCustom = isCustomStandard(form, selectedCultivar, standards)
     const knownStandardPMS = !isCustom && selectedCultivar
         ? formatValue(getPMS(selectedCultivar, form, standards, language), locale, language, ' g')
-        : '-'
+        : '—'
     const hasUserInput = JSON.stringify(form) !== JSON.stringify(emptyForm)
 
     const requiredErrorFor = (value: string) =>
@@ -349,6 +349,7 @@ export function SPVCalculator() {
                         <Button
                             type="submit"
                             size="md"
+                            minH={12}
                             width="full"
                             bg="primary"
                             color="onPrimary"
@@ -366,6 +367,7 @@ export function SPVCalculator() {
                         type="button"
                         variant="ghost"
                         size="sm"
+                        minH={12}
                         color="muted"
                         disabled={!hasUserInput}
                         onClick={handleClearForm}

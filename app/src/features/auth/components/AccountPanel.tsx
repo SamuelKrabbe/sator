@@ -99,7 +99,7 @@ function PaneHeader({ title, onBack, backLabel }: { title: string; onBack: () =>
         onClick={onBack}
         align="center"
         justify="center"
-        boxSize="44px"
+        boxSize="48px"
         borderRadius="full"
         color="muted"
         _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
@@ -271,7 +271,7 @@ function BrandIdentity() {
         align="center"
         gap={2}
         px={4}
-        minH="44px"
+        minH="48px"
         borderRadius="full"
         border="1px solid"
         borderColor="outline"
@@ -362,7 +362,8 @@ export function AccountPanel({ pane, onPaneChange, onClose, onOpenSupport, onIns
       </Box>
       <VStack gap={1} px={4} pt={3}>
         <HStack justify="center" gap={2}>
-          <Text asChild textStyle="bodySm" color="muted">
+          {/* The negative margin keeps the row's rhythm while the anchor grows to a 48px hit area. */}
+          <Text asChild textStyle="bodySm" color="muted" display="inline-flex" alignItems="center" minH="48px" my={-3}>
             <RouterLink to="/legal/privacy" onClick={onClose}>
               {t('legal.privacyPolicy')}
             </RouterLink>
@@ -370,7 +371,7 @@ export function AccountPanel({ pane, onPaneChange, onClose, onOpenSupport, onIns
           <Text textStyle="bodySm" color="muted" aria-hidden="true">
             ·
           </Text>
-          <Text asChild textStyle="bodySm" color="muted">
+          <Text asChild textStyle="bodySm" color="muted" display="inline-flex" alignItems="center" minH="48px" my={-3}>
             <RouterLink to="/legal/terms" onClick={onClose}>
               {t('legal.termsOfUse')}
             </RouterLink>

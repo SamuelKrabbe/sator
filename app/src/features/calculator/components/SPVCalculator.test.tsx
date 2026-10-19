@@ -176,7 +176,7 @@ async function loginFillAndCalculate(user: ReturnType<typeof userEvent.setup>) {
     await user.click(cultivarSelect)
     await user.click(await screen.findByRole('option', { name: cultivar().name }))
     await user.click(await screen.findByRole('option', { name: 'Podium' }))
-    await user.click(await screen.findByRole('option', { name: 'À lanço' }))
+    await user.click(await screen.findByRole('option', { name: 'A lanço' }))
 
     const numericInputs = screen
         .getAllByRole('textbox')
@@ -202,6 +202,15 @@ async function renderCalculatedResult() {
 
 describe('SPVCalculator flow', () => {
     // Runs the same heaviest sequence as the tests below, so it needs their timeout.
+    it('shows the same em dash as the cultivar cards while no PMS is known', async () => {
+        acceptLegalTerms()
+        loginMock.mockResolvedValue(brand())
+
+        await loginAs('ABCD')
+
+        expect(await screen.findByTestId('known-pms-input')).toHaveTextContent('—')
+    })
+
     it('emphasises exactly one metric in the result', async () => {
         await renderCalculatedResult()
         const emphasised = document.querySelectorAll('[data-emphasis="true"]')
@@ -231,7 +240,7 @@ describe('SPVCalculator flow', () => {
         // need to click its trigger — just pick straight from the listbox.
         await user.click(await screen.findByRole('option', { name: 'Podium' }))
 
-        await user.click(await screen.findByRole('option', { name: 'À lanço' }))
+        await user.click(await screen.findByRole('option', { name: 'A lanço' }))
 
         const form: FormState = {
             cultivarName: cultivar().name,
@@ -301,7 +310,7 @@ describe('SPVCalculator flow', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: cultivar().name }))
         await user.click(await screen.findByRole('option', { name: 'Podium' }))
-        await user.click(await screen.findByRole('option', { name: 'À lanço' }))
+        await user.click(await screen.findByRole('option', { name: 'A lanço' }))
 
         const numericInputs = screen
             .getAllByRole('textbox')
@@ -336,7 +345,7 @@ describe('SPVCalculator flow', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: cultivar().name }))
         await user.click(await screen.findByRole('option', { name: 'Podium' }))
-        await user.click(await screen.findByRole('option', { name: 'À lanço' }))
+        await user.click(await screen.findByRole('option', { name: 'A lanço' }))
 
         const numericInputs = screen
             .getAllByRole('textbox')
@@ -391,7 +400,7 @@ describe('SPVCalculator flow', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: cultivarA.name }))
         await user.click(await screen.findByRole('option', { name: 'Podium' }))
-        await user.click(await screen.findByRole('option', { name: 'À lanço' }))
+        await user.click(await screen.findByRole('option', { name: 'A lanço' }))
 
         // Podium is recorded for cultivar A: the PMS field renders read-only.
         expect(await screen.findByTestId('known-pms-input')).toBeInTheDocument()
@@ -542,7 +551,7 @@ describe('SPVCalculator flow', () => {
 
         // Close the auto-opened method select first: jsdom has no layout, so zag deems the
         // tapped input unfocusable and hands focus back to the select, closing the list.
-        await screen.findByRole('option', { name: 'À lanço' })
+        await screen.findByRole('option', { name: 'A lanço' })
         await user.keyboard('{Escape}')
         await waitFor(() => expect(screen.getAllByRole('combobox')[2]).toHaveFocus())
 
@@ -726,7 +735,7 @@ describe('SPVCalculator inline required-field errors', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: cultivar().name }))
         await user.click(await screen.findByRole('option', { name: 'Podium' }))
-        await user.click(await screen.findByRole('option', { name: 'À lanço' }))
+        await user.click(await screen.findByRole('option', { name: 'A lanço' }))
 
         const [purityInput, , germinationInput, weightInput] = screen
             .getAllByRole('textbox')
@@ -925,7 +934,7 @@ describe('SPVCalculator comparison hint, clear with undo and PDF delivery', () =
         // a loaded runner stretches past findBy's 1000ms default.
         await user.click(await screen.findByRole('button', { name: 'Gerar PDF' }, { timeout: 10000 }))
         const dialog = await screen.findByRole('dialog')
-        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar relatório' }))
         await user.click(await screen.findByRole('button', { name: 'Baixar' }, { timeout: 10000 }))
         await waitFor(() => expect(downloadFileMock).toHaveBeenCalledTimes(1))
 
@@ -1146,7 +1155,7 @@ describe('SPVCalculator reverse calculation', () => {
         renderApp('/')
 
         expect(await screen.findByLabelText('Plantas estabelecidas / m²')).toHaveValue('30')
-        expect(screen.queryByLabelText('Kg por hectare')).not.toBeInTheDocument()
+        expect(screen.queryByLabelText('kg por hectare')).not.toBeInTheDocument()
         expect(screen.getByRole('radio', { name: /Meta de plantas/ })).toBeChecked()
     }, 15000)
 
@@ -1167,7 +1176,7 @@ describe('SPVCalculator reverse calculation', () => {
         await user.click(screen.getByText('Quantidade (kg/ha)'))
 
         await waitFor(() => expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument())
-        expect(screen.getByLabelText('Kg por hectare')).toBeInTheDocument()
+        expect(screen.getByLabelText('kg por hectare')).toBeInTheDocument()
     }, 15000)
 
     it('Calculate in target mode with blank purity marks purity and focuses it', async () => {
@@ -1200,7 +1209,7 @@ describe('SPVCalculator reverse calculation', () => {
         seed(cached)
         renderApp('/')
 
-        expect(await screen.findByLabelText('Kg por hectare')).toHaveValue('15')
+        expect(await screen.findByLabelText('kg por hectare')).toHaveValue('15')
         expect(screen.getByRole('radio', { name: 'Quantidade (kg/ha)' })).toBeChecked()
     }, 15000)
 })

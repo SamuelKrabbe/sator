@@ -53,7 +53,6 @@ export function CustomRangeFields({ from, to, onChange }: CustomRangeFieldsProps
         value={value}
         {...bound}
         h="40px"
-        borderColor="border"
         borderRadius="control"
         bg="surface"
         textStyle="body"

@@ -10,6 +10,7 @@ const {
     getAllBrandsMock,
     getStandardsMock,
     getAllStandardsMock,
+    getPmsValuesMock,
     getCultivarsWithDetailsMock,
     getUsersMock,
 } = vi.hoisted(() => ({
@@ -19,6 +20,7 @@ const {
     getAllBrandsMock: vi.fn(),
     getStandardsMock: vi.fn(),
     getAllStandardsMock: vi.fn(),
+    getPmsValuesMock: vi.fn(),
     getCultivarsWithDetailsMock: vi.fn(),
     getUsersMock: vi.fn(),
 }))
@@ -54,7 +56,7 @@ vi.mock('@/features/standards/api', () => ({
     createStandard: vi.fn(),
     updateStandard: vi.fn(),
     deleteStandard: vi.fn(),
-    getPmsValues: vi.fn(),
+    getPmsValues: getPmsValuesMock,
     setPmsValue: vi.fn(),
     clearPmsValue: vi.fn(),
 }))
@@ -120,6 +122,7 @@ beforeEach(() => {
     getAllBrandsMock.mockImplementation(async () => serverBrands)
     getStandardsMock.mockResolvedValue([])
     getAllStandardsMock.mockResolvedValue([])
+    getPmsValuesMock.mockResolvedValue([])
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
 
@@ -177,7 +180,7 @@ describe('StandardsPage flow', () => {
         expect(getStandardsMock).not.toHaveBeenCalled()
     })
 
-    it('lists every brand\'s standards by default, and clicking one drills into that brand', async () => {
+    it('lists every brand\'s standards by default, and clicking one opens its PMS values without filtering', async () => {
         acceptLegalTerms()
         serverPartners = [partner(), partner({ id: 'partner-2', name: 'Green Fields', slug: 'green-fields' })]
         serverBrands = [
@@ -188,6 +191,10 @@ describe('StandardsPage flow', () => {
             { id: 'std-1', brand_id: 'brand-1', name: 'Revestida', brand_name: 'Nova Safra' },
             { id: 'std-2', brand_id: 'brand-2', name: 'Grafitada', brand_name: 'Ponto Alto' },
         ])
+        // The cross-brand list carries no sharing, so the row resolves its own record first.
+        getStandardsMock.mockResolvedValue([
+            { id: 'std-1', brand_id: 'brand-1', name: 'Revestida', shared_with: [], created_at: '', updated_at: '' },
+        ])
 
         await loginAndGoToStandards()
 
@@ -196,8 +203,71 @@ describe('StandardsPage flow', () => {
 
         fireEvent.click(screen.getByText('Revestida'))
 
-        expect(await screen.findByText('Adicionar padrão')).toBeInTheDocument()
-        await waitFor(() => expect(getStandardsMock).toHaveBeenCalledWith('brand-1'))
+        const dialog = await screen.findByRole('dialog')
+        expect(within(dialog).getByText('Revestida')).toBeInTheDocument()
+        await waitFor(() => expect(getPmsValuesMock).toHaveBeenCalledWith('std-1'))
+        expect(getStandardsMock).toHaveBeenCalledWith('brand-1')
+        // Still the cross-brand list: the row did not apply the brand filter.
+        expect(screen.getByText('Grafitada')).toBeInTheDocument()
+        expect(screen.queryByText('Adicionar padrão')).not.toBeInTheDocument()
+    })
+
+    it('opens a standard from the keyboard', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ id: 'brand-1', name: 'Nova Safra' })]
+        getAllStandardsMock.mockResolvedValue([
+            { id: 'std-1', brand_id: 'brand-1', name: 'Revestida', brand_name: 'Nova Safra' },
+        ])
+        getStandardsMock.mockResolvedValue([
+            { id: 'std-1', brand_id: 'brand-1', name: 'Revestida', shared_with: [], created_at: '', updated_at: '' },
+        ])
+
+        const { testUser } = await loginAndGoToStandards()
+
+        const row = await screen.findByRole('button', { name: 'Revestida' })
+        row.focus()
+        await testUser.keyboard('{Enter}')
+
+        expect(await screen.findByRole('dialog')).toBeInTheDocument()
+        await waitFor(() => expect(getPmsValuesMock).toHaveBeenCalledWith('std-1'))
+    })
+
+    it('reaches rename and delete from the row menu, named for the standard', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ id: 'brand-1', name: 'Nova Safra' })]
+        getAllStandardsMock.mockResolvedValue([
+            { id: 'std-1', brand_id: 'brand-1', name: 'Revestida', brand_name: 'Nova Safra' },
+        ])
+
+        const { testUser } = await loginAndGoToStandards()
+
+        await screen.findByText('Revestida')
+        await testUser.click(screen.getByRole('button', { name: 'Mais ações' }))
+        expect(await screen.findByRole('menuitem', { name: 'Valores de PMS' })).toBeInTheDocument()
+        expect(screen.getByRole('menuitem', { name: 'Renomear padrão' })).toBeInTheDocument()
+        await testUser.click(screen.getByRole('menuitem', { name: 'Excluir padrão' }))
+
+        expect(within(await screen.findByRole('dialog')).getByText('Excluir o padrão Revestida?')).toBeInTheDocument()
+    })
+
+    it('tells a search with no match apart from an empty list', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ id: 'brand-1', name: 'Nova Safra' })]
+        getAllStandardsMock.mockResolvedValue([
+            { id: 'std-1', brand_id: 'brand-1', name: 'Revestida', brand_name: 'Nova Safra' },
+        ])
+
+        const { testUser } = await loginAndGoToStandards()
+
+        await screen.findByText('Revestida')
+        await testUser.type(screen.getByPlaceholderText('Buscar padrões...'), 'zzz')
+
+        expect(await screen.findByText('Nenhum resultado para a busca')).toBeInTheDocument()
+        expect(screen.queryByText('Nenhum padrão cadastrado ainda.')).not.toBeInTheDocument()
+        expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument()
     })
 
     it('renders the standards section for the brand picked via the filter dropdown', async () => {
@@ -215,7 +285,8 @@ describe('StandardsPage flow', () => {
         const brandSelect = container.querySelector('select') as HTMLSelectElement
         fireEvent.change(brandSelect, { target: { value: 'brand-1' } })
 
-        expect(await screen.findByText('Adicionar padrão')).toBeInTheDocument()
+        // Both the toolbar button and the empty state offer it.
+        expect(await screen.findAllByText('Adicionar padrão')).not.toHaveLength(0)
         expect(screen.queryByText('Nenhum padrão cadastrado ainda.')).not.toBeInTheDocument()
         await waitFor(() => expect(getStandardsMock).toHaveBeenCalledWith('brand-1'))
     })

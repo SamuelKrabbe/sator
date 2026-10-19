@@ -205,7 +205,33 @@ describe('BrandsList flow', () => {
         acceptLegalTerms()
         await loginAndGoToBrands()
 
-        expect(await screen.findByText('Nenhuma marca encontrada.')).toBeInTheDocument()
+        expect(await screen.findByText('Nenhuma marca ainda')).toBeInTheDocument()
+    })
+
+    it('invites the first brand when there are none, with no pagination', async () => {
+        acceptLegalTerms()
+        await loginAndGoToBrands()
+
+        expect(await screen.findByText('Nenhuma marca ainda')).toBeInTheDocument()
+        expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument()
+        expect(screen.getAllByRole('button', { name: 'Adicionar marca' }).length).toBeGreaterThan(0)
+    })
+
+    it('tells a search that matched nothing apart from an empty list, and clears it', async () => {
+        acceptLegalTerms()
+        serverPartners = [partner()]
+        serverBrands = [brand({ id: 'brand-1', partner_id: 'partner-1', name: 'Nova Safra' })]
+        const { testUser } = await loginAndGoToBrands()
+        await screen.findByText('Nova Safra')
+
+        await testUser.type(await screen.findByPlaceholderText('Buscar marca ou proprietário...'), 'zzz')
+
+        expect(await screen.findByText('Nenhum resultado para a busca')).toBeInTheDocument()
+        expect(screen.queryByText('Nenhuma marca ainda')).not.toBeInTheDocument()
+        expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument()
+        const empty = screen.getByText('Nenhum resultado para a busca').parentElement as HTMLElement
+        await testUser.click(within(empty).getByRole('button', { name: 'Limpar busca' }))
+        expect(await screen.findByText('Nova Safra')).toBeInTheDocument()
     })
 
     it('filters the list by partner name via search', async () => {
@@ -235,13 +261,13 @@ describe('BrandsList flow', () => {
             brand({ id: 'brand-2', partner_id: 'partner-2', name: 'Ponto Alto' }),
         ]
 
-        const { container } = await loginAndGoToBrands()
+        const { testUser } = await loginAndGoToBrands()
 
         await screen.findByText('Nova Safra')
 
-        // Only the list's own filter exists yet, so a plain select lookup is unambiguous.
-        const filterSelect = container.querySelector('select') as HTMLSelectElement
-        fireEvent.change(filterSelect, { target: { value: 'partner-2' } })
+        // Only the list's own filter exists yet, so a plain combobox lookup is unambiguous.
+        await testUser.click(screen.getByRole('combobox'))
+        await testUser.click(await screen.findByRole('option', { name: 'Green Fields', hidden: true }))
 
         await waitFor(() => expect(screen.queryByText('Nova Safra')).not.toBeInTheDocument())
         expect(screen.getByText('Ponto Alto')).toBeInTheDocument()
@@ -259,20 +285,21 @@ describe('BrandsList flow', () => {
 
         const { testUser } = await loginAndGoToBrands()
 
-        await screen.findByText('Nenhuma marca encontrada.')
+        await screen.findByText('Nenhuma marca ainda')
 
         // --- Create ---
-        await testUser.click((await screen.findByText('Adicionar marca')).closest('button') as HTMLButtonElement)
+        await testUser.click((await screen.findAllByText('Adicionar marca'))[0].closest('button') as HTMLButtonElement)
 
         const nameInput = await screen.findByPlaceholderText('Nome da marca')
 
         // The filter's select shares the accessible name "Partner"; the dialog's is the one inside it.
         const dialog = nameInput.closest('[role="dialog"]') as HTMLElement
-        const dialogPartnerSelect = dialog.querySelector('select') as HTMLSelectElement
+        const dialogPartnerSelect = within(dialog).getByRole('combobox')
 
         // Submit is disabled until a partner is picked, even with every other
         // field filled in — this is the whole point of the picker.
-        fireEvent.change(dialogPartnerSelect, { target: { value: 'partner-1' } })
+        await testUser.click(dialogPartnerSelect)
+        await testUser.click(await screen.findByRole('option', { name: 'Acme Seeds', hidden: true }))
 
         await testUser.type(nameInput, created.name)
 
@@ -319,11 +346,11 @@ describe('BrandsList flow', () => {
         })
 
         await pickCardAction(testUser, 'Excluir marca')
-        expect(await screen.findByRole('button', { name: 'Confirmar' })).toBeInTheDocument()
-        await testUser.click(screen.getByRole('button', { name: 'Confirmar' }))
+        expect(await screen.findByRole('button', { name: 'Excluir' })).toBeInTheDocument()
+        await testUser.click(screen.getByRole('button', { name: 'Excluir' }))
 
         await waitFor(() => expect(deleteBrandMock).toHaveBeenCalledWith(created.id))
-        expect(await screen.findByText('Nenhuma marca encontrada.')).toBeInTheDocument()
+        expect(await screen.findByText('Nenhuma marca ainda')).toBeInTheDocument()
     })
 
     it('puts uploaded brand art on the shared plate role rather than a hardcoded grey', async () => {
@@ -387,7 +414,7 @@ describe('Brands and their codes', () => {
         const { testUser } = await loginAndGoToBrands()
         await screen.findByText('Ponto Alto')
         await pickCardAction(testUser, 'Excluir marca')
-        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+        await testUser.click(await screen.findByRole('button', { name: 'Excluir' }))
         expect(
             await screen.findByText('Outro parceiro ainda vende esta marca. Exclua os códigos dele em Códigos primeiro.'),
         ).toBeInTheDocument()
@@ -484,8 +511,8 @@ describe('BrandPage', () => {
         expect(screen.getByRole('tab', { name: 'Códigos · 2' })).toHaveAttribute('aria-selected', 'true')
         // The brand is the page; a reseller is still worth filtering by.
         // PageActions mounts a commit after its slot does: wait on what should be there first.
-        expect(await screen.findByText('Filtrar por parceiro')).toBeInTheDocument()
-        expect(screen.queryByText('Filtrar por marca')).not.toBeInTheDocument()
+        expect(await screen.findByRole('combobox', { name: 'Filtrar por parceiro' })).toBeInTheDocument()
+        expect(screen.queryByRole('combobox', { name: 'Filtrar por marca' })).not.toBeInTheDocument()
     })
 
     it("switches to the brand's standards", async () => {
@@ -522,7 +549,7 @@ describe('BrandPage', () => {
 
         expect(await screen.findByText('Marca não encontrada')).toBeInTheDocument()
         await testUser.click(screen.getByRole('button', { name: 'Voltar para Marcas' }))
-        expect(await screen.findByText('Nenhuma marca encontrada.')).toBeInTheDocument()
+        expect(await screen.findByText('Nenhuma marca ainda')).toBeInTheDocument()
     })
 
     it('returns to the list after a delete', async () => {
@@ -535,9 +562,9 @@ describe('BrandPage', () => {
         await openBrandPage('/brands/brand-1')
         await screen.findByRole('heading', { name: 'Ponto Alto' })
         await pickCardAction(testUser, 'Excluir marca')
-        await testUser.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar' }))
+        await testUser.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Excluir' }))
 
-        expect(await screen.findByText('Nenhuma marca encontrada.')).toBeInTheDocument()
+        expect(await screen.findByText('Nenhuma marca ainda')).toBeInTheDocument()
         expect(deleteBrandMock).toHaveBeenCalledWith('brand-1')
     })
 })

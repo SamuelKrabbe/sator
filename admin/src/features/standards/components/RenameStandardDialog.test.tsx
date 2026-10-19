@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { StandardResponse } from '@/features/standards';
 import { ApiError } from '@/lib/api';
 import { Provider } from '@/components/ui/provider';
+import { toaster } from '@/components/ui';
 import { LanguageProvider } from '@/i18n';
 import { RenameStandardDialog } from './RenameStandardDialog';
 
@@ -98,5 +99,22 @@ describe('RenameStandardDialog sharing choice', () => {
                 detach: true,
             }),
         );
+    });
+});
+
+describe('RenameStandardDialog success feedback', () => {
+    it('toasts that the standard was renamed', async () => {
+        const create = vi.spyOn(toaster, 'create').mockImplementation(() => '');
+        const standard = sharedStandard();
+        updateStandardMock.mockResolvedValue(standard);
+        const onRenamed = vi.fn();
+        renderDialog(standard, onRenamed);
+
+        await screen.findByRole('button', { name: 'Keep sharing' });
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+        await waitFor(() => expect(onRenamed).toHaveBeenCalledWith(standard));
+        expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Standard renamed', type: 'success' }));
+        create.mockRestore();
     });
 });

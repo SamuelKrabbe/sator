@@ -59,11 +59,9 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
                 <Select.Trigger
                     h="40px"
                     px={3}
-                    borderColor="border"
                     borderRadius="control"
                     bg="surface"
                     textStyle="body"
-                    _hover={{ borderColor: "outline" }}
                 >
                     <Select.ValueText placeholder={placeholder} color={value ? "text" : "muted"} />
                 </Select.Trigger>

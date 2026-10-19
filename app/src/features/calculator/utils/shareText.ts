@@ -50,7 +50,7 @@ export function buildResultShareText({ form, result, standardName, areaHa, t, la
   if (areaHa !== null) {
     lines.push(
       line(t('calculator.areaLabel'), toLocaleFormat(areaHa, locale)),
-      line(t('calculator.totalSeeds'), `${formatMass(areaHa * parseNumber(form.weightPerHectare, language), locale)} Kg`),
+      line(t('calculator.totalSeeds'), `${formatMass(areaHa * parseNumber(form.weightPerHectare, language), locale)} kg`),
       line(
         t('calculator.totalInvestment'),
         formatCurrency(areaHa * parseCalculatedNumber(result.investmentPerHectare), language),

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom'
+import { Link, MemoryRouter, createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom'
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { AccountSurface } from './AccountSurface'
 
@@ -9,11 +9,13 @@ vi.mock('@/features/auth', () => ({
   AccountPanel: ({
     pane,
     onPaneChange,
+    onClose,
     onOpenSupport,
     onInstall,
   }: {
     pane: string
     onPaneChange: (p: string) => void
+    onClose: () => void
     onOpenSupport: () => void
     onInstall: () => void
   }) => (
@@ -21,6 +23,9 @@ vi.mock('@/features/auth', () => ({
       <span data-testid="pane">{pane}</span>
       <button onClick={() => onPaneChange('theme')}>to theme</button>
       <button onClick={() => onPaneChange('root')}>to root</button>
+      <Link to="/legal/privacy" onClick={onClose}>
+        privacy
+      </Link>
       <button onClick={onOpenSupport}>open support</button>
       <button onClick={onInstall}>install</button>
     </div>
@@ -75,6 +80,100 @@ function renderSurface(initialEntry = '/cultivars') {
     </ChakraProvider>,
   )
 }
+
+// Back after a close must land on the page before the surface, never reopen it: a close
+// that pushed left the open entry right behind it.
+describe('AccountSurface closing and the history stack', () => {
+  function renderHistory(entries: string[]) {
+    const router = createMemoryRouter(
+      [
+        {
+          path: '*',
+          element: (
+            <>
+              <AccountSurface trigger={<button>open account</button>} />
+              <LocationProbe />
+            </>
+          ),
+        },
+      ],
+      { initialEntries: entries, initialIndex: entries.length - 1 },
+    )
+    render(
+      <ChakraProvider value={defaultSystem}>
+        <RouterProvider router={router} />
+      </ChakraProvider>,
+    )
+    return router
+  }
+
+  const href = (router: ReturnType<typeof createMemoryRouter>) =>
+    router.state.location.pathname + router.state.location.search
+
+  it('pops the entry it pushed on close, so back goes to the page before', async () => {
+    const router = renderHistory(['/home', '/cultivars'])
+    await userEvent.click(screen.getByRole('button', { name: 'open account' }))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(href(router)).toBe('/cultivars'))
+
+    await act(() => router.navigate(-1))
+    expect(href(router)).toBe('/home')
+  })
+
+  it('pops every pane it pushed on close from a detail pane', async () => {
+    const router = renderHistory(['/home', '/cultivars'])
+    await userEvent.click(screen.getByRole('button', { name: 'open account' }))
+    await userEvent.click(screen.getByRole('button', { name: 'to theme' }))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(href(router)).toBe('/cultivars'))
+
+    await act(() => router.navigate(-1))
+    expect(href(router)).toBe('/home')
+  })
+
+  it('replaces a cold-loaded open entry rather than popping past it', async () => {
+    const router = renderHistory(['/home', '/cultivars?account=root'])
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(href(router)).toBe('/cultivars'))
+
+    await act(() => router.navigate(-1))
+    expect(href(router)).toBe('/home')
+  })
+
+  it('closes a cold-loaded surface even after pushing a pane over it', async () => {
+    const router = renderHistory(['/home', '/cultivars?account=root'])
+    await userEvent.click(screen.getByRole('button', { name: 'to theme' }))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(href(router)).toBe('/cultivars'))
+    await waitFor(() => expect(screen.queryByTestId('pane')).not.toBeInTheDocument())
+
+    await act(() => router.navigate(-1))
+    expect(href(router)).toBe('/home')
+  })
+
+  it('still steps back between panes with the history back', async () => {
+    const router = renderHistory(['/home', '/cultivars'])
+    await userEvent.click(screen.getByRole('button', { name: 'open account' }))
+    await userEvent.click(screen.getByRole('button', { name: 'to theme' }))
+
+    await act(() => router.navigate(-1))
+    expect(href(router)).toBe('/cultivars?account=root')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(href(router)).toBe('/cultivars'))
+    await act(() => router.navigate(-1))
+    expect(href(router)).toBe('/home')
+  })
+
+  it('lets a link in the panel navigate, with back returning to the surface it left', async () => {
+    const router = renderHistory(['/home', '/cultivars'])
+    await userEvent.click(screen.getByRole('button', { name: 'open account' }))
+    await userEvent.click(screen.getByRole('link', { name: 'privacy' }))
+    expect(href(router)).toBe('/legal/privacy')
+
+    await act(() => router.navigate(-1))
+    expect(href(router)).toBe('/cultivars?account=root')
+  })
+})
 
 describe('AccountSurface', () => {
   it('is closed with no param', () => {

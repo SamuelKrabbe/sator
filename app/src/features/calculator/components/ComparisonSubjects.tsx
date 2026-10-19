@@ -1,7 +1,7 @@
 import type { Ref } from 'react'
-import { CloseButton, Flex, Stack, Text } from '@chakra-ui/react'
+import { Box, CloseButton, Flex, Stack, Text } from '@chakra-ui/react'
 import { useLanguage } from '@/i18n'
-import { HEADER_TOTAL_HEIGHT } from '@/constants/layout'
+import { HEADER_TOTAL_HEIGHT, NAV_RAIL_WIDTH } from '@/constants/layout'
 import type { EntryLabel } from '../utils/entryLabel'
 import type { ComparisonEntry } from '@/features/calculator'
 
@@ -51,6 +51,7 @@ export function ComparisonSubjects({ entries, labels, onRemove, ref }: Compariso
                         </Flex>
                         <CloseButton
                             size="sm"
+                            boxSize={12}
                             aria-label={t('comparison.removeLabel')}
                             onClick={() => onRemove(entry.id)}
                         />
@@ -88,39 +89,36 @@ export function ComparisonLegendBar({ labels, isVisible }: { labels: EntryLabel[
     const { t } = useLanguage()
 
     return (
-        <Flex
+        <Box
             // Fixed, not sticky: an in-flow bar would reserve a blank strip
-            // directly under the legend it duplicates.
+            // directly under the legend it duplicates. Full-bleed and square like the
+            // app bar it hangs from; from md it starts past the navigation rail.
             position="fixed"
             top={HEADER_TOTAL_HEIGHT}
-            left={0}
+            left={{ base: 0, md: NAV_RAIL_WIDTH }}
             right={0}
-            mx="auto"
-            maxW="900px"
             zIndex="docked"
-            align="center"
-            gap={4}
-            px={3}
-            py={2}
-            borderRadius="control"
+            borderBottom="1px solid"
+            borderColor="border"
             bg="surfaceContainer.high"
-            boxShadow="sm"
             aria-label={t('comparison.legendTitle')}
             aria-hidden={!isVisible}
             opacity={isVisible ? 1 : 0}
             pointerEvents={isVisible ? 'auto' : 'none'}
             transition="opacity 150ms ease"
         >
-            {labels.map((label) => (
-                <Flex key={label.id} align="center" gap={2} minW={0}>
-                    {label.chip && <SubjectChip chip={label.chip} />}
-                    {/* The shared name is noise here — what differs is the whole
-                        reason this bar exists, and all that fits at 360px. */}
-                    <Text textStyle="bodySm" color="muted" truncate translate="no">
-                        {label.detail ?? label.full}
-                    </Text>
-                </Flex>
-            ))}
-        </Flex>
+            <Flex align="center" gap={4} maxW="900px" mx="auto" px={{ base: 4, md: 6 }} py={2}>
+                {labels.map((label) => (
+                    <Flex key={label.id} align="center" gap={2} minW={0}>
+                        {label.chip && <SubjectChip chip={label.chip} />}
+                        {/* The shared name is noise here — what differs is the whole
+                            reason this bar exists, and all that fits at 360px. */}
+                        <Text textStyle="bodySm" color="muted" truncate translate="no">
+                            {label.detail ?? label.full}
+                        </Text>
+                    </Flex>
+                ))}
+            </Flex>
+        </Box>
     )
 }

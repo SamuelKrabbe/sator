@@ -241,7 +241,8 @@ describe('CodesList', () => {
         const { testUser } = await loginAndGoToCodes()
         await testUser.click(await screen.findByText('4321'))
         const dialog = await screen.findByRole('dialog')
-        expect(within(dialog).getByText('Vetmais · Ponto Alto')).toBeInTheDocument()
+        // Two codes of one seller and brand would otherwise share a title.
+        expect(within(dialog).getByRole('heading', { name: 'Vetmais · Ponto Alto · 4321' })).toBeInTheDocument()
         await waitFor(() => expect(getPartnerBrandLoginAnalyticsMock).toHaveBeenCalledWith('c2'))
 
         // The focus trap restores focus on a timer; leaving the dialog open lets it fire after teardown.
@@ -249,14 +250,38 @@ describe('CodesList', () => {
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     })
 
+    it('invites the first code when there are none, with no pagination', async () => {
+        acceptLegalTerms()
+        await loginAndGoToCodes()
+
+        expect(await screen.findByText('Nenhum código ainda')).toBeInTheDocument()
+        expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument()
+        expect(screen.getAllByRole('button', { name: 'Adicionar código' }).length).toBeGreaterThan(0)
+    })
+
+    it('tells a search that matched nothing apart from an empty list, and clears it', async () => {
+        acceptLegalTerms()
+        seed()
+        const { testUser } = await loginAndGoToCodes()
+        await screen.findByText('4321')
+
+        await testUser.type(await screen.findByPlaceholderText('Buscar parceiro, marca ou código...'), 'zzz')
+
+        expect(await screen.findByText('Nenhum resultado para a busca')).toBeInTheDocument()
+        expect(screen.queryByText('Nenhum código ainda')).not.toBeInTheDocument()
+        expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument()
+        const empty = screen.getByText('Nenhum resultado para a busca').parentElement as HTMLElement
+        await testUser.click(within(empty).getByRole('button', { name: 'Limpar busca' }))
+        expect(await screen.findByText('4321')).toBeInTheDocument()
+    })
+
     it('narrows to one brand from the brand filter', async () => {
         acceptLegalTerms()
         seed()
-        const { container } = await loginAndGoToCodes()
+        const { testUser } = await loginAndGoToCodes()
         await screen.findByText('2222')
-        // The page's filters, in order: partner, then brand.
-        const brandFilter = container.querySelectorAll('select')[1] as HTMLSelectElement
-        fireEvent.change(brandFilter, { target: { value: 'b-ns' } })
+        await testUser.click(screen.getByRole('combobox', { name: 'Filtrar por marca' }))
+        await testUser.click(await screen.findByRole('option', { name: 'Nova Safra', hidden: true }))
         await waitFor(() => expect(screen.queryByText('4321')).not.toBeInTheDocument())
         expect(screen.getByText('2222')).toBeInTheDocument()
     })
@@ -313,10 +338,10 @@ describe('CodesList', () => {
     it('narrows to one seller from the partner filter', async () => {
         acceptLegalTerms()
         seed()
-        const { container } = await loginAndGoToCodes()
+        const { testUser } = await loginAndGoToCodes()
         await screen.findByText('2222')
-        const partnerFilter = container.querySelectorAll('select')[0] as HTMLSelectElement
-        fireEvent.change(partnerFilter, { target: { value: 'p-vet' } })
+        await testUser.click(screen.getByRole('combobox', { name: 'Filtrar por parceiro' }))
+        await testUser.click(await screen.findByRole('option', { name: 'Vetmais', hidden: true }))
         await waitFor(() => expect(screen.queryByText('1111')).not.toBeInTheDocument())
         expect(screen.queryByText('2222')).not.toBeInTheDocument()
         expect(screen.getByText('4321')).toBeInTheDocument()
@@ -331,7 +356,7 @@ describe('CodesList', () => {
         const row = (await screen.findByText('4321')).closest('[data-testid="code-row"]') as HTMLElement
         await testUser.click(within(row).getByRole('button', { name: 'Mais ações' }))
         await testUser.click(await screen.findByRole('menuitem', { name: 'Excluir código' }))
-        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+        await testUser.click(await screen.findByRole('button', { name: 'Excluir código' }))
         await waitFor(() => expect(deletePartnerBrandMock).toHaveBeenCalledWith('c2'))
         await waitFor(() => expect(screen.queryByText('4321')).not.toBeInTheDocument())
     })
@@ -347,9 +372,11 @@ describe('CodesList', () => {
         await screen.findByText('4321')
         await testUser.click((await screen.findByText('Adicionar código')).closest('button') as HTMLButtonElement)
         await screen.findByDisplayValue('0000')
-        const selects = document.querySelectorAll('[role="dialog"] select')
-        fireEvent.change(selects[0], { target: { value: 'p-vet' } })
-        fireEvent.change(selects[1], { target: { value: 'b-pa' } })
+        const [partnerPicker, brandPicker] = within(screen.getByRole('dialog')).getAllByRole('combobox')
+        await testUser.click(partnerPicker)
+        await testUser.click(await screen.findByRole('option', { name: 'Vetmais', hidden: true }))
+        await testUser.click(brandPicker)
+        await testUser.click(await screen.findByRole('option', { name: 'Ponto Alto', hidden: true }))
         await testUser.click(screen.getByRole('button', { name: 'Adicionar' }))
         expect(await screen.findByText(message)).toBeInTheDocument()
     })

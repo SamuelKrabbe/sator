@@ -1,12 +1,15 @@
-import { Box, Button, Flex, HStack, IconButton, Separator, Stack, Text, Badge } from "@chakra-ui/react";
-import { useCallback, useEffect, useState } from "react";
-import { MdEdit, MdDeleteOutline, MdTableChart, MdAdd } from "react-icons/md";
-import { toaster } from "@/components/ui";
-import { ConfirmDialog, ErrorState, LoadingState } from "@/components/common";
+import { Badge, Box, Flex, Stack, Table, Text, chakra, useBreakpointValue } from "@chakra-ui/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { MdEdit, MdDeleteOutline, MdList, MdSearch, MdSearchOff, MdTableChart } from "react-icons/md";
+import { HeaderActionOverlay, toaster } from "@/components/ui";
+import { type CardAction, CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
+import { PageActions, CreateAction } from "@/components/layout";
 import { SSE_ENTITIES, useEntitySync } from "@/features/events";
 import {
+    type SharingBrand,
     type StandardResponse,
     getStandards,
+    getAllStandards,
     deleteStandard,
     StandardDialog,
     RenameStandardDialog,
@@ -15,41 +18,69 @@ import {
 import { useLanguage } from "@/i18n";
 import { density } from "@/theme/density";
 
+const PAGE_SIZE = 12;
+
 interface Props {
-    brandId: string;
+    /** One brand's standards, with create. Without it, every brand's, read from the list endpoint. */
+    brandId?: string;
+    /** The page's own filter control: it sits between search and create in the toolbar. */
+    filter?: React.ReactNode;
 }
 
-function sharedNames(standard: StandardResponse): string {
-    return standard.shared_with.map((b) => b.brand_name).join(", ");
+// The cross-brand endpoint carries no sharing, so only a brand's own list is a full record.
+interface ListedStandard {
+    id: string;
+    brand_id: string;
+    name: string;
+    brand_name?: string;
+    shared_with?: SharingBrand[];
 }
 
-export function StandardsSection({ brandId }: Props) {
+function isFull(row: ListedStandard): row is StandardResponse {
+    return row.shared_with !== undefined;
+}
+
+function sharedNames(standard: { shared_with?: SharingBrand[] }): string {
+    return (standard.shared_with ?? []).map((b) => b.brand_name).join(", ");
+}
+
+export function StandardsSection({ brandId, filter }: Props) {
     const { t } = useLanguage();
+    const isTable = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
 
-    const [standards, setStandards] = useState<StandardResponse[]>([]);
+    const [standards, setStandards] = useState<ListedStandard[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [search, setSearch] = useState("");
+    const [page, setPage] = useState(1);
 
     const [createOpen, setCreateOpen] = useState(false);
     const [renamingStandard, setRenamingStandard] = useState<StandardResponse | null>(null);
     const [pmsStandard, setPmsStandard] = useState<StandardResponse | null>(null);
-    const [deletingStandard, setDeletingStandard] = useState<StandardResponse | null>(null);
+    const [deletingStandard, setDeletingStandard] = useState<ListedStandard | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
+    // A brand switch or an SSE refetch can resolve out of order; only the newest request may land.
+    const requestSeq = useRef(0);
     const load = useCallback(async () => {
+        const mine = ++requestSeq.current;
         try {
-            const fresh = await getStandards(brandId);
+            const fresh: ListedStandard[] = brandId ? await getStandards(brandId) : await getAllStandards();
+            if (mine !== requestSeq.current) return;
             setStandards(fresh);
             setError(null);
         } catch {
+            if (mine !== requestSeq.current) return;
             setError(t('standards.loadError'));
         } finally {
-            setIsLoading(false);
+            if (mine === requestSeq.current) setIsLoading(false);
         }
     }, [brandId, t]);
 
     useEffect(() => {
         setIsLoading(true);
+        setStandards([]);
+        setPage(1);
         void load();
     }, [load]);
 
@@ -65,16 +96,39 @@ export function StandardsSection({ brandId }: Props) {
     }, []);
 
     const handleRenamed = useCallback((updated: StandardResponse) => {
-        setStandards((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+        setStandards((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
         setRenamingStandard(null);
     }, []);
 
     // The grid stays open on detach and reads this same state, so refreshing it shows
     // the emptied shared_with without a second fetch.
     const handleDetached = useCallback((updated: StandardResponse) => {
-        setStandards((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+        setStandards((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
         setPmsStandard(updated);
     }, []);
+
+    // The dialogs need the sharing list, which the cross-brand rows lack: fetch that brand's own.
+    const resolve = async (row: ListedStandard): Promise<StandardResponse | null> => {
+        if (isFull(row)) return row;
+        let found: StandardResponse | null = null;
+        try {
+            found = (await getStandards(row.brand_id)).find((s) => s.id === row.id) ?? null;
+        } catch {
+            found = null;
+        }
+        if (!found) {
+            toaster.create({ title: t('standards.loadError'), type: "error", duration: 4000, closable: true });
+        }
+        return found;
+    };
+    const openPms = async (row: ListedStandard) => {
+        const full = await resolve(row);
+        if (full) setPmsStandard(full);
+    };
+    const openRename = async (row: ListedStandard) => {
+        const full = await resolve(row);
+        if (full) setRenamingStandard(full);
+    };
 
     const handleDeleteConfirm = async () => {
         if (!deletingStandard) return;
@@ -84,6 +138,12 @@ export function StandardsSection({ brandId }: Props) {
             await deleteStandard(id);
             setStandards((prev) => prev.filter((s) => s.id !== id));
             setDeletingStandard(null);
+            toaster.create({
+                title: t('standards.removedToast'),
+                type: "success",
+                duration: 3000,
+                closable: true,
+            });
         } catch {
             setDeletingStandard(null);
             toaster.create({
@@ -98,116 +158,167 @@ export function StandardsSection({ brandId }: Props) {
         }
     };
 
+    const term = search.trim().toLowerCase();
+    const filtered = term
+        ? standards.filter((s) => s.name.toLowerCase().includes(term) || (s.brand_name ?? "").toLowerCase().includes(term))
+        : standards;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    // A delete or a sync can empty the last page under the reader.
+    const currentPage = Math.min(page, totalPages);
+    const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+    const openCreate = () => setCreateOpen(true);
+    const clearSearch = () => { setSearch(""); setPage(1); };
+
+    const menuActions = (row: ListedStandard): CardAction[] => [
+        { key: 'pms', label: t('standards.pmsAction'), icon: <MdTableChart />, onSelect: () => void openPms(row) },
+        { key: 'rename', label: t('standards.renameTitle'), icon: <MdEdit />, onSelect: () => void openRename(row) },
+        { key: 'delete', label: t('standards.deleteAria'), icon: <MdDeleteOutline />, destructive: true, onSelect: () => setDeletingStandard(row) },
+    ];
+    // The row opens the standard; the menu must not.
+    const menu = (row: ListedStandard) => (
+        <Box onClick={(e) => e.stopPropagation()}>
+            <CardActions actions={menuActions(row)} />
+        </Box>
+    );
+    const sharedBadge = (row: ListedStandard) => (row.shared_with?.length ?? 0) > 0 && (
+        <Badge
+            maxW="full"
+            bg="primaryContainer"
+            color="onPrimaryContainer"
+            borderRadius="full"
+            px={2}
+            textStyle="label"
+        >
+            <Text as="span" lineClamp={1}>
+                {t('standards.sharedBadge', { brands: sharedNames(row) })}
+            </Text>
+        </Badge>
+    );
+
+    const empty = standards.length === 0 ? (
+        <EmptyState
+            icon={MdList}
+            title={brandId ? t('standards.empty') : t('standardsPage.emptyAll')}
+            action={brandId ? { label: t('standards.addButton'), onClick: openCreate } : undefined}
+        />
+    ) : (
+        <EmptyState
+            icon={MdSearchOff}
+            title={t('searchBar.noResults')}
+            description={t('searchBar.noResultsHint')}
+            action={{ label: t('searchBar.clear'), onClick: clearSearch }}
+        />
+    );
+
     return (
-        <Box>
-            <Flex align="center" justify="space-between" mb={3}>
-                <Text textStyle="body" fontWeight="section" color="text">
-                    {t('standards.sectionTitle')}
-                </Text>
-            </Flex>
+        <>
+            <PageActions>
+                <HeaderActionOverlay icon={<MdSearch />} label={t('standardsPage.searchPlaceholder')} closeLabel={t('common.close')}>
+                    <Box minW={{ md: "280px" }} w={{ base: "full", md: "auto" }}>
+                        <SearchBar
+                            value={search}
+                            placeholder={t('standardsPage.searchPlaceholder')}
+                            onChange={(val) => { setSearch(val); setPage(1); }}
+                        />
+                    </Box>
+                </HeaderActionOverlay>
+                {filter}
+                {brandId && <CreateAction label={t('standards.addButton')} onClick={openCreate} />}
+            </PageActions>
 
             {isLoading ? (
-                <LoadingState rows={3} rowHeight={density.row} columns={["1fr", "80px"]} />
+                <LoadingState rows={brandId ? 3 : 5} rowHeight={density.row} columns={["1fr", "80px"]} />
             ) : error ? (
                 <ErrorState message={error} onRetry={load} />
-            ) : (
-                <Stack gap={2}>
-                    {standards.length === 0 && (
-                        <Text textStyle="body" color="muted" py={4} textAlign="center">
-                            {t('standards.empty')}
-                        </Text>
-                    )}
-
-                    {standards.map((standard) => (
-                        <Box key={standard.id}>
-                            <HStack py={2} gap={3}>
-                                <Box flex="1" minW={0}>
-                                    <Text textStyle="body" fontWeight="label" color="text" lineClamp={1}>
-                                        {standard.name}
-                                    </Text>
-                                    {standard.shared_with.length > 0 && (
-                                        <Badge
-                                            mt={1}
-                                            maxW="full"
-                                            bg="primaryContainer"
-                                            color="onPrimaryContainer"
-                                            borderRadius="full"
-                                            px={2}
-                                            textStyle="label"
+            ) : filtered.length === 0 ? (
+                empty
+            ) : isTable ? (
+                <Box bg="surface" border="1px solid" borderColor="border" borderRadius="surface" overflowX="auto">
+                    <Table.Root>
+                        <Table.Header>
+                            <Table.Row bg="surfaceContainer.low">
+                                <Table.ColumnHeader px={4} py={3} textStyle="label" color="muted">{t('standards.columnName')}</Table.ColumnHeader>
+                                <Table.ColumnHeader px={4} py={3} textStyle="label" color="muted">
+                                    {brandId ? t('standards.columnSharing') : t('standards.columnBrand')}
+                                </Table.ColumnHeader>
+                                <Table.ColumnHeader w="56px"><Box srOnly>{t('common.moreActions')}</Box></Table.ColumnHeader>
+                            </Table.Row>
+                        </Table.Header>
+                        <Table.Body>
+                            {paginated.map((row) => (
+                                <Table.Row key={row.id} cursor="pointer" _hover={{ bg: "surfaceContainer.low" }} onClick={() => void openPms(row)}>
+                                    <Table.Cell px={4} py={2}>
+                                        {/* The real control: a table row is not focusable, so the name carries the keyboard. */}
+                                        <chakra.button
+                                            type="button"
+                                            textAlign="start"
+                                            color="text"
+                                            fontWeight="medium"
+                                            cursor="pointer"
+                                            _hover={{ color: "primary" }}
+                                            onClick={(e) => { e.stopPropagation(); void openPms(row); }}
                                         >
-                                            <Text as="span" lineClamp={1}>
-                                                {t('standards.sharedBadge', { brands: sharedNames(standard) })}
-                                            </Text>
-                                        </Badge>
-                                    )}
-                                </Box>
-
-                                <HStack gap={1} flexShrink={0}>
-                                    <Button
-                                        size="xs"
-                                        variant="outline"
-                                        borderColor="primary"
-                                        color="primary"
-                                        borderRadius="full"
-                                        px={2}
-                                        textStyle="label"
-                                        _hover={{ bg: "primaryContainer" }}
-                                        onClick={() => setPmsStandard(standard)}
-                                    >
-                                        <MdTableChart />
-                                        {t('standards.pmsColumn')}
-                                    </Button>
-
-                                    <IconButton
-                                        size="xs"
-                                        variant="ghost"
-                                        color="muted"
-                                        borderRadius="control"
-                                        aria-label={t('standards.editAria')}
-                                        _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
-                                        onClick={() => setRenamingStandard(standard)}
-                                    >
-                                        <MdEdit />
-                                    </IconButton>
-
-                                    <IconButton
-                                        size="xs"
-                                        variant="ghost"
-                                        color="muted"
-                                        borderRadius="control"
-                                        aria-label={t('standards.deleteAria')}
-                                        _hover={{ color: "danger", bg: "dangerContainer" }}
-                                        onClick={() => setDeletingStandard(standard)}
-                                    >
-                                        <MdDeleteOutline />
-                                    </IconButton>
-                                </HStack>
-                            </HStack>
-
-                            <Separator borderColor="border" />
-                        </Box>
+                                            {row.name}
+                                        </chakra.button>
+                                    </Table.Cell>
+                                    <Table.Cell px={4} py={2} maxW="320px">
+                                        {brandId ? sharedBadge(row) : <Text color="muted" truncate>{row.brand_name}</Text>}
+                                    </Table.Cell>
+                                    <Table.Cell px={1} py={2}>{menu(row)}</Table.Cell>
+                                </Table.Row>
+                            ))}
+                        </Table.Body>
+                    </Table.Root>
+                </Box>
+            ) : (
+                <Stack as="ul" listStyleType="none" gap={0} bg="surface" border="1px solid" borderColor="border" borderRadius="surface" overflow="hidden">
+                    {paginated.map((row) => (
+                        <Flex as="li" key={row.id} align="center" gap={3} ps={3} pe={1} py={2}
+                            _notFirst={{ borderTop: "1px solid", borderColor: "border" }}>
+                            <chakra.button
+                                type="button"
+                                display="flex"
+                                flexDirection="column"
+                                alignItems="flex-start"
+                                gap={1}
+                                flex="1"
+                                minW={0}
+                                minH={density.row}
+                                justifyContent="center"
+                                textAlign="start"
+                                cursor="pointer"
+                                onClick={() => void openPms(row)}
+                            >
+                                <Text as="span" textStyle="body" fontWeight="medium" color="text" lineClamp={2}>{row.name}</Text>
+                                {brandId ? sharedBadge(row) : (
+                                    <Text as="span" textStyle="bodySm" color="muted" maxW="full" truncate>{row.brand_name}</Text>
+                                )}
+                            </chakra.button>
+                            {menu(row)}
+                        </Flex>
                     ))}
-
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        color="primary"
-                        _hover={{ bg: "primaryContainer" }}
-                        onClick={() => setCreateOpen(true)}
-                        mt={2}
-                    >
-                        <MdAdd />
-                        {t('standards.addButton')}
-                    </Button>
                 </Stack>
             )}
 
-            <StandardDialog
-                open={createOpen}
-                brandId={brandId}
-                onClose={() => setCreateOpen(false)}
-                onCreated={handleCreated}
-            />
+            {!isLoading && !error && filtered.length > 0 && (
+                <TablePagination
+                    page={currentPage}
+                    totalPages={totalPages}
+                    totalRecords={filtered.length}
+                    pageSize={PAGE_SIZE}
+                    onPageChange={setPage}
+                />
+            )}
+
+            {brandId && (
+                <StandardDialog
+                    open={createOpen}
+                    brandId={brandId}
+                    onClose={() => setCreateOpen(false)}
+                    onCreated={handleCreated}
+                />
+            )}
 
             <ConfirmDialog
                 open={!!deletingStandard}
@@ -230,6 +341,6 @@ export function StandardsSection({ brandId }: Props) {
                 onClose={() => setPmsStandard(null)}
                 onDetached={handleDetached}
             />
-        </Box>
+        </>
     );
 }

@@ -5,6 +5,24 @@
 // `gray.100/70` does not resolve inside a recipe, and silently paints it transparent.
 const TOAST_MATERIAL_LIGHT = "rgba(242, 245, 243, 0.7)";
 
+// An input's edge carries meaning (semantic.ts: 3:1), which the decorative `border` role does not.
+// M3 outlined field: outline at rest, onSurface on hover, primary on focus (gray rings 2.6:1).
+const OUTLINED_EDGE = {
+  borderColor: "outline",
+  "--focus-color": "colors.primary",
+  _hover: { borderColor: "text", _invalid: { borderColor: "var(--error-color)" } },
+}
+
+const UNCHECKED_EDGE = {
+  borderColor: "outline",
+  "label:hover &:not([data-state=checked], [data-state=indeterminate])": { borderColor: "text" },
+}
+
+export const recipes = {
+  input: { variants: { variant: { outline: OUTLINED_EDGE } } },
+  textarea: { variants: { variant: { outline: OUTLINED_EDGE } } },
+}
+
 export const slotRecipes = {
   drawer: {
     slots: ["backdrop", "positioner", "content", "header", "body", "footer", "closeTrigger"],
@@ -56,6 +74,11 @@ export const slotRecipes = {
   },
   select: {
     slots: ["content", "item", "trigger"],
+    variants: {
+      variant: {
+        outline: { trigger: { ...OUTLINED_EDGE, _expanded: { borderColor: "primary" } } },
+      },
+    },
     base: {
       trigger: {
         bg: "surface",
@@ -75,6 +98,20 @@ export const slotRecipes = {
         _highlighted: {
           bg: { _light: "pasture.100", _dark: "pasture.800" },
         },
+      },
+    },
+  },
+  combobox: {
+    slots: ["input"],
+    variants: { variant: { outline: { input: OUTLINED_EDGE } } },
+  },
+  // M3 unselected checkbox: an outline edge, which the checked rule of each variant still beats.
+  checkbox: {
+    slots: ["control"],
+    variants: {
+      variant: {
+        solid: { control: UNCHECKED_EDGE },
+        outline: { control: UNCHECKED_EDGE },
       },
     },
   },
@@ -140,9 +177,13 @@ export const slotRecipes = {
         justifyContent: "flex-end",
         flexWrap: "wrap",
       },
+      // Below md a 48px target (M3), flush to the corner so it stays inside the header row;
+      // the header's end padding is the same 48px.
       closeTrigger: {
-        top: { base: 3, md: 4 },
-        right: { base: 3, md: 4 },
+        top: { base: 1, md: 4 },
+        right: { base: 0, md: 4 },
+        h: { base: 12, md: 9 },
+        minW: { base: 12, md: 9 },
       },
     },
     // In a variant, not the base: Chakra's default `top` variant set flex-start over the

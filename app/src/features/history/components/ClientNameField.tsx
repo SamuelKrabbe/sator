@@ -74,7 +74,7 @@ export function ClientNameField({ value, onChange, onPick, disabled = false }: C
     return (
         <Field.Root disabled={disabled}>
             <Combobox.RootProvider value={combobox} lazyMount unmountOnExit>
-                <Combobox.Label textStyle="label" color="muted" mb={1}>
+                <Combobox.Label textStyle="label" color="muted" mb={2}>
                     {t('calculator.clientNameLabel')}
                 </Combobox.Label>
                 <Combobox.Control>
@@ -84,6 +84,7 @@ export function ClientNameField({ value, onChange, onPick, disabled = false }: C
                         borderRadius="control"
                         borderColor="border"
                         textStyle="body"
+                        color="text"
                         placeholder={t('calculator.clientNamePlaceholder')}
                         _hover={{ borderColor: 'outline' }}
                     />

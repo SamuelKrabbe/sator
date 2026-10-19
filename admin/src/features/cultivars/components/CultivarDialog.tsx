@@ -147,7 +147,6 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                                         >
                                             <Checkbox.HiddenInput />
                                             <Checkbox.Control
-                                                borderColor="border"
                                                 _checked={{
                                                     bg: "primary",
                                                     borderColor: "primary",

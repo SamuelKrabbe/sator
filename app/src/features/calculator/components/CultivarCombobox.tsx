@@ -67,6 +67,8 @@ export function CultivarCombobox({ label, value, groups, recentNames = [], onCha
         openOnClick: true,
         allowCustomValue: false,
         disabled,
+        // zag's default label is English; the chevron is named after the field it opens.
+        translations: { triggerLabel: label },
     })
 
     // zag refills the input from the collection when the value changes, which is empty
@@ -96,7 +98,7 @@ export function CultivarCombobox({ label, value, groups, recentNames = [], onCha
                 }}
                 unmountOnExit
             >
-                <Combobox.Label textStyle="label" color="muted" mb={1}>
+                <Combobox.Label textStyle="label" color="muted" mb={2}>
                     {label}
                 </Combobox.Label>
                 <Combobox.Control>
@@ -107,6 +109,7 @@ export function CultivarCombobox({ label, value, groups, recentNames = [], onCha
                         borderRadius="control"
                         borderColor={isInvalid ? 'danger' : 'border'}
                         textStyle="body"
+                        color="text"
                         placeholder={t('common.selectOption')}
                         _hover={{ borderColor: isInvalid ? 'danger' : 'outline' }}
                     />

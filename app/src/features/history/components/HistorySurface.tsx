@@ -1,7 +1,7 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Flex } from '@chakra-ui/react'
 import { MdHistory } from 'react-icons/md'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '@/i18n'
 import { NewBadge, useNewBadge } from '@/features/whatsNew'
 
@@ -10,10 +10,19 @@ const HistorySheet = lazy(() => import('./HistorySheet').then((module) => ({ def
 
 const HISTORY_PARAM = 'history'
 
+// Marks the entry this surface pushed, so a close can pop it instead of pushing a closed one.
+const PUSHED_STATE = { historyPushed: true }
+
+function wasPushedHere(state: unknown) {
+  return typeof state === 'object' && state !== null && (state as { historyPushed?: unknown }).historyPushed === true
+}
+
 // The header icon and the sheet it opens, held in ?history so back closes it, as with ?account=.
 export function HistorySurface() {
   const { t } = useLanguage()
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const isOpen = pathname === '/' && searchParams.has(HISTORY_PARAM)
   // Mounted on first open and kept, so the close animation and a running PDF reshare finish.
@@ -24,13 +33,41 @@ export function HistorySurface() {
     if (isOpen) markUsed()
   }, [isOpen, markUsed])
 
+  // A pop lands a tick later, so a second close in between would pop the page beneath too.
+  const poppingFromKeyRef = useRef<string | null>(null)
+  useEffect(() => {
+    poppingFromKeyRef.current = null
+  }, [location.key])
+
+  // Closing pops the entry opening pushed, so Android back afterwards leaves the page rather
+  // than reopening the sheet. A cold load pushed nothing: replace, or close would leave the app.
   const setOpen = (next: boolean) => {
-    setSearchParams((current) => {
-      const params = new URLSearchParams(current)
-      if (next) params.set(HISTORY_PARAM, '1')
-      else params.delete(HISTORY_PARAM)
-      return params
-    })
+    if (next === isOpen) return
+    if (next) {
+      setSearchParams(
+        (current) => {
+          const params = new URLSearchParams(current)
+          params.set(HISTORY_PARAM, '1')
+          return params
+        },
+        { state: PUSHED_STATE },
+      )
+      return
+    }
+    if (poppingFromKeyRef.current === location.key) return
+    if (wasPushedHere(location.state)) {
+      poppingFromKeyRef.current = location.key
+      navigate(-1)
+      return
+    }
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current)
+        params.delete(HISTORY_PARAM)
+        return params
+      },
+      { replace: true },
+    )
   }
 
   if (pathname !== '/') return null

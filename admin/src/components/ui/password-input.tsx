@@ -2,6 +2,7 @@ import { IconButton, Input, InputGroup, useDisclosure, type InputProps } from "@
 import * as React from "react"
 import { MdVisibility, MdVisibilityOff } from "react-icons/md"
 import { useLanguage } from "@/i18n"
+import { touchTarget } from "@/theme/density"
 
 export type PasswordInputProps = InputProps
 
@@ -18,6 +19,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
             aria-label={open ? t('common.hidePassword') : t('common.showPassword')}
             variant="ghost"
             size="xs"
+            {...touchTarget("xs")}
             color="muted"
             disabled={disabled}
             onClick={onToggle}

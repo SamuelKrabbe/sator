@@ -11,6 +11,7 @@ const {
     getUsersMock,
     demoteUserMock,
     updateUserMock,
+    getImageURLMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getMeMock: vi.fn(),
@@ -19,6 +20,7 @@ const {
     getUsersMock: vi.fn(),
     demoteUserMock: vi.fn(),
     updateUserMock: vi.fn(),
+    getImageURLMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -42,6 +44,10 @@ vi.mock('@/features/partners/api', () => ({
 }))
 vi.mock('@/features/cultivars/api', () => ({
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
+}))
+vi.mock('@/features/images/api', () => ({
+    getImageURL: getImageURLMock,
+    getImageURLs: vi.fn().mockResolvedValue({}),
 }))
 vi.mock('@/features/users/api', () => ({
     getUsers: getUsersMock,
@@ -153,6 +159,23 @@ describe('ProfilePage structure', () => {
 
         const signOut = screen.getByRole('button', { name: 'Sair da conta' })
         expect(signOut.closest('[data-account-rows]')).toBeNull()
+    })
+})
+
+describe('ProfilePage avatar', () => {
+    it('reaches Remover foto with the keyboard and opens the confirmation', async () => {
+        acceptLegalTerms()
+        getUsersMock.mockResolvedValue([owner()])
+        getImageURLMock.mockResolvedValue({ url: 'https://images.test/avatar.png', expires_at: '2099-01-01T00:00:00Z' })
+
+        const { testUser } = await loginAndGoToProfile({ ...owner(), avatar_image_id: 'img-1' })
+
+        const remove = await screen.findByRole('button', { name: 'Remover foto' }, { timeout: 5000 })
+        remove.focus()
+        expect(remove).toHaveFocus()
+        await testUser.keyboard('{Enter}')
+
+        expect(await screen.findByText('Remover foto de perfil')).toBeInTheDocument()
     })
 })
 

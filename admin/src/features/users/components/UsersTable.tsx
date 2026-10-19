@@ -1,15 +1,7 @@
-import {
-    Box,
-    Flex,
-    Text,
-    Button,
-  IconButton,
-    HStack,
-    Image,
-} from "@chakra-ui/react";
+import { Box, Flex, HStack, Image, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
 import { useState } from "react";
-import { MdVerifiedUser, MdDeleteOutline, MdAccountCircle, MdGroup, MdSearch } from "react-icons/md";
-import { ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
+import { MdVerifiedUser, MdDeleteOutline, MdAccountCircle, MdGroup, MdSearch, MdSearchOff } from "react-icons/md";
+import { type CardAction, CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { ApiError } from "@/lib/api";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
 // Direct path: the barrel re-exports AccountSurface, which reaches this file again,
@@ -58,6 +50,25 @@ function UserAvatar({ name, email, url }: { name?: string | null; email: string;
     );
 }
 
+function StatusChip({ userId, pending }: { userId: string; pending: boolean }) {
+    const { t } = useLanguage();
+    return (
+        <Box
+            data-testid={`user-status-${userId}`}
+            as="span"
+            px={2}
+            py={1}
+            borderRadius="full"
+            flexShrink={0}
+            textStyle="label"
+            bg={pending ? "warningContainer" : "secondaryContainer"}
+            color={pending ? "onWarningContainer" : "onSecondaryContainer"}
+        >
+            {pending ? t('users.pendingStatus') : t('users.activeStatus')}
+        </Box>
+    );
+}
+
 const PAGE_SIZE = 10;
 
 export function UsersTable() {
@@ -65,6 +76,7 @@ export function UsersTable() {
     const { users, isLoading, error, create, remove, promote, refetch } = useUsers();
     const { user: me, userIsSuperuser } = useAuth();
     const { t } = useLanguage();
+    const isTable = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -181,32 +193,65 @@ export function UsersTable() {
         }
     };
 
-    if (isLoading) {
-        return (
-            <Box flex="1" minH="full" bg="bg">
-                <Box>
-                    <LoadingState rows={5} rowHeight={density.row} columns={["36px", "1fr", "100px"]} />
-                </Box>
-            </Box>
-        );
-    }
-    if (error) {
-        return (
-            <Box flex="1" minH="full" bg="bg">
-                <Box>
-                    <ErrorState message={t('users.loadError')} onRetry={refetch} />
-                </Box>
-            </Box>
-        );
-    }
+    // An invite not yet accepted has no name, so its address is the only thing to call it by.
+    const titleOf = (user: UserResponse) => user.name ?? user.email;
+    const clearSearch = () => { setSearch(""); setPage(1); };
+
+    const menuActions = (user: UserResponse): CardAction[] => {
+        if (!userIsSuperuser || isMe(user) || user.is_superuser) return [];
+        const actions: CardAction[] = [];
+        if (!user.pending) {
+            actions.push({ key: 'promote', label: t('users.promoteButton'), icon: <MdVerifiedUser />, onSelect: () => setPromotingUser(user) });
+        }
+        actions.push({ key: 'delete', label: t('users.deleteAria'), icon: <MdDeleteOutline />, destructive: true, onSelect: () => setDeletingUser(user) });
+        return actions;
+    };
+    // A row with nothing to offer gets no menu rather than an empty one.
+    const menu = (user: UserResponse) => {
+        const actions = menuActions(user);
+        return actions.length > 0 ? <CardActions actions={actions} /> : null;
+    };
+
+    const superuserMark = (user: UserResponse) => user.is_superuser && (
+        <Box
+            as="span"
+            role="img"
+            display="inline-flex"
+            color="onSecondaryContainer"
+            flexShrink={0}
+            title={t('users.superuserLabel')}
+            aria-label={t('users.superuserLabel')}
+        >
+            <MdVerifiedUser size={13} />
+        </Box>
+    );
+
+    // Phone cards carry the status under the name: beside it, "Convite pendente" left an address ten characters wide.
+    const identity = (user: UserResponse, withStatus = false) => (
+        <HStack gap={3} minW={0}>
+            <UserAvatar name={user.name} email={user.email} url={avatarUrls[user.avatar_image_id ?? ""]} />
+            <Stack gap={0} minW={0}>
+                <HStack gap={2} minW={0}>
+                    <Text textStyle="body" color="text" fontWeight="medium" truncate>{titleOf(user)}</Text>
+                    {superuserMark(user)}
+                </HStack>
+                {user.name && <Text textStyle="bodySm" color="muted" truncate>{user.email}</Text>}
+                {withStatus && <Box pt={1}><StatusChip userId={user.id} pending={user.pending} /></Box>}
+            </Stack>
+        </HStack>
+    );
 
     return (
         <>
-            <Box flex="1" minH="full" bg="bg">
-                <Box>
+            {isLoading ? (
+                <LoadingState rows={5} rowHeight={density.row} columns={["36px", "1fr", "100px"]} />
+            ) : error ? (
+                <ErrorState message={t('users.loadError')} onRetry={refetch} />
+            ) : (
+                <>
                     <PageActions>
                         <HeaderActionOverlay icon={<MdSearch />} label={t('users.searchPlaceholder')} closeLabel={t('common.close')}>
-                            <Box minW={{ md: "200px" }} w={{ base: "full", md: "auto" }}>
+                            <Box minW={{ md: "280px" }} w={{ base: "full", md: "auto" }}>
                                 <SearchBar
                                     value={search}
                                     placeholder={t('users.searchPlaceholder')}
@@ -219,111 +264,82 @@ export function UsersTable() {
                         )}
                     </PageActions>
 
-                    {paginated.length === 0 ? (
-                        <EmptyState icon={MdGroup} title={t('users.emptyState')} />
+                    {filtered.length === 0 ? (
+                        users.length === 0 ? (
+                            <EmptyState
+                                icon={MdGroup}
+                                title={t('users.emptyState')}
+                                action={userIsSuperuser ? { label: t('users.inviteButton'), onClick: handleInvite } : undefined}
+                            />
+                        ) : (
+                            <EmptyState
+                                icon={MdSearchOff}
+                                title={t('searchBar.noResults')}
+                                description={t('searchBar.noResultsHint')}
+                                action={{ label: t('searchBar.clear'), onClick: clearSearch }}
+                            />
+                        )
+                    ) : isTable ? (
+                        <Box bg="surface" border="1px solid" borderColor="border" borderRadius="surface" overflowX="auto">
+                            <Table.Root>
+                                <Table.Header>
+                                    <Table.Row bg="surfaceContainer.low">
+                                        <Table.ColumnHeader px={4} py={3} textStyle="label" color="muted">{t('users.columnUser')}</Table.ColumnHeader>
+                                        <Table.ColumnHeader px={4} py={3} textStyle="label" color="muted">{t('users.columnStatus')}</Table.ColumnHeader>
+                                        <Table.ColumnHeader w="56px"><Box srOnly>{t('common.moreActions')}</Box></Table.ColumnHeader>
+                                    </Table.Row>
+                                </Table.Header>
+                                <Table.Body>
+                                    {paginated.map((user) => (
+                                        // The signed-in account's own row is tinted, as the old card was.
+                                        <Table.Row key={user.id} bg={isMe(user) ? "primaryContainer/40" : undefined}>
+                                            <Table.Cell px={4} py={2}>{identity(user)}</Table.Cell>
+                                            <Table.Cell px={4} py={2}><StatusChip userId={user.id} pending={user.pending} /></Table.Cell>
+                                            <Table.Cell px={1} py={2}>{menu(user)}</Table.Cell>
+                                        </Table.Row>
+                                    ))}
+                                </Table.Body>
+                            </Table.Root>
+                        </Box>
                     ) : (
-                        <Flex direction="column" gap={3}>
+                        <Stack as="ul" listStyleType="none" gap={0} bg="surface" border="1px solid" borderColor="border" borderRadius="surface" overflow="hidden">
                             {paginated.map((user) => (
-                                <Box
+                                <Flex
+                                    as="li"
                                     key={user.id}
-                                    bg={isMe(user) ? "primaryContainer/40" : "surface"}
-                                    border="1px solid"
-                                    borderColor={isMe(user) ? "primaryContainer" : "border"}
-                                    borderRadius="surface"
-                                    px={4}
-                                    py={3}
+                                    align="center"
+                                    gap={3}
+                                    ps={3}
+                                    pe={1}
+                                    py={2}
+                                    bg={isMe(user) ? "primaryContainer/40" : undefined}
+                                    _notFirst={{ borderTop: "1px solid", borderColor: "border" }}
                                 >
-                                    <Flex
-                                        direction={{ base: "column", sm: "row" }}
-                                        justify="space-between"
-                                        align={{ base: "stretch", sm: "center" }}
-                                        gap={3}
-                                    >
-                                        <HStack gap={3} minW={0}>
-                                            <UserAvatar name={user.name} email={user.email} url={avatarUrls[user.avatar_image_id ?? ""]} />
-                                            <Box minW={0}>
-                                                <HStack gap={2}>
-                                                    <Text textStyle="body" color="text" truncate>
-                                                        {user.name ?? "—"}
-                                                    </Text>
-                                                    {user.is_superuser && (
-                                                        <Box
-                                                            color="onSecondaryContainer"
-                                                            flexShrink={0}
-                                                            title={t('users.superuserLabel')}
-                                                            aria-label={t('users.superuserLabel')}
-                                                        >
-                                                            <MdVerifiedUser size={13} />
-                                                        </Box>
-                                                    )}
-                                                </HStack>
-                                                <Text textStyle="bodySm" color="muted" truncate>
-                                                    {user.email}
-                                                </Text>
-                                            </Box>
-                                        </HStack>
-                                        <HStack gap={2} justify={{ base: "flex-end", sm: "flex-start" }} flexShrink={0} wrap="wrap">
-                                            {!isMe(user) && (
-                                              <HStack gap={1}>
-                                                  <Box
-                                                      w="6px" h="6px" borderRadius="full"
-                                                      bg={user.pending ? "onWarningContainer" : "primary"}
-                                                  />
-                                                  <Text textStyle="label" color={user.pending ? "onWarningContainer" : "primary"}>
-                                                      {user.pending ? t('users.pendingStatus') : t('users.activeStatus')}
-                                                  </Text>
-                                              </HStack>
-                                            )}
-                                            {userIsSuperuser && !isMe(user) && !user.is_superuser && !user.pending && (
-                                                <Button
-                                                    size="xs"
-                                                    variant="ghost"
-                                                    borderRadius="control"
-                                                    px={2}
-                                                    textStyle="label"
-                                                    color="muted"
-                                                    _hover={{ color: "primary", bg: "primaryContainer" }}
-                                                    onClick={() => setPromotingUser(user)}
-                                                >
-                                                    {t('users.promoteButton')}
-                                                </Button>
-                                            )}
-                                            {userIsSuperuser && !isMe(user) && !user.is_superuser && (
-                                                <IconButton
-                                                    size="xs"
-                                                    variant="ghost"
-                                                    color="muted"
-                                                    borderRadius="control"
-                                                    aria-label={t('users.deleteAria')}
-                                                    _hover={{ color: "danger", bg: "dangerContainer" }}
-                                                    onClick={() => setDeletingUser(user)}
-                                                >
-                                                    <MdDeleteOutline />
-                                                </IconButton>
-                                            )}
-                                        </HStack>
-                                    </Flex>
-                                </Box>
+                                    <Box flex="1" minW={0}>{identity(user, true)}</Box>
+                                    {menu(user)}
+                                </Flex>
                             ))}
-                        </Flex>
+                        </Stack>
                     )}
 
-                    <TablePagination
-                        page={currentPage}
-                        totalPages={totalPages}
-                        totalRecords={filtered.length}
-                        pageSize={PAGE_SIZE}
-                        onPageChange={setPage}
-                    />
-                </Box>
-            </Box>
+                    {filtered.length > 0 && (
+                        <TablePagination
+                            page={currentPage}
+                            totalPages={totalPages}
+                            totalRecords={filtered.length}
+                            pageSize={PAGE_SIZE}
+                            onPageChange={setPage}
+                        />
+                    )}
+                </>
+            )}
 
             <ConfirmDialog
                 open={!!promotingUser}
                 tone="warning"
                 title={t('users.promoteDialogTitle', { name: promotingUser?.name ?? promotingUser?.email ?? '' })}
                 description={t('users.promoteDialogBody')}
-                confirmLabel={t('users.confirmButton')}
+                confirmLabel={t('users.promoteConfirmButton')}
                 isLoading={isActing}
                 onConfirm={handlePromoteConfirm}
                 onClose={() => setPromotingUser(null)}
@@ -333,7 +349,7 @@ export function UsersTable() {
                 open={!!deletingUser}
                 title={t('users.deleteDialogTitle', { name: deletingUser?.name ?? deletingUser?.email ?? '' })}
                 description={t('users.deleteDialogBody')}
-                confirmLabel={t('users.confirmButton')}
+                confirmLabel={t('users.deleteConfirmButton')}
                 isLoading={isActing}
                 onConfirm={handleDeleteConfirm}
                 onClose={() => setDeletingUser(null)}

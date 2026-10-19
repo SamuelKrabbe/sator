@@ -39,6 +39,13 @@ function Harness({ initial = '', onChange, errorText, recentNames }: { initial?:
 }
 
 describe('CultivarCombobox', () => {
+    it('names the chevron after the field, not zag\'s English default', () => {
+        render(<Harness />)
+
+        expect(screen.getByRole('button', { name: 'Cultivar' })).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Toggle suggestions' })).not.toBeInTheDocument()
+    })
+
     it('shows the selected cultivar in the input', () => {
         render(<Harness initial="BRS Piatã" />)
 

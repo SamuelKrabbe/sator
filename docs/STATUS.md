@@ -8,6 +8,20 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
+- **5.28.0: a polish pass, both apps.** Closing a surface pops what it pushed: the
+  phone sheets (account, history) record their depth in history state, so Android back
+  after a close leaves the page instead of reopening it, and a cold load closes with a
+  replace. The desktop account popover stays out of history altogether, as an account
+  menu does; zag dismisses a quick outside click a frame late, after the link it hit has
+  pushed, so its close checks the live `history.state.key` before replacing. Known and
+  accepted: back after a panel link or a nav click made with the menu open reopens it.
+  The legal Up arrow on a cold load goes home. Admin inputs and checkboxes take the
+  `outline` edge from recipes (inline `borderColor="border"` beat them), pickers of
+  entities are `AppCombobox`, Users and Standards follow the shared list shape (a
+  standard's row opens its PMS grid; the brand filter lives only in the toolbar), empty
+  lists split no-data from no-match, deactivating a partner confirms first (it signs its
+  sellers out), and below `md` every target is 48px. The app's comparison calls a delta
+  under 0.05% a tie. Not verified on a phone: the history changes are Chromium-only.
 - **5.27.0: a test code needs an unlock.** A leaked test code was a session no report
   showed. Staff now open one login at a time from the code's menu (ten minutes, one use,
   migration `00038`), and marking a code as a test signs out its devices. Google

@@ -50,6 +50,24 @@ describe("BottomSheet", () => {
         expect(screen.queryByText("Conta por conta")).not.toBeInTheDocument();
     });
 
+    // Both the content and the footer padded the inset, so a sheet with a footer
+    // lifted its action bar twice the home-indicator height.
+    it("pads the bottom safe-area inset once: on the footer when there is one, else on the content", () => {
+        // jsdom drops env() values from computed style, so read the emitted rules.
+        const rulesOf = (el: HTMLElement) => {
+            const css = [...document.querySelectorAll("style")].map((s) => s.textContent).join("");
+            return el.className.split(" ").map((c) => css.match(new RegExp(`\\.${c}\\{[^}]*\\}`))?.[0] ?? "").join("");
+        };
+        const bottomInset = /padding-bottom:[^;]*env\(safe-area-inset-bottom\)/;
+        const { unmount } = open({ footer: <button>Calcular</button> });
+        expect(rulesOf(screen.getByText("Calcular").parentElement as HTMLElement)).toMatch(bottomInset);
+        expect(rulesOf(screen.getByRole("dialog"))).not.toMatch(bottomInset);
+        unmount();
+
+        open();
+        expect(rulesOf(screen.getByRole("dialog"))).toMatch(bottomInset);
+    });
+
     it("renders no footer band when the sheet has no footer action", () => {
         open();
         expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();

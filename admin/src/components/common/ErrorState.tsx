@@ -31,6 +31,7 @@ export function ErrorState({ message, title, onRetry }: ErrorStateProps) {
             {onRetry && (
                 <Button
                     size="sm"
+                    minH={density.control}
                     variant="outline"
                     borderColor="border"
                     borderRadius="control"

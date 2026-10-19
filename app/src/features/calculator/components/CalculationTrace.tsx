@@ -29,6 +29,7 @@ export function CalculationTrace({ entries, labels }: CalculationTraceProps) {
             <Button
                 variant="outline"
                 size="sm"
+                minH={12}
                 borderRadius="control"
                 onClick={() => setIsOpen(true)}
             >

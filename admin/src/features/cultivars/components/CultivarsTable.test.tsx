@@ -267,7 +267,7 @@ describe('CultivarsTable flow', () => {
         const updatedRow = within(table).getByText('Marandu Atualizada').closest('tr') as HTMLTableRowElement
         // The menu item opens a confirmation dialog, which is outside the row.
         await pickRowAction(testUser, updatedRow, 'Excluir cultivar')
-        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+        await testUser.click(await screen.findByRole('button', { name: 'Excluir' }))
 
         await waitFor(() => expect(deleteCultivarMock).toHaveBeenCalledWith('cult-new'))
         // Back to zero cultivars: the table unmounts in favour of the single
@@ -387,7 +387,7 @@ describe('CultivarsTable genus filter', () => {
         const [, lastRow] = within(table).getAllByRole('row')
 
         await pickRowAction(testUser, lastRow, 'Excluir cultivar')
-        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+        await testUser.click(await screen.findByRole('button', { name: 'Excluir' }))
 
         await waitFor(() => expect(screen.getByText('1 / 1')).toBeInTheDocument())
         expect(within(table).getByText('Cultivar 0')).toBeInTheDocument()
@@ -495,7 +495,7 @@ describe('CultivarsTable record rows', () => {
         await pickRowAction(testUser, await phoneRow('Basilisk'), 'Excluir cultivar')
 
         expect(deleteCultivarMock).not.toHaveBeenCalled()
-        await testUser.click(await screen.findByRole('button', { name: 'Confirmar' }))
+        await testUser.click(await screen.findByRole('button', { name: 'Excluir' }))
         await waitFor(() => expect(deleteCultivarMock).toHaveBeenCalledWith('c-2'))
     })
 })

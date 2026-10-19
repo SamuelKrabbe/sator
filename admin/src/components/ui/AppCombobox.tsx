@@ -1,13 +1,15 @@
-import { Box, Combobox, Portal, createListCollection, useCombobox } from "@chakra-ui/react";
+import { Box, Combobox, Portal, createListCollection, useCombobox, type ComboboxRootProviderProps } from "@chakra-ui/react";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { density } from "@/theme/density";
 import { filterGroups, splitMatch } from "@/utils/search";
 import type { AppSelectGroup, AppSelectOption } from "./AppSelect";
 
-export interface AppComboboxProps {
+export interface AppComboboxProps extends Pick<ComboboxRootProviderProps, "w" | "minW"> {
     value: string;
     onValueChange: (value: string) => void;
-    groups: AppSelectGroup[];
+    // Mutually exclusive: `options` is a flat list with no group headers.
+    groups?: AppSelectGroup[];
+    options?: AppSelectOption[];
     placeholder: string;
     label: string;
     // A first item selecting the empty value, shown while nothing is typed.
@@ -22,9 +24,10 @@ const EMPTY_VALUE = "__empty__";
 
 // The typeahead twin of AppSelect: same control, surface and item states, so the two sit
 // side by side in a form.
-export function AppCombobox({ value, onValueChange, groups, placeholder, label, emptyOptionLabel, noMatchText, disabled = false }: AppComboboxProps) {
+export function AppCombobox({ value, onValueChange, groups: groupsProp, options, placeholder, label, emptyOptionLabel, noMatchText, disabled = false, ...rootProps }: AppComboboxProps) {
     // What the user has typed; null shows the selected label and the whole list.
     const [typed, setTyped] = useState<string | null>(null);
+    const groups = useMemo<AppSelectGroup[]>(() => groupsProp ?? [{ label: "", options: options ?? [] }], [groupsProp, options]);
 
     const visibleGroups = useMemo(() => (typed?.trim() ? filterGroups(groups, typed) : groups), [groups, typed]);
     const showEmptyOption = !!emptyOptionLabel && !typed?.trim();
@@ -83,19 +86,18 @@ export function AppCombobox({ value, onValueChange, groups, placeholder, label, 
             // Mounted only while open: a closed list would duplicate every option in the DOM.
             lazyMount
             unmountOnExit
+            {...rootProps}
         >
             <Combobox.Control>
                 <Combobox.Input
                     h="40px"
                     px={3}
-                    borderColor="border"
                     borderRadius="control"
                     bg="surface"
                     textStyle="body"
                     // A FormField already labels the input; a second <label> would double the name.
                     aria-label={label}
                     placeholder={placeholder}
-                    _hover={{ borderColor: "outline" }}
                 />
                 <Combobox.IndicatorGroup>
                     <Combobox.Trigger color="muted" />
@@ -124,7 +126,7 @@ export function AppCombobox({ value, onValueChange, groups, placeholder, label, 
                         {showEmptyOption && emptyOption && <AppComboboxItem item={emptyOption} query="" />}
                         {visibleGroups.map((group) => (
                             <Combobox.ItemGroup key={group.label} _notFirst={{ mt: 2 }}>
-                                <Combobox.ItemGroupLabel
+                                {group.label && <Combobox.ItemGroupLabel
                                     textStyle="label"
                                     color="muted"
                                     bg="surfaceContainer.low"
@@ -141,7 +143,7 @@ export function AppCombobox({ value, onValueChange, groups, placeholder, label, 
                                     zIndex={2}
                                 >
                                     {group.label}
-                                </Combobox.ItemGroupLabel>
+                                </Combobox.ItemGroupLabel>}
                                 {group.options.map((item) => (
                                     <AppComboboxItem key={item.value} item={item} query={typed ?? ""} />
                                 ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, userEvent, waitFor, fireEvent } from '@/test/utils'
+import { render, screen, userEvent, waitFor, fireEvent, within } from '@/test/utils'
 import { CodeFormDialog } from './CodeFormDialog'
 import type { Brand, PartnerBrand, PartnerResponse } from '@/features/partners'
 
@@ -21,10 +21,10 @@ function setup(props: Partial<React.ComponentProps<typeof CodeFormDialog>> = {})
         <CodeFormDialog open code={null} partners={partners} brands={brands} onClose={vi.fn()}
             onSubmit={onSubmit} onSuggestCode={vi.fn().mockResolvedValue('5678')} {...props} />,
     )
-    // The partner select comes first in the dialog, the brand select second.
+    // The partner picker comes first in the dialog, the brand picker second.
     const selects = () => {
-        const all = document.querySelectorAll('[role="dialog"] select')
-        return { partner: all[0] as HTMLSelectElement, brand: all[1] as HTMLSelectElement }
+        const all = within(screen.getByRole('dialog')).getAllByRole('combobox')
+        return { partner: all[0], brand: all[1] }
     }
     return { onSubmit, selects, user: userEvent.setup() }
 }
@@ -70,7 +70,8 @@ describe('CodeFormDialog', () => {
     it('moves a code to another brand without asking about sessions', async () => {
         const { onSubmit, selects, user } = setup({ code: existing })
         await screen.findByDisplayValue('4321')
-        fireEvent.change(selects().brand, { target: { value: 'b-ns' } })
+        await user.click(selects().brand)
+        await user.click(await screen.findByRole('option', { name: 'Nova Safra', hidden: true }))
         await user.click(screen.getByRole('button', { name: 'Salvar' }))
         await waitFor(() =>
             expect(onSubmit).toHaveBeenCalledWith({ partner_id: 'p-vet', brand_id: 'b-ns', code: '4321', is_test: false }),

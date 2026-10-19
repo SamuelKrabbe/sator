@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { Box, Flex, Icon, Image, Link, Skeleton, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
-import { MdHideImage, MdList, MdSearch } from "react-icons/md";
+import { MdHideImage, MdList, MdSearch, MdSearchOff } from "react-icons/md";
 import { CardActions, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay } from "@/components/ui";
 import { usePageHeader, PageActions, CreateAction } from "@/components/layout";
@@ -138,8 +138,22 @@ export function PartnersList() {
                         <CreateAction label={t('partners.addButton')} onClick={openAdd} />
                     </PageActions>
 
-                    {paginated.length === 0 ? (
-                        <EmptyState icon={MdList} title={t('partners.emptyState')} />
+                    {filtered.length === 0 ? (
+                        partners.length === 0 ? (
+                            <EmptyState
+                                icon={MdList}
+                                title={t('partners.emptyTitle')}
+                                description={t('partners.emptyDescription')}
+                                action={{ label: t('partners.addButton'), onClick: openAdd }}
+                            />
+                        ) : (
+                            <EmptyState
+                                icon={MdSearchOff}
+                                title={t('searchBar.noResults')}
+                                description={t('searchBar.noResultsHint')}
+                                action={{ label: t('searchBar.clear'), onClick: () => { setSearch(""); setPage(1); } }}
+                            />
+                        )
                     ) : isTable ? (
                         <Box bg="surface" border="1px solid" borderColor="border" borderRadius="surface" overflowX="auto">
                             <Table.Root>
@@ -212,13 +226,15 @@ export function PartnersList() {
                         </Stack>
                     )}
 
-                    <TablePagination
-                        page={currentPage}
-                        totalPages={totalPages}
-                        totalRecords={filtered.length}
-                        pageSize={PAGE_SIZE}
-                        onPageChange={setPage}
-                    />
+                    {filtered.length > 0 && (
+                        <TablePagination
+                            page={currentPage}
+                            totalPages={totalPages}
+                            totalRecords={filtered.length}
+                            pageSize={PAGE_SIZE}
+                            onPageChange={setPage}
+                        />
+                    )}
                 </>
             )}
             {dialogs}

@@ -50,6 +50,19 @@ describe('UsageBreakdownTable', () => {
         expect(screen.getByText('Desconhecido')).toBeInTheDocument()
     })
 
+    it('names device types instead of showing the raw API values', () => {
+        render(
+            <UsageBreakdownTable
+                dimension="device_type"
+                rows={[row({ key: 'mobile', label: 'mobile' }), row({ key: 'unknown', label: 'unknown' }), row({ key: 'desktop', label: 'desktop' })]}
+            />,
+        )
+        expect(screen.getByText('Celular')).toBeInTheDocument()
+        expect(screen.getByText('Computador')).toBeInTheDocument()
+        expect(screen.getByText('Desconhecido')).toBeInTheDocument()
+        expect(screen.queryByText('mobile')).not.toBeInTheDocument()
+    })
+
     it('calls onRowClick with the key of a clickable row only', async () => {
         const onRowClick = vi.fn()
         const user = userEvent.setup()

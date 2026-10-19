@@ -65,6 +65,7 @@ export function ConfirmDialog({
                                 onClick={onClose}
                                 disabled={isLoading}
                                 flex={1}
+                                minH={{ base: 12, md: "auto" }}
                             >
                                 {t('common.cancel')}
                             </Button>
@@ -75,6 +76,7 @@ export function ConfirmDialog({
                                 onClick={onConfirm}
                                 loading={isLoading}
                                 flex={1}
+                                minH={{ base: 12, md: "auto" }}
                             >
                                 {confirmLabel}
                             </Button>

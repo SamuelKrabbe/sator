@@ -4,6 +4,7 @@ import { MdArrowBack, MdEdit } from "react-icons/md";
 import { type CardAction, CardActions } from "./CardActions";
 import { type LogoPlate } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
+import { touchTarget } from "@/theme/density";
 
 // From lg no app bar arrow exists, so the way up is a labelled button: a lone breadcrumb
 // link read as a caption and lost people. Below lg the app bar's arrow is the way up.
@@ -62,6 +63,7 @@ export function RecordActions({ editLabel, onEdit, menu }: {
             ) : (
                 <IconButton
                     size="xs"
+                    {...touchTarget("xs")}
                     variant="ghost"
                     color="muted"
                     borderRadius="control"

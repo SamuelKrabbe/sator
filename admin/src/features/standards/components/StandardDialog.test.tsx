@@ -4,6 +4,7 @@ import type { StandardWithBrand } from '@/features/standards';
 import { ApiError } from '@/lib/api';
 import { Provider } from '@/components/ui/provider';
 import { Toaster } from '@/components/ui/toaster';
+import { toaster } from '@/components/ui';
 import { LanguageProvider } from '@/i18n';
 import { StandardDialog } from './StandardDialog';
 
@@ -59,18 +60,18 @@ describe('StandardDialog source picker', () => {
     it('only shows the cross-brand source picker for copy/share modes, not empty', async () => {
         renderDialog();
 
-        expect(document.querySelector('select')).not.toBeInTheDocument();
+        expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
 
         const radios = screen.getAllByRole('radio', { hidden: true });
         fireEvent.click(radios[1]); // "copy"
 
-        await waitFor(() => expect(document.querySelector('select')).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByRole('combobox')).toBeInTheDocument());
 
         fireEvent.click(radios[0]); // back to "empty"
-        await waitFor(() => expect(document.querySelector('select')).not.toBeInTheDocument());
+        await waitFor(() => expect(screen.queryByRole('combobox')).not.toBeInTheDocument());
 
         fireEvent.click(radios[2]); // "share"
-        await waitFor(() => expect(document.querySelector('select')).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByRole('combobox')).toBeInTheDocument());
     });
 });
 
@@ -99,5 +100,22 @@ describe('StandardDialog duplicate name handling', () => {
             await screen.findByText('A standard with this name already exists for this brand.'),
         ).toBeInTheDocument();
         expect(screen.queryByText('Error adding standard')).not.toBeInTheDocument();
+    });
+});
+
+describe('StandardDialog success feedback', () => {
+    it('toasts that the standard was added and hands it to the caller', async () => {
+        const create = vi.spyOn(toaster, 'create').mockImplementation(() => '');
+        const created = { id: 'standard-9', brand_id: 'brand-1', name: 'Padrão A', shared_with: [], created_at: '', updated_at: '' };
+        createStandardMock.mockResolvedValue(created);
+        const onCreated = vi.fn();
+        renderDialog(onCreated);
+
+        fireEvent.change(nameInput(), { target: { value: 'Padrão A' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Add standard' }));
+
+        await waitFor(() => expect(onCreated).toHaveBeenCalledWith(created));
+        expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Standard added', type: 'success' }));
+        create.mockRestore();
     });
 });

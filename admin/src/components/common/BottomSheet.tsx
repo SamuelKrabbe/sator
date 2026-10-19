@@ -89,7 +89,8 @@ export function BottomSheet({
             maxW={asDialog ? dialogW : undefined}
             h={fitContent ? 'auto' : asDialog ? 'min(820px, 84dvh)' : `calc(100dvh - ${SHEET_TOP_GAP})`}
             maxH={fitContent ? (asDialog ? '84dvh' : `calc(100dvh - ${SHEET_TOP_GAP})`) : undefined}
-            pb={asDialog ? undefined : 'env(safe-area-inset-bottom)'}
+            // With a footer the inset lives there, so the content would pad it twice.
+            pb={asDialog || footer ? undefined : 'env(safe-area-inset-bottom)'}
             pl={asDialog ? undefined : 'env(safe-area-inset-left)'}
             pr={asDialog ? undefined : 'env(safe-area-inset-right)'}
             borderTopRadius="sheet"
@@ -116,7 +117,7 @@ export function BottomSheet({
                 justifyContent="center"
                 touchAction="none"
               >
-                <Box w="36px" h="4px" borderRadius="full" bg="border" />
+                <Box w="36px" h="4px" borderRadius="full" bg="outline" />
               </Box>
             )}
 

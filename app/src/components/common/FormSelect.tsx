@@ -62,7 +62,7 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
 
     return (
         <Field.Root invalid={isInvalid} disabled={disabled}>
-            <Field.Label textStyle="label" color="muted" mb={1}>
+            <Field.Label textStyle="label" color="muted" mb={2}>
                 {label}
             </Field.Label>
             <Select.Root
@@ -90,13 +90,14 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                         borderRadius="control"
                         px={2}
                         textStyle="body"
+                        // The chosen value reads as text; the empty prompt takes the inputs' own placeholder
+                        // colour, since the muted role is too close to text in dark.
+                        color="text"
+                        _placeholderShown={{ color: 'fg.muted/80' }}
                         _hover={{ borderColor: isInvalid ? 'danger' : 'outline' }}
                         aria-busy={loading || undefined}
                     >
-                        <Select.ValueText
-                            placeholder={t('common.selectOption')}
-                            color="muted"
-                        />
+                        <Select.ValueText placeholder={t('common.selectOption')} />
                     </Select.Trigger>
                     <Select.IndicatorGroup>
                         {loading ? <Spinner size="xs" color="muted" /> : <Select.Indicator color="muted" />}

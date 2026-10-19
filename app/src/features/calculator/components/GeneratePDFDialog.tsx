@@ -418,8 +418,15 @@ export function GeneratePdfDialog({
                                     />
 
                                     <Field.Root>
-                                        <Field.Label>{t('calculator.farmNameLabel')}</Field.Label>
+                                        <Field.Label textStyle="label" color="muted" mb={2}>{t('calculator.farmNameLabel')}</Field.Label>
                                         <Input
+                                            h={12}
+                                            px={2}
+                                            borderRadius="control"
+                                            borderColor="border"
+                                            textStyle="body"
+                                            color="text"
+                                            _hover={{ borderColor: 'outline' }}
                                             placeholder={t('calculator.farmNamePlaceholder')}
                                             value={clientData.farmName}
                                             onChange={handleInputChange('farmName')}
@@ -439,7 +446,8 @@ export function GeneratePdfDialog({
                             <Dialog.Footer gap={3}>
                                 <Button
                                     variant="ghost"
-                                    color="danger"
+                                    color="text"
+                                    minH={12}
                                     onClick={resetForm}
                                     disabled={isLoading}
                                 >
@@ -449,6 +457,7 @@ export function GeneratePdfDialog({
                                 <Button
                                     variant="ghost"
                                     color="primary"
+                                    minH={12}
                                     onClick={handleGenerate}
                                     loading={isLoading}
                                     disabled={isBrsLoading || brsUnavailable}

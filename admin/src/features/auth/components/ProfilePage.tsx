@@ -2,6 +2,7 @@ import {
     Box,
     Flex,
     Text,
+    chakra,
     Button,
     Input,
     Stack,
@@ -375,19 +376,19 @@ export function ProfilePage() {
                                 </Box>
 
                                 {avatarUrl && (
-                                    <Text
+                                    <chakra.button
+                                        type="button"
                                         textStyle="label"
                                         color="onPrimaryContainer/70"
+                                        bg="transparent"
+                                        p={0}
                                         cursor={avatarLoading ? "not-allowed" : "pointer"}
                                         _hover={avatarLoading ? undefined : { color: "onPrimaryContainer", textDecoration: "underline" }}
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            if (!avatarLoading) setRemoveAvatarDialogOpen(true);
-                                        }}
-                                        role="button"
+                                        disabled={avatarLoading}
+                                        onClick={() => setRemoveAvatarDialogOpen(true)}
                                     >
                                         {t('profile.removePhoto')}
-                                    </Text>
+                                    </chakra.button>
                                 )}
                                 <Box textAlign="center">
                                     <Text textStyle="cardTitle" color="onPrimaryContainer">

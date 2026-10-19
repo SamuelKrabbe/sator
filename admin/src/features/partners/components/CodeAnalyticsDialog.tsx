@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Box, Button, CloseButton, Dialog, Flex, HStack, Icon, Stack, Table, Text, useBreakpointValue, Portal } from "@chakra-ui/react";
 import { MdExpandMore, MdOutlineInsights } from "react-icons/md";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common";
 import { getPartnerBrandLoginAnalytics, type LoginAnalyticsBreakdown, type PartnerBrand } from "@/features/partners";
 import { useLanguage } from "@/i18n";
+import { deviceTypeLabel } from "@/utils/deviceType";
 
 interface Props {
     code: PartnerBrand | null;
-    title: string;
+    title: ReactNode;
     onClose: () => void;
 }
 
@@ -72,6 +73,7 @@ export function CodeAnalyticsDialog({ code, title, onClose }: Props) {
                                 <Stack gap={2}>
                                     {rows.map((row, i) => {
                                         const isExpanded = expandedRow === i;
+                                        const device = deviceTypeLabel(row.device_type, t);
                                         return (
                                             <Box
                                                 key={i}
@@ -100,9 +102,9 @@ export function CodeAnalyticsDialog({ code, title, onClose }: Props) {
                                                             </Text>
                                                             {/* A dash here would read as a dangling suffix on the
                                                                 browser name, so an unknown OS/device says nothing. */}
-                                                            {[row.os, row.device_type].filter(Boolean).length > 0 && (
+                                                            {[row.os, device].filter(Boolean).length > 0 && (
                                                                 <Text textStyle="bodySm" color="muted" truncate>
-                                                                    {[row.os, row.device_type].filter(Boolean).join(" · ")}
+                                                                    {[row.os, device].filter(Boolean).join(" · ")}
                                                                 </Text>
                                                             )}
                                                         </HStack>
@@ -135,7 +137,7 @@ export function CodeAnalyticsDialog({ code, title, onClose }: Props) {
                                                         {([
                                                             ['brandAnalytics.browser', row.browser],
                                                             ['brandAnalytics.os', row.os],
-                                                            ['brandAnalytics.device', row.device_type],
+                                                            ['brandAnalytics.device', device],
                                                             ['brandAnalytics.location', locationOf(row)],
                                                         ] as const).map(([key, value]) => (
                                                             <Box key={key}>
@@ -170,7 +172,7 @@ export function CodeAnalyticsDialog({ code, title, onClose }: Props) {
                                                 <Table.Row key={i}>
                                                     <Table.Cell>{row.browser || "—"}</Table.Cell>
                                                     <Table.Cell>{row.os || "—"}</Table.Cell>
-                                                    <Table.Cell>{row.device_type || "—"}</Table.Cell>
+                                                    <Table.Cell>{deviceTypeLabel(row.device_type, t) || "—"}</Table.Cell>
                                                     <Table.Cell>{locationOf(row)}</Table.Cell>
                                                     <Table.Cell>{row.event_count}</Table.Cell>
                                                 </Table.Row>

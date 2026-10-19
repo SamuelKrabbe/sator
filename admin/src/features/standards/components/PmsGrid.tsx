@@ -133,6 +133,12 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
         try {
             const updated = await updateStandard(standard.id, { detach: true });
             onDetached?.(updated);
+            toaster.create({
+                title: t('standards.detachedToast'),
+                type: "success",
+                duration: 3000,
+                closable: true,
+            });
         } catch {
             toaster.create({
                 title: t('standards.saveErrorDescription'),
@@ -177,6 +183,8 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
                                         size="xs"
                                         variant="outline"
                                         flexShrink={0}
+                                        // A thumb target below md; the dense desktop row keeps the xs height.
+                                        minH={{ base: 12, md: "auto" }}
                                         borderColor="primary"
                                         color="primary"
                                         _hover={{ bg: "onPrimaryContainer/10" }}

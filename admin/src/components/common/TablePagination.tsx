@@ -1,6 +1,7 @@
 import { Flex, Text, HStack, IconButton } from "@chakra-ui/react";
 import { MdChevronLeft, MdChevronRight } from "react-icons/md";
 import { useLanguage } from "@/i18n";
+import { touchTarget } from "@/theme/density";
 
 interface TablePaginationProps {
     page: number;
@@ -28,7 +29,7 @@ export function TablePagination({ page, totalPages, totalRecords, pageSize, onPa
             </Text>
             <HStack gap={1} flexShrink={0} alignSelf={{ base: "flex-end", sm: "auto" }}>
                 <IconButton
-                    size="sm" variant="ghost" color="muted" borderRadius="full"
+                    size="sm" {...touchTarget("sm")} variant="ghost" color="muted" borderRadius="full"
                     aria-label={t('pagination.previous')} disabled={page === 1}
                     onClick={() => onPageChange(page - 1)}
                     _hover={{ bg: "surfaceContainer.high", color: "primary" }}
@@ -39,7 +40,7 @@ export function TablePagination({ page, totalPages, totalRecords, pageSize, onPa
                     {page} / {totalPages}
                 </Text>
                 <IconButton
-                    size="sm" variant="ghost" color="muted" borderRadius="full"
+                    size="sm" {...touchTarget("sm")} variant="ghost" color="muted" borderRadius="full"
                     aria-label={t('pagination.next')} disabled={page === totalPages}
                     onClick={() => onPageChange(page + 1)}
                     _hover={{ bg: "surfaceContainer.high", color: "primary" }}

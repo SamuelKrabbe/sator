@@ -1,13 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { StandardResponse } from '@/features/standards';
 import { Provider } from '@/components/ui/provider';
+import { toaster } from '@/components/ui';
 import { EventsContext, type SSEEvent } from '@/features/events';
 import { LanguageProvider } from '@/i18n';
+import { getPmsValues } from '@/features/standards/api';
 import { StandardsSection } from './StandardsSection';
 
-const { getStandardsMock } = vi.hoisted(() => ({
+const { getStandardsMock, deleteStandardMock } = vi.hoisted(() => ({
     getStandardsMock: vi.fn(),
+    deleteStandardMock: vi.fn(),
 }));
 
 vi.mock('@/features/standards/api', () => ({
@@ -15,7 +19,7 @@ vi.mock('@/features/standards/api', () => ({
     getAllStandards: vi.fn(),
     createStandard: vi.fn(),
     updateStandard: vi.fn(),
-    deleteStandard: vi.fn(),
+    deleteStandard: deleteStandardMock,
     getPmsValues: vi.fn(),
     setPmsValue: vi.fn(),
     clearPmsValue: vi.fn(),
@@ -79,6 +83,28 @@ describe('StandardsSection', () => {
         ).toBeInTheDocument();
     });
 
+    it('offers to add the first standard from the empty state', async () => {
+        getStandardsMock.mockResolvedValue([]);
+        renderSection();
+
+        await userEvent.setup().click(await screen.findByRole('button', { name: 'Add standard' }));
+
+        expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('opens a standard\'s PMS values from its row without another fetch', async () => {
+        const getPms = vi.mocked(getPmsValues);
+        getPms.mockResolvedValue([]);
+        getStandardsMock.mockResolvedValue([standard()]);
+        renderSection();
+
+        await userEvent.setup().click(await screen.findByRole('button', { name: 'Padrão A' }));
+
+        expect(await screen.findByRole('dialog')).toBeInTheDocument();
+        await waitFor(() => expect(getPms).toHaveBeenCalledWith('standard-1'));
+        expect(getStandardsMock).toHaveBeenCalledTimes(1);
+    });
+
     it('renders the shared-with badge when a standard has shared_with entries', async () => {
         getStandardsMock.mockResolvedValue([
             standard({ shared_with: [{ brand_id: 'brand-2', brand_name: 'Other Brand' }] }),
@@ -104,5 +130,24 @@ describe('StandardsSection', () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
         expect(getStandardsMock).toHaveBeenCalledTimes(2);
         await waitFor(() => expect(getStandardsMock).toHaveBeenCalledTimes(3), { timeout: 2000 });
+    });
+});
+
+describe('StandardsSection delete', () => {
+    it('toasts that the standard was removed once the API accepts the delete', async () => {
+        const create = vi.spyOn(toaster, 'create').mockImplementation(() => '');
+        getStandardsMock.mockResolvedValue([standard()]);
+        deleteStandardMock.mockResolvedValue(undefined);
+        renderSection();
+
+        await screen.findByText('Padrão A');
+        const user = userEvent.setup();
+        await user.click(screen.getByRole('button', { name: 'More actions' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Delete standard' }));
+        await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+
+        await waitFor(() => expect(deleteStandardMock).toHaveBeenCalledWith('standard-1'));
+        await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Standard removed', type: 'success' })));
+        create.mockRestore();
     });
 });

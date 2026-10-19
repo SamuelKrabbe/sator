@@ -42,12 +42,14 @@ const VERDICT_KEYS: IndicatorKey[] = ['plantsPerHectare', 'costPerThousandPlants
 
 const usable = (n: number) => Number.isFinite(n) && n > 0
 
-function indicator(key: IndicatorKey, a: number, b: number, higherIsBetter: boolean): Indicator {
-  if (!usable(a) || !usable(b) || a === b) {
-    return { key, a, b, winner: null, deltaPercent: null, higherIsBetter }
-  }
+// Below this a delta reads "0,0%" on screen: a win nobody can see, which float noise
+// from the same ratio computed two ways would otherwise crown.
+const TIE_DELTA_PERCENT = 0.05
 
-  const aWins = higherIsBetter ? a > b : a < b
+function indicator(key: IndicatorKey, a: number, b: number, higherIsBetter: boolean): Indicator {
+  const noWinner = { key, a, b, winner: null, deltaPercent: null, higherIsBetter }
+  if (!usable(a) || !usable(b)) return noWinner
+
   const [high, low] = a > b ? [a, b] : [b, a]
 
   // Both read as the winner's advantage over the loser, but a cost advantage is
@@ -55,7 +57,9 @@ function indicator(key: IndicatorKey, a: number, b: number, higherIsBetter: bool
   const deltaPercent = higherIsBetter
     ? ((high - low) / low) * 100
     : ((high - low) / high) * 100
+  if (deltaPercent < TIE_DELTA_PERCENT) return noWinner
 
+  const aWins = higherIsBetter ? a > b : a < b
   return {
     key,
     a,

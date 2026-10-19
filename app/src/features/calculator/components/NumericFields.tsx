@@ -80,7 +80,8 @@ export function NumericFields({ form, onUpdate, showErrors }: NumericFieldsProps
                 boxSizing="border-box"
                 // Narrower sides than the recipe's: a "Novo" pill beside the label would wrap in a 360px half.
                 css={{
-                    '& [data-part="item"]': { flex: 1, justifyContent: 'center', paddingInline: 'var(--chakra-spacing-1)' },
+                    // 48px touch floor; the recipe's md item is 40px and minHeight beats its height.
+                    '& [data-part="item"]': { flex: 1, justifyContent: 'center', paddingInline: 'var(--chakra-spacing-1)', minHeight: 'var(--chakra-sizes-12)' },
                     '& [data-part="item-text"]': { whiteSpace: 'nowrap' },
                 }}
             >

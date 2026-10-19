@@ -8,7 +8,7 @@ import {
     Stack,
 } from "@chakra-ui/react";
 import { MdArrowBack } from "react-icons/md";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
     type LegalDocument,
     getDocuments,
@@ -19,8 +19,16 @@ import { HEADER_HEIGHT } from "@/constants/layout";
 import { ErrorState } from "@/components/common";
 import { density } from "@/theme/density";
 
-function BackButton({ label }: { label?: string }) {
+// A cold load (a shared link) has no in-app entry behind it, so Up goes home instead of
+// popping out of the app.
+function useBack() {
     const navigate = useNavigate();
+    const location = useLocation();
+    return () => (location.key === "default" ? navigate("/", { replace: true }) : navigate(-1));
+}
+
+function BackButton({ label }: { label?: string }) {
+    const back = useBack();
     const { t } = useLanguage();
     return (
         <Button
@@ -32,7 +40,7 @@ function BackButton({ label }: { label?: string }) {
             // The arrow is the leftmost mark on screen, so it sits on the title's edge rather
             // than inset by its own padding.
             ps={0}
-            onClick={() => navigate(-1)}
+            onClick={back}
         >
             <MdArrowBack /> {label ?? t('legal.backButton')}
         </Button>
@@ -40,7 +48,7 @@ function BackButton({ label }: { label?: string }) {
 }
 
 export function LegalPage() {
-    const navigate = useNavigate();
+    const back = useBack();
     const { document } = useParams();
     const { language, t } = useLanguage();
     const documents = getDocuments(language);
@@ -87,7 +95,7 @@ export function LegalPage() {
                     color="text"
                     _hover={{ bg: "surfaceContainer", color: "text" }}
                     borderRadius="full"
-                    onClick={() => navigate(-1)}
+                    onClick={back}
                 >
                     <MdArrowBack />
                 </IconButton>

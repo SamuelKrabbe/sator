@@ -1,9 +1,9 @@
 import { useState, useMemo } from "react";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import { Box, Flex, HStack, Link, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
-import { MdDeleteOutline, MdEdit, MdList, MdLockOpen, MdSearch, MdOutlineInsights } from "react-icons/md";
+import { MdDeleteOutline, MdEdit, MdList, MdLockOpen, MdSearch, MdSearchOff, MdOutlineInsights } from "react-icons/md";
 import { type CardAction, CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
-import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
+import { AppCombobox, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions, CreateAction } from "@/components/layout";
 import { type PartnerBrand, type UpdatePartnerBrandRequest } from "@/features/partners/types";
 import { unlockPartnerBrandLogin } from "@/features/partners/api";
@@ -86,6 +86,9 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
         return allBrands.filter((b) => sold.has(b.id));
     }, [partnerId, allBrands, allCodes]);
 
+    const partnerChoices = useMemo(() => partners.map((p) => ({ value: p.id, label: p.name })), [partners]);
+    const brandChoices = useMemo(() => brandOptions.map((b) => ({ value: b.id, label: b.name })), [brandOptions]);
+
     const filtered = allCodes.filter((c) => {
         if (partnerFilter && c.partner_id !== partnerFilter) return false;
         if (brandFilter && c.brand_id !== brandFilter) return false;
@@ -103,6 +106,17 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
         const [pb, bb] = nameOf(b);
         return pa.localeCompare(pb) || ba.localeCompare(bb) || a.code.localeCompare(b.code);
     });
+    // A partner's or brand's tab scopes the list itself, so only the rest counts as a filter the reader set.
+    const hasNoCodes = allCodes.every((c) => (!!partnerId && c.partner_id !== partnerId) || (!!brandId && c.brand_id !== brandId));
+    const isFiltered = (!partnerId && !!partnerFilter) || (!brandId && !!brandFilter);
+    const clearSearch = () => {
+        setSearch("");
+        setPage(1);
+        const next = new URLSearchParams(searchParams);
+        if (!partnerId) next.delete("partner");
+        if (!brandId) next.delete("brand");
+        setSearchParams(next);
+    };
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     // A delete or a sync can empty the last page under the reader.
     const currentPage = Math.min(page, totalPages);
@@ -113,8 +127,12 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
         paginated.map((c) => (partnerId ? brandsById.get(c.brand_id) : partnersById.get(c.partner_id))?.logo_image_id),
     );
 
-    const titleOf = (c: PartnerBrand) =>
-        `${partnersById.get(c.partner_id)?.name ?? ""} · ${brandsById.get(c.brand_id)?.name ?? ""}`;
+    const titleOf = (c: PartnerBrand) => (
+        <>
+            {partnersById.get(c.partner_id)?.name ?? ""} · {brandsById.get(c.brand_id)?.name ?? ""} ·{" "}
+            <Text as="span" fontFamily="mono">{c.code}</Text>
+        </>
+    );
 
     const errorDescription = (err: unknown): string => {
         if (err instanceof ApiError && err.code === 'partner_brand_exists') return t('codes.pairExistsError');
@@ -232,27 +250,29 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
     const filters = (
         <>
             {!partnerId && (
-                <AppSelect
+                <AppCombobox
                     w={{ base: "full", md: "auto" }}
                     minW={{ md: "200px" }}
+                    noMatchText={t('common.noMatch')}
                     label={t('codes.partnerFilterLabel')}
                     placeholder={t('codes.allPartnersOption')}
                     emptyOptionLabel={t('codes.allPartnersOption')}
                     value={partnerFilter}
                     onValueChange={(id) => setFilter("partner", id)}
-                    options={partners.map((p) => ({ value: p.id, label: p.name }))}
+                    options={partnerChoices}
                 />
             )}
             {!brandId && (
-                <AppSelect
+                <AppCombobox
                     w={{ base: "full", md: "auto" }}
                     minW={{ md: "200px" }}
+                    noMatchText={t('common.noMatch')}
                     label={t('codes.brandFilterLabel')}
                     placeholder={t('codes.allBrandsOption')}
                     emptyOptionLabel={t('codes.allBrandsOption')}
                     value={brandFilter}
                     onValueChange={(id) => setFilter("brand", id)}
-                    options={brandOptions.map((b) => ({ value: b.id, label: b.name }))}
+                    options={brandChoices}
                 />
             )}
         </>
@@ -289,8 +309,22 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
                         and side by side at 360 both read "Todos os…": below md they stack over the list. */}
                     {!isTable && <Stack gap={2} mb={4}>{filters}</Stack>}
 
-                    {paginated.length === 0 ? (
-                        <EmptyState icon={MdList} title={t('codes.emptyState')} />
+                    {filtered.length === 0 ? (
+                        hasNoCodes ? (
+                            <EmptyState
+                                icon={MdList}
+                                title={t('codes.emptyTitle')}
+                                description={t('codes.emptyDescription')}
+                                action={{ label: t('codes.addButton'), onClick: handleAdd }}
+                            />
+                        ) : (
+                            <EmptyState
+                                icon={MdSearchOff}
+                                title={t('searchBar.noResults')}
+                                description={isFiltered ? t('searchBar.noResultsFilterHint') : t('searchBar.noResultsHint')}
+                                action={{ label: isFiltered ? t('searchBar.clearFilters') : t('searchBar.clear'), onClick: clearSearch }}
+                            />
+                        )
                     ) : isTable ? (
                         <Box bg="surface" border="1px solid" borderColor="border" borderRadius="surface" overflowX="auto">
                             <Table.Root>
@@ -349,13 +383,15 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
                         </Stack>
                     )}
 
-                    <TablePagination
-                        page={currentPage}
-                        totalPages={totalPages}
-                        totalRecords={filtered.length}
-                        pageSize={PAGE_SIZE}
-                        onPageChange={setPage}
-                    />
+                    {filtered.length > 0 && (
+                        <TablePagination
+                            page={currentPage}
+                            totalPages={totalPages}
+                            totalRecords={filtered.length}
+                            pageSize={PAGE_SIZE}
+                            onPageChange={setPage}
+                        />
+                    )}
                 </>
             )}
 
@@ -373,7 +409,7 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
 
             <CodeAnalyticsDialog
                 code={analyticsCode}
-                title={analyticsCode ? titleOf(analyticsCode) : ""}
+                title={analyticsCode ? titleOf(analyticsCode) : null}
                 onClose={() => setAnalyticsCode(null)}
             />
 
@@ -381,7 +417,7 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
                 open={!!deletingCode}
                 title={t('codes.deleteDialogTitle', { code: deletingCode?.code ?? '' })}
                 description={deletingCode?.is_test ? t('codes.deleteTestDialogBody') : t('codes.deleteDialogBody')}
-                confirmLabel={t('partners.confirmButton')}
+                confirmLabel={t('codes.deleteConfirmButton')}
                 isLoading={isDeleting}
                 onConfirm={handleDeleteConfirm}
                 onClose={() => setDeletingCode(null)}

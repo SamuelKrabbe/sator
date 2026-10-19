@@ -46,4 +46,18 @@ describe('ComparisonCard', () => {
         expect(screen.queryByText('Meta')).not.toBeInTheDocument()
         expect(container).not.toHaveTextContent('undefined')
     })
+
+    it('writes the PMS with the locale decimal comma', () => {
+        renderCard({ ...entry(), result: { ...entry().result, pms: '9.5' } })
+
+        expect(screen.getByText('PMS (g)').parentElement).toHaveTextContent('9,5')
+        expect(screen.queryByText('9.5')).not.toBeInTheDocument()
+    })
+
+    it('labels line spacing with the form label, which carries its unit', () => {
+        renderCard(entry({ plantationMethod: 'inline', plantationLineSpacing: '50' }))
+
+        expect(screen.getByText('Espaçamento entre linhas (cm)').parentElement).toHaveTextContent('50')
+        expect(screen.queryByText('Espaçamento entre Linhas')).not.toBeInTheDocument()
+    })
 })

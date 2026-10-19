@@ -75,7 +75,11 @@ const IndicatorBar = memo(({ label, value }: { label: string; value: number | nu
                         key={i}
                         height="100%"
                         borderRadius="full"
-                        bg={i < safeValue ? color : "border"}
+                        // Empty segments are hollow rings in `outline` (3:1 on the card): a
+                        // solid `border` track vanished, and with it the "out of 20" scale.
+                        bg={i < safeValue ? color : "transparent"}
+                        border="2px solid"
+                        borderColor={i < safeValue ? color : "outline"}
                         transition="background-color 0.2s"
                         style={{ transitionDelay: `${i * 20}ms` }}
                     />
@@ -237,7 +241,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         <SectionHeader>{t('cultivars.technicalSpecs')}</SectionHeader>
                         <Grid
                             templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }}
-                            gap={6}
+                            gap={{ base: 0, md: 6 }}
                             divideX={{ md: '1px' }}
                             divideColor={{ md: 'border' }}
                         >
@@ -256,7 +260,8 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                 />
                                 <DetailRow label={t('cultivars.height')} value={formatRange(details.height_cm, 'cm', t)} />
                             </Stack>
-                            <Stack gap={0} divideY="1px" divideColor="border" pl={{ md: 6 }}>
+                            {/* Stacked on a phone the halves read as one list, so the seam gets a rule, not a gap. */}
+                            <Stack gap={0} divideY="1px" divideColor="border" pl={{ md: 6 }} borderTopWidth={{ base: '1px', md: 0 }} borderColor="border">
                                 <DetailRow label={t('cultivars.rainfall')} value={details.rainfall_min_mm != null ? t('cultivars.rainfallAbove', { value: details.rainfall_min_mm }) : undefined} />
                                 <DetailRow label={t('cultivars.protein')} value={formatRange(details.dry_matter_protein_percent, 'percent', t)} />
                                 <DetailRow label={t('cultivars.sowingDepth')} value={formatRange(details.sowing_depth_cm, 'cm', t)} />
@@ -266,7 +271,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                     </Box>
                     <Box px={4} py={3} borderTopWidth="1px" borderColor="border">
                         <HStack justify="space-between" align="center" w="full">
-                            <HStack gap={2} opacity={0.5}>
+                            <HStack gap={2}>
                                 <Text textStyle="label" color="muted">{t('cultivars.source')}</Text>
                                 <Text textStyle="label" color="muted">EMBRAPA</Text>
                             </HStack>

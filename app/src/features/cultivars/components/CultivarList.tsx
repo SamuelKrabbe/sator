@@ -1,5 +1,5 @@
 import { Box, Card, Flex, Icon, Stack, Text } from '@chakra-ui/react'
-import { useState, lazy, memo, useCallback, useEffect, useMemo, Suspense } from 'react'
+import { useState, lazy, type KeyboardEvent, memo, useCallback, useEffect, useMemo, Suspense } from 'react'
 import { MdGrass, MdList, MdSearchOff } from "react-icons/md";
 import { useLanguage } from '@/i18n'
 import { toDisplayFormat } from '@/utils/formatting'
@@ -29,6 +29,7 @@ export function CultivarList() {
     const [isOpen, setIsOpen] = useState(false)
     const [search, setSearch] = useState('')
 
+    const isFiltering = search.trim() !== ''
     const visibleCultivars = useMemo(() => {
         const term = foldForSearch(search.trim())
         if (!term) return cultivars
@@ -65,8 +66,9 @@ export function CultivarList() {
                         <Stack gap={3} mb={4}>
                             <SearchBar value={search} onChange={setSearch} placeholder={t('cultivars.searchPlaceholder')} />
                             <Text textStyle="label" color="primary">
-                                {cultivarsCount}{' '}
-                                {cultivarsCount === 1 ? t('cultivars.cultivarAvailable') : t('cultivars.cultivarsAvailable')}
+                                {isFiltering
+                                    ? t('cultivars.countFiltered', { shown: visibleCultivars.length, total: cultivarsCount })
+                                    : `${cultivarsCount} ${cultivarsCount === 1 ? t('cultivars.cultivarAvailable') : t('cultivars.cultivarsAvailable')}`}
                             </Text>
                         </Stack>
                         {visibleCultivars.length === 0 ? (
@@ -116,6 +118,12 @@ function formatStandardPms(value: number | undefined, locale: string): string {
 const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect }: CultivarCardProps) {
     const { t, locale } = useLanguage();
     const handleClick = useCallback(() => onSelect(cultivar.id), [onSelect, cultivar.id]);
+    // A div with role=button gets no native key activation; preventDefault on Space stops the page scrolling.
+    const handleKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return
+        e.preventDefault()
+        onSelect(cultivar.id)
+    }, [onSelect, cultivar.id]);
 
     return (
         <Card.Root
@@ -134,6 +142,7 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect 
                 bg: "border",
             }}
             onClick={handleClick}
+            onKeyDown={handleKeyDown}
         >
             <Card.Body p={3}>
                 <Stack gap={2}>

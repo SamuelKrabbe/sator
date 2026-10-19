@@ -50,6 +50,12 @@ export function RenameStandardDialog({ standard, onClose, onRenamed }: Props) {
                 ...(isShared && detach ? { detach: true } : {}),
             });
             onRenamed(updated);
+            toaster.create({
+                title: t('standards.renamedToast'),
+                type: "success",
+                duration: 3000,
+                closable: true,
+            });
         } catch (err) {
             if (err instanceof ApiError && err.status === 409) {
                 setNameError(t('standards.duplicateName'));

@@ -1,5 +1,5 @@
 import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
-import { Box, Link, Stack, Tabs, Text } from "@chakra-ui/react";
+import { Link, Stack, Tabs, Text } from "@chakra-ui/react";
 import { MdSearchOff } from "react-icons/md";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common";
 // Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
@@ -112,9 +112,7 @@ export function BrandPage() {
                         </AboutCard>
                     </Tabs.Content>
                     <Tabs.Content value="standards" p={0}>
-                        <Box bg="surface" border="1px solid" borderColor="border" borderRadius="surface" p={{ base: 4, md: 6 }}>
-                            <StandardsSection brandId={brand.id} />
-                        </Box>
+                        <StandardsSection brandId={brand.id} />
                     </Tabs.Content>
                     <Tabs.Content value="codes" p={0}>
                         <CodesListContent brandId={brand.id} />
