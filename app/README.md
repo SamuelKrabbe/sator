@@ -264,7 +264,9 @@ form, comparison entries) goes through `normalizeForm`, since snapshots from bef
 
 Each share or download of a PDF, including a reshare from the history, is recorded as a
 negotiation (`features/negotiations`, `useRecordNegotiation`); a cancelled share records
-nothing. A reshare records the stored client and farm, not the form's. The record is
+nothing. A reshare records the stored client and farm, not the form's. A summary text
+("Enviar resumo", and "Compartilhar resumo" in the history) records too, as `format`
+`summary` with no client, `shared` or `copied` by what `shareOrCopyText` resolves to. The record is
 queued in a database of its own, `${appName}_outbox` (store `negotiation_queue`), because
 a version bump of `_local` or `lib/db` would throw VersionError on a rollback. It is the
 one store sign-out leaves alone: each item carries `sessionBrandId` and

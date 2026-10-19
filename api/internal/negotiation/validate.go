@@ -25,6 +25,9 @@ const (
 	kindComparison   = "comparison"
 	deliveryShared   = "shared"
 	deliveryDownload = "downloaded"
+	deliveryCopied   = "copied"
+	formatPDF        = "pdf"
+	formatSummary    = "summary"
 )
 
 func invalid(format string, args ...any) error {
@@ -40,8 +43,17 @@ func validateCreate(req CreateNegotiationRequest, now time.Time) (CreateNegotiat
 	if req.Kind != kindCalculation && req.Kind != kindComparison {
 		return req, invalid("kind must be calculation or comparison")
 	}
-	if req.Delivery != deliveryShared && req.Delivery != deliveryDownload {
-		return req, invalid("delivery must be shared or downloaded")
+	switch req.Format {
+	case formatPDF:
+		if req.Delivery != deliveryShared && req.Delivery != deliveryDownload {
+			return req, invalid("a pdf is delivered shared or downloaded")
+		}
+	case formatSummary:
+		if req.Delivery != deliveryShared && req.Delivery != deliveryCopied {
+			return req, invalid("a summary is delivered shared or copied")
+		}
+	default:
+		return req, invalid("format must be pdf or summary")
 	}
 	if req.Currency != "BRL" && req.Currency != "USD" {
 		return req, invalid("currency must be BRL or USD")

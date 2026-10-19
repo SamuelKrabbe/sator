@@ -4,7 +4,51 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 )
+
+func TestExportRecords_TranslatesCodesAndAlignsWithTheHeader(t *testing.T) {
+	row := sqlc.ListNegotiationExportRowsRow{
+		DeliveredAt: time.Date(2026, 10, 19, 15, 0, 0, 0, time.UTC),
+		Kind:        "comparison", Delivery: "copied", Format: "summary", Currency: "BRL",
+	}
+	rec := exportRecords([]sqlc.ListNegotiationExportRowsRow{row})[0]
+	if len(rec) != len(exportHeader) {
+		t.Fatalf("a record has %d cells, the header %d", len(rec), len(exportHeader))
+	}
+	col := func(name string) string {
+		for i, h := range exportHeader {
+			if h == name {
+				return rec[i]
+			}
+		}
+		t.Fatalf("header %q missing", name)
+		return ""
+	}
+	for name, want := range map[string]string{"Tipo": "Comparação", "Entrega": "Copiado", "Formato": "Resumo"} {
+		if got := col(name); got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+	if exportHeader[3] != "Formato" || exportHeader[2] != "Entrega" {
+		t.Errorf("Formato must follow Entrega, header starts %v", exportHeader[:4])
+	}
+}
+
+func TestLabelPT(t *testing.T) {
+	for in, want := range map[string]string{
+		"calculation": "Cálculo", "comparison": "Comparação",
+		"shared": "Compartilhado", "downloaded": "Baixado", "copied": "Copiado",
+		"pdf": "PDF", "summary": "Resumo",
+		"other": "other", "": "",
+	} {
+		if got := labelPT(in); got != want {
+			t.Errorf("labelPT(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
 
 func TestWriteCSV_BOMSemicolonAndCRLF(t *testing.T) {
 	var buf bytes.Buffer

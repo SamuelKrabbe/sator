@@ -79,6 +79,7 @@ func (s *Service) Create(
 		BrandName:      seller.BrandName,
 		Kind:           req.Kind,
 		Delivery:       req.Delivery,
+		Format:         req.Format,
 		Currency:       req.Currency,
 		ClientName:     req.ClientName,
 		FarmName:       req.FarmName,

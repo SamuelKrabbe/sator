@@ -13,6 +13,7 @@ import { anonymizeNegotiation, getNegotiation } from "../api/negotiationReports"
 import { useReportResource } from "../hooks/useReportResource";
 import type { DetailItem, NegotiationDetail } from "../types/report";
 import { formatCount, formatDateTime, formatMoney } from "../utils/format";
+import { DELIVERED_AT_KEYS, DELIVERY_KEYS, FORMAT_KEYS } from "../utils/labels";
 
 // Delivery and arrival differ when the seller was offline; past this the location is the later one.
 const LATE_ARRIVAL_MS = 10 * 60 * 1000;
@@ -169,7 +170,7 @@ export function NegotiationDetailPage() {
             <Box minW={0}>
               <Text as="h2" textStyle="sectionTitle" color="text" overflowWrap="anywhere">{data.client_name || t("reports.unnamed")}</Text>
               <Text textStyle="body" color="muted">
-                {t(data.delivery === "shared" ? "reports.detailSentAt" : "reports.detailDownloadedAt", { date: formatDateTime(data.delivered_at, locale) })}
+                {t(DELIVERED_AT_KEYS[data.format][data.delivery], { date: formatDateTime(data.delivered_at, locale) })}
               </Text>
               {late && <Text textStyle="bodySm" color="muted">{t("reports.detailReceivedLate", { date: formatDateTime(data.received_at, locale) })}</Text>}
               {data.anonymized_at && <Text textStyle="bodySm" color="muted">{t("reports.anonymizedAt", { date: formatDateTime(data.anonymized_at, locale) })}</Text>}
@@ -185,7 +186,8 @@ export function NegotiationDetailPage() {
             <Fact label={t("reports.detailLocation")} value={place || "—"} />
             <Fact label={t("reports.detailClient")} value={data.client_name || t("reports.unnamed")} />
             <Fact label={t("reports.detailFarm")} value={data.farm_name || "—"} />
-            <Fact label={t("reports.detailDelivery")} value={t(data.delivery === "shared" ? "reports.deliveryShared" : "reports.deliveryDownloaded")} />
+            <Fact label={t("reports.detailFormat")} value={t(FORMAT_KEYS[data.format])} />
+            <Fact label={t("reports.detailDelivery")} value={t(DELIVERY_KEYS[data.delivery])} />
             <Fact label={t("reports.detailKind")} value={t(comparison ? "reports.kindComparison" : "reports.kindCalculation")} />
           </FactGrid>
         </Stack>

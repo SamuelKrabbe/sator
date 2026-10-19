@@ -52,7 +52,7 @@ internal/
 ├── image/             # S3-compatible storage for partner/brand/user images
 ├── legal/             # server-side record of accepted document versions
 ├── loginanalytics/    # per-login telemetry rows
-├── negotiation/       # delivered PDFs: brand write endpoint, staff reports, CSV
+├── negotiation/       # delivered PDFs and summaries: brand write endpoint, staff reports, CSV
 ├── reportquery/       # the report query parser (ranges, compare, filters) shared by negotiation and usage
 ├── usage/             # daily usage ping and staff usage reports
 ├── my_errors/         # domain errors and their HTTP status mapping
@@ -166,14 +166,17 @@ maps that FK's constraint name to `partner_in_footer`, not `brand_resold`.
 
 ### Negotiations
 
-A negotiation is a delivered PDF (`negotiations`, plus `negotiation_items` at
-position 0 and, for a comparison, 1; migration `00031`). The seller is snapshotted
+A negotiation is a delivered quote: a PDF or a plain-text summary (`format` `pdf` or
+`summary`, migration `00034`; `delivery` is `shared`/`downloaded` for a PDF and
+`shared`/`copied` for a summary, enforced by a check constraint and by validation).
+Rows live in `negotiations`, plus `negotiation_items` at position 0 and, for a
+comparison, 1 (migration `00031`). The seller is snapshotted
 (`code`, `partner_name`, `brand_name`), the FKs are `ON DELETE SET NULL`, and a
 statement-level trigger deletes rows older than 5 years from `received_at`.
 
 | Route | Who | Notes |
 |---|---|---|
-| `POST /negotiations` | brand session (`brandOnly`) | id is device-generated: 201 new, 200 the caller's own duplicate (no second event), 409 `negotiation_id_conflict` if another code holds it; names over 200 characters are cut, not refused |
+| `POST /negotiations` | brand session (`brandOnly`) | `format` is required (`pdf`\|`summary`); id is device-generated: 201 new, 200 the caller's own duplicate (no second event), 409 `negotiation_id_conflict` if another code holds it; names over 200 characters are cut, not refused |
 | `GET /reports/negotiations/summary` | staff | totals, compare totals, series, granularity |
 | `GET /reports/negotiations/breakdown` | staff | `dimension=brand\|partner\|code\|city\|state\|cultivar\|client`, 25 per page |
 | `GET /reports/negotiations`, `/{id}`, `/export` | superuser | list, full record, CSV |
@@ -192,7 +195,7 @@ Rules worth knowing: day and month buckets are `America/Sao_Paulo` on
 USD are never converted; a negotiation without an area counts in `no_area` with 0 kg;
 `delivered_at` is clamped into the last 30 days so a wrong device clock loses nothing.
 Geo comes from the request IP at receipt (looked up before `s.db.Begin`) and the IP is
-never stored. The CSV is `;`-separated with a BOM, one row per item, and a cell
+never stored. Reports count a summary like a PDF (count, volume, value); the list and detail carry `format`. The CSV is `;`-separated with a BOM, one row per item, has a `Formato` column after `Entrega`, shows `kind`/`delivery`/`format` in Portuguese (`Cálculo`, `Compartilhado`, `Baixado`, `Copiado`, `PDF`, `Resumo`; an unknown code passes through), and a cell
 starting with `=`, `+`, `-`, `@`, tab or CR gets a leading `'`. `negotiations` is not
 on the brand sessions' SSE allowlist.
 
@@ -211,7 +214,7 @@ so a ping committed just past midnight still lands in its month.
 | Route | Who | Notes |
 |---|---|---|
 | `POST /usage/ping` | brand session (`brandOnly`) | body `{device_id}`; 204, no event |
-| `GET /reports/usage/summary` | staff | totals, compare totals, series, granularity, `rollup` flags |
+| `GET /reports/usage/summary` | staff | totals (`pdfs_sent` and `summaries_sent`, split by negotiation format), compare totals, series, granularity, `rollup` flags |
 | `GET /reports/usage/breakdown` | staff | `dimension` incl. `device_type`, `os` (raw window only) |
 | `GET /reports/usage/inactive` | staff | codes with no ping in the period |
 

@@ -139,6 +139,7 @@ export function GeneratePdfDialog({
         if (!spvResult || !spvFormState) return;
         recordNegotiation({
             kind: 'calculation',
+            format: 'pdf',
             delivery,
             client,
             entries: [{

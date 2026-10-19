@@ -37,6 +37,7 @@ func validRequest() CreateNegotiationRequest {
 		ID:          uuid.New(),
 		Kind:        "calculation",
 		Delivery:    "shared",
+		Format:      "pdf",
 		Currency:    "BRL",
 		ClientName:  "Fulano",
 		FarmName:    "Fazenda Boa",
@@ -75,16 +76,44 @@ func TestValidateCreate_AcceptsValidRequests(t *testing.T) {
 
 func TestValidateCreate_RejectsEnumsOutsideTheirSets(t *testing.T) {
 	cases := map[string]func(*CreateNegotiationRequest){
-		"kind":     func(r *CreateNegotiationRequest) { r.Kind = "sale" },
-		"delivery": func(r *CreateNegotiationRequest) { r.Delivery = "printed" },
-		"currency": func(r *CreateNegotiationRequest) { r.Currency = "EUR" },
-		"empty":    func(r *CreateNegotiationRequest) { r.Currency = "" },
+		"kind":      func(r *CreateNegotiationRequest) { r.Kind = "sale" },
+		"delivery":  func(r *CreateNegotiationRequest) { r.Delivery = "printed" },
+		"format":    func(r *CreateNegotiationRequest) { r.Format = "image" },
+		"no format": func(r *CreateNegotiationRequest) { r.Format = "" },
+		"currency":  func(r *CreateNegotiationRequest) { r.Currency = "EUR" },
+		"empty":     func(r *CreateNegotiationRequest) { r.Currency = "" },
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {
 			r := validRequest()
 			mutate(&r)
 			requireInvalid(t, r)
+		})
+	}
+}
+
+func TestValidateCreate_DeliveryMustFitTheFormat(t *testing.T) {
+	for _, tc := range []struct {
+		format, delivery string
+		ok               bool
+	}{
+		{"pdf", "shared", true},
+		{"pdf", "downloaded", true},
+		{"pdf", "copied", false},
+		{"summary", "shared", true},
+		{"summary", "copied", true},
+		{"summary", "downloaded", false},
+	} {
+		t.Run(tc.format+"/"+tc.delivery, func(t *testing.T) {
+			r := validRequest()
+			r.Format, r.Delivery = tc.format, tc.delivery
+			_, err := validateCreate(r, testNow)
+			if tc.ok && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if !tc.ok && !errors.Is(err, myerrors.ErrInvalidNegotiation) {
+				t.Fatalf("expected ErrInvalidNegotiation, got %v", err)
+			}
 		})
 	}
 }

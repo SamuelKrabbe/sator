@@ -109,6 +109,7 @@ export function ComparisonPdfDialog({ entries, onPdfDelivered, reshare }: Compar
         if (!a || !b) return;
         recordNegotiation({
             kind: 'comparison',
+            format: 'pdf',
             delivery,
             client,
             // The PDF's own A then B, which is add order: reports count position 0.

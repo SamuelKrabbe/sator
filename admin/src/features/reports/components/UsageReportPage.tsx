@@ -163,6 +163,13 @@ export function UsageReportPage() {
                   previous={data.compare_totals.pdfs_sent}
                   to={negotiationsLink(search)}
                 />
+                <ScoreCard
+                  label={t("reports.usageCardSummaries")}
+                  value={formatCount(data.totals.summaries_sent, locale)}
+                  current={data.totals.summaries_sent}
+                  previous={data.compare_totals.summaries_sent}
+                  to={negotiationsLink(search)}
+                />
               </ScorecardGrid>
               {data.rollup && <Text role="note" textStyle="bodySm" color="muted">{t("reports.usageRollupNote")}</Text>}
             </Stack>

@@ -23,7 +23,7 @@ function item(position: number, name: string): DetailItem {
 function detail(overrides: Partial<NegotiationDetail> = {}): NegotiationDetail {
     return {
         id: 'n1', partner_brand_id: 'pb', partner_id: 'p', brand_id: 'b', code: '1234', partner_name: 'Basso', brand_name: 'Alfa',
-        kind: 'calculation', delivery: 'shared', currency: 'BRL', client_name: 'Ana Souza', farm_name: 'Boa Vista', city: 'Sorriso',
+        kind: 'calculation', format: 'pdf', delivery: 'shared', currency: 'BRL', client_name: 'Ana Souza', farm_name: 'Boa Vista', city: 'Sorriso',
         state: 'MT', country: 'BR', delivered_at: '2026-10-15T15:00:00Z', received_at: '2026-10-15T15:00:05Z', anonymized_at: null,
         items: [item(0, 'BRS Piatã')], ...overrides,
     }
@@ -65,6 +65,22 @@ describe('NegotiationDetailPage', () => {
         renderPage()
         expect(await screen.findByText(/PDF baixado em 15\/10\/2026/)).toBeInTheDocument()
         expect(screen.getByText(/Registrada em 16\/10\/2026.*depois do envio/)).toBeInTheDocument()
+    })
+
+    it('labels a copied summary and falls back to the unnamed client', async () => {
+        api.getNegotiation.mockResolvedValue(detail({ format: 'summary', delivery: 'copied', client_name: '', farm_name: '' }))
+        renderPage()
+        expect(await screen.findByText(/Resumo copiado em 15\/10\/2026/)).toBeInTheDocument()
+        expect(screen.queryByText(/PDF/)).not.toBeInTheDocument()
+        expect(screen.getByText('Formato').nextSibling).toHaveTextContent('Resumo')
+        expect(screen.getByText('Entrega').nextSibling).toHaveTextContent('Copiado')
+        expect(screen.getAllByText('Sem nome').length).toBeGreaterThan(0)
+    })
+
+    it('says a shared summary was sent', async () => {
+        api.getNegotiation.mockResolvedValue(detail({ format: 'summary', delivery: 'shared' }))
+        renderPage()
+        expect(await screen.findByText(/Resumo enviado em 15\/10\/2026/)).toBeInTheDocument()
     })
 
     it('shows both items of a comparison', async () => {

@@ -60,13 +60,18 @@ export interface BreakdownResponse {
   total_rows: number;
 }
 
+export type NegotiationFormat = "pdf" | "summary";
+
+export type NegotiationDelivery = "shared" | "downloaded" | "copied";
+
 export interface ListRow {
   id: string;
   delivered_at: string;
   client_name: string;
   farm_name: string;
   kind: "calculation" | "comparison";
-  delivery: "shared" | "downloaded";
+  format: NegotiationFormat;
+  delivery: NegotiationDelivery;
   cultivar_names: string[];
   partner_name: string;
   brand_name: string;
@@ -105,7 +110,8 @@ export interface NegotiationDetail {
   partner_name: string;
   brand_name: string;
   kind: "calculation" | "comparison";
-  delivery: "shared" | "downloaded";
+  format: NegotiationFormat;
+  delivery: NegotiationDelivery;
   currency: "BRL" | "USD";
   client_name: string;
   farm_name: string;

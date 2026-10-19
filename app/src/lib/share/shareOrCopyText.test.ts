@@ -71,4 +71,26 @@ describe('shareOrCopyText', () => {
     await vi.waitFor(() => expect(create).toHaveBeenCalledOnce())
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Não foi possível copiar', type: 'error' }))
   })
+
+  // The caller records the delivery from this, so a dismissal must never read as sent.
+  it('resolves to how the text left the app', async () => {
+    stub('share', async () => {})
+    await expect(shareOrCopyText('resumo', messages)).resolves.toBe('shared')
+
+    stub('share', async () => {
+      throw new DOMException('dismissed', 'AbortError')
+    })
+    await expect(shareOrCopyText('resumo', messages)).resolves.toBeNull()
+
+    Reflect.deleteProperty(navigator, 'share')
+    stub('clipboard', { writeText: async () => {} })
+    await expect(shareOrCopyText('resumo', messages)).resolves.toBe('copied')
+
+    stub('clipboard', {
+      writeText: async () => {
+        throw new Error('denied')
+      },
+    })
+    await expect(shareOrCopyText('resumo', messages)).resolves.toBeNull()
+  })
 })

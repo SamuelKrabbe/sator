@@ -2,7 +2,8 @@ import type { ClientData, FormState, Result } from '@/features/calculator'
 import type { Language } from '@/i18n'
 
 export type NegotiationKind = 'calculation' | 'comparison'
-export type NegotiationDelivery = 'shared' | 'downloaded'
+export type NegotiationFormat = 'pdf' | 'summary'
+export type NegotiationDelivery = 'shared' | 'downloaded' | 'copied'
 export type NegotiationCurrency = 'BRL' | 'USD'
 
 // Field names are the API's own: it rejects unknown fields.
@@ -22,6 +23,7 @@ export interface NegotiationItemPayload {
 export interface NegotiationPayload {
   id: string
   kind: NegotiationKind
+  format: NegotiationFormat
   delivery: NegotiationDelivery
   currency: NegotiationCurrency
   client_name: string
@@ -37,13 +39,16 @@ export interface NegotiationEntryInput {
   areaHa: number | null
 }
 
-export interface BuildNegotiationInput {
+// A summary text names no client; only a PDF is made out to one.
+export type RecordNegotiationInput = {
   kind: NegotiationKind
-  delivery: NegotiationDelivery
-  client: ClientData
-  language: Language
   entries: readonly NegotiationEntryInput[]
-}
+} & (
+  | { format: 'pdf'; delivery: 'shared' | 'downloaded'; client: ClientData }
+  | { format: 'summary'; delivery: 'shared' | 'copied' }
+)
+
+export type BuildNegotiationInput = RecordNegotiationInput & { language: Language }
 
 export interface QueuedNegotiation {
   id: string

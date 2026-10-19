@@ -10,6 +10,7 @@ import { showUndoToast } from '@/components/ui'
 import { useAuth } from '@/features/auth'
 import { putHistory } from '@/features/history/storage/historyStorage'
 import { buildComparisonHistoryEntry } from '@/features/history/utils/comparisonHistory'
+import { parseEntryArea, useRecordNegotiation } from '@/features/negotiations'
 import { shareOrCopyText } from '@/lib/share'
 import { useWakeLock } from '../hooks/useWakeLock'
 import type { ComparisonLoad } from '../types/comparisonLoad'
@@ -33,6 +34,7 @@ export function ComparisonPage() {
     const navigate = useNavigate()
     const location = useLocation()
     const { brand } = useAuth()
+    const recordNegotiation = useRecordNegotiation()
     const { comparisons, removeComparison, insertComparison, replaceComparisons } = useComparisons()
     useWakeLock(comparisons.length > 0)
 
@@ -119,9 +121,22 @@ export function ComparisonPage() {
     // Built in the click, not ahead: navigator.share must run inside the gesture.
     const handleShare = () => {
         if (!a) return
-        shareOrCopyText(buildComparisonShareText({ a, b, metrics, labels, t, language, locale }), {
+        void shareOrCopyText(buildComparisonShareText({ a, b, metrics, labels, t, language, locale }), {
             copied: t('common.summaryCopied'),
             failed: t('common.copyFailed'),
+        }).then((delivery) => {
+            if (!delivery || !b) return
+            recordNegotiation({
+                kind: 'comparison',
+                format: 'summary',
+                delivery,
+                entries: [a, b].map((entry) => ({
+                    form: entry.form,
+                    result: entry.result,
+                    standardName: entry.standardName,
+                    areaHa: parseEntryArea(entry.areaHa, language),
+                })),
+            })
         })
     }
 

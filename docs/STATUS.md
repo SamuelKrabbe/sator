@@ -8,6 +8,11 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
+- **5.23.0: summaries count as negotiations.** A shared or copied summary text is a
+  negotiation with `format` `summary` and no client (migration `00034`); the usage report
+  shows "Resumos enviados" beside "PDFs enviados", and the CSV gains a Formato column with
+  Portuguese values for Excel. The phone PDF footer shrank from 36mm to 29mm with the client
+  notice. The dev phone check of 5.22.4 passed: the offline record arrived without a relaunch.
 - **Fixed in 5.22.4, from the dev phone check.** A report could carry the bundled Basso
   mark instead of the brand's logo, online or offline: R2 sends no `Vary: Origin`, the
   header avatar's `<img>` put the presigned URL in Chrome's HTTP cache without the CORS

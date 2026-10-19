@@ -66,6 +66,7 @@ type ListRow struct {
 	FarmName      string    `json:"farm_name"`
 	Kind          string    `json:"kind"`
 	Delivery      string    `json:"delivery"`
+	Format        string    `json:"format"`
 	CultivarNames []string  `json:"cultivar_names"`
 	PartnerName   string    `json:"partner_name"`
 	BrandName     string    `json:"brand_name"`
@@ -105,6 +106,7 @@ type DetailResponse struct {
 	BrandName      string       `json:"brand_name"`
 	Kind           string       `json:"kind"`
 	Delivery       string       `json:"delivery"`
+	Format         string       `json:"format"`
 	Currency       string       `json:"currency"`
 	ClientName     string       `json:"client_name"`
 	FarmName       string       `json:"farm_name"`

@@ -4,6 +4,7 @@ import { TablePagination } from "@/components/common";
 import { useLanguage } from "@/i18n";
 import type { ListRow } from "../types/report";
 import { formatCount, formatDate, formatMoney } from "../utils/format";
+import { FORMAT_KEYS } from "../utils/labels";
 
 export const LIST_PAGE_SIZE = 25;
 
@@ -52,7 +53,7 @@ export function NegotiationsList({ rows, totalRows, page, onPageChange }: Negoti
                   <Table.Cell textStyle="body">
                     {row.cultivar_names.join(", ")}
                     <Text as="span" display="block" textStyle="bodySm" color="muted">
-                      {t(row.kind === "comparison" ? "reports.kindComparison" : "reports.kindCalculation")}
+                      {t(FORMAT_KEYS[row.format])} · {t(row.kind === "comparison" ? "reports.kindComparison" : "reports.kindCalculation")}
                     </Text>
                   </Table.Cell>
                   <Table.Cell textStyle="body">

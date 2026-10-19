@@ -17,9 +17,12 @@ vi.mock('motion/react', async (importOriginal) => ({
   useReducedMotion: () => true,
 }))
 
+const { recordNegotiation } = vi.hoisted(() => ({ recordNegotiation: vi.fn() }))
+vi.mock('@/features/negotiations/hooks/useRecordNegotiation', () => ({ useRecordNegotiation: () => recordNegotiation }))
+
 vi.mock('@/lib/share', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/share')>()),
-  shareOrCopyText: vi.fn(),
+  shareOrCopyText: vi.fn(async () => null),
 }))
 
 // The dialog has its own suite; here only what the sheet hands it matters.
@@ -160,6 +163,7 @@ beforeEach(() => {
   resharingComparison.props = null
   onOpenChange.mockClear()
   vi.mocked(shareOrCopyText).mockClear()
+  recordNegotiation.mockClear()
   create = vi.spyOn(toaster, 'create')
   create.mockClear()
 })
@@ -350,6 +354,23 @@ describe('HistorySheet overflow menu', () => {
     expect(text).toContain('Podium')
     expect(text).toContain('312')
     expect(text).toContain('10')
+  })
+
+  it('records a copied summary as a negotiation, with the stored area', async () => {
+    vi.mocked(shareOrCopyText).mockResolvedValueOnce('copied')
+    const user = userEvent.setup()
+    await seed(entry('a', { areaHa: '10', standardName: 'Podium' }))
+    renderSheet()
+
+    await user.click(within(await openMenu(user, /Marandu/)).getByRole('menuitem', { name: 'Compartilhar resumo' }))
+
+    await vi.waitFor(() => expect(recordNegotiation).toHaveBeenCalledOnce())
+    expect(recordNegotiation).toHaveBeenCalledWith(expect.objectContaining({
+      kind: 'calculation',
+      format: 'summary',
+      delivery: 'copied',
+      entries: [expect.objectContaining({ standardName: 'Podium', areaHa: 10 })],
+    }))
   })
 
   it('"Reenviar PDF" rebuilds from the stored entry and writes no history', async () => {

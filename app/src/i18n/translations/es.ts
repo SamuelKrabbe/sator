@@ -336,7 +336,7 @@ export const es = {
     area: 'Área',
     totalSeeds: 'Semillas Totales',
     totalInvestment: 'Inversión Total',
-    footer: '{{appName}} (v{{version}}) · Documento generado automáticamente',
+    footer: 'Generado por {{appName}} v{{version}}',
     clientDataNotice: 'Nombre y finca registrados en Sator. Privacidad: suporte.calculadoraspv@gmail.com',
     layoutLabel: 'Formato del informe',
     layoutMobile: 'Celular',

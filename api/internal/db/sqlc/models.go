@@ -191,6 +191,7 @@ type Negotiation struct {
 	DeliveredAt    time.Time  `json:"delivered_at"`
 	ReceivedAt     time.Time  `json:"received_at"`
 	AnonymizedAt   *time.Time `json:"anonymized_at"`
+	Format         string     `json:"format"`
 }
 
 type NegotiationItem struct {

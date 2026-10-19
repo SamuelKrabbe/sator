@@ -1,12 +1,12 @@
 -- name: InsertNegotiation :one
 INSERT INTO negotiations (
     id, partner_brand_id, partner_id, brand_id, code, partner_name, brand_name,
-    kind, delivery, currency, client_name, farm_name,
+    kind, delivery, format, currency, client_name, farm_name,
     seller_city, seller_state, seller_country, delivered_at
 ) VALUES (
     sqlc.arg(id), sqlc.arg(partner_brand_id), sqlc.arg(partner_id), sqlc.arg(brand_id),
     sqlc.arg(code), sqlc.arg(partner_name), sqlc.arg(brand_name),
-    sqlc.arg(kind), sqlc.arg(delivery), sqlc.arg(currency),
+    sqlc.arg(kind), sqlc.arg(delivery), sqlc.arg(format), sqlc.arg(currency),
     sqlc.arg(client_name), sqlc.arg(farm_name),
     sqlc.arg(seller_city), sqlc.arg(seller_state), sqlc.arg(seller_country),
     sqlc.arg(delivered_at)
@@ -40,11 +40,15 @@ JOIN brands b ON b.id = pb.brand_id
 WHERE pb.id = $1;
 
 -- Every report counts a negotiation by its first item (position 0): a comparison's
--- second entry is stored but never added to a total. The range is half-open in
--- America/Sao_Paulo so the delivered_at index is used and a late-evening row keeps its day.
+-- second entry is stored but never added to a total. A summary is a delivered quote like a
+-- PDF, so count/volume/value take both; pdfs and summaries split the count by format.
+-- The range is half-open in America/Sao_Paulo so the delivered_at index is used and a
+-- late-evening row keeps its day.
 -- name: GetNegotiationTotals :one
 SELECT
     COUNT(*)::bigint AS count,
+    (COUNT(*) FILTER (WHERE n.format = 'pdf'))::bigint AS pdfs,
+    (COUNT(*) FILTER (WHERE n.format = 'summary'))::bigint AS summaries,
     COALESCE(SUM(i.volume_kg), 0)::float8 AS volume_kg,
     COALESCE(SUM(i.value) FILTER (WHERE n.currency = 'BRL'), 0)::float8 AS value_brl,
     COALESCE(SUM(i.value) FILTER (WHERE n.currency = 'USD'), 0)::float8 AS value_usd,
@@ -143,7 +147,7 @@ LIMIT sqlc.arg(page_limit)::int OFFSET sqlc.arg(page_offset)::int;
 -- name: ListNegotiations :many
 SELECT
     n.id, n.delivered_at, n.client_name, n.farm_name, n.partner_name, n.brand_name, n.code,
-    n.seller_city, n.seller_state, n.currency, n.kind, n.delivery,
+    n.seller_city, n.seller_state, n.currency, n.kind, n.delivery, n.format,
     i.volume_kg::float8 AS volume_kg,
     i.value::float8 AS value,
     (SELECT array_agg(x.cultivar_name ORDER BY x.position)
@@ -162,7 +166,7 @@ LIMIT sqlc.arg(page_limit)::int OFFSET sqlc.arg(page_offset)::int;
 
 -- name: ListNegotiationExportRows :many
 SELECT
-    n.id, n.delivered_at, n.kind, n.delivery, n.currency, n.client_name, n.farm_name,
+    n.id, n.delivered_at, n.kind, n.delivery, n.format, n.currency, n.client_name, n.farm_name,
     n.partner_name, n.brand_name, n.code, n.seller_city, n.seller_state,
     i.position, i.cultivar_name, i.standard_name, i.plantation_method, i.quantity_mode,
     COALESCE(i.area_ha, 0)::float8 AS area_ha, (i.area_ha IS NOT NULL)::boolean AS has_area,

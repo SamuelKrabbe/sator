@@ -52,7 +52,7 @@ const list: ListResponse = {
     total_rows: 3,
     rows: [{
         id: 'n1', delivered_at: '2026-10-15T15:00:00Z', client_name: 'Ana Souza', farm_name: 'Boa Vista', kind: 'calculation',
-        delivery: 'shared', cultivar_names: ['BRS Piatã'], partner_name: 'Basso', brand_name: 'Alfa', code: '1234',
+        format: 'pdf', delivery: 'shared', cultivar_names: ['BRS Piatã'], partner_name: 'Basso', brand_name: 'Alfa', code: '1234',
         city: 'Sorriso', state: 'MT', volume_kg: 500, value: 1500, currency: 'BRL',
     }],
 }
@@ -129,6 +129,21 @@ describe('NegotiationsReportPage', () => {
         expect(await screen.findByText('Negociações no período')).toBeInTheDocument()
         expect(screen.getByText('Ana Souza')).toBeInTheDocument()
         expect(screen.getByRole('button', { name: /Exportar CSV/ })).toBeInTheDocument()
+    })
+
+    it('labels each list row with its format and falls back to the unnamed client for a summary', async () => {
+        api.getNegotiationList.mockResolvedValue({
+            total_rows: 2,
+            rows: [
+                ...list.rows,
+                { ...list.rows[0], id: 'n2', client_name: '', farm_name: '', format: 'summary', delivery: 'copied', kind: 'comparison' },
+            ],
+        })
+        renderPage({ superuser: true })
+        const pdfRow = (await screen.findByRole('link', { name: 'Abrir negociação de Ana Souza' })).closest('tr') as HTMLElement
+        expect(within(pdfRow).getByText('PDF · Cálculo')).toBeInTheDocument()
+        const summaryRow = screen.getByRole('link', { name: 'Abrir negociação de Sem nome' }).closest('tr') as HTMLElement
+        expect(within(summaryRow).getByText('Resumo · Comparação')).toBeInTheDocument()
     })
 
     it('switches the chart metric when a scorecard is clicked and sorts the breakdown by it', async () => {

@@ -190,7 +190,7 @@ const MOBILE: PdfLayoutSpec = {
   marginX: MOBILE_MARGIN_X,
   contentWidth: MOBILE_CONTENT_WIDTH,
   pageTopY: 16,
-  bottomReserve: 32,
+  bottomReserve: 25,
   lineHeightFactor: 1.45,
   font: {
     eyebrow: 10,
@@ -230,7 +230,9 @@ const MOBILE: PdfLayoutSpec = {
       trace: { top: 1, bottom: 1, left: MOBILE_CELL_PAD_X, right: MOBILE_CELL_PAD_X },
     },
   },
-  footer: { top: 27, logoOffset: 2, logoHeight: 9, logoMaxWidth: 30, logoGap: 6, textOffset: 16, fill: false, noticeLines: 2, clientNotice: false },
+  // Sized to one line under the logos: the old 27mm held a wrapped line and empty space,
+  // a fifth of a phone screen on every page.
+  footer: { top: 20, logoOffset: 2, logoHeight: 8, logoMaxWidth: 30, logoGap: 6, textOffset: 14.5, fill: false, noticeLines: 2, clientNotice: false },
   watermark: {
     targetArea: A4_WATERMARK_AREA * MOBILE_AREA_RATIO,
     maxWidth: MOBILE_CONTENT_WIDTH,

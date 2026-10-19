@@ -80,8 +80,10 @@ type Querier interface {
 	GetNegotiation(ctx context.Context, id uuid.UUID) (Negotiation, error)
 	GetNegotiationOwner(ctx context.Context, id uuid.UUID) (*uuid.UUID, error)
 	// Every report counts a negotiation by its first item (position 0): a comparison's
-	// second entry is stored but never added to a total. The range is half-open in
-	// America/Sao_Paulo so the delivered_at index is used and a late-evening row keeps its day.
+	// second entry is stored but never added to a total. A summary is a delivered quote like a
+	// PDF, so count/volume/value take both; pdfs and summaries split the count by format.
+	// The range is half-open in America/Sao_Paulo so the delivered_at index is used and a
+	// late-evening row keeps its day.
 	GetNegotiationTotals(ctx context.Context, arg GetNegotiationTotalsParams) (GetNegotiationTotalsRow, error)
 	GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPartnerBrandByIDRow, error)
 	GetPartnerBrandSellerID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)

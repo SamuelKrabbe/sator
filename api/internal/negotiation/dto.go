@@ -11,6 +11,7 @@ type CreateNegotiationRequest struct {
 	ID          uuid.UUID           `json:"id"`
 	Kind        string              `json:"kind"`
 	Delivery    string              `json:"delivery"`
+	Format      string              `json:"format"`
 	Currency    string              `json:"currency"`
 	ClientName  string              `json:"client_name"`
 	FarmName    string              `json:"farm_name"`

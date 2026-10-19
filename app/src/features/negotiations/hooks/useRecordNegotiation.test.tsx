@@ -26,6 +26,7 @@ const result: Result = {
 }
 const input = {
     kind: 'calculation',
+    format: 'pdf',
     delivery: 'shared',
     client: { clientName: 'Ana', farmName: 'Boa Vista' },
     entries: [{ form: { ...emptyForm, cultivarName: 'Marandu', weightPerHectare: '10' }, result, standardName: 'Podium', areaHa: 5 }],
@@ -58,6 +59,7 @@ describe('useRecordNegotiation', () => {
         expect(queued[0].sessionBrandId).toBe('brand-a')
         expect(queued[0].payload).toMatchObject({
             kind: 'calculation',
+            format: 'pdf',
             delivery: 'shared',
             currency: 'BRL',
             client_name: 'Ana',

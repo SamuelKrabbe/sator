@@ -20,8 +20,8 @@ vi.mock('@/features/partners', () => ({
 
 function summary(overrides: Partial<UsageSummaryResponse> = {}): UsageSummaryResponse {
     return {
-        totals: { active_codes: 12, active_devices: 15, days_of_use: 140, pdfs_sent: 9 },
-        compare_totals: { active_codes: 10, active_devices: 14, days_of_use: 100, pdfs_sent: 6 },
+        totals: { active_codes: 12, active_devices: 15, days_of_use: 140, pdfs_sent: 9, summaries_sent: 4 },
+        compare_totals: { active_codes: 10, active_devices: 14, days_of_use: 100, pdfs_sent: 6, summaries_sent: 2 },
         series: [
             { date: '2026-10-01', active_codes: 5, active_devices: 6, days_of_use: 5 },
             { date: '2026-10-02', active_codes: 7, active_devices: 8, days_of_use: 7 },
@@ -81,19 +81,28 @@ describe('UsageReportPage', () => {
     })
     afterEach(() => { window.matchMedia = originalMatchMedia })
 
-    it('shows the four scorecards with their values', async () => {
+    it('shows the five scorecards with their values', async () => {
         renderPage()
         const group = await screen.findByRole('group', { name: 'Totais do período' })
         expect(within(group).getByText('Códigos ativos').parentElement).toHaveTextContent('12')
         expect(within(group).getByText('Aparelhos ativos').parentElement).toHaveTextContent('15')
         expect(within(group).getByText('Dias de uso').parentElement).toHaveTextContent('140')
         expect(within(group).getByText('PDFs enviados').parentElement).toHaveTextContent('9')
+        expect(within(group).getByText('Resumos enviados').parentElement).toHaveTextContent('4')
+    })
+
+    it('links the summaries scorecard to the negotiations report for the same period', async () => {
+        renderPage('/reports/usage?range=lastMonth&compare=yearAgo&state=MT')
+        const link = await screen.findByRole('link', { name: /Resumos enviados/ })
+        const href = new URL(link.getAttribute('href') ?? '', 'http://x')
+        expect(href.pathname).toBe('/reports/negotiations')
+        expect(Object.fromEntries(href.searchParams)).toEqual({ range: 'lastMonth', compare: 'yearAgo', state: 'MT' })
     })
 
     it('shows a dash with the six-month hint for null devices', async () => {
         api.getUsageSummary.mockResolvedValue(summary({
-            totals: { active_codes: 12, active_devices: null, days_of_use: 140, pdfs_sent: 9 },
-            compare_totals: { active_codes: 10, active_devices: null, days_of_use: 100, pdfs_sent: 6 },
+            totals: { active_codes: 12, active_devices: null, days_of_use: 140, pdfs_sent: 9, summaries_sent: 4 },
+            compare_totals: { active_codes: 10, active_devices: null, days_of_use: 100, pdfs_sent: 6, summaries_sent: 2 },
         }))
         renderPage()
         const group = await screen.findByRole('group', { name: 'Totais do período' })
@@ -140,8 +149,8 @@ describe('UsageReportPage', () => {
 
     it('does not make the devices card selectable when devices are null, and falls back to days of use', async () => {
         api.getUsageSummary.mockResolvedValue(summary({
-            totals: { active_codes: 12, active_devices: null, days_of_use: 140, pdfs_sent: 9 },
-            compare_totals: { active_codes: 10, active_devices: null, days_of_use: 100, pdfs_sent: 6 },
+            totals: { active_codes: 12, active_devices: null, days_of_use: 140, pdfs_sent: 9, summaries_sent: 4 },
+            compare_totals: { active_codes: 10, active_devices: null, days_of_use: 100, pdfs_sent: 6, summaries_sent: 2 },
             series: [
                 { date: '2026-10-01', active_codes: 5, active_devices: null, days_of_use: 5 },
                 { date: '2026-10-02', active_codes: 7, active_devices: null, days_of_use: 7 },

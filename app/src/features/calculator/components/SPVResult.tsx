@@ -7,6 +7,7 @@ import { parseCalculatedNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
 import { MetricRow } from '@/components/common'
+import { useRecordNegotiation } from '@/features/negotiations'
 import { shareOrCopyText } from '@/lib/share'
 import {
   type FormState,
@@ -75,6 +76,7 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
     const isSideColumn = useBreakpointValue({ base: false, lg: true }) ?? false
 
     const currentAreaResult = computeAreaResult(areaInput, weightPerHectare, result.investmentPerHectare, language)
+    const recordNegotiation = useRecordNegotiation()
 
     // Built in the click, not ahead: navigator.share must run inside the gesture.
     const handleShare = () => {
@@ -82,18 +84,19 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
             formState.cultivarStandard === 'other'
                 ? t('calculator.standardOther')
                 : (standards.find((standard) => standard.id === formState.cultivarStandard)?.name ?? '')
-        shareOrCopyText(
-            buildResultShareText({
-                form: formState,
-                result,
-                standardName,
-                areaHa: currentAreaResult ? currentAreaResult.areaHa : null,
-                t,
-                language,
-                locale,
-            }),
+        const areaHa = currentAreaResult ? currentAreaResult.areaHa : null
+        void shareOrCopyText(
+            buildResultShareText({ form: formState, result, standardName, areaHa, t, language, locale }),
             { copied: t('common.summaryCopied'), failed: t('common.copyFailed') },
-        )
+        ).then((delivery) => {
+            if (!delivery) return
+            recordNegotiation({
+                kind: 'calculation',
+                format: 'summary',
+                delivery,
+                entries: [{ form: formState, result, standardName, areaHa }],
+            })
+        })
     }
 
     // Pure viable seeds per unit is what the comparison argues from — one metric

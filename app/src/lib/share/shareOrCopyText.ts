@@ -5,19 +5,17 @@ export interface ShareTextMessages {
   failed: string
 }
 
-// Not awaited before navigator.share: it needs the click's user activation, which
-// a preceding await can outlive.
-export function shareOrCopyText(text: string, messages: ShareTextMessages): void {
-  void run(text, messages)
-}
+export type ShareTextOutcome = 'shared' | 'copied' | null
 
-async function run(text: string, messages: ShareTextMessages) {
+// navigator.share is called before any await: it needs the click's user activation,
+// which a preceding await can outlive. Never rejects; null is a dismissal or a failure.
+export async function shareOrCopyText(text: string, messages: ShareTextMessages): Promise<ShareTextOutcome> {
   if (typeof navigator.share === 'function') {
     try {
       await navigator.share({ text })
-      return
+      return 'shared'
     } catch (error) {
-      if ((error as Error).name === 'AbortError') return
+      if ((error as Error).name === 'AbortError') return null
       console.warn('Falha ao acionar compartilhamento nativo, copiando o texto:', error)
     }
   }
@@ -25,8 +23,10 @@ async function run(text: string, messages: ShareTextMessages) {
   try {
     await navigator.clipboard.writeText(text)
     toaster.create({ title: messages.copied, type: 'success', duration: 3000, closable: true })
+    return 'copied'
   } catch (error) {
     console.warn('Falha ao copiar o texto:', error)
     toaster.create({ title: messages.failed, type: 'error', duration: 4000, closable: true })
+    return null
   }
 }

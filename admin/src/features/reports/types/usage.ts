@@ -2,7 +2,7 @@ import type { Granularity } from "./report";
 
 export type UsageDimension = "city" | "state" | "brand" | "partner" | "code" | "device_type" | "os";
 
-/** The series the chart can draw; PDFs sent has none. */
+/** The series the chart can draw; PDFs and summaries sent have none. */
 export type UsageMetric = "active_codes" | "active_devices" | "days_of_use";
 
 export interface UsageTotals {
@@ -11,6 +11,7 @@ export interface UsageTotals {
   active_devices: number | null;
   days_of_use: number;
   pdfs_sent: number;
+  summaries_sent: number;
 }
 
 export interface UsageBucket {

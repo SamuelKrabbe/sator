@@ -45,7 +45,7 @@ func (q *Queries) AnonymizeNegotiationsByClient(ctx context.Context, client stri
 }
 
 const getNegotiation = `-- name: GetNegotiation :one
-SELECT id, partner_brand_id, partner_id, brand_id, code, partner_name, brand_name, kind, delivery, currency, client_name, farm_name, seller_city, seller_state, seller_country, delivered_at, received_at, anonymized_at FROM negotiations WHERE id = $1
+SELECT id, partner_brand_id, partner_id, brand_id, code, partner_name, brand_name, kind, delivery, currency, client_name, farm_name, seller_city, seller_state, seller_country, delivered_at, received_at, anonymized_at, format FROM negotiations WHERE id = $1
 `
 
 func (q *Queries) GetNegotiation(ctx context.Context, id uuid.UUID) (Negotiation, error) {
@@ -70,6 +70,7 @@ func (q *Queries) GetNegotiation(ctx context.Context, id uuid.UUID) (Negotiation
 		&i.DeliveredAt,
 		&i.ReceivedAt,
 		&i.AnonymizedAt,
+		&i.Format,
 	)
 	return i, err
 }
@@ -88,6 +89,8 @@ func (q *Queries) GetNegotiationOwner(ctx context.Context, id uuid.UUID) (*uuid.
 const getNegotiationTotals = `-- name: GetNegotiationTotals :one
 SELECT
     COUNT(*)::bigint AS count,
+    (COUNT(*) FILTER (WHERE n.format = 'pdf'))::bigint AS pdfs,
+    (COUNT(*) FILTER (WHERE n.format = 'summary'))::bigint AS summaries,
     COALESCE(SUM(i.volume_kg), 0)::float8 AS volume_kg,
     COALESCE(SUM(i.value) FILTER (WHERE n.currency = 'BRL'), 0)::float8 AS value_brl,
     COALESCE(SUM(i.value) FILTER (WHERE n.currency = 'USD'), 0)::float8 AS value_usd,
@@ -113,17 +116,21 @@ type GetNegotiationTotalsParams struct {
 }
 
 type GetNegotiationTotalsRow struct {
-	Count    int64   `json:"count"`
-	VolumeKg float64 `json:"volume_kg"`
-	ValueBrl float64 `json:"value_brl"`
-	ValueUsd float64 `json:"value_usd"`
-	NoArea   int64   `json:"no_area"`
-	Clients  int64   `json:"clients"`
+	Count     int64   `json:"count"`
+	Pdfs      int64   `json:"pdfs"`
+	Summaries int64   `json:"summaries"`
+	VolumeKg  float64 `json:"volume_kg"`
+	ValueBrl  float64 `json:"value_brl"`
+	ValueUsd  float64 `json:"value_usd"`
+	NoArea    int64   `json:"no_area"`
+	Clients   int64   `json:"clients"`
 }
 
 // Every report counts a negotiation by its first item (position 0): a comparison's
-// second entry is stored but never added to a total. The range is half-open in
-// America/Sao_Paulo so the delivered_at index is used and a late-evening row keeps its day.
+// second entry is stored but never added to a total. A summary is a delivered quote like a
+// PDF, so count/volume/value take both; pdfs and summaries split the count by format.
+// The range is half-open in America/Sao_Paulo so the delivered_at index is used and a
+// late-evening row keeps its day.
 func (q *Queries) GetNegotiationTotals(ctx context.Context, arg GetNegotiationTotalsParams) (GetNegotiationTotalsRow, error) {
 	row := q.db.QueryRow(ctx, getNegotiationTotals,
 		arg.FromDate,
@@ -136,6 +143,8 @@ func (q *Queries) GetNegotiationTotals(ctx context.Context, arg GetNegotiationTo
 	var i GetNegotiationTotalsRow
 	err := row.Scan(
 		&i.Count,
+		&i.Pdfs,
+		&i.Summaries,
 		&i.VolumeKg,
 		&i.ValueBrl,
 		&i.ValueUsd,
@@ -182,15 +191,15 @@ func (q *Queries) GetPartnerBrandSnapshot(ctx context.Context, id uuid.UUID) (Ge
 const insertNegotiation = `-- name: InsertNegotiation :one
 INSERT INTO negotiations (
     id, partner_brand_id, partner_id, brand_id, code, partner_name, brand_name,
-    kind, delivery, currency, client_name, farm_name,
+    kind, delivery, format, currency, client_name, farm_name,
     seller_city, seller_state, seller_country, delivered_at
 ) VALUES (
     $1, $2, $3, $4,
     $5, $6, $7,
-    $8, $9, $10,
-    $11, $12,
-    $13, $14, $15,
-    $16
+    $8, $9, $10, $11,
+    $12, $13,
+    $14, $15, $16,
+    $17
 )
 ON CONFLICT (id) DO NOTHING
 RETURNING id
@@ -206,6 +215,7 @@ type InsertNegotiationParams struct {
 	BrandName      string     `json:"brand_name"`
 	Kind           string     `json:"kind"`
 	Delivery       string     `json:"delivery"`
+	Format         string     `json:"format"`
 	Currency       string     `json:"currency"`
 	ClientName     string     `json:"client_name"`
 	FarmName       string     `json:"farm_name"`
@@ -226,6 +236,7 @@ func (q *Queries) InsertNegotiation(ctx context.Context, arg InsertNegotiationPa
 		arg.BrandName,
 		arg.Kind,
 		arg.Delivery,
+		arg.Format,
 		arg.Currency,
 		arg.ClientName,
 		arg.FarmName,
@@ -415,7 +426,7 @@ func (q *Queries) ListNegotiationBreakdown(ctx context.Context, arg ListNegotiat
 
 const listNegotiationExportRows = `-- name: ListNegotiationExportRows :many
 SELECT
-    n.id, n.delivered_at, n.kind, n.delivery, n.currency, n.client_name, n.farm_name,
+    n.id, n.delivered_at, n.kind, n.delivery, n.format, n.currency, n.client_name, n.farm_name,
     n.partner_name, n.brand_name, n.code, n.seller_city, n.seller_state,
     i.position, i.cultivar_name, i.standard_name, i.plantation_method, i.quantity_mode,
     COALESCE(i.area_ha, 0)::float8 AS area_ha, (i.area_ha IS NOT NULL)::boolean AS has_area,
@@ -445,6 +456,7 @@ type ListNegotiationExportRowsRow struct {
 	DeliveredAt      time.Time `json:"delivered_at"`
 	Kind             string    `json:"kind"`
 	Delivery         string    `json:"delivery"`
+	Format           string    `json:"format"`
 	Currency         string    `json:"currency"`
 	ClientName       string    `json:"client_name"`
 	FarmName         string    `json:"farm_name"`
@@ -485,6 +497,7 @@ func (q *Queries) ListNegotiationExportRows(ctx context.Context, arg ListNegotia
 			&i.DeliveredAt,
 			&i.Kind,
 			&i.Delivery,
+			&i.Format,
 			&i.Currency,
 			&i.ClientName,
 			&i.FarmName,
@@ -649,7 +662,7 @@ func (q *Queries) ListNegotiationSeries(ctx context.Context, arg ListNegotiation
 const listNegotiations = `-- name: ListNegotiations :many
 SELECT
     n.id, n.delivered_at, n.client_name, n.farm_name, n.partner_name, n.brand_name, n.code,
-    n.seller_city, n.seller_state, n.currency, n.kind, n.delivery,
+    n.seller_city, n.seller_state, n.currency, n.kind, n.delivery, n.format,
     i.volume_kg::float8 AS volume_kg,
     i.value::float8 AS value,
     (SELECT array_agg(x.cultivar_name ORDER BY x.position)
@@ -691,6 +704,7 @@ type ListNegotiationsRow struct {
 	Currency      string    `json:"currency"`
 	Kind          string    `json:"kind"`
 	Delivery      string    `json:"delivery"`
+	Format        string    `json:"format"`
 	VolumeKg      float64   `json:"volume_kg"`
 	Value         float64   `json:"value"`
 	CultivarNames []string  `json:"cultivar_names"`
@@ -728,6 +742,7 @@ func (q *Queries) ListNegotiations(ctx context.Context, arg ListNegotiationsPara
 			&i.Currency,
 			&i.Kind,
 			&i.Delivery,
+			&i.Format,
 			&i.VolumeKg,
 			&i.Value,
 			&i.CultivarNames,

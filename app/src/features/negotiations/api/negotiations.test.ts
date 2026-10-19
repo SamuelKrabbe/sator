@@ -8,6 +8,7 @@ const realFetch = globalThis.fetch
 const payload: NegotiationPayload = {
     id: '11111111-1111-4111-8111-111111111111',
     kind: 'calculation',
+    format: 'pdf',
     delivery: 'shared',
     currency: 'BRL',
     client_name: 'Ana',

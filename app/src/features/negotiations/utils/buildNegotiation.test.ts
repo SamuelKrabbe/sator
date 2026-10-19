@@ -40,19 +40,19 @@ describe('buildNegotiation', () => {
         expect(currencyFor('en')).toBe('USD')
         expect(currencyFor('es')).toBe('USD')
 
-        const built = buildNegotiation({ kind: 'calculation', delivery: 'shared', client, language: 'en', entries: [entry(1)] }, NOW)
+        const built = buildNegotiation({ kind: 'calculation', format: 'pdf', delivery: 'shared', client, language: 'en', entries: [entry(1)] }, NOW)
         expect(built.currency).toBe('USD')
     })
 
     it('multiplies the area by the weight and by the investment per hectare', () => {
-        const built = buildNegotiation({ kind: 'calculation', delivery: 'downloaded', client, language: 'pt', entries: [entry(12.5)] }, NOW)
+        const built = buildNegotiation({ kind: 'calculation', format: 'pdf', delivery: 'downloaded', client, language: 'pt', entries: [entry(12.5)] }, NOW)
 
         expect(built.items[0]).toMatchObject({ area_ha: 12.5, volume_kg: 3750, value: 12.5 * 375.5 })
     })
 
     it('reads a typed weight under the seller language', () => {
-        const pt = buildNegotiation({ kind: 'calculation', delivery: 'shared', client, language: 'pt', entries: [entry(2, { form: { weightPerHectare: '12,5' } })] }, NOW)
-        const en = buildNegotiation({ kind: 'calculation', delivery: 'shared', client, language: 'en', entries: [entry(2, { form: { weightPerHectare: '12.5' } })] }, NOW)
+        const pt = buildNegotiation({ kind: 'calculation', format: 'pdf', delivery: 'shared', client, language: 'pt', entries: [entry(2, { form: { weightPerHectare: '12,5' } })] }, NOW)
+        const en = buildNegotiation({ kind: 'calculation', format: 'pdf', delivery: 'shared', client, language: 'en', entries: [entry(2, { form: { weightPerHectare: '12.5' } })] }, NOW)
 
         expect(pt.items[0].volume_kg).toBe(25)
         expect(en.items[0].volume_kg).toBe(25)
@@ -60,24 +60,31 @@ describe('buildNegotiation', () => {
 
     it('has no area, no volume and no value when the area is missing or not positive', () => {
         for (const areaHa of [null, 0, -3, Number.NaN]) {
-            const built = buildNegotiation({ kind: 'calculation', delivery: 'shared', client, language: 'pt', entries: [entry(areaHa)] }, NOW)
+            const built = buildNegotiation({ kind: 'calculation', format: 'pdf', delivery: 'shared', client, language: 'pt', entries: [entry(areaHa)] }, NOW)
             expect(built.items[0]).toMatchObject({ area_ha: null, volume_kg: 0, value: 0 })
         }
     })
 
     it('never sends a non-finite figure', () => {
         const built = buildNegotiation(
-            { kind: 'calculation', delivery: 'shared', client, language: 'pt', entries: [entry(5, { form: { weightPerHectare: '' }, result: { investmentPerHectare: '' } })] },
+            { kind: 'calculation', format: 'pdf', delivery: 'shared', client, language: 'pt', entries: [entry(5, { form: { weightPerHectare: '' }, result: { investmentPerHectare: '' } })] },
             NOW,
         )
 
         expect(built.items[0]).toMatchObject({ area_ha: 5, volume_kg: 0, value: 0 })
     })
 
+    it('sends a summary without a client: the text names none', () => {
+        const built = buildNegotiation({ kind: 'calculation', format: 'summary', delivery: 'copied', language: 'pt', entries: [entry(4)] }, NOW)
+
+        expect(built).toMatchObject({ format: 'summary', delivery: 'copied', client_name: '', farm_name: '' })
+        expect(built.items[0]).toMatchObject({ area_ha: 4, volume_kg: 1200 })
+    })
+
     it('keeps comparison entries in order as positions 0 and 1', () => {
         const a = entry(10, { form: { cultivarName: 'Marandu' } })
         const b = entry(null, { form: { cultivarName: 'Piatã' } })
-        const built = buildNegotiation({ kind: 'comparison', delivery: 'shared', client, language: 'pt', entries: [a, b] }, NOW)
+        const built = buildNegotiation({ kind: 'comparison', format: 'pdf', delivery: 'shared', client, language: 'pt', entries: [a, b] }, NOW)
 
         expect(built.kind).toBe('comparison')
         expect(built.items.map((item) => [item.position, item.cultivar_name])).toEqual([[0, 'Marandu'], [1, 'Piatã']])
@@ -85,7 +92,7 @@ describe('buildNegotiation', () => {
     })
 
     it('carries the form and the result on the item, and the client only on the negotiation', () => {
-        const built = buildNegotiation({ kind: 'calculation', delivery: 'shared', client, language: 'pt', entries: [entry(1)] }, NOW)
+        const built = buildNegotiation({ kind: 'calculation', format: 'pdf', delivery: 'shared', client, language: 'pt', entries: [entry(1)] }, NOW)
         const item = built.items[0]
 
         expect(item).toMatchObject({
@@ -102,7 +109,7 @@ describe('buildNegotiation', () => {
     })
 
     it('stamps a fresh id and the delivery time', () => {
-        const input = { kind: 'calculation', delivery: 'shared', client, language: 'pt', entries: [entry(1)] } as const
+        const input = { kind: 'calculation', format: 'pdf', delivery: 'shared', client, language: 'pt', entries: [entry(1)] } as const
         const first = buildNegotiation(input, NOW)
         const second = buildNegotiation(input, NOW)
 
@@ -112,10 +119,10 @@ describe('buildNegotiation', () => {
     })
 
     it('sends exactly the fields the API accepts', () => {
-        const built = buildNegotiation({ kind: 'calculation', delivery: 'shared', client, language: 'pt', entries: [entry(1)] }, NOW)
+        const built = buildNegotiation({ kind: 'calculation', format: 'pdf', delivery: 'shared', client, language: 'pt', entries: [entry(1)] }, NOW)
 
         expect(Object.keys(built).sort()).toEqual(
-            ['client_name', 'currency', 'delivered_at', 'delivery', 'farm_name', 'id', 'items', 'kind'],
+            ['client_name', 'currency', 'delivered_at', 'delivery', 'farm_name', 'format', 'id', 'items', 'kind'],
         )
         expect(Object.keys(built.items[0]).sort()).toEqual(
             ['area_ha', 'calculation', 'cultivar_name', 'plantation_method', 'position', 'quantity_mode', 'standard_name', 'standard_ref', 'value', 'volume_kg'],

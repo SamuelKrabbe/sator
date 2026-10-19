@@ -3,11 +3,11 @@ import { useAuth } from "@/features/auth";
 import { useLanguage } from "@/i18n";
 import { requestNegotiationFlush } from "../context/flushSignal";
 import { enqueueNegotiation } from "../storage/negotiationQueue";
-import type { BuildNegotiationInput } from "../types";
+import type { RecordNegotiationInput } from "../types";
 import { buildNegotiation } from "../utils/buildNegotiation";
 
 // Best-effort: a failed record must never reach the seller, who is mid-sale.
-export function useRecordNegotiation(): (input: Omit<BuildNegotiationInput, "language">) => void {
+export function useRecordNegotiation(): (input: RecordNegotiationInput) => void {
   const { brand } = useAuth();
   const { language } = useLanguage();
   const sessionBrandId = brand?.id ?? "";

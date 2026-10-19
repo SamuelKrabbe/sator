@@ -196,7 +196,7 @@ func (s *Service) List(ctx context.Context, actorID uuid.UUID, q reportquery.Que
 		resp.TotalRows = r.TotalRows
 		resp.Rows[i] = ListRow{
 			ID: r.ID, DeliveredAt: r.DeliveredAt, ClientName: r.ClientName, FarmName: r.FarmName,
-			Kind: r.Kind, Delivery: r.Delivery, CultivarNames: r.CultivarNames,
+			Kind: r.Kind, Delivery: r.Delivery, Format: r.Format, CultivarNames: r.CultivarNames,
 			PartnerName: r.PartnerName, BrandName: r.BrandName, Code: r.Code,
 			City: r.SellerCity, State: r.SellerState,
 			VolumeKg: r.VolumeKg, Value: r.Value, Currency: r.Currency,
@@ -239,7 +239,7 @@ func (s *Service) Detail(ctx context.Context, actorID, id uuid.UUID) (DetailResp
 	resp := DetailResponse{
 		ID: n.ID, PartnerBrandID: n.PartnerBrandID, PartnerID: n.PartnerID, BrandID: n.BrandID,
 		Code: n.Code, PartnerName: n.PartnerName, BrandName: n.BrandName,
-		Kind: n.Kind, Delivery: n.Delivery, Currency: n.Currency,
+		Kind: n.Kind, Delivery: n.Delivery, Format: n.Format, Currency: n.Currency,
 		ClientName: n.ClientName, FarmName: n.FarmName,
 		City: n.SellerCity, State: n.SellerState, Country: n.SellerCountry,
 		DeliveredAt: n.DeliveredAt, ReceivedAt: n.ReceivedAt, AnonymizedAt: n.AnonymizedAt,

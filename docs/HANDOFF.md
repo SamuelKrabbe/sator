@@ -332,8 +332,9 @@ migration 00030 renamed the table.
 
 ### 3.3b Negotiations
 
-Every PDF a seller shares or downloads (history reshares included) becomes a
-*negociação* in `negotiations` plus `negotiation_items` (one item per calculation,
+Every PDF a seller shares or downloads, and every plain-text summary shared or
+copied (`format` `pdf`/`summary`, migration `00034`; history reshares included),
+becomes a *negociação* in `negotiations` plus `negotiation_items` (one item per calculation,
 two per comparison), migration `00031`. It is not a sale and the console never
 says so. The seller is snapshotted by name (code, partner, brand), so the FKs
 (`ON DELETE SET NULL`) only keep filters working while the row exists. A trigger
@@ -349,9 +350,10 @@ the two `anonymize` routes) are all `staffOrForbidBrand`. Client names, the list
 the detail, the CSV, anonymise and the `client` dimension and filter need a
 superuser, which the service reads from the database on each request, so a
 demotion bites at once. Days and months are Brasília's, applied to
-`delivered_at`. A comparison counts by its first item only in every total. BRL
+`delivered_at`. A comparison counts by its first item only in every total; summaries count like
+PDFs, and the usage totals report `pdfs_sent` and `summaries_sent` apart. BRL
 (seller language `pt`) and USD are never converted. The CSV is `;`-separated
-with a BOM, and a cell starting with a formula character gets a leading `'`.
+with a BOM, has a `Formato` column and Portuguese labels for the coded values, and a cell starting with a formula character gets a leading `'`.
 Routes and shapes: `api/README.md`, "Negotiations".
 
 `app/` queues each record in its own IndexedDB, `${appName}_outbox`, and uploads

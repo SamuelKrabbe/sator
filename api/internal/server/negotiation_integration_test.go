@@ -26,6 +26,8 @@ type seedNeg struct {
 	brand       createdBrand
 	code        string
 	kind        string
+	format      string
+	delivery    string
 	currency    string
 	client      string
 	farm        string
@@ -46,6 +48,12 @@ func (e *testEnv) seedNegotiation(t *testing.T, n seedNeg) string {
 	if n.kind == "" {
 		n.kind = "calculation"
 	}
+	if n.format == "" {
+		n.format = "pdf"
+	}
+	if n.delivery == "" {
+		n.delivery = "shared"
+	}
 	if n.currency == "" {
 		n.currency = "BRL"
 	}
@@ -56,11 +64,11 @@ func (e *testEnv) seedNegotiation(t *testing.T, n seedNeg) string {
 		n.items = []seedItem{{cultivar: "Piatã", areaHa: ptr(10), kg: 100, value: 1000}}
 	}
 	_, err := e.pool.Exec(ctx, `
-		INSERT INTO negotiations (id, partner_id, brand_id, code, partner_name, brand_name, kind, delivery,
+		INSERT INTO negotiations (id, partner_id, brand_id, code, partner_name, brand_name, kind, delivery, format,
 			currency, client_name, farm_name, seller_city, seller_state, delivered_at)
-		VALUES ($1, $2::uuid, $3::uuid, $4, $5, $6, $7, 'shared', $8, $9, $10, $11, $12, $13)`,
+		VALUES ($1, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
 		id, nullIfEmpty(n.partner.ID), nullIfEmpty(n.brand.ID), n.code, "partner-"+n.partner.Slug, "brand-"+n.brand.Code,
-		n.kind, n.currency, n.client, n.farm, n.city, n.state, n.deliveredAt,
+		n.kind, n.delivery, n.format, n.currency, n.client, n.farm, n.city, n.state, n.deliveredAt,
 	)
 	if err != nil {
 		t.Fatalf("seeding negotiation: %v", err)
@@ -108,6 +116,7 @@ func negotiationBody(id string, mutate func(map[string]any)) map[string]any {
 		"id":           id,
 		"kind":         "calculation",
 		"delivery":     "shared",
+		"format":       "pdf",
 		"currency":     "BRL",
 		"client_name":  "Fulano de Tal",
 		"farm_name":    "Fazenda Boa Vista",
@@ -151,13 +160,13 @@ func TestNegotiations_BrandSessionRecordsASnapshottedNegotiation(t *testing.T) {
 		t.Fatalf("expected 201, got %d: %s", resp.StatusCode, body.Error)
 	}
 
-	var code, partnerName, brandName, client, farm, currency string
+	var code, partnerName, brandName, client, farm, currency, format string
 	var partnerID, brandID, partnerBrandID *string
 	err := e.pool.QueryRow(context.Background(), `
-		SELECT code, partner_name, brand_name, client_name, farm_name, currency,
+		SELECT code, partner_name, brand_name, client_name, farm_name, currency, format,
 			partner_id::text, brand_id::text, partner_brand_id::text
 		FROM negotiations WHERE id = $1`, id,
-	).Scan(&code, &partnerName, &brandName, &client, &farm, &currency, &partnerID, &brandID, &partnerBrandID)
+	).Scan(&code, &partnerName, &brandName, &client, &farm, &currency, &format, &partnerID, &brandID, &partnerBrandID)
 	if err != nil {
 		t.Fatalf("reading the stored negotiation: %v", err)
 	}
@@ -168,8 +177,8 @@ func TestNegotiations_BrandSessionRecordsASnapshottedNegotiation(t *testing.T) {
 		partnerBrandID == nil || *partnerBrandID != w.brand.CodeID {
 		t.Fatalf("seller ids wrong: %v %v %v", partnerID, brandID, partnerBrandID)
 	}
-	if client != "Fulano de Tal" || farm != "Fazenda Boa Vista" || currency != "BRL" {
-		t.Fatalf("payload fields wrong: %q %q %q", client, farm, currency)
+	if client != "Fulano de Tal" || farm != "Fazenda Boa Vista" || currency != "BRL" || format != "pdf" {
+		t.Fatalf("payload fields wrong: %q %q %q %q", client, farm, currency, format)
 	}
 
 	var kg, value float64
@@ -300,6 +309,54 @@ func TestNegotiations_SameIDFromAnotherCodeGets409(t *testing.T) {
 	}
 }
 
+func TestNegotiations_SummaryIsStoredWithItsFormat(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Resumo Co", "resumo-co", "7007")
+
+	id := uuid.NewString()
+	resp, body := e.doJSON(t, w.seller, http.MethodPost, "/negotiations", negotiationBody(id, func(b map[string]any) {
+		b["format"], b["delivery"] = "summary", "copied"
+	}))
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("expected 201, got %d: %s", resp.StatusCode, body.Error)
+	}
+	var format, delivery string
+	if err := e.pool.QueryRow(context.Background(),
+		`SELECT format, delivery FROM negotiations WHERE id = $1`, id).Scan(&format, &delivery); err != nil {
+		t.Fatalf("reading the stored negotiation: %v", err)
+	}
+	if format != "summary" || delivery != "copied" {
+		t.Fatalf("expected summary/copied, got %q/%q", format, delivery)
+	}
+}
+
+func TestNegotiations_DatabaseRefusesADeliveryThatDoesNotFitTheFormat(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Check Co", "check-co", "7008")
+	for _, tc := range [][2]string{{"pdf", "copied"}, {"summary", "downloaded"}} {
+		_, err := e.pool.Exec(context.Background(), `
+			INSERT INTO negotiations (id, code, partner_name, brand_name, kind, delivery, format, currency, delivered_at)
+			VALUES ($1, $2, 'p', 'b', 'calculation', $3, $4, 'BRL', NOW())`,
+			uuid.NewString(), w.brand.Code, tc[1], tc[0])
+		if err == nil {
+			t.Fatalf("%s delivered %s must violate the check constraint", tc[0], tc[1])
+		}
+	}
+}
+
+func TestNegotiationReports_SummariesCountLikePDFs(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Both Co", "both-co", "7102")
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, deliveredAt: at("2026-10-10T15:00:00Z")})
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, format: "summary", delivery: "copied",
+		deliveredAt: at("2026-10-11T15:00:00Z")})
+
+	s := e.summary(t, w.owner, octRange)
+	if s.Totals.Count != 2 || s.Totals.VolumeKg != 200 || s.Totals.ValueBRL != 2000 {
+		t.Fatalf("a summary is a delivered quote and must be totalled, got %+v", s.Totals)
+	}
+}
+
 func TestNegotiations_InvalidBodiesGet400WithACode(t *testing.T) {
 	e := newTestEnv(t)
 	w := e.newSellerWorld(t, "Bad Co", "bad-co", "7006")
@@ -309,6 +366,12 @@ func TestNegotiations_InvalidBodiesGet400WithACode(t *testing.T) {
 		"unknown extra":  func(b map[string]any) { b["surprise"] = true },
 		"negative kilos": func(b map[string]any) { b["items"].([]map[string]any)[0]["volume_kg"] = -5 },
 		"no id":          func(b map[string]any) { b["id"] = uuid.Nil.String() },
+		"no format":      func(b map[string]any) { delete(b, "format") },
+		"unknown format": func(b map[string]any) { b["format"] = "image" },
+		"pdf copied":     func(b map[string]any) { b["delivery"] = "copied" },
+		"summary downloaded": func(b map[string]any) {
+			b["format"], b["delivery"] = "summary", "downloaded"
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			resp, body := e.doJSON(t, w.seller, http.MethodPost, "/negotiations", negotiationBody(uuid.NewString(), mutate))
@@ -713,6 +776,7 @@ func TestNegotiationReports_ListDetailAndExport(t *testing.T) {
 	older := e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, client: "Antigo", city: "Londrina", state: "Parana",
 		deliveredAt: at("2026-10-02T15:00:00Z")})
 	newer := e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, client: "=HYPERLINK(\"http://x\")", farm: "Faz; Boa", kind: "comparison",
+		format: "summary", delivery: "copied",
 		deliveredAt: at("2026-10-09T15:00:00Z"),
 		items: []seedItem{
 			{cultivar: "Alpha", areaHa: ptr(2), kg: 20, value: 200},
@@ -726,6 +790,7 @@ func TestNegotiationReports_ListDetailAndExport(t *testing.T) {
 	list := mustField[struct {
 		Rows []struct {
 			ID            string   `json:"id"`
+			Format        string   `json:"format"`
 			CultivarNames []string `json:"cultivar_names"`
 			VolumeKg      float64  `json:"volume_kg"`
 		} `json:"rows"`
@@ -733,6 +798,9 @@ func TestNegotiationReports_ListDetailAndExport(t *testing.T) {
 	}](t, body.Data)
 	if list.TotalRows != 2 || len(list.Rows) != 2 || list.Rows[0].ID != newer || list.Rows[1].ID != older {
 		t.Fatalf("the list must be newest first, got %+v", list)
+	}
+	if list.Rows[0].Format != "summary" || list.Rows[1].Format != "pdf" {
+		t.Fatalf("the list must carry each row's format, got %+v", list.Rows)
 	}
 	if len(list.Rows[0].CultivarNames) != 2 || list.Rows[0].VolumeKg != 20 {
 		t.Fatalf("a comparison row lists both cultivars but carries item 0's volume, got %+v", list.Rows[0])
@@ -749,7 +817,11 @@ func TestNegotiationReports_ListDetailAndExport(t *testing.T) {
 			Calculation json.RawMessage `json:"calculation"`
 		} `json:"items"`
 		FarmName string `json:"farm_name"`
+		Format   string `json:"format"`
 	}](t, body.Data)
+	if detail.Format != "summary" {
+		t.Fatalf("the detail must carry the format, got %q", detail.Format)
+	}
 	if len(detail.Items) != 2 || detail.Items[0].AreaHa == nil || detail.Items[1].AreaHa != nil || len(detail.Items[0].Calculation) == 0 {
 		t.Fatalf("detail must carry both items with their calculation and a null area for no area, got %+v", detail)
 	}
@@ -762,12 +834,15 @@ func TestNegotiationReports_ListDetailAndExport(t *testing.T) {
 		!strings.Contains(raw.disposition, `filename="negociacoes-2026-10-01-2026-10-31.csv"`) {
 		t.Fatalf("export headers wrong: %d %q %q", raw.status, raw.contentType, raw.disposition)
 	}
-	if !strings.HasPrefix(raw.body, "\xEF\xBB\xBFData;") {
+	if !strings.HasPrefix(raw.body, "\xEF\xBB\xBFData;Tipo;Entrega;Formato;Cliente;") {
 		t.Fatalf("the export must open with a BOM and the header, got %q", raw.body[:20])
 	}
 	lines := strings.Split(strings.TrimRight(raw.body, "\r\n"), "\r\n")
 	if len(lines) != 1+3 {
 		t.Fatalf("one row per item: expected a header and 3 rows, got %d lines:\n%s", len(lines), raw.body)
+	}
+	if !strings.Contains(raw.body, ";Comparação;Copiado;Resumo;") || !strings.Contains(raw.body, ";Cálculo;Compartilhado;PDF;") {
+		t.Fatalf("the coded values must be translated for the spreadsheet in:\n%s", raw.body)
 	}
 	if !strings.Contains(raw.body, `"'=HYPERLINK(""http://x"")"`) || !strings.Contains(raw.body, `"Faz; Boa"`) {
 		t.Fatalf("formula defence or quoting missing in:\n%s", raw.body)

@@ -17,6 +17,7 @@ type Totals struct {
 	ActiveDevices *int64 `json:"active_devices"`
 	DaysOfUse     int64  `json:"days_of_use"`
 	PDFsSent      int64  `json:"pdfs_sent"`
+	SummariesSent int64  `json:"summaries_sent"`
 }
 
 type Bucket struct {

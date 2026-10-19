@@ -15,6 +15,9 @@ const { removeComparison, replaceComparisons, useComparisonsMock, pdfDialog } = 
     pdfDialog: { props: null as null | { onPdfDelivered: (client: { clientName: string; farmName: string }) => void } },
 }))
 
+const { recordNegotiation } = vi.hoisted(() => ({ recordNegotiation: vi.fn() }))
+vi.mock('@/features/negotiations/hooks/useRecordNegotiation', () => ({ useRecordNegotiation: () => recordNegotiation }))
+
 // The dialog has its own suite; here only what the page hands it matters.
 vi.mock('./ComparisonPdfDialog', () => ({
     ComparisonPdfDialog: (props: NonNullable<typeof pdfDialog.props>) => {
@@ -250,6 +253,20 @@ describe('ComparisonPage', () => {
         expect(text).toContain('Marandu Podium')
         expect(text).toContain('Mombaça Podium')
         expect(text).toMatch(/valor entregue no campo/)
+    })
+
+    it('records the shared comparison summary in add order', async () => {
+        recordNegotiation.mockClear()
+        Object.defineProperty(navigator, 'share', { value: vi.fn(async () => {}), configurable: true })
+        const user = userEvent.setup()
+        renderComparisonPage()
+
+        await user.click(screen.getByRole('button', { name: 'Enviar resumo' }))
+
+        await vi.waitFor(() => expect(recordNegotiation).toHaveBeenCalledOnce())
+        const [input] = recordNegotiation.mock.calls[0]
+        expect(input).toMatchObject({ kind: 'comparison', format: 'summary', delivery: 'shared' })
+        expect(input.entries.map((entry: { form: { cultivarName: string } }) => entry.form.cultivarName)).toEqual(['Marandu', 'Mombaça'])
     })
 
     it('has nothing to share until there are two entries', () => {

@@ -43,8 +43,22 @@ func csvNumber(v float64) string {
 	return strings.Replace(strconv.FormatFloat(v, 'f', -1, 64), ".", ",", 1)
 }
 
+var labelsPT = map[string]string{
+	kindCalculation: "Cálculo", kindComparison: "Comparação",
+	deliveryShared: "Compartilhado", deliveryDownload: "Baixado", deliveryCopied: "Copiado",
+	formatPDF: "PDF", formatSummary: "Resumo",
+}
+
+// The coded values stay English in the API; only the spreadsheet is read by a person.
+func labelPT(code string) string {
+	if l, ok := labelsPT[code]; ok {
+		return l
+	}
+	return code
+}
+
 var exportHeader = []string{
-	"Data", "Tipo", "Entrega", "Cliente", "Fazenda", "Parceiro", "Marca", "Código",
+	"Data", "Tipo", "Entrega", "Formato", "Cliente", "Fazenda", "Parceiro", "Marca", "Código",
 	"Cidade", "UF", "Item", "Cultivar", "Padrão", "Plantio", "Quantidade",
 	"Área (ha)", "Volume (kg)", "Valor", "Moeda",
 }
@@ -69,7 +83,7 @@ func exportRecords(rows []sqlc.ListNegotiationExportRowsRow) [][]string {
 		}
 		out[i] = []string{
 			r.DeliveredAt.In(brasilia).Format("2006-01-02 15:04"),
-			r.Kind, r.Delivery,
+			labelPT(r.Kind), labelPT(r.Delivery), labelPT(r.Format),
 			csvText(r.ClientName), csvText(r.FarmName),
 			csvText(r.PartnerName), csvText(r.BrandName), csvText(r.Code),
 			csvText(r.SellerCity), csvText(r.SellerState),

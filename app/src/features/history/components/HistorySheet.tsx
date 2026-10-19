@@ -12,6 +12,8 @@ import { computeComparisonMetrics } from '@/features/calculator/utils/comparison
 import { comparisonLabelsById } from '@/features/calculator/utils/entryLabel'
 import { computeAreaResult } from '@/features/calculator/utils/areaResult'
 import { buildComparisonShareText, buildResultShareText } from '@/features/calculator/utils/shareText'
+import { useRecordNegotiation } from '@/features/negotiations/hooks/useRecordNegotiation'
+import { parseEntryArea } from '@/features/negotiations/utils/buildNegotiation'
 import { useLanguage } from '@/i18n'
 import { shareOrCopyText } from '@/lib/share'
 import { dateTimeFormat } from '@/utils/formatting'
@@ -46,6 +48,7 @@ interface HistorySheetProps {
 
 export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
   const { t, locale, language } = useLanguage()
+  const recordNegotiation = useRecordNegotiation()
   const navigate = useNavigate()
   const { entries, loading, loadedAt } = useHistoryEntries()
   const [query, setQuery] = useState('')
@@ -160,9 +163,10 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
 
   // Built here, inside the menu's click, because navigator.share needs the gesture.
   const shareSummary = (entry: HistoryEntry) => {
+    const messages = { copied: t('common.summaryCopied'), failed: t('common.copyFailed') }
     if (isComparisonHistory(entry)) {
       const [a, b] = entry.entries
-      shareOrCopyText(
+      void shareOrCopyText(
         buildComparisonShareText({
           a,
           b,
@@ -172,23 +176,38 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
           language,
           locale,
         }),
-        { copied: t('common.summaryCopied'), failed: t('common.copyFailed') },
-      )
+        messages,
+      ).then((delivery) => {
+        if (!delivery) return
+        recordNegotiation({
+          kind: 'comparison',
+          format: 'summary',
+          delivery,
+          entries: [a, b].map((item) => ({
+            form: item.form,
+            result: item.result,
+            standardName: item.standardName,
+            areaHa: parseEntryArea(item.areaHa, language),
+          })),
+        })
+      })
       return
     }
     const area = computeAreaResult(entry.areaHa ?? '', entry.form.weightPerHectare, entry.result.investmentPerHectare, language)
-    shareOrCopyText(
-      buildResultShareText({
-        form: entry.form,
-        result: entry.result,
-        standardName: entry.form.cultivarStandard === 'other' ? t('calculator.standardOther') : entry.standardName,
-        areaHa: area ? area.areaHa : null,
-        t,
-        language,
-        locale,
-      }),
-      { copied: t('common.summaryCopied'), failed: t('common.copyFailed') },
-    )
+    const standardName = entry.form.cultivarStandard === 'other' ? t('calculator.standardOther') : entry.standardName
+    const areaHa = area ? area.areaHa : null
+    void shareOrCopyText(
+      buildResultShareText({ form: entry.form, result: entry.result, standardName, areaHa, t, language, locale }),
+      messages,
+    ).then((delivery) => {
+      if (!delivery) return
+      recordNegotiation({
+        kind: 'calculation',
+        format: 'summary',
+        delivery,
+        entries: [{ form: entry.form, result: entry.result, standardName, areaHa }],
+      })
+    })
   }
 
   const actionsFor = (entry: HistoryEntry): HistoryRowAction[] => [

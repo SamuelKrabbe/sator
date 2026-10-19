@@ -105,15 +105,17 @@ func (s *Service) aggregate(
 }
 
 // The same filters as the usage report, so the scorecard links to a matching negotiation list.
-func (s *Service) pdfsSent(ctx context.Context, r reportquery.DateRange, q reportquery.Query) (int64, error) {
+func (s *Service) deliveriesSent(
+	ctx context.Context, r reportquery.DateRange, q reportquery.Query,
+) (pdfs, summaries int64, err error) {
 	row, err := s.q.GetNegotiationTotals(ctx, sqlc.GetNegotiationTotalsParams{
 		FromDate: pgtype.Date{Time: r.From, Valid: true}, ToDate: pgtype.Date{Time: r.To, Valid: true},
 		BrandID: q.BrandID, PartnerID: q.PartnerID, State: optString(q.State),
 	})
 	if err != nil {
-		return 0, fmt.Errorf("counting negotiations: %w", err)
+		return 0, 0, fmt.Errorf("counting negotiations: %w", err)
 	}
-	return row.Count, nil
+	return row.Pdfs, row.Summaries, nil
 }
 
 func deviceCount(p plan, n int64) *int64 {
@@ -138,7 +140,7 @@ func (s *Service) totals(ctx context.Context, r reportquery.DateRange, q reportq
 		t.ActiveCodes, t.DaysOfUse, devices = rows[0].ActiveCodes, rows[0].DaysOfUse, rows[0].Devices
 	}
 	t.ActiveDevices = deviceCount(p, devices)
-	if t.PDFsSent, err = s.pdfsSent(ctx, r, q); err != nil {
+	if t.PDFsSent, t.SummariesSent, err = s.deliveriesSent(ctx, r, q); err != nil {
 		return Totals{}, false, err
 	}
 	return t, p.hasRollup(), nil

@@ -590,6 +590,7 @@ type usageTotalsView struct {
 	ActiveDevices *int64 `json:"active_devices"`
 	DaysOfUse     int64  `json:"days_of_use"`
 	PDFsSent      int64  `json:"pdfs_sent"`
+	SummariesSent int64  `json:"summaries_sent"`
 }
 
 type usageBucketView struct {
@@ -732,6 +733,25 @@ func TestUsageReports_SummaryCountsCodesDevicesDaysAndPDFs(t *testing.T) {
 	wantInt(t, "state-filtered codes", byState.Totals.ActiveCodes, 1)
 	wantInt(t, "state-filtered days", byState.Totals.DaysOfUse, 2)
 	wantInt(t, "state-filtered pdfs", byState.Totals.PDFsSent, 2)
+}
+
+func TestUsageReports_SummaryTotalsSplitPDFsFromSummaries(t *testing.T) {
+	e := newTestEnv(t)
+	a, b, today := e.rawUsageWorld(t)
+	d1 := daysAgo(today, 1)
+	at := d1.Add(15 * time.Hour)
+	e.seedNegotiation(t, seedNeg{partner: a.partner, brand: a.brand, state: "MT", format: "summary", delivery: "copied", deliveredAt: at})
+	e.seedNegotiation(t, seedNeg{partner: b.partner, brand: b.brand, state: "GO", format: "summary", delivery: "shared", deliveredAt: at})
+	e.seedNegotiation(t, seedNeg{partner: b.partner, brand: b.brand, state: "GO", format: "summary", delivery: "shared", deliveredAt: at})
+	r := rng(daysAgo(today, 2), d1)
+
+	s := e.usageSummary(t, a.owner, r)
+	wantInt(t, "pdfs sent", s.Totals.PDFsSent, 3)
+	wantInt(t, "summaries sent", s.Totals.SummariesSent, 3)
+
+	byBrand := e.usageSummary(t, a.owner, r+"&brand_id="+b.brand.ID)
+	wantInt(t, "brand-filtered pdfs", byBrand.Totals.PDFsSent, 1)
+	wantInt(t, "brand-filtered summaries", byBrand.Totals.SummariesSent, 2)
 }
 
 func TestUsageReports_SummaryCompareAndEmptyDaysAreZeroFilled(t *testing.T) {

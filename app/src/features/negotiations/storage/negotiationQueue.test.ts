@@ -15,6 +15,7 @@ function payload(id: string): NegotiationPayload {
     return {
         id,
         kind: 'calculation',
+        format: 'pdf',
         delivery: 'shared',
         currency: 'BRL',
         client_name: 'Ana',

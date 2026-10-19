@@ -123,7 +123,8 @@ over the list below `md` rather than sit in the app bar as two identical funnels
 
 Relatórios › Negociações (`/reports/negotiations`) and its detail page (`/:id`) live in
 `features/reports`, lazy and imported by path. A negotiation is a PDF a seller sent or
-downloaded, not a sale; the page says so and no text says "venda". Date range, "Comparar
+downloaded, or a plain-text summary (`format: "summary"`) shared or copied (`delivery:
+"copied"`, summaries only), not a sale; the page says so and no text says "venda". Date range, "Comparar
 com" (previous period or the same period last year), filters, dimension, sort and page
 are URL search params. The chart is in-house SVG (columns plus the comparison as a line,
 a hidden table for assistive tech). Every breakdown row shows the change against the
@@ -135,7 +136,7 @@ Negotiations arrive on the `negotiations` entity through `useEntitySync`.
 Relatórios › Uso (`/reports/usage`, `nav.usage`, also a row in the mobile account panel)
 reports the daily usage ping: scorecards, `UsageBreakdownTable` and `InactiveCodesTable`,
 open to all staff. The scorecards pick the chart metric through the `sort` URL param and
-"PDFs enviados" links to Negociações with the same period. `useUsageReport` makes the
+"PDFs enviados" and "Resumos enviados" (the PDF and summary counts are separate) link to Negociações with the same period. `useUsageReport` makes the
 raw-only dimensions (device type, OS) wait for the current range's summary. Past the raw
 window the API returns no device counts and monthly granularity; the page says so, and also
 notes that a range starting mid-month reads the whole month.

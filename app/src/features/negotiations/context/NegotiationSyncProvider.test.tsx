@@ -18,6 +18,7 @@ const DAY = 86_400_000
 const payload = (id: string): NegotiationPayload => ({
     id,
     kind: 'calculation',
+    format: 'pdf',
     delivery: 'shared',
     currency: 'BRL',
     client_name: `client ${id}`,

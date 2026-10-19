@@ -7,6 +7,9 @@ import { SPVResult } from './SPVResult'
 // The PDF dialog pulls in providers and jsPDF; it is not what this file covers.
 vi.mock('./GeneratePDFDialog', () => ({ GeneratePdfDialog: () => <button type="button">PDF</button> }))
 
+const { recordNegotiation } = vi.hoisted(() => ({ recordNegotiation: vi.fn() }))
+vi.mock('@/features/negotiations/hooks/useRecordNegotiation', () => ({ useRecordNegotiation: () => recordNegotiation }))
+
 function formState(): FormState {
     return {
         cultivarName: 'Any',
@@ -142,6 +145,30 @@ describe('SPVResult', () => {
             expect(text).toContain('Cultivar: Any')
             expect(text).toContain('Padrão: Outro')
             expect(text).not.toContain('Sementes totais')
+        })
+
+        it('records a shared summary as a negotiation, and a dismissed one not at all', async () => {
+            recordNegotiation.mockClear()
+            const share = vi.fn(async () => {})
+            Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+            renderResult(result())
+            const user = userEvent.setup()
+
+            await user.type(screen.getByRole('textbox'), '10')
+            await user.click(screen.getByRole('button', { name: 'Enviar resumo' }))
+
+            await vi.waitFor(() => expect(recordNegotiation).toHaveBeenCalledOnce())
+            expect(recordNegotiation).toHaveBeenCalledWith(expect.objectContaining({
+                kind: 'calculation',
+                format: 'summary',
+                delivery: 'shared',
+                entries: [expect.objectContaining({ standardName: 'Outro', areaHa: 10 })],
+            }))
+
+            share.mockRejectedValueOnce(new DOMException('dismissed', 'AbortError'))
+            await user.click(screen.getByRole('button', { name: 'Enviar resumo' }))
+            await new Promise((resolve) => setTimeout(resolve, 0))
+            expect(recordNegotiation).toHaveBeenCalledOnce()
         })
 
         it('includes the area totals once an area is typed', async () => {
