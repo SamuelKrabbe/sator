@@ -13,7 +13,7 @@ import {
 import { useState, useEffect, useMemo } from "react";
 import { MdInfoOutline } from "react-icons/md";
 import { type CultivarResponse, useCultivars } from "@/features/cultivars";
-import { AppSelect, ToggleTip } from "@/components/ui";
+import { AppCombobox, ToggleTip } from "@/components/ui";
 import { FormField } from "@/components/common";
 import { useLanguage } from "@/i18n";
 
@@ -129,14 +129,14 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
                                     />
                                 </FormField>
                                 <FormField label={t('cultivars.speciesLabel')}>
-                                    <AppSelect
-                                        w="full"
+                                    <AppCombobox
                                         label={t('cultivars.speciesLabel')}
                                         placeholder={t('cultivarsDetails.selectPlaceholder')}
                                         emptyOptionLabel={t('cultivarsDetails.selectPlaceholder')}
                                         value={speciesValue}
                                         onValueChange={handleSpeciesChange}
                                         groups={speciesGroups}
+                                        noMatchText={t('cultivars.speciesNoMatch')}
                                     />
                                 </FormField>
                                 <Field.Root>

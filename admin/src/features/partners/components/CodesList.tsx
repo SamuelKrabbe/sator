@@ -1,11 +1,12 @@
 import { useState, useMemo } from "react";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import { Box, Flex, HStack, Link, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
-import { MdDeleteOutline, MdEdit, MdList, MdSearch, MdOutlineInsights } from "react-icons/md";
+import { MdDeleteOutline, MdEdit, MdList, MdLockOpen, MdSearch, MdOutlineInsights } from "react-icons/md";
 import { type CardAction, CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { AppSelect, HeaderActionOverlay, toaster } from "@/components/ui";
 import { usePageHeader, PageActions, CreateAction } from "@/components/layout";
 import { type PartnerBrand, type UpdatePartnerBrandRequest } from "@/features/partners/types";
+import { unlockPartnerBrandLogin } from "@/features/partners/api";
 import { usePartners } from "@/features/partners/context";
 import { useImageURLs } from "@/features/images";
 import { ApiError } from "@/lib/api";
@@ -42,7 +43,7 @@ export function CodesList() {
 // The list without a page around it: a partner's or a brand's tab passes its id,
 // which fixes that filter and leaves the page title to that page.
 export function CodesListContent({ partnerId, brandId }: { partnerId?: string; brandId?: string }) {
-    const { t } = useLanguage();
+    const { t, locale } = useLanguage();
     const {
         partners,
         allBrands,
@@ -123,6 +124,22 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
 
     const handleAdd = () => { setEditingCode(null); setFormOpen(true); };
     const handleEdit = (c: PartnerBrand) => { setEditingCode(c); setFormOpen(true); };
+    // A test code's logins are not kept, so its row opens the code itself.
+    const openRow = (c: PartnerBrand) => (c.is_test ? handleEdit(c) : setAnalyticsCode(c));
+
+    const handleUnlock = async (c: PartnerBrand) => {
+        try {
+            const { unlocked_until } = await unlockPartnerBrandLogin(c.id);
+            const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(new Date(unlocked_until));
+            toaster.create({
+                title: t('codes.unlockedToast', { code: c.code, time }),
+                description: t('codes.unlockedToastBody'),
+                type: "success", duration: 6000, closable: true,
+            });
+        } catch {
+            toaster.create({ title: t('codes.unlockErrorToast'), type: "error", duration: 4000, closable: true });
+        }
+    };
 
     const handleSubmit = async (data: CodeSubmitData) => {
         try {
@@ -171,7 +188,9 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
         c.active_sessions === 1 ? t('codes.activeSessionsOne') : t('codes.activeSessions', { count: c.active_sessions });
     // A code has no page of its own: its access history is the detail a row opens.
     const menuActions = (c: PartnerBrand): CardAction[] => [
-        { key: 'analytics', label: t('brandAnalytics.openAria'), icon: <MdOutlineInsights />, onSelect: () => setAnalyticsCode(c) },
+        c.is_test
+            ? { key: 'unlock', label: t('codes.unlockAria'), icon: <MdLockOpen />, onSelect: () => void handleUnlock(c) }
+            : { key: 'analytics', label: t('brandAnalytics.openAria'), icon: <MdOutlineInsights />, onSelect: () => setAnalyticsCode(c) },
         { key: 'edit', label: t('codes.editAria'), icon: <MdEdit />, onSelect: () => handleEdit(c) },
         { key: 'delete', label: t('codes.deleteAria'), icon: <MdDeleteOutline />, destructive: true, onSelect: () => setDeletingCode(c) },
     ];
@@ -288,7 +307,7 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
                                 <Table.Body>
                                     {paginated.map((c) => (
                                         <Table.Row key={c.id} data-testid="code-row" cursor="pointer" _hover={{ bg: "surfaceContainer.low" }}
-                                            onClick={() => setAnalyticsCode(c)}>
+                                            onClick={() => openRow(c)}>
                                             {!partnerId && (
                                                 <Table.Cell px={4} py={2}>
                                                     <Flex align="center" gap={3}>{logo(c)}{partnerLink(c)}</Flex>
@@ -313,7 +332,7 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
                             {paginated.map((c) => (
                                 <Flex as="li" key={c.id} data-testid="code-row" align="center" gap={3} ps={3} pe={1} py={2} cursor="pointer"
                                     _notFirst={{ borderTop: "1px solid", borderColor: "border" }}
-                                    onClick={() => setAnalyticsCode(c)}>
+                                    onClick={() => openRow(c)}>
                                     {logo(c)}
                                     <Stack gap={0} flex="1" minW={0}>
                                         <Box lineClamp={2}>{partnerId ? brandLink(c, true) : partnerLink(c)}</Box>

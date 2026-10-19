@@ -29,11 +29,28 @@ LEFT JOIN (
 ) rt ON rt.subject_id = pb.id
 WHERE pb.id = $1;
 
+-- Unmarking drops an open unlock, so marking again later never inherits one.
 -- name: UpdatePartnerBrand :one
 UPDATE partner_brands
-SET brand_id = $2, code = $3, is_test = $4, updated_at = NOW()
+SET brand_id = $2, code = $3, is_test = $4,
+    login_unlocked_until = CASE WHEN $4 THEN login_unlocked_until END,
+    updated_at = NOW()
 WHERE id = $1
 RETURNING *;
+
+-- Ten minutes is enough to type the code on the phone, short enough to never be left open.
+-- name: UnlockTestCodeLogin :one
+UPDATE partner_brands
+SET login_unlocked_until = NOW() + interval '10 minutes'
+WHERE id = $1 AND is_test
+RETURNING login_unlocked_until;
+
+-- One login per unlock; the row lock makes two racing logins take it once.
+-- name: ConsumeTestCodeUnlock :one
+UPDATE partner_brands
+SET login_unlocked_until = NULL
+WHERE id = $1 AND is_test AND login_unlocked_until > NOW()
+RETURNING id;
 
 -- name: DeletePartnerBrand :exec
 DELETE FROM partner_brands WHERE id = $1;
@@ -46,7 +63,7 @@ SELECT EXISTS (
 -- The session's view: the code, the brand it sells and the seller's state.
 -- name: GetBrandSessionByCode :one
 SELECT
-    pb.id, pb.partner_id, pb.brand_id, pb.code, pb.created_at, pb.updated_at,
+    pb.id, pb.partner_id, pb.brand_id, pb.code, pb.is_test, pb.created_at, pb.updated_at,
     b.name, b.logo_image_id, b.logo_plate, b.can_sell_brs,
     p.is_active AS partner_is_active,
     i.storage_key AS logo_storage_key,

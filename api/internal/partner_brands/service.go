@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"time"
 
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
@@ -97,13 +98,14 @@ func (s *PartnerBrandService) UpdatePartnerBrand(ctx context.Context, actorID, i
 	qtx := sqlc.New(tx)
 
 	// The code is the only credential, so rotating it kills the refresh tokens; the
-	// stamp kills the access tokens already out, via RequireActivePartner.
-	revoked := shouldRevokeOnCodeChange(existing.Code, req)
+	// stamp kills the access tokens already out, via RequireActivePartner. A code turned
+	// into a test code loses them too: none of them came through an unlock.
+	revoked := shouldRevokeOnCodeChange(existing.Code, req) || (isTest && !existing.IsTest)
 	if revoked {
 		if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
 			SubjectID: id, SubjectType: genericauth.PartnerBrandSubjectType,
 		}); err != nil {
-			return PartnerBrandModel{}, fmt.Errorf("revoking sessions after code change: %w", err)
+			return PartnerBrandModel{}, fmt.Errorf("revoking sessions: %w", err)
 		}
 		if err := qtx.RevokeBrandSessions(ctx, id); err != nil {
 			return PartnerBrandModel{}, fmt.Errorf("stamping session revocation: %w", err)
@@ -192,6 +194,50 @@ func (s *PartnerBrandService) DeletePartnerBrand(ctx context.Context, actorID, i
 	// The guard already fails the next request; this makes an open app leave now.
 	s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String(), genericauth.CodePartnerInactive)
 	return nil
+}
+
+// Opens a test code for one login; the event is the record of who opened it.
+func (s *PartnerBrandService) UnlockTestCodeLogin(ctx context.Context, actorID, id uuid.UUID) (time.Time, error) {
+	existing, err := s.q.GetPartnerBrandByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return time.Time{}, myerrors.ErrPartnerBrandNotFound
+		}
+		return time.Time{}, fmt.Errorf("getting code: %w", err)
+	}
+	if !existing.IsTest {
+		return time.Time{}, myerrors.ErrNotTestCode
+	}
+
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("starting transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+	qtx := sqlc.New(tx)
+
+	until, err := qtx.UnlockTestCodeLogin(ctx, id)
+	if err != nil {
+		// Deleted or unmarked since the read above.
+		if errors.Is(err, pgx.ErrNoRows) {
+			return time.Time{}, myerrors.ErrNotTestCode
+		}
+		return time.Time{}, fmt.Errorf("unlocking code: %w", err)
+	}
+	if until == nil {
+		return time.Time{}, errors.New("unlocking code: no expiry returned")
+	}
+	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
+		Type: "partner_brand_unlocked", Entity: "partner_brands", CreatedBy: actorID,
+	})
+	if err != nil {
+		return time.Time{}, fmt.Errorf("creating event: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return time.Time{}, fmt.Errorf("committing transaction: %w", err)
+	}
+	s.e.Broadcast(event)
+	return *until, nil
 }
 
 func (s *PartnerBrandService) ListPartnerBrands(ctx context.Context) ([]PartnerBrandModel, error) {

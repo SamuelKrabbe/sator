@@ -145,7 +145,10 @@ describe('CultivarDialog live auto-toggle while typing', () => {
   });
 });
 
-describe('CultivarDialog species select', () => {
+describe('CultivarDialog species combobox', () => {
+  // zag re-syncs the input from a frame callback, so keystrokes inside one frame are lost under jsdom.
+  const setupUser = () => userEvent.setup({ delay: 20 });
+
   it('omits species from the payload when the field is never touched', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     renderDialogWithSpecies(null, onSubmit);
@@ -161,14 +164,12 @@ describe('CultivarDialog species select', () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     renderDialogWithSpecies(null, onSubmit);
 
-    const testUser = userEvent.setup();
+    const testUser = setupUser();
     const dialog = await findFormDialog();
     fireEvent.change(within(dialog).getByPlaceholderText('Nome da cultivar'), { target: { value: 'Marandu' } });
     // The listbox portals to the body and is labelled by the display label,
     // while the payload carries the binomial the API stores.
     await testUser.click(within(dialog).getByRole('combobox', { name: 'Espécie' }));
-    // Scope to the popup listbox: Select.HiddenSelect keeps a native <option>
-    // per item for form submission, so a bare option query matches twice.
     const listbox = await screen.findByRole('listbox', { hidden: true });
     await testUser.click(within(listbox).getByRole('option', { name: 'Brachiaria brizantha', hidden: true }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar' }));
@@ -178,15 +179,42 @@ describe('CultivarDialog species select', () => {
     }));
   });
 
+  it('filters the species by typed text and submits the one picked from the result', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    renderDialogWithSpecies(null, onSubmit);
+
+    const testUser = setupUser();
+    const dialog = await findFormDialog();
+    await testUser.type(within(dialog).getByRole('combobox', { name: 'Espécie' }), 'panic');
+    const listbox = await screen.findByRole('listbox', { hidden: true });
+    expect(within(listbox).queryByRole('option', { name: 'Brachiaria brizantha', hidden: true })).not.toBeInTheDocument();
+    await testUser.click(within(listbox).getByRole('option', { name: 'Panicum maximum', hidden: true }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({
+      name: '', is_brs: false, species: 'Megathyrsus maximus',
+    }));
+  });
+
+  it('preselects the stored species when editing', async () => {
+    renderDialogWithSpecies(
+      cultivar({ species: 'Urochloa brizantha', species_genus: 'Brachiaria', species_label: 'Brachiaria brizantha' }),
+      vi.fn(),
+    );
+
+    const dialog = await findFormDialog();
+    await waitFor(() => expect(within(dialog).getByRole('combobox', { name: 'Espécie' })).toHaveValue('Brachiaria brizantha'));
+  });
+
   it('submits an empty string to clear a species the admin explicitly un-selects', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     const editing = cultivar({ species: 'Urochloa brizantha', species_genus: 'Brachiaria', species_label: 'Brachiaria brizantha' });
     renderDialogWithSpecies(editing, onSubmit);
 
-    const testUser = userEvent.setup();
+    const testUser = setupUser();
     const dialog = await findFormDialog();
     const select = within(dialog).getByRole('combobox', { name: 'Espécie' });
-    await waitFor(() => expect(select).toHaveTextContent('Brachiaria brizantha'));
+    await waitFor(() => expect(select).toHaveValue('Brachiaria brizantha'));
 
     await testUser.click(select);
     const listbox = await screen.findByRole('listbox', { hidden: true });
@@ -196,5 +224,6 @@ describe('CultivarDialog species select', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({
       name: 'Xaraes', is_brs: false, species: '',
     }));
+    expect(select).toHaveValue('');
   });
 });

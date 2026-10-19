@@ -222,6 +222,9 @@ A code with `is_test` (migration `00037`) is left out of every usage and negotia
 query, at read time, so the flag reaches its past and can be undone; the negotiation detail and
 anonymisation still find its rows. A `BEFORE DELETE` trigger on `partner_brands` deletes a test
 code's negotiations and usage rows with it, since a deleted code's rows otherwise stay unlinked.
+A test code signs in only inside a ten-minute, one-login window staff open with
+`POST /partner-brands/{id}/unlock-login` (409 `not_test_code` for any other code); locked, it
+answers as a wrong code. Its logins are not recorded and its login breakdown reads empty.
 
 | Route | Who | Notes |
 |---|---|---|

@@ -33,3 +33,8 @@ export async function suggestPartnerBrandCode(): Promise<string> {
 export async function getPartnerBrandLoginAnalytics(id: string): Promise<LoginAnalyticsBreakdown[]> {
   return fetchWithRefresh<LoginAnalyticsBreakdown[]>(`${ENDPOINT}/${id}/login-analytics`, "GET");
 }
+
+// Opens a test code for one sign-in in the app, for ten minutes.
+export async function unlockPartnerBrandLogin(id: string): Promise<{ unlocked_until: string }> {
+  return fetchWithRefresh<{ unlocked_until: string }>(`${ENDPOINT}/${id}/unlock-login`, "POST");
+}

@@ -223,6 +223,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("PATCH  "+api+"/partner-brands/{id}", staffOnly(partnerBrandsHandler.UpdatePartnerBrand))
 	handle("DELETE "+api+"/partner-brands/{id}", staffOnly(partnerBrandsHandler.DeletePartnerBrand))
 	handle("GET    "+api+"/partner-brands/{id}/login-analytics", staffOnly(partnerBrandsHandler.GetLoginAnalyticsBreakdown))
+	handle("POST   "+api+"/partner-brands/{id}/unlock-login", staffOnly(partnerBrandsHandler.UnlockTestCodeLogin))
 
 	// The session decides the brand, so a code only ever resolves its own watermark.
 	handle("GET    "+api+"/brs-brand", brandOnly(brandHandler.GetBrsBrand))

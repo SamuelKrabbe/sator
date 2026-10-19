@@ -17,6 +17,7 @@ SELECT
     COUNT(*) AS event_count
 FROM login_analytics_events
 WHERE subject_id = $1 AND subject_type = $2
+    AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = subject_id AND t.is_test)
 GROUP BY browser, os, device_type, geo_country, geo_state, geo_city
 ORDER BY event_count DESC
 `
@@ -36,6 +37,7 @@ type GetLoginAnalyticsBreakdownRow struct {
 	EventCount int64   `json:"event_count"`
 }
 
+// A test code's logins are staff's own devices; rows from before it was marked stay hidden.
 func (q *Queries) GetLoginAnalyticsBreakdown(ctx context.Context, arg GetLoginAnalyticsBreakdownParams) ([]GetLoginAnalyticsBreakdownRow, error) {
 	rows, err := q.db.Query(ctx, getLoginAnalyticsBreakdown, arg.SubjectID, arg.SubjectType)
 	if err != nil {

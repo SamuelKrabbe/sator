@@ -2,6 +2,8 @@ package partnerauth
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/config"
@@ -9,6 +11,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 const SubjectType = genericauth.PartnerBrandSubjectType
@@ -81,6 +84,17 @@ func (s *PartnerAuthService) Login(
 		return AuthBrandModel{}, "", "", myerrors.ErrInvalidBrandCode
 	}
 
+	// Locked, a test code answers as a wrong one, before anything else reveals it exists.
+	if brand.IsTest {
+		if _, err := s.q.ConsumeTestCodeUnlock(ctx, brand.ID); err != nil {
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return AuthBrandModel{}, "", "", fmt.Errorf("consuming test code unlock: %w", err)
+			}
+			_ = s.global.Allow(globalRateLimitKey)
+			return AuthBrandModel{}, "", "", myerrors.ErrInvalidBrandCode
+		}
+	}
+
 	s.rl.Reset(ipKey)
 
 	if !brand.PartnerIsActive {
@@ -105,7 +119,8 @@ func (s *PartnerAuthService) Login(
 
 	// Recorded only once both tokens exist, so a partially-failed login
 	// never leaves an analytics row claiming a session that never started.
-	if s.recorder != nil {
+	// A test code's logins are staff's own devices: nothing worth keeping about them.
+	if s.recorder != nil && !brand.IsTest {
 		s.recorder.RecordLogin(ctx, brand.ID, SubjectType, clientIP, userAgent, clientTimezone)
 	}
 

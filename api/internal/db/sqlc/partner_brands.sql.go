@@ -25,10 +25,25 @@ func (q *Queries) CheckPartnerBrandCodeExists(ctx context.Context, code string) 
 	return exists, err
 }
 
+const consumeTestCodeUnlock = `-- name: ConsumeTestCodeUnlock :one
+UPDATE partner_brands
+SET login_unlocked_until = NULL
+WHERE id = $1 AND is_test AND login_unlocked_until > NOW()
+RETURNING id
+`
+
+// One login per unlock; the row lock makes two racing logins take it once.
+func (q *Queries) ConsumeTestCodeUnlock(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, consumeTestCodeUnlock, id)
+	var id_2 uuid.UUID
+	err := row.Scan(&id_2)
+	return id_2, err
+}
+
 const createPartnerBrand = `-- name: CreatePartnerBrand :one
 INSERT INTO partner_brands (partner_id, brand_id, code, is_test)
 VALUES ($1, $2, $3, $4)
-RETURNING id, partner_id, code, created_at, updated_at, sessions_revoked_at, brand_id, is_test
+RETURNING id, partner_id, code, created_at, updated_at, sessions_revoked_at, brand_id, is_test, login_unlocked_until
 `
 
 type CreatePartnerBrandParams struct {
@@ -55,6 +70,7 @@ func (q *Queries) CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrand
 		&i.SessionsRevokedAt,
 		&i.BrandID,
 		&i.IsTest,
+		&i.LoginUnlockedUntil,
 	)
 	return i, err
 }
@@ -70,7 +86,7 @@ func (q *Queries) DeletePartnerBrand(ctx context.Context, id uuid.UUID) error {
 
 const getBrandSessionByCode = `-- name: GetBrandSessionByCode :one
 SELECT
-    pb.id, pb.partner_id, pb.brand_id, pb.code, pb.created_at, pb.updated_at,
+    pb.id, pb.partner_id, pb.brand_id, pb.code, pb.is_test, pb.created_at, pb.updated_at,
     b.name, b.logo_image_id, b.logo_plate, b.can_sell_brs,
     p.is_active AS partner_is_active,
     i.storage_key AS logo_storage_key,
@@ -90,6 +106,7 @@ type GetBrandSessionByCodeRow struct {
 	PartnerID       uuid.UUID `json:"partner_id"`
 	BrandID         uuid.UUID `json:"brand_id"`
 	Code            string    `json:"code"`
+	IsTest          bool      `json:"is_test"`
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
 	Name            string    `json:"name"`
@@ -113,6 +130,7 @@ func (q *Queries) GetBrandSessionByCode(ctx context.Context, code string) (GetBr
 		&i.PartnerID,
 		&i.BrandID,
 		&i.Code,
+		&i.IsTest,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Name,
@@ -206,7 +224,7 @@ func (q *Queries) GetBrandSessionGuardByID(ctx context.Context, id uuid.UUID) (G
 
 const getPartnerBrandByID = `-- name: GetPartnerBrandByID :one
 SELECT
-    pb.id, pb.partner_id, pb.code, pb.created_at, pb.updated_at, pb.sessions_revoked_at, pb.brand_id, pb.is_test,
+    pb.id, pb.partner_id, pb.code, pb.created_at, pb.updated_at, pb.sessions_revoked_at, pb.brand_id, pb.is_test, pb.login_unlocked_until,
     COALESCE(rt.active_sessions, 0)::int AS active_sessions
 FROM partner_brands pb
 LEFT JOIN (
@@ -219,15 +237,16 @@ WHERE pb.id = $1
 `
 
 type GetPartnerBrandByIDRow struct {
-	ID                uuid.UUID  `json:"id"`
-	PartnerID         uuid.UUID  `json:"partner_id"`
-	Code              string     `json:"code"`
-	CreatedAt         time.Time  `json:"created_at"`
-	UpdatedAt         time.Time  `json:"updated_at"`
-	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
-	BrandID           uuid.UUID  `json:"brand_id"`
-	IsTest            bool       `json:"is_test"`
-	ActiveSessions    int32      `json:"active_sessions"`
+	ID                 uuid.UUID  `json:"id"`
+	PartnerID          uuid.UUID  `json:"partner_id"`
+	Code               string     `json:"code"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+	SessionsRevokedAt  *time.Time `json:"sessions_revoked_at"`
+	BrandID            uuid.UUID  `json:"brand_id"`
+	IsTest             bool       `json:"is_test"`
+	LoginUnlockedUntil *time.Time `json:"login_unlocked_until"`
+	ActiveSessions     int32      `json:"active_sessions"`
 }
 
 func (q *Queries) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPartnerBrandByIDRow, error) {
@@ -242,6 +261,7 @@ func (q *Queries) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPar
 		&i.SessionsRevokedAt,
 		&i.BrandID,
 		&i.IsTest,
+		&i.LoginUnlockedUntil,
 		&i.ActiveSessions,
 	)
 	return i, err
@@ -334,7 +354,7 @@ func (q *Queries) ListPartnerBrandIDsByPartnerID(ctx context.Context, partnerID 
 
 const listPartnerBrands = `-- name: ListPartnerBrands :many
 SELECT
-    pb.id, pb.partner_id, pb.code, pb.created_at, pb.updated_at, pb.sessions_revoked_at, pb.brand_id, pb.is_test,
+    pb.id, pb.partner_id, pb.code, pb.created_at, pb.updated_at, pb.sessions_revoked_at, pb.brand_id, pb.is_test, pb.login_unlocked_until,
     COALESCE(rt.active_sessions, 0)::int AS active_sessions
 FROM partner_brands pb
 LEFT JOIN (
@@ -347,15 +367,16 @@ ORDER BY pb.created_at DESC
 `
 
 type ListPartnerBrandsRow struct {
-	ID                uuid.UUID  `json:"id"`
-	PartnerID         uuid.UUID  `json:"partner_id"`
-	Code              string     `json:"code"`
-	CreatedAt         time.Time  `json:"created_at"`
-	UpdatedAt         time.Time  `json:"updated_at"`
-	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
-	BrandID           uuid.UUID  `json:"brand_id"`
-	IsTest            bool       `json:"is_test"`
-	ActiveSessions    int32      `json:"active_sessions"`
+	ID                 uuid.UUID  `json:"id"`
+	PartnerID          uuid.UUID  `json:"partner_id"`
+	Code               string     `json:"code"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+	SessionsRevokedAt  *time.Time `json:"sessions_revoked_at"`
+	BrandID            uuid.UUID  `json:"brand_id"`
+	IsTest             bool       `json:"is_test"`
+	LoginUnlockedUntil *time.Time `json:"login_unlocked_until"`
+	ActiveSessions     int32      `json:"active_sessions"`
 }
 
 func (q *Queries) ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow, error) {
@@ -376,6 +397,7 @@ func (q *Queries) ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow
 			&i.SessionsRevokedAt,
 			&i.BrandID,
 			&i.IsTest,
+			&i.LoginUnlockedUntil,
 			&i.ActiveSessions,
 		); err != nil {
 			return nil, err
@@ -400,11 +422,28 @@ func (q *Queries) RevokeBrandSessions(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const unlockTestCodeLogin = `-- name: UnlockTestCodeLogin :one
+UPDATE partner_brands
+SET login_unlocked_until = NOW() + interval '10 minutes'
+WHERE id = $1 AND is_test
+RETURNING login_unlocked_until
+`
+
+// Ten minutes is enough to type the code on the phone, short enough to never be left open.
+func (q *Queries) UnlockTestCodeLogin(ctx context.Context, id uuid.UUID) (*time.Time, error) {
+	row := q.db.QueryRow(ctx, unlockTestCodeLogin, id)
+	var login_unlocked_until *time.Time
+	err := row.Scan(&login_unlocked_until)
+	return login_unlocked_until, err
+}
+
 const updatePartnerBrand = `-- name: UpdatePartnerBrand :one
 UPDATE partner_brands
-SET brand_id = $2, code = $3, is_test = $4, updated_at = NOW()
+SET brand_id = $2, code = $3, is_test = $4,
+    login_unlocked_until = CASE WHEN $4 THEN login_unlocked_until END,
+    updated_at = NOW()
 WHERE id = $1
-RETURNING id, partner_id, code, created_at, updated_at, sessions_revoked_at, brand_id, is_test
+RETURNING id, partner_id, code, created_at, updated_at, sessions_revoked_at, brand_id, is_test, login_unlocked_until
 `
 
 type UpdatePartnerBrandParams struct {
@@ -414,6 +453,7 @@ type UpdatePartnerBrandParams struct {
 	IsTest  bool      `json:"is_test"`
 }
 
+// Unmarking drops an open unlock, so marking again later never inherits one.
 func (q *Queries) UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrandParams) (PartnerBrand, error) {
 	row := q.db.QueryRow(ctx, updatePartnerBrand,
 		arg.ID,
@@ -431,6 +471,7 @@ func (q *Queries) UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrand
 		&i.SessionsRevokedAt,
 		&i.BrandID,
 		&i.IsTest,
+		&i.LoginUnlockedUntil,
 	)
 	return i, err
 }

@@ -57,6 +57,7 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrNoBrsBrandConfigured, http.StatusNotFound},
 
 		{ErrBrandCodeUnavailable, http.StatusConflict},
+		{ErrNotTestCode, http.StatusConflict},
 		{ErrCultivarNameUnavailable, http.StatusConflict},
 		{ErrCultivarExists, http.StatusConflict},
 		{ErrSlugUnavailable, http.StatusConflict},
@@ -127,6 +128,7 @@ func TestCode_StableIdentifiers(t *testing.T) {
 	}{
 		{ErrBrandResold, "brand_resold"},
 		{ErrPartnerBrandExists, "partner_brand_exists"},
+		{ErrNotTestCode, "not_test_code"},
 		{ErrBrandCodeUnavailable, "brand_code_unavailable"},
 		{ErrInvalidCurrentPassword, "invalid_current_password"},
 		{ErrSlugUnavailable, "slug_unavailable"},

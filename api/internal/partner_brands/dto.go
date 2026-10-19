@@ -31,6 +31,10 @@ type PartnerBrandResponse struct {
 	UpdatedAt      string    `json:"updated_at"`
 }
 
+type UnlockResponse struct {
+	UnlockedUntil string `json:"unlocked_until"`
+}
+
 type LoginAnalyticsBreakdownResponse struct {
 	Browser    string `json:"browser"`
 	Os         string `json:"os"`

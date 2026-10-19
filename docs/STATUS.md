@@ -8,6 +8,16 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
+- **5.27.0: a test code needs an unlock.** A leaked test code was a session no report
+  showed. Staff now open one login at a time from the code's menu (ten minutes, one use,
+  migration `00038`), and marking a code as a test signs out its devices. Google
+  Workspace's "sign in without 2SV for 10 minutes" is the precedent; an emailed one-time
+  code was rejected (a second app screen, a mailbox flood from anyone holding the code,
+  and an inbox as weaker proof than a staff session). The owner signs in again on each test
+  device after marking. `00038` revokes nothing itself: no code was marked when it
+  shipped (owner, 2026-10-19), so every test code passes the revoke on marking. Also: a
+  nav destination opens at its top (Android's bar resets scroll), the legal pages pin an
+  M3 top app bar, and admin's species field is a typeahead (`AppCombobox`).
 - **5.26.0: test codes and the document hash.** Staff testing inflated "Uso" (every
   test device is an active device, and "Dias de uso" sums code-days, so two codes open
   on one day count 2). Usage stores no IP, so ignoring IPs could not reach the past and

@@ -11,6 +11,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 // (RateLimiter itself is unit-tested in internal/auth/ratelimit_test.go,
@@ -19,7 +20,16 @@ import (
 // Nil embed: any unstubbed method panics loudly. Only Login's reads are stubbed.
 type fakeBrandQuerier struct {
 	sqlc.Querier
-	byCode map[string]sqlc.GetBrandSessionByCodeRow
+	byCode   map[string]sqlc.GetBrandSessionByCodeRow
+	unlocked map[uuid.UUID]bool
+}
+
+func (f *fakeBrandQuerier) ConsumeTestCodeUnlock(_ context.Context, id uuid.UUID) (uuid.UUID, error) {
+	if !f.unlocked[id] {
+		return uuid.Nil, pgx.ErrNoRows
+	}
+	delete(f.unlocked, id)
+	return id, nil
 }
 
 func (f *fakeBrandQuerier) GetBrandSessionByCode(_ context.Context, code string) (sqlc.GetBrandSessionByCodeRow, error) {
@@ -230,5 +240,60 @@ func TestLogin_RejectsInactivePartner(t *testing.T) {
 	_, _, _, err := s.Login(context.Background(), "1234", "7.7.7.7", "test-agent/1.0", "", "")
 	if err != myerrors.ErrPartnerInactive {
 		t.Fatalf("expected ErrPartnerInactive, got %v", err)
+	}
+}
+
+// Locked, a test code answers exactly as a code that does not exist, inactive seller or not.
+func TestLogin_LockedTestCodeAnswersLikeAWrongCode(t *testing.T) {
+	for _, active := range []bool{true, false} {
+		brand := sqlc.GetBrandSessionByCodeRow{ID: uuid.New(), Code: "1234", IsTest: true, PartnerIsActive: active}
+		q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{"1234": brand}}
+		spy := &spyRecorder{}
+		s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, spy)
+
+		if _, _, _, err := s.Login(context.Background(), "1234", "9.9.9.9", "test-agent/1.0", "", ""); err != myerrors.ErrInvalidBrandCode {
+			t.Fatalf("active=%v: expected ErrInvalidBrandCode, got %v", active, err)
+		}
+		if len(spy.calls) != 0 {
+			t.Fatalf("active=%v: a refused login must record nothing", active)
+		}
+	}
+}
+
+// A refused test code charges the backstop like any wrong code, or it is a free guess.
+func TestLogin_LockedTestCodeChargesTheGlobalBackstop(t *testing.T) {
+	brand := sqlc.GetBrandSessionByCodeRow{ID: uuid.New(), Code: "1234", IsTest: true, PartnerIsActive: true}
+	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{"1234": brand}}
+	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
+
+	for i := 0; i < globalFailureBudget; i++ {
+		ip := fmt.Sprintf("10.1.%d.%d", i/200, i%200)
+		if _, _, _, err := s.Login(context.Background(), "1234", ip, "test-agent/1.0", "", ""); err != myerrors.ErrInvalidBrandCode {
+			t.Fatalf("attempt %d: expected ErrInvalidBrandCode, got %v", i+1, err)
+		}
+	}
+	if _, _, _, err := s.Login(context.Background(), "1234", "10.9.9.9", "test-agent/1.0", "", ""); err != myerrors.ErrRateLimitExceeded {
+		t.Fatalf("expected the backstop to be spent, got %v", err)
+	}
+}
+
+func TestLogin_UnlockedTestCodeSignsInOnceAndRecordsNothing(t *testing.T) {
+	id := uuid.New()
+	brand := sqlc.GetBrandSessionByCodeRow{ID: id, Code: "1234", IsTest: true, PartnerIsActive: true}
+	q := &fakeBrandQuerier{
+		byCode:   map[string]sqlc.GetBrandSessionByCodeRow{"1234": brand},
+		unlocked: map[uuid.UUID]bool{id: true},
+	}
+	spy := &spyRecorder{}
+	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, spy)
+
+	if _, _, _, err := s.Login(context.Background(), "1234", "9.9.9.9", "test-agent/1.0", "", ""); err != nil {
+		t.Fatalf("expected the unlocked login to succeed, got %v", err)
+	}
+	if len(spy.calls) != 0 {
+		t.Fatalf("a test code's login is staff's own device and must not be recorded, got %d", len(spy.calls))
+	}
+	if _, _, _, err := s.Login(context.Background(), "1234", "9.9.9.9", "test-agent/1.0", "", ""); err != myerrors.ErrInvalidBrandCode {
+		t.Fatalf("a second login on one unlock must be refused, got %v", err)
 	}
 }

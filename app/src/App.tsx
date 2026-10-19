@@ -11,6 +11,7 @@ import { useLegalAcceptance, useLegalAcceptanceSync, AcceptTerms, TermsUpdateDia
 import { SPVCalculator } from "@/features/calculator"
 import { ComparisonPage } from "@/features/calculator/components/ComparisonPage"
 import { CultivarList } from "@/features/cultivars/components/CultivarList"
+import { scrollPageToTop } from "@/utils/dom"
 
 // Only LegalPage is lazy: it carries the markdown pipeline every other screen would
 // otherwise pay for. By path, since the barrels no longer re-export these.
@@ -36,8 +37,9 @@ function Layout({ accepted }: { accepted: boolean }) {
         <AppShell>
             <PageContainer>
                 {/* M3 fade-through between destinations: the outgoing page leaves
-                    before the incoming one arrives, so nothing cross-fades twice. */}
-                <AnimatePresence mode="wait" initial={false}>
+                    before the incoming one arrives, so nothing cross-fades twice. A destination
+                    opens at its top, as Android's bar does; the gap between pages hides the jump. */}
+                <AnimatePresence mode="wait" initial={false} onExitComplete={() => scrollPageToTop('auto')}>
                     <motion.div
                         key={location.pathname}
                         initial={{ opacity: 0, scale: 0.98 }}

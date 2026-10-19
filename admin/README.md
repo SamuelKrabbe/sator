@@ -121,6 +121,8 @@ the same filled one everywhere. A brand's Padrões tab is the same
 over the list below `md` rather than sit in the app bar as two identical funnels.
 The code form's "Código de teste" switch takes a code out of both reports (a "Teste" chip
 marks its row), and deleting such a code says that its negotiations and usage go with it.
+A test code's menu offers "Liberar um acesso" instead of its access history, which is not kept;
+its row opens the code form. Switches use the M3 recipe in `recipes.ts`.
 
 ### Reports
 

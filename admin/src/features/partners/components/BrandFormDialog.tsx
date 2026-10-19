@@ -399,9 +399,7 @@ export function BrandFormDialog({
                                         onCheckedChange={(e) => setIsDefaultBrsBrand(e.checked === true)}
                                     >
                                         <Switch.HiddenInput />
-                                        <Switch.Control
-                                            _checked={{ bg: "primary" }}
-                                        >
+                                        <Switch.Control>
                                             <Switch.Thumb />
                                         </Switch.Control>
                                         <Switch.Label textStyle="body" color="text">

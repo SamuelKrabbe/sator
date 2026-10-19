@@ -250,14 +250,15 @@ type Partner struct {
 }
 
 type PartnerBrand struct {
-	ID                uuid.UUID  `json:"id"`
-	PartnerID         uuid.UUID  `json:"partner_id"`
-	Code              string     `json:"code"`
-	CreatedAt         time.Time  `json:"created_at"`
-	UpdatedAt         time.Time  `json:"updated_at"`
-	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
-	BrandID           uuid.UUID  `json:"brand_id"`
-	IsTest            bool       `json:"is_test"`
+	ID                 uuid.UUID  `json:"id"`
+	PartnerID          uuid.UUID  `json:"partner_id"`
+	Code               string     `json:"code"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+	SessionsRevokedAt  *time.Time `json:"sessions_revoked_at"`
+	BrandID            uuid.UUID  `json:"brand_id"`
+	IsTest             bool       `json:"is_test"`
+	LoginUnlockedUntil *time.Time `json:"login_unlocked_until"`
 }
 
 type PmsSet struct {

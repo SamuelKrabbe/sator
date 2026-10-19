@@ -6,6 +6,7 @@ package sqlc
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -26,6 +27,8 @@ type Querier interface {
 	CheckImageIsReferenced(ctx context.Context, imageID uuid.UUID) (bool, error)
 	CheckPartnerBrandCodeExists(ctx context.Context, code string) (bool, error)
 	ClearDefaultBrsBrand(ctx context.Context) error
+	// One login per unlock; the row lock makes two racing logins take it once.
+	ConsumeTestCodeUnlock(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	CopyPmsSetValues(ctx context.Context, arg CopyPmsSetValuesParams) error
 	CountActivePartnerBrandSessions(ctx context.Context, subjectID uuid.UUID) (int64, error)
 	CountFooterEntries(ctx context.Context) (int32, error)
@@ -77,6 +80,7 @@ type Querier interface {
 	GetImageByHash(ctx context.Context, hash string) (Image, error)
 	GetImageByID(ctx context.Context, id uuid.UUID) (Image, error)
 	GetLegalAcceptance(ctx context.Context, arg GetLegalAcceptanceParams) (GetLegalAcceptanceRow, error)
+	// A test code's logins are staff's own devices; rows from before it was marked stay hidden.
 	GetLoginAnalyticsBreakdown(ctx context.Context, arg GetLoginAnalyticsBreakdownParams) ([]GetLoginAnalyticsBreakdownRow, error)
 	// Usage counts every send, not quotes: each PDF or summary is a separate act of the seller.
 	GetNegotiationDeliveryCounts(ctx context.Context, arg GetNegotiationDeliveryCountsParams) (GetNegotiationDeliveryCountsRow, error)
@@ -187,6 +191,8 @@ type Querier interface {
 	SetFooterEntryPosition(ctx context.Context, arg SetFooterEntryPositionParams) error
 	SetUserResetToken(ctx context.Context, arg SetUserResetTokenParams) error
 	SetUserSuperuser(ctx context.Context, arg SetUserSuperuserParams) (User, error)
+	// Ten minutes is enough to type the code on the phone, short enough to never be left open.
+	UnlockTestCodeLogin(ctx context.Context, id uuid.UUID) (*time.Time, error)
 	UpdateBrand(ctx context.Context, arg UpdateBrandParams) (Brand, error)
 	UpdateBrandStandardName(ctx context.Context, arg UpdateBrandStandardNameParams) (BrandStandard, error)
 	UpdateBrandStandardPmsSet(ctx context.Context, arg UpdateBrandStandardPmsSetParams) (BrandStandard, error)
@@ -207,6 +213,7 @@ type Querier interface {
 	// NULL leaves a column alone; an empty website_url clears it. Own entries only.
 	UpdateOwnFooterEntry(ctx context.Context, arg UpdateOwnFooterEntryParams) (FooterEntry, error)
 	UpdatePartner(ctx context.Context, arg UpdatePartnerParams) (Partner, error)
+	// Unmarking drops an open unlock, so marking again later never inherits one.
 	UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrandParams) (PartnerBrand, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error)
 	UpsertPmsValue(ctx context.Context, arg UpsertPmsValueParams) error

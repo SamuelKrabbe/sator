@@ -2,6 +2,7 @@ package partnerbrands
 
 import (
 	"net/http"
+	"time"
 
 	genericauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/auth"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
@@ -87,6 +88,25 @@ func (h *PartnerBrandHandler) DeletePartnerBrand(w http.ResponseWriter, r *http.
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *PartnerBrandHandler) UnlockTestCodeLogin(w http.ResponseWriter, r *http.Request) {
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+	id, err := helpers.ParseUUID(r)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+	until, err := h.s.UnlockTestCodeLogin(r.Context(), actorID, id)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+	helpers.WriteJSON(w, http.StatusOK, UnlockResponse{UnlockedUntil: until.Format(time.RFC3339)})
 }
 
 // Every code across every partner, for the admin Códigos grid. Staff-only.

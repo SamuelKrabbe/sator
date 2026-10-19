@@ -173,6 +173,28 @@ export const slotRecipes = {
     },
     defaultVariants: { variant: "outline" },
   },
+  // M3 switch: an outlined track with an outline thumb when off. Chakra's `bg.emphasized`
+  // track matches a dark dialog, leaving a lone white dot.
+  switch: {
+    slots: ["root", "label", "indicator", "control", "thumb"],
+    variants: {
+      variant: {
+        solid: {
+          control: {
+            bg: "surfaceContainer.highest",
+            boxShadow: "inset 0 0 0 2px {colors.outline}",
+            _checked: { bg: "primary", boxShadow: "none" },
+          },
+          thumb: {
+            bg: "outline",
+            boxShadow: "none",
+            scale: "0.6",
+            _checked: { bg: "onPrimary", scale: "0.8" },
+          },
+        },
+      },
+    },
+  },
   tooltip: {
     slots: ["content", "arrow", "arrowTip"],
     base: {

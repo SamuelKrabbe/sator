@@ -4,6 +4,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
@@ -169,4 +170,138 @@ func TestTestCodes_DeletingOneDeletesItsHistory(t *testing.T) {
 	if n := e.countRows(t, `SELECT count(*) FROM negotiation_items i WHERE NOT EXISTS (SELECT 1 FROM negotiations n WHERE n.id = i.negotiation_id)`); n != 0 {
 		t.Fatalf("%d orphaned negotiation item(s)", n)
 	}
+}
+
+func (e *testEnv) createTestCode(t *testing.T, w sellerWorld, code string) string {
+	t.Helper()
+	reseller := e.createPartner(t, w.owner, "Revenda "+code, "revenda-"+code)
+	resp, body := e.doJSON(t, w.owner, http.MethodPost, "/partner-brands", map[string]any{
+		"partner_id": reseller.ID, "brand_id": w.brand.ID, "code": code, "is_test": true,
+	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("creating a test code: %d %s", resp.StatusCode, body.Error)
+	}
+	return mustField[struct {
+		ID string `json:"id"`
+	}](t, body.Data).ID
+}
+
+func (e *testEnv) brandLoginStatus(t *testing.T, code string) (int, string) {
+	t.Helper()
+	resp, body := e.doJSON(t, e.newClient(t), http.MethodPost, "/auth/brand/login", map[string]string{"code": code})
+	return resp.StatusCode, body.Error
+}
+
+func (e *testEnv) unlockCode(t *testing.T, owner *http.Client, id string) (*http.Response, apiResponse) {
+	t.Helper()
+	return e.doJSON(t, owner, http.MethodPost, "/partner-brands/"+id+"/unlock-login", nil)
+}
+
+func (e *testEnv) loginAnalyticsBuckets(t *testing.T, owner *http.Client, id string) int {
+	t.Helper()
+	resp, body := e.doJSON(t, owner, http.MethodGet, "/partner-brands/"+id+"/login-analytics", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("reading login analytics: %d %s", resp.StatusCode, body.Error)
+	}
+	return len(mustField[[]json.RawMessage](t, body.Data))
+}
+
+// A test code is a credential no report watches, so it signs in only once per unlock, and
+// a refusal reads exactly like a code that does not exist.
+func TestTestCodes_LoginNeedsAnUnlock(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Alfa", "alfa", "8001")
+	id := e.createTestCode(t, w, "8101")
+
+	_, wrongMsg := e.brandLoginStatus(t, "8199")
+	status, msg := e.brandLoginStatus(t, "8101")
+	if status != http.StatusBadRequest || msg != wrongMsg {
+		t.Fatalf("a locked test code must answer like a wrong code: %d %q, want 400 %q", status, msg, wrongMsg)
+	}
+
+	resp, body := e.unlockCode(t, w.owner, w.brand.CodeID)
+	if resp.StatusCode != http.StatusConflict || body.Code != "not_test_code" {
+		t.Fatalf("unlocking a real code: %d %q, want 409 not_test_code", resp.StatusCode, body.Code)
+	}
+	if resp, _ := e.unlockCode(t, w.owner, uuid.NewString()); resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("unlocking a missing code: %d, want 404", resp.StatusCode)
+	}
+	if resp, _ := e.unlockCode(t, w.seller, id); resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("a brand session unlocking a code: %d, want 401 or 403", resp.StatusCode)
+	}
+
+	resp, body = e.unlockCode(t, w.owner, id)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("unlocking the test code: %d %s", resp.StatusCode, body.Error)
+	}
+	until := mustField[struct {
+		UnlockedUntil time.Time `json:"unlocked_until"`
+	}](t, body.Data).UnlockedUntil
+	if left := time.Until(until); left < 9*time.Minute || left > 11*time.Minute {
+		t.Fatalf("the unlock must last ten minutes, has %s", left)
+	}
+
+	e.loginBrand(t, "8101")
+	if status, _ := e.brandLoginStatus(t, "8101"); status != http.StatusBadRequest {
+		t.Fatalf("a second login on one unlock: %d, want 400", status)
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM login_analytics_events WHERE subject_id = $1`, id); n != 0 {
+		t.Fatalf("a test code's login must not be recorded, found %d rows", n)
+	}
+
+	e.unlockCode(t, w.owner, id)
+	if _, err := e.pool.Exec(context.Background(),
+		`UPDATE partner_brands SET login_unlocked_until = NOW() - interval '1 second' WHERE id = $1`, id); err != nil {
+		t.Fatalf("expiring the unlock: %v", err)
+	}
+	if status, _ := e.brandLoginStatus(t, "8101"); status != http.StatusBadRequest {
+		t.Fatalf("an expired unlock: %d, want 400", status)
+	}
+}
+
+// Marking ends the sessions a code already has, since none of them was unlocked, and hides
+// its login history; unmarking brings the history back and drops an open unlock.
+func TestTestCodes_MarkingEndsSessionsAndHidesLogins(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Alfa", "alfa", "8001")
+	id := w.brand.CodeID
+	if e.loginAnalyticsBuckets(t, w.owner, id) == 0 {
+		t.Fatal("the seller's login must show before marking")
+	}
+
+	resp, body := e.doJSON(t, w.owner, http.MethodPatch, "/partner-brands/"+id, map[string]any{"is_test": true})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("marking: %d %s", resp.StatusCode, body.Error)
+	}
+	if mustField[struct {
+		ActiveSessions int `json:"active_sessions"`
+	}](t, body.Data).ActiveSessions != 0 {
+		t.Fatal("marking must answer with no active sessions")
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM refresh_tokens WHERE subject_id = $1`, id); n != 0 {
+		t.Fatalf("marking must revoke the refresh tokens, %d left", n)
+	}
+	if e.countRows(t, `SELECT count(*) FROM partner_brands WHERE id = $1 AND sessions_revoked_at IS NOT NULL`, id) != 1 {
+		t.Fatal("marking must stamp the revocation for access tokens already out")
+	}
+	if n := e.loginAnalyticsBuckets(t, w.owner, id); n != 0 {
+		t.Fatalf("a test code's login history must be hidden, got %d buckets", n)
+	}
+
+	e.patchCode(t, w.owner, id, map[string]any{"code": "8002"})
+	if e.countRows(t, `SELECT count(*) FROM partner_brands WHERE id = $1 AND is_test`, id) != 1 {
+		t.Fatal("a later patch must keep the mark")
+	}
+
+	if resp, body := e.unlockCode(t, w.owner, id); resp.StatusCode != http.StatusOK {
+		t.Fatalf("unlocking: %d %s", resp.StatusCode, body.Error)
+	}
+	e.patchCode(t, w.owner, id, map[string]any{"is_test": false})
+	if e.countRows(t, `SELECT count(*) FROM partner_brands WHERE id = $1 AND login_unlocked_until IS NULL`, id) != 1 {
+		t.Fatal("unmarking must drop the open unlock")
+	}
+	if e.loginAnalyticsBuckets(t, w.owner, id) == 0 {
+		t.Fatal("unmarking must bring the login history back")
+	}
+	e.loginBrand(t, "8002")
 }

@@ -2,7 +2,9 @@ import {
     Box,
     Button,
     Container,
+    Flex,
     Heading,
+    IconButton,
     Stack,
 } from "@chakra-ui/react";
 import { MdArrowBack } from "react-icons/md";
@@ -13,6 +15,7 @@ import {
 } from "../documents";
 import { MarkdownViewer } from "./MarkdownViewer";
 import { useLanguage } from "@/i18n";
+import { HEADER_HEIGHT } from "@/constants/layout";
 import { ErrorState } from "@/components/common";
 import { density } from "@/theme/density";
 
@@ -37,6 +40,7 @@ function BackButton({ label }: { label?: string }) {
 }
 
 export function LegalPage() {
+    const navigate = useNavigate();
     const { document } = useParams();
     const { language, t } = useLanguage();
     const documents = getDocuments(language);
@@ -60,30 +64,50 @@ export function LegalPage() {
 
     return (
         <Box>
-            {/* Renders outside the shell, so nothing above it reserves the
-                status bar — without the inset the back button sits under it. */}
+            {/* An M3 top app bar, pinned: a policy runs long, and the way out has to stay in
+                reach. Outside the shell, so it reserves the status bar itself. */}
+            <Flex
+                as="header"
+                position="sticky"
+                top={0}
+                zIndex="sticky"
+                bg="surface"
+                borderBottom="1px solid"
+                borderColor="border"
+                pt="env(safe-area-inset-top)"
+                h={HEADER_HEIGHT}
+                boxSizing="content-box"
+                align="center"
+                gap={1}
+                px={{ base: 1, md: 3 }}
+            >
+                <IconButton
+                    aria-label={t('legal.backButton')}
+                    variant="ghost"
+                    color="text"
+                    _hover={{ bg: "surfaceContainer", color: "text" }}
+                    borderRadius="full"
+                    onClick={() => navigate(-1)}
+                >
+                    <MdArrowBack />
+                </IconButton>
+                <Heading as="h1" textStyle="sectionTitle" truncate>{doc.title}</Heading>
+            </Flex>
             <Container
                 maxW="4xl"
                 px={{ base: 4, md: 6 }}
-                pt="calc({spacing.safeTop} + {spacing.6})"
-                pb={{ base: 6, md: 8 }}
+                py={{ base: 6, md: 8 }}
                 marginInline="auto"
             >
-                <Stack gap={{ base: 4, md: 6 }}>
-                    {/* Both stay at every size: outside the shell the back button is the only way
-                        out, and the title the only name once the document's own h1 is dropped. */}
-                    <BackButton />
-                    <Heading as="h1" textStyle="pageTitle">{doc.title}</Heading>
-                    <Box
-                        borderWidth={{ base: "0", md: "1px" }}
-                        borderColor="border"
-                        bg={{ base: "transparent", md: "surface" }}
-                        borderRadius="surface"
-                        p={{ base: 0, md: 8 }}
-                    >
-                        <MarkdownViewer>{doc.markdown}</MarkdownViewer>
-                    </Box>
-                </Stack>
+                <Box
+                    borderWidth={{ base: "0", md: "1px" }}
+                    borderColor="border"
+                    bg={{ base: "transparent", md: "surface" }}
+                    borderRadius="surface"
+                    p={{ base: 0, md: 8 }}
+                >
+                    <MarkdownViewer>{doc.markdown}</MarkdownViewer>
+                </Box>
             </Container>
         </Box>
     );

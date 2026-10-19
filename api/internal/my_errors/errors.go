@@ -53,6 +53,7 @@ var (
 	ErrBrandNotFound              = errors.New("brand not found")
 	ErrPartnerBrandNotFound       = errors.New("code not found")
 	ErrPartnerBrandExists         = errors.New("this partner already has a code for this brand")
+	ErrNotTestCode                = errors.New("only a test code can be unlocked")
 	ErrBrandResold                = errors.New("another partner still sells this brand")
 	ErrBrandCodeRequired          = errors.New("code path parameter is required")
 	ErrInvalidBrandCode           = errors.New("invalid brand code")
@@ -202,6 +203,7 @@ func HTTPStatus(err error) int {
 	// 409: state conflicts, mostly uniqueness constraints.
 	case errors.Is(err, ErrBrandCodeUnavailable),
 		errors.Is(err, ErrPartnerBrandExists),
+		errors.Is(err, ErrNotTestCode),
 		errors.Is(err, ErrBrandResold),
 		errors.Is(err, ErrCultivarNameUnavailable),
 		errors.Is(err, ErrCultivarExists),
@@ -243,6 +245,8 @@ func Code(err error) string {
 		return "brand_resold"
 	case errors.Is(err, ErrPartnerBrandExists):
 		return "partner_brand_exists"
+	case errors.Is(err, ErrNotTestCode):
+		return "not_test_code"
 	case errors.Is(err, ErrBrandCodeUnavailable):
 		return "brand_code_unavailable"
 	case errors.Is(err, ErrInvalidCurrentPassword):

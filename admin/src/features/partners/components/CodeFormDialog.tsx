@@ -157,7 +157,7 @@ export function CodeFormDialog({ open, code, partners, brands, defaultPartnerId,
                                 <Field.Root>
                                     <Switch.Root checked={isTest} onCheckedChange={(e) => setIsTest(e.checked === true)}>
                                         <Switch.HiddenInput />
-                                        <Switch.Control _checked={{ bg: "primary" }}>
+                                        <Switch.Control>
                                             <Switch.Thumb />
                                         </Switch.Control>
                                         <Switch.Label textStyle="body" color="text">{t('codeFormDialog.isTestLabel')}</Switch.Label>

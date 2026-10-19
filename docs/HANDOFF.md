@@ -399,6 +399,15 @@ Deleting a test code, alone or with its partner, deletes its negotiations and us
 `BEFORE DELETE` trigger: the report stores keep a deleted code's rows unlinked, where the flag
 can no longer find them. Pings and negotiations are still recorded for a test code.
 
+A test code is a credential no report watches, so it signs in only once staff open it:
+"Liberar um acesso" on its row (`POST /partner-brands/{id}/unlock-login`, migration `00038`)
+sets `login_unlocked_until` ten minutes ahead, and the first brand login inside that window
+clears it in the same `UPDATE`. Locked, the login answers exactly like a code that does not
+exist and charges the global backstop. Marking a code as a test revokes its sessions, since
+none came through an unlock; unmarking drops an open unlock. A test code's logins are not
+recorded in `login_analytics_events`, and its breakdown reads empty, so the row opens the code
+form instead. The unlock's event row names the staff member who opened it.
+
 ### 3.4 Images
 
 A brand session may fetch the image of its seller partner, of the brand it sells,

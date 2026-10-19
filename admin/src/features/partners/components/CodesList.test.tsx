@@ -16,6 +16,7 @@ const {
     getUsersMock,
     getImageURLsMock,
     getPartnerBrandLoginAnalyticsMock,
+    unlockPartnerBrandLoginMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getMeMock: vi.fn(),
@@ -28,6 +29,7 @@ const {
     getUsersMock: vi.fn(),
     getImageURLsMock: vi.fn(),
     getPartnerBrandLoginAnalyticsMock: vi.fn(),
+    unlockPartnerBrandLoginMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -54,6 +56,7 @@ vi.mock('@/features/partners/api', () => ({
     deletePartnerBrand: deletePartnerBrandMock,
     suggestPartnerBrandCode: vi.fn().mockResolvedValue('0000'),
     getPartnerBrandLoginAnalytics: getPartnerBrandLoginAnalyticsMock,
+    unlockPartnerBrandLogin: unlockPartnerBrandLoginMock,
 }))
 vi.mock('@/features/cultivars/api', () => ({
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
@@ -284,6 +287,27 @@ describe('CodesList', () => {
         ).toBeInTheDocument()
         await testUser.keyboard('{Escape}')
         await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    })
+
+    // A test code signs in only once staff open it, and its logins are not kept to show.
+    it('offers a test code one sign-in instead of its access history', async () => {
+        acceptLegalTerms()
+        seed()
+        serverCodes[1] = { ...serverCodes[1], is_test: true }
+        unlockPartnerBrandLoginMock.mockResolvedValue({ unlocked_until: '2026-10-19T17:42:00Z' })
+        const { testUser } = await loginAndGoToCodes()
+        const row = (await screen.findByText('4321')).closest('[data-testid="code-row"]') as HTMLElement
+        await testUser.click(within(row).getByRole('button', { name: 'Mais ações' }))
+        expect(screen.queryByRole('menuitem', { name: 'Ver acessos do código' })).not.toBeInTheDocument()
+        await testUser.click(await screen.findByRole('menuitem', { name: 'Liberar um acesso' }))
+        await waitFor(() => expect(unlockPartnerBrandLoginMock).toHaveBeenCalledWith('c2'))
+        expect(await screen.findByText(/^Código 4321 liberado até \d{2}:\d{2}$/)).toBeInTheDocument()
+
+        await testUser.click(within(row).getByText('4321'))
+        expect(await screen.findByLabelText('Código de teste')).toBeChecked()
+        expect(getPartnerBrandLoginAnalyticsMock).not.toHaveBeenCalled()
+        await testUser.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     })
 
     it('narrows to one seller from the partner filter', async () => {
