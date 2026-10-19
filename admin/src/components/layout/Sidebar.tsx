@@ -123,7 +123,7 @@ export function Sidebar() {
                                 color="muted"
                                 textTransform="uppercase"
                             >
-                                {section === "management" ? t('sidebar.sectionManagement') : section}
+                                {section === "management" ? t('sidebar.sectionManagement') : section === "reports" ? t('sidebar.sectionReports') : section}
                             </Text>
                         )}
 

@@ -8,4 +8,5 @@ export const SSE_ENTITIES = {
   partnerBrands: ["partner_brands"],
   users: ["users"],
   footerEntries: ["footer_entries"],
+  negotiations: ["negotiations"],
 } as const;

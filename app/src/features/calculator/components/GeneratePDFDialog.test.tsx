@@ -12,6 +12,7 @@ import { render, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms }
 import { deleteAllLogos } from '@/features/images'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { listClients } from '@/features/history/storage/clientStorage'
+import { getQueuedNegotiations, removeQueuedNegotiation } from '@/features/negotiations'
 import { GeneratePdfDialog } from './GeneratePDFDialog'
 
 // jsdom lacks the DOM APIs zag's Select touches.
@@ -455,14 +456,14 @@ describe('GeneratePdfDialog client memory', () => {
         expect(await listClients('pdf-brand-blank')).toEqual([])
     })
 
-    it('tells the seller where the names are kept', async () => {
+    it('tells the seller the names are recorded with the delivery', async () => {
         const user = userEvent.setup()
         renderGeneratePdfDialog(vi.fn())
 
         await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
 
-        expect(within(dialog).getByText(/Nomes ficam salvos só neste aparelho/)).toBeInTheDocument()
+        expect(within(dialog).getByText(/ficam registrados no Sator junto com o envio/)).toBeInTheDocument()
     })
 })
 
@@ -559,6 +560,137 @@ describe('GeneratePdfDialog reshare from the history', () => {
 
         await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
         expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Erro ao gerar PDF', type: 'error' }))
+    })
+})
+
+describe('GeneratePdfDialog negotiation record', () => {
+    const NEG_BRAND = 'pdf-brand-negotiation'
+
+    function renderForNegotiation(reshare?: { clientData: { clientName: string; farmName: string }; onDone: () => void }) {
+        return render(
+            <AuthContext.Provider
+                value={{
+                    brand: { ...brand(), id: NEG_BRAND },
+                    partner: null,
+                    isAuthenticated: true,
+                    isLoading: false,
+                    setBrand: () => {},
+                    handleLogout: () => {},
+                }}
+            >
+                <LanguageProvider>
+                    <GeneratePdfDialog
+                        spvResult={spvResult()}
+                        spvFormState={nonBrsFormState()}
+                        spvAreaResult={{ areaHa: 10, totalSeeds: 150, totalInvestment: 3750 }}
+                        standards={[]}
+                        reshare={reshare}
+                    />
+                </LanguageProvider>
+            </AuthContext.Provider>,
+        )
+    }
+
+    beforeEach(async () => {
+        for (const item of await getQueuedNegotiations()) await removeQueuedNegotiation(item.id)
+    })
+
+    async function openPreviewWithClient(user: ReturnType<typeof userEvent.setup>) {
+        await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
+        const dialog = await screen.findByRole('dialog')
+        await typeClientName(user, within(dialog).getByLabelText('Nome do Cliente'), 'João Silva')
+        await user.type(within(dialog).getByLabelText('Nome da Fazenda'), 'Boa Vista')
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+        await screen.findByRole('button', { name: 'Baixar' })
+    }
+
+    it('records one downloaded negotiation with the client, the form, the result and the area', async () => {
+        const user = userEvent.setup()
+        renderForNegotiation()
+        await openPreviewWithClient(user)
+
+        await user.click(screen.getByRole('button', { name: 'Baixar' }))
+
+        await waitFor(async () => expect(await getQueuedNegotiations()).toHaveLength(1))
+        const [queued] = await getQueuedNegotiations()
+        expect(queued.sessionBrandId).toBe(NEG_BRAND)
+        expect(queued.payload).toMatchObject({
+            kind: 'calculation',
+            delivery: 'downloaded',
+            currency: 'BRL',
+            client_name: 'João Silva',
+            farm_name: 'Boa Vista',
+        })
+        expect(queued.payload.items).toHaveLength(1)
+        expect(queued.payload.items[0]).toMatchObject({
+            position: 0,
+            cultivar_name: 'Any Cultivar',
+            standard_ref: 'other',
+            area_ha: 10,
+            volume_kg: 150,
+            value: 3750,
+            calculation: { form: nonBrsFormState(), result: spvResult() },
+        })
+    })
+
+    it('records one shared negotiation when the share sheet completes', async () => {
+        shareOrDownloadPdfMock.mockResolvedValue({ outcome: 'shared', messageCopied: false })
+        const user = userEvent.setup()
+        renderForNegotiation()
+        await openPreviewWithClient(user)
+
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+
+        await waitFor(async () => expect(await getQueuedNegotiations()).toHaveLength(1))
+        expect((await getQueuedNegotiations())[0].payload.delivery).toBe('shared')
+    })
+
+    it('records nothing when the share sheet is cancelled or the download throws', async () => {
+        shareOrDownloadPdfMock.mockResolvedValue({ outcome: 'cancelled', messageCopied: false })
+        downloadPdfWithMessageMock.mockRejectedValue(new Error('boom'))
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        const user = userEvent.setup()
+        renderForNegotiation()
+        await openPreviewWithClient(user)
+
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+        await waitFor(() => expect(shareOrDownloadPdfMock).toHaveBeenCalledTimes(1))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Compartilhar' })).not.toBeDisabled())
+        await user.click(screen.getByRole('button', { name: 'Baixar' }))
+        await waitFor(() => expect(downloadPdfWithMessageMock).toHaveBeenCalledTimes(1))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Baixar' })).not.toBeDisabled())
+
+        expect(await getQueuedNegotiations()).toEqual([])
+    })
+
+    // A reshare never fills the form, so the stored names must come from the entry.
+    it('records a history reshare with the stored client and farm', async () => {
+        const onDone = vi.fn()
+        const user = userEvent.setup()
+        renderForNegotiation({ clientData: { clientName: 'Maria Souza', farmName: 'Santa Rita' }, onDone })
+
+        await user.click(await screen.findByRole('button', { name: 'Baixar' }))
+
+        await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+        await waitFor(async () => expect(await getQueuedNegotiations()).toHaveLength(1))
+        expect((await getQueuedNegotiations())[0].payload).toMatchObject({
+            delivery: 'downloaded',
+            client_name: 'Maria Souza',
+            farm_name: 'Santa Rita',
+        })
+    })
+
+    it('records nothing when there is no signed-in brand', async () => {
+        const user = userEvent.setup()
+        renderGeneratePdfDialog(vi.fn())
+        await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
+        const dialog = await screen.findByRole('dialog')
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+
+        await user.click(await screen.findByRole('button', { name: 'Baixar' }))
+
+        await waitFor(() => expect(downloadPdfWithMessageMock).toHaveBeenCalledOnce())
+        expect(await getQueuedNegotiations()).toEqual([])
     })
 })
 

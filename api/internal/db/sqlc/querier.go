@@ -12,6 +12,9 @@ import (
 
 type Querier interface {
 	AcceptUserInvite(ctx context.Context, arg AcceptUserInviteParams) (uuid.UUID, error)
+	AnonymizeNegotiation(ctx context.Context, id uuid.UUID) (int64, error)
+	// An empty name is never a match: blank-name records have nothing to anonymise.
+	AnonymizeNegotiationsByClient(ctx context.Context, client string) (int64, error)
 	// Translations-only write used by the backfill subcommand, one call per row.
 	// COALESCE on every column (named parameters throughout, matching
 	// UpdateCultivarDetails) means a row that only needs growth_form backfilled
@@ -73,8 +76,16 @@ type Querier interface {
 	GetImageByID(ctx context.Context, id uuid.UUID) (Image, error)
 	GetLegalAcceptance(ctx context.Context, arg GetLegalAcceptanceParams) (GetLegalAcceptanceRow, error)
 	GetLoginAnalyticsBreakdown(ctx context.Context, arg GetLoginAnalyticsBreakdownParams) ([]GetLoginAnalyticsBreakdownRow, error)
+	GetNegotiation(ctx context.Context, id uuid.UUID) (Negotiation, error)
+	// Every report counts a negotiation by its first item (position 0): a comparison's
+	// second entry is stored but never added to a total. The range is half-open in
+	// America/Sao_Paulo so the delivered_at index is used and a late-evening row keeps its day.
+	GetNegotiationTotals(ctx context.Context, arg GetNegotiationTotalsParams) (GetNegotiationTotalsRow, error)
 	GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPartnerBrandByIDRow, error)
 	GetPartnerBrandSellerID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
+	// The seller is the code's own partner (partner_brands.partner_id), not brands.partner_id,
+	// which is the brand's owner and differs for a reseller.
+	GetPartnerBrandSnapshot(ctx context.Context, id uuid.UUID) (GetPartnerBrandSnapshotRow, error)
 	GetPartnerByID(ctx context.Context, id uuid.UUID) (GetPartnerByIDRow, error)
 	GetPartnerBySlug(ctx context.Context, slug string) (GetPartnerBySlugRow, error)
 	GetRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshToken, error)
@@ -89,6 +100,8 @@ type Querier interface {
 	GetUserByResetToken(ctx context.Context, resetToken *uuid.UUID) (User, error)
 	InsertFooterEntry(ctx context.Context, arg InsertFooterEntryParams) (FooterEntry, error)
 	InsertLoginAnalyticsEvent(ctx context.Context, arg InsertLoginAnalyticsEventParams) error
+	InsertNegotiation(ctx context.Context, arg InsertNegotiationParams) (uuid.UUID, error)
+	InsertNegotiationItem(ctx context.Context, arg InsertNegotiationItemParams) error
 	// A brand session (brand_id is its partner_brands id) may resolve its seller's logo
 	// and its brand's, plus the default BRS brand's logo and its owner's, plus every
 	// footer entry's logo: the footer shows the same footer entries to every session.
@@ -116,6 +129,13 @@ type Querier interface {
 	ListLatestEventPerEntitySinceID(ctx context.Context, id int64) ([]Event, error)
 	ListLatestEvents(ctx context.Context, limit int32) ([]Event, error)
 	ListLatestEventsByEntity(ctx context.Context, arg ListLatestEventsByEntityParams) ([]Event, error)
+	// One query for every dimension. The comparison period reuses it with `keys` set to the
+	// page's keys, so a row's change is measured against the same grouping.
+	ListNegotiationBreakdown(ctx context.Context, arg ListNegotiationBreakdownParams) ([]ListNegotiationBreakdownRow, error)
+	ListNegotiationExportRows(ctx context.Context, arg ListNegotiationExportRowsParams) ([]ListNegotiationExportRowsRow, error)
+	ListNegotiationItems(ctx context.Context, negotiationID uuid.UUID) ([]ListNegotiationItemsRow, error)
+	ListNegotiationSeries(ctx context.Context, arg ListNegotiationSeriesParams) ([]ListNegotiationSeriesRow, error)
+	ListNegotiations(ctx context.Context, arg ListNegotiationsParams) ([]ListNegotiationsRow, error)
 	ListPartnerBrandIDsByBrandID(ctx context.Context, brandID uuid.UUID) ([]uuid.UUID, error)
 	ListPartnerBrandIDsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]uuid.UUID, error)
 	ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow, error)

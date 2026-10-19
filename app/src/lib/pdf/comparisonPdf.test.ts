@@ -308,3 +308,23 @@ describe('buildComparisonPdf share message', () => {
     )
   })
 })
+
+describe('buildComparisonPdf client notice', () => {
+  const footerSpec = () => drawWatermarksAndFooter.mock.calls[0] as unknown as [unknown, unknown, unknown, unknown, ReturnType<typeof pdfLayoutSpec>]
+
+  it.each(['mobile', 'a4'] as const)('asks the footer for the privacy notice in %s when the report names a client or farm', async (layout) => {
+    for (const client of [{ clientName: 'João', farmName: '' }, { clientName: '', farmName: 'Boa Vista' }]) {
+      drawWatermarksAndFooter.mockClear()
+      await buildComparisonPdf(a, b, client, watermark, fallbacks, 'pt', undefined, layout)
+
+      expect(footerSpec()[4].footer.clientNotice).toBe(true)
+      expect(footerSpec()[4].bottomReserve).toBeGreaterThan(pdfLayoutSpec(layout).bottomReserve)
+    }
+  })
+
+  it.each(['mobile', 'a4'] as const)('adds no notice in %s to a report with no client and no farm', async (layout) => {
+    await buildComparisonPdf(a, b, { clientName: '', farmName: ' ' }, watermark, fallbacks, 'pt', undefined, layout)
+
+    expect(footerSpec()[4]).toEqual(pdfLayoutSpec(layout))
+  })
+})

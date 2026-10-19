@@ -1,0 +1,127 @@
+package negotiation
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/loginanalytics"
+	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+)
+
+type Service struct {
+	db     helpers.PGXTransactor
+	q      sqlc.Querier
+	e      SessionSignaller
+	geo    loginanalytics.GeoLookuper
+	logger *slog.Logger
+	now    func() time.Time
+}
+
+func NewService(
+	db helpers.PGXTransactor,
+	q sqlc.Querier,
+	e SessionSignaller,
+	geo loginanalytics.GeoLookuper,
+	logger *slog.Logger,
+) *Service {
+	return &Service{db: db, q: q, e: e, geo: geo, logger: logger, now: time.Now}
+}
+
+// created is false when the id already existed: a retry after a lost response, which
+// must change nothing and announce nothing.
+func (s *Service) Create(
+	ctx context.Context,
+	partnerBrandID uuid.UUID,
+	ip string,
+	req CreateNegotiationRequest,
+) (created bool, err error) {
+	req, err = validateCreate(req, s.now())
+	if err != nil {
+		return false, err
+	}
+
+	// Before Begin: a slow lookup must not hold a transaction open.
+	city, state, country, gerr := s.geo.Lookup(ip)
+	if gerr != nil {
+		s.logger.Error("negotiation: geo lookup failed, storing empty location", "error", gerr)
+		city, state, country = "", "", ""
+	}
+
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return false, fmt.Errorf("starting transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+	qtx := sqlc.New(tx)
+
+	seller, err := qtx.GetPartnerBrandSnapshot(ctx, partnerBrandID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return false, myerrors.ErrPartnerBrandNotFound
+		}
+		return false, fmt.Errorf("reading seller snapshot: %w", err)
+	}
+
+	_, err = qtx.InsertNegotiation(ctx, sqlc.InsertNegotiationParams{
+		ID:             req.ID,
+		PartnerBrandID: &seller.ID,
+		PartnerID:      &seller.PartnerID,
+		BrandID:        &seller.BrandID,
+		Code:           seller.Code,
+		PartnerName:    seller.PartnerName,
+		BrandName:      seller.BrandName,
+		Kind:           req.Kind,
+		Delivery:       req.Delivery,
+		Currency:       req.Currency,
+		ClientName:     req.ClientName,
+		FarmName:       req.FarmName,
+		SellerCity:     city,
+		SellerState:    state,
+		SellerCountry:  country,
+		DeliveredAt:    req.DeliveredAt,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("inserting negotiation: %w", err)
+	}
+
+	for _, it := range req.Items {
+		if err := qtx.InsertNegotiationItem(ctx, sqlc.InsertNegotiationItemParams{
+			NegotiationID:    req.ID,
+			Position:         it.Position,
+			CultivarName:     it.CultivarName,
+			StandardRef:      it.StandardRef,
+			StandardName:     it.StandardName,
+			PlantationMethod: it.PlantationMethod,
+			QuantityMode:     it.QuantityMode,
+			AreaHa:           it.AreaHa,
+			VolumeKg:         it.VolumeKg,
+			Value:            it.Value,
+			Calculation:      it.Calculation,
+		}); err != nil {
+			return false, fmt.Errorf("inserting negotiation item %d: %w", it.Position, err)
+		}
+	}
+
+	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
+		Type: "negotiation_created", Entity: eventEntity, CreatedBy: partnerBrandID,
+	})
+	if err != nil {
+		return false, fmt.Errorf("creating event: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, fmt.Errorf("committing transaction: %w", err)
+	}
+
+	s.e.Broadcast(event)
+	return true, nil
+}

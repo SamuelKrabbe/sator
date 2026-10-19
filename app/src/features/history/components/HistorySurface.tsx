@@ -1,8 +1,9 @@
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { Flex } from '@chakra-ui/react'
 import { MdHistory } from 'react-icons/md'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '@/i18n'
+import { NewBadge, useNewBadge } from '@/features/whatsNew'
 
 // By path, never the barrel: the sheet, its motion and its menu stay out of the entry chunk.
 const HistorySheet = lazy(() => import('./HistorySheet').then((module) => ({ default: module.HistorySheet })))
@@ -18,6 +19,10 @@ export function HistorySurface() {
   // Mounted on first open and kept, so the close animation and a running PDF reshare finish.
   const [wasOpened, setWasOpened] = useState(false)
   if (isOpen && !wasOpened) setWasOpened(true)
+  const { markUsed } = useNewBadge('history')
+  useEffect(() => {
+    if (isOpen) markUsed()
+  }, [isOpen, markUsed])
 
   const setOpen = (next: boolean) => {
     setSearchParams((current) => {
@@ -44,8 +49,10 @@ export function HistorySurface() {
         color="muted"
         cursor="pointer"
         _hover={{ bg: 'surfaceContainer' }}
+        position="relative"
       >
         <MdHistory size={24} />
+        <NewBadge featureId="history" variant="dot" />
       </Flex>
       {wasOpened && (
         <Suspense fallback={null}>

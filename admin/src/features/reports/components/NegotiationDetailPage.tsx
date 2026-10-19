@@ -1,0 +1,215 @@
+import { Box, Button, Flex, Grid, Stack, Text } from "@chakra-ui/react";
+import { useCallback, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ConfirmDialog, ErrorState, LoadingState } from "@/components/common";
+import { toaster } from "@/components/ui";
+// Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
+import { usePageHeader } from "@/components/layout/PageHeaderContext";
+import { useAuth } from "@/features/auth";
+import { SSE_ENTITIES, useEntitySync } from "@/features/events";
+import { type DictKey, useLanguage } from "@/i18n";
+import { ApiError } from "@/lib/api";
+import { anonymizeNegotiation, getNegotiation } from "../api/negotiationReports";
+import { useReportResource } from "../hooks/useReportResource";
+import type { DetailItem, NegotiationDetail } from "../types/report";
+import { formatCount, formatDateTime, formatMoney } from "../utils/format";
+
+// Delivery and arrival differ when the seller was offline; past this the location is the later one.
+const LATE_ARRIVAL_MS = 10 * 60 * 1000;
+
+const CALC_LABELS: Record<string, DictKey> = {
+  customPMS: "reports.calcCustomPMS",
+  plantationLineSpacing: "reports.calcPlantationLineSpacing",
+  purityPoint: "reports.calcPurityPoint",
+  viability: "reports.calcViability",
+  germination: "reports.calcGermination",
+  weightPerHectare: "reports.calcWeightPerHectare",
+  pricePerKg: "reports.calcPricePerKg",
+  plantTarget: "reports.calcPlantTarget",
+  pureAndViableSeedsPerM2: "reports.calcPureAndViableSeedsPerM2",
+  pureAndViableSeedsPerLinearM: "reports.calcPureAndViableSeedsPerLinearM",
+  establishedPlantsPerM2: "reports.calcEstablishedPlantsPerM2",
+  establishedPlantsPerLinearM: "reports.calcEstablishedPlantsPerLinearM",
+  investmentPerHectare: "reports.calcInvestmentPerHectare",
+  pms: "reports.calcPms",
+};
+
+// Already shown above the inputs: the card's title and the facts grid.
+const HIDDEN_INPUTS = new Set(["cultivarName", "cultivarStandard", "plantationMethod", "quantityMode"]);
+
+type Fields = [string, unknown][];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// The app sends { form, result }; anything else is shown as inputs rather than dropped.
+function splitCalculation(calculation: unknown): { inputs: Fields; results: Fields } {
+  if (!isRecord(calculation)) return { inputs: [], results: [] };
+  if (isRecord(calculation.form) || isRecord(calculation.result)) {
+    return {
+      inputs: Object.entries(isRecord(calculation.form) ? calculation.form : {}).filter(([k]) => !HIDDEN_INPUTS.has(k)),
+      results: Object.entries(isRecord(calculation.result) ? calculation.result : {}),
+    };
+  }
+  return { inputs: Object.entries(calculation).filter(([k]) => !HIDDEN_INPUTS.has(k)), results: [] };
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <Box minW={0}>
+      <Text textStyle="label" color="muted">{label}</Text>
+      <Text textStyle="body" color="text" overflowWrap="anywhere">{value}</Text>
+    </Box>
+  );
+}
+
+function FactGrid({ children }: { children: React.ReactNode }) {
+  return <Grid templateColumns="repeat(auto-fill, minmax(200px, 1fr))" gap={3}>{children}</Grid>;
+}
+
+function Panel({ children }: { children: React.ReactNode }) {
+  return (
+    <Box bg="surface" border="1px solid" borderColor="border" borderRadius="surface" px={4} py={4}>
+      {children}
+    </Box>
+  );
+}
+
+function ItemCard({ item, detail, title }: { item: DetailItem; detail: NegotiationDetail; title: string }) {
+  const { t, locale } = useLanguage();
+  const { inputs, results } = splitCalculation(item.calculation);
+
+  const text = (value: unknown): string => {
+    if (value === null || value === undefined || value === "") return "—";
+    if (value === "throw") return t("reports.methodThrow");
+    if (value === "inline") return t("reports.methodInline");
+    if (value === "weight") return t("reports.modeWeight");
+    if (value === "target") return t("reports.modeTarget");
+    return String(value);
+  };
+  const labelOf = (key: string) => (CALC_LABELS[key] ? t(CALC_LABELS[key]) : key);
+
+  return (
+    <Panel>
+      <Stack gap={4}>
+        <Text as="h2" textStyle="cardTitle" color="text">{title}</Text>
+        <FactGrid>
+          <Fact label={t("reports.itemStandard")} value={item.standard_ref === "other" ? t("reports.standardOther") : item.standard_name || "—"} />
+          <Fact label={t("reports.itemMethod")} value={text(item.plantation_method)} />
+          <Fact label={t("reports.itemQuantityMode")} value={text(item.quantity_mode)} />
+          <Fact label={t("reports.itemArea")} value={item.area_ha === null ? t("reports.noArea") : formatCount(item.area_ha, locale)} />
+          <Fact label={t("reports.itemVolume")} value={formatCount(item.volume_kg, locale)} />
+          <Fact label={t("reports.itemValue")} value={formatMoney(item.value, detail.currency, locale)} />
+        </FactGrid>
+        {inputs.length > 0 && (
+          <Stack gap={2}>
+            <Text textStyle="label" color="muted">{t("reports.calcInputs")}</Text>
+            <FactGrid>{inputs.map(([k, v]) => <Fact key={k} label={labelOf(k)} value={text(v)} />)}</FactGrid>
+          </Stack>
+        )}
+        {results.length > 0 && (
+          <Stack gap={2}>
+            <Text textStyle="label" color="muted">{t("reports.calcResults")}</Text>
+            <FactGrid>{results.map(([k, v]) => <Fact key={k} label={labelOf(k)} value={text(v)} />)}</FactGrid>
+          </Stack>
+        )}
+      </Stack>
+    </Panel>
+  );
+}
+
+export function NegotiationDetailPage() {
+  usePageHeader("pageTitles.negotiation", "/reports/negotiations");
+  const { t, locale } = useLanguage();
+  const { userIsSuperuser } = useAuth();
+  const { id = "" } = useParams();
+  const { data, isLoading, error, refetch } = useReportResource(useCallback(() => getNegotiation(id), [id]));
+  const [anonymizeOpen, setAnonymizeOpen] = useState(false);
+  const [isAnonymizing, setIsAnonymizing] = useState(false);
+
+  useEntitySync(SSE_ENTITIES.negotiations, () => void refetch());
+
+  const handleAnonymize = async () => {
+    setIsAnonymizing(true);
+    try {
+      await anonymizeNegotiation(id);
+      toaster.create({ title: t("reports.anonymizedToast"), type: "success", duration: 3000, closable: true });
+      await refetch();
+    } catch {
+      toaster.create({ title: t("reports.anonymizeError"), type: "error", duration: 4000, closable: true });
+    } finally {
+      setIsAnonymizing(false);
+      setAnonymizeOpen(false);
+    }
+  };
+
+  if (error) {
+    const missing = error instanceof ApiError && (error.status === 404 || error.code === "negotiation_not_found");
+    return <ErrorState message={missing ? t("reports.notFound") : t("reports.loadError")} onRetry={missing ? undefined : () => void refetch()} />;
+  }
+  if (isLoading && !data) return <LoadingState rows={3} columns={["1fr", "1fr"]} />;
+  if (!data) return null;
+
+  const comparison = data.kind === "comparison";
+  const late = new Date(data.received_at).getTime() - new Date(data.delivered_at).getTime() > LATE_ARRIVAL_MS;
+  const place = [data.city && `${data.city}/${data.state}`, data.country].filter(Boolean).join(" · ");
+
+  return (
+    <Stack gap={6}>
+      <Flex as="nav" aria-label={t("reports.breadcrumbAria")} gap={2} align="center">
+        <Link to="/reports/negotiations">
+          <Text as="span" textStyle="bodySm" color="primary" _hover={{ textDecoration: "underline" }}>{t("reports.backToReport")}</Text>
+        </Link>
+      </Flex>
+
+      <Panel>
+        <Stack gap={4}>
+          <Flex justify="space-between" align="flex-start" gap={3} wrap="wrap">
+            <Box minW={0}>
+              <Text as="h2" textStyle="sectionTitle" color="text" overflowWrap="anywhere">{data.client_name || t("reports.unnamed")}</Text>
+              <Text textStyle="body" color="muted">
+                {t(data.delivery === "shared" ? "reports.detailSentAt" : "reports.detailDownloadedAt", { date: formatDateTime(data.delivered_at, locale) })}
+              </Text>
+              {late && <Text textStyle="bodySm" color="muted">{t("reports.detailReceivedLate", { date: formatDateTime(data.received_at, locale) })}</Text>}
+              {data.anonymized_at && <Text textStyle="bodySm" color="muted">{t("reports.anonymizedAt", { date: formatDateTime(data.anonymized_at, locale) })}</Text>}
+            </Box>
+            {userIsSuperuser && !data.anonymized_at && (
+              <Button variant="outline" borderRadius="control" size="sm" color="danger" onClick={() => setAnonymizeOpen(true)}>
+                {t("reports.anonymize")}
+              </Button>
+            )}
+          </Flex>
+          <FactGrid>
+            <Fact label={t("reports.detailSeller")} value={[data.partner_name, data.brand_name, data.code].filter(Boolean).join(" · ") || "—"} />
+            <Fact label={t("reports.detailLocation")} value={place || "—"} />
+            <Fact label={t("reports.detailClient")} value={data.client_name || t("reports.unnamed")} />
+            <Fact label={t("reports.detailFarm")} value={data.farm_name || "—"} />
+            <Fact label={t("reports.detailDelivery")} value={t(data.delivery === "shared" ? "reports.deliveryShared" : "reports.deliveryDownloaded")} />
+            <Fact label={t("reports.detailKind")} value={t(comparison ? "reports.kindComparison" : "reports.kindCalculation")} />
+          </FactGrid>
+        </Stack>
+      </Panel>
+
+      {data.items.map((item, index) => (
+        <ItemCard
+          key={item.position}
+          item={item}
+          detail={data}
+          title={comparison ? `${t(index === 0 ? "reports.itemTitleA" : "reports.itemTitleB")}: ${item.cultivar_name}` : item.cultivar_name}
+        />
+      ))}
+
+      <ConfirmDialog
+        open={anonymizeOpen}
+        title={t("reports.anonymizeTitle")}
+        description={t("reports.anonymizeDescription")}
+        detail={t("reports.anonymizeDetail")}
+        confirmLabel={t("reports.anonymize")}
+        isLoading={isAnonymizing}
+        onConfirm={handleAnonymize}
+        onClose={() => setAnonymizeOpen(false)}
+      />
+    </Stack>
+  );
+}

@@ -98,6 +98,9 @@ export interface PdfLayoutSpec {
     logoGap: number
     textOffset: number
     fill: boolean
+    // Lines the privacy notice may wrap to, and whether this report carries it.
+    noticeLines: number
+    clientNotice: boolean
   }
   watermark: {
     targetArea: number
@@ -162,7 +165,7 @@ const A4: PdfLayoutSpec = {
       trace: { top: 1, bottom: 1, left: 2, right: 2 },
     },
   },
-  footer: { top: 20, logoOffset: 4, logoHeight: 10, logoMaxWidth: 36, logoGap: 7, textOffset: 18, fill: true },
+  footer: { top: 20, logoOffset: 4, logoHeight: 10, logoMaxWidth: 36, logoGap: 7, textOffset: 18, fill: true, noticeLines: 1, clientNotice: false },
   watermark: { targetArea: A4_WATERMARK_AREA, maxWidth: 120, maxHeight: A4_WATERMARK_MAX_HEIGHT, spacing: 18 },
 }
 
@@ -227,7 +230,7 @@ const MOBILE: PdfLayoutSpec = {
       trace: { top: 1, bottom: 1, left: MOBILE_CELL_PAD_X, right: MOBILE_CELL_PAD_X },
     },
   },
-  footer: { top: 27, logoOffset: 2, logoHeight: 9, logoMaxWidth: 30, logoGap: 6, textOffset: 16, fill: false },
+  footer: { top: 27, logoOffset: 2, logoHeight: 9, logoMaxWidth: 30, logoGap: 6, textOffset: 16, fill: false, noticeLines: 2, clientNotice: false },
   watermark: {
     targetArea: A4_WATERMARK_AREA * MOBILE_AREA_RATIO,
     maxWidth: MOBILE_CONTENT_WIDTH,
@@ -238,6 +241,17 @@ const MOBILE: PdfLayoutSpec = {
 
 export function pdfLayoutSpec(layout: PdfLayout): PdfLayoutSpec {
   return layout === 'a4' ? A4 : MOBILE
+}
+
+// The notice sits under the footer text, so the footer and the reserve both grow to hold it.
+export function withClientNotice(spec: PdfLayoutSpec, carriesClient: boolean): PdfLayoutSpec {
+  if (!carriesClient) return spec
+  const extra = spec.footer.noticeLines * spec.leading.footer
+  return {
+    ...spec,
+    bottomReserve: spec.bottomReserve + extra,
+    footer: { ...spec.footer, top: spec.footer.top + extra, clientNotice: true },
+  }
 }
 
 function isPdfLayout(value: unknown): value is PdfLayout {

@@ -109,6 +109,14 @@ Both pages share one layout, the Google Analytics report pattern, top to bottom:
 4. **One chart**: columns per day for a range up to ~62 days, per month above that, with the comparison period as a faint line. Tooltip on hover/tap.
 5. **Breakdown table**: a dimension selector and one row per value, sorted by the selected metric, with an inline proportional bar in the metric column. Paged at 25 rows.
 
+**Decision support (2026-10-19).** The reports exist so the owner's father can make commercial decisions, so the layout above takes three things from sources that serve decisions better than Analytics does, without adding a widget:
+
+- **Change per row** (Stephen Few: a number means little without a comparison). Each breakdown row shows the selected metric's change against the comparison period, as an arrow and a %, or "novo" when the row had nothing before. This shows which seller, region or cultivar is growing or falling, not only which is largest.
+- **Compare with last year** (Shopify, Stripe). A "Comparar com" control beside the date range offers **Período anterior** (default) and **Mesmo período do ano passado**. Seed sales are seasonal, so October against September is often noise, while October against last October is the real signal. Until a year of data exists, the year-ago series is empty and the deltas show "—".
+- **Last activity** (HubSpot, Salesforce). Every Negociações breakdown row shows its **Última negociação**, the latest `delivered_at` in the range. On the Cliente dimension this is the follow-up list (which client was last offered something, and when); on Código it complements Uso's "Sem uso no período".
+
+The same change column applies to Uso's breakdown, since both pages share `BreakdownTable`.
+
 ### Negociações
 
 - **Not sales.** A negotiation is a PDF that was sent or downloaded, not a sale that went through (owner's explicit requirement). The page says so in always-visible supporting text under the title: "Negociações são relatórios em PDF enviados ou baixados pelos vendedores. Não representam vendas concluídas." Labels never say venda/vendido: the metrics are "Volume negociado" and "Valor negociado", the CSV file is named `negociacoes-…`, and the detail page reads "PDF enviado em…".
@@ -131,6 +139,10 @@ Usage needs a new signal. Today only sign-ins are recorded (`login_analytics_eve
 
 No chart library exists in either app. The builder decides between a small in-house SVG chart (one column chart plus the inline table bar) and a lazy-loaded library in `admin/` only; the preference is no new dependency if the in-house version stays small and accessible (keyboard-reachable tooltips, a text alternative). Colours from theme roles; the comparison line uses a muted role.
 
+### Novidades (app, 2026-10-19)
+
+The owner asked that sellers be told what changed, in the app's language. Not a dialog: M3 keeps dialogs for decisions, and updates stay silent at launch because sellers open the app in front of clients. Instead, as Google's own apps do, a "Novidades" pane in the account sheet lists each release's changes per language, a small dot on the avatar marks unseen entries, and a "Novo" mark sits on the two easy-to-miss features (the history button and "Meta de plantas") until first use. Plan Task B9.
+
 ## Privacy and Brazilian law
 
 Everything here must comply with the LGPD and the Marco Civil da Internet (owner's standing rule), above all for client data. Client names, farms and calculations are now stored on the server, linked to the seller's code.
@@ -141,7 +153,7 @@ Everything here must comply with the LGPD and the Marco Civil da Internet (owner
 - **Data-subject requests.** A superuser can filter the report by client name and anonymise one negotiation or every negotiation of that client (client name and farm cleared, the records and their volume kept), with a confirmation. This is the one exception to "no editing in the console", needed to honour an LGPD art. 18 request.
 - **Policy.** All nine copies state what is collected (client name, farm, cultivar, calculation data, seller location derived from IP at send time, daily usage per device), the purpose (commercial follow-up of the brand's sales activity), the lawful basis, who sees it (Sator superusers for client data), retention (5 years; 6 months for usage, then an anonymous monthly summary), and how a client asks for removal. `LEGAL_VERSION` bumps in both apps so users re-accept. The PDF dialog's client-name field gets a one-line notice that the name is shared with the brand, replacing `history.clientDataNotice`'s device-only claim.
 - **Sellers inform clients.** The terms of use oblige sellers to tell clients that their name and farm go to the brand and to Sator with the report: the client never sees the app's policy.
-- **To confirm with a lawyer:** the lawful basis for client data (legitimate interest, art. 7 IX, is the working assumption, recorded in a legitimate-interest assessment per art. 10 §3) and the 5-year period. The negotiations batch is not merged into `main` until the owner confirms that review.
+- **Lawful basis:** legitimate interest (art. 7 IX) for client data, recorded in a legitimate-interest assessment per art. 10 §3, with the 5-year period. No external legal review: the owner has no lawyer (2026-10-19), so the text has to stand on its own.
 
 ## Delivery
 

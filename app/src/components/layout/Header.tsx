@@ -4,6 +4,7 @@ import { ToggleTip } from '@/components/ui'
 import { useLanguage } from '@/i18n'
 import { useAuth } from '@/features/auth'
 import { useImageURL } from '@/features/images'
+import { UnseenDot, useWhatsNew } from '@/features/whatsNew'
 import { logoPlateBg } from '@/utils'
 import { HEADER_HEIGHT } from '@/constants/layout'
 import { HistorySurface } from '@/features/history/components/HistorySurface'
@@ -17,6 +18,7 @@ declare const __APP_NAME__: string
 function AccountTrigger(props: FlexProps) {
     const { t } = useLanguage()
     const { brand } = useAuth()
+    const { hasUnseen } = useWhatsNew()
     const { url: brandLogoUrl } = useImageURL(brand?.logo_image_id)
     const initials = brand?.name?.split(' ').slice(0, 2).map((word) => word[0]).join('').toUpperCase()
 
@@ -24,7 +26,8 @@ function AccountTrigger(props: FlexProps) {
         <Flex
             as="button"
             {...props}
-            aria-label={t('account.trigger')}
+            aria-label={t(hasUnseen ? 'account.triggerUnseen' : 'account.trigger')}
+            position="relative"
             align="center"
             justify="center"
             boxSize="48px"
@@ -56,6 +59,7 @@ function AccountTrigger(props: FlexProps) {
                     <MdAccountCircle size={18} />
                 )}
             </Flex>
+            {hasUnseen ? <UnseenDot position="absolute" top="2.5" insetEnd="2.5" border="2px solid" borderColor="surface" boxSizing="content-box" /> : null}
         </Flex>
     )
 }

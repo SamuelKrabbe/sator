@@ -8,6 +8,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { toaster } from '@/components/ui'
 import { Provider } from '@/components/ui/provider'
 import { system } from '@/theme'
+import { CHANGELOG } from '@/features/whatsNew'
 import { AccountPanel } from './AccountPanel'
 
 const handleLogout = vi.fn()
@@ -266,5 +267,39 @@ describe('AccountPanel', () => {
     renderPanel()
     expect(screen.getByRole('link', { name: /Privacidade/ })).toHaveAttribute('href', '/legal/privacy')
     expect(screen.getByRole('link', { name: /Termos/ })).toHaveAttribute('href', '/legal/terms')
+  })
+
+  describe('Novidades', () => {
+    beforeEach(() => window.localStorage.removeItem('whatsNewSeen'))
+
+    it('sits above Suporte, with a dot while there is news unseen, and opens its pane', async () => {
+      const onPaneChange = vi.fn()
+      renderPanel({ onPaneChange })
+      const row = screen.getByRole('button', { name: 'Novidades' })
+      const support = screen.getByRole('button', { name: 'Suporte' })
+
+      expect(row.compareDocumentPosition(support) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(row.querySelector('[data-unseen-dot]')).toBeInTheDocument()
+      await userEvent.click(row)
+      expect(onPaneChange).toHaveBeenCalledWith('whatsNew')
+    })
+
+    it('has no dot once the news has been seen', () => {
+      window.localStorage.setItem('whatsNewSeen', CHANGELOG[0].id)
+      renderPanel()
+
+      expect(screen.getByRole('button', { name: 'Novidades' }).querySelector('[data-unseen-dot]')).toBeNull()
+    })
+
+    it('shows the pane with its title, the entry and a way back, and counts the news as seen', async () => {
+      const onPaneChange = vi.fn()
+      renderPanel({ pane: 'whatsNew', onPaneChange })
+
+      expect(screen.getByText('Novidades')).toBeInTheDocument()
+      expect(screen.getByText(CHANGELOG[0].items.pt[0])).toBeInTheDocument()
+      expect(window.localStorage.getItem('whatsNewSeen')).toBe(CHANGELOG[0].id)
+      await userEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+      expect(onPaneChange).toHaveBeenCalledWith('root')
+    })
   })
 })

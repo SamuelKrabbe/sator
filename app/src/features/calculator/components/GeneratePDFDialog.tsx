@@ -16,6 +16,7 @@ import { type CultivarResponse, useCultivars } from '@/features/cultivars';
 import type { StandardWithPms } from '@/features/standards';
 import { useAuth } from '@/features/auth';
 import { ClientNameField } from '@/features/history/components/ClientNameField';
+import { useRecordNegotiation } from '@/features/negotiations';
 import { rememberClient } from '@/features/history/storage/clientStorage';
 import { useLanguage } from '@/i18n';
 import { brsErrorMessageKey, usePdfWatermark } from '../hooks/usePdfWatermark';
@@ -68,6 +69,7 @@ export function GeneratePdfDialog({
     const { t, language } = useLanguage();
     const { cultivars } = useCultivars();
     const { brand } = useAuth();
+    const recordNegotiation = useRecordNegotiation();
 
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -130,6 +132,25 @@ export function GeneratePdfDialog({
     const cancelPreview = () => {
         closePreview();
         reshare?.onDone();
+    };
+
+    // Every delivery is a negotiation, reshares included; the history only skips the freeze.
+    const recordDelivery = (delivery: 'shared' | 'downloaded', client: ClientData) => {
+        if (!spvResult || !spvFormState) return;
+        recordNegotiation({
+            kind: 'calculation',
+            delivery,
+            client,
+            entries: [{
+                form: spvFormState,
+                result: spvResult,
+                standardName:
+                    spvFormState.cultivarStandard === 'other'
+                        ? t('calculator.standardOther')
+                        : (activeStandards.find((standard) => standard.id === spvFormState.cultivarStandard)?.name ?? ''),
+                areaHa: spvAreaResult?.areaHa ?? null,
+            }],
+        });
     };
 
     // True once the preview is up, so a caller owning the flow knows when it has ended early.
@@ -257,7 +278,8 @@ export function GeneratePdfDialog({
                 closable: true,
             });
 
-            const delivered = clientData;
+            const delivered = reshare ? reshare.clientData : clientData;
+            recordDelivery('shared', delivered);
             resetForm();
             if (!reshare) onPdfDelivered?.(delivered);
         } catch (error) {
@@ -293,7 +315,8 @@ export function GeneratePdfDialog({
                 closable: true,
             });
 
-            const delivered = clientData;
+            const delivered = reshare ? reshare.clientData : clientData;
+            recordDelivery('downloaded', delivered);
             resetForm();
             if (!reshare) onPdfDelivered?.(delivered);
         } catch (error) {

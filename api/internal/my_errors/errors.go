@@ -96,6 +96,10 @@ var (
 
 	ErrLegalAcceptanceNotFound = errors.New("no acceptance recorded for this document version")
 
+	ErrInvalidNegotiation  = errors.New("invalid negotiation")
+	ErrInvalidReportQuery  = errors.New("invalid report query")
+	ErrNegotiationNotFound = errors.New("negotiation not found")
+
 	// 502 is honest (the failure is upstream) but helpers.WriteError masks every 5xx,
 	// so no machine-readable code reaches the client — the status is the only signal.
 	ErrTranslationFailed = errors.New("failed to translate cultivar text")
@@ -151,7 +155,9 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrFooterOrderMismatch),
 		errors.Is(err, ErrFooterEntryNameRequired),
 		errors.Is(err, ErrFooterEntryLogoRequired),
-		errors.Is(err, ErrFooterEntryShapeInvalid):
+		errors.Is(err, ErrFooterEntryShapeInvalid),
+		errors.Is(err, ErrInvalidNegotiation),
+		errors.Is(err, ErrInvalidReportQuery):
 		return http.StatusBadRequest
 
 	// 401: authentication failures.
@@ -186,7 +192,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrStandardNotFound),
 		errors.Is(err, ErrSourceStandardNotFound),
 		errors.Is(err, ErrLegalAcceptanceNotFound),
-		errors.Is(err, ErrFooterEntryNotFound):
+		errors.Is(err, ErrFooterEntryNotFound),
+		errors.Is(err, ErrNegotiationNotFound):
 		return http.StatusNotFound
 
 	// 409: state conflicts, mostly uniqueness constraints.
@@ -274,6 +281,12 @@ func Code(err error) string {
 		return "footer_entry_logo_required"
 	case errors.Is(err, ErrFooterEntryShapeInvalid):
 		return "footer_entry_shape_invalid"
+	case errors.Is(err, ErrInvalidNegotiation):
+		return "invalid_negotiation"
+	case errors.Is(err, ErrInvalidReportQuery):
+		return "invalid_report_query"
+	case errors.Is(err, ErrNegotiationNotFound):
+		return "negotiation_not_found"
 	default:
 		return ""
 	}

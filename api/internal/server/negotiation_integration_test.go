@@ -1,0 +1,833 @@
+//go:build integration
+
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+type seedItem struct {
+	cultivar string
+	areaHa   *float64
+	kg       float64
+	value    float64
+}
+
+type seedNeg struct {
+	partner     createdPartner
+	brand       createdBrand
+	code        string
+	kind        string
+	currency    string
+	client      string
+	farm        string
+	city        string
+	state       string
+	deliveredAt time.Time
+	items       []seedItem
+}
+
+func ptr(v float64) *float64 { return &v }
+
+// Rows go in by SQL, not through POST: the report tests need delivered_at and the geo
+// columns the API would otherwise stamp from the request.
+func (e *testEnv) seedNegotiation(t *testing.T, n seedNeg) string {
+	t.Helper()
+	ctx := context.Background()
+	id := uuid.NewString()
+	if n.kind == "" {
+		n.kind = "calculation"
+	}
+	if n.currency == "" {
+		n.currency = "BRL"
+	}
+	if n.code == "" {
+		n.code = n.brand.Code
+	}
+	if len(n.items) == 0 {
+		n.items = []seedItem{{cultivar: "Piatã", areaHa: ptr(10), kg: 100, value: 1000}}
+	}
+	_, err := e.pool.Exec(ctx, `
+		INSERT INTO negotiations (id, partner_id, brand_id, code, partner_name, brand_name, kind, delivery,
+			currency, client_name, farm_name, seller_city, seller_state, delivered_at)
+		VALUES ($1, $2::uuid, $3::uuid, $4, $5, $6, $7, 'shared', $8, $9, $10, $11, $12, $13)`,
+		id, nullIfEmpty(n.partner.ID), nullIfEmpty(n.brand.ID), n.code, "partner-"+n.partner.Slug, "brand-"+n.brand.Code,
+		n.kind, n.currency, n.client, n.farm, n.city, n.state, n.deliveredAt,
+	)
+	if err != nil {
+		t.Fatalf("seeding negotiation: %v", err)
+	}
+	for i, it := range n.items {
+		_, err := e.pool.Exec(ctx, `
+			INSERT INTO negotiation_items (negotiation_id, position, cultivar_name, standard_ref, standard_name,
+				plantation_method, quantity_mode, area_ha, volume_kg, value, calculation)
+			VALUES ($1, $2, $3, 'other', 'Padrão', 'throw', 'area', $4, $5, $6, '{"form":{},"result":{}}')`,
+			id, i, it.cultivar, it.areaHa, it.kg, it.value,
+		)
+		if err != nil {
+			t.Fatalf("seeding negotiation item: %v", err)
+		}
+	}
+	return id
+}
+
+func nullIfEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func at(s string) time.Time {
+	ts, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		panic(err)
+	}
+	return ts
+}
+
+func (e *testEnv) countRows(t *testing.T, query string, args ...any) int {
+	t.Helper()
+	var n int
+	if err := e.pool.QueryRow(context.Background(), query, args...).Scan(&n); err != nil {
+		t.Fatalf("counting rows (%s): %v", query, err)
+	}
+	return n
+}
+
+func negotiationBody(id string, mutate func(map[string]any)) map[string]any {
+	body := map[string]any{
+		"id":           id,
+		"kind":         "calculation",
+		"delivery":     "shared",
+		"currency":     "BRL",
+		"client_name":  "Fulano de Tal",
+		"farm_name":    "Fazenda Boa Vista",
+		"delivered_at": time.Now().Add(-time.Minute).UTC().Format(time.RFC3339),
+		"items": []map[string]any{{
+			"position": 0, "cultivar_name": "Piatã Podium", "standard_ref": "other", "standard_name": "Padrão",
+			"plantation_method": "throw", "quantity_mode": "area",
+			"area_ha": 12.5, "volume_kg": 3750, "value": 9000,
+			"calculation": map[string]any{"form": map[string]any{"a": 1}, "result": map[string]any{"b": 2}},
+		}},
+	}
+	if mutate != nil {
+		mutate(body)
+	}
+	return body
+}
+
+// sellerWorld is one partner with one brand and a logged-in code, the common starting point.
+type sellerWorld struct {
+	owner   *http.Client
+	partner createdPartner
+	brand   createdBrand
+	seller  *http.Client
+}
+
+func (e *testEnv) newSellerWorld(t *testing.T, name, slug, code string) sellerWorld {
+	t.Helper()
+	owner := e.loginOwner(t)
+	p := e.createPartner(t, owner, name, slug)
+	b := e.createBrand(t, owner, p.ID, name+" Brand", code)
+	return sellerWorld{owner: owner, partner: p, brand: b, seller: e.loginBrand(t, b.Code)}
+}
+
+func TestNegotiations_BrandSessionRecordsASnapshottedNegotiation(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Basso", "basso", "7001")
+
+	id := uuid.NewString()
+	resp, body := e.doJSON(t, w.seller, http.MethodPost, "/negotiations", negotiationBody(id, nil))
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("expected 201, got %d: %s", resp.StatusCode, body.Error)
+	}
+
+	var code, partnerName, brandName, client, farm, currency string
+	var partnerID, brandID, partnerBrandID *string
+	err := e.pool.QueryRow(context.Background(), `
+		SELECT code, partner_name, brand_name, client_name, farm_name, currency,
+			partner_id::text, brand_id::text, partner_brand_id::text
+		FROM negotiations WHERE id = $1`, id,
+	).Scan(&code, &partnerName, &brandName, &client, &farm, &currency, &partnerID, &brandID, &partnerBrandID)
+	if err != nil {
+		t.Fatalf("reading the stored negotiation: %v", err)
+	}
+	if code != "7001" || partnerName != "Basso" || brandName != "Basso Brand" {
+		t.Fatalf("seller snapshot wrong: %q %q %q", code, partnerName, brandName)
+	}
+	if partnerID == nil || *partnerID != w.partner.ID || brandID == nil || *brandID != w.brand.ID ||
+		partnerBrandID == nil || *partnerBrandID != w.brand.CodeID {
+		t.Fatalf("seller ids wrong: %v %v %v", partnerID, brandID, partnerBrandID)
+	}
+	if client != "Fulano de Tal" || farm != "Fazenda Boa Vista" || currency != "BRL" {
+		t.Fatalf("payload fields wrong: %q %q %q", client, farm, currency)
+	}
+
+	var kg, value float64
+	var area *float64
+	err = e.pool.QueryRow(context.Background(),
+		`SELECT volume_kg::float8, value::float8, area_ha::float8 FROM negotiation_items WHERE negotiation_id = $1 AND position = 0`, id,
+	).Scan(&kg, &value, &area)
+	if err != nil || kg != 3750 || value != 9000 || area == nil || *area != 12.5 {
+		t.Fatalf("item wrong: kg=%v value=%v area=%v err=%v", kg, value, area, err)
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM events WHERE entity = 'negotiations' AND type = 'negotiation_created'`); n != 1 {
+		t.Fatalf("expected one negotiation_created event, got %d", n)
+	}
+}
+
+func TestNegotiations_ResellerCodeSnapshotsTheSellerNotTheBrandOwner(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Owner Co", "owner-co", "7002")
+	store := e.createPartner(t, w.owner, "Agro Store", "agro-store")
+	storeCode := e.createCode(t, w.owner, store.ID, w.brand.ID, "7003")
+	storeClient := e.loginBrand(t, storeCode.Code)
+
+	id := uuid.NewString()
+	if resp, body := e.doJSON(t, storeClient, http.MethodPost, "/negotiations", negotiationBody(id, nil)); resp.StatusCode != http.StatusCreated {
+		t.Fatalf("expected 201, got %d: %s", resp.StatusCode, body.Error)
+	}
+
+	var partnerName, partnerID string
+	if err := e.pool.QueryRow(context.Background(), `SELECT partner_name, partner_id::text FROM negotiations WHERE id = $1`, id).Scan(&partnerName, &partnerID); err != nil {
+		t.Fatalf("reading negotiation: %v", err)
+	}
+	if partnerName != "Agro Store" || partnerID != store.ID {
+		t.Fatalf("the seller is the code's own partner, got %q (%s)", partnerName, partnerID)
+	}
+}
+
+func TestNegotiations_ComparisonStoresBothItemsAndNoAreaIsZeroed(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Cmp Co", "cmp-co", "7004")
+
+	id := uuid.NewString()
+	body := negotiationBody(id, func(b map[string]any) {
+		b["kind"] = "comparison"
+		b["currency"] = "USD"
+		first := b["items"].([]map[string]any)[0]
+		second := map[string]any{
+			"position": 1, "cultivar_name": "BRS Zuri", "standard_ref": "other", "standard_name": "Padrão",
+			"plantation_method": "inline", "quantity_mode": "area",
+			"area_ha": nil, "volume_kg": 500, "value": 800,
+			"calculation": map[string]any{"x": 1},
+		}
+		b["items"] = []map[string]any{second, first}
+	})
+	if resp, out := e.doJSON(t, w.seller, http.MethodPost, "/negotiations", body); resp.StatusCode != http.StatusCreated {
+		t.Fatalf("expected 201, got %d: %s", resp.StatusCode, out.Error)
+	}
+
+	rows, err := e.pool.Query(context.Background(),
+		`SELECT position, cultivar_name, area_ha IS NULL, volume_kg::float8, value::float8 FROM negotiation_items WHERE negotiation_id = $1 ORDER BY position`, id)
+	if err != nil {
+		t.Fatalf("reading items: %v", err)
+	}
+	defer rows.Close()
+	type got struct {
+		pos      int
+		cultivar string
+		noArea   bool
+		kg, val  float64
+	}
+	var items []got
+	for rows.Next() {
+		var g got
+		if err := rows.Scan(&g.pos, &g.cultivar, &g.noArea, &g.kg, &g.val); err != nil {
+			t.Fatalf("scanning: %v", err)
+		}
+		items = append(items, g)
+	}
+	if len(items) != 2 || items[0].cultivar != "Piatã Podium" || items[0].noArea {
+		t.Fatalf("position 0 must be the entry sent at position 0, got %+v", items)
+	}
+	if items[1].cultivar != "BRS Zuri" || !items[1].noArea || items[1].kg != 0 || items[1].val != 0 {
+		t.Fatalf("a no-area item must be stored with 0 kg and 0 value, got %+v", items[1])
+	}
+}
+
+// Review Focus 2: the response is lost and the device retries the same id.
+func TestNegotiations_RetryWithTheSameIDIsIdempotent(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Retry Co", "retry-co", "7005")
+
+	id := uuid.NewString()
+	if resp, body := e.doJSON(t, w.seller, http.MethodPost, "/negotiations", negotiationBody(id, nil)); resp.StatusCode != http.StatusCreated {
+		t.Fatalf("first post: expected 201, got %d: %s", resp.StatusCode, body.Error)
+	}
+	resp, body := e.doJSON(t, w.seller, http.MethodPost, "/negotiations", negotiationBody(id, nil))
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("retry: expected 200, got %d: %s", resp.StatusCode, body.Error)
+	}
+
+	if n := e.countRows(t, `SELECT count(*) FROM negotiations WHERE id = $1`, id); n != 1 {
+		t.Fatalf("expected one row after the retry, got %d", n)
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM negotiation_items WHERE negotiation_id = $1`, id); n != 1 {
+		t.Fatalf("expected one item after the retry, got %d", n)
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM events WHERE entity = 'negotiations'`); n != 1 {
+		t.Fatalf("a retry must not announce a second event, got %d", n)
+	}
+}
+
+func TestNegotiations_InvalidBodiesGet400WithACode(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Bad Co", "bad-co", "7006")
+
+	for name, mutate := range map[string]func(map[string]any){
+		"unknown kind":   func(b map[string]any) { b["kind"] = "sale" },
+		"unknown extra":  func(b map[string]any) { b["surprise"] = true },
+		"negative kilos": func(b map[string]any) { b["items"].([]map[string]any)[0]["volume_kg"] = -5 },
+		"no id":          func(b map[string]any) { b["id"] = uuid.Nil.String() },
+	} {
+		t.Run(name, func(t *testing.T) {
+			resp, body := e.doJSON(t, w.seller, http.MethodPost, "/negotiations", negotiationBody(uuid.NewString(), mutate))
+			if resp.StatusCode != http.StatusBadRequest || body.Code != "invalid_negotiation" {
+				t.Fatalf("expected 400 invalid_negotiation, got %d %q: %s", resp.StatusCode, body.Code, body.Error)
+			}
+		})
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM negotiations`); n != 0 {
+		t.Fatalf("no invalid body may leave a row, got %d", n)
+	}
+}
+
+func TestNegotiations_OnlyABrandSessionMayRecord(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+
+	resp, _ := e.doJSON(t, owner, http.MethodPost, "/negotiations", negotiationBody(uuid.NewString(), nil))
+	if resp.StatusCode != http.StatusUnauthorized && resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("a staff session must be refused, got %d", resp.StatusCode)
+	}
+	resp, _ = e.doJSON(t, e.newClient(t), http.MethodPost, "/negotiations", negotiationBody(uuid.NewString(), nil))
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("an anonymous caller must get 401, got %d", resp.StatusCode)
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM negotiations`); n != 0 {
+		t.Fatalf("a refused request must not insert, got %d rows", n)
+	}
+}
+
+func TestNegotiations_NoIPColumnExists(t *testing.T) {
+	e := newTestEnv(t)
+	n := e.countRows(t, `
+		SELECT count(*) FROM information_schema.columns
+		WHERE table_name IN ('negotiations', 'negotiation_items')
+		  AND (column_name ILIKE '%ip%' AND column_name NOT ILIKE '%ship%' AND column_name NOT ILIKE '%description%')`)
+	if n != 0 {
+		t.Fatalf("no IP may be stored with a negotiation, found %d candidate columns", n)
+	}
+}
+
+func TestNegotiations_InsertPrunesRowsOlderThanFiveYears(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Prune Co", "prune-co", "7007")
+
+	old := e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, deliveredAt: at("2020-01-10T12:00:00Z")})
+	if _, err := e.pool.Exec(context.Background(), `UPDATE negotiations SET received_at = NOW() - INTERVAL '5 years 1 day' WHERE id = $1`, old); err != nil {
+		t.Fatalf("aging the row: %v", err)
+	}
+	recent := e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, deliveredAt: at("2026-10-10T12:00:00Z")})
+
+	if n := e.countRows(t, `SELECT count(*) FROM negotiations WHERE id = $1`, old); n != 0 {
+		t.Fatal("a row received more than five years ago must be purged by the next insert")
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM negotiation_items WHERE negotiation_id = $1`, old); n != 0 {
+		t.Fatal("the purged row's items must go with it")
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM negotiations WHERE id = $1`, recent); n != 1 {
+		t.Fatal("a recent row must survive the purge")
+	}
+}
+
+// ---- reports ----
+
+type reportTotals struct {
+	Count    int64   `json:"count"`
+	VolumeKg float64 `json:"volume_kg"`
+	ValueBRL float64 `json:"value_brl"`
+	ValueUSD float64 `json:"value_usd"`
+	NoArea   int64   `json:"no_area"`
+	Clients  *int64  `json:"clients"`
+}
+
+type reportBucket struct {
+	Date  string `json:"date"`
+	Count int64  `json:"count"`
+}
+
+type summaryView struct {
+	Totals        reportTotals   `json:"totals"`
+	CompareTotals reportTotals   `json:"compare_totals"`
+	Series        []reportBucket `json:"series"`
+	CompareSeries []reportBucket `json:"compare_series"`
+	Granularity   string         `json:"granularity"`
+}
+
+type breakdownRowView struct {
+	Key      string  `json:"key"`
+	Label    string  `json:"label"`
+	State    string  `json:"state"`
+	Count    int64   `json:"count"`
+	VolumeKg float64 `json:"volume_kg"`
+	ValueBRL float64 `json:"value_brl"`
+	NoArea   int64   `json:"no_area"`
+	LastAt   string  `json:"last_at"`
+	Compare  struct {
+		Count    int64   `json:"count"`
+		VolumeKg float64 `json:"volume_kg"`
+	} `json:"compare"`
+}
+
+type breakdownView struct {
+	Rows      []breakdownRowView `json:"rows"`
+	TotalRows int64              `json:"total_rows"`
+}
+
+const reportBase = "/reports/negotiations"
+
+func (e *testEnv) summary(t *testing.T, c *http.Client, qs string) summaryView {
+	t.Helper()
+	resp, body := e.doJSON(t, c, http.MethodGet, reportBase+"/summary?"+qs, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("summary %s: %d %s", qs, resp.StatusCode, body.Error)
+	}
+	return mustField[summaryView](t, body.Data)
+}
+
+func (e *testEnv) breakdown(t *testing.T, c *http.Client, qs string) breakdownView {
+	t.Helper()
+	resp, body := e.doJSON(t, c, http.MethodGet, reportBase+"/breakdown?"+qs, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("breakdown %s: %d %s", qs, resp.StatusCode, body.Error)
+	}
+	return mustField[breakdownView](t, body.Data)
+}
+
+const octRange = "from=2026-10-01&to=2026-10-31"
+
+// A comparison is counted by its first entry only: item 1 is stored, never totalled.
+func TestNegotiationReports_ComparisonCountsOnlyItsFirstItem(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "First Item Co", "first-item-co", "7101")
+	e.seedNegotiation(t, seedNeg{
+		partner: w.partner, brand: w.brand, kind: "comparison", deliveredAt: at("2026-10-10T15:00:00Z"),
+		items: []seedItem{
+			{cultivar: "Entry A", areaHa: ptr(10), kg: 100, value: 1000},
+			{cultivar: "Entry B", areaHa: ptr(90), kg: 900, value: 9000},
+		},
+	})
+
+	s := e.summary(t, w.owner, octRange)
+	if s.Totals.Count != 1 || s.Totals.VolumeKg != 100 || s.Totals.ValueBRL != 1000 {
+		t.Fatalf("only entry A may be totalled, got %+v", s.Totals)
+	}
+
+	b := e.breakdown(t, w.owner, octRange+"&dimension=cultivar")
+	if len(b.Rows) != 1 || b.Rows[0].Label != "Entry A" {
+		t.Fatalf("the cultivar breakdown must list entry A only, got %+v", b.Rows)
+	}
+}
+
+func TestNegotiationReports_NoAreaCountsWithZeroKilos(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "No Area Co", "no-area-co", "7102")
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, deliveredAt: at("2026-10-10T15:00:00Z"),
+		items: []seedItem{{cultivar: "Piatã", areaHa: nil, kg: 0, value: 0}}})
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, deliveredAt: at("2026-10-11T15:00:00Z")})
+
+	s := e.summary(t, w.owner, octRange)
+	if s.Totals.Count != 2 || s.Totals.NoArea != 1 || s.Totals.VolumeKg != 100 {
+		t.Fatalf("expected 2 negotiations, 1 without area and 100 kg, got %+v", s.Totals)
+	}
+}
+
+func TestNegotiationReports_CurrenciesStaySeparate(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Money Co", "money-co", "7103")
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, currency: "BRL", deliveredAt: at("2026-10-10T15:00:00Z"),
+		items: []seedItem{{cultivar: "A", areaHa: ptr(1), kg: 10, value: 500}}})
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, currency: "USD", deliveredAt: at("2026-10-11T15:00:00Z"),
+		items: []seedItem{{cultivar: "A", areaHa: ptr(1), kg: 10, value: 70}}})
+
+	s := e.summary(t, w.owner, octRange)
+	if s.Totals.ValueBRL != 500 || s.Totals.ValueUSD != 70 || s.Totals.VolumeKg != 20 {
+		t.Fatalf("BRL and USD must never be summed together, got %+v", s.Totals)
+	}
+	b := e.breakdown(t, w.owner, octRange+"&dimension=brand")
+	if len(b.Rows) != 1 || b.Rows[0].ValueBRL != 500 {
+		t.Fatalf("breakdown must carry the BRL column separately, got %+v", b.Rows)
+	}
+}
+
+// Review Focus 3: 23:30 in Brasilia on the 30th is 02:30 UTC on the 1st.
+func TestNegotiationReports_LateEveningBelongsToItsBrasiliaMonth(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Boundary Co", "boundary-co", "7104")
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, deliveredAt: at("2026-09-30T23:30:00-03:00")})
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, deliveredAt: at("2026-10-01T00:30:00-03:00")})
+
+	sept := e.summary(t, w.owner, "from=2026-09-01&to=2026-09-30")
+	if sept.Totals.Count != 1 {
+		t.Fatalf("the 23:30 row belongs to September, got %d", sept.Totals.Count)
+	}
+	if sept.Granularity != "day" || len(sept.Series) != 30 || sept.Series[29].Date != "2026-09-30" || sept.Series[29].Count != 1 {
+		t.Fatalf("it must land on the 30th, got %s %+v", sept.Granularity, sept.Series[len(sept.Series)-1])
+	}
+	oct := e.summary(t, w.owner, "from=2026-10-01&to=2026-10-31")
+	if oct.Totals.Count != 1 {
+		t.Fatalf("the 00:30 row belongs to October, got %d", oct.Totals.Count)
+	}
+
+	long := e.summary(t, w.owner, "from=2026-08-01&to=2026-10-31")
+	if long.Granularity != "month" || len(long.Series) != 3 {
+		t.Fatalf("expected three monthly buckets, got %s %+v", long.Granularity, long.Series)
+	}
+	if long.Series[1].Date != "2026-09-01" || long.Series[1].Count != 1 || long.Series[2].Date != "2026-10-01" || long.Series[2].Count != 1 {
+		t.Fatalf("each row must fall in its own Brasilia month, got %+v", long.Series)
+	}
+}
+
+func TestNegotiationReports_FiltersNarrowTheTotals(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+	p1 := e.createPartner(t, owner, "Filter One", "filter-one")
+	b1 := e.createBrand(t, owner, p1.ID, "Brand One", "7105")
+	p2 := e.createPartner(t, owner, "Filter Two", "filter-two")
+	b2 := e.createBrand(t, owner, p2.ID, "Brand Two", "7106")
+
+	e.seedNegotiation(t, seedNeg{partner: p1, brand: b1, state: "Sao Paulo", deliveredAt: at("2026-10-10T15:00:00Z")})
+	e.seedNegotiation(t, seedNeg{partner: p2, brand: b2, state: "Parana", deliveredAt: at("2026-10-11T15:00:00Z")})
+	e.seedNegotiation(t, seedNeg{partner: p2, brand: b2, state: "Parana", deliveredAt: at("2026-10-12T15:00:00Z")})
+
+	for name, tc := range map[string]struct {
+		qs   string
+		want int64
+	}{
+		"unfiltered": {octRange, 3},
+		"brand":      {octRange + "&brand_id=" + b2.ID, 2},
+		"partner":    {octRange + "&partner_id=" + p1.ID, 1},
+		"state":      {octRange + "&state=Parana", 2},
+		"combined":   {octRange + "&partner_id=" + p2.ID + "&state=Sao%20Paulo", 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := e.summary(t, owner, tc.qs).Totals.Count; got != tc.want {
+				t.Fatalf("expected %d, got %d", tc.want, got)
+			}
+		})
+	}
+}
+
+func TestNegotiationReports_BreakdownCarriesCompareAndLastActivity(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+	p := e.createPartner(t, owner, "Trend Co", "trend-co")
+	grow := e.createBrand(t, owner, p.ID, "Growing", "7107")
+	fresh := e.createBrand(t, owner, p.ID, "Fresh", "7108")
+
+	e.seedNegotiation(t, seedNeg{partner: p, brand: grow, deliveredAt: at("2026-09-05T15:00:00Z")})
+	e.seedNegotiation(t, seedNeg{partner: p, brand: grow, deliveredAt: at("2026-10-05T15:00:00Z")})
+	e.seedNegotiation(t, seedNeg{partner: p, brand: grow, deliveredAt: at("2026-10-09T15:00:00Z")})
+	e.seedNegotiation(t, seedNeg{partner: p, brand: fresh, deliveredAt: at("2026-10-07T15:00:00Z")})
+
+	b := e.breakdown(t, owner, octRange+"&compare_from=2026-09-01&compare_to=2026-09-30&dimension=brand")
+	if len(b.Rows) != 2 || b.TotalRows != 2 {
+		t.Fatalf("expected two brand rows, got %+v", b)
+	}
+	top, other := b.Rows[0], b.Rows[1]
+	if top.Label != "brand-7107" || top.Count != 2 || top.Compare.Count != 1 {
+		t.Fatalf("the growing brand must show 2 against 1, got %+v", top)
+	}
+	if other.Compare.Count != 0 {
+		t.Fatalf("a brand with nothing before must compare against zero, got %+v", other)
+	}
+	if !strings.HasPrefix(top.LastAt, "2026-10-09") {
+		t.Fatalf("last_at must be the latest delivery in range, got %q", top.LastAt)
+	}
+}
+
+func TestNegotiationReports_BreakdownSortsAndPages(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Page Co", "page-co", "7109")
+	for i := 0; i < 30; i++ {
+		e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, state: "Estado " + string(rune('A'+i%26)) + string(rune('a'+i/26)),
+			deliveredAt: at("2026-10-10T15:00:00Z"),
+			items:       []seedItem{{cultivar: "X", areaHa: ptr(1), kg: float64(i + 1), value: 1}}})
+	}
+
+	first := e.breakdown(t, w.owner, octRange+"&dimension=state&sort=volume_kg")
+	if len(first.Rows) != 25 || first.TotalRows != 30 || first.Rows[0].VolumeKg != 30 {
+		t.Fatalf("expected 25 rows of 30 with the biggest first, got %d rows, total %d, top %v", len(first.Rows), first.TotalRows, first.Rows[0].VolumeKg)
+	}
+	second := e.breakdown(t, w.owner, octRange+"&dimension=state&sort=volume_kg&page=2")
+	if len(second.Rows) != 5 || second.Rows[0].VolumeKg != 5 {
+		t.Fatalf("page two must hold the last five, got %d rows starting at %v", len(second.Rows), second.Rows[0].VolumeKg)
+	}
+}
+
+func TestNegotiationReports_InvalidQueriesGet400(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+	for _, path := range []string{
+		"/summary?from=2026-10-31&to=2026-10-01",
+		"/summary?from=nope&to=2026-10-01",
+		"/breakdown?" + octRange,
+		"/breakdown?" + octRange + "&dimension=colour",
+	} {
+		resp, body := e.doJSON(t, owner, http.MethodGet, reportBase+path, nil)
+		if resp.StatusCode != http.StatusBadRequest || body.Code != "invalid_report_query" {
+			t.Fatalf("%s: expected 400 invalid_report_query, got %d %q", path, resp.StatusCode, body.Code)
+		}
+	}
+}
+
+// Review Focus 4.
+func TestNegotiationReports_ClientDataIsSuperuserOnly(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+	p := e.createPartner(t, owner, "Gate Co", "gate-co")
+	b := e.createBrand(t, owner, p.ID, "Gate Brand", "7110")
+	id := e.seedNegotiation(t, seedNeg{partner: p, brand: b, client: "Maria Souza", farm: "Sítio Novo", deliveredAt: at("2026-10-10T15:00:00Z")})
+
+	staff, _ := e.createStaffUser(t, owner, "plain-staff@test.local", "plain-staff-password-123")
+
+	for name, tc := range map[string]struct{ method, path string }{
+		"list":             {http.MethodGet, reportBase + "?" + octRange},
+		"detail":           {http.MethodGet, reportBase + "/" + id},
+		"export":           {http.MethodGet, reportBase + "/export?" + octRange},
+		"anonymize one":    {http.MethodPost, reportBase + "/" + id + "/anonymize"},
+		"anonymize client": {http.MethodPost, reportBase + "/anonymize?client=Maria%20Souza"},
+		"client dimension": {http.MethodGet, reportBase + "/breakdown?" + octRange + "&dimension=client"},
+		"client filter":    {http.MethodGet, reportBase + "/breakdown?" + octRange + "&dimension=brand&client=Maria%20Souza"},
+		"summary filter":   {http.MethodGet, reportBase + "/summary?" + octRange + "&client=Maria%20Souza"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			resp, body := e.doJSON(t, staff, tc.method, tc.path, nil)
+			if resp.StatusCode != http.StatusForbidden {
+				t.Fatalf("a non-superuser must get 403, got %d: %s", resp.StatusCode, body.Error)
+			}
+		})
+	}
+
+	if n := e.countRows(t, `SELECT count(*) FROM negotiations WHERE client_name = 'Maria Souza' AND anonymized_at IS NULL`); n != 1 {
+		t.Fatal("a refused anonymise must change nothing")
+	}
+
+	// The aggregate views stay open to every staff member, minus the client count.
+	if s := e.summary(t, staff, octRange); s.Totals.Count != 1 || s.Totals.Clients != nil || s.CompareTotals.Clients != nil {
+		t.Fatalf("a non-superuser sees totals but a null clients scorecard, got %+v", s.Totals)
+	}
+	if bd := e.breakdown(t, staff, octRange+"&dimension=brand"); len(bd.Rows) != 1 {
+		t.Fatalf("non-client breakdowns stay open to staff, got %+v", bd.Rows)
+	}
+
+	if s := e.summary(t, owner, octRange); s.Totals.Clients == nil || *s.Totals.Clients != 1 {
+		t.Fatalf("a superuser sees the distinct client count, got %+v", s.Totals)
+	}
+	if bd := e.breakdown(t, owner, octRange+"&dimension=client"); len(bd.Rows) != 1 || bd.Rows[0].Label != "Maria Souza" {
+		t.Fatalf("a superuser sees the client dimension, got %+v", bd.Rows)
+	}
+}
+
+func TestNegotiationReports_BrandSessionIsForbiddenNotUnauthorized(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Brand Gate Co", "brand-gate-co", "7111")
+
+	// 401 would make an installed app rotate its refresh token on every call.
+	for _, path := range []string{"/summary?" + octRange, "/breakdown?" + octRange + "&dimension=brand", "?" + octRange, "/export?" + octRange} {
+		resp, _ := e.doJSON(t, w.seller, http.MethodGet, reportBase+path, nil)
+		if resp.StatusCode != http.StatusForbidden {
+			t.Fatalf("%s: a brand session must get 403, got %d", path, resp.StatusCode)
+		}
+	}
+}
+
+func TestNegotiationReports_DemotedSuperuserLosesAccessOnTheNextRequest(t *testing.T) {
+	e := newTestEnv(t)
+	owner := e.loginOwner(t)
+	staff, staffID := e.createStaffUser(t, owner, "temp-super@test.local", "temp-super-password-123")
+	if resp, body := e.doJSON(t, owner, http.MethodPatch, "/users/"+staffID+"/promote", nil); resp.StatusCode != http.StatusOK {
+		t.Fatalf("promote failed: %d %s", resp.StatusCode, body.Error)
+	}
+	// The staff member's session was opened as a plain user, so its JWT never said superuser:
+	// log in again to carry the claim the demotion must then outrank.
+	staff = e.newClient(t)
+	if resp, body := e.doJSON(t, staff, http.MethodPost, "/auth/login", map[string]string{
+		"email": "temp-super@test.local", "password": "temp-super-password-123",
+	}); resp.StatusCode != http.StatusOK {
+		t.Fatalf("re-login failed: %d %s", resp.StatusCode, body.Error)
+	}
+
+	resp, body := e.doJSON(t, staff, http.MethodGet, reportBase+"?"+octRange, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("a superuser reads the list, got %d: %s", resp.StatusCode, body.Error)
+	}
+
+	if resp, body := e.doJSON(t, staff, http.MethodPatch, "/users/"+staffID+"/demote", nil); resp.StatusCode != http.StatusOK {
+		t.Fatalf("self-demote failed: %d %s", resp.StatusCode, body.Error)
+	}
+
+	resp, body = e.doJSON(t, staff, http.MethodGet, reportBase+"?"+octRange, nil)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("the same token must be refused after demotion, got %d: %s", resp.StatusCode, body.Error)
+	}
+	if s := e.summary(t, staff, octRange); s.Totals.Clients != nil {
+		t.Fatal("the clients scorecard must turn null at once after demotion")
+	}
+}
+
+func TestNegotiationReports_ListDetailAndExport(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "List Co", "list-co", "7112")
+	older := e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, client: "Antigo", city: "Londrina", state: "Parana",
+		deliveredAt: at("2026-10-02T15:00:00Z")})
+	newer := e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, client: "=HYPERLINK(\"http://x\")", farm: "Faz; Boa", kind: "comparison",
+		deliveredAt: at("2026-10-09T15:00:00Z"),
+		items: []seedItem{
+			{cultivar: "Alpha", areaHa: ptr(2), kg: 20, value: 200},
+			{cultivar: "Beta", areaHa: nil, kg: 0, value: 0},
+		}})
+
+	resp, body := e.doJSON(t, w.owner, http.MethodGet, reportBase+"?"+octRange, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("list: %d %s", resp.StatusCode, body.Error)
+	}
+	list := mustField[struct {
+		Rows []struct {
+			ID            string   `json:"id"`
+			CultivarNames []string `json:"cultivar_names"`
+			VolumeKg      float64  `json:"volume_kg"`
+		} `json:"rows"`
+		TotalRows int64 `json:"total_rows"`
+	}](t, body.Data)
+	if list.TotalRows != 2 || len(list.Rows) != 2 || list.Rows[0].ID != newer || list.Rows[1].ID != older {
+		t.Fatalf("the list must be newest first, got %+v", list)
+	}
+	if len(list.Rows[0].CultivarNames) != 2 || list.Rows[0].VolumeKg != 20 {
+		t.Fatalf("a comparison row lists both cultivars but carries item 0's volume, got %+v", list.Rows[0])
+	}
+
+	resp, body = e.doJSON(t, w.owner, http.MethodGet, reportBase+"/"+newer, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("detail: %d %s", resp.StatusCode, body.Error)
+	}
+	detail := mustField[struct {
+		Items []struct {
+			Position    int             `json:"position"`
+			AreaHa      *float64        `json:"area_ha"`
+			Calculation json.RawMessage `json:"calculation"`
+		} `json:"items"`
+		FarmName string `json:"farm_name"`
+	}](t, body.Data)
+	if len(detail.Items) != 2 || detail.Items[0].AreaHa == nil || detail.Items[1].AreaHa != nil || len(detail.Items[0].Calculation) == 0 {
+		t.Fatalf("detail must carry both items with their calculation and a null area for no area, got %+v", detail)
+	}
+	if resp, _ := e.doJSON(t, w.owner, http.MethodGet, reportBase+"/"+uuid.NewString(), nil); resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("an unknown id must be 404, got %d", resp.StatusCode)
+	}
+
+	raw := e.getRaw(t, w.owner, reportBase+"/export?"+octRange)
+	if raw.status != http.StatusOK || raw.contentType != "text/csv; charset=utf-8" ||
+		!strings.Contains(raw.disposition, `filename="negociacoes-2026-10-01-2026-10-31.csv"`) {
+		t.Fatalf("export headers wrong: %d %q %q", raw.status, raw.contentType, raw.disposition)
+	}
+	if !strings.HasPrefix(raw.body, "\xEF\xBB\xBFData;") {
+		t.Fatalf("the export must open with a BOM and the header, got %q", raw.body[:20])
+	}
+	lines := strings.Split(strings.TrimRight(raw.body, "\r\n"), "\r\n")
+	if len(lines) != 1+3 {
+		t.Fatalf("one row per item: expected a header and 3 rows, got %d lines:\n%s", len(lines), raw.body)
+	}
+	if !strings.Contains(raw.body, `"'=HYPERLINK(""http://x"")"`) || !strings.Contains(raw.body, `"Faz; Boa"`) {
+		t.Fatalf("formula defence or quoting missing in:\n%s", raw.body)
+	}
+}
+
+type rawResponse struct {
+	status      int
+	contentType string
+	disposition string
+	body        string
+}
+
+func (e *testEnv) getRaw(t *testing.T, c *http.Client, path string) rawResponse {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, e.api+path, nil)
+	if err != nil {
+		t.Fatalf("new request: %v", err)
+	}
+	req.Header.Set("Origin", testOrigin)
+	resp, err := c.Do(req)
+	if err != nil {
+		t.Fatalf("GET %s: %v", path, err)
+	}
+	defer resp.Body.Close()
+	b, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("reading body: %v", err)
+	}
+	return rawResponse{resp.StatusCode, resp.Header.Get("Content-Type"), resp.Header.Get("Content-Disposition"), string(b)}
+}
+
+func TestNegotiationReports_AnonymizeClearsNamesAndKeepsVolume(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Anon Co", "anon-co", "7113")
+	one := e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, client: "Maria Souza", farm: "Sítio Novo", deliveredAt: at("2026-10-10T15:00:00Z")})
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, client: "  maria souza ", farm: "Outra", deliveredAt: at("2026-03-10T15:00:00Z")})
+	other := e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, client: "João", farm: "Faz", deliveredAt: at("2026-10-11T15:00:00Z")})
+
+	resp, body := e.doJSON(t, w.owner, http.MethodPost, reportBase+"/"+one+"/anonymize", nil)
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("anonymise one: %d %s", resp.StatusCode, body.Error)
+	}
+	var client, farm string
+	var stamped bool
+	if err := e.pool.QueryRow(context.Background(), `SELECT client_name, farm_name, anonymized_at IS NOT NULL FROM negotiations WHERE id = $1`, one).Scan(&client, &farm, &stamped); err != nil {
+		t.Fatalf("reading: %v", err)
+	}
+	if client != "" || farm != "" || !stamped {
+		t.Fatalf("names must be cleared and the record stamped, got %q %q %v", client, farm, stamped)
+	}
+	if s := e.summary(t, w.owner, octRange); s.Totals.Count != 2 || s.Totals.VolumeKg != 200 {
+		t.Fatalf("anonymising must keep the volume, got %+v", s.Totals)
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM events WHERE type = 'negotiation_anonymized'`); n != 1 {
+		t.Fatalf("expected one anonymise event, got %d", n)
+	}
+	if resp, _ := e.doJSON(t, w.owner, http.MethodPost, reportBase+"/"+uuid.NewString()+"/anonymize", nil); resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("an unknown id must be 404, got %d", resp.StatusCode)
+	}
+
+	// The remaining "maria souza" record matches case-insensitively and trimmed, in any month.
+	resp, body = e.doJSON(t, w.owner, http.MethodPost, reportBase+"/anonymize?client=MARIA%20SOUZA", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("anonymise client: %d %s", resp.StatusCode, body.Error)
+	}
+	if got := mustField[struct {
+		Count int64 `json:"count"`
+	}](t, body.Data); got.Count != 1 {
+		t.Fatalf("expected one remaining record anonymised, got %d", got.Count)
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM negotiations WHERE lower(btrim(client_name)) = 'maria souza'`); n != 0 {
+		t.Fatalf("no record of that client may keep the name, got %d", n)
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM negotiations WHERE id = $1 AND client_name = 'João'`, other); n != 1 {
+		t.Fatal("another client's record must be untouched")
+	}
+
+	resp, body = e.doJSON(t, w.owner, http.MethodPost, reportBase+"/anonymize?client=", nil)
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("a blank client must be refused, got %d: %s", resp.StatusCode, body.Error)
+	}
+}

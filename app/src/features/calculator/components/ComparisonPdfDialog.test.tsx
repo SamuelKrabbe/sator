@@ -3,9 +3,11 @@ import { toaster } from '@/components/ui'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import type { AuthBrandResponse } from '@/features/partners'
 import { listClients } from '@/features/history/storage/clientStorage'
+import { getQueuedNegotiations, removeQueuedNegotiation } from '@/features/negotiations'
 import { render, screen, userEvent, waitFor } from '@/test/utils'
 import { showSnackbar } from '@/components/ui'
 import { ComparisonPdfDialog } from './ComparisonPdfDialog'
+import { emptyForm } from '../utils/formState'
 import type { ComparisonEntry } from '../types'
 
 const { buildComparisonPdf, shareOrDownloadPdf, downloadPdfWithMessage, resolveForGeneration, usePdfWatermarkMock } = vi.hoisted(() => ({
@@ -245,7 +247,7 @@ describe('ComparisonPdfDialog', () => {
 
             await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
 
-            expect(screen.getByText(/Nomes ficam salvos só neste aparelho/)).toBeInTheDocument()
+            expect(screen.getByText(/ficam registrados no Sator junto com o envio/)).toBeInTheDocument()
         })
     })
 })
@@ -301,6 +303,122 @@ describe('ComparisonPdfDialog delivery', () => {
         await waitFor(() => expect(screen.getByRole('button', { name: 'Compartilhar' })).not.toBeDisabled())
 
         expect(onPdfDelivered).not.toHaveBeenCalled()
+    })
+})
+
+describe('ComparisonPdfDialog negotiation record', () => {
+    const NEG_BRAND = 'comparison-brand-negotiation'
+    const stored = { clientName: 'Maria Souza', farmName: 'Santa Rita' }
+
+    // Real forms and results, unlike the shorthand entries above, so the record has figures to carry.
+    function fullEntry(cultivarName: string, areaHa: string | undefined, weight: string, investment: string): ComparisonEntry {
+        return {
+            id: cultivarName,
+            addedAt: 1,
+            cultivarName,
+            standardName: 'Revestida',
+            form: { ...emptyForm, cultivarName, cultivarStandard: 'std', plantationMethod: 'throw', weightPerHectare: weight },
+            result: {
+                pureAndViableSeedsPerM2: '1',
+                pureAndViableSeedsPerLinearM: '1',
+                establishedPlantsPerM2: '1',
+                establishedPlantsPerLinearM: '1',
+                investmentPerHectare: investment,
+                pms: '1',
+            },
+            ...(areaHa ? { areaHa } : {}),
+        }
+    }
+    const pair = () => [fullEntry('Marandu', '10', '20', '300'), fullEntry('Mombaça', undefined, '15', '250')]
+
+    function renderFor(reshare?: { clientData: typeof stored; onDone: () => void }) {
+        return render(
+            <AuthContext.Provider
+                value={{
+                    brand: { id: NEG_BRAND } as AuthBrandResponse,
+                    partner: null,
+                    isAuthenticated: true,
+                    isLoading: false,
+                    setBrand: () => {},
+                    handleLogout: () => {},
+                }}
+            >
+                <ComparisonPdfDialog entries={pair()} reshare={reshare} />
+            </AuthContext.Provider>,
+        )
+    }
+
+    beforeEach(async () => {
+        for (const item of await getQueuedNegotiations()) await removeQueuedNegotiation(item.id)
+    })
+
+    async function openPreview(user: ReturnType<typeof userEvent.setup>) {
+        await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
+        await typeClientName(user, screen.getByLabelText('Nome do Cliente'), 'João Silva')
+        await user.type(screen.getByLabelText('Nome da Fazenda'), 'Boa Vista')
+        await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+        await screen.findByText('Pré-visualizar PDF')
+    }
+
+    it('records one shared comparison with both entries in the PDF\'s own A, B order', async () => {
+        const user = userEvent.setup()
+        renderFor()
+        await openPreview(user)
+
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+
+        await waitFor(async () => expect(await getQueuedNegotiations()).toHaveLength(1))
+        const [queued] = await getQueuedNegotiations()
+        const [a, b] = buildComparisonPdf.mock.calls[0]
+        expect(queued.sessionBrandId).toBe(NEG_BRAND)
+        expect(queued.payload).toMatchObject({ kind: 'comparison', delivery: 'shared', client_name: 'João Silva', farm_name: 'Boa Vista' })
+        expect(queued.payload.items.map((item) => [item.position, item.cultivar_name])).toEqual([
+            [0, a.cultivarName],
+            [1, b.cultivarName],
+        ])
+        expect(queued.payload.items[0]).toMatchObject({ area_ha: 10, volume_kg: 200, value: 3000 })
+        expect(queued.payload.items[1]).toMatchObject({ area_ha: null, volume_kg: 0, value: 0 })
+    })
+
+    it('records a downloaded comparison once', async () => {
+        const user = userEvent.setup()
+        renderFor()
+        await openPreview(user)
+
+        await user.click(screen.getByRole('button', { name: 'Baixar' }))
+
+        await waitFor(async () => expect(await getQueuedNegotiations()).toHaveLength(1))
+        expect((await getQueuedNegotiations())[0].payload.delivery).toBe('downloaded')
+    })
+
+    it('records nothing when the share sheet is cancelled', async () => {
+        shareOrDownloadPdf.mockResolvedValueOnce({ outcome: 'cancelled', messageCopied: false })
+        const user = userEvent.setup()
+        renderFor()
+        await openPreview(user)
+
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+        await waitFor(() => expect(shareOrDownloadPdf).toHaveBeenCalledTimes(1))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Compartilhar' })).not.toBeDisabled())
+
+        expect(await getQueuedNegotiations()).toEqual([])
+    })
+
+    it('records a history reshare with the stored client and farm', async () => {
+        const onDone = vi.fn()
+        const user = userEvent.setup()
+        renderFor({ clientData: stored, onDone })
+
+        await user.click(await screen.findByRole('button', { name: 'Compartilhar' }))
+
+        await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+        await waitFor(async () => expect(await getQueuedNegotiations()).toHaveLength(1))
+        expect((await getQueuedNegotiations())[0].payload).toMatchObject({
+            kind: 'comparison',
+            delivery: 'shared',
+            client_name: 'Maria Souza',
+            farm_name: 'Santa Rita',
+        })
     })
 })
 

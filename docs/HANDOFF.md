@@ -330,6 +330,36 @@ IndexedDB and draws both footers from it (`app/README.md`, "Footer entries"). Th
 feature was called "credits" until 5.9.0, which read as money in Portuguese;
 migration 00030 renamed the table.
 
+### 3.3b Negotiations
+
+Every PDF a seller shares or downloads (history reshares included) becomes a
+*negociação* in `negotiations` plus `negotiation_items` (one item per calculation,
+two per comparison), migration `00031`. It is not a sale and the console never
+says so. The seller is snapshotted by name (code, partner, brand), so the FKs
+(`ON DELETE SET NULL`) only keep filters working while the row exists. A trigger
+deletes rows older than 5 years from receipt, the retention the privacy policy
+states. The record stores the client and farm name, never an IP: city, state and
+country come from the request IP at receipt.
+
+`POST /negotiations` (`brandOnly`) is idempotent on the id the device generates:
+201 for a new row, 200 for a retry, and a retry writes no second event.
+`negotiation_created` is not on the brand allowlist. The staff report routes
+under `/reports/negotiations` (`summary`, `breakdown`, list, `{id}`, `export`,
+the two `anonymize` routes) are all `staffOrForbidBrand`. Client names, the list,
+the detail, the CSV, anonymise and the `client` dimension and filter need a
+superuser, which the service reads from the database on each request, so a
+demotion bites at once. Days and months are Brasília's, applied to
+`delivered_at`. A comparison counts by its first item only in every total. BRL
+(seller language `pt`) and USD are never converted. The CSV is `;`-separated
+with a BOM, and a cell starting with a formula character gets a leading `'`.
+Routes and shapes: `api/README.md`, "Negotiations".
+
+`app/` queues each record in its own IndexedDB, `${appName}_outbox`, and uploads
+it under the session of the brand that made it, even after sign-out (30 days
+at most). `admin/` reads it on Relatórios › Negociações. The Uso page and the
+usage ping are Batch C (5.22.0). `docs/LEGITIMATE_INTEREST_ASSESSMENT.md` is the
+LGPD art. 10 §3 record for this processing.
+
 ### 3.4 Images
 
 A brand session may fetch the image of its seller partner, of the brand it sells,
@@ -446,6 +476,13 @@ shapes several rules:
   calculations and, since 5.20.0, delivered comparisons (a `kind` union; rows
   without `kind` are calculations). `app/README.md` has the session, freeze and
   retention rules.
+- **The negotiation outbox is a third database** (`${appName}_outbox`), for the same
+  rollback reason, and it is the one store sign-out does not clear: a record queued
+  offline must still reach the brand it was made under. Each record is stamped with
+  `sessionBrandId` and `NegotiationSyncProvider` skips another brand's; a 400 drops
+  the item, a network failure keeps it, and anything older than 30 days is pruned.
+- **What's new is device state, not a store**: `whatsNewSeen` and `newFeatures` in
+  `localStorage`, with the first-run rule settled in `main.tsx` before the terms gate.
 
 The **service worker** has cost more debugging than anything else here. It is
 hand-written (`src/sw.ts`, `injectManifest`) rather than generated, so its
@@ -468,6 +505,11 @@ and portals controls into a slot the layout owns
 (`components/layout/PageHeaderContext.tsx`). Below `md` they collapse into icon
 triggers over the header row, and only one may be open at a time — a flag in the
 provider, not per-component state.
+
+Relatórios › Negociações (`/reports/negotiations`, detail at `/:id`) is the first
+report page: lazy and imported by path, an in-house SVG chart, "Comparar com"
+previous period or year ago, state in the URL. A non-superuser never sees client
+data (the API enforces it; the page hides the controls).
 
 Breakpoint branching is JavaScript with a single early return, never a CSS
 `display` toggle: two mounted copies of a surface stay subscribed to the same

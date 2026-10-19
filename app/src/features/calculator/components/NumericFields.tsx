@@ -2,6 +2,7 @@ import { SegmentGroup } from '@chakra-ui/react'
 import type { FieldValidator, FormState } from '@/features/calculator'
 import { NumericField, validatePercentRange, validatePositive } from '@/features/calculator'
 import { useLanguage } from '@/i18n'
+import { NewBadge, useNewBadge } from '@/features/whatsNew'
 
 type StringKeyOf<T> = Extract<keyof T, string>;
 
@@ -22,6 +23,7 @@ interface FieldSpec {
 
 export function NumericFields({ form, onUpdate, showErrors }: NumericFieldsProps) {
     const { t, language } = useLanguage();
+    const { markUsed } = useNewBadge('plantTarget');
     const currencySymbol = language === 'pt' ? 'R$' : 'US$';
     const isTarget = form.quantityMode === 'target';
     const unit = form.plantationMethod === 'inline' ? t('calculator.unitLinearM') : t('calculator.unitM2');
@@ -69,17 +71,32 @@ export function NumericFields({ form, onUpdate, showErrors }: NumericFieldsProps
             <SegmentGroup.Root
                 aria-label={t('calculator.quantityModeLabel')}
                 value={form.quantityMode}
-                onValueChange={(e) => onUpdate('quantityMode', e.value ?? 'weight')}
+                onValueChange={(e) => {
+                    if (e.value === 'target') markUsed();
+                    onUpdate('quantityMode', e.value ?? 'weight');
+                }}
                 size="md"
                 width={{ base: "full", sm: "fit-content" }}
                 boxSizing="border-box"
-                css={{ '& [data-part="item"]': { flex: 1, justifyContent: 'center' } }}
+                // Narrower sides than the recipe's: a "Novo" pill beside the label would wrap in a 360px half.
+                css={{
+                    '& [data-part="item"]': { flex: 1, justifyContent: 'center', paddingInline: 'var(--chakra-spacing-1)' },
+                    '& [data-part="item-text"]': { whiteSpace: 'nowrap' },
+                }}
             >
                 <SegmentGroup.Indicator bg="secondaryContainer" boxShadow="none" />
                 <SegmentGroup.Items
                     items={[
                         { value: 'weight', label: t('calculator.modeWeight') },
-                        { value: 'target', label: t('calculator.modeTarget') },
+                        {
+                            value: 'target',
+                            label: (
+                                <>
+                                    {t('calculator.modeTarget')}{' '}
+                                    <NewBadge featureId="plantTarget" variant="pill" />
+                                </>
+                            ),
+                        },
                     ]}
                 />
             </SegmentGroup.Root>

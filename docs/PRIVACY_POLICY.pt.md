@@ -60,14 +60,34 @@ O aplicativo Sator utiliza um sistema próprio de autenticação por código de 
 Durante sua utilização poderão ser informados dados como:
 
 * Nome do cliente e nome da fazenda, digitados pelo usuário para constar do relatório;
-* Dados relacionados às cultivares selecionadas;
+* Dados relacionados às cultivares selecionadas e aos cálculos realizados;
 * Informações necessárias para emissão de relatórios em PDF.
 
-Esses dados são utilizados **exclusivamente no dispositivo do usuário** para a montagem do PDF e, conforme descrito abaixo, para o histórico e as sugestões, e não são enviados nem armazenados nos servidores do Controlador. Quando o usuário informa o nome de um cliente, ele o faz sob sua própria responsabilidade e esse dado permanece apenas em seu dispositivo.
+Esses dados são utilizados no dispositivo do usuário para a montagem do PDF e, conforme descrito abaixo, para o histórico e as sugestões. Quando o relatório é compartilhado ou baixado, eles são também enviados ao servidor do Controlador como registro de negociação, conforme a seção 3.2.
 
 O aplicativo guarda, apenas no dispositivo do usuário, o histórico dos cálculos e das comparações realizados e uma lista de sugestões de clientes. Quando um relatório em PDF é gerado, o nome do cliente e o da fazenda digitados passam a constar das sugestões; quando o relatório de um cálculo ou de uma comparação é compartilhado ou baixado, passam a constar também do histórico. O histórico e as sugestões não são enviados aos servidores do Controlador e são eliminados nas hipóteses descritas na seção 7.
 
-### 3.2 Envio de feedback
+### 3.2 Registro de negociações
+
+Cada vez que um relatório em PDF é compartilhado ou baixado no aplicativo Sator, inclusive quando reenviado a partir do histórico, o envio é registrado no servidor do Controlador como uma **negociação**. O registro contém:
+
+* o nome do cliente e o da fazenda, como digitados pelo usuário, que podem ficar em branco;
+* a cultivar, o padrão, o método de plantio e todos os dados e resultados do cálculo ou dos cálculos que constam do relatório;
+* o volume, em quilogramas, e o valor correspondentes à área informada, na moeda exibida pelo aplicativo;
+* se o relatório foi compartilhado ou baixado;
+* o código de acesso utilizado e, por meio dele, o parceiro e a marca, com os nomes que tinham na data do envio;
+* a localização aproximada do dispositivo (cidade, estado e país), derivada do endereço IP no momento em que o registro chega ao servidor, sem que o endereço IP seja armazenado;
+* a data e o horário do envio e do recebimento.
+
+Uma negociação indica apenas que um relatório foi enviado ou baixado; não indica que uma venda tenha sido concluída.
+
+Os registros servem ao acompanhamento comercial da atividade dos vendedores e das marcas. Os totais e as estatísticas podem ser consultados pelos usuários do Sator Admin; os dados que identificam o cliente (o nome do cliente e o da fazenda) são acessíveis apenas aos usuários com permissão de superusuário, atribuída pelo Controlador.
+
+Sem conexão com a internet, o registro fica guardado no dispositivo do usuário e é enviado automaticamente quando houver conexão e uma sessão da mesma marca, inclusive depois de encerrada a sessão em que o relatório foi enviado. Um registro não enviado em 30 dias é eliminado do dispositivo.
+
+O cliente cujo nome consta de uma negociação também é titular de dados pessoais e pode exercer os direitos da seção 10 pelo canal indicado na seção 16. O próprio relatório em PDF traz uma linha que avisa o cliente desse registro e indica esse canal.
+
+### 3.3 Envio de feedback
 
 Usuários autenticados podem enviar mensagens de feedback, sugestões ou relatos de problemas diretamente pelos aplicativos.
 
@@ -90,6 +110,7 @@ Para garantir o funcionamento adequado do sistema e aumentar sua segurança, pod
 * Navegador utilizado;
 * Tipo de dispositivo (celular, tablet ou computador);
 * Fuso horário informado pelo navegador;
+* Identificador aleatório do dispositivo, gerado pelo aplicativo Sator (seção 4.3);
 * Data e horário de acesso;
 * Informações técnicas necessárias para diagnóstico de erros;
 * Registros de autenticação e sessões;
@@ -107,6 +128,14 @@ A localização aproximada é obtida no próprio servidor do Controlador, a part
 
 Quando o usuário aceita esta Política e os Termos de Uso, são registrados a conta (no Sator Admin) ou o código de acesso (no Sator) utilizados, a versão dos documentos aceita e a data e o horário do aceite. Esse registro serve para comprovar o aceite e não contém endereço IP nem dados do dispositivo.
 
+### 4.3 Registro de uso diário
+
+Uma vez por dia, ao ser aberto ou retomado, o aplicativo Sator informa ao servidor que foi utilizado. O registro contém o código de acesso utilizado (e, por meio dele, o parceiro e a marca), a data, um identificador aleatório do dispositivo, a localização aproximada derivada do endereço IP (país, estado e, quando disponível, cidade), o navegador, o sistema operacional, o tipo de dispositivo e o fuso horário informado pelo navegador. O endereço IP não é armazenado nesse registro.
+
+O identificador do dispositivo é um número aleatório gerado pelo próprio aplicativo, não derivado de dados do usuário nem do aparelho; serve para contar aparelhos, não para identificar pessoas, e é substituído por um novo quando os dados do aplicativo são apagados no navegador.
+
+Esses registros servem para produzir estatísticas de utilização por código de acesso, marca, parceiro e região, e são conservados pelo prazo indicado na seção 7. Ao fim desse prazo, restam apenas totais mensais de dias de uso por código de acesso e por cidade, sem identificador de dispositivo.
+
 ---
 
 ## 5. Finalidades e bases legais
@@ -121,6 +150,7 @@ Nos termos dos arts. 7º e 9º da LGPD, cada finalidade de tratamento apoia-se e
 | Prevenção a fraudes, segurança do titular e auditoria | Legítimo interesse (art. 7º, IX) e garantia da prevenção à fraude (art. 11, II, "g", quando aplicável) |
 | Suporte técnico e melhoria contínua dos aplicativos | Legítimo interesse (art. 7º, IX) |
 | Análise estatística de utilização e planejamento comercial | Legítimo interesse (art. 7º, IX), utilizando preferencialmente informações agregadas |
+| Registro de negociações (seção 3.2) e acompanhamento comercial da atividade dos vendedores e das marcas | Legítimo interesse (art. 7º, IX) |
 | Registro do aceite dos Termos de Uso e desta Política | Exercício regular de direitos (art. 7º, VI) |
 
 Quando o tratamento se apoia em **legítimo interesse**, o Controlador realiza a avaliação prevista no art. 10 da LGPD, considerando suas finalidades legítimas, a necessidade do tratamento e as legítimas expectativas e os direitos do titular. O titular pode solicitar informações sobre essa avaliação pelo canal indicado na seção 16.
@@ -170,6 +200,9 @@ Os prazos de conservação são os seguintes:
 | Estatísticas agregadas, sem identificação de titular | Prazo indeterminado, por não constituírem dados pessoais (art. 12 da LGPD) |
 | Marcas, parceiros, códigos de acesso, cultivares e padrões | Enquanto durar a relação comercial correspondente |
 | Mensagens de feedback | Não são armazenadas no sistema; permanecem apenas na caixa de e-mail do suporte |
+| Negociações (seção 3.2), com os nomes de clientes e de fazendas | 5 anos contados do recebimento pelo servidor, após o que são eliminadas; o nome do cliente e o da fazenda podem ser anonimizados antes disso, a pedido do titular |
+| Negociações aguardando envio (apenas no dispositivo do usuário) | Até o envio ao servidor ou, no máximo, 30 dias após o envio do relatório |
+| Registros de uso diário (seção 4.3) | 6 meses, após o que são eliminados; permanecem apenas totais mensais de dias de uso por código de acesso e por cidade, sem identificador de dispositivo |
 | Histórico de cálculos e comparações, com os nomes de clientes e de fazendas (apenas no dispositivo do usuário) | Até o encerramento da sessão, o uso de "Limpar histórico" ou a remoção do item pelo usuário; 90 dias após sua última alteração, se não estiver fixado, com a eliminação na primeira consulta do aplicativo ao histórico após esse prazo; se fixado, até ser removido pelo usuário |
 | Sugestões de clientes (apenas no dispositivo do usuário) | Até o encerramento da sessão, o uso de "Limpar histórico" ou o usuário esquecer o nome; 90 dias após o último uso, com a eliminação na primeira consulta do aplicativo às sugestões após esse prazo |
 
@@ -177,7 +210,7 @@ Encerrado o tratamento, os dados são eliminados nos termos do art. 15 da LGPD, 
 
 São adotadas medidas técnicas e administrativas razoáveis para reduzir riscos de acesso não autorizado, alteração, divulgação ou destruição dos dados. Embora nenhum sistema seja completamente imune a incidentes de segurança, buscamos adotar boas práticas de proteção das informações.
 
-O aplicativo Sator também mantém, no dispositivo do usuário, uma cópia local de dados operacionais (como o catálogo de cultivares, os logotipos usados nos relatórios e as mensagens de feedback pendentes de envio) para permitir seu funcionamento mesmo sem conexão com a internet. Essa cópia local é removida quando o usuário encerra a sessão.
+O aplicativo Sator também mantém, no dispositivo do usuário, uma cópia local de dados operacionais (como o catálogo de cultivares, os logotipos usados nos relatórios e as mensagens de feedback pendentes de envio) para permitir seu funcionamento mesmo sem conexão com a internet. Essa cópia local é removida quando o usuário encerra a sessão, exceto as negociações aguardando envio, que permanecem até serem enviadas ou completarem 30 dias.
 
 O histórico de cálculos e comparações e as sugestões de clientes, que incluem os nomes de clientes e de fazendas digitados pelo usuário, ficam apenas no dispositivo. São eliminados quando o usuário encerra a sessão ou usa a opção "Limpar histórico". Um item do histórico é eliminado também quando o usuário o remove ou, salvo se estiver fixado, na primeira vez em que o aplicativo consultar o histórico depois de 90 dias de sua última alteração; os itens fixados permanecem até serem removidos pelo usuário. Uma sugestão de cliente é eliminada quando o usuário a esquece ou na primeira vez em que o aplicativo consultar as sugestões depois de 90 dias de seu último uso.
 
@@ -198,6 +231,8 @@ O usuário poderá solicitar a exclusão definitiva de sua conta pelo canal indi
 Quando a exclusão for realizada, os dados pessoais associados à conta serão removidos do sistema, ressalvadas as hipóteses do art. 16 da LGPD, em especial o cumprimento de obrigação legal de conservação de registros.
 
 No aplicativo Sator o acesso ocorre por código de acesso, e não por conta individual. Solicitações relativas aos registros de acesso associados a um código devem ser encaminhadas pelo mesmo canal.
+
+O cliente cujo nome consta de uma negociação (seção 3.2) pode solicitar, pelo mesmo canal, a anonimização do seu nome e do nome da fazenda em todas as negociações em que constem. Os demais dados da negociação, que não o identificam, são mantidos.
 
 ---
 

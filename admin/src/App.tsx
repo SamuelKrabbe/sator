@@ -17,6 +17,12 @@ import { FAB_SIZE, MOBILE_NAV_TOTAL_HEIGHT } from '@/constants/layout';
 const LegalPage = lazy(() =>
     import('@/features/legal/components/LegalPage').then(m => ({ default: m.LegalPage })))
 
+// Lazy and by path: the chart and report tables load only on /reports.
+const NegotiationsReportPage = lazy(() =>
+    import('@/features/reports/components/NegotiationsReportPage').then(m => ({ default: m.NegotiationsReportPage })))
+const NegotiationDetailPage = lazy(() =>
+    import('@/features/reports/components/NegotiationDetailPage').then(m => ({ default: m.NegotiationDetailPage })))
+
 function Layout() {
     return (
         <PageHeaderProvider>
@@ -52,7 +58,9 @@ function Layout() {
                             <Route path="/cultivars/:id" element={<CultivarPage />} />
                             <Route path="/users" element={<UsersTable />} />
                             <Route path="/footer" element={<FooterPage />} />
-                            <Route path="/profile" element={<ProfilePage />} />
+                            <Route path="/reports/negotiations" element={<Suspense fallback={<LoadingSpinner />}><NegotiationsReportPage /></Suspense>} />
+<Route path="/reports/negotiations/:id" element={<Suspense fallback={<LoadingSpinner />}><NegotiationDetailPage /></Suspense>} />
+<Route path="/profile" element={<ProfilePage />} />
                         </Routes>
                     </Box>
 

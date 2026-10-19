@@ -52,6 +52,7 @@ internal/
 ├── image/             # S3-compatible storage for partner/brand/user images
 ├── legal/             # server-side record of accepted document versions
 ├── loginanalytics/    # per-login telemetry rows
+├── negotiation/       # delivered PDFs: brand write endpoint, staff reports, CSV
 ├── my_errors/         # domain errors and their HTTP status mapping
 ├── partner/           # partners
 ├── partner_brands/    # codes (a partner selling a brand) and the brand auth system
@@ -160,6 +161,38 @@ logo (`IsImageVisibleToBrand`), and an own entry's logo counts as referenced for
 `CheckImageIsReferenced`; a replaced or deleted own logo is deleted after commit.
 `footer_entries.partner_id` is `ON DELETE RESTRICT`: `DeletePartner` checks first and also
 maps that FK's constraint name to `partner_in_footer`, not `brand_resold`.
+
+### Negotiations
+
+A negotiation is a delivered PDF (`negotiations`, plus `negotiation_items` at
+position 0 and, for a comparison, 1; migration `00031`). The seller is snapshotted
+(`code`, `partner_name`, `brand_name`), the FKs are `ON DELETE SET NULL`, and a
+statement-level trigger deletes rows older than 5 years from `received_at`.
+
+| Route | Who | Notes |
+|---|---|---|
+| `POST /negotiations` | brand session (`brandOnly`) | id is device-generated: 201 new, 200 duplicate (no second event) |
+| `GET /reports/negotiations/summary` | staff | totals, compare totals, series, granularity |
+| `GET /reports/negotiations/breakdown` | staff | `dimension=brand\|partner\|code\|city\|state\|cultivar\|client`, 25 per page |
+| `GET /reports/negotiations`, `/{id}`, `/export` | superuser | list, full record, CSV |
+| `POST /reports/negotiations/{id}/anonymize`, `POST /reports/negotiations/anonymize?client=` | superuser | clear names; the second takes every record of that client |
+
+Every report route is `staffOrForbidBrand` (a brand session gets 403, never 401),
+and the superuser check lives in the service: it reads the user from the database
+per request, so a demotion takes effect at once, and a non-superuser gets
+`ErrForbidden` on the `client` filter and dimension and `clients: null` in totals.
+Query params: `from`, `to`, `compare_from`, `compare_to` (YYYY-MM-DD, each range at
+most 3 years), optional `brand_id`, `partner_id`, `state`, `client`. Errors:
+`invalid_negotiation` and `invalid_report_query` (400).
+
+Rules worth knowing: day and month buckets are `America/Sao_Paulo` on
+`delivered_at`; a comparison counts by item 0 only; BRL (seller language `pt`) and
+USD are never converted; a negotiation without an area counts in `no_area` with 0 kg;
+`delivered_at` is clamped into the last 30 days so a wrong device clock loses nothing.
+Geo comes from the request IP at receipt (looked up before `s.db.Begin`) and the IP is
+never stored. The CSV is `;`-separated with a BOM, one row per item, and a cell
+starting with `=`, `+`, `-`, `@`, tab or CR gets a leading `'`. `negotiations` is not
+on the brand sessions' SSE allowlist.
 
 ### Species are not parsed
 

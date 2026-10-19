@@ -6,6 +6,7 @@ package sqlc
 
 import (
 	"database/sql/driver"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -169,6 +170,41 @@ type LoginAnalyticsEvent struct {
 	DeviceType     *string   `json:"device_type"`
 	ClientTimezone *string   `json:"client_timezone"`
 	CreatedAt      time.Time `json:"created_at"`
+}
+
+type Negotiation struct {
+	ID             uuid.UUID  `json:"id"`
+	PartnerBrandID *uuid.UUID `json:"partner_brand_id"`
+	PartnerID      *uuid.UUID `json:"partner_id"`
+	BrandID        *uuid.UUID `json:"brand_id"`
+	Code           string     `json:"code"`
+	PartnerName    string     `json:"partner_name"`
+	BrandName      string     `json:"brand_name"`
+	Kind           string     `json:"kind"`
+	Delivery       string     `json:"delivery"`
+	Currency       string     `json:"currency"`
+	ClientName     string     `json:"client_name"`
+	FarmName       string     `json:"farm_name"`
+	SellerCity     string     `json:"seller_city"`
+	SellerState    string     `json:"seller_state"`
+	SellerCountry  string     `json:"seller_country"`
+	DeliveredAt    time.Time  `json:"delivered_at"`
+	ReceivedAt     time.Time  `json:"received_at"`
+	AnonymizedAt   *time.Time `json:"anonymized_at"`
+}
+
+type NegotiationItem struct {
+	NegotiationID    uuid.UUID       `json:"negotiation_id"`
+	Position         int16           `json:"position"`
+	CultivarName     string          `json:"cultivar_name"`
+	StandardRef      string          `json:"standard_ref"`
+	StandardName     string          `json:"standard_name"`
+	PlantationMethod string          `json:"plantation_method"`
+	QuantityMode     string          `json:"quantity_mode"`
+	AreaHa           pgtype.Numeric  `json:"area_ha"`
+	VolumeKg         pgtype.Numeric  `json:"volume_kg"`
+	Value            pgtype.Numeric  `json:"value"`
+	Calculation      json.RawMessage `json:"calculation"`
 }
 
 type Partner struct {

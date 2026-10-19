@@ -4,6 +4,7 @@ import {
   PDF_LAYOUT_STORAGE_KEY,
   pdfLayoutSpec,
   readPdfLayout,
+  withClientNotice,
   writePdfLayout,
 } from './layout'
 
@@ -91,5 +92,27 @@ describe('pdfLayoutSpec', () => {
     const sizes = Object.values(pdfLayoutSpec('mobile').font)
 
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(10)
+  })
+})
+
+describe('withClientNotice', () => {
+  it.each(['mobile', 'a4'] as const)('leaves the %s page as it is when the report carries no client', (layout) => {
+    const base = pdfLayoutSpec(layout)
+
+    expect(base.footer.clientNotice).toBe(false)
+    expect(withClientNotice(base, false)).toBe(base)
+  })
+
+  it.each(['mobile', 'a4'] as const)('grows the %s footer and its reserve by the notice lines, without touching the base spec', (layout) => {
+    const base = pdfLayoutSpec(layout)
+    const grown = withClientNotice(base, true)
+    const extra = base.footer.noticeLines * base.leading.footer
+
+    expect(base.footer.noticeLines).toBeGreaterThan(0)
+    expect(grown.footer.clientNotice).toBe(true)
+    expect(grown.footer.top).toBeCloseTo(base.footer.top + extra, 5)
+    expect(grown.bottomReserve).toBeCloseTo(base.bottomReserve + extra, 5)
+    expect(base.footer.clientNotice).toBe(false)
+    expect(pdfLayoutSpec(layout).footer.top).toBe(base.footer.top)
   })
 })

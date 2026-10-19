@@ -16,12 +16,16 @@ import { CultivarsProvider } from "@/features/cultivars";
 import { StandardsProvider } from "@/features/standards";
 import { AuthProvider } from '@/features/auth/index.ts'
 import { FeedbackSyncProvider } from "@/features/feedback";
+import { NegotiationSyncProvider } from "@/features/negotiations";
 import { LanguageProvider } from "@/i18n"
+import { settleFirstRun } from "@/features/whatsNew"
 
 // Outside React on purpose: a new build is applied while the boot screen is still
 // up, and nothing about it belongs in the UI.
 registerServiceWorker()
 reloadOnStaleChunk()
+// Before the terms gate: afterwards every seller looks like one who predates the changelog.
+settleFirstRun()
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
@@ -32,17 +36,19 @@ createRoot(document.getElementById('root')!).render(
               <StandardsProvider>
                 <CultivarsProvider>
                   <FeedbackSyncProvider>
-                    <Provider>
-                      <MotionConfig reducedMotion="user">
-                        <BootHandoff />
-                        <AppErrorBoundary>
-                          <App />
-                        </AppErrorBoundary>
-                        <Analytics />
-                        <SpeedInsights />
-                        <Toaster />
-                      </MotionConfig>
-                    </Provider>
+                    <NegotiationSyncProvider>
+                      <Provider>
+                        <MotionConfig reducedMotion="user">
+                          <BootHandoff />
+                          <AppErrorBoundary>
+                            <App />
+                          </AppErrorBoundary>
+                          <Analytics />
+                          <SpeedInsights />
+                          <Toaster />
+                        </MotionConfig>
+                      </Provider>
+                    </NegotiationSyncProvider>
                   </FeedbackSyncProvider>
                 </CultivarsProvider>
               </StandardsProvider>

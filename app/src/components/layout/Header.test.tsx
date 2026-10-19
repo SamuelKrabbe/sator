@@ -1,8 +1,9 @@
-import { describe, it, expect, vi } from 'vitest'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
+import { CHANGELOG } from '@/features/whatsNew'
 import { Header } from './Header'
 
 vi.mock('@/components/layout/AccountSurface', () => ({
@@ -13,7 +14,23 @@ vi.mock('@/features/auth', () => ({ useAuth: () => ({ brand: { name: 'Boa Vista'
 
 declare const __APP_NAME__: string
 
+function renderHeader(path = '/') {
+  return render(
+    <ChakraProvider value={defaultSystem}>
+      <MemoryRouter initialEntries={[path]}>
+        <Header />
+      </MemoryRouter>
+    </ChakraProvider>,
+  )
+}
+
 describe('Header', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    localStorage.setItem('whatsNewSeen', CHANGELOG[0].id)
+    localStorage.setItem('newFeatures', JSON.stringify({ history: { firstShownAt: 1, used: true } }))
+  })
+
   // No LanguageProvider: detectLanguage reads jsdom's en-US, while the context
   // default is pt.
   it('keeps the account trigger as the last control, with no theme or language buttons', () => {
@@ -63,5 +80,30 @@ describe('Header', () => {
     expect(trigger).toHaveTextContent(__APP_NAME__)
     await userEvent.keyboard('{Enter}')
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('puts a dot on the account avatar, and the news in its name, while there is news unseen', () => {
+    localStorage.removeItem('whatsNewSeen')
+    const { container } = renderHeader()
+
+    expect(screen.getByRole('button', { name: 'Conta, há novidades' })).toBeInTheDocument()
+    expect(container.querySelector('[data-unseen-dot]')).toBeInTheDocument()
+  })
+
+  it('shows neither once the news has been seen', () => {
+    const { container } = renderHeader()
+
+    expect(screen.getByRole('button', { name: 'Conta' })).toBeInTheDocument()
+    expect(container.querySelector('[data-unseen-dot]')).toBeNull()
+  })
+
+  it('marks the history button as new for a seller who has not used it, until they open it', async () => {
+    localStorage.setItem('newFeatures', '{}')
+    const { container } = renderHeader()
+
+    expect(container.querySelector('[data-new-badge="history"]')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Histórico' }))
+
+    expect(container.querySelector('[data-new-badge="history"]')).toBeNull()
   })
 })

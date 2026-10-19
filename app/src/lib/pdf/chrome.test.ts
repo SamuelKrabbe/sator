@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jsPDF } from 'jspdf'
-import { PDF_COLORS, drawHeader, fetchImageAsDataUrl } from './chrome'
+import { dictionaries, interpolate, lookup, type DictKey, type Language } from '@/i18n'
+import { PDF_COLORS, clientNoticeLines, drawHeader, fetchImageAsDataUrl } from './chrome'
 import { pdfLayoutSpec } from './layout'
 
 const realFetch = globalThis.fetch
@@ -119,4 +120,23 @@ describe('phone page colours', () => {
         expect(spec.footer.fill).toBe(false)
         expect(spec.table.zebra).toBe(false)
     })
+})
+
+describe('clientNoticeLines', () => {
+    const languages = Object.keys(dictionaries) as Language[]
+
+    it.each(languages.flatMap((language) => (['mobile', 'a4'] as const).map((layout) => [language, layout] as const)))(
+        'wraps the %s notice into the lines %s reserves for it',
+        (language, layout) => {
+            const spec = pdfLayoutSpec(layout)
+            const doc = new jsPDF({ format: spec.format })
+            const t = (key: DictKey, params?: Record<string, string | number>) =>
+                interpolate(lookup(dictionaries[language], key), params)
+            const lines = clientNoticeLines(doc, t, spec)
+
+            expect(lines.length).toBeGreaterThan(0)
+            expect(lines.length).toBeLessThanOrEqual(spec.footer.noticeLines)
+            expect(lines.join(' ')).toContain('suporte.calculadoraspv@gmail.com')
+        },
+    )
 })

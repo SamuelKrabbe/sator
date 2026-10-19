@@ -6,6 +6,7 @@ import { useCultivars } from '@/features/cultivars';
 import { useAuth } from '@/features/auth';
 import { ClientNameField } from '@/features/history/components/ClientNameField';
 import { rememberClient } from '@/features/history/storage/clientStorage';
+import { parseEntryArea, useRecordNegotiation } from '@/features/negotiations';
 import { useLanguage } from '@/i18n';
 import type { BuiltPdf } from '@/lib/pdf';
 import { brsErrorMessageKey, usePdfWatermark } from '../hooks/usePdfWatermark';
@@ -33,6 +34,7 @@ export function ComparisonPdfDialog({ entries, onPdfDelivered, reshare }: Compar
     const { t, language } = useLanguage();
     const { cultivars } = useCultivars();
     const { brand } = useAuth();
+    const recordNegotiation = useRecordNegotiation();
 
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -99,6 +101,23 @@ export function ComparisonPdfDialog({ entries, onPdfDelivered, reshare }: Compar
             type: 'error',
             duration: 4000,
             closable: true,
+        });
+    };
+
+    // Every delivery is a negotiation, reshares included; the history only skips the freeze.
+    const recordDelivery = (delivery: 'shared' | 'downloaded', client: ClientData) => {
+        if (!a || !b) return;
+        recordNegotiation({
+            kind: 'comparison',
+            delivery,
+            client,
+            // The PDF's own A then B, which is add order: reports count position 0.
+            entries: [a, b].map((entry) => ({
+                form: entry.form,
+                result: entry.result,
+                standardName: entry.standardName,
+                areaHa: parseEntryArea(entry.areaHa, language),
+            })),
         });
     };
 
@@ -194,7 +213,8 @@ export function ComparisonPdfDialog({ entries, onPdfDelivered, reshare }: Compar
                 duration: 3000,
                 closable: true,
             });
-            const delivered = clientData;
+            const delivered = reshare ? reshare.clientData : clientData;
+            recordDelivery('shared', delivered);
             resetForm();
             if (!reshare) onPdfDelivered?.(delivered);
         } catch (error) {
@@ -220,7 +240,8 @@ export function ComparisonPdfDialog({ entries, onPdfDelivered, reshare }: Compar
                 duration: 3000,
                 closable: true,
             });
-            const delivered = clientData;
+            const delivered = reshare ? reshare.clientData : clientData;
+            recordDelivery('downloaded', delivered);
             resetForm();
             if (!reshare) onPdfDelivered?.(delivered);
         } catch (error) {

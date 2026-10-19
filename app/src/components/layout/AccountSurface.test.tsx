@@ -114,6 +114,11 @@ describe('AccountSurface', () => {
     expect(screen.getByTestId('pane')).toHaveTextContent('theme')
   })
 
+  it('opens straight onto the Novidades pane from the URL', () => {
+    renderSurface('/cultivars?account=whatsNew')
+    expect(screen.getByTestId('pane')).toHaveTextContent('whatsNew')
+  })
+
   it('treats an unknown param value as the root pane', () => {
     renderSurface('/cultivars?account=nonsense')
     expect(screen.getByTestId('pane')).toHaveTextContent('root')

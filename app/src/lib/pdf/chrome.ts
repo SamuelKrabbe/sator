@@ -204,6 +204,12 @@ export function drawHeader(
   return { headerHeight, dateStr, timeStr, now }
 }
 
+export function clientNoticeLines(doc: Doc, t: Translate, layout: PdfLayoutSpec): string[] {
+  doc.setFontSize(layout.font.footer)
+  doc.setFont('helvetica', 'normal')
+  return doc.splitTextToSize(t('pdf.clientDataNotice'), layout.contentWidth)
+}
+
 /** Returns false when a report must be abandoned rather than mis-branded. */
 export async function drawWatermarksAndFooter(
   doc: Doc,
@@ -282,6 +288,8 @@ export async function drawWatermarksAndFooter(
     layout.contentWidth,
   )
 
+  const noticeLines = footer.clientNotice ? clientNoticeLines(doc, t, layout) : []
+
   // Every page carries them: a comparison spills onto a second page, and drawing
   // only on the current one left page one bare.
   const pageCount = doc.getNumberOfPages()
@@ -327,6 +335,10 @@ export async function drawWatermarksAndFooter(
     doc.setFont('helvetica', 'normal')
     footerLines.forEach((line, i) => {
       doc.text(line, pageWidth / 2, ruleY + footer.textOffset + i * layout.leading.footer, { align: 'center' })
+    })
+    noticeLines.forEach((line, i) => {
+      const y = ruleY + footer.textOffset + (footerLines.length + i) * layout.leading.footer
+      doc.text(line, pageWidth / 2, y, { align: 'center' })
     })
   }
 

@@ -13,6 +13,7 @@ import {
   MdLogout,
   MdBrightness6,
   MdInstallMobile,
+  MdNewReleases,
 } from 'react-icons/md'
 import { useAuth } from '@/features/auth/context/AuthContext'
 import { useImageURL } from '@/features/images'
@@ -20,12 +21,13 @@ import { useInstall } from '@/features/install'
 import { logoPlateBg, type LogoPlate } from '@/utils'
 import { toaster, useThemePreference, type ThemePreference } from '@/components/ui'
 import { WebsiteLink } from '@/components/common'
+import { UnseenDot, WhatsNewPane, useWhatsNew } from '@/features/whatsNew'
 import { useLanguage, type Language, type DictKey } from '@/i18n'
 
 declare const __APP_VERSION__: string
 declare const __BUILD_ID__: string
 
-export type AccountPane = 'root' | 'theme' | 'language'
+export type AccountPane = 'root' | 'theme' | 'language' | 'whatsNew'
 
 export interface AccountPanelProps {
   pane: AccountPane
@@ -54,9 +56,11 @@ interface RowProps {
   onClick: () => void
   /** The chevron promises another pane or dialog; an action that just happens has none. */
   trailing?: boolean
+  /** A dot for something unseen behind the row; its meaning is the label's. */
+  unseen?: boolean
 }
 
-function Row({ label, value, icon, onClick, trailing = true }: RowProps) {
+function Row({ label, value, icon, onClick, trailing = true, unseen = false }: RowProps) {
   return (
     <Flex
       as="button"
@@ -80,8 +84,30 @@ function Row({ label, value, icon, onClick, trailing = true }: RowProps) {
           {value}
         </Text>
       ) : null}
+      {unseen ? <UnseenDot /> : null}
       {trailing ? <Icon as={MdChevronRight} boxSize="16px" color="muted" flexShrink={0} /> : null}
     </Flex>
+  )
+}
+
+function PaneHeader({ title, onBack, backLabel }: { title: string; onBack: () => void; backLabel: string }) {
+  return (
+    <HStack gap={2} px={2} py={2}>
+      <Flex
+        as="button"
+        aria-label={backLabel}
+        onClick={onBack}
+        align="center"
+        justify="center"
+        boxSize="44px"
+        borderRadius="full"
+        color="muted"
+        _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+      >
+        <Icon as={MdArrowBack} boxSize="20px" />
+      </Flex>
+      <Text textStyle="cardTitle">{title}</Text>
+    </HStack>
   )
 }
 
@@ -97,22 +123,7 @@ interface RadioPaneProps<T extends string> {
 function RadioPane<T extends string>({ title, options, active, onSelect, onBack, backLabel }: RadioPaneProps<T>) {
   return (
     <Box>
-      <HStack gap={2} px={2} py={2}>
-        <Flex
-          as="button"
-          aria-label={backLabel}
-          onClick={onBack}
-          align="center"
-          justify="center"
-          boxSize="44px"
-          borderRadius="full"
-          color="muted"
-          _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
-        >
-          <Icon as={MdArrowBack} boxSize="20px" />
-        </Flex>
-        <Text textStyle="cardTitle">{title}</Text>
-      </HStack>
+      <PaneHeader title={title} onBack={onBack} backLabel={backLabel} />
       <Box role="radiogroup" aria-label={title} px={2} pb={2}>
         {options.map((option) => {
           const isActive = option.value === active
@@ -284,6 +295,16 @@ export function AccountPanel({ pane, onPaneChange, onClose, onOpenSupport, onIns
   const { handleLogout } = useAuth()
   const { availability } = useInstall()
   const { themePreference, setThemePreference } = useThemePreference()
+  const { hasUnseen } = useWhatsNew()
+
+  if (pane === 'whatsNew') {
+    return (
+      <Box>
+        <PaneHeader title={t('account.whatsNew')} backLabel={t('account.back')} onBack={() => onPaneChange('root')} />
+        <WhatsNewPane />
+      </Box>
+    )
+  }
 
   if (pane === 'theme') {
     return (
@@ -328,6 +349,7 @@ export function AccountPanel({ pane, onPaneChange, onClose, onOpenSupport, onIns
       <Box px={2} pt={2}>
         <Row label={t('account.theme')} value={activeThemeLabel} icon={MdBrightness6} onClick={() => onPaneChange('theme')} />
         <Row label={t('account.language')} value={activeLanguageLabel} icon={MdTranslate} onClick={() => onPaneChange('language')} />
+        <Row label={t('account.whatsNew')} icon={MdNewReleases} unseen={hasUnseen} onClick={() => onPaneChange('whatsNew')} />
         <Row label={t('account.support')} icon={MdSupportAgent} onClick={onOpenSupport} />
         {availability ? (
           <Row label={t('install.row')} icon={MdInstallMobile} trailing={false} onClick={onInstall} />

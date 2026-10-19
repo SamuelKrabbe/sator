@@ -20,6 +20,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/legal"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/loginanalytics"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/negotiation"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands"
 	partnerauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands/auth"
@@ -67,6 +68,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	standardService := standard.NewStandardService(s.pool, s.queries, eventService)
 	feedbackService := feedback.NewFeedbackService(s.queries, feedbackEmailService)
 	legalService := legal.NewLegalService(s.queries)
+	negotiationService := negotiation.NewService(s.pool, s.queries, eventService, s.geo, s.logger)
 
 	if err := systemService.InitializeSystem(ctx); err != nil {
 		return fmt.Errorf("system initialization failed: %w", err)
@@ -86,6 +88,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	imageHandler := image.NewImageHandler(imageService, s.cfg.ImagePresignExpiry)
 	feedbackHandler := feedback.NewFeedbackHandler(feedbackService)
 	legalHandler := legal.NewLegalHandler(legalService)
+	negotiationHandler := negotiation.NewHandler(negotiationService, s.cfg.TrustProxyHeaders)
 
 	// Both cookies: the access token's audience picks the one the calling app was issued.
 	requireAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName, partnerauth.AuthCookieName)
@@ -151,6 +154,17 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// Both subject types accept the same documents, so this is `protected`.
 	handle("POST   "+api+"/legal/acceptance", protected(legalHandler.RecordAcceptance))
 	handle("GET    "+api+"/legal/acceptance/{version}", protected(legalHandler.GetAcceptance))
+
+	// The session decides the seller. The reports are staff-only, and a brand session gets
+	// 403 (staffOrForbidBrand), never 401; client data is further gated to superusers in the service.
+	handle("POST   "+api+"/negotiations", brandOnly(negotiationHandler.Create))
+	handle("GET    "+api+"/reports/negotiations/summary", staffOrForbidBrand(negotiationHandler.Summary))
+	handle("GET    "+api+"/reports/negotiations/breakdown", staffOrForbidBrand(negotiationHandler.Breakdown))
+	handle("GET    "+api+"/reports/negotiations/export", staffOrForbidBrand(negotiationHandler.Export))
+	handle("GET    "+api+"/reports/negotiations", staffOrForbidBrand(negotiationHandler.List))
+	handle("POST   "+api+"/reports/negotiations/anonymize", staffOrForbidBrand(negotiationHandler.AnonymizeClient))
+	handle("GET    "+api+"/reports/negotiations/{id}", staffOrForbidBrand(negotiationHandler.Detail))
+	handle("POST   "+api+"/reports/negotiations/{id}/anonymize", staffOrForbidBrand(negotiationHandler.Anonymize))
 
 	handle("GET    "+api+"/cultivars", protected(cultivarHandler.ListCultivars))
 	handle("GET    "+api+"/cultivars/species", protected(cultivarHandler.ListSpecies))

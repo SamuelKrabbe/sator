@@ -1107,7 +1107,7 @@ describe('SPVCalculator reverse calculation', () => {
 
         expect(await screen.findByLabelText('Plantas estabelecidas / m²')).toHaveValue('30')
         expect(screen.queryByLabelText('Kg por hectare')).not.toBeInTheDocument()
-        expect(screen.getByRole('radio', { name: 'Meta de plantas' })).toBeChecked()
+        expect(screen.getByRole('radio', { name: /Meta de plantas/ })).toBeChecked()
     }, 15000)
 
     it('inline changes the target label to per linear metre', async () => {

@@ -1,0 +1,54 @@
+import type { Language } from '@/i18n'
+import { parseCalculatedNumber, parseNumber } from '@/utils/numbers'
+import type {
+  BuildNegotiationInput,
+  NegotiationCurrency,
+  NegotiationEntryInput,
+  NegotiationItemPayload,
+  NegotiationPayload,
+} from '../types'
+
+// Mirrors what the app shows: R$ in Portuguese, US$ otherwise. Never converted.
+export function currencyFor(language: Language): NegotiationCurrency {
+  return language === 'pt' ? 'BRL' : 'USD'
+}
+
+// A comparison entry keeps the area as typed; no usable area means "sem área".
+export function parseEntryArea(raw: string | undefined, language: Language): number | null {
+  const area = parseNumber(raw ?? '', language)
+  return Number.isFinite(area) && area > 0 ? area : null
+}
+
+function finiteOrZero(value: number): number {
+  return Number.isFinite(value) ? value : 0
+}
+
+function buildItem(entry: NegotiationEntryInput, position: number, language: Language): NegotiationItemPayload {
+  const { form, result, standardName } = entry
+  const area = entry.areaHa !== null && entry.areaHa > 0 ? entry.areaHa : null
+  return {
+    position,
+    cultivar_name: form.cultivarName,
+    standard_ref: form.cultivarStandard,
+    standard_name: standardName,
+    plantation_method: form.plantationMethod,
+    quantity_mode: form.quantityMode,
+    area_ha: area,
+    volume_kg: area === null ? 0 : finiteOrZero(area * parseNumber(form.weightPerHectare, language)),
+    value: area === null ? 0 : finiteOrZero(area * parseCalculatedNumber(result.investmentPerHectare)),
+    calculation: { form, result },
+  }
+}
+
+export function buildNegotiation(input: BuildNegotiationInput, now: Date = new Date()): NegotiationPayload {
+  return {
+    id: crypto.randomUUID(),
+    kind: input.kind,
+    delivery: input.delivery,
+    currency: currencyFor(input.language),
+    client_name: input.client.clientName.trim(),
+    farm_name: input.client.farmName.trim(),
+    delivered_at: now.toISOString(),
+    items: input.entries.map((entry, index) => buildItem(entry, index, input.language)),
+  }
+}

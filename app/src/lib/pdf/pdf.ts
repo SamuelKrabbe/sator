@@ -13,7 +13,7 @@ import type { FooterItem } from '@/features/footer/types';
 import type { StandardWithPms } from '@/features/standards';
 import type { WatermarkData, WatermarkFallbacks } from './types';
 import { PDF_COLORS, drawHeader, drawWatermarksAndFooter } from './chrome';
-import { DEFAULT_PDF_LAYOUT, ensureRoom, pdfLayoutSpec, type PdfLayout } from './layout';
+import { DEFAULT_PDF_LAYOUT, ensureRoom, pdfLayoutSpec, withClientNotice, type PdfLayout } from './layout';
 import { tableBase, tableStartNeed, targetRow } from './tables';
 
 declare const __APP_NAME__: string
@@ -70,7 +70,10 @@ export async function buildPdfDocument(
     import('jspdf-autotable'),
   ])
 
-  const spec = pdfLayoutSpec(layout)
+  const spec = withClientNotice(
+    pdfLayoutSpec(layout),
+    Boolean(clientData.clientName.trim() || clientData.farmName.trim()),
+  )
   const { marginX, font, space } = spec
 
   // Measured on the Mombaça report: 1.6MB of uncompressed streams against 110KB.

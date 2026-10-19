@@ -10,6 +10,7 @@ import {
   MdBrightness6,
   MdGroup,
   MdCallToAction,
+  MdRequestQuote,
 } from 'react-icons/md'
 import type { IconType } from 'react-icons'
 import { useAuth } from '@/features/auth/context/AuthContext'
@@ -273,6 +274,7 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
         <Row label={t('account.language')} value={activeLanguageLabel} icon={MdTranslate} onClick={() => onPaneChange('language')} />
         {showOffBarRows && <LinkRow to="/users" label={t('nav.users')} icon={MdGroup} onClick={onClose} />}
         {showOffBarRows && <LinkRow to="/footer" label={t('nav.footer')} icon={MdCallToAction} onClick={onClose} />}
+        {showOffBarRows && <LinkRow to="/reports/negotiations" label={t('nav.negotiations')} icon={MdRequestQuote} onClick={onClose} />}
       </Box>
       <Separator borderColor="border" my={2} />
       <Box px={2}>

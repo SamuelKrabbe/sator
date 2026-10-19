@@ -39,5 +39,8 @@
   "src/features/install/InstallStepsSheet.tsx",
   "src/features/legal/components/AcceptTerms.tsx",
   "src/features/legal/components/LegalPage.tsx",
-  "src/features/legal/components/MarkdownViewer.tsx"
+  "src/features/legal/components/MarkdownViewer.tsx",
+  "src/features/whatsNew/components/NewBadge.tsx",
+  "src/features/whatsNew/components/UnseenDot.tsx",
+  "src/features/whatsNew/components/WhatsNewPane.tsx"
 ]

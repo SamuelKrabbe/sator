@@ -18,7 +18,7 @@ import { buildComparisonPdfMessage } from '@/features/calculator/utils/shareText
 import type { FooterItem } from '@/features/footer/types';
 import type { WatermarkData, WatermarkFallbacks } from './types';
 import { PDF_COLORS, drawHeader, drawWatermarksAndFooter } from './chrome';
-import { DEFAULT_PDF_LAYOUT, ensureRoom, pdfLayoutSpec, type PdfLayout, type PdfLayoutSpec } from './layout';
+import { DEFAULT_PDF_LAYOUT, ensureRoom, pdfLayoutSpec, withClientNotice, type PdfLayout, type PdfLayoutSpec } from './layout';
 import { tableBase, tableStartNeed, targetRow } from './tables';
 import type { BuiltPdf } from './pdf';
 
@@ -47,7 +47,10 @@ export async function buildComparisonPdf(
     import('jspdf-autotable'),
   ])
 
-  const spec = pdfLayoutSpec(layout)
+  const spec = withClientNotice(
+    pdfLayoutSpec(layout),
+    Boolean(clientData.clientName.trim() || clientData.farmName.trim()),
+  )
   const { marginX, font, leading, space } = spec
   const doc = new jsPDF({ compress: true, format: spec.format })
   doc.setLineHeightFactor(spec.lineHeightFactor)

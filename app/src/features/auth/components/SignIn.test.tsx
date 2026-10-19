@@ -171,7 +171,7 @@ describe('SignIn flow', () => {
 
         // The layout mounts a beat after loginAs's wait condition, so the trigger needs
         // its own wait.
-        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Conta' }))
+        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: /^Conta/ }))
         await user.click(accountTrigger)
         await user.click(await screen.findByRole('button', { name: 'Sair' }))
 
@@ -208,7 +208,7 @@ describe('SignIn flow', () => {
         )
 
         const user = userEvent.setup()
-        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Conta' }))
+        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: /^Conta/ }))
         await user.click(accountTrigger)
         await user.click(await screen.findByRole('button', { name: 'Sair' }))
 
@@ -239,7 +239,7 @@ describe('SignIn flow', () => {
         })
 
         const user = userEvent.setup()
-        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Conta' }))
+        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: /^Conta/ }))
         await user.click(accountTrigger)
         await user.click(await screen.findByRole('button', { name: 'Sair' }))
 
@@ -267,7 +267,7 @@ describe('SignIn flow', () => {
         )
 
         const user = userEvent.setup()
-        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: 'Conta' }))
+        const accountTrigger = await waitFor(() => screen.getByRole('button', { name: /^Conta/ }))
         await user.click(accountTrigger)
         await user.click(await screen.findByRole('button', { name: 'Sair' }))
 

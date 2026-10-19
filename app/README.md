@@ -57,7 +57,8 @@ src/
 ├── components/    # shared primitives (common/, layout/, ui/)
 ├── constants/
 ├── features/      # auth, brs, calculator, cultivars, events, feedback,
-│                  # footer, images, legal, partners, standards
+│                  # footer, images, legal, negotiations, partners, standards,
+│                  # whatsNew
 ├── i18n/          # translations/{pt,en,es}.ts — all three need every key
 ├── lib/           # db (IndexedDB), pdf, pwa (worker registration + update prompt)
 ├── sw.ts          # the service worker itself, built by injectManifest
@@ -250,6 +251,34 @@ derives kg/ha through `resolveQuantity` (`utils/spvCalculations.ts`) and the res
 leads with "Quantidade necessária". Anything that reads a stored form (the session
 form, comparison entries) goes through `normalizeForm`, since snapshots from before
 5.16.0 lack both fields and must read as kg/ha mode. Details: `docs/HANDOFF.md` §2.1.
+
+### Negotiations
+
+Each share or download of a PDF, including a reshare from the history, is recorded as a
+negotiation (`features/negotiations`, `useRecordNegotiation`); a cancelled share records
+nothing. A reshare records the stored client and farm, not the form's. The record is
+queued in a database of its own, `${appName}_outbox` (store `negotiation_queue`), because
+a version bump of `_local` or `lib/db` would throw VersionError on a rollback. It is the
+one store sign-out leaves alone: each item carries `sessionBrandId` and
+`NegotiationSyncProvider` (beside `FeedbackSyncProvider`) uploads it only under that
+brand's session, so brand A's record is never credited to B. Flush runs on brand set,
+`online` and `requestNegotiationFlush()`. A 400 drops the item; a network error keeps it
+and stops the pass; 401, 403, 408 and 429 keep it; anything queued over 30 days is
+pruned. Currency is `BRL` for `pt`, else `USD`.
+
+A PDF with a client or farm name adds a one-line footer notice, `pdf.clientDataNotice`
+(`withClientNotice` in `lib/pdf/layout.ts`), telling the client the name is recorded in
+Sator; without either name the line is absent. The dialogs show `history.clientDataNotice`.
+
+### Novidades and "Novo"
+
+`features/whatsNew`. `changelog.ts` holds the entries per language (product text that only
+grows, so not in the dictionaries; every language needs the same item count). The account
+sheet has a Novidades pane; opening it writes `whatsNewSeen`. A dot on the avatar and the
+row shows while the newest entry is unseen. `useNewBadge('history' | 'plantTarget')` marks a
+feature "Novo" until it is used once or 30 days after it was first shown (`newFeatures`).
+Both apply only to sellers who predate the feature: `settleFirstRun()` in `main.tsx`, before
+the terms gate, marks a brand-new seller's newest entry as seen. Nothing opens by itself.
 
 ### Calculation history
 

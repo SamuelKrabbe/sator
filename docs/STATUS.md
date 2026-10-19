@@ -131,6 +131,53 @@ privacy policy names comparisons in the on-device history (`LEGAL_VERSION`
 `2026-10-19`); the Batch B/C policy draft waits in
 `docs/superpowers/plans/2026-10-19-legal-batch-bc/`.
 
+## Landed: negotiations and Novidades, 2026-10-19 (5.21.0, `development`)
+
+Batch B of the negotiations plan (`docs/superpowers/plans/2026-10-18-negotiations-usage-reports.md`).
+Every PDF a seller shares or downloads, history reshares included, is recorded on the
+server as a *negociação* (not a sale: the console says so on every page), and the console
+reports on them. What exists, where it differs from the plan:
+
+- **API.** `negotiation` domain, migration `00031`: `negotiations` plus
+  `negotiation_items` (position 0 and 1), a 5-year prune trigger on `received_at`.
+  `POST /negotiations` is idempotent on the device-generated id (201 new, 200 duplicate,
+  no second event). The report routes are all `staffOrForbidBrand`; the superuser gate
+  is inside the service, read from the database per request, so the plan's
+  "superuser-only routes" are 403 there, not at the router. Geo comes from the IP at
+  receipt and no IP is stored. `negotiations` is not on the brand allowlist.
+- **App.** A separate `${appName}_outbox` IndexedDB holds the queue; it survives
+  sign-out on purpose and a record uploads only under the session of the brand that made
+  it. `NegotiationSyncProvider` sits beside `FeedbackSyncProvider`. PDFs with a client
+  or farm name carry the `pdf.clientDataNotice` footer line (`withClientNotice`).
+  Novidades: `whatsNew/changelog.ts` per language, `whatsNewSeen`, dot badges and "Novo"
+  badges (`newFeatures`); `settleFirstRun()` runs in `main.tsx` before the terms gate.
+- **Admin.** Relatórios › Negociações and the detail page, "Comparar com", change per
+  row, "Última negociação". Client data, the list, the CSV and anonymise are superuser-only.
+  Uso is Batch C and is not built; `nav.usage` is not in the sidebar yet.
+- **Legal.** `LEGAL_VERSION` `2026-10-19.2` (the 5.20 text already used `2026-10-19`).
+  The policy already describes the Batch C usage ping (section 4.3), so sellers re-accept
+  once. The art. 10 record is `docs/LEGITIMATE_INTEREST_ASSESSMENT.md`.
+
+Decision: `main` is merged once, at 5.22.0, not at 5.21. Merging now would put a policy
+describing a usage ping that has not shipped on the branch that deploys.
+
+Open debt, honestly:
+
+- Checked in Chromium: the Negociações report and detail pages at 1280 and 400 wide, as
+  superuser and as plain staff (no page scroll, tables scroll in their own box, chart
+  columns reachable by Tab), and Novidades plus both "Novo" marks at 360 and 1280 in pt
+  and en. Not checked on a device: the offline queue draining after reconnect. Run it
+  before the 5.22.0 merge.
+- The outbox holds client and farm names in plain IndexedDB for up to 30 days and
+  survives sign-out. The policy says so; it is a deliberate cost of not losing a send.
+- "Anonimizar todas deste cliente" matches the trimmed, case-insensitive name exactly:
+  a misspelling of the same client is a different client and stays.
+- A negotiation outlives its code or brand under the name it had (the FKs are
+  `ON DELETE SET NULL` and the names are snapshots). Only the 5-year prune or an
+  anonymise removes the client's name.
+- The prune trigger runs on insert, as `00024` does: a quiet system keeps expired rows
+  until the next negotiation arrives.
+
 ## Fixed: a startup update could blank the screen, 2026-10-18 (5.17.1)
 
 Seen on the owner's phone: opening Cultivares as 5.17.0 installed left only the

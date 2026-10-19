@@ -9,7 +9,7 @@ import { useLanguage } from '@/i18n'
 
 const ACCOUNT_PARAM = 'account'
 
-const PANES: AccountPane[] = ['root', 'theme', 'language']
+const PANES: AccountPane[] = ['root', 'theme', 'language', 'whatsNew']
 
 function useAccountSurface() {
   const [searchParams, setSearchParams] = useSearchParams()

@@ -56,7 +56,7 @@ src/
 ├── components/    # common/, layout/, ui/ (AppSelect, HeaderActionOverlay, …)
 ├── constants/
 ├── features/      # auth, cultivars, events, footer, images, legal,
-│                  # partners, standards, users
+│                  # partners, reports, standards, users
 ├── i18n/          # translations/{pt,en,es}.ts — all three need every key
 ├── lib/           # api client, pwa (worker registration + update prompt)
 ├── sw.ts          # the service worker itself, built by injectManifest
@@ -118,6 +118,20 @@ filter and column are gone, and the page keeps its own title. The add button is
 the same filled one everywhere. A brand's Padrões tab is the same
 `StandardsSection` the Padrões page shows for one brand. Codes' two filters stack
 over the list below `md` rather than sit in the app bar as two identical funnels.
+
+### Reports
+
+Relatórios › Negociações (`/reports/negotiations`) and its detail page (`/:id`) live in
+`features/reports`, lazy and imported by path. A negotiation is a PDF a seller sent or
+downloaded, not a sale; the page says so and no text says "venda". Date range, "Comparar
+com" (previous period or the same period last year), filters, dimension, sort and page
+are URL search params. The chart is in-house SVG (columns plus the comparison as a line,
+a hidden table for assistive tech). Every breakdown row shows the change against the
+comparison period and "Última negociação". Client names, the client scorecard, the list,
+the CSV export and anonymise (one record, or every record of a client) show only for a
+superuser (`userIsSuperuser`); the API enforces the same. BRL and USD totals are separate.
+Negotiations arrive on the `negotiations` entity through `useEntitySync`. The Uso page is
+Batch C and is not built.
 
 ### Dialogs and popovers
 
