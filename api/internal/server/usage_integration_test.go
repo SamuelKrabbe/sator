@@ -400,6 +400,34 @@ func TestUsageRollup_ADeletedCodeKeepsItsUsage(t *testing.T) {
 	}
 }
 
+// A code renamed and then deleted must still be one code, not one key per name.
+func TestUsageRollup_ARenamedThenDeletedCodeStaysOneCode(t *testing.T) {
+	e := newTestEnv(t)
+	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
+	b := e.newSellerWorld(t, "Beta", "beta", "8002")
+	today := e.brtToday(t)
+	old := monthStart(today, 8)
+	ctx := context.Background()
+
+	e.seedUsage(t, a.use(uuid.NewString(), old.AddDate(0, 0, 1), "Sorriso", "MT"), a.use(uuid.NewString(), daysAgo(today, 2), "Sorriso", "MT"))
+	if _, err := e.pool.Exec(ctx, `UPDATE partner_brands SET code = '8009' WHERE id = $1`, a.brand.CodeID); err != nil {
+		t.Fatalf("renaming the code: %v", err)
+	}
+	e.seedUsage(t, a.use(uuid.NewString(), daysAgo(today, 1), "Sorriso", "MT"))
+	if _, err := e.pool.Exec(ctx, `DELETE FROM partner_brands WHERE id = $1`, a.brand.CodeID); err != nil {
+		t.Fatalf("deleting the code: %v", err)
+	}
+	e.seedUsage(t, b.use(uuid.NewString(), today, "Rio Verde", "GO"))
+
+	for _, table := range []string{"usage_days", "usage_monthly_codes", "usage_monthly_places"} {
+		if n := e.countRows(t, `SELECT count(*) FROM `+table+` WHERE code <> '8009' AND code <> '8002'`); n != 0 {
+			t.Fatalf("%s still holds %d row(s) under the old code", table, n)
+		}
+	}
+	s := e.usageSummary(t, b.owner, rng(monthStart(today, 8), daysAgo(today, 1)))
+	wantInt(t, "one code across the rename", s.Totals.ActiveCodes, 1)
+}
+
 // A ping stamped just before Brasília midnight can commit after the month turns, so the
 // month it belongs to is not claimed until a day later.
 func TestUsageRollup_AMonthIsClaimableOnlyFromTheSecondOfTheNext(t *testing.T) {

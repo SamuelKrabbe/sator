@@ -254,6 +254,8 @@ Fixed after it (5.22.2, migration `00033`):
   was never folded. `usage_claim_horizon` now holds a month back until the 2nd of the next.
 - `POST /negotiations` answered 200 to an id another code already held; it now answers 409
   `negotiation_id_conflict`, and the app drops the record as it does any permanent 4xx.
+- A code renamed and later deleted reported under one key per name. A trigger on
+  `partner_brands` now moves every usage store to the new code on a rename.
 
 ## Fixed: a startup update could blank the screen, 2026-10-18 (5.17.1)
 

@@ -201,7 +201,8 @@ on the brand sessions' SSE allowlist.
 `usage_days` holds one row per code, device and `America/Sao_Paulo` day (migrations
 `00032`, `00033`); the server's day is the ping's day, geo comes from the request IP and the
 IP is never stored. Each row snapshots the code, and deleting a code only nulls the link, so
-its usage still folds and reports under that code. A statement-level trigger folds each
+its usage still folds and reports under that code; a rename moves every usage store to
+the new code (trigger on `partner_brands`). A statement-level trigger folds each
 complete month into `usage_monthly_codes` and `usage_monthly_places` (no device), claiming
 it in `usage_rollup_months` with `ON CONFLICT DO NOTHING RETURNING`, then purges raw rows
 older than six months. `usage_claim_horizon` holds a month back until the 2nd of the next,

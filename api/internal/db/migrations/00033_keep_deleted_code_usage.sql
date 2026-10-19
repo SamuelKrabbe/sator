@@ -95,6 +95,23 @@ BEGIN
   RETURN NULL;
 END;
 $$ LANGUAGE plpgsql;
+
+-- A rename moves every store to the new code, or a code renamed and later deleted reports
+-- under one key per name.
+CREATE OR REPLACE FUNCTION usage_follow_code_rename()
+RETURNS trigger AS $$
+BEGIN
+  UPDATE usage_days SET code = NEW.code WHERE partner_brand_id = NEW.id;
+  UPDATE usage_monthly_codes SET code = NEW.code WHERE partner_brand_id = NEW.id;
+  UPDATE usage_monthly_places SET code = NEW.code WHERE partner_brand_id = NEW.id;
+  RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_usage_follow_code_rename
+AFTER UPDATE OF code ON partner_brands
+FOR EACH ROW WHEN (OLD.code IS DISTINCT FROM NEW.code)
+EXECUTE FUNCTION usage_follow_code_rename();
 -- +goose StatementEnd
 
 -- +goose Down
@@ -171,6 +188,8 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS trigger_usage_follow_code_rename ON partner_brands;
+DROP FUNCTION IF EXISTS usage_follow_code_rename();
 DROP FUNCTION IF EXISTS usage_claim_horizon(TIMESTAMPTZ);
 
 DELETE FROM usage_days WHERE partner_brand_id IS NULL;
