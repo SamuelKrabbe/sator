@@ -20,6 +20,8 @@ const LegalPage = lazy(() =>
 // Lazy and by path: the chart and report tables load only on /reports.
 const NegotiationsReportPage = lazy(() =>
     import('@/features/reports/components/NegotiationsReportPage').then(m => ({ default: m.NegotiationsReportPage })))
+const UsageReportPage = lazy(() =>
+    import('@/features/reports/components/UsageReportPage').then(m => ({ default: m.UsageReportPage })))
 const NegotiationDetailPage = lazy(() =>
     import('@/features/reports/components/NegotiationDetailPage').then(m => ({ default: m.NegotiationDetailPage })))
 
@@ -60,6 +62,7 @@ function Layout() {
                             <Route path="/footer" element={<FooterPage />} />
                             <Route path="/reports/negotiations" element={<Suspense fallback={<LoadingSpinner />}><NegotiationsReportPage /></Suspense>} />
 <Route path="/reports/negotiations/:id" element={<Suspense fallback={<LoadingSpinner />}><NegotiationDetailPage /></Suspense>} />
+                            <Route path="/reports/usage" element={<Suspense fallback={<LoadingSpinner />}><UsageReportPage /></Suspense>} />
 <Route path="/profile" element={<ProfilePage />} />
                         </Routes>
                     </Box>

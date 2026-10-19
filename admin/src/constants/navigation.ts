@@ -2,7 +2,7 @@ import {
     MdHandshake, MdLocalOffer, MdKey, MdStraighten, MdGrass, MdGroup, MdAccountCircle,
     MdOutlineHandshake, MdOutlineLocalOffer, MdOutlineKey, MdOutlineStraighten, MdOutlineGrass,
     MdOutlineGroup, MdOutlineAccountCircle, MdCallToAction, MdOutlineCallToAction,
-    MdRequestQuote, MdOutlineRequestQuote,
+    MdRequestQuote, MdOutlineRequestQuote, MdInsights, MdOutlineInsights,
 } from 'react-icons/md';
 import { type IconType } from "react-icons";
 import { type DictKey } from "@/i18n";
@@ -28,6 +28,7 @@ export const NAV_ITEMS: NavItem[] = [
     { labelKey: "nav.users", path: "/users", icon: MdOutlineGroup, iconActive: MdGroup, section: "management", inMobileBar: false },
     { labelKey: "nav.footer", path: "/footer", icon: MdOutlineCallToAction, iconActive: MdCallToAction, section: "management", inMobileBar: false },
     { labelKey: "nav.negotiations", path: "/reports/negotiations", icon: MdOutlineRequestQuote, iconActive: MdRequestQuote, section: "reports", inMobileBar: false },
+    { labelKey: "nav.usage", path: "/reports/usage", icon: MdOutlineInsights, iconActive: MdInsights, section: "reports", inMobileBar: false },
     { labelKey: "nav.profile", path: "/profile", icon: MdOutlineAccountCircle, iconActive: MdAccountCircle, section: "mobile", inMobileBar: false },
 ];
 

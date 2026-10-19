@@ -11,6 +11,7 @@ import {
   MdGroup,
   MdCallToAction,
   MdRequestQuote,
+  MdInsights,
 } from 'react-icons/md'
 import type { IconType } from 'react-icons'
 import { useAuth } from '@/features/auth/context/AuthContext'
@@ -275,6 +276,7 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
         {showOffBarRows && <LinkRow to="/users" label={t('nav.users')} icon={MdGroup} onClick={onClose} />}
         {showOffBarRows && <LinkRow to="/footer" label={t('nav.footer')} icon={MdCallToAction} onClick={onClose} />}
         {showOffBarRows && <LinkRow to="/reports/negotiations" label={t('nav.negotiations')} icon={MdRequestQuote} onClick={onClose} />}
+        {showOffBarRows && <LinkRow to="/reports/usage" label={t('nav.usage')} icon={MdInsights} onClick={onClose} />}
       </Box>
       <Separator borderColor="border" my={2} />
       <Box px={2}>

@@ -58,7 +58,7 @@ src/
 ├── constants/
 ├── features/      # auth, brs, calculator, cultivars, events, feedback,
 │                  # footer, images, legal, negotiations, partners, standards,
-│                  # whatsNew
+│                  # usage, whatsNew
 ├── i18n/          # translations/{pt,en,es}.ts — all three need every key
 ├── lib/           # db (IndexedDB), pdf, pwa (worker registration + update prompt)
 ├── sw.ts          # the service worker itself, built by injectManifest
@@ -275,6 +275,14 @@ pruned. Currency is `BRL` for `pt`, else `USD`.
 A PDF with a client or farm name adds a one-line footer notice, `pdf.clientDataNotice`
 (`withClientNotice` in `lib/pdf/layout.ts`), telling the client the name is recorded in
 Sator; without either name the line is absent. The dialogs show `history.clientDataNotice`.
+
+### Usage ping
+
+`useUsagePing` (`features/usage`, mounted in `Layout` after legal acceptance) sends
+`POST /usage/ping` once per local day per brand, remembered in `usage-ping:{brandId}`. The
+device id is a random UUID in `usage-device-id`, kept across sign-out. It is skipped
+offline; a failure is dropped and retried on the next mount or resume. The body is only
+`device_id`: the server decides the day, so no time zone is sent.
 
 ### Novidades and "Novo"
 

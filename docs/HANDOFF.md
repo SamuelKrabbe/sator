@@ -356,9 +356,26 @@ Routes and shapes: `api/README.md`, "Negotiations".
 
 `app/` queues each record in its own IndexedDB, `${appName}_outbox`, and uploads
 it under the session of the brand that made it, even after sign-out (30 days
-at most). `admin/` reads it on Relatórios › Negociações. The Uso page and the
-usage ping are Batch C (5.22.0). `docs/LEGITIMATE_INTEREST_ASSESSMENT.md` is the
-LGPD art. 10 §3 record for this processing.
+at most). `admin/` reads it on Relatórios › Negociações.
+`docs/LEGITIMATE_INTEREST_ASSESSMENT.md` is the LGPD art. 10 §3 record for this
+processing.
+
+### 3.3c Usage
+
+Once per local day per brand `app/` sends `POST /usage/ping` (`brandOnly`, 204, no
+event) with a random device id that survives sign-out. The server stamps the row with
+its own Brasília day and the geo of the request IP (the IP is not stored) into
+`usage_days`, one row per code, device and day, migration `00032`. Raw rows are access
+records and live six months (Marco Civil art. 15, LGPD necessity). A statement-level
+trigger first folds each complete month into `usage_monthly_codes` and
+`usage_monthly_places`, which hold no device, claiming the month in
+`usage_rollup_months` so it is never counted twice, and then purges.
+
+`/reports/usage/{summary,breakdown,inactive}` are `staffOrForbidBrand` and open to all
+staff. A range that reaches past the raw window reads the rollups: devices are null,
+granularity is month, the `rollup` flags are set (a range starting mid-month reads the
+whole month), and the `device_type` and `os` breakdowns answer 400. Routes and shapes:
+`api/README.md`, "Usage".
 
 ### 3.4 Images
 
@@ -509,7 +526,9 @@ provider, not per-component state.
 Relatórios › Negociações (`/reports/negotiations`, detail at `/:id`) is the first
 report page: lazy and imported by path, an in-house SVG chart, "Comparar com"
 previous period or year ago, state in the URL. A non-superuser never sees client
-data (the API enforces it; the page hides the controls).
+data (the API enforces it; the page hides the controls). Relatórios › Uso
+(`/reports/usage`) is the daily-usage report: scorecards, breakdown, and the codes
+that have gone quiet.
 
 Breakpoint branching is JavaScript with a single early return, never a CSS
 `display` toggle: two mounted copies of a surface stay subscribed to the same

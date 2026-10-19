@@ -5,6 +5,7 @@ import { density } from "@/theme/density";
 export interface AppSelectOption {
     label: string;
     value: string;
+    disabled?: boolean;
 }
 
 export interface AppSelectGroup {
@@ -37,7 +38,7 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
         const items = groups ? groups.flatMap((g) => g.options) : (options ?? []);
         return emptyOptionLabel ? [{ label: emptyOptionLabel, value: EMPTY_VALUE }, ...items] : items;
     }, [groups, options, emptyOptionLabel]);
-    const collection = useMemo(() => createListCollection({ items: flatOptions }), [flatOptions]);
+    const collection = useMemo(() => createListCollection({ items: flatOptions, isItemDisabled: (item) => !!item.disabled }), [flatOptions]);
 
     return (
         <Select.Root
@@ -130,7 +131,7 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
 function AppSelectItem({ item }: { item: AppSelectOption }) {
     return (
         <Select.Item
-            item={item.value}
+            item={item}
             textStyle="body"
             px={2}
             minH={density.control}

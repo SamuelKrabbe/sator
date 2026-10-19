@@ -130,7 +130,7 @@ Cuando el usuario acepta esta Política y los Términos de Uso, se registran la 
 
 ### 4.3 Registro de uso diario
 
-Una vez al día, al abrirse o reanudarse, la aplicación Sator informa al servidor de que fue utilizada. El registro contiene el código de acceso utilizado (y, a través de él, el socio y la marca), la fecha, un identificador aleatorio del dispositivo, la ubicación aproximada derivada de la dirección IP (país, estado y, cuando esté disponible, ciudad), el navegador, el sistema operativo, el tipo de dispositivo y la zona horaria informada por el navegador. La dirección IP no se almacena en este registro.
+Una vez al día, al abrirse o reanudarse, la aplicación Sator informa al servidor de que fue utilizada. El registro contiene el código de acceso utilizado (y, a través de él, el socio y la marca), la fecha, un identificador aleatorio del dispositivo, la ubicación aproximada derivada de la dirección IP (país, estado y, cuando esté disponible, ciudad), el navegador, el sistema operativo y el tipo de dispositivo. La dirección IP no se almacena en este registro.
 
 El identificador del dispositivo es un número aleatorio generado por la propia aplicación, no derivado de datos del usuario ni del aparato; sirve para contar aparatos, no para identificar personas, y se sustituye por uno nuevo cuando se borran los datos de la aplicación en el navegador.
 

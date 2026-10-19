@@ -173,7 +173,7 @@ reports on them. What exists, where it differs from the plan:
   badges (`newFeatures`); `settleFirstRun()` runs in `main.tsx` before the terms gate.
 - **Admin.** Relatórios › Negociações and the detail page, "Comparar com", change per
   row, "Última negociação". Client data, the list, the CSV and anonymise are superuser-only.
-  Uso is Batch C and is not built; `nav.usage` is not in the sidebar yet.
+  Uso shipped in 5.22.0 (below); `nav.usage` is in the sidebar from then.
 - **Legal.** `LEGAL_VERSION` `2026-10-19.2` (the 5.20 text already used `2026-10-19`).
   The policy already describes the Batch C usage ping (section 4.3), so sellers re-accept
   once. The art. 10 record is `docs/LEGITIMATE_INTEREST_ASSESSMENT.md`.
@@ -197,6 +197,47 @@ Open debt, honestly:
   anonymise removes the client's name.
 - The prune trigger runs on insert, as `00024` does: a quiet system keeps expired rows
   until the next negotiation arrives.
+
+## Landed: daily usage signal and the Uso report, 2026-10-19 (5.22.0, `development`)
+
+Batch C of the negotiations plan (`docs/superpowers/plans/2026-10-18-negotiations-usage-reports.md`).
+The app pings once per local day per brand and the console reports on it. What exists:
+
+- **API.** `usage` domain, migration `00032`: `usage_days` (one row per code, device and
+  Brasília day, geo from the IP at receipt, no IP stored), purged after six months by a
+  statement-level trigger that first folds each complete month into `usage_monthly_codes`
+  and `usage_monthly_places` (no device). `usage_rollup_months` is the claim: `INSERT ... ON
+  CONFLICT DO NOTHING RETURNING`, so concurrent statements never count a month twice.
+  `POST /usage/ping` is `brandOnly`, answers 204 and emits no event; the server's Brasília
+  day is the ping's day. `GET /reports/usage/{summary,breakdown,inactive}` are
+  `staffOrForbidBrand` and open to all staff. A range reaching past the raw window reads the
+  rollups: devices come back null, granularity is forced to month, the `rollup` flags are
+  set, and the `device_type`/`os` breakdowns answer 400. The report query parser moved to
+  `internal/reportquery`, shared with `negotiation`. New error `ErrInvalidUsagePing`
+  (`invalid_usage_ping`, 400).
+- **App.** `features/usage`, `useUsagePing` in `Layout` after legal acceptance. Once per
+  local day per brand (`usage-ping:{brandId}`), device id a random UUID (`usage-device-id`)
+  kept across sign-out, skipped offline; a failure is dropped and retried on the next mount
+  or resume. The body is only `device_id`, no time zone.
+- **Admin.** Relatórios › Uso (`/reports/usage`, `nav.usage`, plus a row in the mobile
+  account panel): scorecards, `UsageBreakdownTable`, `InactiveCodesTable`. The scorecards
+  choose the chart metric through the `sort` URL param, "PDFs enviados" links to Negociações
+  with the same period, and `useUsageReport` holds raw-only dimensions until the current
+  range's summary says they are available.
+
+Decision: `main` is merged once, now at 5.22.0, after the two device checks below.
+
+Open debt, honestly:
+
+- Not checked on a real device, both owed before the 5.22.0 merge: one ping per day when the
+  app is opened twice, and the 5.21 offline negotiation queue draining after reconnect.
+- The Uso page was checked in Chromium only against stubbed responses, not a populated API.
+- Nothing caps the device ids per code: a client can inflate its own device count.
+- Section 4.3 of the policy named the browser's time zone, which the ping does not send;
+  the clause was dropped in all nine copies with no `LEGAL_VERSION` bump, since it only
+  narrows what is collected.
+- A range starting mid-month in the rollup era reads the whole month; the `rollup` note on
+  the page says so.
 
 ## Fixed: a startup update could blank the screen, 2026-10-18 (5.17.1)
 

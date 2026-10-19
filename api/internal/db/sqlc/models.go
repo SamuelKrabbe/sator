@@ -256,6 +256,49 @@ type RefreshToken struct {
 	SubjectType string    `json:"subject_type"`
 }
 
+type UsageDay struct {
+	PartnerBrandID uuid.UUID   `json:"partner_brand_id"`
+	BrandID        uuid.UUID   `json:"brand_id"`
+	PartnerID      uuid.UUID   `json:"partner_id"`
+	DeviceID       uuid.UUID   `json:"device_id"`
+	Day            pgtype.Date `json:"day"`
+	GeoCity        string      `json:"geo_city"`
+	GeoState       string      `json:"geo_state"`
+	GeoCountry     string      `json:"geo_country"`
+	Browser        string      `json:"browser"`
+	Os             string      `json:"os"`
+	DeviceType     string      `json:"device_type"`
+	FirstSeenAt    time.Time   `json:"first_seen_at"`
+	LastSeenAt     time.Time   `json:"last_seen_at"`
+}
+
+type UsageMonthlyCode struct {
+	PartnerBrandID *uuid.UUID  `json:"partner_brand_id"`
+	Month          pgtype.Date `json:"month"`
+	Code           string      `json:"code"`
+	BrandID        uuid.UUID   `json:"brand_id"`
+	PartnerID      uuid.UUID   `json:"partner_id"`
+	DaysActive     int32       `json:"days_active"`
+	LastDay        pgtype.Date `json:"last_day"`
+}
+
+type UsageMonthlyPlace struct {
+	PartnerBrandID  *uuid.UUID  `json:"partner_brand_id"`
+	Month           pgtype.Date `json:"month"`
+	Code            string      `json:"code"`
+	BrandID         uuid.UUID   `json:"brand_id"`
+	PartnerID       uuid.UUID   `json:"partner_id"`
+	GeoCity         string      `json:"geo_city"`
+	GeoState        string      `json:"geo_state"`
+	DaysActive      int32       `json:"days_active"`
+	StateDaysActive int32       `json:"state_days_active"`
+	LastDay         pgtype.Date `json:"last_day"`
+}
+
+type UsageRollupMonth struct {
+	Month pgtype.Date `json:"month"`
+}
+
 type User struct {
 	ID                   uuid.UUID  `json:"id"`
 	Name                 *string    `json:"name"`

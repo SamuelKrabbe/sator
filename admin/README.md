@@ -130,8 +130,15 @@ a hidden table for assistive tech). Every breakdown row shows the change against
 comparison period and "Última negociação". Client names, the client scorecard, the list,
 the CSV export and anonymise (one record, or every record of a client) show only for a
 superuser (`userIsSuperuser`); the API enforces the same. BRL and USD totals are separate.
-Negotiations arrive on the `negotiations` entity through `useEntitySync`. The Uso page is
-Batch C and is not built.
+Negotiations arrive on the `negotiations` entity through `useEntitySync`.
+
+Relatórios › Uso (`/reports/usage`, `nav.usage`, also a row in the mobile account panel)
+reports the daily usage ping: scorecards, `UsageBreakdownTable` and `InactiveCodesTable`,
+open to all staff. The scorecards pick the chart metric through the `sort` URL param and
+"PDFs enviados" links to Negociações with the same period. `useUsageReport` makes the
+raw-only dimensions (device type, OS) wait for the current range's summary. Past the raw
+window the API returns no device counts and monthly granularity; the page says so, and also
+notes that a range starting mid-month reads the whole month.
 
 ### Dialogs and popovers
 

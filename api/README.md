@@ -53,6 +53,8 @@ internal/
 ├── legal/             # server-side record of accepted document versions
 ├── loginanalytics/    # per-login telemetry rows
 ├── negotiation/       # delivered PDFs: brand write endpoint, staff reports, CSV
+├── reportquery/       # the report query parser (ranges, compare, filters) shared by negotiation and usage
+├── usage/             # daily usage ping and staff usage reports
 ├── my_errors/         # domain errors and their HTTP status mapping
 ├── partner/           # partners
 ├── partner_brands/    # codes (a partner selling a brand) and the brand auth system
@@ -193,6 +195,29 @@ Geo comes from the request IP at receipt (looked up before `s.db.Begin`) and the
 never stored. The CSV is `;`-separated with a BOM, one row per item, and a cell
 starting with `=`, `+`, `-`, `@`, tab or CR gets a leading `'`. `negotiations` is not
 on the brand sessions' SSE allowlist.
+
+### Usage
+
+`usage_days` holds one row per code, device and `America/Sao_Paulo` day (migration
+`00032`); the server's day is the ping's day, geo comes from the request IP and the IP is
+never stored. A statement-level trigger folds each complete month into
+`usage_monthly_codes` and `usage_monthly_places` (no device), claiming it in
+`usage_rollup_months` with `ON CONFLICT DO NOTHING RETURNING`, then purges raw rows older
+than six months.
+
+| Route | Who | Notes |
+|---|---|---|
+| `POST /usage/ping` | brand session (`brandOnly`) | body `{device_id}`; 204, no event |
+| `GET /reports/usage/summary` | staff | totals, compare totals, series, granularity, `rollup` flags |
+| `GET /reports/usage/breakdown` | staff | `dimension` incl. `device_type`, `os` (raw window only) |
+| `GET /reports/usage/inactive` | staff | codes with no ping in the period |
+
+All report routes are `staffOrForbidBrand` and open to every staff user. Query params
+are `reportquery`'s, as for negotiations. A range reaching past the raw window reads the
+rollups: `active_devices`/`devices` are null, granularity is forced to `month`, a range
+starting mid-month reads the whole month (hence `rollup`), and `device_type`/`os` answer
+`invalid_report_query` (400). Ping errors: `invalid_usage_ping` (400). Nothing caps the
+device ids per code.
 
 ### Species are not parsed
 

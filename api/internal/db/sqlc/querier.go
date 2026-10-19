@@ -8,6 +8,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
@@ -93,6 +94,8 @@ type Querier interface {
 	// The seller's state, not the owner's: deactivating Basso must not end a store's code.
 	GetSellerActiveByPartnerBrandID(ctx context.Context, id uuid.UUID) (bool, error)
 	GetSessionBrandID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
+	// Where the raw window starts: six months back from today in Brasília, as the prune trigger counts it.
+	GetUsageRawCutoff(ctx context.Context) (pgtype.Date, error)
 	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
 	GetUserByEmailForAuth(ctx context.Context, email string) (GetUserByEmailForAuthRow, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow, error)
@@ -126,6 +129,10 @@ type Querier interface {
 	ListFooterEntries(ctx context.Context) ([]ListFooterEntriesRow, error)
 	ListFooterEntryIDs(ctx context.Context) ([]uuid.UUID, error)
 	ListImages(ctx context.Context) ([]Image, error)
+	// Active sellers only, as the refresh guard judges them (the seller's partner, not the brand's
+	// owner). A code counts as used when either store has it in the range; the state filter is
+	// ignored because "no usage in that state" is not what the report asks.
+	ListInactiveUsageCodes(ctx context.Context, arg ListInactiveUsageCodesParams) ([]ListInactiveUsageCodesRow, error)
 	ListLatestEventPerEntitySinceID(ctx context.Context, id int64) ([]Event, error)
 	ListLatestEvents(ctx context.Context, limit int32) ([]Event, error)
 	ListLatestEventsByEntity(ctx context.Context, arg ListLatestEventsByEntityParams) ([]Event, error)
@@ -144,6 +151,17 @@ type Querier interface {
 	ListSharingBrands(ctx context.Context, arg ListSharingBrandsParams) ([]ListSharingBrandsRow, error)
 	ListStandardsWithPmsByBrand(ctx context.Context, brandID uuid.UUID) ([]ListStandardsWithPmsByBrandRow, error)
 	ListSuperuserIDsForUpdate(ctx context.Context) ([]uuid.UUID, error)
+	// One query for totals (dimension and granularity 'none'), the series (granularity day or
+	// month) and the breakdown. `units` puts both stores on one shape: raw rows are one per code,
+	// device and day, rollup rows carry their days already counted, so days_of_use adds the
+	// distinct raw code-days to the rollup days (the two ranges never share a day). The rollup
+	// branches are mutually exclusive: codes totals; per-city rows for the city dimension; and
+	// per-state days (MAX, not SUM, over the city rows) for the state dimension or a state filter.
+	// The raw range is in days, the rollup range in whole months.
+	ListUsageAggregates(ctx context.Context, arg ListUsageAggregatesParams) ([]ListUsageAggregatesRow, error)
+	// The latest use of each code that has any, from either store. Apart from the inactive list
+	// because a LEFT JOIN onto it would make sqlc type the timestamp as never null.
+	ListUsageLastSeenByCode(ctx context.Context) ([]ListUsageLastSeenByCodeRow, error)
 	ListUsers(ctx context.Context) ([]ListUsersRow, error)
 	// One transaction-scoped lock for every footer entries write, so two adds cannot both pass the
 	// cap check and a reorder cannot interleave with a delete's renumbering.
@@ -184,6 +202,10 @@ type Querier interface {
 	UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrandParams) (PartnerBrand, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error)
 	UpsertPmsValue(ctx context.Context, arg UpsertPmsValueParams) error
+	// The day is the server's Brasília date, taken here so the trigger and the ping agree on it.
+	// A ping from the same device later the same day only moves last_seen_at. Zero rows means the
+	// code no longer exists.
+	UpsertUsageDay(ctx context.Context, arg UpsertUsageDayParams) (int64, error)
 }
 
 var _ Querier = (*Queries)(nil)

@@ -11,6 +11,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/reportquery"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -60,7 +61,7 @@ func totalsFrom(r sqlc.GetNegotiationTotalsRow, superuser bool) Totals {
 	return t
 }
 
-func (s *Service) totals(ctx context.Context, rng DateRange, q ReportQuery, superuser bool) (Totals, error) {
+func (s *Service) totals(ctx context.Context, rng reportquery.DateRange, q reportquery.Query, superuser bool) (Totals, error) {
 	row, err := s.q.GetNegotiationTotals(ctx, sqlc.GetNegotiationTotalsParams{
 		FromDate: pgDate(rng.From), ToDate: pgDate(rng.To),
 		BrandID: q.BrandID, PartnerID: q.PartnerID,
@@ -72,7 +73,7 @@ func (s *Service) totals(ctx context.Context, rng DateRange, q ReportQuery, supe
 	return totalsFrom(row, superuser), nil
 }
 
-func (s *Service) series(ctx context.Context, rng DateRange, q ReportQuery) ([]Bucket, error) {
+func (s *Service) series(ctx context.Context, rng reportquery.DateRange, q reportquery.Query) ([]Bucket, error) {
 	rows, err := s.q.ListNegotiationSeries(ctx, sqlc.ListNegotiationSeriesParams{
 		Granularity: q.Granularity,
 		FromDate:    pgDate(rng.From), ToDate: pgDate(rng.To),
@@ -84,7 +85,7 @@ func (s *Service) series(ctx context.Context, rng DateRange, q ReportQuery) ([]B
 	}
 	found := make(map[string]Bucket, len(rows))
 	for _, r := range rows {
-		date := r.Bucket.Time.Format(dateLayout)
+		date := r.Bucket.Time.Format(reportquery.DateLayout)
 		found[date] = Bucket{
 			Date: date, Count: r.Count, VolumeKg: r.VolumeKg,
 			ValueBRL: r.ValueBrl, ValueUSD: r.ValueUsd, NoArea: r.NoArea,
@@ -93,7 +94,7 @@ func (s *Service) series(ctx context.Context, rng DateRange, q ReportQuery) ([]B
 	return fillBuckets(rng, q.Granularity, found), nil
 }
 
-func (s *Service) Summary(ctx context.Context, actorID uuid.UUID, q ReportQuery) (SummaryResponse, error) {
+func (s *Service) Summary(ctx context.Context, actorID uuid.UUID, q reportquery.Query) (SummaryResponse, error) {
 	superuser, err := s.isSuperuser(ctx, actorID)
 	if err != nil {
 		return SummaryResponse{}, err
@@ -122,7 +123,7 @@ func (s *Service) Summary(ctx context.Context, actorID uuid.UUID, q ReportQuery)
 }
 
 func (s *Service) breakdown(
-	ctx context.Context, rng DateRange, q BreakdownQuery, keys []string, limit, offset int,
+	ctx context.Context, rng reportquery.DateRange, q BreakdownQuery, keys []string, limit, offset int,
 ) ([]sqlc.ListNegotiationBreakdownRow, error) {
 	rows, err := s.q.ListNegotiationBreakdown(ctx, sqlc.ListNegotiationBreakdownParams{
 		Dimension: q.Dimension, Sort: q.Sort, Keys: keys,
@@ -144,7 +145,7 @@ func (s *Service) Breakdown(ctx context.Context, actorID uuid.UUID, q BreakdownQ
 		}
 	}
 
-	rows, err := s.breakdown(ctx, q.Range, q, nil, pageSize, (q.Page-1)*pageSize)
+	rows, err := s.breakdown(ctx, q.Range, q, nil, reportquery.PageSize, (q.Page-1)*reportquery.PageSize)
 	if err != nil {
 		return BreakdownResponse{}, err
 	}
@@ -177,7 +178,7 @@ func (s *Service) Breakdown(ctx context.Context, actorID uuid.UUID, q BreakdownQ
 	return resp, nil
 }
 
-func (s *Service) List(ctx context.Context, actorID uuid.UUID, q ReportQuery, page int) (ListResponse, error) {
+func (s *Service) List(ctx context.Context, actorID uuid.UUID, q reportquery.Query, page int) (ListResponse, error) {
 	if err := s.requireSuperuser(ctx, actorID); err != nil {
 		return ListResponse{}, err
 	}
@@ -185,7 +186,7 @@ func (s *Service) List(ctx context.Context, actorID uuid.UUID, q ReportQuery, pa
 		FromDate: pgDate(q.Range.From), ToDate: pgDate(q.Range.To),
 		BrandID: q.BrandID, PartnerID: q.PartnerID,
 		State: optString(q.State), Client: optString(q.Client),
-		PageLimit: pageSize, PageOffset: int32((page - 1) * pageSize),
+		PageLimit: reportquery.PageSize, PageOffset: int32((page - 1) * reportquery.PageSize),
 	})
 	if err != nil {
 		return ListResponse{}, fmt.Errorf("listing negotiations: %w", err)
@@ -204,7 +205,7 @@ func (s *Service) List(ctx context.Context, actorID uuid.UUID, q ReportQuery, pa
 	return resp, nil
 }
 
-func (s *Service) Export(ctx context.Context, actorID uuid.UUID, q ReportQuery) ([]sqlc.ListNegotiationExportRowsRow, error) {
+func (s *Service) Export(ctx context.Context, actorID uuid.UUID, q reportquery.Query) ([]sqlc.ListNegotiationExportRowsRow, error) {
 	if err := s.requireSuperuser(ctx, actorID); err != nil {
 		return nil, err
 	}
@@ -279,7 +280,7 @@ func (s *Service) AnonymizeClient(ctx context.Context, actorID uuid.UUID, client
 		return 0, err
 	}
 	if client == "" {
-		return 0, invalidQuery("client is required")
+		return 0, reportquery.Invalid("client is required")
 	}
 	return s.anonymize(ctx, actorID, "negotiations_anonymized", func(qtx *sqlc.Queries) (int64, error) {
 		return qtx.AnonymizeNegotiationsByClient(ctx, client)
@@ -338,7 +339,7 @@ func (h *Handler) Summary(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	q, err := parseReportQuery(r.URL.Query())
+	q, err := reportquery.Parse(r.URL.Query())
 	if err != nil {
 		fail(w, err)
 		return
@@ -374,12 +375,12 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	q, err := parseReportQuery(r.URL.Query())
+	q, err := reportquery.Parse(r.URL.Query())
 	if err != nil {
 		fail(w, err)
 		return
 	}
-	page, err := parsePage(r.URL.Query())
+	page, err := reportquery.ParsePage(r.URL.Query())
 	if err != nil {
 		fail(w, err)
 		return
@@ -397,7 +398,7 @@ func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	q, err := parseReportQuery(r.URL.Query())
+	q, err := reportquery.Parse(r.URL.Query())
 	if err != nil {
 		fail(w, err)
 		return
@@ -410,7 +411,7 @@ func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(
-		`attachment; filename="negociacoes-%s-%s.csv"`, q.Range.From.Format(dateLayout), q.Range.To.Format(dateLayout),
+		`attachment; filename="negociacoes-%s-%s.csv"`, q.Range.From.Format(reportquery.DateLayout), q.Range.To.Format(reportquery.DateLayout),
 	))
 	if err := writeCSV(w, exportHeader, exportRecords(rows)); err != nil {
 		// Headers are already out; the truncated body is all the caller can be left with.

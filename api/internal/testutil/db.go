@@ -87,6 +87,10 @@ func testDSN() string {
 // — CASCADE handles FK dependencies regardless of order.
 var tablesToTruncate = []string{
 	"negotiations",
+	"usage_days",
+	"usage_monthly_codes",
+	"usage_monthly_places",
+	"usage_rollup_months",
 	"login_analytics_events",
 	"refresh_tokens",
 	"events",

@@ -6,6 +6,7 @@ import { AppShell, PageContainer } from "@/components/layout"
 import { useWarmReportLogos } from "@/features/calculator/hooks/useWarmReportLogos"
 import { ProtectedRoute, GuestRoute, SignIn } from "@/features/auth"
 import { FooterEntriesProvider } from "@/features/footer"
+import { useUsagePing } from "@/features/usage"
 import { useLegalAcceptance, AcceptTerms } from "@/features/legal"
 import { SPVCalculator } from "@/features/calculator"
 import { ComparisonPage } from "@/features/calculator/components/ComparisonPage"
@@ -27,6 +28,7 @@ function RouteFallback() {
 function Layout() {
     const location = useLocation();
     useWarmReportLogos();
+    useUsagePing();
 
     // Inside the protected route: entry logos resolve only for a signed-in brand.
     return (

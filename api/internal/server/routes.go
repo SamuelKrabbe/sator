@@ -28,6 +28,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/standard"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/system"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/translation"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/usage"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/user"
 	userauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/user/auth"
 	"github.com/google/uuid"
@@ -69,6 +70,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	feedbackService := feedback.NewFeedbackService(s.queries, feedbackEmailService)
 	legalService := legal.NewLegalService(s.queries)
 	negotiationService := negotiation.NewService(s.pool, s.queries, eventService, s.geo, s.logger)
+	usageService := usage.NewService(s.queries, s.geo, s.logger)
 
 	if err := systemService.InitializeSystem(ctx); err != nil {
 		return fmt.Errorf("system initialization failed: %w", err)
@@ -89,6 +91,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	feedbackHandler := feedback.NewFeedbackHandler(feedbackService)
 	legalHandler := legal.NewLegalHandler(legalService)
 	negotiationHandler := negotiation.NewHandler(negotiationService, s.cfg.TrustProxyHeaders)
+	usageHandler := usage.NewHandler(usageService, s.cfg.TrustProxyHeaders)
 
 	// Both cookies: the access token's audience picks the one the calling app was issued.
 	requireAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName, partnerauth.AuthCookieName)
@@ -165,6 +168,12 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("POST   "+api+"/reports/negotiations/anonymize", staffOrForbidBrand(negotiationHandler.AnonymizeClient))
 	handle("GET    "+api+"/reports/negotiations/{id}", staffOrForbidBrand(negotiationHandler.Detail))
 	handle("POST   "+api+"/reports/negotiations/{id}/anonymize", staffOrForbidBrand(negotiationHandler.Anonymize))
+
+	// A ping is not an entity change: no event, no broadcast. Usage reports are open to all staff.
+	handle("POST   "+api+"/usage/ping", brandOnly(usageHandler.Ping))
+	handle("GET    "+api+"/reports/usage/summary", staffOrForbidBrand(usageHandler.Summary))
+	handle("GET    "+api+"/reports/usage/breakdown", staffOrForbidBrand(usageHandler.Breakdown))
+	handle("GET    "+api+"/reports/usage/inactive", staffOrForbidBrand(usageHandler.Inactive))
 
 	handle("GET    "+api+"/cultivars", protected(cultivarHandler.ListCultivars))
 	handle("GET    "+api+"/cultivars/species", protected(cultivarHandler.ListSpecies))

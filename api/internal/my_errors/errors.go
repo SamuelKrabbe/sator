@@ -99,6 +99,7 @@ var (
 	ErrInvalidNegotiation  = errors.New("invalid negotiation")
 	ErrInvalidReportQuery  = errors.New("invalid report query")
 	ErrNegotiationNotFound = errors.New("negotiation not found")
+	ErrInvalidUsagePing    = errors.New("invalid usage ping")
 
 	// 502 is honest (the failure is upstream) but helpers.WriteError masks every 5xx,
 	// so no machine-readable code reaches the client — the status is the only signal.
@@ -157,7 +158,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrFooterEntryLogoRequired),
 		errors.Is(err, ErrFooterEntryShapeInvalid),
 		errors.Is(err, ErrInvalidNegotiation),
-		errors.Is(err, ErrInvalidReportQuery):
+		errors.Is(err, ErrInvalidReportQuery),
+		errors.Is(err, ErrInvalidUsagePing):
 		return http.StatusBadRequest
 
 	// 401: authentication failures.
@@ -285,6 +287,8 @@ func Code(err error) string {
 		return "invalid_negotiation"
 	case errors.Is(err, ErrInvalidReportQuery):
 		return "invalid_report_query"
+	case errors.Is(err, ErrInvalidUsagePing):
+		return "invalid_usage_ping"
 	case errors.Is(err, ErrNegotiationNotFound):
 		return "negotiation_not_found"
 	default:

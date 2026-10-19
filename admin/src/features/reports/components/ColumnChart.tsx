@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Box, Flex, Text, chakra } from "@chakra-ui/react";
 import { useLanguage } from "@/i18n";
-import type { Bucket, Granularity, Metric } from "../types/report";
+import type { Granularity } from "../types/report";
 import { formatBucket } from "../utils/format";
 
 const HEIGHT = 220;
@@ -17,11 +17,14 @@ const SvgText = chakra("text");
 const Path = chakra("path");
 const Group = chakra("g");
 
-export interface ColumnChartProps {
-  series: Bucket[];
-  compareSeries: Bucket[];
+// Any series with a date and a numeric field per metric: negotiations and usage both draw here.
+export type ChartBucket<K extends string> = { date: string } & Record<K, number>;
+
+export interface ColumnChartProps<K extends string> {
+  series: ChartBucket<K>[];
+  compareSeries: ChartBucket<K>[];
   granularity: Granularity;
-  metric: Metric;
+  metric: K;
   formatValue: (value: number) => string;
   /** The metric's name, for the accessible label and the legend. */
   metricLabel: string;
@@ -50,7 +53,7 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number {
   return width;
 }
 
-export function ColumnChart({ series, compareSeries, granularity, metric, formatValue, metricLabel }: ColumnChartProps) {
+export function ColumnChart<K extends string>({ series, compareSeries, granularity, metric, formatValue, metricLabel }: ColumnChartProps<K>) {
   const { t, locale } = useLanguage();
   const wrapRef = useRef<HTMLDivElement>(null);
   const width = useWidth(wrapRef);

@@ -63,5 +63,8 @@
   "src/features/reports/components/NegotiationDetailPage.tsx",
   "src/features/reports/components/NegotiationsList.tsx",
   "src/features/reports/components/NegotiationsReportPage.tsx",
-  "src/features/reports/components/Scorecards.tsx"
+  "src/features/reports/components/Scorecards.tsx",
+  "src/features/reports/components/InactiveCodesTable.tsx",
+  "src/features/reports/components/UsageBreakdownTable.tsx",
+  "src/features/reports/components/UsageReportPage.tsx"
 ]
