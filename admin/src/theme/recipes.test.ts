@@ -21,3 +21,14 @@ describe('admin radio', () => {
     expect(checked.bg).toBeUndefined()
   })
 })
+
+describe('admin dialog', () => {
+  // Chakra's default `top` placement aligns the positioner to flex-start, and a variant
+  // beats the recipe base, so every desktop dialog sat at the top of the window.
+  it('centres on desktop and keeps phones top-aligned', () => {
+    const recipe = system.getSlotRecipe('dialog')
+    const placement = recipe.defaultVariants?.placement as string
+    const variants = recipe.variants as Record<string, Record<string, Record<string, Styles>>>
+    expect(variants.placement[placement].positioner.alignItems).toEqual({ base: 'flex-start', sm: 'center' })
+  })
+})

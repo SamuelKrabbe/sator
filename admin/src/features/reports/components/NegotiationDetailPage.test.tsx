@@ -75,6 +75,8 @@ describe('NegotiationDetailPage', () => {
         const rows = within(screen.getByRole('list', { name: 'Envios' })).getAllByRole('listitem')
         expect(rows).toHaveLength(2)
         expect(rows[0]).toHaveTextContent('Resumo · Copiado')
+        // Date first, so it lines up under the first column of facts like a log.
+        expect(rows[0].firstElementChild).toHaveTextContent('15/10/2026')
         expect(rows[0]).toHaveTextContent('15/10/2026')
         expect(rows[1]).toHaveTextContent('PDF · Baixado')
         expect(rows[1]).toHaveTextContent('17/10/2026')
@@ -96,6 +98,21 @@ describe('NegotiationDetailPage', () => {
         expect(screen.queryByText(/PDF/)).not.toBeInTheDocument()
         expect(screen.getByText('Formato').nextSibling).toHaveTextContent('Resumo')
         expect(screen.getAllByText('Sem nome').length).toBeGreaterThan(0)
+    })
+
+    it('formats results like the app and hides the ones the method does not use', async () => {
+        const raw = item(0, 'BRS Piatã')
+        raw.calculation = {
+            form: { cultivarName: 'BRS Piatã' },
+            result: { pms: '21.53', investmentPerHectare: '170', pureAndViableSeedsPerM2: '37.50580585229911', establishedPlantsPerM2: '4.25', establishedPlantsPerLinearM: 'NaN' },
+        }
+        api.getNegotiation.mockResolvedValue(detail({ items: [raw] }))
+        renderPage()
+        expect((await screen.findByText('PMS')).nextSibling).toHaveTextContent('21,53')
+        expect(screen.getByText('Investimento por hectare').nextSibling).toHaveTextContent('R$ 170,00')
+        expect(screen.getByText('Sementes puras viáveis por m²').nextSibling).toHaveTextContent(/^38$/)
+        expect(screen.getByText('Plantas estabelecidas por m²').nextSibling).toHaveTextContent(/^4,3$/)
+        expect(screen.queryByText('Plantas estabelecidas por metro linear')).not.toBeInTheDocument()
     })
 
     it('shows both items of a comparison', async () => {
@@ -140,5 +157,28 @@ describe('NegotiationDetailPage', () => {
         api.getNegotiation.mockRejectedValue(new ApiError('not found', 404, 'negotiation_not_found'))
         renderPage()
         expect(await screen.findByText('Negociação não encontrada.')).toBeInTheDocument()
+    })
+
+    it('leads back to the list with a labelled button from lg, where no app bar arrow is', async () => {
+        api.getNegotiation.mockResolvedValue(detail())
+        const wide = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+            matches: true, media: query, onchange: null, addListener: () => { }, removeListener: () => { },
+            addEventListener: () => { }, removeEventListener: () => { }, dispatchEvent: () => false,
+        }))
+        try {
+            renderPage()
+            const back = await screen.findByRole('link', { name: 'Voltar para Negociações' })
+            expect(back).toHaveAttribute('href', '/reports/negotiations')
+            expect(back).toHaveTextContent('Negociações')
+        } finally {
+            wide.mockRestore()
+        }
+    })
+
+    it('leaves the way back to the app bar below lg', async () => {
+        api.getNegotiation.mockResolvedValue(detail())
+        renderPage()
+        await screen.findByText(/PDF enviado em/)
+        expect(screen.queryByRole('link', { name: /Negociações/ })).toBeNull()
     })
 })

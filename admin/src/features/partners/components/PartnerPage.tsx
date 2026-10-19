@@ -71,7 +71,6 @@ export function PartnerPage() {
         <>
             <Stack gap={6}>
                 <RecordHeader
-                    breadcrumbAria={t('partnerPage.breadcrumbAria')}
                     parentTo="/partners"
                     parentLabel={t('pageTitles.partners')}
                     name={partner.name}

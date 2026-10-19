@@ -1,14 +1,26 @@
 import { Link as RouterLink } from "react-router-dom";
-import { Box, Button, Flex, Grid, HStack, IconButton, Link, Stack, Tabs, Text, useBreakpointValue } from "@chakra-ui/react";
-import { MdChevronRight, MdEdit } from "react-icons/md";
+import { Box, Button, Flex, Grid, HStack, IconButton, Stack, Tabs, Text, useBreakpointValue } from "@chakra-ui/react";
+import { MdArrowBack, MdEdit } from "react-icons/md";
 import { type CardAction, CardActions } from "./CardActions";
 import { type LogoPlate } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
 
-// The shape a partner's and a brand's page share: breadcrumb, logo, name,
+// From lg no app bar arrow exists, so the way up is a labelled button: a lone breadcrumb
+// link read as a caption and lost people. Below lg the app bar's arrow is the way up.
+export function BackLink({ to, label }: { to: string; label: string }) {
+    const { t } = useLanguage();
+    const show = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
+    if (!show) return null;
+    return (
+        <Button asChild size="sm" variant="ghost" color="primary" textStyle="label" alignSelf="flex-start" ms={-3} aria-label={t('common.backTo', { page: label })}>
+            <RouterLink to={to}><MdArrowBack aria-hidden="true" />{label}</RouterLink>
+        </Button>
+    );
+}
+
+// The shape a partner's and a brand's page share: the way back, logo, name,
 // a line of facts, the page's own actions, then tabs.
-export function RecordHeader({ breadcrumbAria, parentTo, parentLabel, name, logo, facts, actions }: {
-    breadcrumbAria: string;
+export function RecordHeader({ parentTo, parentLabel, name, logo, facts, actions }: {
     parentTo: string;
     parentLabel: string;
     name: string;
@@ -16,19 +28,9 @@ export function RecordHeader({ breadcrumbAria, parentTo, parentLabel, name, logo
     facts: React.ReactNode;
     actions: React.ReactNode;
 }) {
-    // Below lg the app bar's back arrow is the way up, so the breadcrumb would say it twice.
-    const showBreadcrumb = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
     return (
         <Stack gap={2}>
-            {showBreadcrumb && (
-                <HStack as="nav" aria-label={breadcrumbAria} gap={1} color="muted" textStyle="bodySm">
-                    <Link asChild color="primary">
-                        <RouterLink to={parentTo}>{parentLabel}</RouterLink>
-                    </Link>
-                    <MdChevronRight aria-hidden="true" />
-                    <Text as="span" aria-current="page" truncate translate="no">{name}</Text>
-                </HStack>
-            )}
+            <BackLink to={parentTo} label={parentLabel} />
             {/* One row at 360: the actions are icons there, so name and actions never wrap apart. */}
             <Flex align="flex-start" gap={{ base: 3, md: 4 }}>
                 {logo}

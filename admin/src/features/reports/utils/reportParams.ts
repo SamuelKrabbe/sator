@@ -12,11 +12,12 @@ import type {
 import { resolveRange, saoPauloToday } from "./dateRange";
 
 const PRESETS: readonly RangePreset[] = ["thisMonth", "lastMonth", "thisYear", "last12Months", "custom"];
-export const DIMENSIONS: readonly Dimension[] = ["brand", "partner", "code", "city", "state", "cultivar", "client"];
+export const DIMENSIONS: readonly Dimension[] = ["partner", "code", "brand", "city", "state", "cultivar", "client"];
 export const METRICS: readonly Metric[] = ["count", "volume_kg", "value_brl", "value_usd"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-const DEFAULTS = { range: "thisMonth", compare: "previous", dim: "brand", sort: "count" } as const;
+// Partner by default: the seller is who staff look for, and unlike a code its row drills in.
+const DEFAULTS = { range: "thisMonth", compare: "previous", dim: "partner", sort: "count" } as const;
 
 function oneOf<T extends string>(allowed: readonly T[], value: string | null, fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;

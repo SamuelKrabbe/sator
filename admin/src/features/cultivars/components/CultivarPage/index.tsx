@@ -185,7 +185,6 @@ export function CultivarPage() {
     return (
         <Stack gap={6}>
             <RecordHeader
-                breadcrumbAria={t('cultivarPage.breadcrumbAria')}
                 parentTo="/cultivars"
                 parentLabel={t('pageTitles.cultivars')}
                 name={cultivar.name}

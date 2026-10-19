@@ -108,9 +108,10 @@ the legal pages (reading width) and Profile (a settings column) cap it — and t
 gutter is `App.tsx`'s alone; a page adds no padding of its own.
 
 All three record pages use `components/common/recordPage.tsx`: header, Editar
-plus ⋮ (`RecordActions`; a pencil icon below `md`), tabs, the Sobre card. Below
-`lg` the breadcrumb gives way to a back arrow in the app bar, which
-`usePageHeader(titleKey, backTo)` turns on. Tabs live in `?tab=` through
+plus ⋮ (`RecordActions`; a pencil icon below `md`), tabs, the Sobre card. The way
+up is `BackLink`, an arrow-and-label button from `lg` (a lone breadcrumb link read
+as a caption and lost people), shared with the negotiation page; below `lg` it gives
+way to the app bar's arrow, which `usePageHeader(titleKey, backTo)` turns on. Tabs live in `?tab=` through
 `useTabParam`: none is the overview, and a switch uses `replace`, so Back leaves
 the record rather than walking its tabs. List tabs are
 `BrandsListContent`/`CodesListContent` with `partnerId` or `brandId` set: that

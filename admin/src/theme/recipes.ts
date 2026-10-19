@@ -90,7 +90,6 @@ export const slotRecipes = {
       // zIndex deliberately absent, same reason as the drawer above.
       positioner: {
         display: "flex",
-        alignItems: { base: "flex-start", sm: "center" },
         justifyContent: "center",
         // Centred means centred above sm: the 20vh top pad stacked on top of it and
         // parked every desktop dialog well below the middle of the window.
@@ -146,6 +145,14 @@ export const slotRecipes = {
         right: { base: 3, md: 4 },
       },
     },
+    // In a variant, not the base: Chakra's default `top` variant set flex-start over the
+    // base and parked every desktop dialog at the top of the window.
+    variants: {
+      placement: {
+        center: { positioner: { alignItems: { base: "flex-start", sm: "center" } } },
+      },
+    },
+    defaultVariants: { placement: "center" },
   },
   // M3 radio: an outline ring that turns primary with a dot. Chakra's default
   // `solid` fills the disc from the gray palette, near-white on a dark dialog.

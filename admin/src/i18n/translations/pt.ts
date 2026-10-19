@@ -1,6 +1,7 @@
 export const pt = {
   common: {
     back: 'Voltar',
+    backTo: 'Voltar para {{page}}',
     moreActions: 'Mais ações',
     cancel: 'Cancelar',
     save: 'Salvar',
@@ -221,7 +222,6 @@ export const pt = {
     addConfirmButton: 'Adicionar',
   },
   cultivarPage: {
-    breadcrumbAria: 'Caminho',
     editCultivar: 'Editar cultivar',
     notFoundTitle: 'Cultivar não encontrada',
     notFoundBody: 'Ela pode ter sido excluída.',
@@ -312,7 +312,6 @@ export const pt = {
     columnStatus: 'Situação',
   },
   partnerPage: {
-    breadcrumbAria: 'Caminho',
     notFoundTitle: 'Parceiro não encontrado',
     notFoundBody: 'Ele pode ter sido excluído.',
     backToList: 'Voltar para Parceiros',
@@ -461,7 +460,6 @@ export const pt = {
     deleteDialogBody: 'Os padrões desta marca e os códigos do próprio dono ({{count}}) saem junto, e quem usa esses códigos perde o acesso na hora. Não dá para desfazer.',
   },
   brandPage: {
-    breadcrumbAria: 'Caminho',
     notFoundTitle: 'Marca não encontrada',
     notFoundBody: 'Ela pode ter sido excluída.',
     backToList: 'Voltar para Marcas',
@@ -782,8 +780,6 @@ export const pt = {
     anonymizeClientConfirm: 'Anonimizar todas',
     anonymizedClientToast: 'Negociações anonimizadas: {{count}}.',
     notFound: 'Negociação não encontrada.',
-    backToReport: 'Negociações',
-    breadcrumbAria: 'Caminho da página',
     usageSupporting: 'Um código está ativo no dia em que abre o aplicativo. Dias de uso somam os dias ativos de todos os códigos.',
     usageCardActiveCodes: 'Códigos ativos',
     usageCardDevices: 'Aparelhos ativos',

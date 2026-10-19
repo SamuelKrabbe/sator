@@ -1,7 +1,8 @@
 import { Box, Button, Flex, Grid, Stack, Text } from "@chakra-ui/react";
 import { useCallback, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { ConfirmDialog, ErrorState, LoadingState } from "@/components/common";
+import { BackLink } from "@/components/common/recordPage";
 import { toaster } from "@/components/ui";
 // Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
 import { usePageHeader } from "@/components/layout/PageHeaderContext";
@@ -12,7 +13,7 @@ import { ApiError } from "@/lib/api";
 import { anonymizeNegotiation, getNegotiation } from "../api/negotiationReports";
 import { useReportResource } from "../hooks/useReportResource";
 import type { DetailItem, NegotiationDetail } from "../types/report";
-import { formatCount, formatDateTime, formatMoney } from "../utils/format";
+import { formatCalculated, formatCount, formatDateTime, formatMoney } from "../utils/format";
 import { DELIVERED_AT_KEYS, DELIVERY_KEYS, FORMAT_KEYS } from "../utils/labels";
 
 // Delivery and arrival differ when the seller was offline; past this the location is the later one.
@@ -90,6 +91,18 @@ function ItemCard({ item, detail, title }: { item: DetailItem; detail: Negotiati
     return String(value);
   };
   const labelOf = (key: string) => (CALC_LABELS[key] ? t(CALC_LABELS[key]) : key);
+  const result = (key: string, value: number) => {
+    if (key === "investmentPerHectare") return formatMoney(value, detail.currency, locale);
+    if (key === "pms") return formatCalculated(value, locale, 2);
+    return formatCalculated(value, locale);
+  };
+  // NaN is a result the method does not produce (per metre of a broadcast sowing): not shown.
+  const shownResults = results.flatMap(([k, v]): [string, string][] => {
+    const raw = typeof v === "number" || typeof v === "string" ? String(v).trim() : "";
+    if (raw === "" || /^-?(NaN|Infinity)$/.test(raw)) return [];
+    const n = Number(raw);
+    return [[k, Number.isFinite(n) ? result(k, n) : text(v)]];
+  });
 
   return (
     <Panel>
@@ -109,10 +122,10 @@ function ItemCard({ item, detail, title }: { item: DetailItem; detail: Negotiati
             <FactGrid>{inputs.map(([k, v]) => <Fact key={k} label={labelOf(k)} value={text(v)} />)}</FactGrid>
           </Stack>
         )}
-        {results.length > 0 && (
+        {shownResults.length > 0 && (
           <Stack gap={2}>
             <Text textStyle="label" color="muted">{t("reports.calcResults")}</Text>
-            <FactGrid>{results.map(([k, v]) => <Fact key={k} label={labelOf(k)} value={text(v)} />)}</FactGrid>
+            <FactGrid>{shownResults.map(([k, v]) => <Fact key={k} label={labelOf(k)} value={v} />)}</FactGrid>
           </Stack>
         )}
       </Stack>
@@ -164,11 +177,7 @@ export function NegotiationDetailPage() {
 
   return (
     <Stack gap={6}>
-      <Flex as="nav" aria-label={t("reports.breadcrumbAria")} gap={2} align="center">
-        <Link to="/reports/negotiations">
-          <Text as="span" textStyle="bodySm" color="primary" _hover={{ textDecoration: "underline" }}>{t("reports.backToReport")}</Text>
-        </Link>
-      </Flex>
+      <BackLink to="/reports/negotiations" label={t("pageTitles.negotiations")} />
 
       <Panel>
         <Stack gap={4}>
@@ -202,21 +211,21 @@ export function NegotiationDetailPage() {
             <Text as="h2" textStyle="cardTitle" color="text">{t("reports.detailSends")}</Text>
             <Stack as="ul" gap={0} listStyle="none" aria-label={t("reports.detailSends")}>
               {data.deliveries.map((send) => (
-                <Flex
+                // The facts grid's columns from md, so the date sits under the first fact.
+                <Grid
                   as="li"
                   key={send.id}
-                  justify="space-between"
-                  align="baseline"
+                  templateColumns={{ base: "auto 1fr", md: "repeat(auto-fill, minmax(200px, 1fr))" }}
+                  alignItems="baseline"
                   gap={3}
-                  wrap="wrap"
                   py={2}
                   borderTop="1px solid"
                   borderColor="border"
                   _first={{ borderTop: "none" }}
                 >
+                  <Text textStyle="body" color="muted">{formatDateTime(send.delivered_at, locale)}</Text>
                   <Text textStyle="body" color="text">{t(FORMAT_KEYS[send.format])} · {t(DELIVERY_KEYS[send.delivery])}</Text>
-                  <Text textStyle="bodySm" color="muted">{formatDateTime(send.delivered_at, locale)}</Text>
-                </Flex>
+                </Grid>
               ))}
             </Stack>
           </Stack>

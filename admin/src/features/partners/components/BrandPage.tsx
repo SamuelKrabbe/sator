@@ -66,7 +66,6 @@ export function BrandPage() {
         <>
             <Stack gap={6}>
                 <RecordHeader
-                    breadcrumbAria={t('brandPage.breadcrumbAria')}
                     parentTo="/brands"
                     parentLabel={t('pageTitles.brands')}
                     name={brand.name}

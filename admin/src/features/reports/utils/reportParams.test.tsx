@@ -47,7 +47,7 @@ describe('useReportParams', () => {
 
     it('falls back to the defaults on values it does not know', () => {
         renderAt('?range=forever&compare=never&dim=venda&sort=price&page=-4')
-        expect(state()).toMatchObject({ preset: 'thisMonth', compareWith: 'previous', dimension: 'brand', metric: 'count', page: 1 })
+        expect(state()).toMatchObject({ preset: 'thisMonth', compareWith: 'previous', dimension: 'partner', metric: 'count', page: 1 })
     })
 
     it('writes changes to the URL and keeps defaults out of it', async () => {

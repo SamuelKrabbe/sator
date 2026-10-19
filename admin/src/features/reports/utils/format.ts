@@ -25,6 +25,12 @@ export function formatCount(value: number, locale: string): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
 }
 
+// Results arrive JS-formatted ("37.505"); rounded as the app shows them, where a tenth of a
+// plant is noise except below 10.
+export function formatCalculated(value: number, locale: string, decimals = Math.abs(value) < 10 ? 1 : 0): string {
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
+}
+
 export function formatKg(value: number, locale: string): string {
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)} kg`;
 }

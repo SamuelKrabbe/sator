@@ -169,11 +169,11 @@ describe('NegotiationsReportPage', () => {
         expect(group).toBeInTheDocument()
         await user.click(screen.getByRole('button', { name: /^Volume negociado/ }))
         expect(await screen.findByRole('group', { name: /Gráfico de colunas: Volume negociado/ })).toBeInTheDocument()
-        await waitFor(() => expect(api.getNegotiationBreakdown).toHaveBeenLastCalledWith(expect.anything(), 'brand', 'volume_kg', 1))
+        await waitFor(() => expect(api.getNegotiationBreakdown).toHaveBeenLastCalledWith(expect.anything(), 'partner', 'volume_kg', 1))
     })
 
     it('shows the last negotiation and the change against the comparison on every row', async () => {
-        renderPage()
+        renderPage({ url: '/reports/negotiations?dim=brand' })
         const row = (await screen.findByRole('button', { name: 'Alfa' })).closest('tr') as HTMLElement
         expect(within(row).getByText('15/10/2026')).toBeInTheDocument()
         expect(within(row).getByText(/\+50\s?%/)).toBeInTheDocument()
@@ -182,7 +182,7 @@ describe('NegotiationsReportPage', () => {
 
     it('adds a filter chip when a breakdown row is clicked, and refetches with it', async () => {
         const user = userEvent.setup()
-        renderPage()
+        renderPage({ url: '/reports/negotiations?dim=brand' })
         await user.click(await screen.findByRole('button', { name: 'Alfa' }))
         expect(await screen.findByText('Marca: Alfa')).toBeInTheDocument()
         await waitFor(() => {

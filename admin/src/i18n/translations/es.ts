@@ -3,6 +3,7 @@ import type { pt } from './pt'
 export const es = {
   common: {
     back: 'Volver',
+    backTo: 'Volver a {{page}}',
     moreActions: 'Más acciones',
     cancel: 'Cancelar',
     save: 'Guardar',
@@ -223,7 +224,6 @@ export const es = {
     addConfirmButton: 'Agregar',
   },
   cultivarPage: {
-    breadcrumbAria: 'Ruta',
     editCultivar: 'Editar cultivar',
     notFoundTitle: 'Cultivar no encontrado',
     notFoundBody: 'Puede haber sido eliminado.',
@@ -314,7 +314,6 @@ export const es = {
     columnStatus: 'Estado',
   },
   partnerPage: {
-    breadcrumbAria: 'Ruta',
     notFoundTitle: 'Socio no encontrado',
     notFoundBody: 'Puede que se haya eliminado.',
     backToList: 'Volver a Socios',
@@ -463,7 +462,6 @@ export const es = {
     deleteDialogBody: 'Los estándares de esta marca y los códigos del propio dueño ({{count}}) se van con ella, y quien use esos códigos pierde el acceso al instante. No se puede deshacer.',
   },
   brandPage: {
-    breadcrumbAria: 'Ruta',
     notFoundTitle: 'Marca no encontrada',
     notFoundBody: 'Puede que se haya eliminado.',
     backToList: 'Volver a Marcas',
@@ -784,8 +782,6 @@ export const es = {
     anonymizeClientConfirm: 'Anonimizar todas',
     anonymizedClientToast: 'Negociaciones anonimizadas: {{count}}.',
     notFound: 'Negociación no encontrada.',
-    backToReport: 'Negociaciones',
-    breadcrumbAria: 'Ruta de la página',
     usageSupporting: 'Un código está activo el día en que abre la aplicación. Los días de uso suman los días activos de todos los códigos.',
     usageCardActiveCodes: 'Códigos activos',
     usageCardDevices: 'Dispositivos activos',

@@ -45,7 +45,7 @@ export function NegotiationsReportPage() {
   const params = useReportParams();
   const { filters, range, query, metric, page, listPage, preset, custom, compareWith } = params;
   // Grouping by client lists names, which only a superuser may see.
-  const dimension: Dimension = !userIsSuperuser && params.dimension === "client" ? "brand" : params.dimension;
+  const dimension: Dimension = !userIsSuperuser && params.dimension === "client" ? "partner" : params.dimension;
   const { summary, breakdown, list, refetchAll } = useNegotiationReport(params, userIsSuperuser, dimension);
   const showExportLabel = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
 

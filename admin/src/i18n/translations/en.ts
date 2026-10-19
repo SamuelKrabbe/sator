@@ -3,6 +3,7 @@ import type { pt } from './pt'
 export const en = {
   common: {
     back: 'Back',
+    backTo: 'Back to {{page}}',
     moreActions: 'More actions',
     cancel: 'Cancel',
     save: 'Save',
@@ -223,7 +224,6 @@ export const en = {
     addConfirmButton: 'Add',
   },
   cultivarPage: {
-    breadcrumbAria: 'Breadcrumb',
     editCultivar: 'Edit cultivar',
     notFoundTitle: 'Cultivar not found',
     notFoundBody: 'It may have been deleted.',
@@ -314,7 +314,6 @@ export const en = {
     columnStatus: 'Status',
   },
   partnerPage: {
-    breadcrumbAria: 'Breadcrumb',
     notFoundTitle: 'Partner not found',
     notFoundBody: 'It may have been deleted.',
     backToList: 'Back to Partners',
@@ -463,7 +462,6 @@ export const en = {
     deleteDialogBody: "This brand's standards and its owner's own codes ({{count}}) go with it, and anyone using those codes loses access at once. This cannot be undone.",
   },
   brandPage: {
-    breadcrumbAria: 'Breadcrumb',
     notFoundTitle: 'Brand not found',
     notFoundBody: 'It may have been deleted.',
     backToList: 'Back to Brands',
@@ -784,8 +782,6 @@ export const en = {
     anonymizeClientConfirm: 'Anonymise all',
     anonymizedClientToast: 'Negotiations anonymised: {{count}}.',
     notFound: 'Negotiation not found.',
-    backToReport: 'Negotiations',
-    breadcrumbAria: 'Page path',
     usageSupporting: 'A code is active on a day it opens the app. Days of use add up the active days of every code.',
     usageCardActiveCodes: 'Active codes',
     usageCardDevices: 'Active devices',
