@@ -97,11 +97,17 @@ export function useComparisons() {
     });
   };
 
+  // For a pair opened from the history: the whole set is swapped, whatever it held.
+  const replaceComparisons = (entries: ComparisonEntry[]) => {
+    setComparisons(entries.slice(0, MAX_COMPARISONS));
+  };
+
   return {
     comparisons,
     isComparisonFull: comparisons.length >= MAX_COMPARISONS,
     addComparison,
     removeComparison,
     insertComparison,
+    replaceComparisons,
   };
 }

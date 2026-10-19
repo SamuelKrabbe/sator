@@ -48,6 +48,16 @@ describe('useComparisons', () => {
     expect(stored().map((e: ComparisonEntry) => e.id)).toEqual(['a', 'b'])
   })
 
+  it('replaceComparisons swaps both slots and stores them', () => {
+    const { result } = renderHook(() => useComparisons())
+    act(() => result.current.addComparison(entry('a')))
+
+    act(() => result.current.replaceComparisons([entry('x'), entry('y')]))
+
+    expect(result.current.comparisons.map((e) => e.id)).toEqual(['x', 'y'])
+    expect(stored().map((e: ComparisonEntry) => e.id)).toEqual(['x', 'y'])
+  })
+
   it('insertComparison never exceeds the limit nor repeats an id', () => {
     const { result } = renderHook(() => useComparisons())
     act(() => result.current.addComparison(entry('a')))

@@ -1,5 +1,7 @@
 import type { NavigateFunction } from 'react-router-dom';
 import type { CalculatorLoad } from '../types/calculatorLoad';
+import type { ComparisonEntry } from '../types/comparison';
+import type { ComparisonLoad } from '../types/comparisonLoad';
 import { normalizeForm } from './formState';
 
 // replace: a load sent from an overlay on this same route should not leave that overlay
@@ -36,4 +38,24 @@ export function readCalculatorLoad(state: unknown): CalculatorLoad | null {
     };
   }
   return null;
+}
+
+// replace: the pair is opened from the history sheet, whose entry (?history) back must not return to.
+export function openInComparison(navigate: NavigateFunction, entries: [ComparisonEntry, ComparisonEntry]): void {
+  navigate('/comparison', { state: { comparisonLoad: { entries } }, replace: true });
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+export function readComparisonLoad(state: unknown): ComparisonLoad | null {
+  if (!isObject(state) || !isObject(state.comparisonLoad)) return null;
+  const { entries } = state.comparisonLoad;
+  if (!Array.isArray(entries) || entries.length !== 2) return null;
+  const readable = entries.every(
+    (entry) => isObject(entry) && typeof entry.id === 'string' && isObject(entry.form) && isObject(entry.result),
+  );
+  if (!readable) return null;
+  // Snapshots saved by an older build lack the fields added since.
+  const [a, b] = (entries as ComparisonEntry[]).map((entry) => ({ ...entry, form: normalizeForm(entry.form) }));
+  return { entries: [a, b] };
 }

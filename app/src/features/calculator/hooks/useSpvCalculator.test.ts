@@ -4,7 +4,7 @@ import type { SSEEvent } from '@/features/events'
 import { toaster } from '@/components/ui'
 import { dictionaries } from '@/i18n'
 import { emptyForm } from '@/features/calculator'
-import { listHistory, putHistory, subscribeHistory } from '@/features/history'
+import { isComparisonHistory, listHistory, putHistory, subscribeHistory, type CalculationHistoryEntry } from '@/features/history'
 import { useSPVCalculator } from './useSpvCalculator'
 
 // Mutated directly so a plain rerender picks up a new SSE event, as the real
@@ -560,7 +560,8 @@ describe('useSPVCalculator history', () => {
     await written
   }
 
-  const stored = () => listHistory(authState.brand.id)
+  const stored = async () =>
+    (await listHistory(authState.brand.id)).filter((candidate): candidate is CalculationHistoryEntry => !isComparisonHistory(candidate))
 
   it('two Calculates with an edit in between give one entry', async () => {
     const { result } = renderHook(() => useSPVCalculator())

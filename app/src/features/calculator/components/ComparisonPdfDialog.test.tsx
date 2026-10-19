@@ -4,6 +4,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import type { AuthBrandResponse } from '@/features/partners'
 import { listClients } from '@/features/history/storage/clientStorage'
 import { render, screen, userEvent, waitFor } from '@/test/utils'
+import { showSnackbar } from '@/components/ui'
 import { ComparisonPdfDialog } from './ComparisonPdfDialog'
 import type { ComparisonEntry } from '../types'
 
@@ -246,5 +247,159 @@ describe('ComparisonPdfDialog', () => {
 
             expect(screen.getByText(/Nomes ficam salvos só neste aparelho/)).toBeInTheDocument()
         })
+    })
+})
+
+describe('ComparisonPdfDialog delivery', () => {
+    const pair = () => [entry('Marandu'), entry('Mombaça')]
+
+    async function generateFor(user: ReturnType<typeof userEvent.setup>, onPdfDelivered: () => void) {
+        render(<ComparisonPdfDialog entries={pair()} onPdfDelivered={onPdfDelivered} />)
+        await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
+        await typeClientName(user, screen.getByLabelText('Nome do Cliente'), 'João Silva')
+        await user.type(screen.getByLabelText('Nome da Fazenda'), 'Boa Vista')
+        await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+        await screen.findByText('Pré-visualizar PDF')
+    }
+
+    it('reports a shared PDF once, with the names the report carried', async () => {
+        const onPdfDelivered = vi.fn()
+        const user = userEvent.setup()
+        await generateFor(user, onPdfDelivered)
+
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+
+        await waitFor(() => expect(onPdfDelivered).toHaveBeenCalledOnce())
+        expect(onPdfDelivered).toHaveBeenCalledWith({ clientName: 'João Silva', farmName: 'Boa Vista' })
+    })
+
+    it('reports a downloaded PDF too', async () => {
+        const onPdfDelivered = vi.fn()
+        const user = userEvent.setup()
+        await generateFor(user, onPdfDelivered)
+
+        await user.click(screen.getByRole('button', { name: 'Baixar' }))
+
+        await waitFor(() => expect(onPdfDelivered).toHaveBeenCalledOnce())
+        expect(onPdfDelivered).toHaveBeenCalledWith({ clientName: 'João Silva', farmName: 'Boa Vista' })
+    })
+
+    it('reports nothing when the share sheet is cancelled or the share fails', async () => {
+        const onPdfDelivered = vi.fn()
+        shareOrDownloadPdf.mockResolvedValueOnce({ outcome: 'cancelled', messageCopied: false })
+        const user = userEvent.setup()
+        await generateFor(user, onPdfDelivered)
+
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+        await waitFor(() => expect(shareOrDownloadPdf).toHaveBeenCalledTimes(1))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Compartilhar' })).not.toBeDisabled())
+
+        vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+        shareOrDownloadPdf.mockRejectedValueOnce(new Error('boom'))
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+        await waitFor(() => expect(shareOrDownloadPdf).toHaveBeenCalledTimes(2))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Compartilhar' })).not.toBeDisabled())
+
+        expect(onPdfDelivered).not.toHaveBeenCalled()
+    })
+})
+
+describe('ComparisonPdfDialog reshare from the history', () => {
+    const stored = { clientName: 'João Silva', farmName: 'Boa Vista' }
+
+    function renderReshare(onDone: () => void, onPdfDelivered = vi.fn()) {
+        return render(
+            <ComparisonPdfDialog
+                entries={[entry('Marandu'), entry('Mombaça')]}
+                onPdfDelivered={onPdfDelivered}
+                reshare={{ clientData: stored, onDone }}
+            />,
+        )
+    }
+
+    it('builds with the stored names without opening the form, then shows the preview', async () => {
+        renderReshare(vi.fn())
+
+        expect(await screen.findByText('Pré-visualizar PDF')).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /Gerar PDF/i })).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /Gerar Relatório/i })).not.toBeInTheDocument()
+        expect(buildComparisonPdf).toHaveBeenCalledOnce()
+        const [a, b, client] = buildComparisonPdf.mock.calls[0]
+        expect([a.cultivarName, b.cultivarName]).toEqual(['Marandu', 'Mombaça'])
+        expect(client).toEqual(stored)
+    })
+
+    it('waits for the licensed-brand lookup before it builds', async () => {
+        usePdfWatermarkMock.mockReturnValue({
+            brsBrand: null,
+            brsWatermarkData: null,
+            brsError: null,
+            isBrsLoading: true,
+            brsUnavailable: false,
+            resolveForGeneration,
+        })
+        renderReshare(vi.fn())
+
+        await new Promise((resolve) => setTimeout(resolve, 20))
+
+        expect(buildComparisonPdf).not.toHaveBeenCalled()
+    })
+
+    it('takes down the "Preparando o PDF" snackbar once the preview is up', async () => {
+        const create = vi.spyOn(toaster, 'create')
+        const dismiss = vi.spyOn(toaster, 'dismiss')
+        showSnackbar('Preparando o PDF')
+        const preparing = create.mock.results.at(-1)!.value
+        renderReshare(vi.fn())
+
+        await screen.findByText('Pré-visualizar PDF')
+
+        await waitFor(() => expect(dismiss).toHaveBeenCalledWith(preparing))
+    })
+
+    it('tells its owner when the share is done and never reports a delivery', async () => {
+        const onDone = vi.fn()
+        const onPdfDelivered = vi.fn()
+        const user = userEvent.setup()
+        renderReshare(onDone, onPdfDelivered)
+
+        await user.click(await screen.findByRole('button', { name: 'Compartilhar' }))
+
+        await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+        expect(onPdfDelivered).not.toHaveBeenCalled()
+    })
+
+    it('does the same after a download', async () => {
+        const onDone = vi.fn()
+        const onPdfDelivered = vi.fn()
+        const user = userEvent.setup()
+        renderReshare(onDone, onPdfDelivered)
+
+        await user.click(await screen.findByRole('button', { name: 'Baixar' }))
+
+        await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+        expect(onPdfDelivered).not.toHaveBeenCalled()
+    })
+
+    it('tells its owner when the preview is cancelled', async () => {
+        const onDone = vi.fn()
+        const user = userEvent.setup()
+        renderReshare(onDone)
+
+        await screen.findByText('Pré-visualizar PDF')
+        await user.click(screen.getByRole('button', { name: 'Fechar' }))
+
+        await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    })
+
+    it('shows the usual error and tells its owner when the build throws', async () => {
+        const onDone = vi.fn()
+        const toast = vi.spyOn(toaster, 'create')
+        vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+        buildComparisonPdf.mockRejectedValueOnce(new Error('boom'))
+        renderReshare(onDone)
+
+        await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+        expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Erro ao gerar PDF', type: 'error' }))
     })
 })

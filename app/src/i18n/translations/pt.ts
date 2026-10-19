@@ -175,6 +175,7 @@ export const pt = {
     removedToast: 'Removido da comparação',
     editButton: 'Editar',
     movedToast: 'Cálculo movido para a calculadora',
+    openedToast: 'Comparação aberta',
     removeLabel: 'Remover cálculo',
     clearForm: 'Limpar formulário',
     standardLabel: 'Padrão',
@@ -375,6 +376,10 @@ export const pt = {
     forgetClient: 'Esquecer {{name}}',
     unpinnedToast: 'Cálculo desafixado',
     preparingPdf: 'Preparando o PDF',
+    comparisonLine: 'Comparação',
+    comparisonRemovedToast: 'Comparação removida',
+    comparisonPinnedToast: 'Comparação fixada',
+    comparisonUnpinnedToast: 'Comparação desafixada',
   },
   legal: {
     welcomeTitle: 'Bem-vindo ao {{appName}}',

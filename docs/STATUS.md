@@ -116,6 +116,21 @@ unchanged. The three dialog tests now paste the client name in one input event. 
 summary button's icon also changed from share to notes: it names the content, not
 the channel.
 
+## Landed: comparison history, 2026-10-19 (5.20.0, `development`)
+
+Plan: `docs/superpowers/plans/2026-10-19-comparison-history.md`. A delivered
+comparison PDF is now an entry in the one history list ("Marandu × Mombaça", PDF
+avatar, client line), with the list's 30-entry cap, 90 days, pin limit and "Limpar
+histórico". Tapping a row opens the comparison, replacing `/?history`; "Reenviar PDF"
+rebuilds the report and writes nothing; each delivery makes a new frozen entry. Rows
+without `kind` read as calculations, so there is no migration. Checked in Chromium at
+360px and 1280px against a mocked API: search by the second cultivar, opening into
+empty slots (no toast, and no frame of the empty state), back to `/` with the sheet
+closed, opening over a filled pair with a working undo, and the resend preview. The
+privacy policy names comparisons in the on-device history (`LEGAL_VERSION`
+`2026-10-19`); the Batch B/C policy draft waits in
+`docs/superpowers/plans/2026-10-19-legal-batch-bc/`.
+
 ## Fixed: a startup update could blank the screen, 2026-10-18 (5.17.1)
 
 Seen on the owner's phone: opening Cultivares as 5.17.0 installed left only the

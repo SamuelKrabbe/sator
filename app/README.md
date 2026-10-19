@@ -270,6 +270,21 @@ are saved when a PDF is generated. Sign-out clears the whole database.
 "Reenviar PDF" rebuilds the report from the stored entry, records nothing, and waits
 for the BRS watermark: `usePdfWatermark` reports loading from its first render.
 
+A delivered comparison PDF is recorded in the same list. `HistoryEntry` is a union:
+`CalculationHistoryEntry` (`kind` absent on rows written before comparisons were
+recorded, so they need no migration) and `ComparisonHistoryEntry` (`kind:
+'comparison'`, always frozen, holding both frozen `ComparisonEntry` snapshots).
+`ComparisonPage` writes one through `onPdfDelivered` on `ComparisonPdfDialog`, built by
+`buildComparisonHistoryEntry`; every delivery makes a new entry. The limits, search,
+pins and "Limpar histórico" are shared. `listHistory` drops, and deletes, a comparison
+row whose `entries` is not two objects with a `form` and a `result`. The row reads
+"A × B" (`comparisonLabels`, so identical names fall back to A/B plus the input that
+differs). "Reenviar PDF" goes through `ComparisonPdfDialog`'s `reshare` prop, the same
+contract as `GeneratePdfDialog`. Tapping the row opens the pair: `openInComparison`
+navigates to `/comparison` with `replace`, and `ComparisonPage` consumes the
+`comparisonLoad` router state once (`readComparisonLoad`), with an undo toast only
+when it replaced a held entry that is not in the pair.
+
 ### Offline indicator
 
 `Header` shows an `MdCloudOff` button only while `useOffline()` holds: the browser

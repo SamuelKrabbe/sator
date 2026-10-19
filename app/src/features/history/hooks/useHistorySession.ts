@@ -2,7 +2,7 @@ import { useCallback, useRef } from 'react'
 import type { FormState, Result } from '@/features/calculator/types/spvCalculator'
 import { removeSession, writeSession } from '@/lib/sessionStore'
 import { listHistory, putHistory } from '../storage/historyStorage'
-import type { HistoryEntry } from '../types'
+import { isComparisonHistory, type CalculationHistoryEntry, type HistoryEntry } from '../types'
 import { isOpen, planHistoryWrite } from '../utils/historySession'
 
 // Survives Android's forced reload; AuthProvider clears it on sign-out with the rest.
@@ -31,6 +31,8 @@ function readSessionId(): string | null {
   }
 }
 
+const calculationOf = (entry: HistoryEntry | undefined) => (entry && !isComparisonHistory(entry) ? entry : undefined)
+
 const withOptional = (value: string | undefined) => (value ? value : undefined)
 
 // A "session" is one run of Calculates that edit the same calculation, so a seller
@@ -58,8 +60,8 @@ export function useHistorySession(brandId: string | undefined) {
     enqueue(async () => {
       const entries = await listHistory(brandId)
       const plan = planHistoryWrite(entries, sessionId.current, snapshot.form)
-      const existing = plan.kind === 'create' ? undefined : entries.find((entry) => entry.id === plan.id)
-      const entry: HistoryEntry = {
+      const existing = plan.kind === 'create' ? undefined : calculationOf(entries.find((entry) => entry.id === plan.id))
+      const entry: CalculationHistoryEntry = {
         ...existing,
         id: existing?.id ?? crypto.randomUUID(),
         sessionBrandId: brandId,
@@ -80,7 +82,7 @@ export function useHistorySession(brandId: string | undefined) {
     enqueue(async () => {
       if (!sessionId.current) return
       const entries = await listHistory(brandId)
-      const entry = entries.find((candidate) => candidate.id === sessionId.current)
+      const entry = calculationOf(entries.find((candidate) => candidate.id === sessionId.current))
       if (!entry || !isOpen(entry) || entry.areaHa === withOptional(areaHa)) return
       await putHistory({ ...entry, areaHa: withOptional(areaHa) })
     })
@@ -97,9 +99,11 @@ export function useHistorySession(brandId: string | undefined) {
     if (!brandId) return
     enqueue(async () => {
       const entries = await listHistory(brandId)
-      const open = entries.find((entry) => entry.id === sessionId.current && isOpen(entry))
+      const open = entries
+        .filter((entry) => !isComparisonHistory(entry))
+        .find((entry) => entry.id === sessionId.current && isOpen(entry))
       // The snapshot is what the PDF printed, so it wins over a session row that may lag it.
-      const base: HistoryEntry | null = snapshot
+      const base: CalculationHistoryEntry | null = snapshot
         ? {
             ...(open ?? { id: crypto.randomUUID(), sessionBrandId: brandId, at: Date.now() }),
             cultivarName: snapshot.cultivarName,

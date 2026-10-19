@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { emptyForm } from '@/features/calculator/utils/formState'
-import type { HistoryEntry } from '../types'
+import type { CalculationHistoryEntry, HistoryEntry } from '../types'
 import { planHistoryWrite } from './historySession'
 
 const form = { ...emptyForm, cultivarName: 'Marandu', pricePerKg: '30' }
 const other = { ...form, pricePerKg: '40' }
 
-function entry(id: string, overrides: Partial<HistoryEntry> = {}): HistoryEntry {
+function entry(id: string, overrides: Partial<CalculationHistoryEntry> = {}): CalculationHistoryEntry {
   return {
     id,
     sessionBrandId: 'brand-1',
@@ -14,12 +14,28 @@ function entry(id: string, overrides: Partial<HistoryEntry> = {}): HistoryEntry 
     cultivarName: 'Marandu',
     standardName: '',
     form,
-    result: {} as HistoryEntry['result'],
+    result: {} as CalculationHistoryEntry['result'],
     ...overrides,
   }
 }
 
+const comparison = (id: string): HistoryEntry => ({
+  id,
+  sessionBrandId: 'brand-1',
+  at: 1,
+  kind: 'comparison',
+  frozenAt: 1,
+  entries: [
+    { id: 'a', addedAt: 1, cultivarName: 'Marandu', standardName: '', form, result: {} as CalculationHistoryEntry['result'] },
+    { id: 'b', addedAt: 1, cultivarName: 'Mombaça', standardName: '', form, result: {} as CalculationHistoryEntry['result'] },
+  ],
+})
+
 describe('planHistoryWrite', () => {
+  it('ignores a comparison, even when it is the session entry', () => {
+    expect(planHistoryWrite([comparison('c')], 'c', form)).toEqual({ kind: 'create' })
+  })
+
   it('moves an unfrozen entry whose form is equal', () => {
     expect(planHistoryWrite([entry('a')], null, form)).toEqual({ kind: 'move', id: 'a' })
   })

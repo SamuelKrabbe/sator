@@ -7,14 +7,16 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { EmptyState } from '@/components/common/EmptyState'
 import { SearchBar } from '@/components/common/SearchBar'
 import { dismissSnackbar, showSnackbar, showUndoToast } from '@/components/ui/undoToast'
-import { openInCalculator } from '@/features/calculator/utils/calculatorLoad'
+import { openInCalculator, openInComparison } from '@/features/calculator/utils/calculatorLoad'
+import { computeComparisonMetrics } from '@/features/calculator/utils/comparisonMetrics'
+import { comparisonLabelsById } from '@/features/calculator/utils/entryLabel'
 import { computeAreaResult } from '@/features/calculator/utils/areaResult'
-import { buildResultShareText } from '@/features/calculator/utils/shareText'
+import { buildComparisonShareText, buildResultShareText } from '@/features/calculator/utils/shareText'
 import { useLanguage } from '@/i18n'
 import { shareOrCopyText } from '@/lib/share'
 import { useHistoryEntries } from '../hooks/useHistoryEntries'
 import { HISTORY_PINNED_MAX, clearLocalHistory, deleteHistory, putHistory } from '../storage/historyStorage'
-import type { HistoryEntry } from '../types'
+import { isComparisonHistory, type CalculationHistoryEntry, type HistoryEntry } from '../types'
 import { groupByDay } from '../utils/groupByDay'
 import {
   historyClientLine,
@@ -28,6 +30,10 @@ import { HistoryAvatar, HistoryRow, type HistoryRowAction } from './HistoryRow'
 // By path, as everything lazy here is: through a barrel it would land in the entry chunk.
 const GeneratePdfDialog = lazy(() =>
   import('@/features/calculator/components/GeneratePDFDialog').then((module) => ({ default: module.GeneratePdfDialog })),
+)
+
+const ComparisonPdfDialog = lazy(() =>
+  import('@/features/calculator/components/ComparisonPdfDialog').then((module) => ({ default: module.ComparisonPdfDialog })),
 )
 
 // Below this the list fits a screen, and a search box would only be a thing to skip.
@@ -69,7 +75,7 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
   const timeFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' })
   const textContext = { t, locale, language }
 
-  const restore = (entry: HistoryEntry) => {
+  const restore = (entry: CalculationHistoryEntry) => {
     // Replaces the entry that holds ?history, so the sheet closes with the navigation and
     // back does not reopen it.
     openInCalculator(
@@ -79,11 +85,17 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
     )
   }
 
+  const openEntry = (entry: HistoryEntry) => {
+    // Replaces the entry that holds ?history, so back from the comparison is the calculator.
+    if (isComparisonHistory(entry)) openInComparison(navigate, entry.entries)
+    else restore(entry)
+  }
+
   const remove = (entry: HistoryEntry) => {
     void deleteHistory(entry.id).then(
       () =>
         showUndoToast({
-          title: t('history.removedToast'),
+          title: t(isComparisonHistory(entry) ? 'history.comparisonRemovedToast' : 'history.removedToast'),
           actionLabel: t('common.undo'),
           onUndo: () => void putHistory(entry),
         }),
@@ -98,7 +110,7 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
       void putHistory(unpinned).then(
         () =>
           showUndoToast({
-            title: t('history.unpinnedToast'),
+            title: t(isComparisonHistory(entry) ? 'history.comparisonUnpinnedToast' : 'history.unpinnedToast'),
             actionLabel: t('common.undo'),
             onUndo: () => void putHistory(entry),
           }),
@@ -111,13 +123,29 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
       return
     }
     void putHistory({ ...entry, pinned: true }).then(
-      () => showSnackbar(t('history.pinnedToast')),
+      () => showSnackbar(t(isComparisonHistory(entry) ? 'history.comparisonPinnedToast' : 'history.pinnedToast')),
       (error: unknown) => console.warn('[history] could not pin the entry', error),
     )
   }
 
   // Built here, inside the menu's click, because navigator.share needs the gesture.
   const shareSummary = (entry: HistoryEntry) => {
+    if (isComparisonHistory(entry)) {
+      const [a, b] = entry.entries
+      shareOrCopyText(
+        buildComparisonShareText({
+          a,
+          b,
+          metrics: computeComparisonMetrics(a, b, language),
+          labels: comparisonLabelsById(entry.entries, t, language),
+          t,
+          language,
+          locale,
+        }),
+        { copied: t('common.summaryCopied'), failed: t('common.copyFailed') },
+      )
+      return
+    }
     const area = computeAreaResult(entry.areaHa ?? '', entry.form.weightPerHectare, entry.result.investmentPerHectare, language)
     shareOrCopyText(
       buildResultShareText({
@@ -162,20 +190,20 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
       <HistoryRow
         key={entry.id}
         leading={
-          entry.frozenAt ? (
+          isComparisonHistory(entry) || entry.frozenAt ? (
             <HistoryAvatar kind="pdf" />
           ) : (
             <HistoryAvatar kind="initial" initial={entry.cultivarName.charAt(0).toUpperCase()} />
           )
         }
-        headline={historyHeadline(entry, t)}
+        headline={historyHeadline(entry, textContext)}
         supporting={[historyResultLine(entry, textContext), ...(clientLine ? [clientLine] : [])]}
         time={timeFormat.format(entry.at)}
         label={historyRowLabel(entry, { ...textContext, time: timeFormat.format(entry.at) })}
         moreLabel={t('history.moreActions')}
         removeLabel={t('history.removeLabel')}
         actions={actionsFor(entry)}
-        onOpen={() => restore(entry)}
+        onOpen={() => openEntry(entry)}
         onRemove={() => remove(entry)}
       />
     )
@@ -294,29 +322,39 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
 
       {resharing && (
         <Suspense fallback={null}>
-          <GeneratePdfDialog
-            spvResult={resharing.result}
-            spvFormState={resharing.form}
-            spvAreaResult={computeAreaResult(
-              resharing.areaHa ?? '',
-              resharing.form.weightPerHectare,
-              resharing.result.investmentPerHectare,
-              language,
-            )}
-            // The standard survives as a name only; the report needs nothing more of it.
-            standards={[
-              {
-                id: resharing.form.cultivarStandard,
-                name:
-                  resharing.form.cultivarStandard === 'other' ? t('calculator.standardOther') : resharing.standardName,
-                pms: {},
-              },
-            ]}
-            reshare={{
-              clientData: { clientName: resharing.clientName ?? '', farmName: resharing.farmName ?? '' },
-              onDone: () => setResharing(null),
-            }}
-          />
+          {isComparisonHistory(resharing) ? (
+            <ComparisonPdfDialog
+              entries={resharing.entries}
+              reshare={{
+                clientData: { clientName: resharing.clientName ?? '', farmName: resharing.farmName ?? '' },
+                onDone: () => setResharing(null),
+              }}
+            />
+          ) : (
+            <GeneratePdfDialog
+              spvResult={resharing.result}
+              spvFormState={resharing.form}
+              spvAreaResult={computeAreaResult(
+                resharing.areaHa ?? '',
+                resharing.form.weightPerHectare,
+                resharing.result.investmentPerHectare,
+                language,
+              )}
+              // The standard survives as a name only; the report needs nothing more of it.
+              standards={[
+                {
+                  id: resharing.form.cultivarStandard,
+                  name:
+                    resharing.form.cultivarStandard === 'other' ? t('calculator.standardOther') : resharing.standardName,
+                  pms: {},
+                },
+              ]}
+              reshare={{
+                clientData: { clientName: resharing.clientName ?? '', farmName: resharing.farmName ?? '' },
+                onDone: () => setResharing(null),
+              }}
+            />
+          )}
         </Suspense>
       )}
     </>

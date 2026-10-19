@@ -1,14 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Box, Button, Heading, Stack, Text } from '@chakra-ui/react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { MdOutlineBalance, MdNotes } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
 import { EmptyState } from '@/components/common'
 import { formatDeltaPercent } from '@/utils/formatting'
 import { buildComparisonReport, computeComparisonMetrics, openInCalculator, useComparisons } from '@/features/calculator'
 import { showUndoToast } from '@/components/ui'
+import { useAuth } from '@/features/auth'
+import { putHistory } from '@/features/history/storage/historyStorage'
+import { buildComparisonHistoryEntry } from '@/features/history/utils/comparisonHistory'
 import { shareOrCopyText } from '@/lib/share'
 import { useWakeLock } from '../hooks/useWakeLock'
+import type { ComparisonLoad } from '../types/comparisonLoad'
+import { readComparisonLoad } from '../utils/calculatorLoad'
 import { formatIndicator } from '../utils/comparisonFormat'
 import { comparisonLabels, comparisonLabelsById } from '../utils/entryLabel'
 import { buildComparisonShareText } from '../utils/shareText'
@@ -18,6 +23,7 @@ import { ComparisonDetails } from './ComparisonDetails'
 // By path, never through the feature barrel: this dialog pulls in the PDF
 // stack, and the barrel is imported eagerly.
 import { ComparisonPdfDialog } from './ComparisonPdfDialog'
+import type { ClientData } from './GeneratePDFDialog'
 import { ComparisonReport } from './ComparisonReport'
 import { ComparisonLegendBar, ComparisonSubjects } from './ComparisonSubjects'
 import { ComparisonVerdict } from './ComparisonVerdict'
@@ -25,8 +31,33 @@ import { ComparisonVerdict } from './ComparisonVerdict'
 export function ComparisonPage() {
     const { t, language, locale } = useLanguage()
     const navigate = useNavigate()
-    const { comparisons, removeComparison, insertComparison } = useComparisons()
+    const location = useLocation()
+    const { brand } = useAuth()
+    const { comparisons, removeComparison, insertComparison, replaceComparisons } = useComparisons()
     useWakeLock(comparisons.length > 0)
+
+    const applyLoad = useEffectEvent((load: ComparisonLoad) => {
+        const previous = comparisons
+        const incoming = new Set(load.entries.map((entry) => entry.id))
+        replaceComparisons(load.entries)
+        // Only work that would be lost needs a way back.
+        if (!previous.some((entry) => !incoming.has(entry.id))) return
+        showUndoToast({
+            title: t('comparison.openedToast'),
+            actionLabel: t('common.undo'),
+            onUndo: () => replaceComparisons(previous),
+        })
+    })
+    // Router state is kept in history.state and survives a reload, so a load is cleared as it is
+    // read. The ref stops a StrictMode re-run applying it twice.
+    const consumedLoadKey = useRef<string | null>(null)
+    useEffect(() => {
+        const load = readComparisonLoad(location.state)
+        if (!load || consumedLoadKey.current === location.key) return
+        consumedLoadKey.current = location.key
+        applyLoad(load)
+        navigate(location.pathname, { replace: true, state: null })
+    }, [location.key, location.pathname, location.state, navigate])
 
     const handleRemove = (id: string) => {
         const index = comparisons.findIndex((entry) => entry.id === id)
@@ -92,6 +123,15 @@ export function ComparisonPage() {
             copied: t('common.summaryCopied'),
             failed: t('common.copyFailed'),
         })
+    }
+
+    // A failed write only warns: the PDF is already in the client's hands.
+    const handlePdfDelivered = (client: ClientData) => {
+        const [first, second] = comparisons
+        if (!brand || !first || !second) return
+        putHistory(buildComparisonHistoryEntry(brand.id, [first, second], client, Date.now(), crypto.randomUUID())).catch(
+            (error: unknown) => console.warn('[history] could not save the comparison', error),
+        )
     }
 
     if (comparisons.length === 0) {
@@ -164,7 +204,7 @@ export function ComparisonPage() {
                             {t('common.sendSummary')}
                         </Button>
                         <Box flex="1" minW={0}>
-                            <ComparisonPdfDialog entries={comparisons} />
+                            <ComparisonPdfDialog entries={comparisons} onPdfDelivered={handlePdfDelivered} />
                         </Box>
                     </Stack>
                     <CalculationTrace entries={comparisons} labels={labels} />

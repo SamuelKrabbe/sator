@@ -2,13 +2,31 @@ import { afterEach, describe, it, expect, vi, beforeEach, type MockInstance } fr
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { LanguageProvider } from '@/i18n'
 import { toaster } from '@/components/ui'
-import { act, render, screen, userEvent } from '@/test/utils'
+import { AuthContext } from '@/features/auth/context/AuthContext'
+import type { AuthBrandResponse } from '@/features/partners'
+import { listHistory, putHistory } from '@/features/history/storage/historyStorage'
+import { act, render, screen, userEvent, waitFor } from '@/test/utils'
 import { ComparisonPage } from './ComparisonPage'
 
-const { removeComparison, useComparisonsMock } = vi.hoisted(() => ({
+const { removeComparison, replaceComparisons, useComparisonsMock, pdfDialog } = vi.hoisted(() => ({
     removeComparison: vi.fn(),
+    replaceComparisons: vi.fn(),
     useComparisonsMock: vi.fn(),
+    pdfDialog: { props: null as null | { onPdfDelivered: (client: { clientName: string; farmName: string }) => void } },
 }))
+
+// The dialog has its own suite; here only what the page hands it matters.
+vi.mock('./ComparisonPdfDialog', () => ({
+    ComparisonPdfDialog: (props: NonNullable<typeof pdfDialog.props>) => {
+        pdfDialog.props = props
+        return <button>Gerar PDF</button>
+    },
+}))
+
+vi.mock('@/features/history/storage/historyStorage', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@/features/history/storage/historyStorage')>()
+    return { ...original, putHistory: vi.fn(original.putHistory) }
+})
 
 // importOriginal on the barrel deadlocks: the component re-imports the same barrel
 // and recurses into the module being mocked. Import the pieces directly.
@@ -67,14 +85,32 @@ function LocationProbe() {
     return <output data-testid="location">{JSON.stringify({ path: location.pathname, state: location.state })}</output>
 }
 
-function renderComparisonPage() {
-    return render(
-        <MemoryRouter>
+function renderComparisonPage(
+    initialEntry: string | { pathname: string; state?: unknown } = '/comparison',
+    brandId?: string,
+) {
+    const page = (
+        <MemoryRouter initialEntries={[initialEntry]}>
             <LanguageProvider>
                 <ComparisonPage />
                 <LocationProbe />
             </LanguageProvider>
         </MemoryRouter>
+    )
+    if (!brandId) return render(page)
+    return render(
+        <AuthContext.Provider
+            value={{
+                brand: { id: brandId } as AuthBrandResponse,
+                partner: null,
+                isAuthenticated: true,
+                isLoading: false,
+                setBrand: () => {},
+                handleLogout: () => {},
+            }}
+        >
+            {page}
+        </AuthContext.Provider>,
     )
 }
 
@@ -87,6 +123,7 @@ beforeEach(() => {
     useComparisonsMock.mockReturnValue({
         comparisons: twoComparisons(),
         removeComparison,
+        replaceComparisons,
     })
 })
 
@@ -282,5 +319,111 @@ describe('ComparisonPage remove and edit', () => {
             state: { calculatorLoad: { kind: 'edit', entryId: 'b' } },
         })
         expect(removeComparison).not.toHaveBeenCalled()
+    })
+})
+
+describe('ComparisonPage opened from the history', () => {
+    let create: MockInstance<typeof toaster.create>
+    const loaded = () => [comparisonEntry('x', 'Zuri', '5', '90'), comparisonEntry('y', 'Piatã', '6', '80')]
+    const withLoad = (entries: unknown = loaded()) => ({ pathname: '/comparison', state: { comparisonLoad: { entries } } })
+    const openedToast = () => create.mock.calls.map(([options]) => options).find((options) => options.title === 'Comparação aberta')
+
+    beforeEach(() => {
+        create = vi.spyOn(toaster, 'create')
+    })
+
+    afterEach(() => {
+        create.mockRestore()
+    })
+
+    it('puts the stored pair in the slots and clears the router state', async () => {
+        useComparisonsMock.mockReturnValue({ comparisons: [], removeComparison, replaceComparisons })
+        renderComparisonPage(withLoad())
+
+        await waitFor(() => expect(replaceComparisons).toHaveBeenCalledOnce())
+        expect(replaceComparisons.mock.calls[0][0].map((entry: { id: string }) => entry.id)).toEqual(['x', 'y'])
+        await waitFor(() => expect(JSON.parse(screen.getByTestId('location').textContent!)).toEqual({ path: '/comparison', state: null }))
+    })
+
+    it('says nothing over empty slots', async () => {
+        useComparisonsMock.mockReturnValue({ comparisons: [], removeComparison, replaceComparisons })
+        renderComparisonPage(withLoad())
+
+        await waitFor(() => expect(replaceComparisons).toHaveBeenCalledOnce())
+        expect(openedToast()).toBeUndefined()
+    })
+
+    it('says nothing when the slots already hold this pair', async () => {
+        useComparisonsMock.mockReturnValue({
+            comparisons: [comparisonEntry('y', 'Piatã', '6', '80'), comparisonEntry('x', 'Zuri', '5', '90')],
+            removeComparison,
+            replaceComparisons,
+        })
+        renderComparisonPage(withLoad())
+
+        await waitFor(() => expect(replaceComparisons).toHaveBeenCalledOnce())
+        expect(openedToast()).toBeUndefined()
+    })
+
+    it('offers undo when it replaces other work, and undo puts the previous slots back', async () => {
+        renderComparisonPage(withLoad())
+
+        await waitFor(() => expect(openedToast()).toBeDefined())
+        expect(replaceComparisons.mock.calls[0][0].map((entry: { id: string }) => entry.id)).toEqual(['x', 'y'])
+        expect(openedToast()!.action).toEqual(expect.objectContaining({ label: 'Desfazer' }))
+
+        act(() => openedToast()!.action!.onClick())
+
+        expect(replaceComparisons).toHaveBeenLastCalledWith(twoComparisons())
+    })
+
+    it('ignores a malformed load and applies nothing', () => {
+        renderComparisonPage(withLoad([comparisonEntry('x', 'Zuri', '5', '90')]))
+
+        expect(replaceComparisons).not.toHaveBeenCalled()
+        expect(openedToast()).toBeUndefined()
+    })
+})
+
+describe('ComparisonPage records a delivered PDF', () => {
+    let brandCounter = 0
+    const warn = () => vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    it('writes a frozen comparison of the two held entries, with the trimmed names', async () => {
+        brandCounter += 1
+        const brandId = `comparison-page-brand-${brandCounter}`
+        renderComparisonPage('/comparison', brandId)
+
+        act(() => pdfDialog.props!.onPdfDelivered({ clientName: ' João Silva ', farmName: '' }))
+
+        await waitFor(async () => expect(await listHistory(brandId)).toHaveLength(1))
+        const [saved] = await listHistory(brandId)
+        expect(saved).toMatchObject({ kind: 'comparison', clientName: 'João Silva', sessionBrandId: brandId })
+        expect(saved.frozenAt).toBe(saved.at)
+        expect(saved.farmName).toBeUndefined()
+        expect((saved as { entries: { id: string }[] }).entries.map((entry) => entry.id)).toEqual(['a', 'b'])
+    })
+
+    it('only warns when the write fails', async () => {
+        const warning = warn()
+        vi.mocked(putHistory).mockRejectedValueOnce(new Error('quota exceeded'))
+        brandCounter += 1
+        renderComparisonPage('/comparison', `comparison-page-brand-${brandCounter}`)
+
+        act(() => pdfDialog.props!.onPdfDelivered({ clientName: 'João', farmName: '' }))
+
+        await waitFor(() =>
+            expect(warning).toHaveBeenCalledWith('[history] could not save the comparison', expect.any(Error)),
+        )
+        warning.mockRestore()
+    })
+
+    it('writes nothing without a brand', () => {
+        vi.mocked(putHistory).mockClear()
+        renderComparisonPage('/comparison')
+
+        act(() => pdfDialog.props!.onPdfDelivered({ clientName: 'João', farmName: '' }))
+
+        expect(putHistory).not.toHaveBeenCalled()
     })
 })

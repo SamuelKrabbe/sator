@@ -196,7 +196,10 @@ can legitimately both display "127" while carrying a sub-1% delta computed on
 and area into the calculator through router state (`openInCalculator`), consumed
 once and then replaced with `null`, since `history.state` survives a reload. Undo
 puts the entry back at its old index. The cultivar catalogue's "Calcular com esta
-cultivar" uses the same channel.
+cultivar" uses the same channel. Opening a stored comparison from the history is the
+same idea in the other direction: `openInComparison` hands `/comparison` a
+`comparisonLoad` (`readComparisonLoad` trusts nothing), consumed once, with an undo
+toast when it replaced other entries.
 
 ---
 
@@ -439,8 +442,10 @@ shapes several rules:
 - **The calculation history is a separate database** (`${appName}_local`), so it
   never bumps `lib/db`'s `DB_VERSION`: IndexedDB cannot downgrade, and a bump
   would break a rollback on every device. It is device-only and brand-scoped,
-  holds client names only for delivered PDFs, and sign-out wipes it.
-  `app/README.md` has the session, freeze and retention rules.
+  holds client names only for delivered PDFs, and sign-out wipes it. It holds
+  calculations and, since 5.20.0, delivered comparisons (a `kind` union; rows
+  without `kind` are calculations). `app/README.md` has the session, freeze and
+  retention rules.
 
 The **service worker** has cost more debugging than anything else here. It is
 hand-written (`src/sw.ts`, `injectManifest`) rather than generated, so its

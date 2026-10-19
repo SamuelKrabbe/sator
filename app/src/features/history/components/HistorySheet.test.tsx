@@ -8,7 +8,7 @@ import { shareOrCopyText } from '@/lib/share'
 import { act, render, screen, userEvent, waitFor, within } from '@/test/utils'
 import { listClients, rememberClient } from '../storage/clientStorage'
 import { listHistory, putHistory } from '../storage/historyStorage'
-import type { HistoryEntry } from '../types'
+import type { CalculationHistoryEntry, ComparisonHistoryEntry, HistoryEntry } from '../types'
 import { HistorySheet } from './HistorySheet'
 
 // The slide-out and collapse are motion; the removal itself is what is tested here.
@@ -29,6 +29,14 @@ vi.mock('@/features/calculator/components/GeneratePDFDialog', () => ({
   GeneratePdfDialog: (props: StubProps) => {
     resharing.props = props
     return <button onClick={props.reshare.onDone}>stub reshare done</button>
+  },
+}))
+
+const resharingComparison = vi.hoisted(() => ({ props: null as null | StubProps }))
+vi.mock('@/features/calculator/components/ComparisonPdfDialog', () => ({
+  ComparisonPdfDialog: (props: StubProps) => {
+    resharingComparison.props = props
+    return <button onClick={props.reshare.onDone}>stub comparison reshare done</button>
   },
 }))
 
@@ -60,7 +68,7 @@ const noon = (daysAgo: number) => {
   return date.getTime() - daysAgo * DAY
 }
 
-function entry(id: string, overrides: Partial<HistoryEntry> = {}): HistoryEntry {
+function entry(id: string, overrides: Partial<CalculationHistoryEntry> = {}): CalculationHistoryEntry {
   return {
     id,
     sessionBrandId: brandId,
@@ -80,12 +88,35 @@ function entry(id: string, overrides: Partial<HistoryEntry> = {}): HistoryEntry 
   }
 }
 
+function comparison(id: string, overrides: Partial<ComparisonHistoryEntry> = {}): ComparisonHistoryEntry {
+  const base = entry('base')
+  const side = (sideId: string, cultivarName: string, standardName: string, weight: string) => ({
+    id: sideId,
+    addedAt: 1,
+    cultivarName,
+    standardName,
+    form: { ...base.form, cultivarName, weightPerHectare: weight },
+    result: base.result,
+  })
+  return {
+    id,
+    sessionBrandId: brandId,
+    at: today(14, 5),
+    kind: 'comparison',
+    frozenAt: today(14, 5),
+    clientName: 'João Silva',
+    farmName: 'Boa Vista',
+    entries: [side('a', 'Marandu', 'Podium', '4,2'), side('b', 'Mombaça', 'Revestida', '5')],
+    ...overrides,
+  }
+}
+
 const seed = async (...entries: HistoryEntry[]) => {
   for (const item of entries) await putHistory(item)
 }
 
 // Six distinct cultivars, enough to bring up the search.
-const seedMany = (count: number, overrides: (index: number) => Partial<HistoryEntry> = () => ({})) =>
+const seedMany = (count: number, overrides: (index: number) => Partial<CalculationHistoryEntry> = () => ({})) =>
   seed(...Array.from({ length: count }, (_, i) => entry(`m${i}`, { cultivarName: `Cultivar ${i}`, at: noon(0) - i * 60_000, ...overrides(i) })))
 
 function Probe() {
@@ -126,6 +157,7 @@ beforeEach(() => {
   brandCounter += 1
   brandId = `history-sheet-brand-${brandCounter}`
   resharing.props = null
+  resharingComparison.props = null
   onOpenChange.mockClear()
   vi.mocked(shareOrCopyText).mockClear()
   create = vi.spyOn(toaster, 'create')
@@ -471,5 +503,122 @@ describe('HistorySheet clear', () => {
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Apagar' }))
 
     expect(dismiss).toHaveBeenCalledWith(undoId)
+  })
+})
+
+describe('HistorySheet comparisons', () => {
+  it('reads "A × B" with the PDF avatar, the word for the kind and the client', async () => {
+    await seed(comparison('c'))
+    renderSheet()
+
+    const row = await rowOf(/Marandu × Mombaça/)
+
+    expect(within(row).getByText('Marandu × Mombaça')).toBeInTheDocument()
+    expect(within(row).getByText('Comparação')).toBeInTheDocument()
+    expect(within(row).getByText('João Silva — Boa Vista')).toBeInTheDocument()
+    expect(within(row).getByText('14:05')).toBeInTheDocument()
+    expect(row.querySelector('[data-leading="pdf"]')).not.toBeNull()
+  })
+
+  it('opens the comparison on tap, replacing the sheet', async () => {
+    const user = userEvent.setup()
+    const stored = comparison('c')
+    await seed(stored)
+    renderSheet()
+
+    await user.click(await screen.findByRole('button', { name: /Marandu × Mombaça/ }))
+
+    await waitFor(() => {
+      const { path, state } = JSON.parse(screen.getByLabelText('location').textContent!)
+      expect(path).toBe('/comparison')
+      expect(state.comparisonLoad.entries.map((side: { id: string }) => side.id)).toEqual(['a', 'b'])
+    })
+  })
+
+  it('offers the calculation row\'s four actions', async () => {
+    const user = userEvent.setup()
+    await seed(comparison('c'))
+    renderSheet()
+
+    const menu = await openMenu(user, /Marandu × Mombaça/)
+
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Reenviar PDF',
+      'Compartilhar resumo',
+      'Fixar',
+      'Remover',
+    ])
+  })
+
+  it('"Compartilhar resumo" shares the stored comparison, not today\'s', async () => {
+    const user = userEvent.setup()
+    await seed(comparison('c'))
+    renderSheet()
+
+    await user.click(within(await openMenu(user, /Marandu × Mombaça/)).getByRole('menuitem', { name: 'Compartilhar resumo' }))
+
+    expect(shareOrCopyText).toHaveBeenCalledOnce()
+    const [text] = vi.mocked(shareOrCopyText).mock.calls[0]
+    expect(text).toContain('Marandu Podium')
+    expect(text).toContain('Mombaça Revestida')
+  })
+
+  it('"Reenviar PDF" rebuilds from the stored pair and writes no history', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 })
+    const stored = comparison('c')
+    await seed(stored)
+    renderSheet()
+
+    await user.click(within(await openMenu(user, /Marandu × Mombaça/)).getByRole('menuitem', { name: 'Reenviar PDF' }))
+
+    await screen.findByRole('button', { name: 'stub comparison reshare done', hidden: true })
+    expect(resharing.props).toBeNull()
+    expect(resharingComparison.props).toMatchObject({
+      entries: stored.entries,
+      reshare: { clientData: { clientName: 'João Silva', farmName: 'Boa Vista' } },
+    })
+    expect(resharingComparison.props!.onPdfDelivered).toBeUndefined()
+
+    await user.click(screen.getByRole('button', { name: 'stub comparison reshare done', hidden: true }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'stub comparison reshare done', hidden: true })).not.toBeInTheDocument(),
+    )
+    expect(await listHistory(brandId)).toEqual([expect.objectContaining({ id: 'c', frozenAt: stored.frozenAt })])
+  })
+
+  it('pins, unpins and removes like any other row, naming it a comparison', async () => {
+    const user = userEvent.setup()
+    await seed(comparison('c'))
+    renderSheet()
+
+    await user.click(within(await openMenu(user, /Marandu × Mombaça/)).getByRole('menuitem', { name: 'Fixar' }))
+    await waitFor(async () => expect((await listHistory(brandId))[0].pinned).toBe(true))
+    expect(lastSnackbar()).toEqual(expect.objectContaining({ title: 'Comparação fixada' }))
+
+    await user.click(within(await openMenu(user, /Marandu × Mombaça/)).getByRole('menuitem', { name: 'Desafixar' }))
+    await waitFor(() => expect(lastSnackbar()).toEqual(expect.objectContaining({ title: 'Comparação desafixada' })))
+
+    await user.click(within(await openMenu(user, /Marandu × Mombaça/)).getByRole('menuitem', { name: 'Remover' }))
+    await waitFor(async () => expect(await listHistory(brandId)).toEqual([]))
+    expect(lastSnackbar()).toEqual(expect.objectContaining({ title: 'Comparação removida' }))
+  })
+
+  it('is found by the second cultivar and by the client, and sits under "Com PDF"', async () => {
+    const user = userEvent.setup()
+    await seedMany(5)
+    await seed(comparison('c'))
+    renderSheet()
+
+    const search = await screen.findByRole('searchbox')
+    await user.type(search, 'mombaca')
+    expect(await screen.findByRole('button', { name: /Marandu × Mombaça/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Cultivar 0/ })).not.toBeInTheDocument()
+
+    await user.clear(search)
+    await user.click(screen.getByRole('button', { name: 'Com PDF' }))
+
+    expect(screen.getByRole('button', { name: /Marandu × Mombaça/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Cultivar 0/ })).not.toBeInTheDocument()
   })
 })

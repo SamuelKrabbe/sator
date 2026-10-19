@@ -1,7 +1,7 @@
 import { Box, Button, CloseButton, Dialog, Field, Input, Portal, Stack, Text } from '@chakra-ui/react';
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { MdDescription } from 'react-icons/md';
-import { toaster } from '@/components/ui';
+import { dismissSnackbar, toaster } from '@/components/ui';
 import { useCultivars } from '@/features/cultivars';
 import { useAuth } from '@/features/auth';
 import { ClientNameField } from '@/features/history/components/ClientNameField';
@@ -18,11 +18,18 @@ import type { ComparisonEntry } from '../types';
 
 interface ComparisonPdfDialogProps {
     entries: ComparisonEntry[];
+    /** Called only after the PDF actually reaches the user (share or download succeeded), with the names it carried. */
+    onPdfDelivered?: (client: ClientData) => void;
+    /**
+     * Rebuilds a report from a stored history entry: no trigger and no form, the stored
+     * names are used and generation starts at once. onDone fires when the flow ends.
+     */
+    reshare?: { clientData: ClientData; onDone: () => void };
 }
 
 const emptyClientData: ClientData = { clientName: '', farmName: '' };
 
-export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
+export function ComparisonPdfDialog({ entries, onPdfDelivered, reshare }: ComparisonPdfDialogProps) {
     const { t, language } = useLanguage();
     const { cultivars } = useCultivars();
     const { brand } = useAuth();
@@ -61,7 +68,7 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
         };
 
     const rememberTypedClient = () => {
-        if (!brand || !clientData.clientName.trim()) return;
+        if (reshare || !brand || !clientData.clientName.trim()) return;
         rememberClient(brand.id, clientData.clientName, clientData.farmName).catch((error: unknown) => {
             console.warn('[history] could not remember the client', error);
         });
@@ -77,6 +84,12 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
         closePreview();
         setClientData(emptyClientData);
         setIsOpen(false);
+        reshare?.onDone();
+    };
+
+    const cancelPreview = () => {
+        closePreview();
+        reshare?.onDone();
     };
 
     const reportFailure = (title: string) => {
@@ -89,8 +102,9 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
         });
     };
 
-    const handleGenerate = async () => {
-        if (!a || !b) return;
+    // True once the preview is up, so a caller owning the flow knows when it has ended early.
+    const handleGenerate = async (): Promise<boolean> => {
+        if (!a || !b) return false;
 
         if (brsUnavailable) {
             toaster.create({
@@ -99,8 +113,10 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
                 duration: 4000,
                 closable: true,
             });
-            return;
+            return false;
         }
+
+        const typedClient = reshare ? reshare.clientData : clientData;
 
         try {
             setIsLoading(true);
@@ -111,7 +127,7 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
             const built = await buildComparisonPdf(
                 a,
                 b,
-                clientData,
+                typedClient,
                 watermarkData,
                 watermarkFallbacks,
                 language,
@@ -126,7 +142,7 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
                     duration: 4000,
                     closable: true,
                 });
-                return;
+                return false;
             }
 
             builtPdfRef.current = built;
@@ -134,13 +150,32 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
             rememberTypedClient();
             setPreviewUrl(URL.createObjectURL(built.doc.output('blob')));
             setIsOpen(false);
+            return true;
         } catch (error) {
             reportFailure(t('calculator.pdfErrorToast'));
             console.error(error);
+            return false;
         } finally {
             setIsLoading(false);
         }
     };
+
+    // An effect event, so the stale-closure lint has nothing to chase: it reads the
+    // render it was started in, which is the one where the BRS lookup has settled.
+    const startReshare = useEffectEvent(async () => {
+        openIsBrsRef.current = liveIsBrs;
+        const started = await handleGenerate();
+        // The owner's "Preparando o PDF" would otherwise sit over the preview's share button.
+        dismissSnackbar();
+        if (!started) reshare?.onDone();
+    });
+    const startedReshareRef = useRef(false);
+    const isReshare = reshare !== undefined;
+    useEffect(() => {
+        if (!isReshare || startedReshareRef.current || isBrsLoading) return;
+        startedReshareRef.current = true;
+        void startReshare();
+    }, [isReshare, isBrsLoading]);
 
     const handleShare = async () => {
         if (!builtPdfRef.current) return;
@@ -159,7 +194,9 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
                 duration: 3000,
                 closable: true,
             });
+            const delivered = clientData;
             resetForm();
+            if (!reshare) onPdfDelivered?.(delivered);
         } catch (error) {
             reportFailure(t('calculator.pdfErrorToast'));
             console.error(error);
@@ -183,7 +220,9 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
                 duration: 3000,
                 closable: true,
             });
+            const delivered = clientData;
             resetForm();
+            if (!reshare) onPdfDelivered?.(delivered);
         } catch (error) {
             reportFailure(t('calculator.pdfErrorToast'));
             console.error(error);
@@ -194,19 +233,21 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
 
     return (
         <>
-            <Button
-                size="sm"
-                w="full"
-                bg="primary"
-                color="onPrimary"
-                borderRadius="control"
-                _hover={{ bg: 'primaryHover' }}
-                disabled={!a || !b}
-                onClick={openDialog}
-            >
-                <MdDescription />
-                {t('common.exportPdf')}
-            </Button>
+            {!reshare && (
+                <Button
+                    size="sm"
+                    w="full"
+                    bg="primary"
+                    color="onPrimary"
+                    borderRadius="control"
+                    _hover={{ bg: 'primaryHover' }}
+                    disabled={!a || !b}
+                    onClick={openDialog}
+                >
+                    <MdDescription />
+                    {t('common.exportPdf')}
+                </Button>
+            )}
 
             <Dialog.Root
                 scrollBehavior="inside"
@@ -286,7 +327,7 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
                                 <Button
                                     variant="ghost"
                                     color="primary"
-                                    onClick={handleGenerate}
+                                    onClick={() => void handleGenerate()}
                                     loading={isLoading}
                                     disabled={isBrsLoading || brsUnavailable}
                                 >
@@ -303,7 +344,7 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
                 blobUrl={previewUrl}
                 isSharing={isSharing}
                 isDownloading={isDownloading}
-                onCancel={closePreview}
+                onCancel={cancelPreview}
                 onShare={handleShare}
                 onDownload={handleDownload}
             />

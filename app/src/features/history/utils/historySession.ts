@@ -1,6 +1,6 @@
 import { sameForm } from '@/features/calculator/utils/formState'
 import type { FormState } from '@/features/calculator/types/spvCalculator'
-import type { HistoryEntry } from '../types'
+import { isComparisonHistory, type CalculationHistoryEntry, type HistoryEntry } from '../types'
 
 export type HistoryWritePlan =
   | { kind: 'move'; id: string }
@@ -9,9 +9,10 @@ export type HistoryWritePlan =
 
 // Frozen entries record what a client received and pinned ones what the seller chose to
 // keep, so neither is ever rewritten by a later Calculate.
-export const isOpen = (entry: HistoryEntry) => !entry.frozenAt && !entry.pinned
+export const isOpen = (entry: CalculationHistoryEntry) => !entry.frozenAt && !entry.pinned
 
-export function planHistoryWrite(entries: HistoryEntry[], sessionId: string | null, form: FormState): HistoryWritePlan {
+export function planHistoryWrite(all: HistoryEntry[], sessionId: string | null, form: FormState): HistoryWritePlan {
+  const entries = all.filter((entry) => !isComparisonHistory(entry))
   const equal = entries.find((entry) => isOpen(entry) && sameForm(entry.form, form))
   if (equal) return { kind: 'move', id: equal.id }
 

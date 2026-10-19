@@ -1,6 +1,6 @@
 # Política de Privacidad
 
-**Última actualización:** 18 de octubre de 2026
+**Última actualización:** 19 de octubre de 2026
 
 ## 1. Presentación
 
@@ -65,7 +65,7 @@ Durante su uso podrán introducirse datos como:
 
 Estos datos se utilizan **exclusivamente en el dispositivo del usuario** para componer el PDF y, como se describe a continuación, para el historial y las sugerencias, y no se envían ni se almacenan en los servidores del Responsable. Cuando el usuario introduce el nombre de un cliente, lo hace bajo su propia responsabilidad y ese dato permanece únicamente en su dispositivo.
 
-La aplicación también guarda, solo en el dispositivo del usuario, el historial de los cálculos realizados y una lista de sugerencias de clientes. Cuando se genera un informe en PDF, el nombre del cliente y el de la finca escritos pasan a formar parte de las sugerencias; cuando el informe de un único cálculo se comparte o se descarga, pasan a formar parte también del historial. Estos datos no se envían a los servidores del Responsable y se eliminan en los casos descritos en la sección 7.
+La aplicación guarda, solo en el dispositivo del usuario, el historial de los cálculos y de las comparaciones realizados y una lista de sugerencias de clientes. Cuando se genera un informe en PDF, el nombre del cliente y el de la finca escritos pasan a formar parte de las sugerencias; cuando el informe de un cálculo o de una comparación se comparte o se descarga, pasan a formar parte también del historial. El historial y las sugerencias no se envían a los servidores del Responsable y se eliminan en los casos descritos en la sección 7.
 
 ### 3.2 Envío de comentarios
 
@@ -170,7 +170,7 @@ Los plazos de conservación son los siguientes:
 | Estadísticas agregadas, sin identificación del titular | Plazo indeterminado, por no constituir datos personales (art. 12 de la LGPD) |
 | Marcas, socios, códigos de acceso, cultivares y estándares | Mientras dure la relación comercial correspondiente |
 | Mensajes de comentarios | No se almacenan en el sistema; permanecen únicamente en el buzón de soporte |
-| Historial de cálculos, con los nombres de clientes y de fincas (solo en el dispositivo del usuario) | Hasta que el usuario cierre la sesión, use "Borrar historial" o elimine el cálculo; 90 días después del cálculo, si no está fijado, con la eliminación en la primera consulta de la aplicación al historial tras ese plazo; si está fijado, hasta que el usuario lo elimine |
+| Historial de cálculos y comparaciones, con los nombres de clientes y de fincas (solo en el dispositivo del usuario) | Hasta que el usuario cierre la sesión, use "Borrar historial" o elimine el elemento; 90 días después de su último cambio, si no está fijado, con la eliminación en la primera consulta de la aplicación al historial tras ese plazo; si está fijado, hasta que el usuario lo elimine |
 | Sugerencias de clientes (solo en el dispositivo del usuario) | Hasta que el usuario cierre la sesión, use "Borrar historial" u olvide el nombre; 90 días después del último uso, con la eliminación en la primera consulta de la aplicación a las sugerencias tras ese plazo |
 
 Finalizado el tratamiento, los datos se eliminan conforme al art. 15 de la LGPD, salvo los supuestos de conservación previstos en el art. 16.
@@ -179,7 +179,7 @@ Se adoptan medidas técnicas y administrativas razonables para reducir los riesg
 
 La aplicación Sator también mantiene, en el dispositivo del usuario, una copia local de datos operativos (como el catálogo de cultivares, los logotipos usados en los informes y los comentarios pendientes de envío) para permitir su funcionamiento sin conexión a internet. Esa copia local se elimina cuando el usuario cierra la sesión.
 
-El historial de cálculos y las sugerencias de clientes, que incluyen los nombres de clientes y de fincas escritos por el usuario, permanecen solo en el dispositivo. Se eliminan cuando el usuario cierra la sesión o usa la opción "Borrar historial". Un cálculo del historial se elimina también cuando el usuario lo elimina o, salvo que esté fijado, la primera vez que la aplicación consulte el historial pasados 90 días de su realización; los cálculos fijados permanecen hasta que el usuario los elimine. Una sugerencia de cliente se elimina cuando el usuario la olvida o la primera vez que la aplicación consulte las sugerencias pasados 90 días de su último uso.
+El historial de cálculos y comparaciones y las sugerencias de clientes, que incluyen los nombres de clientes y de fincas escritos por el usuario, permanecen solo en el dispositivo. Se eliminan cuando el usuario cierra la sesión o usa la opción "Borrar historial". Un elemento del historial se elimina también cuando el usuario lo elimina o, salvo que esté fijado, la primera vez que la aplicación consulte el historial pasados 90 días de su último cambio; los elementos fijados permanecen hasta que el usuario los elimine. Una sugerencia de cliente se elimina cuando el usuario la olvida o la primera vez que la aplicación consulte las sugerencias pasados 90 días de su último uso.
 
 ---
 
