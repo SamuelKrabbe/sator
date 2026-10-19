@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { formatCount, formatCountValue, formatMass, formatValue } from './formatting'
+import { describe, expect, it, vi } from 'vitest'
+import { dateTimeFormat, formatCount, formatCountValue, formatCurrency, formatMass, formatValue } from './formatting'
 
 describe('formatCount', () => {
   it('drops the decimal once the count is worth counting whole', () => {
@@ -68,5 +68,39 @@ describe('formatValue', () => {
   it('parses a typed string under the given language', () => {
     expect(formatValue('1.125', 'en-US', 'en', ' g')).toBe('1.125 g')
     expect(formatValue('1.125', 'en-US', 'pt', ' g')).toBe('1,125 g')
+  })
+})
+
+// A history sheet formats a few numbers per row; building a formatter for each cost
+// 160 ms on open and 230 ms over three search keys at 6x CPU.
+describe('formatter reuse', () => {
+  it('builds one Intl.NumberFormat per locale and options, however many numbers it formats', () => {
+    const Original = Intl.NumberFormat
+    const construct = vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (locale?: string | string[], options?: Intl.NumberFormatOptions) {
+      return new Original(locale, options)
+    } as unknown as typeof Intl.NumberFormat)
+    try {
+      for (let i = 0; i < 50; i++) {
+        formatValue(String(i + 0.5), 'de-AT', 'pt')
+        formatCount(i + 0.5, 'de-AT')
+        formatMass(i + 0.5, 'de-AT')
+        formatCurrency(i + 0.5, 'pt')
+      }
+      // Five distinct combinations: value, whole count, one-decimal count, small mass, currency.
+      expect(construct.mock.calls.length).toBeLessThanOrEqual(5)
+    } finally {
+      construct.mockRestore()
+    }
+  })
+
+  it('hands back the same date formatter for the same locale and options', () => {
+    expect(dateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })).toBe(dateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }))
+    expect(dateTimeFormat('pt-BR', { hour: '2-digit' })).not.toBe(dateTimeFormat('en-US', { hour: '2-digit' }))
+  })
+
+  it('keeps formatting identical to the uncached call', () => {
+    expect(formatCurrency('1234.5', 'pt')).toBe('R$ 1.234,50')
+    expect(formatCurrency('1234.5', 'en')).toBe('US$ 1,234.50')
+    expect(formatValue('0.1234', 'pt-BR', 'en')).toBe('0,123')
   })
 })

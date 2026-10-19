@@ -70,6 +70,7 @@ export const es = {
   },
   calculator: {
     noCultivarMatch: 'Ningún cultivar encontrado',
+    cultivarsLoading: 'Cargando cultivares…',
     cultivarLabel: 'Cultivar',
     cultivarGroupOther: 'Otras',
     standardLabel: 'Estándar',

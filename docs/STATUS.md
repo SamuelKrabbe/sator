@@ -8,6 +8,26 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
+- **UX/perf audit batch, 2026-10-19 (F2, F3, F4, F5, F7, F9, F11), `app/` with the
+  CI-diffed `sw.ts` copied to `admin/`.** F5: the `events` store holds one record
+  (`id: "lastEvent"`, `eventId`), `getLastEventID` prunes the per-event rows older
+  builds left, and sign-out clears it; before, the spread event kept a row per id
+  and the cursor read back the wrong key, so `lastEventID` was never sent. F11:
+  `CLEAR_API_CACHE` (see `app/README.md`). F7: the preview imports
+  `pdfjs-dist/legacy/build/pdf.mjs`, whose core-js polyfills cover engines without
+  `Map.prototype.getOrInsertComputed` (about +22 kB gzip, lazy chunk). F2: the Area
+  history patch is a 500ms trailing debounce (`useSettledCommit`) flushed on
+  `visibilitychange`, `pagehide`, unmount and before every history record, freeze
+  and end, so the last digits reach the entry they were typed for; blur does not flush. F3: formatters
+  cached, row text computed once per list, search deferred, sticky offset in a CSS
+  variable instead of state; measured at 6x CPU in Chromium the first open did not
+  get faster (the cost is Chakra/zag mounting 30 menus, not formatting), so the
+  sheet is still a 430ms long task on open and 240ms on the first keystroke. F4:
+  toasts sit at the bottom above the navigation bar (`--toast-bottom`). F9: the
+  cultivar picker says "Carregando cultivares..." and the Padrão select is busy
+  until the first read settles. Still needing a real Android device: the cache
+  sweep on a stopped worker, the preview on an older WebView, an SSE replay after
+  a signal drop, and the toast over the real keyboard.
 - **Desktop pass for the conference, 2026-08-29 (5.1.11), unseen in a browser
   except where noted.** The account panel was confirmed open at 1920 on the live
   5.1.10 build. Landed after it, verified only locally: the cultivar sheet's

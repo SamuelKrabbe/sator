@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, userEvent, waitFor } from '@/test/utils'
+import { GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { PdfPreviewDialog } from './PdfPreviewDialog'
 
 const { getDocumentMock } = vi.hoisted(() => ({
     getDocumentMock: vi.fn(),
 }))
 
-vi.mock('pdfjs-dist', () => ({
+vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => ({
     GlobalWorkerOptions: { workerSrc: '' },
     getDocument: getDocumentMock,
 }))
@@ -79,6 +80,16 @@ describe('PdfPreviewDialog', () => {
         // import can miss the next test's mock and load the real module.
         load.resolve(makeFakeDoc(1))
         await waitFor(() => expect(document.querySelectorAll('canvas')).toHaveLength(1))
+    })
+
+    // The worker runs in its own realm, so it needs the polyfilled build as much as the page.
+    it('points the worker at the legacy build', async () => {
+        getDocumentMock.mockReturnValue({ promise: Promise.resolve(makeFakeDoc(1)) })
+
+        render(<PdfPreviewDialog open blobUrl="blob:fake" onCancel={noop} onShare={noop} onDownload={noop} />)
+
+        await waitFor(() => expect(document.querySelectorAll('canvas')).toHaveLength(1))
+        expect(GlobalWorkerOptions.workerSrc).toContain('legacy/build/pdf.worker')
     })
 
     it('renders one canvas per page once loaded, visible only once ready', async () => {

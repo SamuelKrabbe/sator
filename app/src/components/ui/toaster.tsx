@@ -7,12 +7,22 @@ import {
     Stack,
     Toast,
 } from "@chakra-ui/react"
-import { toaster } from "./toaster-instance"
+import { NAV_BAR_TOTAL_HEIGHT } from "@/constants/layout"
+import { TOAST_BOTTOM_VAR, toaster } from "./toaster-instance"
 
 export const Toaster = () => {
     return (
         <Portal>
-            <ChakraToaster toaster={toaster} insetInline={{ mdDown: "4" }}>
+            <ChakraToaster
+                toaster={toaster}
+                insetInline={{ mdDown: "4" }}
+                css={{
+                    [TOAST_BOTTOM_VAR]: {
+                        base: `calc(${NAV_BAR_TOTAL_HEIGHT} + {spacing.4})`,
+                        md: "{spacing.4}",
+                    },
+                }}
+            >
                 {(toast) => (
                     <Toast.Root width={{ md: "sm" }}>
                         {toast.type === "loading" ? (

@@ -13,6 +13,8 @@ const IMAGE_CACHE = 'images-v2'
 // the old bucket outlived every sign-out with its private images still in it.
 const RETIRED_IMAGE_CACHES = ['images']
 
+const API_CACHE = 'api-cache'
+
 const clearImageCaches = () =>
     Promise.all([IMAGE_CACHE, ...RETIRED_IMAGE_CACHES].map((name) => caches.delete(name)))
 
@@ -22,8 +24,12 @@ self.addEventListener('message', (event) => {
     const data = event.data as { type?: string } | null
     if (data?.type === 'SKIP_WAITING') void self.skipWaiting()
     // Private images stay readable from cache long after the session that was
-    // allowed to see them, so sign-out has to evict them.
-    if (data?.type === 'CLEAR_IMAGE_CACHE') void clearImageCaches()
+    // allowed to see them, so sign-out has to evict them. waitUntil: a worker
+    // Android stops once the handler returns would drop the delete half way.
+    if (data?.type === 'CLEAR_IMAGE_CACHE') event.waitUntil(clearImageCaches())
+    // Keyed by URL alone: the next brand on this device would be served the last
+    // one's /standards whenever the network is slow or down.
+    if (data?.type === 'CLEAR_API_CACHE') event.waitUntil(caches.delete(API_CACHE))
 })
 
 self.addEventListener('activate', (event) => {
@@ -49,7 +55,7 @@ registerRoute(
     // and skipWaiting cannot activate a new worker while the old one has one pending.
     ({ url, request }) => apiPattern.test(url.href) && request.headers.get('Accept') !== 'text/event-stream',
     new NetworkFirst({
-        cacheName: 'api-cache',
+        cacheName: API_CACHE,
         networkTimeoutSeconds: 5,
         plugins: [
             new CacheableResponsePlugin({ statuses: [0, 200] }),

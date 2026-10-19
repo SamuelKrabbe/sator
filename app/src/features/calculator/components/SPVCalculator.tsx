@@ -55,7 +55,7 @@ export function SPVCalculator() {
     useWakeLock(result !== null);
     const navigate = useNavigate();
     const location = useLocation();
-    const { cultivarGroups, cultivars } = useCultivars();
+    const { cultivarGroups, cultivars, isLoading: cultivarsLoading } = useCultivars();
     const { entries: historyEntries } = useHistoryEntries()
     const recentNames = useMemo(
         () => recentCultivarNames(historyEntries, new Set(cultivars.map((c) => c.name))),
@@ -282,6 +282,7 @@ export function SPVCalculator() {
                         groups={cultivarGroups}
                         recentNames={recentNames}
                         onChange={selectCultivar}
+                        loading={cultivarsLoading}
                         errorText={requiredErrorFor(form.cultivarName)}
                     />
                     <FormSelect

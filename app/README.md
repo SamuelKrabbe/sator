@@ -144,6 +144,12 @@ the retired names beside it; the worker also drops those on `activate`. A
 renamed cache is not pruned by `cleanupOutdatedCaches()`, which only knows about
 Workbox's own precaches, so it went on serving private images after logout.
 
+`api-cache` is keyed by URL alone, so it is swept too: `CLEAR_API_CACHE`, posted
+by `clearApiCache()` (`src/lib/apiCache.ts`) on every session end and when the
+signed-in brand changes (admin: the user). The worker answers it inside
+`event.waitUntil`, so a worker that was stopped finishes the delete before it
+sleeps again.
+
 **jsdom proves nothing here**; every defect in this code appeared only on a real
 Android device. `docs/STATUS.md` records how to drive one over adb + CDP.
 

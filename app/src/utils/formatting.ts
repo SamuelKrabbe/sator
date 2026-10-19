@@ -1,11 +1,34 @@
 import { LOCALE_BY_LANGUAGE, type Language } from "@/i18n"
 import { parseCalculatedNumber, parseNumber } from "@/utils/numbers"
 
+// Building an Intl formatter costs far more than using one, and a list formats several
+// numbers per row, so each locale/options pair is built once.
+const numberFormats = new Map<string, Intl.NumberFormat>()
+
+function numberFormat(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = `${locale}|${options.minimumFractionDigits ?? ''}|${options.maximumFractionDigits ?? ''}|${options.maximumSignificantDigits ?? ''}`
+  let format = numberFormats.get(key)
+  if (!format) {
+    format = new Intl.NumberFormat(locale, options)
+    numberFormats.set(key, format)
+  }
+  return format
+}
+
+const dateFormats = new Map<string, Intl.DateTimeFormat>()
+
+export function dateTimeFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options)}`
+  let format = dateFormats.get(key)
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, options)
+    dateFormats.set(key, format)
+  }
+  return format
+}
+
 export function toLocaleFormat(value: number, locale: string, minDecimals = 0, maxDecimals = 3): string {
-  return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: minDecimals,
-    maximumFractionDigits: maxDecimals,
-  }).format(value)
+  return numberFormat(locale, { minimumFractionDigits: minDecimals, maximumFractionDigits: maxDecimals }).format(value)
 }
 
 export function toDisplayFormat(value: number | null | undefined, locale: string, minDecimals = 0, maxDecimals = 3): string {
@@ -38,7 +61,7 @@ export function formatCountValue(
 export function formatMass(value: number, locale: string): string {
   if (!Number.isFinite(value)) return '-'
   if (Math.abs(value) >= 10) return toLocaleFormat(value, locale, 0, 0)
-  return new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 }).format(value)
+  return numberFormat(locale, { maximumSignificantDigits: 2 }).format(value)
 }
 
 // Snapshots persisted by an older build can be missing a field entirely, and a
@@ -58,17 +81,11 @@ export function formatCurrency(value: string | number | null | undefined, langua
 
   if (language === 'pt') {
     if (Number.isNaN(num)) return 'R$ -';
-    return 'R$ ' + num.toLocaleString(locale, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
+    return 'R$ ' + numberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num);
   }
 
   if (Number.isNaN(num)) return 'US$ -';
-  return 'US$ ' + num.toLocaleString(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
+  return 'US$ ' + numberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num);
 };
 
 // A derived advantage, not a typed input: the tenth always shows, so a "5,0%"

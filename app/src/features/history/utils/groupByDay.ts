@@ -1,3 +1,4 @@
+import { dateTimeFormat } from '@/utils/formatting'
 import type { HistoryEntry } from '../types'
 
 export interface DayGroup {
@@ -34,7 +35,7 @@ export function groupByDay(
           ? labels.today
           : day === yesterday
             ? labels.yesterday
-            : new Intl.DateTimeFormat(locale, {
+            : dateTimeFormat(locale, {
                 day: 'numeric',
                 month: 'short',
                 ...(date.getFullYear() === thisYear ? {} : { year: 'numeric' }),

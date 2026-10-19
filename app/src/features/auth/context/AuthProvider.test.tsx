@@ -72,7 +72,11 @@ vi.mock('@/features/standards', async (importOriginal) => {
     }
 })
 
+vi.mock('@/lib/apiCache', () => ({ clearApiCache: vi.fn() }))
+
 import { deleteAllStandards } from '@/features/standards'
+import { clearApiCache } from '@/lib/apiCache'
+import { getLastEventID, saveLastEvent } from '@/features/events/storage'
 import { readDataAge } from '@/lib/syncStamps'
 import { listHistory, putHistory } from '@/features/history/storage/historyStorage'
 import { listClients, rememberClient } from '@/features/history/storage/clientStorage'
@@ -139,6 +143,22 @@ describe('AuthProvider partner re-sync', () => {
         await waitFor(async () => {
             expect(await getCachedLogo('logo-1', 'brand-1')).toBeNull()
         })
+    })
+
+    // The worker's API cache is keyed by URL alone, so the next brand would be served this
+    // one's responses offline; a forced end (not just the Sair button) has to sweep it too.
+    it('sweeps the worker API cache and the stored event cursor when the session ends', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        await saveLastEvent({ id: 77 })
+        getPartnerByIDMock.mockRejectedValue(
+            new ApiError('partner is not active', 403, 'partner_inactive'),
+        )
+
+        renderApp('/')
+
+        await waitFor(() => expect(clearApiCache).toHaveBeenCalled())
+        await waitFor(async () => expect(await getLastEventID()).toBeNull())
     })
 
     // Blocked site data rejects every clear; a bare `void` leaves each one unhandled.
@@ -348,6 +368,37 @@ describe('AuthProvider session revocation', () => {
             state: { reason: 'sessions_revoked' },
         })
         expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull()
+    })
+
+    // A device nobody signed out of (data cleared, cookie lapsed offline) can still hold the
+    // last brand's cached API responses; taking a different brand is the moment to drop them.
+    it('sweeps the worker API cache when a different brand signs in', async () => {
+        acceptLegalTerms()
+        getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
+        loginMock.mockResolvedValue(brandWithPartner())
+
+        const user = userEvent.setup()
+        renderApp('/sign-in')
+        const cells = screen.getAllByRole('textbox') as HTMLInputElement[]
+        for (let i = 0; i < 4; i++) {
+            await user.click(cells[i])
+            await user.keyboard('1234'[i])
+        }
+
+        await waitFor(() => expect(clearApiCache).toHaveBeenCalled())
+    })
+
+    it('leaves the worker API cache alone while the same brand refreshes', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
+        getMeMock.mockResolvedValue(brandWithPartner({ name: 'Renamed' }))
+
+        renderApp('/')
+
+        await waitFor(() => expect(getMeMock).toHaveBeenCalled())
+        await waitFor(() => expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).name).toBe('Renamed'))
+        expect(clearApiCache).not.toHaveBeenCalled()
     })
 
     // The SSE frame only reaches a live stream. A phone that was backgrounded or

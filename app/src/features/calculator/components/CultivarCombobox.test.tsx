@@ -76,6 +76,17 @@ describe('CultivarCombobox', () => {
         expect(await screen.findByText('Nenhuma cultivar encontrada')).toBeInTheDocument()
     })
 
+    // An empty list before the first load is not "no match": the seller would give up on the app.
+    it('says it is loading, not that nothing matched, while the list is still on its way', async () => {
+        const user = userEvent.setup()
+        render(<CultivarCombobox label="Cultivar" value="" groups={[]} loading onChange={vi.fn()} />)
+
+        await user.click(screen.getByRole('combobox'))
+
+        expect(await screen.findByText('Carregando cultivares…')).toBeInTheDocument()
+        expect(screen.queryByText('Nenhuma cultivar encontrada')).not.toBeInTheDocument()
+    })
+
     it('choosing an item calls onChange with its name and shows it', async () => {
         const onChange = vi.fn()
         const user = userEvent.setup({ delay: TYPING_DELAY_MS })

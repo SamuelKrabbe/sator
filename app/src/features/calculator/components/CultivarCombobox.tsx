@@ -14,10 +14,12 @@ interface CultivarComboboxProps {
     recentNames?: string[]
     onChange: (name: string) => void
     errorText?: string
+    // The list has not landed yet; an empty picker then is not "no match".
+    loading?: boolean
     disabled?: boolean
 }
 
-export function CultivarCombobox({ label, value, groups, recentNames = [], onChange, errorText, disabled = false }: CultivarComboboxProps) {
+export function CultivarCombobox({ label, value, groups, recentNames = [], onChange, errorText, loading = false, disabled = false }: CultivarComboboxProps) {
     const { t } = useLanguage()
     const inputRef = useRef<HTMLInputElement>(null)
     const advanceOnClose = useRef(false)
@@ -124,7 +126,7 @@ export function CultivarCombobox({ label, value, groups, recentNames = [], onCha
                             px={1}
                         >
                             <Combobox.Empty textStyle="body" color="muted" px={3} py={3}>
-                                {t('calculator.noCultivarMatch')}
+                                {t(loading ? 'calculator.cultivarsLoading' : 'calculator.noCultivarMatch')}
                             </Combobox.Empty>
                             {visibleGroups.map((group) => (
                                 <Combobox.ItemGroup key={group.label} _notFirst={{ mt: 2 }}>

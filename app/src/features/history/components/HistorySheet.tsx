@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { Box, Button, Flex, Text } from '@chakra-ui/react'
 import { useNavigate } from 'react-router-dom'
 import { MdCheck, MdHistory, MdIosShare, MdOutlinePushPin, MdPictureAsPdf, MdPushPin } from 'react-icons/md'
@@ -14,15 +14,13 @@ import { computeAreaResult } from '@/features/calculator/utils/areaResult'
 import { buildComparisonShareText, buildResultShareText } from '@/features/calculator/utils/shareText'
 import { useLanguage } from '@/i18n'
 import { shareOrCopyText } from '@/lib/share'
+import { dateTimeFormat } from '@/utils/formatting'
 import { useHistoryEntries } from '../hooks/useHistoryEntries'
 import { HISTORY_PINNED_MAX, clearLocalHistory, deleteHistory, putHistory } from '../storage/historyStorage'
 import { isComparisonHistory, type CalculationHistoryEntry, type HistoryEntry } from '../types'
 import { groupByDay } from '../utils/groupByDay'
 import {
-  historyClientLine,
-  historyHeadline,
-  historyResultLine,
-  historyRowLabel,
+  historyRowText,
   matchesHistoryQuery,
 } from '../utils/historyRow'
 import { HistoryAvatar, HistoryRow, type HistoryRowAction } from './HistoryRow'
@@ -39,6 +37,8 @@ const ComparisonPdfDialog = lazy(() =>
 // Below this the list fits a screen, and a search box would only be a thing to skip.
 const SEARCH_FROM = 6
 
+const SEARCH_HEIGHT_VAR = '--history-search-height'
+
 interface HistorySheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -52,8 +52,22 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
   const [withPdfOnly, setWithPdfOnly] = useState(false)
   const [confirmingClear, setConfirmingClear] = useState(false)
   const [resharing, setResharing] = useState<HistoryEntry | null>(null)
-  // Day headers stick just under the search block, whose height changes with the chip.
-  const [searchHeight, setSearchHeight] = useState(0)
+  // Day headers stick just under the search block, whose height changes with the chip. The
+  // height goes in a CSS variable on the sheet body: as state it re-rendered every row.
+  const [searchNode, setSearchNode] = useState<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const host = searchNode?.parentElement
+    if (!searchNode || !host || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() =>
+      host.style.setProperty(SEARCH_HEIGHT_VAR, `${searchNode.offsetHeight}px`),
+    )
+    observer.observe(searchNode)
+    return () => {
+      observer.disconnect()
+      host.style.removeProperty(SEARCH_HEIGHT_VAR)
+    }
+  }, [searchNode])
 
   const showSearch = entries.length >= SEARCH_FROM
   const hasPdf = entries.some((entry) => entry.frozenAt)
@@ -61,19 +75,35 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
   // leave an empty list with nothing to undo it.
   const activeQuery = showSearch ? query : ''
   const onlyPdf = showSearch && hasPdf && withPdfOnly
+  // The box stays responsive while the list catches up with it.
+  const listQuery = useDeferredValue(activeQuery)
 
-  const visible = entries.filter(
-    (entry) => (!onlyPdf || entry.frozenAt) && matchesHistoryQuery(entry, activeQuery, t),
-  )
-  const pinned = visible.filter((entry) => entry.pinned)
-  const days = groupByDay(
-    visible.filter((entry) => !entry.pinned),
-    loadedAt,
-    locale,
-    { today: t('history.today'), yesterday: t('history.yesterday') },
-  )
-  const timeFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' })
-  const textContext = { t, locale, language }
+  const { visible, pinned, days } = useMemo(() => {
+    const matching = entries.filter(
+      (entry) => (!onlyPdf || entry.frozenAt) && matchesHistoryQuery(entry, listQuery, t),
+    )
+    return {
+      visible: matching,
+      pinned: matching.filter((entry) => entry.pinned),
+      days: groupByDay(
+        matching.filter((entry) => !entry.pinned),
+        loadedAt,
+        locale,
+        { today: t('history.today'), yesterday: t('history.yesterday') },
+      ),
+    }
+  }, [entries, onlyPdf, listQuery, loadedAt, locale, t])
+
+  // Built once per list, not per render: a keystroke in the search re-renders every row.
+  const rowTexts = useMemo(() => {
+    const format = dateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' })
+    return new Map(
+      entries.map((entry) => {
+        const time = format.format(entry.at)
+        return [entry.id, { time, ...historyRowText(entry, { t, locale, language, time }) }] as const
+      }),
+    )
+  }, [entries, t, locale, language])
 
   const restore = (entry: CalculationHistoryEntry) => {
     // Replaces the entry that holds ?history, so the sheet closes with the navigation and
@@ -185,7 +215,8 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
   ]
 
   const renderRow = (entry: HistoryEntry) => {
-    const clientLine = historyClientLine(entry, t)
+    const text = rowTexts.get(entry.id)
+    if (!text) return null
     return (
       <HistoryRow
         key={entry.id}
@@ -196,10 +227,10 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
             <HistoryAvatar kind="initial" initial={entry.cultivarName.charAt(0).toUpperCase()} />
           )
         }
-        headline={historyHeadline(entry, textContext)}
-        supporting={[historyResultLine(entry, textContext), ...(clientLine ? [clientLine] : [])]}
-        time={timeFormat.format(entry.at)}
-        label={historyRowLabel(entry, { ...textContext, time: timeFormat.format(entry.at) })}
+        headline={text.headline}
+        supporting={text.supporting}
+        time={text.time}
+        label={text.label}
         moreLabel={t('history.moreActions')}
         removeLabel={t('history.removeLabel')}
         actions={actionsFor(entry)}
@@ -209,7 +240,7 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
     )
   }
 
-  const renderGroup = (label: string, group: HistoryEntry[], stickyTop: number) => (
+  const renderGroup = (label: string, group: HistoryEntry[]) => (
     <Box as="section" key={label}>
       {/* Sticky under the search, so the day stays named while its rows scroll. */}
       <Text
@@ -217,7 +248,7 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
         textStyle="label"
         color="muted"
         position="sticky"
-        top={`${stickyTop}px`}
+        top={`var(${SEARCH_HEIGHT_VAR}, 0px)`}
         zIndex={1}
         bg="surface"
         px={4}
@@ -267,9 +298,7 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
           <>
             {showSearch && (
               <Box
-                ref={(node: HTMLDivElement | null) => {
-                  if (node) setSearchHeight(node.offsetHeight)
-                }}
+                ref={setSearchNode}
                 position="sticky"
                 top={0}
                 zIndex={2}
@@ -300,12 +329,12 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
             )}
             {hasNoMatch ? (
               <Text textStyle="body" color="muted" textAlign="center" py={8} px={4}>
-                {t('history.noMatch', { query: activeQuery })}
+                {t('history.noMatch', { query: listQuery })}
               </Text>
             ) : (
               <>
-                {pinned.length > 0 && renderGroup(t('history.pinnedGroup'), pinned, searchHeight)}
-                {days.map((day) => renderGroup(day.label, day.entries, searchHeight))}
+                {pinned.length > 0 && renderGroup(t('history.pinnedGroup'), pinned)}
+                {days.map((day) => renderGroup(day.label, day.entries))}
               </>
             )}
           </>

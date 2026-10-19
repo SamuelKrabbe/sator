@@ -685,6 +685,45 @@ describe('useSPVCalculator history', () => {
     expect((await stored())[0].areaHa).toBe('12,5')
   })
 
+  // Every keystroke used to cost two readwrite transactions on a phone already busy
+  // painting; only the settled value is worth one.
+  it('typing an area writes the history once, after the typing settles', async () => {
+    const { result } = renderHook(() => useSPVCalculator())
+    await calculateWith(result, filled())
+    vi.mocked(putHistory).mockClear()
+
+    for (const typed of ['1', '12', '12,', '12,5']) {
+      act(() => { result.current.setAreaInput(typed) })
+    }
+    await new Promise((resolve) => setTimeout(resolve, 900))
+
+    expect(putHistory).toHaveBeenCalledTimes(1)
+    expect((await stored())[0].areaHa).toBe('12,5')
+  })
+
+  it('an area typed just before the calculation is cleared still reaches its entry', async () => {
+    const { result } = renderHook(() => useSPVCalculator())
+    await calculateWith(result, filled())
+
+    act(() => { result.current.setAreaInput('9') })
+    act(() => { result.current.clearForm() })
+    await new Promise((resolve) => setTimeout(resolve, 900))
+
+    expect((await stored())[0].areaHa).toBe('9')
+  })
+
+  it('an area typed just before the field unmounts is still stored', async () => {
+    const { result, unmount } = renderHook(() => useSPVCalculator())
+    await calculateWith(result, filled())
+
+    const patched = nextWrite()
+    act(() => { result.current.setAreaInput('7,5') })
+    unmount()
+    await patched
+
+    expect((await stored())[0].areaHa).toBe('7,5')
+  })
+
   it('a failing IndexedDB write warns and leaves the result on screen', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.mocked(putHistory).mockRejectedValueOnce(new Error('quota exceeded'))

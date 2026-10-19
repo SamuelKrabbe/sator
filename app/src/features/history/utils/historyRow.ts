@@ -52,10 +52,21 @@ export function historyClientLine(entry: HistoryEntry, t: Translate): string {
   return entry.clientName ?? entry.farmName ?? ''
 }
 
-export function historyRowLabel(entry: HistoryEntry, { time, ...context }: TextContext & { time: string }): string {
-  return [historyHeadline(entry, context), historyResultLine(entry, context), historyClientLine(entry, context.t), time]
-    .filter(Boolean)
-    .join(', ')
+// The three strings a row shows, built once: the screen-reader label repeats the headline
+// and result line, which cost a formatter call each when built again for it.
+export function historyRowText(entry: HistoryEntry, { time, ...context }: TextContext & { time: string }) {
+  const headline = historyHeadline(entry, context)
+  const resultLine = historyResultLine(entry, context)
+  const clientLine = historyClientLine(entry, context.t)
+  return {
+    headline,
+    supporting: clientLine ? [resultLine, clientLine] : [resultLine],
+    label: [headline, resultLine, clientLine, time].filter(Boolean).join(', '),
+  }
+}
+
+export function historyRowLabel(entry: HistoryEntry, context: TextContext & { time: string }): string {
+  return historyRowText(entry, context).label
 }
 
 export function matchesHistoryQuery(entry: HistoryEntry, query: string, t: Translate): boolean {

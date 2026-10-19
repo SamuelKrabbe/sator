@@ -3,6 +3,8 @@ import type { AuthBrandResponse } from '@/features/partners'
 import type { CultivarResponse } from '@/features/cultivars'
 import type { StandardWithPms } from '@/features/standards'
 import { calculateResults, type FormState } from '@/features/calculator'
+import { deleteAllCultivars } from '@/features/cultivars'
+import { replaceAllStandards } from '@/features/standards/storage'
 import { toaster } from '@/components/ui'
 import { formatCountValue, formatCurrency } from '@/utils/formatting'
 import { parseCalculatedNumber } from '@/utils/numbers'
@@ -640,6 +642,44 @@ describe('SPVCalculator flow', () => {
         await act(() => new Promise((r) => setTimeout(r, 150)))
         const method = screen.getByRole('combobox', { name: 'Método de plantio' })
         expect(method).toHaveAttribute('aria-expanded', 'false')
+    }, 15000)
+})
+
+describe('SPVCalculator first load', () => {
+    beforeEach(() => {
+        acceptLegalTerms()
+        localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify(brand()))
+    })
+
+    // Before the lists land, "Nenhuma cultivar" and a lone "Outro" read as the final answer.
+    it('says loading, not none, while the cultivars and the standards are still on their way', async () => {
+        let resolveCultivars: (rows: CultivarResponse[]) => void = () => {}
+        let resolveStandards: (rows: StandardWithPms[]) => void = () => {}
+        getCultivarsMock.mockReturnValue(new Promise((resolve) => { resolveCultivars = resolve }))
+        getCultivarsWithDetailsMock.mockReturnValue(new Promise(() => {}))
+        getStandardsMock.mockReturnValue(new Promise((resolve) => { resolveStandards = resolve }))
+        // Earlier tests leave rows in the fake IndexedDB; a cache hit is not a first load.
+        await deleteAllCultivars()
+        await replaceAllStandards([], brand().id)
+        const user = userEvent.setup()
+
+        renderApp({ pathname: '/' })
+
+        const [cultivarBox, standardSelect] = await waitFor(() => {
+            const combos = screen.getAllByRole('combobox')
+            expect(combos).toHaveLength(3)
+            return combos
+        })
+        expect(standardSelect).toHaveAttribute('aria-busy', 'true')
+        await user.click(cultivarBox)
+        expect(await screen.findByText('Carregando cultivares…')).toBeInTheDocument()
+        expect(screen.queryByText('Nenhuma cultivar encontrada')).not.toBeInTheDocument()
+
+        await act(async () => {
+            resolveStandards(standards())
+            resolveCultivars([cultivar()])
+        })
+        await waitFor(() => expect(screen.getAllByRole('combobox')[1]).not.toHaveAttribute('aria-busy'))
     }, 15000)
 })
 

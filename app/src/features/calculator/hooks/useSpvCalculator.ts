@@ -21,12 +21,14 @@ import { useLanguage } from '@/i18n';
 import { removeSession, writeSession } from '@/lib/sessionStore';
 import { warnPersistenceFailed } from './persistence';
 import { useComparisons, type AddResult } from './useComparisons';
+import { useSettledCommit } from './useSettledCommit';
 
 // Android discards backgrounded PWAs, which reloads and wipes useState;
 // sessionStorage survives that but still clears when the tab closes.
 const FORM_STORAGE_KEY = 'spv-calculator-form';
 const RESULT_STORAGE_KEY = 'spv-calculator-result';
 const AREA_STORAGE_KEY = 'spv-calculator-area';
+const AREA_PATCH_DELAY_MS = 500;
 
 function readAreaFromStorage(): string {
   try {
@@ -68,6 +70,7 @@ export function useSPVCalculator() {
     brsStandards,
     brsStandardsLoading,
     brsStandardsError,
+    isLoading: standardsListLoading,
   } = useStandards();
   const { brand } = useAuth();
   const [form, setForm] = useState<FormState>(readFormFromStorage);
@@ -86,7 +89,8 @@ export function useSPVCalculator() {
   // licensed brand is already looking at the right list.
   const useBrsStandards = isBrsCultivar && brand?.can_sell_brs !== true;
   const activeStandards = useBrsStandards ? brsStandards : standards;
-  const standardsLoading = useBrsStandards ? brsStandardsLoading : false;
+  // Until the first read settles the list is only "Outro", which a seller in a hurry takes.
+  const standardsLoading = useBrsStandards ? brsStandardsLoading : standardsListLoading;
   const standardsError = useBrsStandards ? brsStandardsError : null;
 
   // An SSE sync can replace either list under a held selection, leaving a blank select
@@ -155,10 +159,13 @@ export function useSPVCalculator() {
   }, [result, t]);
 
   // The area is read from the field, not from the entry: it is what the seller is looking at.
-  const patchHistoryArea = history.patchArea;
+  // Settled, not per keystroke: each patch is two IndexedDB transactions on a busy phone.
+  // Flushed before every record, freeze and end, so the area reaches the entry it was typed for.
+  const { schedule: scheduleAreaPatch, flush: flushAreaPatch } = useSettledCommit(history.patchArea, AREA_PATCH_DELAY_MS);
   useEffect(() => {
-    if (result) patchHistoryArea(areaInput);
-  }, [areaInput, result, patchHistoryArea]);
+    if (result) scheduleAreaPatch(areaInput);
+    else flushAreaPatch();
+  }, [areaInput, result, scheduleAreaPatch, flushAreaPatch]);
 
   const snapshot = (forForm: FormState, forResult: Result): HistorySnapshot => ({
     cultivarName: forForm.cultivarName,
@@ -176,12 +183,14 @@ export function useSPVCalculator() {
     if (resolved.weightPerHectare !== form.weightPerHectare) setForm(resolved);
     const newResult = calculateResults(resolved, selectedCultivar, activeStandards, language);
     setResult(newResult);
+    flushAreaPatch();
     history.record(snapshot(resolved, newResult));
     return newResult;
   };
 
   // Called once a PDF has actually left the app, with the names typed for it.
   const freezeHistory = (client: DeliveredClient) => {
+    flushAreaPatch();
     history.freeze(client, result ? snapshot(form, result) : null);
   };
 
@@ -203,6 +212,7 @@ export function useSPVCalculator() {
     // Same effect as editing any field: the user must Calculate again before
     // adding, which stops an identical entry being added twice by accident.
     setResult(null);
+    flushAreaPatch();
     history.end();
     return 'added';
   };
@@ -211,6 +221,7 @@ export function useSPVCalculator() {
     setForm(emptyForm);
     setResult(null);
     setAreaInput('');
+    flushAreaPatch();
     history.end();
   };
 
@@ -229,6 +240,7 @@ export function useSPVCalculator() {
     setAreaInput(areaHa);
     setResult(null);
     setPendingRecalc(nextForm);
+    flushAreaPatch();
     history.end();
   };
 

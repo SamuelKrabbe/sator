@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext, getMe, logout } from "@/features/auth";
-import { type SessionEndReason, SSE_ENTITIES, useEntitySync, useEvents } from "@/features/events";
+import { type SessionEndReason, SSE_ENTITIES, clearLastEvent, useEntitySync, useEvents } from "@/features/events";
 import { ApiError } from "@/lib/api";
 import {
     type AuthBrandResponse,
@@ -14,6 +14,7 @@ import { deleteAllStandards, deleteAllBrsStandards } from "@/features/standards"
 import { deleteCachedBrsBrand } from "@/features/brs";
 import { deleteAllLogos } from '@/features/images/storage/logoCache';
 import { clearImageCache } from '@/lib/imageCache';
+import { clearApiCache } from '@/lib/apiCache';
 import { removeSession } from '@/lib/sessionStore';
 import { clearSyncStamps } from '@/lib/syncStamps';
 // By path: the history feature imports calculator code, which imports this provider's barrel.
@@ -105,7 +106,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     useEffect(() => bindSession(brand?.id ?? null), [brand?.id, bindSession]);
 
+    // Seeded from the cached brand, so a launch or a refresh of the same brand sweeps nothing.
+    const brandIdRef = useRef(brand?.id ?? null);
+
     const setBrand = useCallback((newBrand: AuthBrandResponse | null) => {
+        if (newBrand && newBrand.id !== brandIdRef.current) clearApiCache();
+        brandIdRef.current = newBrand?.id ?? null;
         if (newBrand) {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(newBrand));
@@ -132,6 +138,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         removeSession(CALCULATOR_HISTORY_SESSION_STORAGE_KEY);
         warnOnFailure("clearLocalHistory", clearLocalHistory());
         clearSyncStamps();
+        clearApiCache();
+        warnOnFailure("clearLastEvent", clearLastEvent());
         navigate("/sign-in", reason ? { state: { reason } } : undefined);
     }, [navigate, setBrand]);
 
