@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/google/uuid"
@@ -217,17 +218,23 @@ func TestValidateCreate_NamesAreTrimmedAndCappedAtTwoHundredRunes(t *testing.T) 
 		t.Fatalf("200 runes must be accepted: %v", err)
 	}
 
-	for name, mutate := range map[string]func(*CreateNegotiationRequest){
-		"client":   func(r *CreateNegotiationRequest) { r.ClientName = strings.Repeat("ã", 201) },
-		"farm":     func(r *CreateNegotiationRequest) { r.FarmName = strings.Repeat("x", 201) },
-		"cultivar": func(r *CreateNegotiationRequest) { r.Items[0].CultivarName = strings.Repeat("x", 201) },
-		"standard": func(r *CreateNegotiationRequest) { r.Items[0].StandardName = strings.Repeat("x", 201) },
-	} {
-		t.Run(name, func(t *testing.T) {
-			r := validRequest()
-			mutate(&r)
-			requireInvalid(t, r)
-		})
+	// The app drops a record the API rejects, so a pasted legal name is cut, never refused.
+	r = validRequest()
+	r.ClientName = strings.Repeat("ã", 199) + " " + strings.Repeat("x", 50)
+	r.FarmName = strings.Repeat("x", 201)
+	r.Items[0].CultivarName = strings.Repeat("x", 201)
+	r.Items[0].StandardName = strings.Repeat("x", 201)
+	got, err = validateCreate(r, testNow)
+	if err != nil {
+		t.Fatalf("long names must be kept: %v", err)
+	}
+	if got.ClientName != strings.Repeat("ã", 199) {
+		t.Fatalf("expected the client name cut to 200 runes and trimmed, got %q", got.ClientName)
+	}
+	for field, v := range map[string]string{"farm": got.FarmName, "cultivar": got.Items[0].CultivarName, "standard": got.Items[0].StandardName} {
+		if utf8.RuneCountInString(v) != 200 {
+			t.Fatalf("expected %s cut to 200 runes, got %d", field, utf8.RuneCountInString(v))
+		}
 	}
 }
 

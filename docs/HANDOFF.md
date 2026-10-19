@@ -362,7 +362,7 @@ processing.
 
 ### 3.3c Usage
 
-Once per local day per brand `app/` sends `POST /usage/ping` (`brandOnly`, 204, no
+Once per Brasília day per brand `app/` sends `POST /usage/ping` (`brandOnly`, 204, no
 event) with a random device id that survives sign-out. The server stamps the row with
 its own Brasília day and the geo of the request IP (the IP is not stored) into
 `usage_days`, one row per code, device and day, migration `00032`. Raw rows are access

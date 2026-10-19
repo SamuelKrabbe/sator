@@ -31,8 +31,8 @@ func invalid(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", myerrors.ErrInvalidNegotiation, fmt.Sprintf(format, args...))
 }
 
-// Returns the request cleaned: names trimmed, items in position order, no-area items
-// zeroed and delivered_at clamped, since a wrong device clock must not lose the record.
+// Returns the request cleaned: names trimmed and cut, items in position order, no-area items
+// zeroed and delivered_at clamped, since a rejected record is one the app drops for good.
 func validateCreate(req CreateNegotiationRequest, now time.Time) (CreateNegotiationRequest, error) {
 	if req.ID == uuid.Nil {
 		return req, invalid("id is required")
@@ -50,13 +50,8 @@ func validateCreate(req CreateNegotiationRequest, now time.Time) (CreateNegotiat
 		return req, invalid("delivered_at is required")
 	}
 
-	var err error
-	if req.ClientName, err = cleanName("client_name", req.ClientName); err != nil {
-		return req, err
-	}
-	if req.FarmName, err = cleanName("farm_name", req.FarmName); err != nil {
-		return req, err
-	}
+	req.ClientName = cleanName(req.ClientName)
+	req.FarmName = cleanName(req.FarmName)
 
 	if req.DeliveredAt.After(now) {
 		req.DeliveredAt = now
@@ -78,6 +73,7 @@ func validateCreate(req CreateNegotiationRequest, now time.Time) (CreateNegotiat
 		if int(items[i].Position) != i {
 			return req, invalid("item positions must be 0..%d", want-1)
 		}
+		var err error
 		if items[i], err = cleanItem(items[i]); err != nil {
 			return req, err
 		}
@@ -87,22 +83,12 @@ func validateCreate(req CreateNegotiationRequest, now time.Time) (CreateNegotiat
 }
 
 func cleanItem(it CreateItemRequest) (CreateItemRequest, error) {
-	var err error
-	if it.CultivarName, err = cleanName("cultivar_name", it.CultivarName); err != nil {
-		return it, err
-	}
+	it.CultivarName = cleanName(it.CultivarName)
 	if it.CultivarName == "" {
 		return it, invalid("cultivar_name is required")
 	}
-	for field, p := range map[string]*string{
-		"standard_ref":      &it.StandardRef,
-		"standard_name":     &it.StandardName,
-		"plantation_method": &it.PlantationMethod,
-		"quantity_mode":     &it.QuantityMode,
-	} {
-		if *p, err = cleanName(field, *p); err != nil {
-			return it, err
-		}
+	for _, p := range []*string{&it.StandardRef, &it.StandardName, &it.PlantationMethod, &it.QuantityMode} {
+		*p = cleanName(*p)
 	}
 
 	if it.AreaHa != nil {
@@ -135,12 +121,12 @@ func cleanItem(it CreateItemRequest) (CreateItemRequest, error) {
 	return it, nil
 }
 
-func cleanName(field, v string) (string, error) {
+func cleanName(v string) string {
 	v = strings.TrimSpace(v)
 	if utf8.RuneCountInString(v) > maxNameRunes {
-		return "", invalid("%s exceeds %d characters", field, maxNameRunes)
+		v = strings.TrimSpace(string([]rune(v)[:maxNameRunes]))
 	}
-	return v, nil
+	return v
 }
 
 func checkBounded(field string, v, max float64) error {

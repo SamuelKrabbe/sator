@@ -10,11 +10,8 @@ let sessionDeviceId: string | null = null
 // A mount, a brand change and a visibility event can land together: one post per brand.
 const inFlight = new Set<string>()
 
-function localDay(now: Date): string {
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${now.getFullYear()}-${month}-${day}`
-}
+// The server stamps the Brasília day; gating on the device's own day lost late evenings west of it.
+const brasiliaDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' })
 
 function deviceId(): string {
   try {
@@ -39,7 +36,7 @@ function pingedOn(brandId: string): string | null {
 
 async function ping(brandId: string): Promise<void> {
   if (navigator.onLine === false || inFlight.has(brandId)) return
-  const today = localDay(new Date())
+  const today = brasiliaDay.format(new Date())
   if (pingedOn(brandId) === today) return
 
   inFlight.add(brandId)

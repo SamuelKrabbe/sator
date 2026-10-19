@@ -43,7 +43,7 @@ describe('useUsagePing', () => {
         localStorage.clear()
     })
 
-    it('posts once on mount and stores the local date under the brand key', async () => {
+    it('posts once on mount and stores the day under the brand key', async () => {
         renderHook(() => useUsagePing())
 
         await waitFor(() => expect(localStorage.getItem('usage-ping:brand-a')).toBe('2026-10-19'))
@@ -51,11 +51,12 @@ describe('useUsagePing', () => {
         expect(bodyOf(0).device_id).toBe(localStorage.getItem('usage-device-id'))
     })
 
-    it('uses the device calendar day, not UTC, near midnight', async () => {
-        vi.setSystemTime(new Date(2026, 9, 19, 23, 30, 0))
+    it('uses the Brasília day the server stamps, not the device day', async () => {
+        // 23:30 on the 19th in Cuiabá (UTC-4) is already the 20th in Brasília.
+        vi.setSystemTime(new Date('2026-10-20T03:30:00Z'))
         renderHook(() => useUsagePing())
 
-        await waitFor(() => expect(localStorage.getItem('usage-ping:brand-a')).toBe('2026-10-19'))
+        await waitFor(() => expect(localStorage.getItem('usage-ping:brand-a')).toBe('2026-10-20'))
     })
 
     it('posts nothing on a second mount the same day', async () => {

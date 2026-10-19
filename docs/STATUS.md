@@ -201,7 +201,7 @@ Open debt, honestly:
 ## Landed: daily usage signal and the Uso report, 2026-10-19 (5.22.0, `development`)
 
 Batch C of the negotiations plan (`docs/superpowers/plans/2026-10-18-negotiations-usage-reports.md`).
-The app pings once per local day per brand and the console reports on it. What exists:
+The app pings once per Brasília day per brand and the console reports on it. What exists:
 
 - **API.** `usage` domain, migration `00032`: `usage_days` (one row per code, device and
   Brasília day, geo from the IP at receipt, no IP stored), purged after six months by a
@@ -216,7 +216,7 @@ The app pings once per local day per brand and the console reports on it. What e
   `internal/reportquery`, shared with `negotiation`. New error `ErrInvalidUsagePing`
   (`invalid_usage_ping`, 400).
 - **App.** `features/usage`, `useUsagePing` in `Layout` after legal acceptance. Once per
-  local day per brand (`usage-ping:{brandId}`), device id a random UUID (`usage-device-id`)
+  Brasília day per brand (`usage-ping:{brandId}`), device id a random UUID (`usage-device-id`)
   kept across sign-out, skipped offline; a failure is dropped and retried on the next mount
   or resume. The body is only `device_id`, no time zone.
 - **Admin.** Relatórios › Uso (`/reports/usage`, `nav.usage`, plus a row in the mobile
@@ -238,6 +238,19 @@ Open debt, honestly:
   narrows what is collected.
 - A range starting mid-month in the rollup era reads the whole month; the `rollup` note on
   the page says so.
+- Deleting a code cascades its raw `usage_days` rows, so its usage in months not yet rolled
+  up (the current one, and the last until the next month's first ping) never reaches the
+  rollups. The PK holds `partner_brand_id`, so `SET NULL` needs a snapshotted code first.
+- A ping for the last day of a month that commits after the next month's first ping took the
+  claim is never folded; the window is sub-second at Brasília midnight.
+- `POST /negotiations` answers 200 on an id conflict without checking the row is the
+  caller's, so a guessed v4 UUID from another brand is reported stored and lost.
+
+Fixed from the pre-merge review (5.22.1): the API answered 400 to a name over 200 runes and
+the app drops any record a 4xx refuses, so a pasted long client name lost the negotiation;
+the API now cuts names to 200 runes instead. The ping's once-a-day gate used the
+device's day while the server stamps Brasília's, so late evenings west of Brasília went
+unrecorded; it now gates on the Brasília day.
 
 ## Fixed: a startup update could blank the screen, 2026-10-18 (5.17.1)
 
