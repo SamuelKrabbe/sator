@@ -43,7 +43,7 @@ func (s usageSeed) forCode(pbID string) usageSeed {
 
 func usageInsert(rows []usageSeed) (string, []any) {
 	var sb strings.Builder
-	sb.WriteString(`INSERT INTO usage_days (partner_brand_id, brand_id, partner_id, device_id, day,
+	sb.WriteString(`INSERT INTO usage_days (partner_brand_id, code, brand_id, partner_id, device_id, day,
 		geo_city, geo_state, device_type) VALUES `)
 	args := make([]any, 0, len(rows)*8)
 	for i, r := range rows {
@@ -51,8 +51,8 @@ func usageInsert(rows []usageSeed) (string, []any) {
 			sb.WriteString(", ")
 		}
 		n := i * 8
-		fmt.Fprintf(&sb, "($%d::uuid, $%d::uuid, $%d::uuid, $%d::uuid, $%d::date, $%d, $%d, $%d)",
-			n+1, n+2, n+3, n+4, n+5, n+6, n+7, n+8)
+		fmt.Fprintf(&sb, "($%d::uuid, (SELECT code FROM partner_brands WHERE id = $%d::uuid), $%d::uuid, $%d::uuid, $%d::uuid, $%d::date, $%d, $%d, $%d)",
+			n+1, n+1, n+2, n+3, n+4, n+5, n+6, n+7, n+8)
 		args = append(args, r.pbID, r.brandID, r.partnerID, r.device, r.day.Format(dayFmt), r.city, r.state, r.deviceType)
 	}
 	return sb.String(), args
@@ -355,6 +355,69 @@ func TestUsageRollup_ASecondTransactionTakesOverWhenTheFirstAborts(t *testing.T)
 	}
 	if n := e.countRows(t, `SELECT count(*) FROM usage_rollup_months`); n != 1 {
 		t.Fatalf("expected one claim, got %d", n)
+	}
+}
+
+// Deleting a code must not take its usage with it: open months still fold under its code,
+// and the raw window still reports it.
+func TestUsageRollup_ADeletedCodeKeepsItsUsage(t *testing.T) {
+	e := newTestEnv(t)
+	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
+	b := e.newSellerWorld(t, "Beta", "beta", "8002")
+	today := e.brtToday(t)
+	old := monthStart(today, 8)
+	yesterday := daysAgo(today, 1)
+	e.seedUsageSilently(t,
+		a.use(uuid.NewString(), old.AddDate(0, 0, 1), "Sorriso", "MT"),
+		a.use(uuid.NewString(), old.AddDate(0, 0, 2), "Lucas", "MT"),
+		a.use(uuid.NewString(), yesterday, "Sorriso", "MT"),
+	)
+	if _, err := e.pool.Exec(context.Background(), `DELETE FROM partner_brands WHERE id = $1`, a.brand.CodeID); err != nil {
+		t.Fatalf("deleting the code: %v", err)
+	}
+	e.seedUsage(t, b.use(uuid.NewString(), today, "Rio Verde", "GO"))
+
+	if got := e.codeMonths(t, old)["8001"]; got.days != 2 {
+		t.Fatalf("the deleted code's open month must fold with 2 days, got %+v", got)
+	}
+	var places, stateDays int
+	if err := e.pool.QueryRow(context.Background(), `
+		SELECT count(*), MAX(state_days_active) FROM usage_monthly_places WHERE code = '8001' AND month = $1::date`,
+		ds(old)).Scan(&places, &stateDays); err != nil {
+		t.Fatalf("reading places: %v", err)
+	}
+	if places != 2 || stateDays != 2 {
+		t.Fatalf("expected two city rows with 2 days in the state, got %d rows and %d days", places, stateDays)
+	}
+
+	r := rng(yesterday, yesterday)
+	s := e.usageSummary(t, b.owner, r)
+	wantInt(t, "deleted code's active codes", s.Totals.ActiveCodes, 1)
+	wantInt(t, "deleted code's days", s.Totals.DaysOfUse, 1)
+	byCode := e.usageBreakdown(t, b.owner, r+"&dimension=code")
+	if len(byCode.Rows) != 1 || !strings.HasPrefix(byCode.Rows[0].Label, "8001") {
+		t.Fatalf("the deleted code must still be listed under its code, got %+v", byCode.Rows)
+	}
+}
+
+// A ping stamped just before Brasília midnight can commit after the month turns, so the
+// month it belongs to is not claimed until a day later.
+func TestUsageRollup_AMonthIsClaimableOnlyFromTheSecondOfTheNext(t *testing.T) {
+	e := newTestEnv(t)
+	for at, want := range map[string]string{
+		"2026-10-31 23:59:59-03": "2026-10-01",
+		"2026-11-01 00:30:00-03": "2026-10-01",
+		"2026-11-01 23:59:59-03": "2026-10-01",
+		"2026-11-02 00:00:00-03": "2026-11-01",
+		"2026-11-02 02:30:00Z":   "2026-10-01",
+	} {
+		var got time.Time
+		if err := e.pool.QueryRow(context.Background(), `SELECT usage_claim_horizon($1::timestamptz)`, at).Scan(&got); err != nil {
+			t.Fatalf("horizon at %s: %v", at, err)
+		}
+		if ds(got) != want {
+			t.Fatalf("at %s the horizon must be %s, got %s", at, want, ds(got))
+		}
 	}
 }
 

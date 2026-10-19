@@ -257,7 +257,7 @@ type RefreshToken struct {
 }
 
 type UsageDay struct {
-	PartnerBrandID uuid.UUID   `json:"partner_brand_id"`
+	PartnerBrandID *uuid.UUID  `json:"partner_brand_id"`
 	BrandID        uuid.UUID   `json:"brand_id"`
 	PartnerID      uuid.UUID   `json:"partner_id"`
 	DeviceID       uuid.UUID   `json:"device_id"`
@@ -270,6 +270,7 @@ type UsageDay struct {
 	DeviceType     string      `json:"device_type"`
 	FirstSeenAt    time.Time   `json:"first_seen_at"`
 	LastSeenAt     time.Time   `json:"last_seen_at"`
+	Code           string      `json:"code"`
 }
 
 type UsageMonthlyCode struct {

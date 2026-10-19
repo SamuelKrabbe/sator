@@ -373,6 +373,9 @@ trigger first folds each complete month into `usage_monthly_codes` and
 `INSERT ... ON CONFLICT DO NOTHING RETURNING`: a concurrent statement blocks on it until the
 first commits (then skips) or aborts (then claims). Months are claimed oldest first, so two
 statements cannot deadlock, and the purge runs only after every month with rows is claimed.
+A month is claimable from the 2nd of the next (`usage_claim_horizon`, `00033`), since a claim
+is final and a ping stamped before midnight can commit after it. Rows snapshot the code and a
+deleted code only nulls `partner_brand_id`, so its usage still folds under that code.
 
 `/reports/usage/{summary,breakdown,inactive}` are `staffOrForbidBrand` and open to all
 staff. A range that reaches past the raw window reads the rollups: devices are null,

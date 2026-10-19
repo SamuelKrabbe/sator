@@ -88,6 +88,14 @@ func (s *Service) Create(
 		DeliveredAt:    req.DeliveredAt,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
+		owner, oerr := qtx.GetNegotiationOwner(ctx, req.ID)
+		if oerr != nil {
+			return false, fmt.Errorf("reading negotiation owner: %w", oerr)
+		}
+		// A replay of the caller's own record; anyone else's id must not be answered "stored".
+		if owner == nil || *owner != seller.ID {
+			return false, myerrors.ErrNegotiationIDTaken
+		}
 		return false, nil
 	}
 	if err != nil {

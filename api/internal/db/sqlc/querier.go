@@ -78,6 +78,7 @@ type Querier interface {
 	GetLegalAcceptance(ctx context.Context, arg GetLegalAcceptanceParams) (GetLegalAcceptanceRow, error)
 	GetLoginAnalyticsBreakdown(ctx context.Context, arg GetLoginAnalyticsBreakdownParams) ([]GetLoginAnalyticsBreakdownRow, error)
 	GetNegotiation(ctx context.Context, id uuid.UUID) (Negotiation, error)
+	GetNegotiationOwner(ctx context.Context, id uuid.UUID) (*uuid.UUID, error)
 	// Every report counts a negotiation by its first item (position 0): a comparison's
 	// second entry is stored but never added to a total. The range is half-open in
 	// America/Sao_Paulo so the delivered_at index is used and a late-evening row keeps its day.

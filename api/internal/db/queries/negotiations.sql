@@ -14,6 +14,9 @@ INSERT INTO negotiations (
 ON CONFLICT (id) DO NOTHING
 RETURNING id;
 
+-- name: GetNegotiationOwner :one
+SELECT partner_brand_id FROM negotiations WHERE id = sqlc.arg(id);
+
 -- name: InsertNegotiationItem :exec
 INSERT INTO negotiation_items (
     negotiation_id, position, cultivar_name, standard_ref, standard_name,

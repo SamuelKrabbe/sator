@@ -280,6 +280,26 @@ func TestNegotiations_RetryWithTheSameIDIsIdempotent(t *testing.T) {
 	}
 }
 
+// A 200 says "stored", so it must not answer a post whose id another code already holds.
+func TestNegotiations_SameIDFromAnotherCodeGets409(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Clash Co", "clash-co", "7009")
+	other := e.createBrand(t, w.owner, w.partner.ID, "Clash Co Other", "7010")
+	otherSeller := e.loginBrand(t, other.Code)
+
+	id := uuid.NewString()
+	if resp, body := e.doJSON(t, w.seller, http.MethodPost, "/negotiations", negotiationBody(id, nil)); resp.StatusCode != http.StatusCreated {
+		t.Fatalf("first post: expected 201, got %d: %s", resp.StatusCode, body.Error)
+	}
+	resp, body := e.doJSON(t, otherSeller, http.MethodPost, "/negotiations", negotiationBody(id, nil))
+	if resp.StatusCode != http.StatusConflict || body.Code != "negotiation_id_conflict" {
+		t.Fatalf("expected 409 negotiation_id_conflict, got %d %q: %s", resp.StatusCode, body.Code, body.Error)
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM negotiations WHERE id = $1 AND code = '7009'`, id); n != 1 {
+		t.Fatalf("the first code's row must stay as it was, got %d", n)
+	}
+}
+
 func TestNegotiations_InvalidBodiesGet400WithACode(t *testing.T) {
 	e := newTestEnv(t)
 	w := e.newSellerWorld(t, "Bad Co", "bad-co", "7006")

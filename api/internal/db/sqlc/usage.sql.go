@@ -113,8 +113,8 @@ const listUsageAggregates = `-- name: ListUsageAggregates :many
 WITH units AS (
     SELECT
         'raw'::text AS src,
-        u.partner_brand_id::text AS code_key,
-        pb.code::text AS code,
+        COALESCE(u.partner_brand_id::text, 'code:' || u.code) AS code_key,
+        COALESCE(pb.code, u.code)::text AS code,
         u.brand_id AS brand_id,
         u.partner_id AS partner_id,
         u.geo_city::text AS city,
@@ -130,7 +130,7 @@ WITH units AS (
         END) AS bucket,
         u.last_seen_at AS last_seen_at
     FROM usage_days u
-    JOIN partner_brands pb ON pb.id = u.partner_brand_id
+    LEFT JOIN partner_brands pb ON pb.id = u.partner_brand_id
     WHERE $7::date IS NOT NULL
       AND u.day >= $7::date AND u.day <= $8::date
       AND ($9::uuid IS NULL OR u.brand_id = $9::uuid)
@@ -327,9 +327,10 @@ func (q *Queries) ListUsageAggregates(ctx context.Context, arg ListUsageAggregat
 }
 
 const listUsageLastSeenByCode = `-- name: ListUsageLastSeenByCode :many
-SELECT s.partner_brand_id, MAX(s.seen)::timestamptz AS last_seen
+SELECT s.partner_brand_id::uuid AS partner_brand_id, MAX(s.seen)::timestamptz AS last_seen
 FROM (
-    SELECT partner_brand_id, MAX(last_seen_at) AS seen FROM usage_days GROUP BY partner_brand_id
+    SELECT partner_brand_id, MAX(last_seen_at) AS seen
+    FROM usage_days WHERE partner_brand_id IS NOT NULL GROUP BY partner_brand_id
     UNION ALL
     SELECT partner_brand_id, (MAX(last_day)::timestamp AT TIME ZONE 'America/Sao_Paulo')
     FROM usage_monthly_codes WHERE partner_brand_id IS NOT NULL GROUP BY partner_brand_id
@@ -366,11 +367,11 @@ func (q *Queries) ListUsageLastSeenByCode(ctx context.Context) ([]ListUsageLastS
 
 const upsertUsageDay = `-- name: UpsertUsageDay :execrows
 INSERT INTO usage_days (
-    partner_brand_id, brand_id, partner_id, device_id, day,
+    partner_brand_id, code, brand_id, partner_id, device_id, day,
     geo_city, geo_state, geo_country, browser, os, device_type
 )
 SELECT
-    pb.id, pb.brand_id, pb.partner_id, $1::uuid,
+    pb.id, pb.code, pb.brand_id, pb.partner_id, $1::uuid,
     (NOW() AT TIME ZONE 'America/Sao_Paulo')::date,
     $2::text, $3::text, $4::text,
     $5::text, $6::text, $7::text

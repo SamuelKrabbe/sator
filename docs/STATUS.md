@@ -238,19 +238,22 @@ Open debt, honestly:
   narrows what is collected.
 - A range starting mid-month in the rollup era reads the whole month; the `rollup` note on
   the page says so.
-- Deleting a code cascades its raw `usage_days` rows, so its usage in months not yet rolled
-  up (the current one, and the last until the next month's first ping) never reaches the
-  rollups. The PK holds `partner_brand_id`, so `SET NULL` needs a snapshotted code first.
-- A ping for the last day of a month that commits after the next month's first ping took the
-  claim is never folded; the window is sub-second at Brasília midnight.
-- `POST /negotiations` answers 200 on an id conflict without checking the row is the
-  caller's, so a guessed v4 UUID from another brand is reported stored and lost.
 
 Fixed from the pre-merge review (5.22.1): the API answered 400 to a name over 200 runes and
 the app drops any record a 4xx refuses, so a pasted long client name lost the negotiation;
 the API now cuts names to 200 runes instead. The ping's once-a-day gate used the
 device's day while the server stamps Brasília's, so late evenings west of Brasília went
 unrecorded; it now gates on the Brasília day.
+
+Fixed after it (5.22.2, migration `00033`):
+
+- Deleting a code cascaded its raw `usage_days` rows, so its usage in months not yet rolled
+  up was lost. Rows now snapshot the code, the link is `SET NULL` and the old key is a
+  unique index, so the rows fold and report under the deleted code.
+- A ping for a month's last day committing after the next month's first ping took the claim
+  was never folded. `usage_claim_horizon` now holds a month back until the 2nd of the next.
+- `POST /negotiations` answered 200 to an id another code already held; it now answers 409
+  `negotiation_id_conflict`, and the app drops the record as it does any permanent 4xx.
 
 ## Fixed: a startup update could blank the screen, 2026-10-18 (5.17.1)
 

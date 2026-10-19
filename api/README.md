@@ -173,7 +173,7 @@ statement-level trigger deletes rows older than 5 years from `received_at`.
 
 | Route | Who | Notes |
 |---|---|---|
-| `POST /negotiations` | brand session (`brandOnly`) | id is device-generated: 201 new, 200 duplicate (no second event) |
+| `POST /negotiations` | brand session (`brandOnly`) | id is device-generated: 201 new, 200 the caller's own duplicate (no second event), 409 `negotiation_id_conflict` if another code holds it; names over 200 characters are cut, not refused |
 | `GET /reports/negotiations/summary` | staff | totals, compare totals, series, granularity |
 | `GET /reports/negotiations/breakdown` | staff | `dimension=brand\|partner\|code\|city\|state\|cultivar\|client`, 25 per page |
 | `GET /reports/negotiations`, `/{id}`, `/export` | superuser | list, full record, CSV |
@@ -198,12 +198,14 @@ on the brand sessions' SSE allowlist.
 
 ### Usage
 
-`usage_days` holds one row per code, device and `America/Sao_Paulo` day (migration
-`00032`); the server's day is the ping's day, geo comes from the request IP and the IP is
-never stored. A statement-level trigger folds each complete month into
-`usage_monthly_codes` and `usage_monthly_places` (no device), claiming it in
-`usage_rollup_months` with `ON CONFLICT DO NOTHING RETURNING`, then purges raw rows older
-than six months.
+`usage_days` holds one row per code, device and `America/Sao_Paulo` day (migrations
+`00032`, `00033`); the server's day is the ping's day, geo comes from the request IP and the
+IP is never stored. Each row snapshots the code, and deleting a code only nulls the link, so
+its usage still folds and reports under that code. A statement-level trigger folds each
+complete month into `usage_monthly_codes` and `usage_monthly_places` (no device), claiming
+it in `usage_rollup_months` with `ON CONFLICT DO NOTHING RETURNING`, then purges raw rows
+older than six months. `usage_claim_horizon` holds a month back until the 2nd of the next,
+so a ping committed just past midnight still lands in its month.
 
 | Route | Who | Notes |
 |---|---|---|

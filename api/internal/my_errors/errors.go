@@ -99,6 +99,7 @@ var (
 	ErrInvalidNegotiation  = errors.New("invalid negotiation")
 	ErrInvalidReportQuery  = errors.New("invalid report query")
 	ErrNegotiationNotFound = errors.New("negotiation not found")
+	ErrNegotiationIDTaken  = errors.New("negotiation id belongs to another code")
 	ErrInvalidUsagePing    = errors.New("invalid usage ping")
 
 	// 502 is honest (the failure is upstream) but helpers.WriteError masks every 5xx,
@@ -214,7 +215,8 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrFooterFull),
 		errors.Is(err, ErrPartnerAlreadyInFooter),
 		errors.Is(err, ErrPartnerInFooter),
-		errors.Is(err, ErrFooterEntryIsPartner):
+		errors.Is(err, ErrFooterEntryIsPartner),
+		errors.Is(err, ErrNegotiationIDTaken):
 		return http.StatusConflict
 
 	// 429: rate limiter tripped.
@@ -291,6 +293,8 @@ func Code(err error) string {
 		return "invalid_usage_ping"
 	case errors.Is(err, ErrNegotiationNotFound):
 		return "negotiation_not_found"
+	case errors.Is(err, ErrNegotiationIDTaken):
+		return "negotiation_id_conflict"
 	default:
 		return ""
 	}

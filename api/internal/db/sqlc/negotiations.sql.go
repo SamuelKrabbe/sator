@@ -74,6 +74,17 @@ func (q *Queries) GetNegotiation(ctx context.Context, id uuid.UUID) (Negotiation
 	return i, err
 }
 
+const getNegotiationOwner = `-- name: GetNegotiationOwner :one
+SELECT partner_brand_id FROM negotiations WHERE id = $1
+`
+
+func (q *Queries) GetNegotiationOwner(ctx context.Context, id uuid.UUID) (*uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getNegotiationOwner, id)
+	var partner_brand_id *uuid.UUID
+	err := row.Scan(&partner_brand_id)
+	return partner_brand_id, err
+}
+
 const getNegotiationTotals = `-- name: GetNegotiationTotals :one
 SELECT
     COUNT(*)::bigint AS count,
