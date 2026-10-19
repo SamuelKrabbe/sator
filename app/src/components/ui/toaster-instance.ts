@@ -4,9 +4,8 @@
 // Call sites that only publish toasts no longer pull in Portal and Toast.
 import { createToaster } from "@chakra-ui/react"
 
-// M3 snackbars sit at the bottom, above the navigation bar. The bar is only there below md, so
-// the offset is a variable that <Toaster /> sets per breakpoint. At the top a toast covered the
-// History and Account buttons for its whole duration.
+// At the top a toast covered History and Account; the bar exists only below md, so <Toaster />
+// sets the offset per breakpoint.
 export const TOAST_BOTTOM_VAR = "--toast-bottom"
 
 export const toaster = createToaster({

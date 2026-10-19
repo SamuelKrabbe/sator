@@ -369,7 +369,10 @@ its own Brasília day and the geo of the request IP (the IP is not stored) into
 records and live six months (Marco Civil art. 15, LGPD necessity). A statement-level
 trigger first folds each complete month into `usage_monthly_codes` and
 `usage_monthly_places`, which hold no device, claiming the month in
-`usage_rollup_months` so it is never counted twice, and then purges.
+`usage_rollup_months` so it is never counted twice, and then purges. The claim is an
+`INSERT ... ON CONFLICT DO NOTHING RETURNING`: a concurrent statement blocks on it until the
+first commits (then skips) or aborts (then claims). Months are claimed oldest first, so two
+statements cannot deadlock, and the purge runs only after every month with rows is claimed.
 
 `/reports/usage/{summary,breakdown,inactive}` are `staffOrForbidBrand` and open to all
 staff. A range that reaches past the raw window reads the rollups: devices are null,

@@ -54,9 +54,8 @@ function writeFeature(id: NewFeatureId, record: FeatureRecord): void {
   notify()
 }
 
-// The terms gate sits in front of the whole app, so by the time any screen mounts every
-// seller has accepted them. Only the launch before that, which this runs in, can still
-// tell a seller who never saw the old app from one who did.
+// Every mounted screen sits behind the terms gate, so only this pre-gate launch can still tell
+// a seller who never saw the old app from one who did.
 export function settleFirstRun(): void {
   try {
     if (localStorage.getItem(SEEN_KEY) !== null) return

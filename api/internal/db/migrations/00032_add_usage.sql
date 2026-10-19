@@ -1,8 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
--- One row per code, device and Brazil day: the daily "app was opened" ping. brand_id and
--- partner_id are the code's own at ping time, so a code moved later keeps its history.
--- No IP column exists on purpose; only the geo derived from it is kept.
+-- brand_id and partner_id are the code's own at ping time, so a code moved later keeps its
+-- history. No IP column on purpose: only the geo derived from it is kept.
 CREATE TABLE usage_days (
     partner_brand_id UUID NOT NULL REFERENCES partner_brands(id) ON DELETE CASCADE,
     brand_id UUID NOT NULL,
@@ -37,9 +36,8 @@ CREATE TABLE usage_monthly_codes (
 CREATE UNIQUE INDEX idx_usage_monthly_codes_code_month ON usage_monthly_codes(partner_brand_id, month);
 CREATE INDEX idx_usage_monthly_codes_month ON usage_monthly_codes(month);
 
--- A code active in two cities on one day counts once per city here, so state_days_active
--- repeats the code's distinct days in the whole state on each of its city rows: a state
--- total reads it with MAX instead of summing cities.
+-- A code's day counts once per city it was seen in, so state_days_active repeats its distinct
+-- days in the whole state on each city row: a state total reads it with MAX, never a sum.
 CREATE TABLE usage_monthly_places (
     partner_brand_id UUID REFERENCES partner_brands(id) ON DELETE SET NULL,
     month DATE NOT NULL,
@@ -61,16 +59,8 @@ CREATE TABLE usage_rollup_months (
     month DATE PRIMARY KEY
 );
 
--- Raw rows are access records: art. 15 of the Marco Civil (Lei 12.965/2014) obliges six
--- months and the LGPD's necessity principle forbids more, exactly as in 00024. Before a month's
--- rows can go they are folded into the two rollups above, which identify no device.
---
--- Each complete month (before the current America/Sao_Paulo month) is claimed by inserting it
--- into usage_rollup_months with ON CONFLICT DO NOTHING RETURNING: only the statement that
--- gets a row back rolls the month up. A concurrent statement blocks on that insert until the
--- first commits (then skips) or aborts (then takes the claim), so no month is counted twice.
--- Months are claimed oldest first in every statement, so two of them cannot deadlock, and the
--- purge below runs only after every month with rows has been claimed or waited for.
+-- Six months, as in 00024 (Marco Civil art. 15, LGPD necessity); a month is folded into the
+-- device-free rollups before its rows go. The claim protocol is in docs/HANDOFF.md §3.3c.
 CREATE OR REPLACE FUNCTION rollup_and_prune_usage_days()
 RETURNS trigger AS $$
 DECLARE

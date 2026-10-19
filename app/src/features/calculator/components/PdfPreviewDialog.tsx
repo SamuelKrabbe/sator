@@ -54,9 +54,8 @@ export function PdfPreviewDialog({
 
         (async () => {
             try {
-                // The modern build calls Map.getOrInsertComputed, Math.sumPrecise and the like
-                // natively, so older Chrome/WebView ended in the fallback; legacy polyfills them,
-                // in the worker too.
+                // The modern build calls Map.getOrInsertComputed and friends natively, so older
+                // WebViews ended in the fallback; legacy polyfills them, in the worker too.
                 const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
                 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
                     'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
