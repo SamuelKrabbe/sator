@@ -1,11 +1,13 @@
 import { Box, Button, Stack, Text, Grid } from '@chakra-ui/react'
 import { motion, useReducedMotion } from 'motion/react'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { focusAndScrollIntoView, scrollPageToTop } from '@/utils/dom'
 import { FormSelect } from '@/components/common'
 import { showUndoToast, toaster } from '@/components/ui'
 import { useCultivars } from '@/features/cultivars'
+import { useHistoryEntries } from '@/features/history/hooks/useHistoryEntries'
+import { recentCultivarNames } from '@/features/history/utils/recentCultivars'
 import { maybeOfferInstall } from '@/features/install/installToast'
 import { CultivarCombobox } from './CultivarCombobox'
 import { formatValue } from '@/utils/formatting'
@@ -49,11 +51,16 @@ function PressableFull({ children }: { children: React.ReactNode }) {
 
 export function SPVCalculator() {
     const { t, locale, language } = useLanguage();
-    const { form, result, standards, standardsLoading, standardsError, comparisons, removeComparison, insertComparison, areaInput, setAreaInput, setForm, setResult, calculate, addToComparison, clearForm, selectCultivar, loadEntry, isInline, isComparisonFull } = useSPVCalculator();
+    const { form, result, standards, standardsLoading, standardsError, comparisons, removeComparison, insertComparison, areaInput, setAreaInput, setForm, setResult, calculate, addToComparison, clearForm, selectCultivar, loadEntry, freezeHistory, isInline, isComparisonFull } = useSPVCalculator();
     useWakeLock(result !== null);
     const navigate = useNavigate();
     const location = useLocation();
     const { cultivarGroups, cultivars } = useCultivars();
+    const { entries: historyEntries } = useHistoryEntries()
+    const recentNames = useMemo(
+        () => recentCultivarNames(historyEntries, new Set(cultivars.map((c) => c.name))),
+        [historyEntries, cultivars],
+    )
     const resultRef = useRef<HTMLDivElement | null>(null)
     const formRef = useRef<HTMLDivElement | null>(null)
     // Set by a rejected Calculate so every field shows its error at once. The counter
@@ -148,6 +155,28 @@ export function SPVCalculator() {
     const applyLoad = useEffectEvent((load: CalculatorLoad) => {
         if (load.kind === 'cultivar') {
             selectCultivar(load.cultivarName)
+            return
+        }
+        if (load.kind === 'restore') {
+            const snapshot = { form, result, areaInput }
+            const wasDirty = hasUserInput
+            setSubmitAttempted(false)
+            // Reading the result is the point; a focused field would open the keyboard over it.
+            if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+            loadEntry(load.form, load.areaHa ?? '')
+            shouldScrollRef.current = true
+            // Only work that would be lost needs a way back.
+            if (wasDirty) {
+                showUndoToast({
+                    title: t('history.restoredToast'),
+                    actionLabel: t('common.undo'),
+                    onUndo: () => {
+                        setForm(snapshot.form)
+                        setResult(snapshot.result)
+                        setAreaInput(snapshot.areaInput)
+                    },
+                })
+            }
             return
         }
         const index = comparisons.findIndex((held) => held.id === load.entryId)
@@ -248,6 +277,7 @@ export function SPVCalculator() {
                         label={t('calculator.cultivarLabel')}
                         value={form.cultivarName}
                         groups={cultivarGroups}
+                        recentNames={recentNames}
                         onChange={selectCultivar}
                         errorText={requiredErrorFor(form.cultivarName)}
                     />
@@ -350,6 +380,7 @@ export function SPVCalculator() {
                         areaInput={areaInput}
                         onAreaChange={setAreaInput}
                         standards={standards}
+                        onPdfDelivered={freezeHistory}
                         onAddToComparison={handleAddToComparison}
                         isComparisonFull={isComparisonFull}
                     />

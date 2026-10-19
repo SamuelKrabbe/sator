@@ -44,3 +44,21 @@ export function splitMatch(label: string, query: string): [before: string, match
   while (to < label.length && normalizeForSearch(label[to]) === '') to++
   return [label.slice(0, from), label.slice(from, to), label.slice(to)]
 }
+
+// A value in two groups would render twice and collide as a list key, so a recent option
+// is moved out of its species group rather than copied.
+export function withRecentGroup<O extends { label: string; value: string }, G extends { label: string; options: O[] }>(
+  groups: G[],
+  recentNames: string[],
+  label: string,
+): { label: string; options: O[] }[] {
+  const byValue = new Map(groups.flatMap((group) => group.options).map((option) => [option.value, option]))
+  const recent = recentNames.flatMap((name) => byValue.get(name) ?? [])
+  if (recent.length === 0) return groups
+
+  const taken = new Set(recent.map((option) => option.value))
+  const rest = groups
+    .map((group) => ({ ...group, options: group.options.filter((option) => !taken.has(option.value)) }))
+    .filter((group) => group.options.length > 0)
+  return [{ label, options: recent }, ...rest]
+}

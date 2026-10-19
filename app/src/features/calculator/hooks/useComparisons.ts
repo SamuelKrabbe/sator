@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { type ComparisonEntry, type FormState } from '@/features/calculator';
-import { normalizeForm } from '../utils/formState';
+import { type ComparisonEntry } from '@/features/calculator';
+import { normalizeForm, sameForm } from '../utils/formState';
 import { useLanguage } from '@/i18n';
 import { writeSession } from '@/lib/sessionStore';
 import { warnComparisonsDropped, warnPersistenceFailed } from './persistence';
@@ -44,24 +44,9 @@ function readArrayFromStorage<T>(key: string): StoredArray<T> {
 
 export type AddResult = 'added' | 'full' | 'duplicate';
 
-const FORM_FIELDS: (keyof FormState)[] = [
-  'cultivarName',
-  'cultivarStandard',
-  'customPMS',
-  'plantationMethod',
-  'plantationLineSpacing',
-  'purityPoint',
-  'viability',
-  'germination',
-  'weightPerHectare',
-  'pricePerKg',
-  'quantityMode',
-  'plantTarget',
-];
-
 function isSameCalculation(a: ComparisonEntry, b: ComparisonEntry): boolean {
   if (a.cultivarName !== b.cultivarName || a.standardName !== b.standardName) return false;
-  return FORM_FIELDS.every((field) => (a.form?.[field] ?? null) === (b.form?.[field] ?? null));
+  return sameForm(a.form, b.form);
 }
 
 // Split out so /comparison need not mount useStandards or useCultivars. State is

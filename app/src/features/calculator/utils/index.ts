@@ -1,3 +1,4 @@
+export * from './areaResult';
 export * from './calculationTrace';
 export * from './calculatorLoad';
 export * from './comparisonFormat';

@@ -29,6 +29,13 @@ export function normalizeForm(raw: Partial<FormState>): FormState {
   }
 }
 
+const FORM_FIELDS = Object.keys(emptyForm) as (keyof FormState)[]
+
+// A field missing from a snapshot reads as null, so an older record equals itself.
+export function sameForm(a: FormState | undefined, b: FormState | undefined): boolean {
+  return FORM_FIELDS.every((field) => (a?.[field] ?? null) === (b?.[field] ?? null))
+}
+
 // Every result is linear in kg/ha, so the requirement is the forward formula solved for it.
 // Spacing is centimetres in the form and metres in the formula.
 export function requiredWeightPerHectare(form: FormState, pms: number, language: Language): number | null {

@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { toaster } from '@/components/ui'
+import { AuthContext } from '@/features/auth/context/AuthContext'
+import type { AuthBrandResponse } from '@/features/partners'
+import { listClients } from '@/features/history/storage/clientStorage'
 import { render, screen, userEvent, waitFor } from '@/test/utils'
 import { ComparisonPdfDialog } from './ComparisonPdfDialog'
 import type { ComparisonEntry } from '../types'
@@ -58,6 +61,9 @@ beforeEach(() => {
         shareText: 'text',
     })
 })
+
+// zag re-syncs the combobox input from a frame callback, so keystrokes inside one frame are lost under jsdom.
+const TYPING_DELAY_MS = 20
 
 describe('ComparisonPdfDialog', () => {
     it('cannot export until two calculations are held', () => {
@@ -157,5 +163,64 @@ describe('ComparisonPdfDialog', () => {
         await waitFor(() => expect(screen.getByRole('button', { name: 'Compartilhar' })).not.toBeDisabled())
         expect(toast).not.toHaveBeenCalled()
         expect(screen.getByText('Pré-visualizar PDF')).toBeInTheDocument()
+    })
+
+    describe('client memory', () => {
+        let brandCounter = 0
+        const renderForBrand = (brandId: string) =>
+            render(
+                <AuthContext.Provider
+                    value={{
+                        brand: { id: brandId } as AuthBrandResponse,
+                        partner: null,
+                        isAuthenticated: true,
+                        isLoading: false,
+                        setBrand: () => {},
+                        handleLogout: () => {},
+                    }}
+                >
+                    <ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />
+                </AuthContext.Provider>,
+            )
+
+        it('remembers a typed client when the document is generated', async () => {
+            brandCounter += 1
+            const brandId = `comparison-brand-${brandCounter}`
+            const user = userEvent.setup({ delay: TYPING_DELAY_MS })
+            renderForBrand(brandId)
+
+            await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+            await user.type(screen.getByLabelText('Nome do Cliente'), 'João Silva')
+            await user.type(screen.getByLabelText('Nome da Fazenda'), 'Boa Vista')
+            await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+
+            await screen.findByText('Pré-visualizar PDF')
+            await waitFor(async () => {
+                expect(await listClients(brandId)).toMatchObject([{ clientName: 'João Silva', farmName: 'Boa Vista' }])
+            })
+        })
+
+        it('remembers nothing when the client name is blank', async () => {
+            brandCounter += 1
+            const brandId = `comparison-brand-${brandCounter}`
+            const user = userEvent.setup()
+            renderForBrand(brandId)
+
+            await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+            await user.type(screen.getByLabelText('Nome da Fazenda'), 'Boa Vista')
+            await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
+
+            await screen.findByText('Pré-visualizar PDF')
+            expect(await listClients(brandId)).toEqual([])
+        })
+
+        it('tells the seller where the names are kept', async () => {
+            const user = userEvent.setup()
+            render(<ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />)
+
+            await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+
+            expect(screen.getByText(/Nomes ficam salvos só neste aparelho/)).toBeInTheDocument()
+        })
     })
 })

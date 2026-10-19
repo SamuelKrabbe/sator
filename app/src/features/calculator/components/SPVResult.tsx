@@ -3,19 +3,21 @@ import { motion } from 'motion/react'
 import { lazy, Suspense } from 'react'
 import { MdShare } from 'react-icons/md'
 import { formatCountValue, formatCurrency, formatMass, formatValue } from '@/utils/formatting'
-import { parseCalculatedNumber, parseNumber } from '@/utils/numbers'
+import { parseCalculatedNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
 import { MetricRow } from '@/components/common'
 import { shareOrCopyText } from '@/lib/share'
 import {
-  type AreaResult,
   type FormState,
   type Result,
   NumericField
 } from '@/features/calculator'
 import type { StandardWithPms } from '@/features/standards'
+import { computeAreaResult } from '../utils/areaResult'
 import { buildResultShareText } from '../utils/shareText'
+
+import type { ClientData } from './GeneratePDFDialog';
 
 // By path: eager code imports the barrel, so resolving through it left the dialog
 // in the entry chunk and this lazy() deferred nothing.
@@ -59,7 +61,7 @@ interface SPVResultDisplayProps {
     areaInput: string;
     onAreaChange: (value: string) => void;
     standards: StandardWithPms[];
-    onPdfDelivered?: () => void;
+    onPdfDelivered?: (client: ClientData) => void;
     onAddToComparison: () => void;
     isComparisonFull: boolean;
 }
@@ -72,15 +74,7 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
     // only there, no rise, no layout shift (spec 5.3).
     const isSideColumn = useBreakpointValue({ base: false, lg: true }) ?? false
 
-    const investmentPerHaRaw = parseCalculatedNumber(result.investmentPerHectare)
-    const areaHa = parseNumber(areaInput, language)
-    const validArea = !isNaN(areaHa) && areaHa > 0
-
-    const currentAreaResult: AreaResult | null = validArea ? {
-        areaHa,
-        totalSeeds: areaHa * parseNumber(weightPerHectare, language),
-        totalInvestment: areaHa * investmentPerHaRaw,
-    } : null
+    const currentAreaResult = computeAreaResult(areaInput, weightPerHectare, result.investmentPerHectare, language)
 
     // Built in the click, not ahead: navigator.share must run inside the gesture.
     const handleShare = () => {

@@ -1,4 +1,5 @@
 export * from './BottomSheet';
+export * from './ConfirmDialog';
 export * from './FormSelect';
 export * from './LoadingSpinner';
 export * from './BootHandoff';

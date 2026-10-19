@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth'
 import { useImageURL } from '@/features/images'
 import { logoPlateBg } from '@/utils'
 import { HEADER_HEIGHT } from '@/constants/layout'
+import { HistorySurface } from '@/features/history/components/HistorySurface'
 import { AccountSurface } from './AccountSurface'
 import { OfflineIndicator } from './OfflineIndicator'
 
@@ -98,6 +99,7 @@ export function Header() {
             </ToggleTip>
             <HStack gap={1} flexShrink={0}>
                 <OfflineIndicator />
+                <HistorySurface />
                 <AccountSurface trigger={<AccountTrigger />} />
             </HStack>
         </Flex>

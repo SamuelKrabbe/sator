@@ -1,6 +1,6 @@
 # Política de Privacidade
 
-**Última atualização:** 16 de outubro de 2026
+**Última atualização:** 18 de outubro de 2026
 
 ## 1. Apresentação
 
@@ -63,7 +63,9 @@ Durante sua utilização poderão ser informados dados como:
 * Dados relacionados às cultivares selecionadas;
 * Informações necessárias para emissão de relatórios em PDF.
 
-Esses dados são utilizados **exclusivamente no dispositivo do usuário** para a montagem do PDF e não são enviados nem armazenados nos servidores do Controlador. Quando o usuário informa o nome de um cliente, ele o faz sob sua própria responsabilidade e esse dado permanece apenas em seu dispositivo.
+Esses dados são utilizados **exclusivamente no dispositivo do usuário** para a montagem do PDF e, conforme descrito abaixo, para o histórico e as sugestões, e não são enviados nem armazenados nos servidores do Controlador. Quando o usuário informa o nome de um cliente, ele o faz sob sua própria responsabilidade e esse dado permanece apenas em seu dispositivo.
+
+O aplicativo também guarda, apenas no dispositivo do usuário, o histórico dos cálculos realizados e uma lista de sugestões de clientes. Quando um relatório em PDF é gerado, o nome do cliente e o da fazenda digitados passam a constar das sugestões; quando o relatório de um único cálculo é compartilhado ou baixado, passam a constar também do histórico. Esses dados não são enviados aos servidores do Controlador e são eliminados nas hipóteses descritas na seção 7.
 
 ### 3.2 Envio de feedback
 
@@ -168,12 +170,16 @@ Os prazos de conservação são os seguintes:
 | Estatísticas agregadas, sem identificação de titular | Prazo indeterminado, por não constituírem dados pessoais (art. 12 da LGPD) |
 | Marcas, parceiros, códigos de acesso, cultivares e padrões | Enquanto durar a relação comercial correspondente |
 | Mensagens de feedback | Não são armazenadas no sistema; permanecem apenas na caixa de e-mail do suporte |
+| Histórico de cálculos, com os nomes de clientes e de fazendas (apenas no dispositivo do usuário) | Até o encerramento da sessão, o uso de "Limpar histórico" ou a remoção do cálculo pelo usuário; 90 dias após o cálculo, se não estiver fixado, com a eliminação na primeira consulta do aplicativo ao histórico após esse prazo; se fixado, até ser removido pelo usuário |
+| Sugestões de clientes (apenas no dispositivo do usuário) | Até o encerramento da sessão, o uso de "Limpar histórico" ou o usuário esquecer o nome; 90 dias após o último uso, com a eliminação na primeira consulta do aplicativo às sugestões após esse prazo |
 
 Encerrado o tratamento, os dados são eliminados nos termos do art. 15 da LGPD, ressalvadas as hipóteses de conservação previstas no art. 16.
 
 São adotadas medidas técnicas e administrativas razoáveis para reduzir riscos de acesso não autorizado, alteração, divulgação ou destruição dos dados. Embora nenhum sistema seja completamente imune a incidentes de segurança, buscamos adotar boas práticas de proteção das informações.
 
 O aplicativo Sator também mantém, no dispositivo do usuário, uma cópia local de dados operacionais (como o catálogo de cultivares, os logotipos usados nos relatórios e as mensagens de feedback pendentes de envio) para permitir seu funcionamento mesmo sem conexão com a internet. Essa cópia local é removida quando o usuário encerra a sessão.
+
+O histórico de cálculos e as sugestões de clientes, que incluem os nomes de clientes e de fazendas digitados pelo usuário, ficam apenas no dispositivo. São eliminados quando o usuário encerra a sessão ou usa a opção "Limpar histórico". Um cálculo do histórico é eliminado também quando o usuário o remove ou, salvo se estiver fixado, na primeira vez em que o aplicativo consultar o histórico depois de 90 dias de sua realização; os cálculos fixados permanecem até serem removidos pelo usuário. Uma sugestão de cliente é eliminada quando o usuário a esquece ou na primeira vez em que o aplicativo consultar as sugestões depois de 90 dias de seu último uso.
 
 ---
 

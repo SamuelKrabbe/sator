@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseNumber } from '@/utils/numbers'
 import { computeRawResults } from './spvCalculations'
-import { emptyForm, formatWeightInput, normalizeForm, requiredWeightPerHectare } from './formState'
+import { emptyForm, formatWeightInput, normalizeForm, requiredWeightPerHectare, sameForm } from './formState'
 
 const base = {
   ...emptyForm,
@@ -86,5 +86,17 @@ describe('normalizeForm', () => {
     const form = normalizeForm({ quantityMode: 'target', plantTarget: '30' })
     expect(form.quantityMode).toBe('target')
     expect(form.plantTarget).toBe('30')
+  })
+})
+
+describe('sameForm', () => {
+  it('is true for equal field values and false when one differs', () => {
+    expect(sameForm(base, { ...base })).toBe(true)
+    expect(sameForm(base, { ...base, pricePerKg: '99' })).toBe(false)
+    expect(sameForm(base, { ...base, quantityMode: 'weight' })).toBe(false)
+  })
+
+  it('reads a missing field as null on both sides', () => {
+    expect(sameForm({} as never, { customPMS: null } as never)).toBe(true)
   })
 })

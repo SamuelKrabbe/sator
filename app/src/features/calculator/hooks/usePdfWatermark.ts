@@ -32,7 +32,7 @@ export function usePdfWatermark(isBrs: boolean) {
     const [brsBrand, setBrsBrand] = useState<BrsBrand | null>(null);
     const [brsWatermarkData, setBrsWatermarkData] = useState<WatermarkData | null>(null);
     const [brsError, setBrsError] = useState<BrsError>(null);
-    const [isBrsLoading, setIsBrsLoading] = useState(false);
+    const [isBrsLoading, setIsBrsLoading] = useState(isBrs);
 
     // Resolved before Generate is clicked, so the disabled state and warning are right
     // from the moment a BRS cultivar is selected.

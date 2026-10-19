@@ -16,7 +16,7 @@ declare const __APP_NAME__: string
 describe('Header', () => {
   // No LanguageProvider: detectLanguage reads jsdom's en-US, while the context
   // default is pt.
-  it('renders exactly one trailing control, the account trigger', () => {
+  it('keeps the account trigger as the last control, with no theme or language buttons', () => {
     render(
       <ChakraProvider value={defaultSystem}>
         <MemoryRouter>
@@ -27,6 +27,27 @@ describe('Header', () => {
     expect(screen.getByRole('button', { name: 'Conta' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Toggle color mode|Tema/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Idioma' })).not.toBeInTheDocument()
+  })
+
+  it('shows the history button on the calculator route only', () => {
+    const { unmount } = render(
+      <ChakraProvider value={defaultSystem}>
+        <MemoryRouter initialEntries={['/']}>
+          <Header />
+        </MemoryRouter>
+      </ChakraProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Histórico' })).toBeEnabled()
+    unmount()
+
+    render(
+      <ChakraProvider value={defaultSystem}>
+        <MemoryRouter initialEntries={['/comparison']}>
+          <Header />
+        </MemoryRouter>
+      </ChakraProvider>,
+    )
+    expect(screen.queryByRole('button', { name: 'Histórico' })).not.toBeInTheDocument()
   })
 
   it('opens the app-name tip from the keyboard', async () => {

@@ -234,6 +234,25 @@ leads with "Quantidade necessária". Anything that reads a stored form (the sess
 form, comparison entries) goes through `normalizeForm`, since snapshots from before
 5.16.0 lack both fields and must read as kg/ha mode. Details: `docs/HANDOFF.md` §2.1.
 
+### Calculation history
+
+Each Calculate writes to a device-only history (`features/history`), shown from the
+header as a bottom sheet. It lives in its own IndexedDB database, `${appName}_local`,
+because a `DB_VERSION` bump in `lib/db` would break a rollback: IndexedDB cannot
+downgrade. Writes run through one queue in `useHistorySession`, so two quick
+Calculates cannot both create an entry.
+
+A session is one run of Calculates on the same calculation: it updates its entry in
+place, and a form equal to an open entry moves that entry up instead. A comparison
+add, a load or a delivered PDF ends it. A delivered PDF freezes the entry with client
+and farm, written from the dialog's snapshot. Frozen and pinned entries are never
+rewritten. Retention is 30 unpinned entries and 90 days, pruned inside the read; 10
+pins, exempt. Client suggestions (`clientStorage.ts`) keep 50 names for 90 days and
+are saved when a PDF is generated. Sign-out clears the whole database.
+
+"Reenviar PDF" rebuilds the report from the stored entry, records nothing, and waits
+for the BRS watermark: `usePdfWatermark` reports loading from its first render.
+
 ### Offline indicator
 
 `Header` shows an `MdCloudOff` button only while `useOffline()` holds: the browser

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterGroups, normalizeForSearch, splitMatch } from './search'
+import { filterGroups, normalizeForSearch, splitMatch, withRecentGroup } from './search'
 
 const groups = [
   {
@@ -57,5 +57,34 @@ describe('splitMatch', () => {
   it('is null for an empty query or no match', () => {
     expect(splitMatch('BRS Piatã', '')).toBeNull()
     expect(splitMatch('BRS Piatã', 'xyz')).toBeNull()
+  })
+})
+
+describe('withRecentGroup', () => {
+  const species = [
+    { label: 'Brachiaria', options: [{ label: 'Marandu', value: 'Marandu' }, { label: 'Piatã', value: 'Piatã' }] },
+    { label: 'Panicum', options: [{ label: 'Mombaça', value: 'Mombaça' }] },
+  ]
+
+  it('puts the recent options first and leaves no value twice across the groups', () => {
+    const result = withRecentGroup(species, ['Mombaça', 'Marandu'], 'Recentes')
+
+    expect(result.map((group) => group.label)).toEqual(['Recentes', 'Brachiaria'])
+    expect(result[0].options.map((option) => option.value)).toEqual(['Mombaça', 'Marandu'])
+    const values = result.flatMap((group) => group.options.map((option) => option.value))
+    expect(new Set(values).size).toBe(values.length)
+    expect(values).toHaveLength(3)
+  })
+
+  it('drops a group left empty and ignores names that are not in the list', () => {
+    const result = withRecentGroup(species, ['Mombaça', 'Gone'], 'Recentes')
+
+    expect(result.map((group) => group.label)).toEqual(['Recentes', 'Brachiaria'])
+    expect(result[0].options).toHaveLength(1)
+  })
+
+  it('returns the groups untouched when nothing is recent', () => {
+    expect(withRecentGroup(species, [], 'Recentes')).toBe(species)
+    expect(withRecentGroup(species, ['Gone'], 'Recentes')).toBe(species)
   })
 })

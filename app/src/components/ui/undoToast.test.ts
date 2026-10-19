@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toaster } from './toaster-instance'
-import { dismissUndoToastOutside, showUndoToast } from './undoToast'
+import { dismissSnackbar, dismissUndoToastOutside, showSnackbar, showUndoToast } from './undoToast'
 
 let nextId = 0
 
@@ -47,6 +47,26 @@ describe('showUndoToast', () => {
   })
 })
 
+describe('showSnackbar', () => {
+  it('shows a plain closable toast with no action', () => {
+    showSnackbar('Cálculo fixado')
+
+    expect(toaster.create).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Cálculo fixado', closable: true }),
+    )
+    expect(vi.mocked(toaster.create).mock.calls[0][0]).not.toHaveProperty('action')
+  })
+
+  it('replaces a pending undo toast, and is replaced by the next one', () => {
+    raise()
+    showSnackbar('Cálculo fixado')
+    expect(toaster.dismiss).toHaveBeenCalledWith('toast-1')
+
+    raise()
+    expect(toaster.dismiss).toHaveBeenCalledWith('toast-2')
+  })
+})
+
 describe('dismissUndoToastOutside', () => {
   it('keeps a toast raised on the same path', () => {
     window.history.pushState({}, '', '/')
@@ -77,5 +97,17 @@ describe('dismissUndoToastOutside', () => {
     dismissUndoToastOutside('/')
 
     expect(toaster.dismiss).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('dismissSnackbar', () => {
+  it('takes down the pending toast once, and is a no-op with none pending', () => {
+    raise()
+
+    dismissSnackbar()
+    dismissSnackbar()
+
+    expect(toaster.dismiss).toHaveBeenCalledTimes(1)
+    expect(toaster.dismiss).toHaveBeenCalledWith('toast-1')
   })
 })

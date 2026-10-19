@@ -4,18 +4,20 @@ import type { CultivarGroup } from '@/features/cultivars'
 import { useLanguage } from '@/i18n'
 import { density } from '@/theme/density'
 import { focusNextField } from '@/utils/dom'
-import { filterGroups, splitMatch } from '@/utils/search'
+import { filterGroups, splitMatch, withRecentGroup } from '@/utils/search'
 
 interface CultivarComboboxProps {
     label: string
     value: string
     groups: CultivarGroup[]
+    // Shown as their own group while the query is empty; typing returns them to their species.
+    recentNames?: string[]
     onChange: (name: string) => void
     errorText?: string
     disabled?: boolean
 }
 
-export function CultivarCombobox({ label, value, groups, onChange, errorText, disabled = false }: CultivarComboboxProps) {
+export function CultivarCombobox({ label, value, groups, recentNames = [], onChange, errorText, disabled = false }: CultivarComboboxProps) {
     const { t } = useLanguage()
     const inputRef = useRef<HTMLInputElement>(null)
     const advanceOnClose = useRef(false)
@@ -24,7 +26,15 @@ export function CultivarCombobox({ label, value, groups, onChange, errorText, di
     const [touched, setTouched] = useState(false)
     const isInvalid = (touched && !value) || !!errorText
 
-    const visibleGroups = useMemo(() => filterGroups(groups, typed ?? ''), [groups, typed])
+    // Joined because the default [] is a new array every render, which would rebuild the list each time.
+    const recentKey = recentNames.join('\u0000')
+    const recentLabel = t('calculator.recentGroup')
+    const visibleGroups = useMemo(
+        () => (typed?.trim()
+            ? filterGroups(groups, typed)
+            : withRecentGroup(groups, recentKey ? recentKey.split('\u0000') : [], recentLabel)),
+        [groups, typed, recentKey, recentLabel],
+    )
     const collection = useMemo(
         () => createListCollection({ items: visibleGroups.flatMap((group) => group.options) }),
         [visibleGroups],

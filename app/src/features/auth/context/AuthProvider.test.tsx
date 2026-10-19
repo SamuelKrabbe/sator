@@ -74,6 +74,8 @@ vi.mock('@/features/standards', async (importOriginal) => {
 
 import { deleteAllStandards } from '@/features/standards'
 import { readDataAge } from '@/lib/syncStamps'
+import { listHistory, putHistory } from '@/features/history/storage/historyStorage'
+import { listClients, rememberClient } from '@/features/history/storage/clientStorage'
 import { getCachedLogo, getLogoEpoch, saveLogo } from '@/features/images/storage/logoCache'
 
 function brandWithPartner(overrides: Partial<AuthBrandResponse> = {}): AuthBrandResponse {
@@ -193,6 +195,30 @@ describe('AuthProvider partner re-sync', () => {
         await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/sign-in', expect.anything()))
         expect(removeItem).toHaveBeenCalledWith('sator-sync-stamps')
         removeItem.mockRestore()
+    })
+
+    // History carries client names; the next code signing in on this device must not see them.
+    it('empties the local history, client suggestions and history session on sign-out', async () => {
+        acceptLegalTerms()
+        seedBrand()
+        await putHistory({
+            id: 'h1', sessionBrandId: 'brand-1', at: Date.now(), cultivarName: 'Marandu', standardName: '',
+            form: {} as never, result: {} as never,
+        })
+        await rememberClient('brand-1', 'João', 'Fazenda', Date.now())
+        sessionStorage.setItem('spv-calculator-history-session', 'h1')
+        getPartnerByIDMock.mockRejectedValue(
+            new ApiError('partner is not active', 403, 'partner_inactive'),
+        )
+
+        renderApp('/')
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/sign-in', expect.anything()))
+        await waitFor(async () => {
+            expect(await listHistory('brand-1')).toEqual([])
+            expect(await listClients('brand-1')).toEqual([])
+        })
+        expect(sessionStorage.getItem('spv-calculator-history-session')).toBeNull()
     })
 
     it('stamps both syncs for the signed-in brand once they reach the cache', async () => {

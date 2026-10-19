@@ -436,6 +436,11 @@ shapes several rules:
   (`features/install/installPrompt.ts`, imported before React mounts) because that
   file is shared with `admin/`; the account row and one post-calculation toast
   are its only entry points.
+- **The calculation history is a separate database** (`${appName}_local`), so it
+  never bumps `lib/db`'s `DB_VERSION`: IndexedDB cannot downgrade, and a bump
+  would break a rollback on every device. It is device-only and brand-scoped,
+  holds client names only for delivered PDFs, and sign-out wipes it.
+  `app/README.md` has the session, freeze and retention rules.
 
 The **service worker** has cost more debugging than anything else here. It is
 hand-written (`src/sw.ts`, `injectManifest`) rather than generated, so its

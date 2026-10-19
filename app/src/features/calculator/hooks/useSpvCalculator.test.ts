@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
+import { renderHook, act, waitFor } from '@testing-library/react'
 import type { SSEEvent } from '@/features/events'
 import { toaster } from '@/components/ui'
 import { dictionaries } from '@/i18n'
 import { emptyForm } from '@/features/calculator'
+import { listHistory, putHistory, subscribeHistory } from '@/features/history'
 import { useSPVCalculator } from './useSpvCalculator'
 
 // Mutated directly so a plain rerender picks up a new SSE event, as the real
@@ -14,6 +15,12 @@ const { eventsState, authState } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/features/auth', () => ({ useAuth: () => authState }))
+
+// Wrapped rather than replaced, so one case can make a write fail.
+vi.mock('@/features/history/storage/historyStorage', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/history/storage/historyStorage')>()
+  return { ...actual, putHistory: vi.fn(actual.putHistory) }
+})
 
 // Both hooks fetch and touch IndexedDB, so they are stubbed; the lists are mutable so
 // a test can replace one under a held selection, as an SSE sync does.
@@ -508,5 +515,201 @@ describe('useSPVCalculator target mode', () => {
     expect(result.current.form.quantityMode).toBe('weight')
     expect(result.current.form.plantTarget).toBe('')
     expect(result.current.form.purityPoint).toBe('99')
+  })
+})
+
+// History is written after the result is on screen and in order, so each case waits for the
+// change notification of the write it caused rather than polling the store.
+describe('useSPVCalculator history', () => {
+  let brandCounter = 0
+
+  const filled = (overrides: Partial<Hook['form']> = {}): Hook['form'] => ({
+    ...emptyForm,
+    cultivarName: 'Marandu',
+    cultivarStandard: 's1',
+    plantationMethod: 'throw',
+    purityPoint: '99',
+    viability: '90',
+    germination: '80',
+    weightPerHectare: '10',
+    pricePerKg: '30',
+    ...overrides,
+  })
+
+  // A write left over from an earlier describe lands under 'brand-1', never in these reads.
+  beforeEach(() => {
+    sessionStorage.clear()
+    vi.restoreAllMocks()
+    vi.mocked(putHistory).mockClear()
+    brandCounter += 1
+    authState.brand = { id: `history-brand-${brandCounter}`, can_sell_brs: false }
+  })
+
+  const nextWrite = () =>
+    new Promise<void>((resolve) => {
+      const off = subscribeHistory(() => {
+        off()
+        resolve()
+      })
+    })
+
+  async function calculateWith(result: { current: Hook }, form: Hook['form']) {
+    act(() => { result.current.setForm(form) })
+    const written = nextWrite()
+    act(() => { result.current.calculate() })
+    await written
+  }
+
+  const stored = () => listHistory(authState.brand.id)
+
+  it('two Calculates with an edit in between give one entry', async () => {
+    const { result } = renderHook(() => useSPVCalculator())
+
+    await calculateWith(result, filled())
+    await calculateWith(result, filled({ pricePerKg: '31' }))
+
+    const entries = await stored()
+    expect(entries).toHaveLength(1)
+    expect(entries[0].form.pricePerKg).toBe('31')
+    expect(entries[0]).toMatchObject({ cultivarName: 'Marandu', standardName: 'Podium' })
+  })
+
+  it('a Calculate whose form equals an earlier unfrozen entry moves it instead of duplicating', async () => {
+    const { result } = renderHook(() => useSPVCalculator())
+    await calculateWith(result, filled())
+    act(() => { result.current.clearForm() })
+    await calculateWith(result, filled({ pricePerKg: '40' }))
+    act(() => { result.current.clearForm() })
+
+    await calculateWith(result, filled())
+
+    const entries = await stored()
+    expect(entries).toHaveLength(2)
+    // At least, not strictly: two writes in one millisecond share a timestamp.
+    const moved = entries.find((entry) => entry.form.pricePerKg === '30')!
+    const other = entries.find((entry) => entry.form.pricePerKg === '40')!
+    expect(moved.at).toBeGreaterThanOrEqual(other.at)
+  })
+
+  it('Calculate after clearForm starts a new entry', async () => {
+    const { result } = renderHook(() => useSPVCalculator())
+    await calculateWith(result, filled())
+    act(() => { result.current.clearForm() })
+
+    await calculateWith(result, filled({ pricePerKg: '40' }))
+
+    expect(await stored()).toHaveLength(2)
+  })
+
+  it("Calculate after an 'added' comparison starts a new entry", async () => {
+    const { result } = renderHook(() => useSPVCalculator())
+    await calculateWith(result, filled())
+    let outcome = ''
+    act(() => { outcome = result.current.addToComparison() })
+    expect(outcome).toBe('added')
+
+    await calculateWith(result, filled({ pricePerKg: '40' }))
+
+    expect(await stored()).toHaveLength(2)
+  })
+
+  it('Calculate after a load starts a new entry', async () => {
+    const { result } = renderHook(() => useSPVCalculator())
+    await calculateWith(result, filled())
+    act(() => { result.current.loadEntry(filled({ pricePerKg: '35' })) })
+
+    await calculateWith(result, filled({ pricePerKg: '40' }))
+
+    expect(await stored()).toHaveLength(2)
+  })
+
+  it('a delivered PDF freezes the entry with client and farm, and the next Calculate starts a new entry', async () => {
+    const { result } = renderHook(() => useSPVCalculator())
+    await calculateWith(result, filled())
+
+    const frozen = nextWrite()
+    act(() => { result.current.freezeHistory({ clientName: 'João', farmName: 'Boa Vista' }) })
+    await frozen
+    await calculateWith(result, filled())
+
+    const entries = await stored()
+    expect(entries).toHaveLength(2)
+    const record = entries.find((entry) => entry.frozenAt)
+    expect(record).toMatchObject({ clientName: 'João', farmName: 'Boa Vista', form: { pricePerKg: '30' } })
+    expect(entries.find((entry) => !entry.frozenAt)?.clientName).toBeUndefined()
+  })
+
+  it('freezing without a session entry still records the delivered calculation', async () => {
+    const { result } = renderHook(() => useSPVCalculator())
+    act(() => { result.current.loadEntry(filled()) })
+    expect(result.current.result).not.toBeNull()
+
+    const frozen = nextWrite()
+    act(() => { result.current.freezeHistory({ clientName: 'Ana', farmName: '' }) })
+    await frozen
+
+    const [entry] = await stored()
+    expect(entry).toMatchObject({ clientName: 'Ana', form: { pricePerKg: '30' } })
+    expect(entry.farmName).toBeUndefined()
+  })
+
+  it('a pinned session entry is left as pinned, and the delivery becomes its own frozen entry', async () => {
+    const { result } = renderHook(() => useSPVCalculator())
+    await calculateWith(result, filled())
+    const [entry] = await stored()
+    await putHistory({ ...entry, pinned: true })
+
+    act(() => { result.current.setAreaInput('12,5') })
+    const frozen = nextWrite()
+    act(() => { result.current.freezeHistory({ clientName: 'João', farmName: 'Boa Vista' }) })
+    await frozen
+
+    const entries = await stored()
+    expect(entries).toHaveLength(2)
+    const pinned = entries.find((candidate) => candidate.pinned)
+    expect(pinned?.id).toBe(entry.id)
+    expect(pinned?.areaHa).toBeUndefined()
+    expect(pinned?.clientName).toBeUndefined()
+    expect(entries.find((candidate) => candidate.frozenAt)).toMatchObject({ clientName: 'João', areaHa: '12,5' })
+  })
+
+  it('an area typed after Calculate is stored on the entry', async () => {
+    const { result } = renderHook(() => useSPVCalculator())
+    await calculateWith(result, filled())
+
+    const patched = nextWrite()
+    act(() => { result.current.setAreaInput('12,5') })
+    await patched
+
+    expect((await stored())[0].areaHa).toBe('12,5')
+  })
+
+  it('a failing IndexedDB write warns and leaves the result on screen', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.mocked(putHistory).mockRejectedValueOnce(new Error('quota exceeded'))
+    const { result } = renderHook(() => useSPVCalculator())
+    act(() => { result.current.setForm(filled()) })
+
+    act(() => { result.current.calculate() })
+
+    expect(result.current.result).not.toBeNull()
+    await waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringContaining('[history]'), expect.any(Error)))
+    expect(result.current.result).not.toBeNull()
+  })
+
+  it('keeps no history without a signed-in brand', async () => {
+    authState.brand = undefined as never
+    const { result } = renderHook(() => useSPVCalculator())
+    act(() => { result.current.setForm(filled()) })
+
+    act(() => { result.current.calculate() })
+
+    expect(result.current.result).not.toBeNull()
+    // The write is async, so a signed-in Calculate after it is the control: had the
+    // first one written, the count would be two by the time this one lands.
+    authState.brand = { id: `history-brand-${brandCounter}`, can_sell_brs: false }
+    const signedIn = renderHook(() => useSPVCalculator())
+    await calculateWith(signedIn.result, filled())
+    expect(putHistory).toHaveBeenCalledTimes(1)
   })
 })

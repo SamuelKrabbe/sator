@@ -3,6 +3,9 @@ import { useRef, useState } from 'react';
 import { MdDescription } from 'react-icons/md';
 import { toaster } from '@/components/ui';
 import { useCultivars } from '@/features/cultivars';
+import { useAuth } from '@/features/auth';
+import { ClientNameField } from '@/features/history/components/ClientNameField';
+import { rememberClient } from '@/features/history/storage/clientStorage';
 import { useLanguage } from '@/i18n';
 import { downloadFile } from '@/lib/share';
 import type { BuiltPdf } from '@/lib/pdf';
@@ -23,6 +26,7 @@ const emptyClientData: ClientData = { clientName: '', farmName: '' };
 export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
     const { t, language } = useLanguage();
     const { cultivars } = useCultivars();
+    const { brand } = useAuth();
 
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -56,6 +60,13 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
         (field: keyof ClientData) => (e: React.ChangeEvent<HTMLInputElement>) => {
             setClientData((prev) => ({ ...prev, [field]: e.target.value }));
         };
+
+    const rememberTypedClient = () => {
+        if (!brand || !clientData.clientName.trim()) return;
+        rememberClient(brand.id, clientData.clientName, clientData.farmName).catch((error: unknown) => {
+            console.warn('[history] could not remember the client', error);
+        });
+    };
 
     const closePreview = () => {
         if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -120,6 +131,8 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
             }
 
             builtPdfRef.current = built;
+            // On generation, not delivery: the names were typed for this report either way.
+            rememberTypedClient();
             setPreviewUrl(URL.createObjectURL(built.doc.output('blob')));
             setIsOpen(false);
         } catch (error) {
@@ -233,16 +246,12 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
                                         </Box>
                                     )}
 
-                                    <Field.Root>
-                                        <Field.Label>{t('calculator.clientNameLabel')}</Field.Label>
-                                        <Input
-                                            placeholder={t('calculator.clientNamePlaceholder')}
-                                            value={clientData.clientName}
-                                            onChange={handleInputChange('clientName')}
-                                            disabled={isLoading}
-                                        />
-                                        <Field.HelperText>{t('common.optional')}</Field.HelperText>
-                                    </Field.Root>
+                                    <ClientNameField
+                                        value={clientData.clientName}
+                                        onChange={(clientName) => setClientData(prev => ({ ...prev, clientName }))}
+                                        onPick={setClientData}
+                                        disabled={isLoading}
+                                    />
 
                                     <Field.Root>
                                         <Field.Label>{t('calculator.farmNameLabel')}</Field.Label>
@@ -254,6 +263,10 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
                                         />
                                         <Field.HelperText>{t('common.optional')}</Field.HelperText>
                                     </Field.Root>
+
+                                    <Text textStyle="bodySm" color="muted">
+                                        {t('history.clientDataNotice')}
+                                    </Text>
 
                                     <PdfLayoutField value={layout} onChange={chooseLayout} disabled={isLoading} />
                                 </Stack>

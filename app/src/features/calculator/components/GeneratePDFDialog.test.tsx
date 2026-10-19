@@ -7,8 +7,11 @@ import type { FormState, Result } from '@/features/calculator'
 import type { BuiltPdf, WatermarkData } from '@/lib/pdf'
 import { LanguageProvider } from '@/i18n'
 import { toaster } from '@/components/ui'
+import { showSnackbar } from '@/components/ui/undoToast'
 import { render, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
 import { deleteAllLogos } from '@/features/images'
+import { AuthContext } from '@/features/auth/context/AuthContext'
+import { listClients } from '@/features/history/storage/clientStorage'
 import { GeneratePdfDialog } from './GeneratePDFDialog'
 
 // jsdom lacks the DOM APIs zag's Select touches.
@@ -229,7 +232,7 @@ function builtPdf(): BuiltPdf {
 
 // Rendered directly: onPdfDelivered is a prop no real parent exposes to a spy.
 // The hooks fall back to safe defaults with no provider mounted.
-function renderGeneratePdfDialog(onPdfDelivered: () => void) {
+function renderGeneratePdfDialog(onPdfDelivered: (client: { clientName: string; farmName: string }) => void) {
     return render(
         <LanguageProvider>
             <GeneratePdfDialog
@@ -241,6 +244,28 @@ function renderGeneratePdfDialog(onPdfDelivered: () => void) {
         </LanguageProvider>
     )
 }
+
+function renderForBrand(brandId: string) {
+    return render(
+        <AuthContext.Provider
+            value={{
+                brand: { ...brand(), id: brandId },
+                partner: null,
+                isAuthenticated: true,
+                isLoading: false,
+                setBrand: () => {},
+                handleLogout: () => {},
+            }}
+        >
+            <LanguageProvider>
+                <GeneratePdfDialog spvResult={spvResult()} spvFormState={nonBrsFormState()} standards={[]} />
+            </LanguageProvider>
+        </AuthContext.Provider>,
+    )
+}
+
+// zag re-syncs the combobox input from a frame callback, so keystrokes inside one frame are lost under jsdom.
+const TYPING_DELAY_MS = 20
 
 async function generatePdfAndOpenPreview(user: ReturnType<typeof userEvent.setup>) {
     await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
@@ -262,6 +287,21 @@ describe('GeneratePdfDialog onPdfDelivered', () => {
 
         await waitFor(() => expect(onPdfDelivered).toHaveBeenCalledTimes(1))
         expect(downloadFileMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('hands the typed client and farm to onPdfDelivered, captured before the form resets', async () => {
+        const onPdfDelivered = vi.fn()
+        renderGeneratePdfDialog(onPdfDelivered)
+        const user = userEvent.setup({ delay: TYPING_DELAY_MS })
+
+        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        const dialog = await screen.findByRole('dialog')
+        await user.type(within(dialog).getByLabelText('Nome do Cliente'), 'João Silva')
+        await user.type(within(dialog).getByLabelText('Nome da Fazenda'), 'Boa Vista')
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(await screen.findByRole('button', { name: 'Baixar' }))
+
+        await waitFor(() => expect(onPdfDelivered).toHaveBeenCalledWith({ clientName: 'João Silva', farmName: 'Boa Vista' }))
     })
 
     it('calls onPdfDelivered after the share sheet completes', async () => {
@@ -357,6 +397,142 @@ async function openGeneratePdfDialogForBrsCultivar() {
     const dialog = await screen.findByRole('dialog')
     return { user, dialog }
 }
+
+describe('GeneratePdfDialog client memory', () => {
+    it('remembers a typed client when the report is generated, before it is delivered', async () => {
+        const user = userEvent.setup({ delay: TYPING_DELAY_MS })
+        renderForBrand('pdf-brand-remember')
+
+        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        const dialog = await screen.findByRole('dialog')
+        await user.type(within(dialog).getByLabelText('Nome do Cliente'), 'João Silva')
+        await user.type(within(dialog).getByLabelText('Nome da Fazenda'), 'Boa Vista')
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+
+        await screen.findByRole('button', { name: 'Baixar' })
+        await waitFor(async () => {
+            expect(await listClients('pdf-brand-remember')).toMatchObject([{ clientName: 'João Silva', farmName: 'Boa Vista' }])
+        })
+    })
+
+    it('remembers nothing when the client name is blank', async () => {
+        const user = userEvent.setup()
+        renderForBrand('pdf-brand-blank')
+
+        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        const dialog = await screen.findByRole('dialog')
+        await user.type(within(dialog).getByLabelText('Nome da Fazenda'), 'Boa Vista')
+        await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
+
+        await screen.findByRole('button', { name: 'Baixar' })
+        expect(await listClients('pdf-brand-blank')).toEqual([])
+    })
+
+    it('tells the seller where the names are kept', async () => {
+        const user = userEvent.setup()
+        renderGeneratePdfDialog(vi.fn())
+
+        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        const dialog = await screen.findByRole('dialog')
+
+        expect(within(dialog).getByText(/Nomes ficam salvos só neste aparelho/)).toBeInTheDocument()
+    })
+})
+
+describe('GeneratePdfDialog reshare from the history', () => {
+    // A stored entry: the standard exists only as a name, so isFormValid could never pass it.
+    const storedForm = (): FormState => ({ ...nonBrsFormState(), cultivarStandard: 'stored-standard', customPMS: null })
+    const storedStandards = (): StandardWithPms[] => [{ id: 'stored-standard', name: 'Podium', pms: {} }]
+
+    function renderReshare(onDone: () => void, onPdfDelivered = vi.fn()) {
+        return render(
+            <AuthContext.Provider
+                value={{
+                    brand: { ...brand(), id: 'pdf-brand-reshare' },
+                    partner: null,
+                    isAuthenticated: true,
+                    isLoading: false,
+                    setBrand: () => {},
+                    handleLogout: () => {},
+                }}
+            >
+                <LanguageProvider>
+                    <GeneratePdfDialog
+                        spvResult={spvResult()}
+                        spvFormState={storedForm()}
+                        standards={storedStandards()}
+                        spvAreaResult={{ areaHa: 10, totalSeeds: 150, totalInvestment: 3750 }}
+                        onPdfDelivered={onPdfDelivered}
+                        reshare={{ clientData: { clientName: 'João Silva', farmName: 'Boa Vista' }, onDone }}
+                    />
+                </LanguageProvider>
+            </AuthContext.Provider>,
+        )
+    }
+
+    it('builds from the stored result, form, names and area without asking, and opens the preview', async () => {
+        renderReshare(vi.fn())
+
+        expect(await screen.findByRole('button', { name: 'Baixar' })).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Gerar Relatório' })).not.toBeInTheDocument()
+        expect(buildPdfDocumentMock).toHaveBeenCalledOnce()
+        const args = buildPdfDocumentMock.mock.calls[0]
+        expect(args[0]).toEqual(spvResult())
+        expect(args[1]).toEqual(storedForm())
+        expect(args[2]).toEqual({ clientName: 'João Silva', farmName: 'Boa Vista' })
+        expect(args[6]).toEqual(storedStandards())
+        expect(args[7]).toEqual({ areaHa: 10, totalSeeds: 150, totalInvestment: 3750 })
+        expect(args[9]).toBe('mobile')
+    })
+
+    // The snackbar sits over the preview's top bar and its share button.
+    it('takes down the "Preparando o PDF" snackbar once the preview is up', async () => {
+        const create = vi.spyOn(toaster, 'create')
+        const dismiss = vi.spyOn(toaster, 'dismiss')
+        showSnackbar('Preparando o PDF')
+        const preparing = create.mock.results.at(-1)!.value
+        renderReshare(vi.fn())
+
+        await screen.findByRole('button', { name: 'Baixar' })
+
+        await waitFor(() => expect(dismiss).toHaveBeenCalledWith(preparing))
+    })
+
+    it('adds no client suggestion and reports no delivery, but tells its owner when the share is done', async () => {
+        const onDone = vi.fn()
+        const onPdfDelivered = vi.fn()
+        const user = userEvent.setup()
+        renderReshare(onDone, onPdfDelivered)
+
+        await user.click(await screen.findByRole('button', { name: 'Baixar' }))
+
+        await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+        expect(downloadFileMock).toHaveBeenCalledOnce()
+        expect(onPdfDelivered).not.toHaveBeenCalled()
+        expect(await listClients('pdf-brand-reshare')).toEqual([])
+    })
+
+    it('tells its owner when the preview is cancelled', async () => {
+        const onDone = vi.fn()
+        const user = userEvent.setup()
+        renderReshare(onDone)
+
+        await screen.findByRole('button', { name: 'Baixar' })
+        await user.click(screen.getByRole('button', { name: 'Fechar' }))
+
+        await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    })
+
+    it('shows the usual error and tells its owner when the build throws', async () => {
+        const onDone = vi.fn()
+        const toast = vi.spyOn(toaster, 'create')
+        buildPdfDocumentMock.mockRejectedValueOnce(new Error('boom'))
+        renderReshare(onDone)
+
+        await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+        expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Erro ao gerar PDF', type: 'error' }))
+    })
+})
 
 describe('GeneratePdfDialog BRS pre-flight resolution', () => {
     const realFetch = globalThis.fetch

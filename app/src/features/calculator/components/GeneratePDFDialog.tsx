@@ -9,11 +9,14 @@ import {
     Portal,
     Text,
 } from '@chakra-ui/react';
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { MdDescription } from "react-icons/md";
-import { toaster } from '@/components/ui';
+import { dismissSnackbar, toaster } from '@/components/ui';
 import { type CultivarResponse, useCultivars } from '@/features/cultivars';
 import type { StandardWithPms } from '@/features/standards';
+import { useAuth } from '@/features/auth';
+import { ClientNameField } from '@/features/history/components/ClientNameField';
+import { rememberClient } from '@/features/history/storage/clientStorage';
 import { useLanguage } from '@/i18n';
 import { brsErrorMessageKey, usePdfWatermark } from '../hooks/usePdfWatermark';
 import { usePdfLayout } from '../hooks/usePdfLayout';
@@ -35,8 +38,13 @@ interface ClientPdfDialogProps {
     spvAreaResult?: AreaResult | null;
     standards: StandardWithPms[];
     disabled?: boolean;
-    /** Called only after the PDF actually reaches the user (share or download succeeded). */
-    onPdfDelivered?: () => void;
+    /** Called only after the PDF actually reaches the user (share or download succeeded), with the names it carried. */
+    onPdfDelivered?: (client: ClientData) => void;
+    /**
+     * Rebuilds a report from a stored history entry: no trigger and no form, the stored
+     * names are used and generation starts at once. onDone fires when the flow ends.
+     */
+    reshare?: { clientData: ClientData; onDone: () => void };
 }
 
 export interface ClientData {
@@ -56,9 +64,11 @@ export function GeneratePdfDialog({
     standards,
     disabled = false,
     onPdfDelivered,
+    reshare,
 }: ClientPdfDialogProps) {
     const { t, language } = useLanguage();
     const { cultivars } = useCultivars();
+    const { brand } = useAuth();
 
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -96,6 +106,13 @@ export function GeneratePdfDialog({
         }));
     };
 
+    const rememberTypedClient = () => {
+        if (reshare || !brand || !clientData.clientName.trim()) return;
+        rememberClient(brand.id, clientData.clientName, clientData.farmName).catch((error: unknown) => {
+            console.warn('[history] could not remember the client', error);
+        });
+    };
+
     const closePreview = () => {
         if (previewUrl) {
             URL.revokeObjectURL(previewUrl);
@@ -108,9 +125,16 @@ export function GeneratePdfDialog({
         closePreview();
         setClientData(emptyClientData);
         setIsOpen(false);
+        reshare?.onDone();
     };
 
-    const handleGenerate = async () => {
+    const cancelPreview = () => {
+        closePreview();
+        reshare?.onDone();
+    };
+
+    // True once the preview is up, so a caller owning the flow knows when it has ended early.
+    const handleGenerate = async (): Promise<boolean> => {
         if (!spvResult || !spvFormState) {
             toaster.create({
                 title: t('calculator.calculateBeforePdfToast'),
@@ -118,17 +142,18 @@ export function GeneratePdfDialog({
                 duration: 4000,
                 closable: true,
             });
-            return;
+            return false;
         }
 
-        if (!isFormValid(spvFormState, selectedCultivar, activeStandards, language)) {
+        // A stored entry is valid by construction, and its standard survives only as a name.
+        if (!reshare && !isFormValid(spvFormState, selectedCultivar, activeStandards, language)) {
             toaster.create({
                 title: t('calculator.fillAllFieldsPdfToast'),
                 type: "error",
                 duration: 4000,
                 closable: true,
             });
-            return;
+            return false;
         }
 
         if (isBrs && !brsWatermarkData) {
@@ -138,8 +163,10 @@ export function GeneratePdfDialog({
                 duration: 4000,
                 closable: true,
             });
-            return;
+            return false;
         }
+
+        const typedClient = reshare ? reshare.clientData : clientData;
 
         try {
             setIsLoading(true);
@@ -150,7 +177,7 @@ export function GeneratePdfDialog({
             const built = await buildPdfDocument(
                 spvResult,
                 spvFormState,
-                clientData,
+                typedClient,
                 watermarkData,
                 watermarkFallbacks,
                 language,
@@ -169,12 +196,15 @@ export function GeneratePdfDialog({
                         closable: true,
                     });
                 }
-                return;
+                return false;
             }
 
             builtPdfRef.current = built;
+            // On generation, not delivery: the names were typed for this report either way.
+            rememberTypedClient();
             setPreviewUrl(URL.createObjectURL(built.doc.output('blob')));
             setIsOpen(false);
+            return true;
         } catch (error) {
             toaster.create({
                 title: t('calculator.pdfErrorToast'),
@@ -184,10 +214,28 @@ export function GeneratePdfDialog({
                 closable: true,
             });
             console.error(error);
+            return false;
         } finally {
             setIsLoading(false);
         }
     };
+
+    // An effect event, so the stale-closure lint has nothing to chase: it reads the
+    // render it was started in, which is the one where the BRS lookup has settled.
+    const startReshare = useEffectEvent(async () => {
+        openSnapshotRef.current = { cultivar: liveCultivar, standards };
+        const started = await handleGenerate();
+        // The owner's "Preparando o PDF" would otherwise sit over the preview's share button.
+        dismissSnackbar();
+        if (!started) reshare?.onDone();
+    });
+    const startedReshareRef = useRef(false);
+    const isReshare = reshare !== undefined;
+    useEffect(() => {
+        if (!isReshare || startedReshareRef.current || isBrsLoading) return;
+        startedReshareRef.current = true;
+        void startReshare();
+    }, [isReshare, isBrsLoading]);
 
     const handleShare = async () => {
         if (!builtPdfRef.current) {
@@ -209,8 +257,9 @@ export function GeneratePdfDialog({
                 closable: true,
             });
 
+            const delivered = clientData;
             resetForm();
-            onPdfDelivered?.();
+            if (!reshare) onPdfDelivered?.(delivered);
         } catch (error) {
             toaster.create({
                 title: t('calculator.pdfErrorToast'),
@@ -243,8 +292,9 @@ export function GeneratePdfDialog({
                 closable: true,
             });
 
+            const delivered = clientData;
             resetForm();
-            onPdfDelivered?.();
+            if (!reshare) onPdfDelivered?.(delivered);
         } catch (error) {
             toaster.create({
                 title: t('calculator.pdfErrorToast'),
@@ -261,7 +311,7 @@ export function GeneratePdfDialog({
 
     return (
         <>
-            <Button
+            {!reshare && <Button
                 size="md"
                 width="full"
                 bg={{ _light: "pasture.600", _dark: "pasture.400" }}
@@ -275,7 +325,7 @@ export function GeneratePdfDialog({
             >
                 <MdDescription />
                 {t('calculator.generateReport')}
-            </Button>
+            </Button>}
 
             <Dialog.Root
                 scrollBehavior="inside"
@@ -333,16 +383,12 @@ export function GeneratePdfDialog({
                                         </Box>
                                     )}
 
-                                    <Field.Root>
-                                        <Field.Label>{t('calculator.clientNameLabel')}</Field.Label>
-                                        <Input
-                                            placeholder={t('calculator.clientNamePlaceholder')}
-                                            value={clientData.clientName}
-                                            onChange={handleInputChange('clientName')}
-                                            disabled={isLoading}
-                                        />
-                                        <Field.HelperText>{t('common.optional')}</Field.HelperText>
-                                    </Field.Root>
+                                    <ClientNameField
+                                        value={clientData.clientName}
+                                        onChange={(clientName) => setClientData(prev => ({ ...prev, clientName }))}
+                                        onPick={setClientData}
+                                        disabled={isLoading}
+                                    />
 
                                     <Field.Root>
                                         <Field.Label>{t('calculator.farmNameLabel')}</Field.Label>
@@ -354,6 +400,10 @@ export function GeneratePdfDialog({
                                         />
                                         <Field.HelperText>{t('common.optional')}</Field.HelperText>
                                     </Field.Root>
+
+                                    <Text textStyle="bodySm" color="muted">
+                                        {t('history.clientDataNotice')}
+                                    </Text>
 
                                     <PdfLayoutField value={layout} onChange={chooseLayout} disabled={isLoading} />
                                 </Stack>
@@ -389,7 +439,7 @@ export function GeneratePdfDialog({
                 blobUrl={previewUrl}
                 isSharing={isSharing}
                 isDownloading={isDownloading}
-                onCancel={closePreview}
+                onCancel={cancelPreview}
                 onShare={handleShare}
                 onDownload={handleDownload}
             />

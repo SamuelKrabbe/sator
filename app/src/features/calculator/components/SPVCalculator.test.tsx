@@ -973,6 +973,76 @@ describe('SPVCalculator edit from the comparison', () => {
     }, 20000)
 })
 
+describe('SPVCalculator restore from the history', () => {
+    let create: MockInstance<typeof toaster.create>
+
+    const restoredForm = (): FormState => ({
+        cultivarName: cultivar().name,
+        cultivarStandard: 'podium',
+        customPMS: null,
+        plantationMethod: 'throw',
+        plantationLineSpacing: '',
+        purityPoint: '99',
+        viability: '90',
+        germination: '85',
+        weightPerHectare: '15',
+        pricePerKg: '25',
+        quantityMode: 'weight',
+        plantTarget: '',
+    })
+
+    const renderRestore = () =>
+        renderApp(
+            { pathname: '/', state: { calculatorLoad: { kind: 'restore', historyId: 'h1', form: restoredForm(), areaHa: '12' } } },
+            {},
+            <LocationProbe />,
+        )
+
+    beforeEach(() => {
+        acceptLegalTerms()
+        localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify(brand()))
+        create = vi.spyOn(toaster, 'create')
+    })
+
+    afterEach(() => {
+        create.mockRestore()
+    })
+
+    it('on a clean form recalculates, fills the area, scrolls to the result and shows no toast', async () => {
+        const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+        renderRestore()
+
+        expect(await screen.findByText('Resultados da análise')).toBeInTheDocument()
+        expect(await screen.findByDisplayValue(cultivar().name)).toBeInTheDocument()
+        expect(screen.getByLabelText(/^Área/)).toHaveValue('12')
+        await waitFor(() => expect(scroll).toHaveBeenCalled())
+        // Nothing is focused: a keyboard opening would cover the result it came to read.
+        expect(document.activeElement).toBe(document.body)
+        expect(create).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Cálculo restaurado' }))
+        await waitFor(() => expect(screen.getByTestId('router-state')).toHaveTextContent('null'))
+        scroll.mockRestore()
+    }, 20000)
+
+    it('on a form with input offers undo, and undo brings the earlier form back', async () => {
+        const held = { ...restoredForm(), purityPoint: '80', pricePerKg: '31' }
+        sessionStorage.setItem('spv-calculator-form', JSON.stringify(held))
+        renderRestore()
+
+        await screen.findByText('Resultados da análise')
+        await waitFor(() =>
+            expect(create).toHaveBeenCalledWith(
+                expect.objectContaining({ title: 'Cálculo restaurado', action: expect.objectContaining({ label: 'Desfazer' }) }),
+            ),
+        )
+        const undoCall = create.mock.calls.find(([options]) => options.title === 'Cálculo restaurado')
+
+        act(() => undoCall![0].action!.onClick())
+
+        await waitFor(() => expect(screen.getByDisplayValue('80')).toBeInTheDocument())
+        expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument()
+    }, 20000)
+})
+
 describe('SPVCalculator reverse calculation', () => {
     const FORM_KEY = 'spv-calculator-form'
 

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** 16 October 2026
+**Last updated:** 18 October 2026
 
 ## 1. Introduction
 
@@ -63,7 +63,9 @@ The following may be entered during use:
 * Data relating to the selected cultivars;
 * Information needed to produce PDF reports.
 
-This data is used **exclusively on the user's own device** to assemble the PDF. It is neither transmitted to nor stored on the Controller's servers. Where a user enters a client's name, they do so on their own responsibility and that data remains only on their device.
+This data is used **exclusively on the user's own device** to assemble the PDF and, as described below, for the history and suggestions. It is neither transmitted to nor stored on the Controller's servers. Where a user enters a client's name, they do so on their own responsibility and that data remains only on their device.
+
+The app also keeps, only on the user's device, a history of the calculations made and a list of client suggestions. When a PDF report is generated, the client name and farm name typed for it become part of the suggestions; when the report of a single calculation is shared or downloaded, they also become part of the history. This data is not sent to the Controller's servers and is deleted in the cases described in section 7.
 
 ### 3.2 Feedback
 
@@ -168,12 +170,16 @@ Retention periods are as follows:
 | Aggregate statistics, with no identification of a data subject | Indefinite, as these do not constitute personal data (art. 12 of the LGPD) |
 | Brands, partners, access codes, cultivars and standards | For the duration of the corresponding commercial relationship |
 | Feedback messages | Not stored in the system; they remain only in the support mailbox |
+| Calculation history, with client and farm names (on the user's device only) | Until the user signs out, uses "Clear history" or removes the calculation; 90 days after the calculation if not pinned, deleted the first time the app reads the history after that period; if pinned, until the user removes it |
+| Client suggestions (on the user's device only) | Until the user signs out, uses "Clear history" or forgets the name; 90 days after last use, deleted the first time the app reads the suggestions after that period |
 
 Once processing ends, data is deleted under art. 15 of the LGPD, save for the retention grounds in art. 16.
 
 Reasonable technical and administrative measures are taken to reduce the risk of unauthorised access, alteration, disclosure or destruction. No system is entirely immune to security incidents, but we work to apply good information protection practice.
 
 Sator also keeps a local copy of operational data on the user's device (such as the cultivar catalogue, the logos used on reports and feedback pending delivery) so it can work without an internet connection. That local copy is cleared when the user signs out.
+
+The calculation history and the client suggestions, which include the client and farm names typed by the user, stay on the device only. They are deleted when the user signs out or uses "Clear history". A calculation in the history is also deleted when the user removes it or, unless it is pinned, the first time the app reads the history more than 90 days after it was made; pinned calculations stay until the user removes them. A client suggestion is deleted when the user forgets it or the first time the app reads the suggestions more than 90 days after it was last used.
 
 ---
 

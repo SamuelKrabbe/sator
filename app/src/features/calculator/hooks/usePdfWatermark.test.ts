@@ -84,6 +84,21 @@ describe('usePdfWatermark for a licensed brand', () => {
     })
 })
 
+describe('usePdfWatermark first render', () => {
+    // A reshare starts the moment loading reads false; a first render reporting
+    // false let it race the logo and fail on a BRS cultivar.
+    it('reports loading on the very first render of a BRS report', () => {
+        const seen: boolean[] = []
+        renderHook(() => {
+            const state = usePdfWatermark(true)
+            seen.push(state.isBrsLoading)
+            return state
+        })
+
+        expect(seen[0]).toBe(true)
+    })
+})
+
 describe('usePdfWatermark at generate time', () => {
     beforeEach(() => {
         getPartnerByIDMock.mockReset()

@@ -15,6 +15,7 @@ import {
   useCultivars
 } from '@/features/cultivars';
 import { useStandards } from '@/features/standards';
+import { type DeliveredClient, type HistorySnapshot, useHistorySession } from '@/features/history/hooks/useHistorySession';
 import { useAuth } from '@/features/auth';
 import { useLanguage } from '@/i18n';
 import { removeSession, writeSession } from '@/lib/sessionStore';
@@ -75,6 +76,7 @@ export function useSPVCalculator() {
   // The form loadEntry set, recalculated once the lists it depends on have settled. Held by
   // reference so any later edit drops it rather than recalculating unasked.
   const [pendingRecalc, setPendingRecalc] = useState<FormState | null>(null);
+  const history = useHistorySession(brand?.id);
   const { comparisons, isComparisonFull, addComparison, removeComparison, insertComparison } = useComparisons();
 
   const selectedCultivar = cultivars.find((c: CultivarResponse) => c.name === form.cultivarName);
@@ -152,6 +154,20 @@ export function useSPVCalculator() {
     if (!persisted) warnPersistenceFailed(t);
   }, [result, t]);
 
+  // The area is read from the field, not from the entry: it is what the seller is looking at.
+  const patchHistoryArea = history.patchArea;
+  useEffect(() => {
+    if (result) patchHistoryArea(areaInput);
+  }, [areaInput, result, patchHistoryArea]);
+
+  const snapshot = (forForm: FormState, forResult: Result): HistorySnapshot => ({
+    cultivarName: forForm.cultivarName,
+    standardName: activeStandards.find((s) => s.id === forForm.cultivarStandard)?.name ?? '',
+    form: forForm,
+    result: forResult,
+    areaHa: areaInput,
+  });
+
   const calculate = () => {
     if (!selectedCultivar || !form.cultivarStandard) return;
 
@@ -160,7 +176,13 @@ export function useSPVCalculator() {
     if (resolved.weightPerHectare !== form.weightPerHectare) setForm(resolved);
     const newResult = calculateResults(resolved, selectedCultivar, activeStandards, language);
     setResult(newResult);
+    history.record(snapshot(resolved, newResult));
     return newResult;
+  };
+
+  // Called once a PDF has actually left the app, with the names typed for it.
+  const freezeHistory = (client: DeliveredClient) => {
+    history.freeze(client, result ? snapshot(form, result) : null);
   };
 
   const addToComparison = (areaInput = ''): AddResult => {
@@ -181,6 +203,7 @@ export function useSPVCalculator() {
     // Same effect as editing any field: the user must Calculate again before
     // adding, which stops an identical entry being added twice by accident.
     setResult(null);
+    history.end();
     return 'added';
   };
 
@@ -188,6 +211,7 @@ export function useSPVCalculator() {
     setForm(emptyForm);
     setResult(null);
     setAreaInput('');
+    history.end();
   };
 
   // The option list swaps wholesale on a BRS flip, so a retained standard id can point
@@ -205,6 +229,7 @@ export function useSPVCalculator() {
     setAreaInput(areaHa);
     setResult(null);
     setPendingRecalc(nextForm);
+    history.end();
   };
 
   return {
@@ -226,6 +251,7 @@ export function useSPVCalculator() {
     setAreaInput,
     selectCultivar,
     loadEntry,
+    freezeHistory,
     isInline: form.plantationMethod === 'inline',
   };
 }

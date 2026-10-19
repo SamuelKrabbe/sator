@@ -101,6 +101,50 @@ now reload once on `vite:preloadError` and wrap `<App />` in `AppErrorBoundary`.
 Reproduced in Chromium against a build with the chunk deleted and an SPA fallback:
 one reload, then the error state instead of a blank page. Not checked on a device.
 
+## Landed: calculator QoL, batch 4 of 4, 2026-10-18 (5.18.0, `development`)
+
+Batch 4 adds the calculation history and client suggestions. Each Calculate writes
+to a device-only history, opened from the header as a bottom sheet: grouped by day,
+searchable from six entries, a "Com PDF" chip, and an overflow menu per row with
+share, pin, remove and, for a delivered entry, "Reenviar PDF". The PDF dialogs
+suggest clients this brand already sent a report to. Nothing leaves the device.
+`app/README.md` has the rules; the reasons worth keeping are below.
+
+- **The history is its own IndexedDB database** (`${appName}_local`), not a store
+  in `lib/db`. IndexedDB cannot downgrade, so a `DB_VERSION` bump there would make
+  a rollback to 5.17.x throw `VersionError` on every device that ran 5.18.0.
+- **A session is one run of Calculates editing the same calculation.** A Calculate
+  updates the session's entry in place, and a form equal to an open entry moves
+  that entry to the top, so nudging the price does not bury the list in near
+  duplicates. Adding to a comparison, loading an entry or delivering a PDF ends
+  the session. The session id lives in `sessionStorage`, since Android reloads a
+  backgrounded PWA.
+- **A delivered PDF freezes its entry** with client and farm, from the dialog's
+  snapshot rather than the stored row, which can lag it. Frozen and pinned entries
+  are never rewritten by a later Calculate or area edit; freezing a pinned session
+  entry writes a new frozen entry beside it.
+- **Retention:** 30 unpinned entries and 90 days, enforced inside the read
+  transaction, so the 90-day prune happens the next time the app reads the list,
+  not on a timer. Up to 10 pins, exempt from both limits. Client suggestions keep
+  50 names for 90 days. Sign-out wipes the whole database.
+- **"Reenviar PDF" writes no history** and waits for the BRS watermark: the
+  watermark hook now reports loading from its first render, or a reshare of a
+  BRS entry started before the logo resolved and failed. A cultivar since removed
+  from the catalogue reshares with the generic watermark.
+- **Clearing the history dismisses a pending undo**, whose action would otherwise
+  put one row back into a history the seller just wiped.
+
+Checked in Chromium at 360px with touch: the overflow menu, the clear confirmation
+and the reshare preview each land above the sheet; search and the "Com PDF" chip
+stay pinned with the day heading under them; rows are 64px with 48px menu targets;
+a mouse drag on a row opens nothing; a swipe removes the row and the list closes
+the gap. The check caught "Preparando o PDF" lingering 4s over the preview's share
+button; a reshare now dismisses it once the preview is up. Not checked on a device.
+
+The privacy policy (all nine copies, `LEGAL_VERSION` bumped) now names the history
+and suggestions in §3.1: names enter the history on delivery and suggestions on
+generation, both stay on the device, and expire as above.
+
 ## Landed: phone-first PDF reports, 2026-10-18 (5.17.0, `development`)
 
 Both reports default to a 105×187 mm phone page; A4 is an option in both dialogs,

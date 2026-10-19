@@ -16,6 +16,8 @@ import { deleteAllLogos } from '@/features/images/storage/logoCache';
 import { clearImageCache } from '@/lib/imageCache';
 import { removeSession } from '@/lib/sessionStore';
 import { clearSyncStamps } from '@/lib/syncStamps';
+// By path: the history feature imports calculator code, which imports this provider's barrel.
+import { clearLocalHistory } from '@/features/history/storage/historyStorage';
 
 declare const __APP_NAME__: string;
 
@@ -69,6 +71,9 @@ const CALCULATOR_RESULT_STORAGE_KEY = "spv-calculator-result";
 
 // Typed for a client of the previous brand, and shown beside the next brand's result.
 const CALCULATOR_AREA_STORAGE_KEY = "spv-calculator-area";
+
+// Names a history entry of the previous brand; a survivor would update that entry from the next one.
+const CALCULATOR_HISTORY_SESSION_STORAGE_KEY = "spv-calculator-history-session";
 
 function clearCultivarStandardFromSession(): void {
     try {
@@ -124,6 +129,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         removeSession(CALCULATOR_COMPARISONS_STORAGE_KEY);
         removeSession(CALCULATOR_RESULT_STORAGE_KEY);
         removeSession(CALCULATOR_AREA_STORAGE_KEY);
+        removeSession(CALCULATOR_HISTORY_SESSION_STORAGE_KEY);
+        warnOnFailure("clearLocalHistory", clearLocalHistory());
         clearSyncStamps();
         navigate("/sign-in", reason ? { state: { reason } } : undefined);
     }, [navigate, setBrand]);

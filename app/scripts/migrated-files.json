@@ -1,5 +1,6 @@
 [
   "src/components/common/BottomSheet.tsx",
+  "src/components/common/ConfirmDialog.tsx",
   "src/components/common/FormSelect.tsx",
   "src/components/layout/AccountSurface.tsx",
   "src/components/layout/Footer.tsx",
@@ -31,6 +32,10 @@
   "src/features/cultivars/components/CultivarList.tsx",
   "src/features/cultivars/components/exportCultivarSpecsImage.ts",
   "src/features/feedback/components/FeedbackDialog.tsx",
+  "src/features/history/components/ClientNameField.tsx",
+  "src/features/history/components/HistoryRow.tsx",
+  "src/features/history/components/HistorySheet.tsx",
+  "src/features/history/components/HistorySurface.tsx",
   "src/features/install/InstallStepsSheet.tsx",
   "src/features/legal/components/AcceptTerms.tsx",
   "src/features/legal/components/LegalPage.tsx",

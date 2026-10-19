@@ -18,7 +18,7 @@ const groups: CultivarGroup[] = [
 // zag re-syncs the input from a frame callback, so keystrokes inside one frame are lost under jsdom.
 const TYPING_DELAY_MS = 20
 
-function Harness({ initial = '', onChange, errorText }: { initial?: string; onChange?: (name: string) => void; errorText?: string }) {
+function Harness({ initial = '', onChange, errorText, recentNames }: { initial?: string; onChange?: (name: string) => void; errorText?: string; recentNames?: string[] }) {
     const [value, setValue] = useState(initial)
     return (
         <form>
@@ -27,6 +27,7 @@ function Harness({ initial = '', onChange, errorText }: { initial?: string; onCh
                 value={value}
                 groups={groups}
                 errorText={errorText}
+                recentNames={recentNames}
                 onChange={(name) => {
                     setValue(name)
                     onChange?.(name)
@@ -137,5 +138,29 @@ describe('CultivarCombobox', () => {
 
         expect(screen.getByText('Campo obrigatório.')).toBeInTheDocument()
         expect(screen.getByRole('combobox')).toHaveAttribute('aria-invalid', 'true')
+    })
+
+    describe('recent cultivars', () => {
+        it('lists "Recentes" first only while the query is empty', async () => {
+            const user = userEvent.setup({ delay: TYPING_DELAY_MS })
+            render(<Harness recentNames={['Mombaça']} />)
+
+            await user.click(screen.getByRole('combobox'))
+
+            const labels = (await screen.findAllByText(/^(Recentes|Brachiaria|Panicum)$/)).map((el) => el.textContent)
+            expect(labels).toEqual(['Recentes', 'Brachiaria'])
+            expect(screen.getAllByRole('option', { name: 'Mombaça' })).toHaveLength(1)
+        })
+
+        it('returns the recents to their species groups once the user types', async () => {
+            const user = userEvent.setup({ delay: TYPING_DELAY_MS })
+            render(<Harness recentNames={['Mombaça']} />)
+
+            await user.type(screen.getByRole('combobox'), 'mom')
+
+            expect(await screen.findByRole('option', { name: 'Mombaça' })).toBeInTheDocument()
+            expect(screen.getByText('Panicum')).toBeInTheDocument()
+            expect(screen.queryByText('Recentes')).not.toBeInTheDocument()
+        })
     })
 })
