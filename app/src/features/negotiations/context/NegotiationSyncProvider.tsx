@@ -16,6 +16,10 @@ function isPermanentRejection(err: unknown): boolean {
   );
 }
 
+// Android fires "online" before the network carries traffic, so the drain it starts
+// can fail with nothing left to retry it until the next launch.
+const RETRY_DELAYS_MS = [5_000, 15_000, 30_000, 60_000];
+
 export function NegotiationSyncProvider({ children }: { children: ReactNode }) {
   const { brand } = useAuth();
   const sessionBrandId = brand?.id ?? "";
@@ -28,6 +32,10 @@ export function NegotiationSyncProvider({ children }: { children: ReactNode }) {
   }, [sessionBrandId]);
 
   useEffect(() => {
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let retries = 0;
+    let disposed = false;
+
     async function flush() {
       // A brand change mid-drain must not be skipped: rerun once this pass ends.
       if (isFlushingRef.current) {
@@ -35,6 +43,8 @@ export function NegotiationSyncProvider({ children }: { children: ReactNode }) {
         return;
       }
       isFlushingRef.current = true;
+      clearTimeout(retryTimer);
+      let failed = false;
       try {
         // Before the brand check: the 30-day limit holds for a device nobody is signed in on.
         try {
@@ -67,8 +77,8 @@ export function NegotiationSyncProvider({ children }: { children: ReactNode }) {
                 console.warn("[NegotiationSyncProvider] Could not remove the rejected negotiation:", removeErr);
               }
             }
-            // Likely still offline (or the server is down) - stop draining
-            // and let the next "online" event retry from where we left off.
+            // Likely still offline or the server is down: stop and retry from here later.
+            failed = true;
             break;
           }
         }
@@ -76,6 +86,13 @@ export function NegotiationSyncProvider({ children }: { children: ReactNode }) {
         console.warn("[NegotiationSyncProvider] Flush failed:", err);
       } finally {
         isFlushingRef.current = false;
+        // A pass still in flight at unmount must not arm a timer nothing will clear.
+        if (failed && !disposed) {
+          retryTimer = setTimeout(() => void flush(), RETRY_DELAYS_MS[Math.min(retries, RETRY_DELAYS_MS.length - 1)]);
+          retries += 1;
+        } else {
+          retries = 0;
+        }
         if (rerunRef.current) {
           rerunRef.current = false;
           void flush();
@@ -83,11 +100,19 @@ export function NegotiationSyncProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void flush();
+    };
+
     void flush();
     window.addEventListener("online", flush);
+    document.addEventListener("visibilitychange", onVisible);
     const unsubscribe = subscribeNegotiationFlush(() => void flush());
     return () => {
+      disposed = true;
+      clearTimeout(retryTimer);
       window.removeEventListener("online", flush);
+      document.removeEventListener("visibilitychange", onVisible);
       unsubscribe();
     };
   }, [sessionBrandId]);

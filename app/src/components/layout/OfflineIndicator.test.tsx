@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { LanguageProvider, LANGUAGE_STORAGE_KEY } from '@/i18n'
@@ -36,6 +36,20 @@ describe('OfflineIndicator', () => {
     offlineMock.mockReturnValue(false)
     renderIndicator()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('leaves once the connection is back', async () => {
+    const { rerender } = renderIndicator()
+    expect(screen.getByRole('button', { name: 'Sem conexão' })).toBeInTheDocument()
+    offlineMock.mockReturnValue(false)
+    rerender(
+      <ChakraProvider value={defaultSystem}>
+        <LanguageProvider>
+          <OfflineIndicator />
+        </LanguageProvider>
+      </ChakraProvider>,
+    )
+    await waitFor(() => expect(screen.queryByRole('button')).not.toBeInTheDocument())
   })
 
   it('offline shows a button that explains how old the data is', async () => {

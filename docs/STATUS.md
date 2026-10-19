@@ -8,6 +8,16 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
+- **Fixed in 5.22.4, from the dev phone check.** A report could carry the bundled Basso
+  mark instead of the brand's logo, online or offline: R2 sends no `Vary: Origin`, the
+  header avatar's `<img>` put the presigned URL in Chrome's HTTP cache without the CORS
+  header, and the warm-up `fetch` read that copy and failed (reproduced in Chromium on
+  dev; `no-store` fixes it). Production had the same race since the avatar showed the
+  logo. And an offline negotiation waited for the next launch: the `online` drain failed
+  on Android and nothing retried it. It now backs off 5s → 60s and also drains on a
+  return to the foreground. The header's offline icon now slides in from the right, and
+  its glyph is 24px like the history icon.
+
 - **UX/perf audit batch, 2026-10-19 (F2, F3, F4, F5, F7, F9, F11), `app/` with the
   CI-diffed `sw.ts` copied to `admin/`.** F5: the `events` store holds one record
   (`id: "lastEvent"`, `eventId`), `getLastEventID` prunes the per-event rows older

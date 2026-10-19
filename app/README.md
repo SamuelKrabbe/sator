@@ -178,7 +178,9 @@ opaque block. The watermark stamps the seller partner and the brand, and both lo
 this is the code that depends on the bucket's CORS policy; when that fetch
 fails, `chrome.ts` falls back to the bundled logos and only warns. The bytes are
 cached per image id in IndexedDB (`features/images/logos.ts`, warmed at sign-in by
-`useWarmReportLogos`), so an offline report still carries them.
+`useWarmReportLogos`), so an offline report still carries them. That fetch is `cache:
+"no-store"`: R2 sends no `Vary: Origin`, so the header avatar's `<img>` copy of the same URL
+sits in the HTTP cache without the CORS header and a cached read fails.
 
 ### Sharing a report
 
@@ -268,8 +270,9 @@ a version bump of `_local` or `lib/db` would throw VersionError on a rollback. I
 one store sign-out leaves alone: each item carries `sessionBrandId` and
 `NegotiationSyncProvider` (beside `FeedbackSyncProvider`) uploads it only under that
 brand's session, so brand A's record is never credited to B. Flush runs on brand set,
-`online` and `requestNegotiationFlush()`. A 400 drops the item; a network error keeps it
-and stops the pass; 401, 403, 408 and 429 keep it; anything queued over 30 days is
+`online`, a return to the foreground and `requestNegotiationFlush()`. A 400 drops the item; a
+network error or 5xx keeps it, stops the pass and retries after 5s, 15s, 30s, then every 60s,
+since Android fires `online` before the network carries traffic; 401, 403, 408 and 429 keep it; anything queued over 30 days is
 pruned. Currency is `BRL` for `pt`, else `USD`.
 
 A PDF with a client or farm name adds a one-line footer notice, `pdf.clientDataNotice`

@@ -1,18 +1,39 @@
 import { Flex, Icon } from '@chakra-ui/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { MdCloudOff } from 'react-icons/md'
 import { ToggleTip } from '@/components/ui'
 import { useAuth } from '@/features/auth'
 import { useOffline } from '@/features/events'
 import { useLanguage } from '@/i18n'
 import { readDataAge } from '@/lib/syncStamps'
+import { springs } from '@/theme/springs'
+
+const { stiffness, damping, mass } = springs.standard.spatial.default
+const fade = springs.standard.effects.default
+const hidden = { opacity: 0, x: 16 }
+const transition = {
+  x: { type: 'spring', stiffness, damping, mass },
+  opacity: { type: 'spring', stiffness: fade.stiffness, damping: fade.damping, mass: fade.mass },
+} as const
 
 // Only while offline, as Google Docs does: a permanent "online" mark would be noise.
 export function OfflineIndicator() {
-  const { t, locale } = useLanguage()
-  const { brand } = useAuth()
   const offline = useOffline()
 
-  if (!offline) return null
+  return (
+    <AnimatePresence>
+      {offline ? (
+        <motion.div key="offline" initial={hidden} animate={{ opacity: 1, x: 0 }} exit={hidden} transition={transition} style={{ flexShrink: 0 }}>
+          <OfflineButton />
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
+  )
+}
+
+function OfflineButton() {
+  const { t, locale } = useLanguage()
+  const { brand } = useAuth()
 
   const age = readDataAge(brand?.id ?? '')
   const detail =
@@ -40,7 +61,8 @@ export function OfflineIndicator() {
         color="muted"
         _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
       >
-        <Icon as={MdCloudOff} boxSize="20px" />
+        {/* 24px like the history glyph beside it: a 20px glyph in the same 48px box read as extra gap. */}
+        <Icon as={MdCloudOff} boxSize="24px" />
       </Flex>
     </ToggleTip>
   )

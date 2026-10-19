@@ -46,7 +46,7 @@ describe('getLogoDataUrl', () => {
         const url = await getLogoDataUrl('img-1', 'brand-1')
 
         expect(getImageURLMock).toHaveBeenCalledWith('img-1')
-        expect(fetchMock).toHaveBeenCalledWith('https://r2/logo.png')
+        expect(fetchMock).toHaveBeenCalledWith('https://r2/logo.png', { cache: 'no-store' })
         expect(url).toMatch(/^data:image\/png;base64,/)
         expect(await textOf(await getCachedLogo('img-1', 'brand-1'))).toBe('png-bytes')
     })

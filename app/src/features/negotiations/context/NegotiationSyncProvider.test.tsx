@@ -102,6 +102,61 @@ describe('NegotiationSyncProvider', () => {
         expect(await queuedIds()).toEqual(['n-1', 'n-2'])
     })
 
+    describe('retrying without an online event', () => {
+        // Only the timers: fake-indexeddb settles on setImmediate, which must keep running.
+        beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) })
+        afterEach(() => { vi.useRealTimers() })
+
+        async function advanceUntil(check: () => Promise<boolean> | boolean, ms: number) {
+            for (let waited = 0; waited <= ms; waited += 250) {
+                if (await check()) return
+                await vi.advanceTimersByTimeAsync(250)
+            }
+            throw new Error(`condition not met within ${ms}ms`)
+        }
+
+        // Android fires "online" before the network carries traffic; that drain failed and
+        // nothing retried it until the next launch.
+        it('retries a drain that failed on its own', async () => {
+            const fetchMock = vi.fn()
+                .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+                .mockResolvedValue(new Response('{}', { status: 201 }))
+            globalThis.fetch = fetchMock as unknown as typeof fetch
+            await enqueueNegotiation(payload('n-1'), 'brand-a')
+
+            render(tree())
+
+            await advanceUntil(async () => (await queuedIds()).length === 0, 20_000)
+            expect(sentIds(fetchMock)).toEqual(['n-1', 'n-1'])
+        })
+
+        it('retries when the app comes back to the foreground', async () => {
+            const fetchMock = answer(201)
+            render(tree())
+            // Let the mount drain finish on the empty queue, or it picks up the item itself.
+            for (let tick = 0; tick < 50; tick++) await new Promise((resolve) => setImmediate(resolve))
+
+            await enqueueNegotiation(payload('n-1'), 'brand-a')
+            document.dispatchEvent(new Event('visibilitychange'))
+
+            await advanceUntil(async () => (await queuedIds()).length === 0, 1_000)
+            expect(sentIds(fetchMock)).toEqual(['n-1'])
+        })
+
+        it('stops retrying once unmounted', async () => {
+            const fetchMock = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
+            globalThis.fetch = fetchMock as unknown as typeof fetch
+            await enqueueNegotiation(payload('n-1'), 'brand-a')
+            const { unmount } = render(tree())
+            await advanceUntil(() => fetchMock.mock.calls.length === 1, 1_000)
+
+            unmount()
+            await vi.advanceTimersByTimeAsync(120_000)
+
+            expect(fetchMock).toHaveBeenCalledTimes(1)
+        })
+    })
+
     // About the session or the moment, not the item: it may still go through later.
     it.each([401, 403, 408, 429])('keeps an item rejected with %i', async (status) => {
         const fetchMock = answer(status)

@@ -12,7 +12,9 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 
 async function fetchLogoBlob(imageId: string): Promise<Blob> {
   const { url } = await getImageURL(imageId);
-  const res = await fetch(url);
+  // R2 sends no Vary: Origin, so the avatar's <img> copy in the HTTP cache lacks the CORS
+  // header and a cached read failed: offline reports carried the bundled logo instead.
+  const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch logo ${imageId} (${res.status})`);
   return res.blob();
 }

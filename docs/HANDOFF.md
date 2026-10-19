@@ -402,7 +402,10 @@ That policy is the one piece of this that has already failed in production, and
 it failed silently: the bucket answered `200` with no `Access-Control-Allow-Origin`
 at all, so every report fell back to the bundled logos while the same object kept
 rendering fine in an `<img>` — a no-CORS image load needs no header, `fetch`
-does. Two things make it easy to re-break. Origins match as exact strings, and
+does. The same symptom has a second cause: R2 sends no `Vary: Origin`, so once the
+header avatar's `<img>` has loaded a presigned URL, a plain `fetch` of it reads the
+header-less copy from the HTTP cache and fails CORS. `features/images/logos.ts` fetches
+with `cache: "no-store"` for that reason. Two things make the policy easy to re-break. Origins match as exact strings, and
 `app/` is served from **`www.calculadoraspv.com.br`**, so an allowlist holding
 only the apex covers nothing. And `sync-cors` overwrites whatever is in the
 dashboard with `ALLOWED_ORIGINS`, so a hand-written policy that disagrees with
