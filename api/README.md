@@ -173,14 +173,21 @@ Rows live in `negotiations`, plus `negotiation_items` at position 0 and, for a
 comparison, 1 (migration `00031`). The seller is snapshotted
 (`code`, `partner_name`, `brand_name`), the FKs are `ON DELETE SET NULL`, and a
 statement-level trigger deletes rows older than 5 years from `received_at`.
+Each row is one *send*; reports count *quotes* (migration `00035`): the API stores
+`quote_key`, a sha256 of partner brand, kind, currency and each item's area and
+`calculation.form`, and the `negotiation_quotes` view folds sends sharing it into one
+row dated by the first send, named by the latest send that names a client, with the
+latest delivery of the quote's own format. A changed form or area is a new quote; so is the
+same quote in another language, since the currency changes. The client is not hashed, so a
+summary joins its PDF, and the identical quote sent to two clients counts once.
 
 | Route | Who | Notes |
 |---|---|---|
 | `POST /negotiations` | brand session (`brandOnly`) | `format` is required (`pdf`\|`summary`); id is device-generated: 201 new, 200 the caller's own duplicate (no second event), 409 `negotiation_id_conflict` if another code holds it; names over 200 characters are cut, not refused |
 | `GET /reports/negotiations/summary` | staff | totals, compare totals, series, granularity |
 | `GET /reports/negotiations/breakdown` | staff | `dimension=brand\|partner\|code\|city\|state\|cultivar\|client`, 25 per page |
-| `GET /reports/negotiations`, `/{id}`, `/export` | superuser | list, full record, CSV |
-| `POST /reports/negotiations/{id}/anonymize`, `POST /reports/negotiations/anonymize?client=` | superuser | clear names; the second takes every record of that client |
+| `GET /reports/negotiations`, `/{id}`, `/export` | superuser | list (one row per quote, with `sends` and `last_delivered_at`), full record (any send's id resolves to its quote, with `sends` and `deliveries`), CSV |
+| `POST /reports/negotiations/{id}/anonymize`, `POST /reports/negotiations/anonymize?client=` | superuser | clear names; the first takes every send of that quote, the second every record of that client |
 
 Every report route is `staffOrForbidBrand` (a brand session gets 403, never 401),
 and the superuser check lives in the service: it reads the user from the database
@@ -195,7 +202,7 @@ Rules worth knowing: day and month buckets are `America/Sao_Paulo` on
 USD are never converted; a negotiation without an area counts in `no_area` with 0 kg;
 `delivered_at` is clamped into the last 30 days so a wrong device clock loses nothing.
 Geo comes from the request IP at receipt (looked up before `s.db.Begin`) and the IP is
-never stored. Reports count a summary like a PDF (count, volume, value); the list and detail carry `format`. The CSV is `;`-separated with a BOM, one row per item, has a `Formato` column after `Entrega`, shows `kind`/`delivery`/`format` in Portuguese (`Cálculo`, `Compartilhado`, `Baixado`, `Copiado`, `PDF`, `Resumo`; an unknown code passes through), and a cell
+never stored. Reports count a summary like a PDF (count, volume, value), and a quote sent as both once, with `format` `pdf`. The CSV is `;`-separated with a BOM, one row per item of each quote, has `Formato`, `Envios` and `Último envio` after `Entrega`, shows `kind`/`delivery`/`format` in Portuguese (`Cálculo`, `Compartilhado`, `Baixado`, `Copiado`, `PDF`, `Resumo`; an unknown code passes through), and a cell
 starting with `=`, `+`, `-`, `@`, tab or CR gets a leading `'`. `negotiations` is not
 on the brand sessions' SSE allowlist.
 
@@ -214,7 +221,7 @@ so a ping committed just past midnight still lands in its month.
 | Route | Who | Notes |
 |---|---|---|
 | `POST /usage/ping` | brand session (`brandOnly`) | body `{device_id}`; 204, no event |
-| `GET /reports/usage/summary` | staff | totals (`pdfs_sent` and `summaries_sent`, split by negotiation format), compare totals, series, granularity, `rollup` flags |
+| `GET /reports/usage/summary` | staff | totals (`pdfs_sent` and `summaries_sent`: every send, not deduplicated by quote), compare totals, series, granularity, `rollup` flags |
 | `GET /reports/usage/breakdown` | staff | `dimension` incl. `device_type`, `os` (raw window only) |
 | `GET /reports/usage/inactive` | staff | codes with no ping in the period |
 

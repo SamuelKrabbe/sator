@@ -69,6 +69,11 @@ func (s *Service) Create(
 		return false, fmt.Errorf("reading seller snapshot: %w", err)
 	}
 
+	quote, err := quoteKey(seller.ID, req)
+	if err != nil {
+		return false, fmt.Errorf("keying quote: %w", err)
+	}
+
 	_, err = qtx.InsertNegotiation(ctx, sqlc.InsertNegotiationParams{
 		ID:             req.ID,
 		PartnerBrandID: &seller.ID,
@@ -87,6 +92,7 @@ func (s *Service) Create(
 		SellerState:    state,
 		SellerCountry:  country,
 		DeliveredAt:    req.DeliveredAt,
+		QuoteKey:       quote,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		owner, oerr := qtx.GetNegotiationOwner(ctx, req.ID)

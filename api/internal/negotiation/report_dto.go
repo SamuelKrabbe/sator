@@ -68,14 +68,17 @@ type ListRow struct {
 	Delivery      string    `json:"delivery"`
 	Format        string    `json:"format"`
 	CultivarNames []string  `json:"cultivar_names"`
-	PartnerName   string    `json:"partner_name"`
-	BrandName     string    `json:"brand_name"`
-	Code          string    `json:"code"`
-	City          string    `json:"city"`
-	State         string    `json:"state"`
-	VolumeKg      float64   `json:"volume_kg"`
-	Value         float64   `json:"value"`
-	Currency      string    `json:"currency"`
+	// delivered_at is the quote's first send; sends counts every PDF or summary of it.
+	Sends           int64     `json:"sends"`
+	LastDeliveredAt time.Time `json:"last_delivered_at"`
+	PartnerName     string    `json:"partner_name"`
+	BrandName       string    `json:"brand_name"`
+	Code            string    `json:"code"`
+	City            string    `json:"city"`
+	State           string    `json:"state"`
+	VolumeKg        float64   `json:"volume_kg"`
+	Value           float64   `json:"value"`
+	Currency        string    `json:"currency"`
 }
 
 type ListResponse struct {
@@ -116,7 +119,16 @@ type DetailResponse struct {
 	DeliveredAt    time.Time    `json:"delivered_at"`
 	ReceivedAt     time.Time    `json:"received_at"`
 	AnonymizedAt   *time.Time   `json:"anonymized_at"`
+	Sends          int64        `json:"sends"`
 	Items          []DetailItem `json:"items"`
+	Deliveries     []Delivery   `json:"deliveries"`
+}
+
+type Delivery struct {
+	ID          uuid.UUID `json:"id"`
+	Format      string    `json:"format"`
+	Delivery    string    `json:"delivery"`
+	DeliveredAt time.Time `json:"delivered_at"`
 }
 
 type AnonymizeResponse struct {

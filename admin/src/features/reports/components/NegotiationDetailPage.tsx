@@ -154,6 +154,12 @@ export function NegotiationDetailPage() {
 
   const comparison = data.kind === "comparison";
   const late = new Date(data.received_at).getTime() - new Date(data.delivered_at).getTime() > LATE_ARRIVAL_MS;
+  // One send needs no list: the header line says what happened and when.
+  const resent = data.deliveries.length > 1;
+  const first = data.deliveries[0] ?? data;
+  const sentLine = resent
+    ? t("reports.detailFirstSentAt", { date: formatDateTime(data.delivered_at, locale) })
+    : t(DELIVERED_AT_KEYS[first.format][first.delivery], { date: formatDateTime(data.delivered_at, locale) });
   const place = [data.city && `${data.city}/${data.state}`, data.country].filter(Boolean).join(" · ");
 
   return (
@@ -169,9 +175,7 @@ export function NegotiationDetailPage() {
           <Flex justify="space-between" align="flex-start" gap={3} wrap="wrap">
             <Box minW={0}>
               <Text as="h2" textStyle="sectionTitle" color="text" overflowWrap="anywhere">{data.client_name || t("reports.unnamed")}</Text>
-              <Text textStyle="body" color="muted">
-                {t(DELIVERED_AT_KEYS[data.format][data.delivery], { date: formatDateTime(data.delivered_at, locale) })}
-              </Text>
+              <Text textStyle="body" color="muted">{sentLine}</Text>
               {late && <Text textStyle="bodySm" color="muted">{t("reports.detailReceivedLate", { date: formatDateTime(data.received_at, locale) })}</Text>}
               {data.anonymized_at && <Text textStyle="bodySm" color="muted">{t("reports.anonymizedAt", { date: formatDateTime(data.anonymized_at, locale) })}</Text>}
             </Box>
@@ -187,11 +191,37 @@ export function NegotiationDetailPage() {
             <Fact label={t("reports.detailClient")} value={data.client_name || t("reports.unnamed")} />
             <Fact label={t("reports.detailFarm")} value={data.farm_name || "—"} />
             <Fact label={t("reports.detailFormat")} value={t(FORMAT_KEYS[data.format])} />
-            <Fact label={t("reports.detailDelivery")} value={t(DELIVERY_KEYS[data.delivery])} />
             <Fact label={t("reports.detailKind")} value={t(comparison ? "reports.kindComparison" : "reports.kindCalculation")} />
           </FactGrid>
         </Stack>
       </Panel>
+
+      {resent && (
+        <Panel>
+          <Stack gap={2}>
+            <Text as="h2" textStyle="cardTitle" color="text">{t("reports.detailSends")}</Text>
+            <Stack as="ul" gap={0} listStyle="none" aria-label={t("reports.detailSends")}>
+              {data.deliveries.map((send) => (
+                <Flex
+                  as="li"
+                  key={send.id}
+                  justify="space-between"
+                  align="baseline"
+                  gap={3}
+                  wrap="wrap"
+                  py={2}
+                  borderTop="1px solid"
+                  borderColor="border"
+                  _first={{ borderTop: "none" }}
+                >
+                  <Text textStyle="body" color="text">{t(FORMAT_KEYS[send.format])} · {t(DELIVERY_KEYS[send.delivery])}</Text>
+                  <Text textStyle="bodySm" color="muted">{formatDateTime(send.delivered_at, locale)}</Text>
+                </Flex>
+              ))}
+            </Stack>
+          </Stack>
+        </Panel>
+      )}
 
       {data.items.map((item, index) => (
         <ItemCard

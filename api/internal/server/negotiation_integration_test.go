@@ -35,6 +35,8 @@ type seedNeg struct {
 	state       string
 	deliveredAt time.Time
 	items       []seedItem
+	// Empty makes the row its own quote; share one to seed several sends of a quote.
+	quoteKey string
 }
 
 func ptr(v float64) *float64 { return &v }
@@ -63,12 +65,15 @@ func (e *testEnv) seedNegotiation(t *testing.T, n seedNeg) string {
 	if len(n.items) == 0 {
 		n.items = []seedItem{{cultivar: "Piatã", areaHa: ptr(10), kg: 100, value: 1000}}
 	}
+	if n.quoteKey == "" {
+		n.quoteKey = id
+	}
 	_, err := e.pool.Exec(ctx, `
 		INSERT INTO negotiations (id, partner_id, brand_id, code, partner_name, brand_name, kind, delivery, format,
-			currency, client_name, farm_name, seller_city, seller_state, delivered_at)
-		VALUES ($1, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+			currency, client_name, farm_name, seller_city, seller_state, delivered_at, quote_key)
+		VALUES ($1, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
 		id, nullIfEmpty(n.partner.ID), nullIfEmpty(n.brand.ID), n.code, "partner-"+n.partner.Slug, "brand-"+n.brand.Code,
-		n.kind, n.delivery, n.format, n.currency, n.client, n.farm, n.city, n.state, n.deliveredAt,
+		n.kind, n.delivery, n.format, n.currency, n.client, n.farm, n.city, n.state, n.deliveredAt, n.quoteKey,
 	)
 	if err != nil {
 		t.Fatalf("seeding negotiation: %v", err)
@@ -335,8 +340,8 @@ func TestNegotiations_DatabaseRefusesADeliveryThatDoesNotFitTheFormat(t *testing
 	w := e.newSellerWorld(t, "Check Co", "check-co", "7008")
 	for _, tc := range [][2]string{{"pdf", "copied"}, {"summary", "downloaded"}} {
 		_, err := e.pool.Exec(context.Background(), `
-			INSERT INTO negotiations (id, code, partner_name, brand_name, kind, delivery, format, currency, delivered_at)
-			VALUES ($1, $2, 'p', 'b', 'calculation', $3, $4, 'BRL', NOW())`,
+			INSERT INTO negotiations (id, code, partner_name, brand_name, kind, delivery, format, currency, delivered_at, quote_key)
+			VALUES ($1, $2, 'p', 'b', 'calculation', $3, $4, 'BRL', NOW(), $1::text)`,
 			uuid.NewString(), w.brand.Code, tc[1], tc[0])
 		if err == nil {
 			t.Fatalf("%s delivered %s must violate the check constraint", tc[0], tc[1])
@@ -834,14 +839,14 @@ func TestNegotiationReports_ListDetailAndExport(t *testing.T) {
 		!strings.Contains(raw.disposition, `filename="negociacoes-2026-10-01-2026-10-31.csv"`) {
 		t.Fatalf("export headers wrong: %d %q %q", raw.status, raw.contentType, raw.disposition)
 	}
-	if !strings.HasPrefix(raw.body, "\xEF\xBB\xBFData;Tipo;Entrega;Formato;Cliente;") {
+	if !strings.HasPrefix(raw.body, "\xEF\xBB\xBFData;Tipo;Entrega;Formato;Envios;Último envio;Cliente;") {
 		t.Fatalf("the export must open with a BOM and the header, got %q", raw.body[:20])
 	}
 	lines := strings.Split(strings.TrimRight(raw.body, "\r\n"), "\r\n")
 	if len(lines) != 1+3 {
 		t.Fatalf("one row per item: expected a header and 3 rows, got %d lines:\n%s", len(lines), raw.body)
 	}
-	if !strings.Contains(raw.body, ";Comparação;Copiado;Resumo;") || !strings.Contains(raw.body, ";Cálculo;Compartilhado;PDF;") {
+	if !strings.Contains(raw.body, ";Comparação;Copiado;Resumo;1;2026-10-09 12:00;") || !strings.Contains(raw.body, ";Cálculo;Compartilhado;PDF;1;") {
 		t.Fatalf("the coded values must be translated for the spreadsheet in:\n%s", raw.body)
 	}
 	if !strings.Contains(raw.body, `"'=HYPERLINK(""http://x"")"`) || !strings.Contains(raw.body, `"Faz; Boa"`) {
@@ -924,5 +929,170 @@ func TestNegotiationReports_AnonymizeClearsNamesAndKeepsVolume(t *testing.T) {
 	resp, body = e.doJSON(t, w.owner, http.MethodPost, reportBase+"/anonymize?client=", nil)
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("a blank client must be refused, got %d: %s", resp.StatusCode, body.Error)
+	}
+}
+
+// ---- quotes: every send of the same content is one negotiation ----
+
+type quoteListView struct {
+	Rows []struct {
+		ID              string `json:"id"`
+		ClientName      string `json:"client_name"`
+		Format          string `json:"format"`
+		Delivery        string `json:"delivery"`
+		Sends           int64  `json:"sends"`
+		DeliveredAt     string `json:"delivered_at"`
+		LastDeliveredAt string `json:"last_delivered_at"`
+	} `json:"rows"`
+	TotalRows int64 `json:"total_rows"`
+}
+
+func (e *testEnv) quoteList(t *testing.T, c *http.Client, qs string) quoteListView {
+	t.Helper()
+	resp, body := e.doJSON(t, c, http.MethodGet, reportBase+"?"+qs, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("list %s: %d %s", qs, resp.StatusCode, body.Error)
+	}
+	return mustField[quoteListView](t, body.Data)
+}
+
+func (e *testEnv) postNegotiation(t *testing.T, c *http.Client, body map[string]any) {
+	t.Helper()
+	if resp, out := e.doJSON(t, c, http.MethodPost, "/negotiations", body); resp.StatusCode != http.StatusCreated {
+		t.Fatalf("posting negotiation: %d %s", resp.StatusCode, out.Error)
+	}
+}
+
+func todayRange() string {
+	d := time.Now().In(time.FixedZone("BRT", -3*60*60))
+	return "from=" + d.AddDate(0, 0, -1).Format("2006-01-02") + "&to=" + d.AddDate(0, 0, 1).Format("2006-01-02")
+}
+
+// Through POST, so the quote key is the one the API computes.
+func TestNegotiationReports_ASummaryThenItsPDFIsOneNegotiation(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Quote Co", "quote-co", "7120")
+
+	summary := uuid.NewString()
+	e.postNegotiation(t, w.seller, negotiationBody(summary, func(b map[string]any) {
+		b["format"], b["delivery"] = "summary", "copied"
+		b["client_name"], b["farm_name"] = "", ""
+		b["delivered_at"] = time.Now().Add(-2 * time.Minute).UTC().Format(time.RFC3339)
+	}))
+	pdf := uuid.NewString()
+	e.postNegotiation(t, w.seller, negotiationBody(pdf, func(b map[string]any) {
+		b["client_name"], b["farm_name"] = "Ana Lima", "Fazenda Sol"
+		// Same form in another key order: still the same quote.
+		b["items"].([]map[string]any)[0]["calculation"] = json.RawMessage(`{"result":{"b":2},"form":{"a":1}}`)
+	}))
+
+	r := todayRange()
+	s := e.summary(t, w.owner, r)
+	if s.Totals.Count != 1 || s.Totals.VolumeKg != 3750 || s.Totals.Clients == nil || *s.Totals.Clients != 1 {
+		t.Fatalf("a summary and its PDF are one negotiation with the PDF's client, got %+v", s.Totals)
+	}
+	if bd := e.breakdown(t, w.owner, r+"&dimension=client"); len(bd.Rows) != 1 || bd.Rows[0].Label != "Ana Lima" || bd.Rows[0].Count != 1 {
+		t.Fatalf("the quote is filed under the client its PDF named, got %+v", bd.Rows)
+	}
+
+	list := e.quoteList(t, w.owner, r)
+	if list.TotalRows != 1 || len(list.Rows) != 1 {
+		t.Fatalf("the list must show one row for the quote, got %+v", list)
+	}
+	row := list.Rows[0]
+	if row.ID != summary || row.Sends != 2 || row.Format != "pdf" || row.Delivery != "shared" || row.ClientName != "Ana Lima" {
+		t.Fatalf("the row is the first send, with 2 sends, the PDF's format, delivery and client, got %+v", row)
+	}
+	if row.LastDeliveredAt <= row.DeliveredAt {
+		t.Fatalf("last_delivered_at must be the later send, got %q after %q", row.LastDeliveredAt, row.DeliveredAt)
+	}
+
+	type deliveryView struct {
+		ID          string `json:"id"`
+		Format      string `json:"format"`
+		Delivery    string `json:"delivery"`
+		DeliveredAt string `json:"delivered_at"`
+	}
+	for _, id := range []string{summary, pdf} {
+		resp, body := e.doJSON(t, w.owner, http.MethodGet, reportBase+"/"+id, nil)
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("detail %s: %d %s", id, resp.StatusCode, body.Error)
+		}
+		d := mustField[struct {
+			ID         string         `json:"id"`
+			ClientName string         `json:"client_name"`
+			Format     string         `json:"format"`
+			Sends      int64          `json:"sends"`
+			Items      []any          `json:"items"`
+			Deliveries []deliveryView `json:"deliveries"`
+		}](t, body.Data)
+		if d.ID != summary || d.Sends != 2 || d.Format != "pdf" || d.ClientName != "Ana Lima" || len(d.Items) != 1 {
+			t.Fatalf("detail by %s must resolve to the quote, got %+v", id, d)
+		}
+		if len(d.Deliveries) != 2 || d.Deliveries[0].ID != summary || d.Deliveries[0].Format != "summary" ||
+			d.Deliveries[0].Delivery != "copied" || d.Deliveries[1].ID != pdf || d.Deliveries[1].Format != "pdf" {
+			t.Fatalf("deliveries must list both sends oldest first, got %+v", d.Deliveries)
+		}
+	}
+
+	raw := e.getRaw(t, w.owner, reportBase+"/export?"+r)
+	if lines := strings.Split(strings.TrimRight(raw.body, "\r\n"), "\r\n"); len(lines) != 2 ||
+		!strings.Contains(lines[1], ";PDF;2;") {
+		t.Fatalf("the export carries the quote once with its 2 sends, got:\n%s", raw.body)
+	}
+}
+
+func TestNegotiationReports_AResendWithAnotherAreaIsANewNegotiation(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Requote Co", "requote-co", "7121")
+	e.postNegotiation(t, w.seller, negotiationBody(uuid.NewString(), nil))
+	e.postNegotiation(t, w.seller, negotiationBody(uuid.NewString(), func(b map[string]any) {
+		b["items"].([]map[string]any)[0]["area_ha"] = 20
+	}))
+
+	if s := e.summary(t, w.owner, todayRange()); s.Totals.Count != 2 {
+		t.Fatalf("a changed area is another quote, got %+v", s.Totals)
+	}
+}
+
+func TestNegotiationReports_AQuoteCountsInThePeriodOfItsFirstSend(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Period Co", "period-co", "7122")
+	key := uuid.NewString()
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, format: "summary", delivery: "copied",
+		deliveredAt: at("2026-09-28T15:00:00Z"), quoteKey: key})
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, client: "Bruno",
+		deliveredAt: at("2026-10-03T15:00:00Z"), quoteKey: key})
+
+	if s := e.summary(t, w.owner, octRange); s.Totals.Count != 0 {
+		t.Fatalf("a resend inside the period must not count a quote first sent before it, got %+v", s.Totals)
+	}
+	if l := e.quoteList(t, w.owner, octRange); l.TotalRows != 0 {
+		t.Fatalf("nor list it, got %+v", l)
+	}
+	sept := e.summary(t, w.owner, "from=2026-09-01&to=2026-09-30")
+	if sept.Totals.Count != 1 || sept.Totals.Clients == nil || *sept.Totals.Clients != 1 {
+		t.Fatalf("it counts once in September, with the client its later send named, got %+v", sept.Totals)
+	}
+}
+
+func TestNegotiationReports_AnonymizingOneSendClearsTheWholeQuote(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Anon Quote Co", "anon-quote-co", "7123")
+	key := uuid.NewString()
+	first := e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, client: "Carla", farm: "Sítio A",
+		deliveredAt: at("2026-10-05T15:00:00Z"), quoteKey: key})
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, client: "Carla", farm: "Sítio A",
+		deliveredAt: at("2026-10-06T15:00:00Z"), quoteKey: key})
+
+	if resp, body := e.doJSON(t, w.owner, http.MethodPost, reportBase+"/"+first+"/anonymize", nil); resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("anonymise: %d %s", resp.StatusCode, body.Error)
+	}
+	l := e.quoteList(t, w.owner, octRange)
+	if len(l.Rows) != 1 || l.Rows[0].ClientName != "" {
+		t.Fatalf("no send may resurface the name, got %+v", l.Rows)
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM negotiations WHERE quote_key = $1 AND (client_name <> '' OR farm_name <> '' OR anonymized_at IS NULL)`, key); n != 0 {
+		t.Fatalf("every send of the quote must be cleared and stamped, %d left", n)
 	}
 }

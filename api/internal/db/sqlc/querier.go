@@ -13,6 +13,7 @@ import (
 
 type Querier interface {
 	AcceptUserInvite(ctx context.Context, arg AcceptUserInviteParams) (uuid.UUID, error)
+	// Every send of the quote, or the report would resurface the name from a sibling send.
 	AnonymizeNegotiation(ctx context.Context, id uuid.UUID) (int64, error)
 	// An empty name is never a match: blank-name records have nothing to anonymise.
 	AnonymizeNegotiationsByClient(ctx context.Context, client string) (int64, error)
@@ -77,13 +78,15 @@ type Querier interface {
 	GetImageByID(ctx context.Context, id uuid.UUID) (Image, error)
 	GetLegalAcceptance(ctx context.Context, arg GetLegalAcceptanceParams) (GetLegalAcceptanceRow, error)
 	GetLoginAnalyticsBreakdown(ctx context.Context, arg GetLoginAnalyticsBreakdownParams) ([]GetLoginAnalyticsBreakdownRow, error)
-	GetNegotiation(ctx context.Context, id uuid.UUID) (Negotiation, error)
+	// Usage counts every send, not quotes: each PDF or summary is a separate act of the seller.
+	GetNegotiationDeliveryCounts(ctx context.Context, arg GetNegotiationDeliveryCountsParams) (GetNegotiationDeliveryCountsRow, error)
 	GetNegotiationOwner(ctx context.Context, id uuid.UUID) (*uuid.UUID, error)
-	// Every report counts a negotiation by its first item (position 0): a comparison's
-	// second entry is stored but never added to a total. A summary is a delivered quote like a
-	// PDF, so count/volume/value take both; pdfs and summaries split the count by format.
-	// The range is half-open in America/Sao_Paulo so the delivered_at index is used and a
-	// late-evening row keeps its day.
+	// Any send's id resolves to its whole quote.
+	GetNegotiationQuote(ctx context.Context, id uuid.UUID) (NegotiationQuote, error)
+	// A negotiation is a quote (negotiation_quotes): every send of the same content counts once,
+	// dated by its first send. Reports count it by its first item (position 0): a comparison's
+	// second entry is stored but never added to a total. The range is half-open in
+	// America/Sao_Paulo so a late-evening row keeps its day.
 	GetNegotiationTotals(ctx context.Context, arg GetNegotiationTotalsParams) (GetNegotiationTotalsRow, error)
 	GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPartnerBrandByIDRow, error)
 	GetPartnerBrandSellerID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
@@ -151,6 +154,7 @@ type Querier interface {
 	ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow, error)
 	ListPartners(ctx context.Context, isActive *bool) ([]ListPartnersRow, error)
 	ListPmsValuesByStandard(ctx context.Context, pmsSetID uuid.UUID) ([]ListPmsValuesByStandardRow, error)
+	ListQuoteSends(ctx context.Context, id uuid.UUID) ([]ListQuoteSendsRow, error)
 	ListSharingBrands(ctx context.Context, arg ListSharingBrandsParams) ([]ListSharingBrandsRow, error)
 	ListStandardsWithPmsByBrand(ctx context.Context, brandID uuid.UUID) ([]ListStandardsWithPmsByBrandRow, error)
 	ListSuperuserIDsForUpdate(ctx context.Context) ([]uuid.UUID, error)

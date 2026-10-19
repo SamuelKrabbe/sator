@@ -48,3 +48,10 @@ sql:
             go_type:
               import: "encoding/json"
               type: "RawMessage"
+
+          # A view's window aggregate is inferred NOT NULL; no send anonymised means NULL.
+          - column: "negotiation_quotes.anonymized_at"
+            go_type:
+              import: "time"
+              type: "Time"
+              pointer: true

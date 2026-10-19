@@ -81,6 +81,9 @@ export interface ListRow {
   volume_kg: number;
   value: number;
   currency: "BRL" | "USD";
+  /** Deliveries of this quote; `delivered_at` is the first one. */
+  sends: number;
+  last_delivered_at: string;
 }
 
 export interface ListResponse {
@@ -99,6 +102,13 @@ export interface DetailItem {
   volume_kg: number;
   value: number;
   calculation: unknown;
+}
+
+export interface NegotiationSend {
+  id: string;
+  format: NegotiationFormat;
+  delivery: NegotiationDelivery;
+  delivered_at: string;
 }
 
 export interface NegotiationDetail {
@@ -121,6 +131,9 @@ export interface NegotiationDetail {
   delivered_at: string;
   received_at: string;
   anonymized_at: string | null;
+  sends: number;
+  /** Ascending by date. */
+  deliveries: NegotiationSend[];
   items: DetailItem[];
 }
 

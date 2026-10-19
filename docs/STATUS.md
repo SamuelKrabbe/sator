@@ -8,6 +8,12 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
+- **5.24.0: reports count quotes, not sends.** Every send of the same commercial content
+  (summary, PDF, history resend) is one negotiation, keyed by the API at receipt (`quote_key`,
+  migration `00035`, view `negotiation_quotes`); "Uso" still counts sends. Known limits: the
+  identical quote sent to two clients counts once, and every report query scans the whole
+  table through the view's window functions, so the `delivered_at` index no longer helps.
+  Fine at today's volume; materialise quotes at write time if reports slow down.
 - **5.23.0: summaries count as negotiations.** A shared or copied summary text is a
   negotiation with `format` `summary` and no client (migration `00034`); the usage report
   shows "Resumos enviados" beside "PDFs enviados", and the CSV gains a Formato column with

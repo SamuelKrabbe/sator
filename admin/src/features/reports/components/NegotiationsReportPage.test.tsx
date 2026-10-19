@@ -53,7 +53,7 @@ const list: ListResponse = {
     rows: [{
         id: 'n1', delivered_at: '2026-10-15T15:00:00Z', client_name: 'Ana Souza', farm_name: 'Boa Vista', kind: 'calculation',
         format: 'pdf', delivery: 'shared', cultivar_names: ['BRS Piatã'], partner_name: 'Basso', brand_name: 'Alfa', code: '1234',
-        city: 'Sorriso', state: 'MT', volume_kg: 500, value: 1500, currency: 'BRL',
+        city: 'Sorriso', state: 'MT', volume_kg: 500, value: 1500, currency: 'BRL', sends: 1, last_delivered_at: '2026-10-15T15:00:00Z',
     }],
 }
 
@@ -102,7 +102,7 @@ describe('NegotiationsReportPage', () => {
 
     it('always shows the supporting text and never calls a negotiation a sale', async () => {
         renderPage({ superuser: true })
-        const note = await screen.findByText(/Não representam vendas concluídas/)
+        const note = await screen.findByText(/Não é uma venda concluída/)
         expect(note).toBeVisible()
         await screen.findByText('Detalhamento')
         // The disclaimer is the one place the word may appear.
@@ -144,6 +144,22 @@ describe('NegotiationsReportPage', () => {
         expect(within(pdfRow).getByText('PDF · Cálculo')).toBeInTheDocument()
         const summaryRow = screen.getByRole('link', { name: 'Abrir negociação de Sem nome' }).closest('tr') as HTMLElement
         expect(within(summaryRow).getByText('Resumo · Comparação')).toBeInTheDocument()
+    })
+
+    it('shows the send count on a row only when the quote was sent more than once', async () => {
+        api.getNegotiationList.mockResolvedValue({
+            total_rows: 2,
+            rows: [
+                ...list.rows,
+                { ...list.rows[0], id: 'n2', client_name: 'Beto Lima', sends: 3, last_delivered_at: '2026-10-18T15:00:00Z' },
+            ],
+        })
+        renderPage({ superuser: true })
+        const single = (await screen.findByRole('link', { name: 'Abrir negociação de Ana Souza' })).closest('tr') as HTMLElement
+        expect(within(single).getByText('PDF · Cálculo')).toBeInTheDocument()
+        expect(within(single).queryByText(/envio/)).not.toBeInTheDocument()
+        const repeated = screen.getByRole('link', { name: 'Abrir negociação de Beto Lima' }).closest('tr') as HTMLElement
+        expect(within(repeated).getByText('PDF · Cálculo · 3 envios')).toBeInTheDocument()
     })
 
     it('switches the chart metric when a scorecard is clicked and sorts the breakdown by it', async () => {

@@ -17,9 +17,10 @@ import (
 const anonymizeNegotiation = `-- name: AnonymizeNegotiation :execrows
 UPDATE negotiations
 SET client_name = '', farm_name = '', anonymized_at = COALESCE(anonymized_at, NOW())
-WHERE id = $1
+WHERE quote_key = (SELECT x.quote_key FROM negotiations x WHERE x.id = $1)
 `
 
+// Every send of the quote, or the report would resurface the name from a sibling send.
 func (q *Queries) AnonymizeNegotiation(ctx context.Context, id uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, anonymizeNegotiation, id)
 	if err != nil {
@@ -44,34 +45,45 @@ func (q *Queries) AnonymizeNegotiationsByClient(ctx context.Context, client stri
 	return result.RowsAffected(), nil
 }
 
-const getNegotiation = `-- name: GetNegotiation :one
-SELECT id, partner_brand_id, partner_id, brand_id, code, partner_name, brand_name, kind, delivery, currency, client_name, farm_name, seller_city, seller_state, seller_country, delivered_at, received_at, anonymized_at, format FROM negotiations WHERE id = $1
+const getNegotiationDeliveryCounts = `-- name: GetNegotiationDeliveryCounts :one
+SELECT
+    (COUNT(*) FILTER (WHERE n.format = 'pdf'))::bigint AS pdfs,
+    (COUNT(*) FILTER (WHERE n.format = 'summary'))::bigint AS summaries
+FROM negotiations n
+WHERE n.delivered_at >= (($1::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
+  AND n.delivered_at < ((($2::date + 1))::timestamp AT TIME ZONE 'America/Sao_Paulo')
+  AND ($3::uuid IS NULL OR n.brand_id = $3::uuid)
+  AND ($4::uuid IS NULL OR n.partner_id = $4::uuid)
+  AND ($5::text IS NULL OR n.seller_state = $5::text)
+  AND ($6::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim($6::text)))
 `
 
-func (q *Queries) GetNegotiation(ctx context.Context, id uuid.UUID) (Negotiation, error) {
-	row := q.db.QueryRow(ctx, getNegotiation, id)
-	var i Negotiation
-	err := row.Scan(
-		&i.ID,
-		&i.PartnerBrandID,
-		&i.PartnerID,
-		&i.BrandID,
-		&i.Code,
-		&i.PartnerName,
-		&i.BrandName,
-		&i.Kind,
-		&i.Delivery,
-		&i.Currency,
-		&i.ClientName,
-		&i.FarmName,
-		&i.SellerCity,
-		&i.SellerState,
-		&i.SellerCountry,
-		&i.DeliveredAt,
-		&i.ReceivedAt,
-		&i.AnonymizedAt,
-		&i.Format,
+type GetNegotiationDeliveryCountsParams struct {
+	FromDate  pgtype.Date `json:"from_date"`
+	ToDate    pgtype.Date `json:"to_date"`
+	BrandID   *uuid.UUID  `json:"brand_id"`
+	PartnerID *uuid.UUID  `json:"partner_id"`
+	State     *string     `json:"state"`
+	Client    *string     `json:"client"`
+}
+
+type GetNegotiationDeliveryCountsRow struct {
+	Pdfs      int64 `json:"pdfs"`
+	Summaries int64 `json:"summaries"`
+}
+
+// Usage counts every send, not quotes: each PDF or summary is a separate act of the seller.
+func (q *Queries) GetNegotiationDeliveryCounts(ctx context.Context, arg GetNegotiationDeliveryCountsParams) (GetNegotiationDeliveryCountsRow, error) {
+	row := q.db.QueryRow(ctx, getNegotiationDeliveryCounts,
+		arg.FromDate,
+		arg.ToDate,
+		arg.BrandID,
+		arg.PartnerID,
+		arg.State,
+		arg.Client,
 	)
+	var i GetNegotiationDeliveryCountsRow
+	err := row.Scan(&i.Pdfs, &i.Summaries)
 	return i, err
 }
 
@@ -86,17 +98,51 @@ func (q *Queries) GetNegotiationOwner(ctx context.Context, id uuid.UUID) (*uuid.
 	return partner_brand_id, err
 }
 
+const getNegotiationQuote = `-- name: GetNegotiationQuote :one
+SELECT id, partner_brand_id, partner_id, brand_id, code, partner_name, brand_name, kind, delivery, format, currency, client_name, farm_name, seller_city, seller_state, seller_country, delivered_at, received_at, anonymized_at, quote_key, sends, last_delivered_at FROM negotiation_quotes
+WHERE quote_key = (SELECT x.quote_key FROM negotiations x WHERE x.id = $1)
+`
+
+// Any send's id resolves to its whole quote.
+func (q *Queries) GetNegotiationQuote(ctx context.Context, id uuid.UUID) (NegotiationQuote, error) {
+	row := q.db.QueryRow(ctx, getNegotiationQuote, id)
+	var i NegotiationQuote
+	err := row.Scan(
+		&i.ID,
+		&i.PartnerBrandID,
+		&i.PartnerID,
+		&i.BrandID,
+		&i.Code,
+		&i.PartnerName,
+		&i.BrandName,
+		&i.Kind,
+		&i.Delivery,
+		&i.Format,
+		&i.Currency,
+		&i.ClientName,
+		&i.FarmName,
+		&i.SellerCity,
+		&i.SellerState,
+		&i.SellerCountry,
+		&i.DeliveredAt,
+		&i.ReceivedAt,
+		&i.AnonymizedAt,
+		&i.QuoteKey,
+		&i.Sends,
+		&i.LastDeliveredAt,
+	)
+	return i, err
+}
+
 const getNegotiationTotals = `-- name: GetNegotiationTotals :one
 SELECT
     COUNT(*)::bigint AS count,
-    (COUNT(*) FILTER (WHERE n.format = 'pdf'))::bigint AS pdfs,
-    (COUNT(*) FILTER (WHERE n.format = 'summary'))::bigint AS summaries,
     COALESCE(SUM(i.volume_kg), 0)::float8 AS volume_kg,
     COALESCE(SUM(i.value) FILTER (WHERE n.currency = 'BRL'), 0)::float8 AS value_brl,
     COALESCE(SUM(i.value) FILTER (WHERE n.currency = 'USD'), 0)::float8 AS value_usd,
     (COUNT(*) FILTER (WHERE i.area_ha IS NULL))::bigint AS no_area,
     (COUNT(DISTINCT lower(btrim(n.client_name))) FILTER (WHERE btrim(n.client_name) <> ''))::bigint AS clients
-FROM negotiations n
+FROM negotiation_quotes n
 JOIN negotiation_items i ON i.negotiation_id = n.id AND i.position = 0
 WHERE n.delivered_at >= (($1::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND n.delivered_at < ((($2::date + 1))::timestamp AT TIME ZONE 'America/Sao_Paulo')
@@ -116,21 +162,18 @@ type GetNegotiationTotalsParams struct {
 }
 
 type GetNegotiationTotalsRow struct {
-	Count     int64   `json:"count"`
-	Pdfs      int64   `json:"pdfs"`
-	Summaries int64   `json:"summaries"`
-	VolumeKg  float64 `json:"volume_kg"`
-	ValueBrl  float64 `json:"value_brl"`
-	ValueUsd  float64 `json:"value_usd"`
-	NoArea    int64   `json:"no_area"`
-	Clients   int64   `json:"clients"`
+	Count    int64   `json:"count"`
+	VolumeKg float64 `json:"volume_kg"`
+	ValueBrl float64 `json:"value_brl"`
+	ValueUsd float64 `json:"value_usd"`
+	NoArea   int64   `json:"no_area"`
+	Clients  int64   `json:"clients"`
 }
 
-// Every report counts a negotiation by its first item (position 0): a comparison's
-// second entry is stored but never added to a total. A summary is a delivered quote like a
-// PDF, so count/volume/value take both; pdfs and summaries split the count by format.
-// The range is half-open in America/Sao_Paulo so the delivered_at index is used and a
-// late-evening row keeps its day.
+// A negotiation is a quote (negotiation_quotes): every send of the same content counts once,
+// dated by its first send. Reports count it by its first item (position 0): a comparison's
+// second entry is stored but never added to a total. The range is half-open in
+// America/Sao_Paulo so a late-evening row keeps its day.
 func (q *Queries) GetNegotiationTotals(ctx context.Context, arg GetNegotiationTotalsParams) (GetNegotiationTotalsRow, error) {
 	row := q.db.QueryRow(ctx, getNegotiationTotals,
 		arg.FromDate,
@@ -143,8 +186,6 @@ func (q *Queries) GetNegotiationTotals(ctx context.Context, arg GetNegotiationTo
 	var i GetNegotiationTotalsRow
 	err := row.Scan(
 		&i.Count,
-		&i.Pdfs,
-		&i.Summaries,
 		&i.VolumeKg,
 		&i.ValueBrl,
 		&i.ValueUsd,
@@ -192,14 +233,14 @@ const insertNegotiation = `-- name: InsertNegotiation :one
 INSERT INTO negotiations (
     id, partner_brand_id, partner_id, brand_id, code, partner_name, brand_name,
     kind, delivery, format, currency, client_name, farm_name,
-    seller_city, seller_state, seller_country, delivered_at
+    seller_city, seller_state, seller_country, delivered_at, quote_key
 ) VALUES (
     $1, $2, $3, $4,
     $5, $6, $7,
     $8, $9, $10, $11,
     $12, $13,
     $14, $15, $16,
-    $17
+    $17, $18
 )
 ON CONFLICT (id) DO NOTHING
 RETURNING id
@@ -223,6 +264,7 @@ type InsertNegotiationParams struct {
 	SellerState    string     `json:"seller_state"`
 	SellerCountry  string     `json:"seller_country"`
 	DeliveredAt    time.Time  `json:"delivered_at"`
+	QuoteKey       string     `json:"quote_key"`
 }
 
 func (q *Queries) InsertNegotiation(ctx context.Context, arg InsertNegotiationParams) (uuid.UUID, error) {
@@ -244,6 +286,7 @@ func (q *Queries) InsertNegotiation(ctx context.Context, arg InsertNegotiationPa
 		arg.SellerState,
 		arg.SellerCountry,
 		arg.DeliveredAt,
+		arg.QuoteKey,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -327,7 +370,7 @@ WITH g AS (
         COALESCE(SUM(i.value) FILTER (WHERE n.currency = 'USD'), 0)::float8 AS value_usd,
         (COUNT(*) FILTER (WHERE i.area_ha IS NULL))::bigint AS no_area,
         MAX(n.delivered_at)::timestamptz AS last_at
-    FROM negotiations n
+    FROM negotiation_quotes n
     JOIN negotiation_items i ON i.negotiation_id = n.id AND i.position = 0
     WHERE n.delivered_at >= (($6::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
       AND n.delivered_at < ((($7::date + 1))::timestamp AT TIME ZONE 'America/Sao_Paulo')
@@ -428,10 +471,11 @@ const listNegotiationExportRows = `-- name: ListNegotiationExportRows :many
 SELECT
     n.id, n.delivered_at, n.kind, n.delivery, n.format, n.currency, n.client_name, n.farm_name,
     n.partner_name, n.brand_name, n.code, n.seller_city, n.seller_state,
+    n.sends, n.last_delivered_at,
     i.position, i.cultivar_name, i.standard_name, i.plantation_method, i.quantity_mode,
     COALESCE(i.area_ha, 0)::float8 AS area_ha, (i.area_ha IS NOT NULL)::boolean AS has_area,
     i.volume_kg::float8 AS volume_kg, i.value::float8 AS value
-FROM negotiations n
+FROM negotiation_quotes n
 JOIN negotiation_items i ON i.negotiation_id = n.id
 WHERE n.delivered_at >= (($1::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND n.delivered_at < ((($2::date + 1))::timestamp AT TIME ZONE 'America/Sao_Paulo')
@@ -465,6 +509,8 @@ type ListNegotiationExportRowsRow struct {
 	Code             string    `json:"code"`
 	SellerCity       string    `json:"seller_city"`
 	SellerState      string    `json:"seller_state"`
+	Sends            int64     `json:"sends"`
+	LastDeliveredAt  time.Time `json:"last_delivered_at"`
 	Position         int16     `json:"position"`
 	CultivarName     string    `json:"cultivar_name"`
 	StandardName     string    `json:"standard_name"`
@@ -506,6 +552,8 @@ func (q *Queries) ListNegotiationExportRows(ctx context.Context, arg ListNegotia
 			&i.Code,
 			&i.SellerCity,
 			&i.SellerState,
+			&i.Sends,
+			&i.LastDeliveredAt,
 			&i.Position,
 			&i.CultivarName,
 			&i.StandardName,
@@ -593,7 +641,7 @@ SELECT
     COALESCE(SUM(i.value) FILTER (WHERE n.currency = 'BRL'), 0)::float8 AS value_brl,
     COALESCE(SUM(i.value) FILTER (WHERE n.currency = 'USD'), 0)::float8 AS value_usd,
     (COUNT(*) FILTER (WHERE i.area_ha IS NULL))::bigint AS no_area
-FROM negotiations n
+FROM negotiation_quotes n
 JOIN negotiation_items i ON i.negotiation_id = n.id AND i.position = 0
 WHERE n.delivered_at >= (($2::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND n.delivered_at < ((($3::date + 1))::timestamp AT TIME ZONE 'America/Sao_Paulo')
@@ -663,12 +711,13 @@ const listNegotiations = `-- name: ListNegotiations :many
 SELECT
     n.id, n.delivered_at, n.client_name, n.farm_name, n.partner_name, n.brand_name, n.code,
     n.seller_city, n.seller_state, n.currency, n.kind, n.delivery, n.format,
+    n.sends, n.last_delivered_at,
     i.volume_kg::float8 AS volume_kg,
     i.value::float8 AS value,
     (SELECT array_agg(x.cultivar_name ORDER BY x.position)
         FROM negotiation_items x WHERE x.negotiation_id = n.id)::text[] AS cultivar_names,
     COUNT(*) OVER ()::bigint AS total_rows
-FROM negotiations n
+FROM negotiation_quotes n
 JOIN negotiation_items i ON i.negotiation_id = n.id AND i.position = 0
 WHERE n.delivered_at >= (($1::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND n.delivered_at < ((($2::date + 1))::timestamp AT TIME ZONE 'America/Sao_Paulo')
@@ -692,23 +741,25 @@ type ListNegotiationsParams struct {
 }
 
 type ListNegotiationsRow struct {
-	ID            uuid.UUID `json:"id"`
-	DeliveredAt   time.Time `json:"delivered_at"`
-	ClientName    string    `json:"client_name"`
-	FarmName      string    `json:"farm_name"`
-	PartnerName   string    `json:"partner_name"`
-	BrandName     string    `json:"brand_name"`
-	Code          string    `json:"code"`
-	SellerCity    string    `json:"seller_city"`
-	SellerState   string    `json:"seller_state"`
-	Currency      string    `json:"currency"`
-	Kind          string    `json:"kind"`
-	Delivery      string    `json:"delivery"`
-	Format        string    `json:"format"`
-	VolumeKg      float64   `json:"volume_kg"`
-	Value         float64   `json:"value"`
-	CultivarNames []string  `json:"cultivar_names"`
-	TotalRows     int64     `json:"total_rows"`
+	ID              uuid.UUID `json:"id"`
+	DeliveredAt     time.Time `json:"delivered_at"`
+	ClientName      string    `json:"client_name"`
+	FarmName        string    `json:"farm_name"`
+	PartnerName     string    `json:"partner_name"`
+	BrandName       string    `json:"brand_name"`
+	Code            string    `json:"code"`
+	SellerCity      string    `json:"seller_city"`
+	SellerState     string    `json:"seller_state"`
+	Currency        string    `json:"currency"`
+	Kind            string    `json:"kind"`
+	Delivery        string    `json:"delivery"`
+	Format          string    `json:"format"`
+	Sends           int64     `json:"sends"`
+	LastDeliveredAt time.Time `json:"last_delivered_at"`
+	VolumeKg        float64   `json:"volume_kg"`
+	Value           float64   `json:"value"`
+	CultivarNames   []string  `json:"cultivar_names"`
+	TotalRows       int64     `json:"total_rows"`
 }
 
 func (q *Queries) ListNegotiations(ctx context.Context, arg ListNegotiationsParams) ([]ListNegotiationsRow, error) {
@@ -743,10 +794,51 @@ func (q *Queries) ListNegotiations(ctx context.Context, arg ListNegotiationsPara
 			&i.Kind,
 			&i.Delivery,
 			&i.Format,
+			&i.Sends,
+			&i.LastDeliveredAt,
 			&i.VolumeKg,
 			&i.Value,
 			&i.CultivarNames,
 			&i.TotalRows,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listQuoteSends = `-- name: ListQuoteSends :many
+SELECT id, delivered_at, format, delivery
+FROM negotiations
+WHERE quote_key = (SELECT x.quote_key FROM negotiations x WHERE x.id = $1)
+ORDER BY delivered_at, id
+`
+
+type ListQuoteSendsRow struct {
+	ID          uuid.UUID `json:"id"`
+	DeliveredAt time.Time `json:"delivered_at"`
+	Format      string    `json:"format"`
+	Delivery    string    `json:"delivery"`
+}
+
+func (q *Queries) ListQuoteSends(ctx context.Context, id uuid.UUID) ([]ListQuoteSendsRow, error) {
+	rows, err := q.db.Query(ctx, listQuoteSends, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListQuoteSendsRow
+	for rows.Next() {
+		var i ListQuoteSendsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeliveredAt,
+			&i.Format,
+			&i.Delivery,
 		); err != nil {
 			return nil, err
 		}

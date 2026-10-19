@@ -124,7 +124,12 @@ over the list below `md` rather than sit in the app bar as two identical funnels
 Relatórios › Negociações (`/reports/negotiations`) and its detail page (`/:id`) live in
 `features/reports`, lazy and imported by path. A negotiation is a PDF a seller sent or
 downloaded, or a plain-text summary (`format: "summary"`) shared or copied (`delivery:
-"copied"`, summaries only), not a sale; the page says so and no text says "venda". Date range, "Comparar
+"copied"`, summaries only), not a sale; the page says so and no text says "venda". The API
+counts *quotes*, not sends: the same commercial content sent again (a PDF after a summary, a
+resend from history) is one negotiation, in the period of its first send. A list row shows
+"N envios" when `sends > 1`; the detail header says when it was sent ("Primeiro envio em" for
+a resent quote), and only a resent quote lists its sends under "Envios", oldest first. "Uso"
+still counts every send. Date range, "Comparar
 com" (previous period or the same period last year), filters, dimension, sort and page
 are URL search params. The chart is in-house SVG (columns plus the comparison as a line,
 a hidden table for assistive tech). Every breakdown row shows the change against the

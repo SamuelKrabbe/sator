@@ -2,14 +2,14 @@
 INSERT INTO negotiations (
     id, partner_brand_id, partner_id, brand_id, code, partner_name, brand_name,
     kind, delivery, format, currency, client_name, farm_name,
-    seller_city, seller_state, seller_country, delivered_at
+    seller_city, seller_state, seller_country, delivered_at, quote_key
 ) VALUES (
     sqlc.arg(id), sqlc.arg(partner_brand_id), sqlc.arg(partner_id), sqlc.arg(brand_id),
     sqlc.arg(code), sqlc.arg(partner_name), sqlc.arg(brand_name),
     sqlc.arg(kind), sqlc.arg(delivery), sqlc.arg(format), sqlc.arg(currency),
     sqlc.arg(client_name), sqlc.arg(farm_name),
     sqlc.arg(seller_city), sqlc.arg(seller_state), sqlc.arg(seller_country),
-    sqlc.arg(delivered_at)
+    sqlc.arg(delivered_at), sqlc.arg(quote_key)
 )
 ON CONFLICT (id) DO NOTHING
 RETURNING id;
@@ -39,23 +39,33 @@ JOIN partners p ON p.id = pb.partner_id
 JOIN brands b ON b.id = pb.brand_id
 WHERE pb.id = $1;
 
--- Every report counts a negotiation by its first item (position 0): a comparison's
--- second entry is stored but never added to a total. A summary is a delivered quote like a
--- PDF, so count/volume/value take both; pdfs and summaries split the count by format.
--- The range is half-open in America/Sao_Paulo so the delivered_at index is used and a
--- late-evening row keeps its day.
+-- A negotiation is a quote (negotiation_quotes): every send of the same content counts once,
+-- dated by its first send. Reports count it by its first item (position 0): a comparison's
+-- second entry is stored but never added to a total. The range is half-open in
+-- America/Sao_Paulo so a late-evening row keeps its day.
 -- name: GetNegotiationTotals :one
 SELECT
     COUNT(*)::bigint AS count,
-    (COUNT(*) FILTER (WHERE n.format = 'pdf'))::bigint AS pdfs,
-    (COUNT(*) FILTER (WHERE n.format = 'summary'))::bigint AS summaries,
     COALESCE(SUM(i.volume_kg), 0)::float8 AS volume_kg,
     COALESCE(SUM(i.value) FILTER (WHERE n.currency = 'BRL'), 0)::float8 AS value_brl,
     COALESCE(SUM(i.value) FILTER (WHERE n.currency = 'USD'), 0)::float8 AS value_usd,
     (COUNT(*) FILTER (WHERE i.area_ha IS NULL))::bigint AS no_area,
     (COUNT(DISTINCT lower(btrim(n.client_name))) FILTER (WHERE btrim(n.client_name) <> ''))::bigint AS clients
-FROM negotiations n
+FROM negotiation_quotes n
 JOIN negotiation_items i ON i.negotiation_id = n.id AND i.position = 0
+WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
+  AND n.delivered_at < (((sqlc.arg(to_date)::date + 1))::timestamp AT TIME ZONE 'America/Sao_Paulo')
+  AND (sqlc.narg(brand_id)::uuid IS NULL OR n.brand_id = sqlc.narg(brand_id)::uuid)
+  AND (sqlc.narg(partner_id)::uuid IS NULL OR n.partner_id = sqlc.narg(partner_id)::uuid)
+  AND (sqlc.narg(state)::text IS NULL OR n.seller_state = sqlc.narg(state)::text)
+  AND (sqlc.narg(client)::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim(sqlc.narg(client)::text)));
+
+-- Usage counts every send, not quotes: each PDF or summary is a separate act of the seller.
+-- name: GetNegotiationDeliveryCounts :one
+SELECT
+    (COUNT(*) FILTER (WHERE n.format = 'pdf'))::bigint AS pdfs,
+    (COUNT(*) FILTER (WHERE n.format = 'summary'))::bigint AS summaries
+FROM negotiations n
 WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND n.delivered_at < (((sqlc.arg(to_date)::date + 1))::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND (sqlc.narg(brand_id)::uuid IS NULL OR n.brand_id = sqlc.narg(brand_id)::uuid)
@@ -74,7 +84,7 @@ SELECT
     COALESCE(SUM(i.value) FILTER (WHERE n.currency = 'BRL'), 0)::float8 AS value_brl,
     COALESCE(SUM(i.value) FILTER (WHERE n.currency = 'USD'), 0)::float8 AS value_usd,
     (COUNT(*) FILTER (WHERE i.area_ha IS NULL))::bigint AS no_area
-FROM negotiations n
+FROM negotiation_quotes n
 JOIN negotiation_items i ON i.negotiation_id = n.id AND i.position = 0
 WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND n.delivered_at < (((sqlc.arg(to_date)::date + 1))::timestamp AT TIME ZONE 'America/Sao_Paulo')
@@ -120,7 +130,7 @@ WITH g AS (
         COALESCE(SUM(i.value) FILTER (WHERE n.currency = 'USD'), 0)::float8 AS value_usd,
         (COUNT(*) FILTER (WHERE i.area_ha IS NULL))::bigint AS no_area,
         MAX(n.delivered_at)::timestamptz AS last_at
-    FROM negotiations n
+    FROM negotiation_quotes n
     JOIN negotiation_items i ON i.negotiation_id = n.id AND i.position = 0
     WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
       AND n.delivered_at < (((sqlc.arg(to_date)::date + 1))::timestamp AT TIME ZONE 'America/Sao_Paulo')
@@ -148,12 +158,13 @@ LIMIT sqlc.arg(page_limit)::int OFFSET sqlc.arg(page_offset)::int;
 SELECT
     n.id, n.delivered_at, n.client_name, n.farm_name, n.partner_name, n.brand_name, n.code,
     n.seller_city, n.seller_state, n.currency, n.kind, n.delivery, n.format,
+    n.sends, n.last_delivered_at,
     i.volume_kg::float8 AS volume_kg,
     i.value::float8 AS value,
     (SELECT array_agg(x.cultivar_name ORDER BY x.position)
         FROM negotiation_items x WHERE x.negotiation_id = n.id)::text[] AS cultivar_names,
     COUNT(*) OVER ()::bigint AS total_rows
-FROM negotiations n
+FROM negotiation_quotes n
 JOIN negotiation_items i ON i.negotiation_id = n.id AND i.position = 0
 WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND n.delivered_at < (((sqlc.arg(to_date)::date + 1))::timestamp AT TIME ZONE 'America/Sao_Paulo')
@@ -168,10 +179,11 @@ LIMIT sqlc.arg(page_limit)::int OFFSET sqlc.arg(page_offset)::int;
 SELECT
     n.id, n.delivered_at, n.kind, n.delivery, n.format, n.currency, n.client_name, n.farm_name,
     n.partner_name, n.brand_name, n.code, n.seller_city, n.seller_state,
+    n.sends, n.last_delivered_at,
     i.position, i.cultivar_name, i.standard_name, i.plantation_method, i.quantity_mode,
     COALESCE(i.area_ha, 0)::float8 AS area_ha, (i.area_ha IS NOT NULL)::boolean AS has_area,
     i.volume_kg::float8 AS volume_kg, i.value::float8 AS value
-FROM negotiations n
+FROM negotiation_quotes n
 JOIN negotiation_items i ON i.negotiation_id = n.id
 WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND n.delivered_at < (((sqlc.arg(to_date)::date + 1))::timestamp AT TIME ZONE 'America/Sao_Paulo')
@@ -181,8 +193,16 @@ WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'Am
   AND (sqlc.narg(client)::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim(sqlc.narg(client)::text)))
 ORDER BY n.delivered_at DESC, n.id, i.position;
 
--- name: GetNegotiation :one
-SELECT * FROM negotiations WHERE id = $1;
+-- Any send's id resolves to its whole quote.
+-- name: GetNegotiationQuote :one
+SELECT * FROM negotiation_quotes
+WHERE quote_key = (SELECT x.quote_key FROM negotiations x WHERE x.id = $1);
+
+-- name: ListQuoteSends :many
+SELECT id, delivered_at, format, delivery
+FROM negotiations
+WHERE quote_key = (SELECT x.quote_key FROM negotiations x WHERE x.id = $1)
+ORDER BY delivered_at, id;
 
 -- name: ListNegotiationItems :many
 SELECT
@@ -193,10 +213,11 @@ FROM negotiation_items
 WHERE negotiation_id = $1
 ORDER BY position;
 
+-- Every send of the quote, or the report would resurface the name from a sibling send.
 -- name: AnonymizeNegotiation :execrows
 UPDATE negotiations
 SET client_name = '', farm_name = '', anonymized_at = COALESCE(anonymized_at, NOW())
-WHERE id = $1;
+WHERE quote_key = (SELECT x.quote_key FROM negotiations x WHERE x.id = $1);
 
 -- An empty name is never a match: blank-name records have nothing to anonymise.
 -- name: AnonymizeNegotiationsByClient :execrows

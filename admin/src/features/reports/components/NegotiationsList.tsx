@@ -54,6 +54,7 @@ export function NegotiationsList({ rows, totalRows, page, onPageChange }: Negoti
                     {row.cultivar_names.join(", ")}
                     <Text as="span" display="block" textStyle="bodySm" color="muted">
                       {t(FORMAT_KEYS[row.format])} · {t(row.kind === "comparison" ? "reports.kindComparison" : "reports.kindCalculation")}
+                      {row.sends > 1 && ` · ${t("reports.sendsCount", { count: row.sends })}`}
                     </Text>
                   </Table.Cell>
                   <Table.Cell textStyle="body">

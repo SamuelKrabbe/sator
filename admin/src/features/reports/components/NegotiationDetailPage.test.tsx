@@ -25,6 +25,7 @@ function detail(overrides: Partial<NegotiationDetail> = {}): NegotiationDetail {
         id: 'n1', partner_brand_id: 'pb', partner_id: 'p', brand_id: 'b', code: '1234', partner_name: 'Basso', brand_name: 'Alfa',
         kind: 'calculation', format: 'pdf', delivery: 'shared', currency: 'BRL', client_name: 'Ana Souza', farm_name: 'Boa Vista', city: 'Sorriso',
         state: 'MT', country: 'BR', delivered_at: '2026-10-15T15:00:00Z', received_at: '2026-10-15T15:00:05Z', anonymized_at: null,
+        sends: 1, deliveries: [{ id: 'n1', format: 'pdf', delivery: 'shared', delivered_at: '2026-10-15T15:00:00Z' }],
         items: [item(0, 'BRS Piatã')], ...overrides,
     }
 }
@@ -49,9 +50,10 @@ describe('NegotiationDetailPage', () => {
         api.getNegotiation.mockResolvedValue(detail())
     })
 
-    it('says when the PDF was sent and shows who, where and what', async () => {
+    it('names a single send in the header, with no list, and shows who, where and what', async () => {
         renderPage()
         expect(await screen.findByText(/PDF enviado em 15\/10\/2026/)).toBeInTheDocument()
+        expect(screen.queryByRole('list', { name: 'Envios' })).not.toBeInTheDocument()
         expect(screen.getByText('Basso · Alfa · 1234')).toBeInTheDocument()
         expect(screen.getByText('Sorriso/MT · BR')).toBeInTheDocument()
         expect(screen.getByText('BRS Piatã')).toBeInTheDocument()
@@ -60,27 +62,40 @@ describe('NegotiationDetailPage', () => {
         expect(screen.getByText('Pureza (%)')).toBeInTheDocument()
     })
 
-    it('says downloaded for a downloaded PDF and flags a late registration', async () => {
-        api.getNegotiation.mockResolvedValue(detail({ delivery: 'downloaded', received_at: '2026-10-16T09:00:00Z' }))
+    it('lists every send of the quote, oldest first, with its own label', async () => {
+        api.getNegotiation.mockResolvedValue(detail({
+            sends: 2,
+            deliveries: [
+                { id: 'n1', format: 'summary', delivery: 'copied', delivered_at: '2026-10-15T15:00:00Z' },
+                { id: 'n2', format: 'pdf', delivery: 'downloaded', delivered_at: '2026-10-17T13:30:00Z' },
+            ],
+        }))
         renderPage()
-        expect(await screen.findByText(/PDF baixado em 15\/10\/2026/)).toBeInTheDocument()
-        expect(screen.getByText(/Registrada em 16\/10\/2026.*depois do envio/)).toBeInTheDocument()
+        expect(await screen.findByText(/Primeiro envio em 15\/10\/2026/)).toBeInTheDocument()
+        const rows = within(screen.getByRole('list', { name: 'Envios' })).getAllByRole('listitem')
+        expect(rows).toHaveLength(2)
+        expect(rows[0]).toHaveTextContent('Resumo · Copiado')
+        expect(rows[0]).toHaveTextContent('15/10/2026')
+        expect(rows[1]).toHaveTextContent('PDF · Baixado')
+        expect(rows[1]).toHaveTextContent('17/10/2026')
     })
 
-    it('labels a copied summary and falls back to the unnamed client', async () => {
-        api.getNegotiation.mockResolvedValue(detail({ format: 'summary', delivery: 'copied', client_name: '', farm_name: '' }))
+    it('flags a late registration', async () => {
+        api.getNegotiation.mockResolvedValue(detail({ received_at: '2026-10-16T09:00:00Z' }))
+        renderPage()
+        expect(await screen.findByText(/Registrada em 16\/10\/2026.*depois do envio/)).toBeInTheDocument()
+    })
+
+    it('shows the quote format and falls back to the unnamed client', async () => {
+        api.getNegotiation.mockResolvedValue(detail({
+            format: 'summary', delivery: 'copied', client_name: '', farm_name: '',
+            deliveries: [{ id: 'n1', format: 'summary', delivery: 'copied', delivered_at: '2026-10-15T15:00:00Z' }],
+        }))
         renderPage()
         expect(await screen.findByText(/Resumo copiado em 15\/10\/2026/)).toBeInTheDocument()
         expect(screen.queryByText(/PDF/)).not.toBeInTheDocument()
         expect(screen.getByText('Formato').nextSibling).toHaveTextContent('Resumo')
-        expect(screen.getByText('Entrega').nextSibling).toHaveTextContent('Copiado')
         expect(screen.getAllByText('Sem nome').length).toBeGreaterThan(0)
-    })
-
-    it('says a shared summary was sent', async () => {
-        api.getNegotiation.mockResolvedValue(detail({ format: 'summary', delivery: 'shared' }))
-        renderPage()
-        expect(await screen.findByText(/Resumo enviado em 15\/10\/2026/)).toBeInTheDocument()
     })
 
     it('shows both items of a comparison', async () => {
@@ -117,7 +132,7 @@ describe('NegotiationDetailPage', () => {
 
     it('offers no anonymise button to a non-superuser', async () => {
         renderPage(false)
-        await screen.findByText(/PDF enviado/)
+        await screen.findByText(/PDF enviado em/)
         expect(screen.queryByRole('button', { name: 'Anonimizar' })).not.toBeInTheDocument()
     })
 

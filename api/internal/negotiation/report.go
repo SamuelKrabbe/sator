@@ -197,6 +197,7 @@ func (s *Service) List(ctx context.Context, actorID uuid.UUID, q reportquery.Que
 		resp.Rows[i] = ListRow{
 			ID: r.ID, DeliveredAt: r.DeliveredAt, ClientName: r.ClientName, FarmName: r.FarmName,
 			Kind: r.Kind, Delivery: r.Delivery, Format: r.Format, CultivarNames: r.CultivarNames,
+			Sends: r.Sends, LastDeliveredAt: r.LastDeliveredAt,
 			PartnerName: r.PartnerName, BrandName: r.BrandName, Code: r.Code,
 			City: r.SellerCity, State: r.SellerState,
 			VolumeKg: r.VolumeKg, Value: r.Value, Currency: r.Currency,
@@ -224,16 +225,20 @@ func (s *Service) Detail(ctx context.Context, actorID, id uuid.UUID) (DetailResp
 	if err := s.requireSuperuser(ctx, actorID); err != nil {
 		return DetailResponse{}, err
 	}
-	n, err := s.q.GetNegotiation(ctx, id)
+	n, err := s.q.GetNegotiationQuote(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return DetailResponse{}, myerrors.ErrNegotiationNotFound
 		}
 		return DetailResponse{}, fmt.Errorf("reading negotiation: %w", err)
 	}
-	items, err := s.q.ListNegotiationItems(ctx, id)
+	items, err := s.q.ListNegotiationItems(ctx, n.ID)
 	if err != nil {
 		return DetailResponse{}, fmt.Errorf("reading negotiation items: %w", err)
+	}
+	sends, err := s.q.ListQuoteSends(ctx, n.ID)
+	if err != nil {
+		return DetailResponse{}, fmt.Errorf("reading negotiation sends: %w", err)
 	}
 
 	resp := DetailResponse{
@@ -243,7 +248,10 @@ func (s *Service) Detail(ctx context.Context, actorID, id uuid.UUID) (DetailResp
 		ClientName: n.ClientName, FarmName: n.FarmName,
 		City: n.SellerCity, State: n.SellerState, Country: n.SellerCountry,
 		DeliveredAt: n.DeliveredAt, ReceivedAt: n.ReceivedAt, AnonymizedAt: n.AnonymizedAt,
-		Items: make([]DetailItem, len(items)),
+		Sends: n.Sends, Items: make([]DetailItem, len(items)), Deliveries: make([]Delivery, len(sends)),
+	}
+	for i, d := range sends {
+		resp.Deliveries[i] = Delivery{ID: d.ID, Format: d.Format, Delivery: d.Delivery, DeliveredAt: d.DeliveredAt}
 	}
 	for i, it := range items {
 		var area *float64

@@ -58,10 +58,12 @@ func labelPT(code string) string {
 }
 
 var exportHeader = []string{
-	"Data", "Tipo", "Entrega", "Formato", "Cliente", "Fazenda", "Parceiro", "Marca", "Código",
+	"Data", "Tipo", "Entrega", "Formato", "Envios", "Último envio", "Cliente", "Fazenda", "Parceiro", "Marca", "Código",
 	"Cidade", "UF", "Item", "Cultivar", "Padrão", "Plantio", "Quantidade",
 	"Área (ha)", "Volume (kg)", "Valor", "Moeda",
 }
+
+const csvDateTime = "2006-01-02 15:04"
 
 var brasilia = loadBrasilia()
 
@@ -82,8 +84,9 @@ func exportRecords(rows []sqlc.ListNegotiationExportRowsRow) [][]string {
 			area = csvNumber(r.AreaHa)
 		}
 		out[i] = []string{
-			r.DeliveredAt.In(brasilia).Format("2006-01-02 15:04"),
+			r.DeliveredAt.In(brasilia).Format(csvDateTime),
 			labelPT(r.Kind), labelPT(r.Delivery), labelPT(r.Format),
+			strconv.FormatInt(r.Sends, 10), r.LastDeliveredAt.In(brasilia).Format(csvDateTime),
 			csvText(r.ClientName), csvText(r.FarmName),
 			csvText(r.PartnerName), csvText(r.BrandName), csvText(r.Code),
 			csvText(r.SellerCity), csvText(r.SellerState),

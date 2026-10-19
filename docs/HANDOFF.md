@@ -351,7 +351,11 @@ the detail, the CSV, anonymise and the `client` dimension and filter need a
 superuser, which the service reads from the database on each request, so a
 demotion bites at once. Days and months are Brasília's, applied to
 `delivered_at`. A comparison counts by its first item only in every total; summaries count like
-PDFs, and the usage totals report `pdfs_sent` and `summaries_sent` apart. BRL
+PDFs. Reports count *quotes*, not sends (migration `00035`): the API hashes each send's
+commercial content into `quote_key` at receipt, so a summary, its PDF and history resends are
+one negotiation, dated by the first send, through the `negotiation_quotes` view; the app
+sends nothing extra. Anonymising one send clears the whole quote. The usage totals report
+`pdfs_sent` and `summaries_sent` per send, apart. BRL
 (seller language `pt`) and USD are never converted. The CSV is `;`-separated
 with a BOM, has a `Formato` column and Portuguese labels for the coded values, and a cell starting with a formula character gets a leading `'`.
 Routes and shapes: `api/README.md`, "Negotiations".

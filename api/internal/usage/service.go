@@ -108,7 +108,7 @@ func (s *Service) aggregate(
 func (s *Service) deliveriesSent(
 	ctx context.Context, r reportquery.DateRange, q reportquery.Query,
 ) (pdfs, summaries int64, err error) {
-	row, err := s.q.GetNegotiationTotals(ctx, sqlc.GetNegotiationTotalsParams{
+	row, err := s.q.GetNegotiationDeliveryCounts(ctx, sqlc.GetNegotiationDeliveryCountsParams{
 		FromDate: pgtype.Date{Time: r.From, Valid: true}, ToDate: pgtype.Date{Time: r.To, Valid: true},
 		BrandID: q.BrandID, PartnerID: q.PartnerID, State: optString(q.State),
 	})

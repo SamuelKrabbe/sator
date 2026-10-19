@@ -754,6 +754,24 @@ func TestUsageReports_SummaryTotalsSplitPDFsFromSummaries(t *testing.T) {
 	wantInt(t, "brand-filtered summaries", byBrand.Totals.SummariesSent, 2)
 }
 
+// Usage counts acts of sending, so two sends of one quote are two, even though the
+// negotiation report counts them once.
+func TestUsageReports_EverySendOfAQuoteCounts(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Sends Co", "sends-co", "8003")
+	at := daysAgo(e.brtToday(t), 1).Add(15 * time.Hour)
+	key := uuid.NewString()
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, format: "summary", delivery: "copied", deliveredAt: at, quoteKey: key})
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, deliveredAt: at.Add(time.Hour), quoteKey: key})
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, deliveredAt: at.Add(2 * time.Hour), quoteKey: key})
+	r := rng(at, at)
+
+	s := e.usageSummary(t, w.owner, r)
+	wantInt(t, "pdfs sent", s.Totals.PDFsSent, 2)
+	wantInt(t, "summaries sent", s.Totals.SummariesSent, 1)
+	wantInt(t, "negotiations", e.summary(t, w.owner, r).Totals.Count, 1)
+}
+
 func TestUsageReports_SummaryCompareAndEmptyDaysAreZeroFilled(t *testing.T) {
 	e := newTestEnv(t)
 	a, _, today := e.rawUsageWorld(t)

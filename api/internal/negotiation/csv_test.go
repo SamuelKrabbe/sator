@@ -13,6 +13,8 @@ func TestExportRecords_TranslatesCodesAndAlignsWithTheHeader(t *testing.T) {
 	row := sqlc.ListNegotiationExportRowsRow{
 		DeliveredAt: time.Date(2026, 10, 19, 15, 0, 0, 0, time.UTC),
 		Kind:        "comparison", Delivery: "copied", Format: "summary", Currency: "BRL",
+		Sends:           3,
+		LastDeliveredAt: time.Date(2026, 10, 21, 2, 30, 0, 0, time.UTC),
 	}
 	rec := exportRecords([]sqlc.ListNegotiationExportRowsRow{row})[0]
 	if len(rec) != len(exportHeader) {
@@ -27,13 +29,16 @@ func TestExportRecords_TranslatesCodesAndAlignsWithTheHeader(t *testing.T) {
 		t.Fatalf("header %q missing", name)
 		return ""
 	}
-	for name, want := range map[string]string{"Tipo": "Comparação", "Entrega": "Copiado", "Formato": "Resumo"} {
+	for name, want := range map[string]string{
+		"Tipo": "Comparação", "Entrega": "Copiado", "Formato": "Resumo",
+		"Data": "2026-10-19 12:00", "Envios": "3", "Último envio": "2026-10-20 23:30",
+	} {
 		if got := col(name); got != want {
 			t.Errorf("%s = %q, want %q", name, got, want)
 		}
 	}
-	if exportHeader[3] != "Formato" || exportHeader[2] != "Entrega" {
-		t.Errorf("Formato must follow Entrega, header starts %v", exportHeader[:4])
+	if got := exportHeader[2:6]; got[0] != "Entrega" || got[1] != "Formato" || got[2] != "Envios" || got[3] != "Último envio" {
+		t.Errorf("want Entrega, Formato, Envios, Último envio in order, header has %v", exportHeader[:6])
 	}
 }
 
