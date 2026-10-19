@@ -218,6 +218,11 @@ it in `usage_rollup_months` with `ON CONFLICT DO NOTHING RETURNING`, then purges
 older than six months. `usage_claim_horizon` holds a month back until the 2nd of the next,
 so a ping committed just past midnight still lands in its month.
 
+A code with `is_test` (migration `00037`) is left out of every usage and negotiation report
+query, at read time, so the flag reaches its past and can be undone; the negotiation detail and
+anonymisation still find its rows. A `BEFORE DELETE` trigger on `partner_brands` deletes a test
+code's negotiations and usage rows with it, since a deleted code's rows otherwise stay unlinked.
+
 | Route | Who | Notes |
 |---|---|---|
 | `POST /usage/ping` | brand session (`brandOnly`) | body `{device_id}`; 204, no event |

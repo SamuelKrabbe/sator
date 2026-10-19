@@ -31,7 +31,7 @@ func (h *LegalHandler) RecordAcceptance(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if err := h.s.Accept(r.Context(), subjectID, subjectType, req.DocumentVersion); err != nil {
+	if err := h.s.Accept(r.Context(), subjectID, subjectType, req.DocumentVersion, req.DocumentHash); err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
@@ -47,15 +47,16 @@ func (h *LegalHandler) GetAcceptance(w http.ResponseWriter, r *http.Request) {
 	}
 
 	version := r.PathValue("version")
-	acceptedAt, err := h.s.Get(r.Context(), subjectID, subjectType, version)
+	row, err := h.s.Get(r.Context(), subjectID, subjectType, version)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return
 	}
 
 	helpers.WriteJSON(w, http.StatusOK, AcceptanceResponse{
-		DocumentVersion: version,
-		AcceptedAt:      acceptedAt.Format(time.RFC3339),
+		DocumentVersion: row.DocumentVersion,
+		DocumentHash:    row.DocumentHash,
+		AcceptedAt:      row.AcceptedAt.Format(time.RFC3339),
 	})
 }
 

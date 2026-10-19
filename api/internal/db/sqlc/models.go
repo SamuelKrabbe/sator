@@ -155,6 +155,7 @@ type LegalAcceptance struct {
 	SubjectType     string    `json:"subject_type"`
 	DocumentVersion string    `json:"document_version"`
 	AcceptedAt      time.Time `json:"accepted_at"`
+	DocumentHash    *string   `json:"document_hash"`
 }
 
 type LoginAnalyticsEvent struct {
@@ -256,6 +257,7 @@ type PartnerBrand struct {
 	UpdatedAt         time.Time  `json:"updated_at"`
 	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
 	BrandID           uuid.UUID  `json:"brand_id"`
+	IsTest            bool       `json:"is_test"`
 }
 
 type PmsSet struct {

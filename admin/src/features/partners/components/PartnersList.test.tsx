@@ -107,7 +107,7 @@ function brand(id: string, partnerId: string): Brand {
 }
 
 function code(id: string, partnerId: string, brandId: string, value = '1234'): PartnerBrand {
-    return { id, partner_id: partnerId, brand_id: brandId, code: value, active_sessions: 0, created_at: '', updated_at: '' }
+    return { id, partner_id: partnerId, brand_id: brandId, code: value, is_test: false, active_sessions: 0, created_at: '', updated_at: '' }
 }
 
 async function loginToPartners() {

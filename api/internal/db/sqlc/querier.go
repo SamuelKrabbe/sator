@@ -86,7 +86,8 @@ type Querier interface {
 	// A negotiation is a quote (negotiation_quotes): every send of the same content counts once,
 	// dated by its first send. Reports count it by its first item (position 0): a comparison's
 	// second entry is stored but never added to a total. The range is half-open in
-	// America/Sao_Paulo so a late-evening row keeps its day.
+	// America/Sao_Paulo so a late-evening row keeps its day. Every report query leaves test codes
+	// out; the detail page and anonymisation still reach them.
 	GetNegotiationTotals(ctx context.Context, arg GetNegotiationTotalsParams) (GetNegotiationTotalsRow, error)
 	GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPartnerBrandByIDRow, error)
 	GetPartnerBrandSellerID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
@@ -164,7 +165,7 @@ type Querier interface {
 	// distinct raw code-days to the rollup days (the two ranges never share a day). The rollup
 	// branches are mutually exclusive: codes totals; per-city rows for the city dimension; and
 	// per-state days (MAX, not SUM, over the city rows) for the state dimension or a state filter.
-	// The raw range is in days, the rollup range in whole months.
+	// The raw range is in days, the rollup range in whole months. Test codes are left out of every branch.
 	ListUsageAggregates(ctx context.Context, arg ListUsageAggregatesParams) ([]ListUsageAggregatesRow, error)
 	// The latest use of each code that has any, from either store. Apart from the inactive list
 	// because a LEFT JOIN onto it would make sqlc type the timestamp as never null.

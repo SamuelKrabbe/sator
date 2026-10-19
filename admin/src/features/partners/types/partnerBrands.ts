@@ -4,6 +4,8 @@ export interface PartnerBrand {
     partner_id: string; // the seller
     brand_id: string;
     code: string;
+    // Staff's own testing: left out of every report, and its report history goes when it is deleted.
+    is_test: boolean;
     // Unexpired sessions, sent by the list endpoint; a code fetched alone reports its own.
     active_sessions: number;
     created_at: string;
@@ -14,6 +16,7 @@ export interface CreatePartnerBrandRequest {
     partner_id: string;
     brand_id: string;
     code: string;
+    is_test: boolean;
 }
 
 export interface UpdatePartnerBrandRequest {
@@ -21,6 +24,7 @@ export interface UpdatePartnerBrandRequest {
     code?: string;
     // Read only when the code actually changes. Omitted means revoke.
     revoke_sessions?: boolean;
+    is_test?: boolean;
 }
 
 export interface LoginAnalyticsBreakdown {

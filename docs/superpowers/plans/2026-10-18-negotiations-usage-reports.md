@@ -260,20 +260,20 @@ Owner's request, 2026-10-19: sellers should learn what changed, in the app's lan
 - Create: `app/src/features/usage/{index.ts,api/usage.ts,hooks/useUsagePing.ts}` and test
 - Modify: `app/src/App.tsx` (call the hook inside the protected `Layout`, under `<AppShell>`, where the session brand is known)
 
-- [ ] **Step 1: Failing tests.** With a brand session it posts once on mount and stores `usage-ping:{brandId}` = today's local date; a second mount the same day posts nothing; `visibilitychange` to visible on a new day posts; a failed post stores nothing; `usage-device-id` is created once and reused; a throwing `localStorage` still posts with a per-session id.
-- [ ] **Step 2–4:** run red, implement, run green.
+- [x] **Step 1: Failing tests.** With a brand session it posts once on mount and stores `usage-ping:{brandId}` = today's local date; a second mount the same day posts nothing; `visibilitychange` to visible on a new day posts; a failed post stores nothing; `usage-device-id` is created once and reused; a throwing `localStorage` still posts with a per-session id.
+- [x] **Step 2–4:** run red, implement, run green.
 
 ### Task C4: Uso page
 
 **Files:**
 - Create: `admin/src/features/reports/api/usageReports.ts`, `components/{UsageReportPage,InactiveCodesTable}.tsx` with tests
 
-- [ ] **Step 1: Failing tests.** Scorecards Códigos ativos, Aparelhos ativos, Dias de uso, PDFs enviados (the last links to `/reports/negotiations` with the same range); null devices render "—" with the hint; "Sem uso no período" lists the inactive codes; dimension switch refetches.
-- [ ] **Step 2–4:** run red, implement on Task B6's components, run green.
+- [x] **Step 1: Failing tests.** Scorecards Códigos ativos, Aparelhos ativos, Dias de uso, PDFs enviados (the last links to `/reports/negotiations` with the same range); null devices render "—" with the hint; "Sem uso no período" lists the inactive codes; dimension switch refetches.
+- [x] **Step 2–4:** run red, implement on Task B6's components, run green.
 
 ### Task C5: Batch C close
 
-- [ ] Full verification for API, app and admin; integration suite; Chromium on the Uso page; a real device opening the app twice in a day posts one ping (check the row in the podman database or the dev API).
-- [ ] Docs: STATUS, HANDOFF, READMEs. The policy already covers usage (B8); confirm the text matches what shipped.
-- [ ] Commit `feat: daily usage signal and the usage report`, then `./bump-version.sh minor`, `chore: bump to 5.22.0`.
-- [ ] Merge. No legal gate: the owner has no lawyer and will not hire one (2026-10-19). After the comment pass and the final review, once CI is green on `development`, fast-forward `main` to it for the owner to push.
+- [x] Full verification for API, app and admin; integration suite; Chromium on the Uso page; a real device opening the app twice in a day posts one ping (check the row in the podman database or the dev API).
+- [x] Docs: STATUS, HANDOFF, READMEs. The policy already covers usage (B8); confirm the text matches what shipped.
+- [x] Commit `feat: daily usage signal and the usage report`, then `./bump-version.sh minor`, `chore: bump to 5.22.0`.
+- [x] Merge. No legal gate: the owner has no lawyer and will not hire one (2026-10-19). After the comment pass and the final review, once CI is green on `development`, fast-forward `main` to it for the owner to push.

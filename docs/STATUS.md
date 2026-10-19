@@ -8,6 +8,19 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
+- **5.26.0: test codes and the document hash.** Staff testing inflated "Uso" (every
+  test device is an active device, and "Dias de uso" sums code-days, so two codes open
+  on one day count 2). Usage stores no IP, so ignoring IPs could not reach the past and
+  breaks under CGNAT; instead a code can be marked as a test (`is_test`, migration
+  `00037`), which every report query leaves out at read time, and deleting one deletes
+  its report rows (HANDOFF §3.3d). Mark the owner's own codes on the console after
+  deploy. Legal acceptances now carry `document_hash`, a build-time sha256 of the
+  bundled documents (migration `00036`, HANDOFF §3.5); the documents stay in the
+  bundle, since serving them would make the acceptance screen depend on the network.
+  The API rejects unknown fields, so until `sator-api` ships, creating a code from the
+  console and recording an acceptance answer 400: confirm the API deploy is not
+  `SKIPPED`. An old installed `app/` build retries its acceptance each mount and
+  records it, with the new build's hash, after its next relaunch.
 - **5.24.0: reports count quotes, not sends.** Every send of the same commercial content
   (summary, PDF, history resend) is one negotiation, keyed by the API at receipt (`quote_key`,
   migration `00035`, view `negotiation_quotes`); "Uso" still counts sends. Known limits: the

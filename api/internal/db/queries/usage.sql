@@ -25,7 +25,7 @@ SELECT ((NOW() AT TIME ZONE 'America/Sao_Paulo')::date - INTERVAL '6 months')::d
 -- distinct raw code-days to the rollup days (the two ranges never share a day). The rollup
 -- branches are mutually exclusive: codes totals; per-city rows for the city dimension; and
 -- per-state days (MAX, not SUM, over the city rows) for the state dimension or a state filter.
--- The raw range is in days, the rollup range in whole months.
+-- The raw range is in days, the rollup range in whole months. Test codes are left out of every branch.
 -- name: ListUsageAggregates :many
 WITH units AS (
     SELECT
@@ -53,6 +53,7 @@ WITH units AS (
       AND (sqlc.narg(brand_id)::uuid IS NULL OR u.brand_id = sqlc.narg(brand_id)::uuid)
       AND (sqlc.narg(partner_id)::uuid IS NULL OR u.partner_id = sqlc.narg(partner_id)::uuid)
       AND (sqlc.narg(state)::text IS NULL OR u.geo_state = sqlc.narg(state)::text)
+      AND pb.is_test IS NOT TRUE
 
     UNION ALL
 
@@ -63,6 +64,7 @@ WITH units AS (
         (m.last_day::timestamp AT TIME ZONE 'America/Sao_Paulo')
     FROM usage_monthly_codes m
     WHERE sqlc.narg(roll_from)::date IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = m.partner_brand_id AND t.is_test)
       AND m.month >= date_trunc('month', sqlc.narg(roll_from)::date::timestamp)::date
       AND m.month <= sqlc.narg(roll_to)::date
       AND sqlc.narg(state)::text IS NULL
@@ -79,6 +81,7 @@ WITH units AS (
         (p.last_day::timestamp AT TIME ZONE 'America/Sao_Paulo')
     FROM usage_monthly_places p
     WHERE sqlc.narg(roll_from)::date IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = p.partner_brand_id AND t.is_test)
       AND p.month >= date_trunc('month', sqlc.narg(roll_from)::date::timestamp)::date
       AND p.month <= sqlc.narg(roll_to)::date
       AND sqlc.arg(dimension)::text = 'city'
@@ -99,6 +102,7 @@ WITH units AS (
             MAX(p.state_days_active) AS days, MAX(p.last_day) AS last_day
         FROM usage_monthly_places p
         WHERE sqlc.narg(roll_from)::date IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = p.partner_brand_id AND t.is_test)
           AND p.month >= date_trunc('month', sqlc.narg(roll_from)::date::timestamp)::date
           AND p.month <= sqlc.narg(roll_to)::date
           AND sqlc.arg(dimension)::text <> 'city'
@@ -176,6 +180,7 @@ FROM partner_brands pb
 JOIN partners p ON p.id = pb.partner_id
 JOIN brands b ON b.id = pb.brand_id
 WHERE p.is_active
+  AND NOT pb.is_test
   AND pb.created_at < (((sqlc.arg(to_date)::date + 1))::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND (sqlc.narg(brand_id)::uuid IS NULL OR pb.brand_id = sqlc.narg(brand_id)::uuid)
   AND (sqlc.narg(partner_id)::uuid IS NULL OR pb.partner_id = sqlc.narg(partner_id)::uuid)

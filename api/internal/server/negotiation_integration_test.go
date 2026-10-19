@@ -69,11 +69,12 @@ func (e *testEnv) seedNegotiation(t *testing.T, n seedNeg) string {
 		n.quoteKey = id
 	}
 	_, err := e.pool.Exec(ctx, `
-		INSERT INTO negotiations (id, partner_id, brand_id, code, partner_name, brand_name, kind, delivery, format,
+		INSERT INTO negotiations (id, partner_brand_id, partner_id, brand_id, code, partner_name, brand_name, kind, delivery, format,
 			currency, client_name, farm_name, seller_city, seller_state, delivered_at, quote_key)
-		VALUES ($1, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+		VALUES ($1, $17::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
 		id, nullIfEmpty(n.partner.ID), nullIfEmpty(n.brand.ID), n.code, "partner-"+n.partner.Slug, "brand-"+n.brand.Code,
 		n.kind, n.delivery, n.format, n.currency, n.client, n.farm, n.city, n.state, n.deliveredAt, n.quoteKey,
+		nullIfEmpty(n.brand.CodeID),
 	)
 	if err != nil {
 		t.Fatalf("seeding negotiation: %v", err)

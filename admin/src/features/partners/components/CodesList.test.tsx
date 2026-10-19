@@ -114,6 +114,7 @@ function code(overrides: Partial<PartnerBrand> = {}): PartnerBrand {
         partner_id: 'partner-1',
         brand_id: 'brand-1',
         code: '1111',
+        is_test: false,
         active_sessions: 0,
         created_at: '2026-01-01T00:00:00Z',
         updated_at: '2026-01-01T00:00:00Z',
@@ -266,6 +267,23 @@ describe('CodesList', () => {
         expect(
             await screen.findByText('Todo aparelho que usa este código sai do aplicativo na hora. Não dá para desfazer.'),
         ).toBeInTheDocument()
+    })
+
+    it('badges a test code and warns that deleting it deletes its history', async () => {
+        acceptLegalTerms()
+        seed()
+        serverCodes[1] = { ...serverCodes[1], is_test: true }
+        const { testUser } = await loginAndGoToCodes()
+        const row = (await screen.findByText('4321')).closest('[data-testid="code-row"]') as HTMLElement
+        expect(within(row).getByText('Teste')).toBeInTheDocument()
+        expect(screen.getAllByText('Teste')).toHaveLength(1)
+        await testUser.click(within(row).getByRole('button', { name: 'Mais ações' }))
+        await testUser.click(await screen.findByRole('menuitem', { name: 'Excluir código' }))
+        expect(
+            await screen.findByText('Todo aparelho que usa este código sai do aplicativo na hora, e as negociações e o uso que ele registrou são excluídos. Não dá para desfazer.'),
+        ).toBeInTheDocument()
+        await testUser.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     })
 
     it('narrows to one seller from the partner filter', async () => {

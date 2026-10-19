@@ -12,6 +12,8 @@ type PartnerBrandModel struct {
 	PartnerID uuid.UUID
 	BrandID   uuid.UUID
 	Code      string
+	// Staff's own testing: reports leave it out, and deleting it deletes its report history.
+	IsTest bool
 	// Unexpired refresh tokens, this codebase's session record. Read queries only.
 	ActiveSessions int
 	CreatedAt      time.Time

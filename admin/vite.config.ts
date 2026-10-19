@@ -6,8 +6,18 @@ import type { PluginOption } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { visualizer } from 'rollup-plugin-visualizer'
 
-import { readFileSync } from 'fs'
+import { createHash } from 'crypto'
+import { readdirSync, readFileSync } from 'fs'
 import path from 'path'
+
+// Sent with each acceptance as proof of the exact text accepted; LEGAL_VERSION is what re-prompts.
+function legalDocumentsHash(dir: string): string {
+  const hash = createHash('sha256')
+  for (const name of readdirSync(dir).filter((n) => n.endsWith('.md')).sort()) {
+    hash.update(name).update('\0').update(readFileSync(path.join(dir, name))).update('\0')
+  }
+  return hash.digest('hex')
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
@@ -19,6 +29,7 @@ export default defineConfig(({ mode }) => {
   return {
     define: {
       __APP_VERSION__: JSON.stringify(version),
+      __LEGAL_HASH__: JSON.stringify(legalDocumentsHash(path.resolve(__dirname, './src/features/legal/assets'))),
       __BUILD_ID__: JSON.stringify(buildId),
       __APP_NAME__: JSON.stringify(env.VITE_APP_NAME),
       // The console names the customer app in staff-facing copy, and there is no

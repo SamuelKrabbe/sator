@@ -56,6 +56,7 @@ WHERE n.delivered_at >= (($1::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND ($4::uuid IS NULL OR n.partner_id = $4::uuid)
   AND ($5::text IS NULL OR n.seller_state = $5::text)
   AND ($6::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim($6::text)))
+  AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = n.partner_brand_id AND t.is_test)
 `
 
 type GetNegotiationDeliveryCountsParams struct {
@@ -150,6 +151,7 @@ WHERE n.delivered_at >= (($1::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND ($4::uuid IS NULL OR n.partner_id = $4::uuid)
   AND ($5::text IS NULL OR n.seller_state = $5::text)
   AND ($6::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim($6::text)))
+  AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = n.partner_brand_id AND t.is_test)
 `
 
 type GetNegotiationTotalsParams struct {
@@ -173,7 +175,8 @@ type GetNegotiationTotalsRow struct {
 // A negotiation is a quote (negotiation_quotes): every send of the same content counts once,
 // dated by its first send. Reports count it by its first item (position 0): a comparison's
 // second entry is stored but never added to a total. The range is half-open in
-// America/Sao_Paulo so a late-evening row keeps its day.
+// America/Sao_Paulo so a late-evening row keeps its day. Every report query leaves test codes
+// out; the detail page and anonymisation still reach them.
 func (q *Queries) GetNegotiationTotals(ctx context.Context, arg GetNegotiationTotalsParams) (GetNegotiationTotalsRow, error) {
 	row := q.db.QueryRow(ctx, getNegotiationTotals,
 		arg.FromDate,
@@ -378,6 +381,7 @@ WITH g AS (
       AND ($9::uuid IS NULL OR n.partner_id = $9::uuid)
       AND ($10::text IS NULL OR n.seller_state = $10::text)
       AND ($11::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim($11::text)))
+      AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = n.partner_brand_id AND t.is_test)
     GROUP BY 1
 )
 SELECT g.key, g.label, g.state, g.count, g.volume_kg, g.value_brl, g.value_usd, g.no_area, g.last_at,
@@ -483,6 +487,7 @@ WHERE n.delivered_at >= (($1::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND ($4::uuid IS NULL OR n.partner_id = $4::uuid)
   AND ($5::text IS NULL OR n.seller_state = $5::text)
   AND ($6::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim($6::text)))
+  AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = n.partner_brand_id AND t.is_test)
 ORDER BY n.delivered_at DESC, n.id, i.position
 `
 
@@ -649,6 +654,7 @@ WHERE n.delivered_at >= (($2::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND ($5::uuid IS NULL OR n.partner_id = $5::uuid)
   AND ($6::text IS NULL OR n.seller_state = $6::text)
   AND ($7::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim($7::text)))
+  AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = n.partner_brand_id AND t.is_test)
 GROUP BY 1
 ORDER BY 1
 `
@@ -725,6 +731,7 @@ WHERE n.delivered_at >= (($1::date)::timestamp AT TIME ZONE 'America/Sao_Paulo')
   AND ($4::uuid IS NULL OR n.partner_id = $4::uuid)
   AND ($5::text IS NULL OR n.seller_state = $5::text)
   AND ($6::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim($6::text)))
+  AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = n.partner_brand_id AND t.is_test)
 ORDER BY n.delivered_at DESC, n.id
 LIMIT $8::int OFFSET $7::int
 `

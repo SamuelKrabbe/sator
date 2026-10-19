@@ -119,6 +119,8 @@ filter and column are gone, and the page keeps its own title. The add button is
 the same filled one everywhere. A brand's Padrões tab is the same
 `StandardsSection` the Padrões page shows for one brand. Codes' two filters stack
 over the list below `md` rather than sit in the app bar as two identical funnels.
+The code form's "Código de teste" switch takes a code out of both reports (a "Teste" chip
+marks its row), and deleting such a code says that its negotiations and usage go with it.
 
 ### Reports
 

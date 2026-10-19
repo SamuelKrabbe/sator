@@ -13,7 +13,7 @@ import (
 )
 
 const getLegalAcceptance = `-- name: GetLegalAcceptance :one
-SELECT document_version, accepted_at
+SELECT document_version, document_hash, accepted_at
 FROM legal_acceptances
 WHERE subject_id = $1 AND subject_type = $2 AND document_version = $3
 `
@@ -26,19 +26,20 @@ type GetLegalAcceptanceParams struct {
 
 type GetLegalAcceptanceRow struct {
 	DocumentVersion string    `json:"document_version"`
+	DocumentHash    *string   `json:"document_hash"`
 	AcceptedAt      time.Time `json:"accepted_at"`
 }
 
 func (q *Queries) GetLegalAcceptance(ctx context.Context, arg GetLegalAcceptanceParams) (GetLegalAcceptanceRow, error) {
 	row := q.db.QueryRow(ctx, getLegalAcceptance, arg.SubjectID, arg.SubjectType, arg.DocumentVersion)
 	var i GetLegalAcceptanceRow
-	err := row.Scan(&i.DocumentVersion, &i.AcceptedAt)
+	err := row.Scan(&i.DocumentVersion, &i.DocumentHash, &i.AcceptedAt)
 	return i, err
 }
 
 const recordLegalAcceptance = `-- name: RecordLegalAcceptance :exec
-INSERT INTO legal_acceptances (subject_id, subject_type, document_version)
-VALUES ($1, $2, $3)
+INSERT INTO legal_acceptances (subject_id, subject_type, document_version, document_hash)
+VALUES ($1, $2, $3, $4)
 ON CONFLICT (subject_id, subject_type, document_version) DO NOTHING
 `
 
@@ -46,9 +47,15 @@ type RecordLegalAcceptanceParams struct {
 	SubjectID       uuid.UUID `json:"subject_id"`
 	SubjectType     string    `json:"subject_type"`
 	DocumentVersion string    `json:"document_version"`
+	DocumentHash    *string   `json:"document_hash"`
 }
 
 func (q *Queries) RecordLegalAcceptance(ctx context.Context, arg RecordLegalAcceptanceParams) error {
-	_, err := q.db.Exec(ctx, recordLegalAcceptance, arg.SubjectID, arg.SubjectType, arg.DocumentVersion)
+	_, err := q.db.Exec(ctx, recordLegalAcceptance,
+		arg.SubjectID,
+		arg.SubjectType,
+		arg.DocumentVersion,
+		arg.DocumentHash,
+	)
 	return err
 }

@@ -16,6 +16,10 @@ type slugPayload struct {
 	Slug string `json:"slug" validate:"required,slug"`
 }
 
+type sha256Payload struct {
+	Hash string `json:"hash" validate:"required,sha256hex"`
+}
+
 type urlPayload struct {
 	URL string `json:"url" validate:"httpurl"`
 }
@@ -95,6 +99,27 @@ func TestSlugValidator(t *testing.T) {
 	for _, s := range invalid {
 		if err := ValidateStruct(&slugPayload{Slug: s}); err == nil {
 			t.Errorf("expected %q to be rejected as a slug", s)
+		}
+	}
+}
+
+func TestSHA256HexValidator(t *testing.T) {
+	valid := strings.Repeat("0123456789abcdef", 4)
+	if err := ValidateStruct(&sha256Payload{Hash: valid}); err != nil {
+		t.Errorf("expected %q to be a valid sha256, got %v", valid, err)
+	}
+
+	invalid := []string{
+		strings.ToUpper(valid),
+		valid[:63],
+		valid + "0",
+		"0x" + valid[:62],
+		strings.Repeat("g", 64),
+		"",
+	}
+	for _, h := range invalid {
+		if err := ValidateStruct(&sha256Payload{Hash: h}); err == nil {
+			t.Errorf("expected %q to be rejected as a sha256", h)
 		}
 	}
 }

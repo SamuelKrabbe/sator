@@ -42,7 +42,8 @@ WHERE pb.id = $1;
 -- A negotiation is a quote (negotiation_quotes): every send of the same content counts once,
 -- dated by its first send. Reports count it by its first item (position 0): a comparison's
 -- second entry is stored but never added to a total. The range is half-open in
--- America/Sao_Paulo so a late-evening row keeps its day.
+-- America/Sao_Paulo so a late-evening row keeps its day. Every report query leaves test codes
+-- out; the detail page and anonymisation still reach them.
 -- name: GetNegotiationTotals :one
 SELECT
     COUNT(*)::bigint AS count,
@@ -58,7 +59,8 @@ WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'Am
   AND (sqlc.narg(brand_id)::uuid IS NULL OR n.brand_id = sqlc.narg(brand_id)::uuid)
   AND (sqlc.narg(partner_id)::uuid IS NULL OR n.partner_id = sqlc.narg(partner_id)::uuid)
   AND (sqlc.narg(state)::text IS NULL OR n.seller_state = sqlc.narg(state)::text)
-  AND (sqlc.narg(client)::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim(sqlc.narg(client)::text)));
+  AND (sqlc.narg(client)::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim(sqlc.narg(client)::text)))
+  AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = n.partner_brand_id AND t.is_test);
 
 -- Usage counts every send, not quotes: each PDF or summary is a separate act of the seller.
 -- name: GetNegotiationDeliveryCounts :one
@@ -71,7 +73,8 @@ WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'Am
   AND (sqlc.narg(brand_id)::uuid IS NULL OR n.brand_id = sqlc.narg(brand_id)::uuid)
   AND (sqlc.narg(partner_id)::uuid IS NULL OR n.partner_id = sqlc.narg(partner_id)::uuid)
   AND (sqlc.narg(state)::text IS NULL OR n.seller_state = sqlc.narg(state)::text)
-  AND (sqlc.narg(client)::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim(sqlc.narg(client)::text)));
+  AND (sqlc.narg(client)::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim(sqlc.narg(client)::text)))
+  AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = n.partner_brand_id AND t.is_test);
 
 -- name: ListNegotiationSeries :many
 SELECT
@@ -92,6 +95,7 @@ WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'Am
   AND (sqlc.narg(partner_id)::uuid IS NULL OR n.partner_id = sqlc.narg(partner_id)::uuid)
   AND (sqlc.narg(state)::text IS NULL OR n.seller_state = sqlc.narg(state)::text)
   AND (sqlc.narg(client)::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim(sqlc.narg(client)::text)))
+  AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = n.partner_brand_id AND t.is_test)
 GROUP BY 1
 ORDER BY 1;
 
@@ -138,6 +142,7 @@ WITH g AS (
       AND (sqlc.narg(partner_id)::uuid IS NULL OR n.partner_id = sqlc.narg(partner_id)::uuid)
       AND (sqlc.narg(state)::text IS NULL OR n.seller_state = sqlc.narg(state)::text)
       AND (sqlc.narg(client)::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim(sqlc.narg(client)::text)))
+      AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = n.partner_brand_id AND t.is_test)
     GROUP BY 1
 )
 SELECT g.key, g.label, g.state, g.count, g.volume_kg, g.value_brl, g.value_usd, g.no_area, g.last_at,
@@ -172,6 +177,7 @@ WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'Am
   AND (sqlc.narg(partner_id)::uuid IS NULL OR n.partner_id = sqlc.narg(partner_id)::uuid)
   AND (sqlc.narg(state)::text IS NULL OR n.seller_state = sqlc.narg(state)::text)
   AND (sqlc.narg(client)::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim(sqlc.narg(client)::text)))
+  AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = n.partner_brand_id AND t.is_test)
 ORDER BY n.delivered_at DESC, n.id
 LIMIT sqlc.arg(page_limit)::int OFFSET sqlc.arg(page_offset)::int;
 
@@ -191,6 +197,7 @@ WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'Am
   AND (sqlc.narg(partner_id)::uuid IS NULL OR n.partner_id = sqlc.narg(partner_id)::uuid)
   AND (sqlc.narg(state)::text IS NULL OR n.seller_state = sqlc.narg(state)::text)
   AND (sqlc.narg(client)::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim(sqlc.narg(client)::text)))
+  AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = n.partner_brand_id AND t.is_test)
 ORDER BY n.delivered_at DESC, n.id, i.position;
 
 -- Any send's id resolves to its whole quote.

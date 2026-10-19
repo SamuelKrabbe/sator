@@ -1,6 +1,6 @@
 -- name: CreatePartnerBrand :one
-INSERT INTO partner_brands (partner_id, brand_id, code)
-VALUES ($1, $2, $3)
+INSERT INTO partner_brands (partner_id, brand_id, code, is_test)
+VALUES ($1, $2, $3, $4)
 RETURNING *;
 
 -- name: ListPartnerBrands :many
@@ -31,7 +31,7 @@ WHERE pb.id = $1;
 
 -- name: UpdatePartnerBrand :one
 UPDATE partner_brands
-SET brand_id = $2, code = $3, updated_at = NOW()
+SET brand_id = $2, code = $3, is_test = $4, updated_at = NOW()
 WHERE id = $1
 RETURNING *;
 

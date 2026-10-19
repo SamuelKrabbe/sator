@@ -389,6 +389,16 @@ granularity is month, the `rollup` flags are set (a range starting mid-month rea
 whole month), and the `device_type` and `os` breakdowns answer 400. Routes and shapes:
 `api/README.md`, "Usage".
 
+### 3.3d Test codes
+
+Staff test with real codes, so `partner_brands.is_test` (migration `00037`, a switch on the
+console's code form) takes a code out of both reports. The exclusion is at read time, in every
+report query of `negotiations.sql` and `usage.sql`, so marking a code hides its past as well
+and unmarking brings it back; the negotiation detail and anonymisation still reach its rows.
+Deleting a test code, alone or with its partner, deletes its negotiations and usage rows in a
+`BEFORE DELETE` trigger: the report stores keep a deleted code's rows unlinked, where the flag
+can no longer find them. Pings and negotiations are still recorded for a test code.
+
 ### 3.4 Images
 
 A brand session may fetch the image of its seller partner, of the brand it sells,
@@ -475,12 +485,19 @@ and it has to work before there is any session, since the gate sits above
 sign-in. Someone holding an older version gets `TermsUpdateDialog` over the
 mounted app instead: one agree button, no close, hidden on `/legal/*` so its links
 can be read. Until they agree nothing is recorded: the usage ping waits on it. That local record is a UX flag, not evidence. The evidence lives in
-`legal_acceptances` (subject id, subject type, document version, timestamp),
+`legal_acceptances` (subject id, subject type, document version, document hash, timestamp),
 written by `POST /legal/acceptance` from `useLegalAcceptanceSync`, which fires
 from `App.tsx` once a session exists and the current version is accepted. The endpoint is idempotent on
 `(subject, version)`, and a failed POST leaves the local `legalAcceptanceSynced`
 marker unset so the next mount retries. Both subject types accept the same
 documents, so the route is `protected`, not staff- or brand-specific.
+
+The documents ship in each frontend's bundle (`features/legal/assets/*.md`), and each
+`vite.config.ts` hashes them at build time into `__LEGAL_HASH__`: sha256 over the six files in
+name order, each name and body followed by a NUL. The POST requires it (`document_hash`, 64
+lowercase hex, migration `00036`), so a record names the exact text, even after an edit that
+forgot the version bump. The hash does not re-prompt anyone; only `LEGAL_VERSION` does. Rows
+recorded before 5.26.0 have no hash.
 
 ### 3.6 `app/` is offline-first
 

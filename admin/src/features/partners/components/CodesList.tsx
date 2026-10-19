@@ -17,6 +17,13 @@ import { PartnerLogo } from "./PartnersList";
 
 const PAGE_SIZE = 12;
 
+function TestBadge({ label }: { label: string }) {
+    return (
+        <Box as="span" px={2} py={1} borderRadius="full" flexShrink={0} textStyle="label"
+            bg="secondaryContainer" color="onSecondaryContainer">{label}</Box>
+    );
+}
+
 // A dot alone reads as neither logins nor sessions, so the label travels with it.
 function Sessions({ count, label }: { count: number; label: string }) {
     return (
@@ -126,9 +133,10 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
                     changes.code = data.code;
                     changes.revoke_sessions = data.revoke_sessions;
                 }
+                if (data.is_test !== (editingCode.is_test ?? false)) changes.is_test = data.is_test;
                 await updateCode(editingCode.id, changes);
             } else {
-                await createCode({ partner_id: data.partner_id, brand_id: data.brand_id, code: data.code });
+                await createCode({ partner_id: data.partner_id, brand_id: data.brand_id, code: data.code, is_test: data.is_test });
             }
             toaster.create({ title: editingCode ? t('codes.updatedToast') : t('codes.addedToast'), type: "success", duration: 3000, closable: true });
         } catch (err) {
@@ -287,7 +295,12 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
                                                 </Table.Cell>
                                             )}
                                             {!brandId && <Table.Cell px={4} py={2}>{brandLink(c, !!partnerId)}</Table.Cell>}
-                                            <Table.Cell px={4} py={2} fontFamily="mono">{c.code}</Table.Cell>
+                                            <Table.Cell px={4} py={2}>
+                                                <HStack gap={2}>
+                                                    <Text as="span" fontFamily="mono">{c.code}</Text>
+                                                    {c.is_test && <TestBadge label={t('codes.testBadge')} />}
+                                                </HStack>
+                                            </Table.Cell>
                                             <Table.Cell px={4} py={2}><Sessions count={c.active_sessions} label={sessionsLabel(c)} /></Table.Cell>
                                             <Table.Cell px={1} py={2}>{menu(c)}</Table.Cell>
                                         </Table.Row>
@@ -309,6 +322,7 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
                                             <Text as="span" fontFamily="mono">{c.code}</Text>
                                         </Text>
                                     </Stack>
+                                    {c.is_test && <TestBadge label={t('codes.testBadge')} />}
                                     <Sessions count={c.active_sessions} label={sessionsLabel(c)} />
                                     {menu(c)}
                                 </Flex>
@@ -347,7 +361,7 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
             <ConfirmDialog
                 open={!!deletingCode}
                 title={t('codes.deleteDialogTitle', { code: deletingCode?.code ?? '' })}
-                description={t('codes.deleteDialogBody')}
+                description={deletingCode?.is_test ? t('codes.deleteTestDialogBody') : t('codes.deleteDialogBody')}
                 confirmLabel={t('partners.confirmButton')}
                 isLoading={isDeleting}
                 onConfirm={handleDeleteConfirm}

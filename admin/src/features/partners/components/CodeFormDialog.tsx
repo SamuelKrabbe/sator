@@ -1,4 +1,4 @@
-import { CloseButton, Dialog, Button, Input, Stack, Field, Box, HStack, IconButton, Checkbox, Portal } from "@chakra-ui/react";
+import { CloseButton, Dialog, Button, Input, Stack, Field, Box, HStack, IconButton, Checkbox, Portal, Switch } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MdRefresh } from "react-icons/md";
 import type { Brand, PartnerBrand, PartnerResponse } from "@/features/partners";
@@ -10,6 +10,7 @@ export interface CodeSubmitData {
     partner_id: string;
     brand_id: string;
     code: string;
+    is_test: boolean;
     revoke_sessions?: boolean;
 }
 
@@ -36,6 +37,7 @@ export function CodeFormDialog({ open, code, partners, brands, defaultPartnerId,
     const [isSuggesting, setIsSuggesting] = useState(false);
     // Defaults to revoking: a code rotated because it leaked must not keep its sessions.
     const [revoke, setRevoke] = useState(true);
+    const [isTest, setIsTest] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
     useEffect(() => {
@@ -64,6 +66,7 @@ export function CodeFormDialog({ open, code, partners, brands, defaultPartnerId,
         setPartnerId(code?.partner_id ?? defaultPartnerId ?? "");
         setBrandId(code?.brand_id ?? defaultBrandId ?? "");
         setValue(code?.code ?? "");
+        setIsTest(code?.is_test ?? false);
         if (!code) void suggest();
     }, [open, code, defaultPartnerId, defaultBrandId, suggest]);
 
@@ -85,6 +88,7 @@ export function CodeFormDialog({ open, code, partners, brands, defaultPartnerId,
                 partner_id: partnerId,
                 brand_id: brandId,
                 code: value,
+                is_test: isTest,
                 ...(codeIsChanging ? { revoke_sessions: revoke } : {}),
             });
             onClose();
@@ -150,6 +154,16 @@ export function CodeFormDialog({ open, code, partners, brands, defaultPartnerId,
                                         <Field.HelperText textStyle="bodySm" color="muted">{t('codeFormDialog.revokeOnCodeChangeHelp')}</Field.HelperText>
                                     </Field.Root>
                                 )}
+                                <Field.Root>
+                                    <Switch.Root checked={isTest} onCheckedChange={(e) => setIsTest(e.checked === true)}>
+                                        <Switch.HiddenInput />
+                                        <Switch.Control _checked={{ bg: "primary" }}>
+                                            <Switch.Thumb />
+                                        </Switch.Control>
+                                        <Switch.Label textStyle="body" color="text">{t('codeFormDialog.isTestLabel')}</Switch.Label>
+                                    </Switch.Root>
+                                    <Field.HelperText textStyle="bodySm" color="muted">{t('codeFormDialog.isTestHelp')}</Field.HelperText>
+                                </Field.Root>
                             </Stack>
                         </Dialog.Body>
                         <Dialog.Footer gap={3}>

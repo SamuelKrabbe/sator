@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
@@ -22,11 +21,12 @@ func NewLegalService(q sqlc.Querier) *LegalService {
 
 // No event and no broadcast: nothing on either frontend reacts to somebody
 // else accepting the documents.
-func (s *LegalService) Accept(ctx context.Context, subjectID uuid.UUID, subjectType, version string) error {
+func (s *LegalService) Accept(ctx context.Context, subjectID uuid.UUID, subjectType, version, hash string) error {
 	err := s.q.RecordLegalAcceptance(ctx, sqlc.RecordLegalAcceptanceParams{
 		SubjectID:       subjectID,
 		SubjectType:     subjectType,
 		DocumentVersion: version,
+		DocumentHash:    &hash,
 	})
 	if err != nil {
 		return fmt.Errorf("recording legal acceptance: %w", err)
@@ -34,7 +34,7 @@ func (s *LegalService) Accept(ctx context.Context, subjectID uuid.UUID, subjectT
 	return nil
 }
 
-func (s *LegalService) Get(ctx context.Context, subjectID uuid.UUID, subjectType, version string) (time.Time, error) {
+func (s *LegalService) Get(ctx context.Context, subjectID uuid.UUID, subjectType, version string) (sqlc.GetLegalAcceptanceRow, error) {
 	row, err := s.q.GetLegalAcceptance(ctx, sqlc.GetLegalAcceptanceParams{
 		SubjectID:       subjectID,
 		SubjectType:     subjectType,
@@ -42,9 +42,9 @@ func (s *LegalService) Get(ctx context.Context, subjectID uuid.UUID, subjectType
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return time.Time{}, myerrors.ErrLegalAcceptanceNotFound
+			return sqlc.GetLegalAcceptanceRow{}, myerrors.ErrLegalAcceptanceNotFound
 		}
-		return time.Time{}, fmt.Errorf("getting legal acceptance: %w", err)
+		return sqlc.GetLegalAcceptanceRow{}, fmt.Errorf("getting legal acceptance: %w", err)
 	}
-	return row.AcceptedAt, nil
+	return row, nil
 }

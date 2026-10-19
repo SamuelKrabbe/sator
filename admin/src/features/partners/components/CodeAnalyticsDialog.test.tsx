@@ -20,6 +20,7 @@ function code(overrides: Partial<PartnerBrand> = {}): PartnerBrand {
         partner_id: 'partner-1',
         brand_id: 'brand-1',
         code: '1234',
+        is_test: false,
         active_sessions: 2,
         created_at: '2026-01-01T00:00:00Z',
         updated_at: '2026-01-01T00:00:00Z',

@@ -12,6 +12,7 @@ func ToResponse(m PartnerBrandModel) PartnerBrandResponse {
 		PartnerID:      m.PartnerID,
 		BrandID:        m.BrandID,
 		Code:           m.Code,
+		IsTest:         m.IsTest,
 		ActiveSessions: m.ActiveSessions,
 		CreatedAt:      m.CreatedAt.Format(time.RFC3339),
 		UpdatedAt:      m.UpdatedAt.Format(time.RFC3339),
@@ -28,14 +29,14 @@ func ToResponses(models []PartnerBrandModel) []PartnerBrandResponse {
 
 func FromRow(r sqlc.PartnerBrand) PartnerBrandModel {
 	return PartnerBrandModel{
-		ID: r.ID, PartnerID: r.PartnerID, BrandID: r.BrandID, Code: r.Code,
+		ID: r.ID, PartnerID: r.PartnerID, BrandID: r.BrandID, Code: r.Code, IsTest: r.IsTest,
 		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
 }
 
 func FromGetByIDRow(r sqlc.GetPartnerBrandByIDRow) PartnerBrandModel {
 	return PartnerBrandModel{
-		ID: r.ID, PartnerID: r.PartnerID, BrandID: r.BrandID, Code: r.Code,
+		ID: r.ID, PartnerID: r.PartnerID, BrandID: r.BrandID, Code: r.Code, IsTest: r.IsTest,
 		ActiveSessions: int(r.ActiveSessions), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
 }

@@ -12,7 +12,7 @@ const brands = [
     { id: 'b-ns', partner_id: 'p-bas', name: 'Nova Safra' },
 ] as Brand[]
 const existing: PartnerBrand = {
-    id: 'c1', partner_id: 'p-vet', brand_id: 'b-pa', code: '4321', active_sessions: 2, created_at: '', updated_at: '',
+    id: 'c1', partner_id: 'p-vet', brand_id: 'b-pa', code: '4321', is_test: false, active_sessions: 2, created_at: '', updated_at: '',
 }
 
 function setup(props: Partial<React.ComponentProps<typeof CodeFormDialog>> = {}) {
@@ -73,7 +73,22 @@ describe('CodeFormDialog', () => {
         fireEvent.change(selects().brand, { target: { value: 'b-ns' } })
         await user.click(screen.getByRole('button', { name: 'Salvar' }))
         await waitFor(() =>
-            expect(onSubmit).toHaveBeenCalledWith({ partner_id: 'p-vet', brand_id: 'b-ns', code: '4321' }),
+            expect(onSubmit).toHaveBeenCalledWith({ partner_id: 'p-vet', brand_id: 'b-ns', code: '4321', is_test: false }),
         )
+    })
+
+    it('marks a new code as a test code', async () => {
+        const { onSubmit, user } = setup({ defaultPartnerId: 'p-vet', defaultBrandId: 'b-pa' })
+        await screen.findByDisplayValue('5678')
+        expect(screen.getByText('Fica fora dos relatórios de uso e de negociações. Ao excluir o código, o que ele registrou é excluído junto.')).toBeInTheDocument()
+        await user.click(screen.getByText('Código de teste'))
+        await user.click(screen.getByRole('button', { name: 'Adicionar' }))
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ code: '5678', is_test: true })))
+    })
+
+    it('opens a test code with the switch on', async () => {
+        setup({ code: { ...existing, is_test: true } })
+        await screen.findByDisplayValue('4321')
+        expect(screen.getByLabelText('Código de teste')).toBeChecked()
     })
 })

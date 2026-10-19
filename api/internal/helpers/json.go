@@ -83,11 +83,19 @@ var validate = validator.New()
 func init() {
 	validate.RegisterValidation("slug", validateSlug)
 	validate.RegisterValidation("httpurl", validateHTTPURL)
+	validate.RegisterValidation("sha256hex", validateSHA256Hex)
 }
 
 func validateSlug(fl validator.FieldLevel) bool {
 	matched, _ := regexp.MatchString(`^[a-z0-9]+(?:-[a-z0-9]+)*$`, fl.Field().String())
 	return matched
+}
+
+var sha256HexPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+// Lowercase only, unlike the built-in hexadecimal tag, which also takes "0x" and capitals.
+func validateSHA256Hex(fl validator.FieldLevel) bool {
+	return sha256HexPattern.MatchString(fl.Field().String())
 }
 
 func validateHTTPURL(fl validator.FieldLevel) bool {

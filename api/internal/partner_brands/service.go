@@ -50,7 +50,7 @@ func (s *PartnerBrandService) CreatePartnerBrand(ctx context.Context, actorID uu
 	qtx := sqlc.New(tx)
 
 	row, err := qtx.CreatePartnerBrand(ctx, sqlc.CreatePartnerBrandParams{
-		PartnerID: req.PartnerID, BrandID: req.BrandID, Code: req.Code,
+		PartnerID: req.PartnerID, BrandID: req.BrandID, Code: req.Code, IsTest: req.IsTest,
 	})
 	if err != nil {
 		return PartnerBrandModel{}, classifyWriteError(err)
@@ -84,6 +84,10 @@ func (s *PartnerBrandService) UpdatePartnerBrand(ctx context.Context, actorID, i
 	if req.BrandID != nil {
 		brandID = *req.BrandID
 	}
+	isTest := existing.IsTest
+	if req.IsTest != nil {
+		isTest = *req.IsTest
+	}
 
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -106,7 +110,9 @@ func (s *PartnerBrandService) UpdatePartnerBrand(ctx context.Context, actorID, i
 		}
 	}
 
-	row, err := qtx.UpdatePartnerBrand(ctx, sqlc.UpdatePartnerBrandParams{ID: id, BrandID: brandID, Code: code})
+	row, err := qtx.UpdatePartnerBrand(ctx, sqlc.UpdatePartnerBrandParams{
+		ID: id, BrandID: brandID, Code: code, IsTest: isTest,
+	})
 	if err != nil {
 		return PartnerBrandModel{}, classifyWriteError(err)
 	}

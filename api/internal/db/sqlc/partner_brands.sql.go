@@ -26,19 +26,25 @@ func (q *Queries) CheckPartnerBrandCodeExists(ctx context.Context, code string) 
 }
 
 const createPartnerBrand = `-- name: CreatePartnerBrand :one
-INSERT INTO partner_brands (partner_id, brand_id, code)
-VALUES ($1, $2, $3)
-RETURNING id, partner_id, code, created_at, updated_at, sessions_revoked_at, brand_id
+INSERT INTO partner_brands (partner_id, brand_id, code, is_test)
+VALUES ($1, $2, $3, $4)
+RETURNING id, partner_id, code, created_at, updated_at, sessions_revoked_at, brand_id, is_test
 `
 
 type CreatePartnerBrandParams struct {
 	PartnerID uuid.UUID `json:"partner_id"`
 	BrandID   uuid.UUID `json:"brand_id"`
 	Code      string    `json:"code"`
+	IsTest    bool      `json:"is_test"`
 }
 
 func (q *Queries) CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrandParams) (PartnerBrand, error) {
-	row := q.db.QueryRow(ctx, createPartnerBrand, arg.PartnerID, arg.BrandID, arg.Code)
+	row := q.db.QueryRow(ctx, createPartnerBrand,
+		arg.PartnerID,
+		arg.BrandID,
+		arg.Code,
+		arg.IsTest,
+	)
 	var i PartnerBrand
 	err := row.Scan(
 		&i.ID,
@@ -48,6 +54,7 @@ func (q *Queries) CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrand
 		&i.UpdatedAt,
 		&i.SessionsRevokedAt,
 		&i.BrandID,
+		&i.IsTest,
 	)
 	return i, err
 }
@@ -199,7 +206,7 @@ func (q *Queries) GetBrandSessionGuardByID(ctx context.Context, id uuid.UUID) (G
 
 const getPartnerBrandByID = `-- name: GetPartnerBrandByID :one
 SELECT
-    pb.id, pb.partner_id, pb.code, pb.created_at, pb.updated_at, pb.sessions_revoked_at, pb.brand_id,
+    pb.id, pb.partner_id, pb.code, pb.created_at, pb.updated_at, pb.sessions_revoked_at, pb.brand_id, pb.is_test,
     COALESCE(rt.active_sessions, 0)::int AS active_sessions
 FROM partner_brands pb
 LEFT JOIN (
@@ -219,6 +226,7 @@ type GetPartnerBrandByIDRow struct {
 	UpdatedAt         time.Time  `json:"updated_at"`
 	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
 	BrandID           uuid.UUID  `json:"brand_id"`
+	IsTest            bool       `json:"is_test"`
 	ActiveSessions    int32      `json:"active_sessions"`
 }
 
@@ -233,6 +241,7 @@ func (q *Queries) GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPar
 		&i.UpdatedAt,
 		&i.SessionsRevokedAt,
 		&i.BrandID,
+		&i.IsTest,
 		&i.ActiveSessions,
 	)
 	return i, err
@@ -325,7 +334,7 @@ func (q *Queries) ListPartnerBrandIDsByPartnerID(ctx context.Context, partnerID 
 
 const listPartnerBrands = `-- name: ListPartnerBrands :many
 SELECT
-    pb.id, pb.partner_id, pb.code, pb.created_at, pb.updated_at, pb.sessions_revoked_at, pb.brand_id,
+    pb.id, pb.partner_id, pb.code, pb.created_at, pb.updated_at, pb.sessions_revoked_at, pb.brand_id, pb.is_test,
     COALESCE(rt.active_sessions, 0)::int AS active_sessions
 FROM partner_brands pb
 LEFT JOIN (
@@ -345,6 +354,7 @@ type ListPartnerBrandsRow struct {
 	UpdatedAt         time.Time  `json:"updated_at"`
 	SessionsRevokedAt *time.Time `json:"sessions_revoked_at"`
 	BrandID           uuid.UUID  `json:"brand_id"`
+	IsTest            bool       `json:"is_test"`
 	ActiveSessions    int32      `json:"active_sessions"`
 }
 
@@ -365,6 +375,7 @@ func (q *Queries) ListPartnerBrands(ctx context.Context) ([]ListPartnerBrandsRow
 			&i.UpdatedAt,
 			&i.SessionsRevokedAt,
 			&i.BrandID,
+			&i.IsTest,
 			&i.ActiveSessions,
 		); err != nil {
 			return nil, err
@@ -391,19 +402,25 @@ func (q *Queries) RevokeBrandSessions(ctx context.Context, id uuid.UUID) error {
 
 const updatePartnerBrand = `-- name: UpdatePartnerBrand :one
 UPDATE partner_brands
-SET brand_id = $2, code = $3, updated_at = NOW()
+SET brand_id = $2, code = $3, is_test = $4, updated_at = NOW()
 WHERE id = $1
-RETURNING id, partner_id, code, created_at, updated_at, sessions_revoked_at, brand_id
+RETURNING id, partner_id, code, created_at, updated_at, sessions_revoked_at, brand_id, is_test
 `
 
 type UpdatePartnerBrandParams struct {
 	ID      uuid.UUID `json:"id"`
 	BrandID uuid.UUID `json:"brand_id"`
 	Code    string    `json:"code"`
+	IsTest  bool      `json:"is_test"`
 }
 
 func (q *Queries) UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrandParams) (PartnerBrand, error) {
-	row := q.db.QueryRow(ctx, updatePartnerBrand, arg.ID, arg.BrandID, arg.Code)
+	row := q.db.QueryRow(ctx, updatePartnerBrand,
+		arg.ID,
+		arg.BrandID,
+		arg.Code,
+		arg.IsTest,
+	)
 	var i PartnerBrand
 	err := row.Scan(
 		&i.ID,
@@ -413,6 +430,7 @@ func (q *Queries) UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrand
 		&i.UpdatedAt,
 		&i.SessionsRevokedAt,
 		&i.BrandID,
+		&i.IsTest,
 	)
 	return i, err
 }
