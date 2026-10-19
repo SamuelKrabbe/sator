@@ -1,4 +1,4 @@
-import { Box, Button, IconButton, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
+import { Box, Button, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { motion } from 'motion/react'
 import { lazy, Suspense } from 'react'
 import { MdShare } from 'react-icons/md'
@@ -202,7 +202,24 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                                 {isComparisonFull ? t('comparison.limitReachedShort') : t('comparison.addButton')}
                             </Button>
                         </Pressable>
-                        <Stack direction="row" gap={2} flex="1.4" minW={0}>
+                        <Stack direction="row" gap={2} minW={0}>
+                            <Pressable flex="1">
+                                <Button
+                                    width="100%"
+                                    size="md"
+                                    px={3}
+                                    bg="secondaryContainer"
+                                    color="onSecondaryContainer"
+                                    fontWeight="semibold"
+                                    borderRadius="control"
+                                    _hover={{ bg: { _light: 'pasture.200', _dark: 'pasture.700' } }}
+                                    _active={{ bg: { _light: 'pasture.300', _dark: 'pasture.900' } }}
+                                    onClick={handleShare}
+                                >
+                                    <MdShare />
+                                    {t('common.sendSummary')}
+                                </Button>
+                            </Pressable>
                             <Box flex="1" minW={0}>
                                 <Suspense fallback={null}>
                                     <GeneratePdfDialog
@@ -214,18 +231,6 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                                     />
                                 </Suspense>
                             </Box>
-                            <IconButton
-                                aria-label={t('common.share')}
-                                size="md"
-                                bg="secondaryContainer"
-                                color="onSecondaryContainer"
-                                borderRadius="control"
-                                _hover={{ bg: { _light: 'pasture.200', _dark: 'pasture.700' } }}
-                                _active={{ bg: { _light: 'pasture.300', _dark: 'pasture.900' } }}
-                                onClick={handleShare}
-                            >
-                                <MdShare />
-                            </IconButton>
                         </Stack>
                     </Stack>
                 </Stack>

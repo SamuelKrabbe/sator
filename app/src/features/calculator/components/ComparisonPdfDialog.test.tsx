@@ -7,9 +7,10 @@ import { render, screen, userEvent, waitFor } from '@/test/utils'
 import { ComparisonPdfDialog } from './ComparisonPdfDialog'
 import type { ComparisonEntry } from '../types'
 
-const { buildComparisonPdf, shareOrDownloadPdf, resolveForGeneration, usePdfWatermarkMock } = vi.hoisted(() => ({
+const { buildComparisonPdf, shareOrDownloadPdf, downloadPdfWithMessage, resolveForGeneration, usePdfWatermarkMock } = vi.hoisted(() => ({
     buildComparisonPdf: vi.fn(),
-    shareOrDownloadPdf: vi.fn(async () => 'shared'),
+    shareOrDownloadPdf: vi.fn(async () => ({ outcome: 'shared', messageCopied: true })),
+    downloadPdfWithMessage: vi.fn(async () => ({ messageCopied: true })),
     resolveForGeneration: vi.fn(async () => ({
         watermarkData: { partnerLogoUrl: '', partnerBrandLogoUrl: '' },
         watermarkFallbacks: { partnerLogo: null, partnerBrandLogo: null },
@@ -18,7 +19,7 @@ const { buildComparisonPdf, shareOrDownloadPdf, resolveForGeneration, usePdfWate
     usePdfWatermarkMock: vi.fn(),
 }))
 
-vi.mock('@/lib/pdf', () => ({ buildComparisonPdf, shareOrDownloadPdf }))
+vi.mock('@/lib/pdf', () => ({ buildComparisonPdf, shareOrDownloadPdf, downloadPdfWithMessage }))
 
 vi.mock('../hooks/usePdfWatermark', () => ({
     usePdfWatermark: usePdfWatermarkMock,
@@ -68,14 +69,14 @@ const TYPING_DELAY_MS = 20
 describe('ComparisonPdfDialog', () => {
     it('cannot export until two calculations are held', () => {
         render(<ComparisonPdfDialog entries={[entry('Marandu')]} />)
-        expect(screen.getByRole('button', { name: /Exportar PDF/i })).toBeDisabled()
+        expect(screen.getByRole('button', { name: /Gerar PDF/i })).toBeDisabled()
     })
 
     it('builds the document from both entries and opens the preview', async () => {
         const user = userEvent.setup()
         render(<ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />)
 
-        await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+        await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
         await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
 
         await waitFor(() => expect(buildComparisonPdf).toHaveBeenCalledOnce())
@@ -90,7 +91,7 @@ describe('ComparisonPdfDialog', () => {
         const user = userEvent.setup()
         render(<ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />)
 
-        await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+        await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
         expect(screen.getByRole('radio', { name: 'Celular' })).toBeChecked()
         await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
 
@@ -102,7 +103,7 @@ describe('ComparisonPdfDialog', () => {
         const user = userEvent.setup()
         const { unmount } = render(<ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />)
 
-        await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+        await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
         await user.click(screen.getByText('A4 (impressão)'))
         expect(localStorage.getItem('sator-pdf-layout')).toBe('a4')
 
@@ -112,7 +113,7 @@ describe('ComparisonPdfDialog', () => {
 
         unmount()
         render(<ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />)
-        await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+        await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
         expect(screen.getByRole('radio', { name: 'A4 (impressão)' })).toBeChecked()
     })
 
@@ -128,7 +129,7 @@ describe('ComparisonPdfDialog', () => {
         const user = userEvent.setup()
         render(<ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />)
 
-        await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+        await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
 
         expect(screen.getByRole('button', { name: /Gerar Relatório/i })).toBeDisabled()
         expect(buildComparisonPdf).not.toHaveBeenCalled()
@@ -136,7 +137,7 @@ describe('ComparisonPdfDialog', () => {
 
     async function openPreview(user: ReturnType<typeof userEvent.setup>) {
         render(<ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />)
-        await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+        await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
         await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
         await screen.findByText('Pré-visualizar PDF')
     }
@@ -148,11 +149,30 @@ describe('ComparisonPdfDialog', () => {
 
         await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
 
-        await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' })))
+        await waitFor(() =>
+            expect(toast).toHaveBeenCalledWith(
+                expect.objectContaining({ type: 'success', description: 'Mensagem copiada. Cole na conversa se ela não aparecer.' }),
+            ),
+        )
+    })
+
+    it('copies the message on a download too', async () => {
+        const toast = vi.spyOn(toaster, 'create')
+        const user = userEvent.setup()
+        await openPreview(user)
+
+        await user.click(screen.getByRole('button', { name: 'Baixar' }))
+
+        await waitFor(() => expect(downloadPdfWithMessage).toHaveBeenCalledTimes(1))
+        await waitFor(() =>
+            expect(toast).toHaveBeenCalledWith(
+                expect.objectContaining({ type: 'success', description: 'Mensagem copiada. Cole na conversa se ela não aparecer.' }),
+            ),
+        )
     })
 
     it('shows no success and keeps the preview when the share sheet is cancelled', async () => {
-        shareOrDownloadPdf.mockResolvedValueOnce('cancelled')
+        shareOrDownloadPdf.mockResolvedValueOnce({ outcome: 'cancelled', messageCopied: true })
         const toast = vi.spyOn(toaster, 'create')
         const user = userEvent.setup()
         await openPreview(user)
@@ -189,7 +209,7 @@ describe('ComparisonPdfDialog', () => {
             const user = userEvent.setup({ delay: TYPING_DELAY_MS })
             renderForBrand(brandId)
 
-            await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+            await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
             await user.type(screen.getByLabelText('Nome do Cliente'), 'João Silva')
             await user.type(screen.getByLabelText('Nome da Fazenda'), 'Boa Vista')
             await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
@@ -206,7 +226,7 @@ describe('ComparisonPdfDialog', () => {
             const user = userEvent.setup()
             renderForBrand(brandId)
 
-            await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+            await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
             await user.type(screen.getByLabelText('Nome da Fazenda'), 'Boa Vista')
             await user.click(screen.getByRole('button', { name: /Gerar Relatório/i }))
 
@@ -218,7 +238,7 @@ describe('ComparisonPdfDialog', () => {
             const user = userEvent.setup()
             render(<ComparisonPdfDialog entries={[entry('Marandu'), entry('Mombaça')]} />)
 
-            await user.click(screen.getByRole('button', { name: /Exportar PDF/i }))
+            await user.click(screen.getByRole('button', { name: /Gerar PDF/i }))
 
             expect(screen.getByText(/Nomes ficam salvos só neste aparelho/)).toBeInTheDocument()
         })

@@ -55,7 +55,7 @@ const {
     getStandardsMock,
     getBrsStandardsMock,
     buildPdfDocumentMock,
-    downloadFileMock,
+    downloadPdfWithMessageMock,
     shareOrDownloadPdfMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
@@ -67,7 +67,7 @@ const {
     getStandardsMock: vi.fn(),
     getBrsStandardsMock: vi.fn(),
     buildPdfDocumentMock: vi.fn(),
-    downloadFileMock: vi.fn(),
+    downloadPdfWithMessageMock: vi.fn(),
     shareOrDownloadPdfMock: vi.fn(),
 }))
 
@@ -112,6 +112,7 @@ vi.mock('@/features/images/api', () => ({
 vi.mock('@/lib/pdf', () => ({
     buildPdfDocument: buildPdfDocumentMock,
     shareOrDownloadPdf: shareOrDownloadPdfMock,
+    downloadPdfWithMessage: downloadPdfWithMessageMock,
     resolveWatermark: (isBrs: boolean, session: WatermarkData, brs: WatermarkData | null) => {
         if (!isBrs) return session
         if (!brs) return null
@@ -124,10 +125,6 @@ vi.mock('@/lib/pdf', () => ({
     BUNDLED_FALLBACK_LOGO: '/logos/basso/basso.png',
 }))
 
-// Static import, so it is stubbed separately from the dynamic pdf module.
-vi.mock('@/lib/share', () => ({
-    downloadFile: downloadFileMock,
-}))
 
 function brand(): AuthBrandResponse {
     return {
@@ -187,7 +184,7 @@ beforeEach(() => {
     // The fixture cultivar is is_brs, so this drives the dropdown, not getStandardsMock.
     getBrsStandardsMock.mockResolvedValue(standards())
     buildPdfDocumentMock.mockResolvedValue(builtPdf())
-    downloadFileMock.mockImplementation(() => {})
+    downloadPdfWithMessageMock.mockResolvedValue({ messageCopied: false })
 })
 
 // A non-BRS form: cultivarStandard 'other' forces isCustomStandard true, so
@@ -268,7 +265,7 @@ function renderForBrand(brandId: string) {
 const TYPING_DELAY_MS = 20
 
 async function generatePdfAndOpenPreview(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+    await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
 
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
@@ -286,7 +283,7 @@ describe('GeneratePdfDialog onPdfDelivered', () => {
         await user.click(downloadButton)
 
         await waitFor(() => expect(onPdfDelivered).toHaveBeenCalledTimes(1))
-        expect(downloadFileMock).toHaveBeenCalledTimes(1)
+        expect(downloadPdfWithMessageMock).toHaveBeenCalledTimes(1)
     })
 
     it('hands the typed client and farm to onPdfDelivered, captured before the form resets', async () => {
@@ -294,7 +291,7 @@ describe('GeneratePdfDialog onPdfDelivered', () => {
         renderGeneratePdfDialog(onPdfDelivered)
         const user = userEvent.setup({ delay: TYPING_DELAY_MS })
 
-        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
         await user.type(within(dialog).getByLabelText('Nome do Cliente'), 'João Silva')
         await user.type(within(dialog).getByLabelText('Nome da Fazenda'), 'Boa Vista')
@@ -307,7 +304,7 @@ describe('GeneratePdfDialog onPdfDelivered', () => {
     it('calls onPdfDelivered after the share sheet completes', async () => {
         const onPdfDelivered = vi.fn()
         const toast = vi.spyOn(toaster, 'create')
-        shareOrDownloadPdfMock.mockResolvedValue('shared')
+        shareOrDownloadPdfMock.mockResolvedValue({ outcome: 'shared', messageCopied: false })
         renderGeneratePdfDialog(onPdfDelivered)
         const user = userEvent.setup()
 
@@ -318,10 +315,38 @@ describe('GeneratePdfDialog onPdfDelivered', () => {
         expect(toast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }))
     })
 
+    it('says the message was copied, and only when it was', async () => {
+        const toast = vi.spyOn(toaster, 'create')
+        shareOrDownloadPdfMock.mockResolvedValue({ outcome: 'shared', messageCopied: true })
+        renderGeneratePdfDialog(vi.fn())
+        const user = userEvent.setup()
+
+        await generatePdfAndOpenPreview(user)
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+
+        await waitFor(() =>
+            expect(toast).toHaveBeenCalledWith(
+                expect.objectContaining({ type: 'success', description: 'Mensagem copiada. Cole na conversa se ela não aparecer.' }),
+            ),
+        )
+    })
+
+    it('leaves the hint out when the copy failed', async () => {
+        const toast = vi.spyOn(toaster, 'create')
+        renderGeneratePdfDialog(vi.fn())
+        const user = userEvent.setup()
+
+        await user.click(await generatePdfAndOpenPreview(user))
+
+        await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' })))
+        expect(downloadPdfWithMessageMock).toHaveBeenCalledWith(expect.objectContaining({ filename: 'test.pdf', shareText: 'Test text' }))
+        expect(toast.mock.calls.at(-1)![0]).not.toHaveProperty('description')
+    })
+
     it('keeps the form and the preview when the share sheet is cancelled', async () => {
         const onPdfDelivered = vi.fn()
         const toast = vi.spyOn(toaster, 'create')
-        shareOrDownloadPdfMock.mockResolvedValue('cancelled')
+        shareOrDownloadPdfMock.mockResolvedValue({ outcome: 'cancelled', messageCopied: true })
         renderGeneratePdfDialog(onPdfDelivered)
         const user = userEvent.setup()
 
@@ -338,9 +363,7 @@ describe('GeneratePdfDialog onPdfDelivered', () => {
 
     it('does not call onPdfDelivered when download throws', async () => {
         const onPdfDelivered = vi.fn()
-        downloadFileMock.mockImplementation(() => {
-            throw new Error('boom')
-        })
+        downloadPdfWithMessageMock.mockRejectedValue(new Error('boom'))
         renderGeneratePdfDialog(onPdfDelivered)
         const user = userEvent.setup()
 
@@ -388,7 +411,7 @@ async function openGeneratePdfDialogForBrsCultivar() {
     await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
 
     const trigger = await waitFor(() => {
-        const buttons = screen.getAllByRole('button', { name: 'Gerar Relatório' })
+        const buttons = screen.getAllByRole('button', { name: 'Gerar PDF' })
         expect(buttons).toHaveLength(1)
         return buttons[0]
     })
@@ -403,7 +426,7 @@ describe('GeneratePdfDialog client memory', () => {
         const user = userEvent.setup({ delay: TYPING_DELAY_MS })
         renderForBrand('pdf-brand-remember')
 
-        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
         await user.type(within(dialog).getByLabelText('Nome do Cliente'), 'João Silva')
         await user.type(within(dialog).getByLabelText('Nome da Fazenda'), 'Boa Vista')
@@ -419,7 +442,7 @@ describe('GeneratePdfDialog client memory', () => {
         const user = userEvent.setup()
         renderForBrand('pdf-brand-blank')
 
-        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
         await user.type(within(dialog).getByLabelText('Nome da Fazenda'), 'Boa Vista')
         await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
@@ -432,7 +455,7 @@ describe('GeneratePdfDialog client memory', () => {
         const user = userEvent.setup()
         renderGeneratePdfDialog(vi.fn())
 
-        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
 
         expect(within(dialog).getByText(/Nomes ficam salvos só neste aparelho/)).toBeInTheDocument()
@@ -474,6 +497,7 @@ describe('GeneratePdfDialog reshare from the history', () => {
         renderReshare(vi.fn())
 
         expect(await screen.findByRole('button', { name: 'Baixar' })).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Gerar PDF' })).not.toBeInTheDocument()
         expect(screen.queryByRole('button', { name: 'Gerar Relatório' })).not.toBeInTheDocument()
         expect(buildPdfDocumentMock).toHaveBeenCalledOnce()
         const args = buildPdfDocumentMock.mock.calls[0]
@@ -507,7 +531,7 @@ describe('GeneratePdfDialog reshare from the history', () => {
         await user.click(await screen.findByRole('button', { name: 'Baixar' }))
 
         await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
-        expect(downloadFileMock).toHaveBeenCalledOnce()
+        expect(downloadPdfWithMessageMock).toHaveBeenCalledOnce()
         expect(onPdfDelivered).not.toHaveBeenCalled()
         expect(await listClients('pdf-brand-reshare')).toEqual([])
     })
@@ -643,7 +667,7 @@ describe('GeneratePdfDialog layout', () => {
         renderGeneratePdfDialog(vi.fn())
         const user = userEvent.setup()
 
-        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
         expect(within(dialog).getByRole('radio', { name: 'Celular' })).toBeChecked()
         await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
@@ -656,7 +680,7 @@ describe('GeneratePdfDialog layout', () => {
         renderGeneratePdfDialog(vi.fn())
         const user = userEvent.setup()
 
-        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         const dialog = await screen.findByRole('dialog')
         await user.click(within(dialog).getByText('A4 (impressão)'))
         expect(localStorage.getItem('sator-pdf-layout')).toBe('a4')

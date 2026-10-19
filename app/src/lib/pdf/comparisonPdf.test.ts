@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { buildCalculationTrace } from '@/features/calculator/utils/calculationTrace'
-import { dictionaries, lookup, LOCALE_BY_LANGUAGE } from '@/i18n'
+import { dictionaries, interpolate, lookup, LOCALE_BY_LANGUAGE, type DictKey } from '@/i18n'
+import { buildComparisonPdfMessage } from '@/features/calculator/utils/shareText'
+import { computeComparisonMetrics } from '@/features/calculator/utils/comparisonMetrics'
+import { comparisonLabelsById } from '@/features/calculator/utils/entryLabel'
 import type { ComparisonEntry } from '@/features/calculator'
 
 // The chrome needs canvas, which jsdom lacks; what is testable is the assembled
@@ -284,5 +287,24 @@ describe('buildComparisonPdf', () => {
 
       for (const line of written) expect(line.y, line.text).toBeLessThanOrEqual(spec.pageHeight - spec.footer.top)
     })
+  })
+})
+
+describe('buildComparisonPdf share message', () => {
+  it('is the client message built from the same two entries', async () => {
+    const t = (key: DictKey, params?: Record<string, string | number>) => interpolate(lookup(dictionaries.pt, key), params)
+    const built = await buildComparisonPdf(a, b, { clientName: 'Ana', farmName: '' }, watermark, fallbacks, 'pt')
+    expect(built?.shareText).toBe(
+      buildComparisonPdfMessage({
+        a,
+        b,
+        metrics: computeComparisonMetrics(a, b, 'pt'),
+        labels: comparisonLabelsById([a, b], t, 'pt'),
+        t,
+        language: 'pt',
+        locale: LOCALE_BY_LANGUAGE.pt,
+        clientName: 'Ana',
+      }),
+    )
   })
 })

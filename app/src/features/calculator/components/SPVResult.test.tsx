@@ -5,7 +5,7 @@ import { render, screen, userEvent } from '@/test/utils'
 import { SPVResult } from './SPVResult'
 
 // The PDF dialog pulls in providers and jsPDF; it is not what this file covers.
-vi.mock('./GeneratePDFDialog', () => ({ GeneratePdfDialog: () => null }))
+vi.mock('./GeneratePDFDialog', () => ({ GeneratePdfDialog: () => <button type="button">PDF</button> }))
 
 function formState(): FormState {
     return {
@@ -108,12 +108,20 @@ describe('SPVResult', () => {
         renderResult(result(), '80,1', form)
         const user = userEvent.setup()
 
-        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+        await user.click(screen.getByRole('button', { name: 'Enviar resumo' }))
 
         const [{ text }] = share.mock.calls[0] as unknown as [{ text: string }]
         expect(text).toContain('Meta: 30 plantas / m²')
         expect(text).toContain('Quantidade necessária: 80,1 kg/ha')
         Reflect.deleteProperty(navigator, 'share')
+    })
+
+    it('puts the labelled summary before the PDF, the primary action last', () => {
+        renderResult(result(), '80,1', formState())
+
+        const summary = screen.getByRole('button', { name: 'Enviar resumo' })
+        const pdf = screen.getByRole('button', { name: 'PDF' })
+        expect(summary.compareDocumentPosition(pdf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
     describe('share', () => {
@@ -127,7 +135,7 @@ describe('SPVResult', () => {
             renderResult(result())
             const user = userEvent.setup()
 
-            await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+            await user.click(screen.getByRole('button', { name: 'Enviar resumo' }))
 
             expect(share).toHaveBeenCalledOnce()
             const [{ text }] = share.mock.calls[0] as unknown as [{ text: string }]
@@ -143,7 +151,7 @@ describe('SPVResult', () => {
             const user = userEvent.setup()
 
             await user.type(screen.getByRole('textbox'), '10')
-            await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+            await user.click(screen.getByRole('button', { name: 'Enviar resumo' }))
 
             const [{ text }] = share.mock.calls[0] as unknown as [{ text: string }]
             expect(text).toContain('Sementes totais: 150 Kg')

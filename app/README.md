@@ -173,6 +173,23 @@ fails, `chrome.ts` falls back to the bundled logos and only warns. The bytes are
 cached per image id in IndexedDB (`features/images/logos.ts`, warmed at sign-in by
 `useWarmReportLogos`), so an offline report still carries them.
 
+### Sharing a report
+
+Both reports go out with a message to the client: "{cliente}, segue a análise
+técnica da recomendação de plantio da cultivar {cultivar} {método}:" followed by
+the same summary "Enviar resumo" shares (`buildResultPdfMessage` and
+`buildComparisonPdfMessage` in `features/calculator/utils/shareText.ts`). Without a
+client name the greeting drops; a comparison of two methods drops the method.
+WhatsApp often discards the text attached to a shared file, so `lib/pdf` copies the
+message to the clipboard *before* opening the share sheet or saving the file. The
+copy is bounded at 1 s and never throws, and the success toast says "Mensagem
+copiada" only when it worked.
+
+The result card and the comparison page put "Enviar resumo" (tonal) before the PDF
+action (filled) in one row. The PDF trigger reads "Gerar PDF"/"Export PDF"/"Crear
+PDF" because the longer labels clipped in a 360px card; measured in Chromium at 360
+and 1280px in all three languages.
+
 ### The logo plate
 
 The session brand carries `logo_plate` (`'light'` or `'dark'`), and `Header` and

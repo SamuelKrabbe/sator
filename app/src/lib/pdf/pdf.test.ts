@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FormState, Result } from '@/features/calculator'
 
 // The chrome needs canvas, which jsdom lacks; what is testable is the page and the text
@@ -44,7 +44,9 @@ vi.mock('./chrome', () => ({
   drawWatermarksAndFooter,
 }))
 
-import { buildPdfDocument } from './pdf'
+import { dictionaries, interpolate, lookup, LOCALE_BY_LANGUAGE, type DictKey } from '@/i18n'
+import { buildResultPdfMessage } from '@/features/calculator/utils/shareText'
+import { copyShareMessage, downloadPdfWithMessage, shareOrDownloadPdf, standardLabel, buildPdfDocument, type BuiltPdf } from './pdf'
 import { pdfLayoutSpec, type PdfLayout } from './layout'
 
 const watermark = { partnerLogoUrl: '', partnerBrandLogoUrl: '' }
@@ -135,5 +137,94 @@ describe('buildPdfDocument page layout', () => {
 
     await build('Marandu')
     expect(written.map((line) => line.text)).not.toContain('Meta')
+  })
+})
+
+describe('buildPdfDocument share message', () => {
+  it('is the client message built from the same form, result and area', async () => {
+    const t = (key: DictKey, params?: Record<string, string | number>) => interpolate(lookup(dictionaries.pt, key), params)
+    const built = await buildPdfDocument(result, form('Marandu'), { clientName: 'Ana', farmName: '' }, watermark, fallbacks, 'pt', [], area)
+    expect(built?.shareText).toBe(
+      buildResultPdfMessage({
+        form: form('Marandu'),
+        result,
+        standardName: standardLabel(form('Marandu'), [], t),
+        areaHa: area.areaHa,
+        t,
+        language: 'pt',
+        locale: LOCALE_BY_LANGUAGE.pt,
+        clientName: 'Ana',
+      }),
+    )
+  })
+})
+
+describe('the message copied with a delivered PDF', () => {
+  const calls: string[] = []
+  const built = {
+    doc: { output: () => new Blob(['pdf']) },
+    filename: 'r.pdf',
+    shareTitle: 'Sator',
+    shareText: 'Ana, segue a análise',
+  } as unknown as BuiltPdf
+
+  function stub({ write, share }: { write?: () => Promise<void>; share?: () => Promise<void> } = {}) {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn(async (text: string) => { calls.push(`copy:${text}`); await write?.() }) },
+      configurable: true,
+    })
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true })
+    Object.defineProperty(navigator, 'share', {
+      value: vi.fn(async () => { calls.push('share'); await share?.() }),
+      configurable: true,
+    })
+  }
+
+  beforeEach(() => {
+    calls.length = 0
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => { calls.push('download') })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    Reflect.deleteProperty(navigator, 'clipboard')
+    Reflect.deleteProperty(navigator, 'canShare')
+    Reflect.deleteProperty(navigator, 'share')
+  })
+
+  // An unawaited write that settles after the share sheet took focus is rejected.
+  it('copies the message before the share sheet opens', async () => {
+    stub()
+    await expect(shareOrDownloadPdf(built)).resolves.toEqual({ outcome: 'shared', messageCopied: true })
+    expect(calls).toEqual(['copy:Ana, segue a análise', 'share'])
+  })
+
+  it('still shares when the copy is refused', async () => {
+    stub({ write: async () => { throw new DOMException('Document is not focused.', 'NotAllowedError') } })
+    await expect(shareOrDownloadPdf(built)).resolves.toEqual({ outcome: 'shared', messageCopied: false })
+    expect(calls).toContain('share')
+  })
+
+  it('reports a dismissed share sheet as cancelled', async () => {
+    stub({ share: async () => { throw new DOMException('dismissed', 'AbortError') } })
+    await expect(shareOrDownloadPdf(built)).resolves.toEqual({ outcome: 'cancelled', messageCopied: true })
+  })
+
+  it('gives up on a copy that hangs past a second', async () => {
+    vi.useFakeTimers()
+    stub({ write: () => new Promise<void>(() => {}) })
+    const copied = copyShareMessage('x')
+    await vi.advanceTimersByTimeAsync(1000)
+    await expect(copied).resolves.toBe(false)
+  })
+
+  it('copies on a download too', async () => {
+    stub()
+    await expect(downloadPdfWithMessage(built)).resolves.toEqual({ messageCopied: true })
+    expect(calls).toEqual(['copy:Ana, segue a análise', 'download'])
   })
 })

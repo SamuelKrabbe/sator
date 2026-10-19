@@ -1,7 +1,8 @@
 import { formatValue, formatPercentage, formatCountValue, formatCurrency, formatMass } from '@/utils/formatting';
 import { parseCalculatedNumber } from '@/utils/numbers';
 import { dictionaries, lookup, interpolate, LOCALE_BY_LANGUAGE, type Language, type DictKey } from '@/i18n';
-import { shareOrDownloadFile, sanitizeForFilename } from '@/lib/share';
+import { downloadFile, shareOrDownloadFile, sanitizeForFilename, type ShareOutcome } from '@/lib/share';
+import { buildResultPdfMessage } from '@/features/calculator/utils/shareText';
 import type {
   AreaResult,
   ClientData,
@@ -80,7 +81,7 @@ export async function buildPdfDocument(
   const colors = PDF_COLORS
 
   const headlineText = `${form.cultivarName || '-'} — ${standardLabel(form, standards, t)}`
-  const { headerHeight, dateStr, now } = drawHeader(doc, headlineText, clientData, t, locale, spec)
+  const { headerHeight, now } = drawHeader(doc, headlineText, clientData, t, locale, spec)
 
   let currentY = headerHeight + space.afterHeader
 
@@ -264,20 +265,57 @@ export async function buildPdfDocument(
     doc,
     filename,
     shareTitle: t('pdf.shareTitle', { appName: __APP_NAME__ }),
-    shareText: t('pdf.shareText', {
-      cultivar: form.cultivarName || t('pdf.cultivarFallback'),
-      date: dateStr,
-      appName: __APP_NAME__,
+    shareText: buildResultPdfMessage({
+      form,
+      result,
+      standardName: standardLabel(form, standards, t),
+      areaHa: areaResult ? areaResult.areaHa : null,
+      t,
+      language,
+      locale,
+      clientName,
     }),
   }
 }
 
-export async function shareOrDownloadPdf({ doc, filename, shareTitle, shareText }: BuiltPdf) {
-  return shareOrDownloadFile({
+const COPY_TIMEOUT_MS = 1000
+
+// WhatsApp on Android drops the caption of a shared document, so the message also goes
+// to the clipboard. Bounded: a write that never settles must not hold up the share.
+export async function copyShareMessage(text: string): Promise<boolean> {
+  if (!navigator.clipboard?.writeText) return false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      navigator.clipboard.writeText(text),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('clipboard write timed out')), COPY_TIMEOUT_MS)
+      }),
+    ])
+    return true
+  } catch (error) {
+    console.warn('Falha ao copiar a mensagem do PDF:', error)
+    return false
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+// Copied first: the write needs the page focused, which the share sheet takes away.
+export async function shareOrDownloadPdf({ doc, filename, shareTitle, shareText }: BuiltPdf): Promise<{ outcome: ShareOutcome; messageCopied: boolean }> {
+  const messageCopied = await copyShareMessage(shareText)
+  const outcome = await shareOrDownloadFile({
     blob: doc.output('blob'),
     filename,
     mimeType: 'application/pdf',
     shareTitle,
     shareText,
   })
+  return { outcome, messageCopied }
+}
+
+export async function downloadPdfWithMessage({ doc, filename, shareText }: BuiltPdf): Promise<{ messageCopied: boolean }> {
+  const messageCopied = await copyShareMessage(shareText)
+  downloadFile(doc.output('blob'), filename)
+  return { messageCopied }
 }

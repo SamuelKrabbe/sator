@@ -30,7 +30,6 @@ import {
 } from "@/features/calculator";
 import { PdfPreviewDialog } from './PdfPreviewDialog';
 import type { BuiltPdf } from '@/lib/pdf';
-import { downloadFile } from '@/lib/share';
 
 interface ClientPdfDialogProps {
     spvResult: Result | null;
@@ -246,12 +245,13 @@ export function GeneratePdfDialog({
             setIsSharing(true);
 
             const { shareOrDownloadPdf } = await import("@/lib/pdf");
-            const outcome = await shareOrDownloadPdf(builtPdfRef.current);
+            const { outcome, messageCopied } = await shareOrDownloadPdf(builtPdfRef.current);
             // A dismissed share sheet delivered nothing: keep the preview and the form.
             if (outcome === 'cancelled') return;
 
             toaster.create({
                 title: t('calculator.pdfSuccessToast'),
+                ...(messageCopied && { description: t('pdf.messageCopiedHint') }),
                 type: "success",
                 duration: 3000,
                 closable: true,
@@ -282,11 +282,12 @@ export function GeneratePdfDialog({
         try {
             setIsDownloading(true);
 
-            const { doc, filename } = builtPdfRef.current;
-            downloadFile(doc.output('blob'), filename);
+            const { downloadPdfWithMessage } = await import("@/lib/pdf");
+            const { messageCopied } = await downloadPdfWithMessage(builtPdfRef.current);
 
             toaster.create({
                 title: t('calculator.pdfSuccessToast'),
+                ...(messageCopied && { description: t('pdf.messageCopiedHint') }),
                 type: "success",
                 duration: 3000,
                 closable: true,
@@ -314,6 +315,8 @@ export function GeneratePdfDialog({
             {!reshare && <Button
                 size="md"
                 width="full"
+                // Beside the summary in a 360px card, md's 16px sides clipped the label.
+                px={3}
                 bg={{ _light: "pasture.600", _dark: "pasture.400" }}
                 color={{ _light: "white", _dark: "gray.900" }}
                 fontWeight="semibold"
@@ -324,7 +327,7 @@ export function GeneratePdfDialog({
                 onClick={openDialog}
             >
                 <MdDescription />
-                {t('calculator.generateReport')}
+                {t('common.exportPdf')}
             </Button>}
 
             <Dialog.Root

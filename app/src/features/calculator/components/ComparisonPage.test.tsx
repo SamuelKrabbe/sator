@@ -194,7 +194,7 @@ describe('ComparisonPage', () => {
     it('ends on the two actions a finished comparison earns, export before explain', () => {
         renderComparisonPage()
 
-        const pdfButton = screen.getByRole('button', { name: 'Exportar PDF' })
+        const pdfButton = screen.getByRole('button', { name: 'Gerar PDF' })
         const traceButton = screen.getByRole('button', { name: 'Como calculamos' })
 
         expect(pdfButton.compareDocumentPosition(traceButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -206,7 +206,7 @@ describe('ComparisonPage', () => {
         const user = userEvent.setup()
         renderComparisonPage()
 
-        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+        await user.click(screen.getByRole('button', { name: 'Enviar resumo' }))
 
         expect(share).toHaveBeenCalledOnce()
         const [{ text }] = share.mock.calls[0] as unknown as [{ text: string }]
@@ -222,7 +222,7 @@ describe('ComparisonPage', () => {
         })
         renderComparisonPage()
 
-        expect(screen.getByRole('button', { name: 'Compartilhar' })).toBeDisabled()
+        expect(screen.getByRole('button', { name: 'Enviar resumo' })).toBeDisabled()
     })
 
     it('offers no clear-all: two rows with their own remove is the whole of it', () => {

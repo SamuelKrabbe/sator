@@ -14,6 +14,7 @@ import {
   type ComparisonEntry,
   type ClientData,
 } from '@/features/calculator';
+import { buildComparisonPdfMessage } from '@/features/calculator/utils/shareText';
 import type { FooterItem } from '@/features/footer/types';
 import type { WatermarkData, WatermarkFallbacks } from './types';
 import { PDF_COLORS, drawHeader, drawWatermarksAndFooter } from './chrome';
@@ -69,7 +70,7 @@ export async function buildComparisonPdf(
   )
   const metrics = computeComparisonMetrics(a, b, language)
 
-  const { headerHeight, dateStr } = drawHeader(doc, `${labelA} × ${labelB}`, clientData, t, locale, spec)
+  const { headerHeight } = drawHeader(doc, `${labelA} × ${labelB}`, clientData, t, locale, spec)
 
   let currentY = headerHeight + space.afterHeader
 
@@ -288,12 +289,7 @@ export async function buildComparisonPdf(
     doc,
     filename: `${filename}.pdf`,
     shareTitle: t('pdf.shareTitle', { appName: __APP_NAME__ }),
-    shareText: t('comparison.pdfShareText', {
-      a: a.cultivarName,
-      b: b.cultivarName,
-      date: dateStr,
-      appName: __APP_NAME__,
-    }),
+    shareText: buildComparisonPdfMessage({ a, b, metrics, labels, t, language, locale, clientName: clientData.clientName }),
   }
 }
 

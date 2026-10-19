@@ -3,7 +3,7 @@ import { dictionaries, interpolate, lookup, LOCALE_BY_LANGUAGE, type DictKey, ty
 import type { ComparisonEntry, FormState, Result } from '@/features/calculator'
 import { computeComparisonMetrics } from './comparisonMetrics'
 import { comparisonLabelsById } from './entryLabel'
-import { buildComparisonShareText, buildResultShareText } from './shareText'
+import { buildComparisonPdfMessage, buildComparisonShareText, buildResultPdfMessage, buildResultShareText } from './shareText'
 
 const tFor =
   (language: Language) =>
@@ -113,5 +113,62 @@ describe('buildComparisonShareText', () => {
     const text = buildComparisonShareText({ a, metrics: null, labels, t, language: 'pt', locale })
     expect(text).toContain('Marandu Revestida')
     expect(text).not.toContain(dictionaries.pt.comparison.reportConclusion)
+  })
+})
+
+describe('buildResultPdfMessage', () => {
+  const base = { form: form('Piatã Podium'), result, standardName: 'Revestida', areaHa: null, t, language: 'pt' as const, locale }
+
+  it('greets the client, names the cultivar and method, then carries the summary', () => {
+    const text = buildResultPdfMessage({ ...base, clientName: 'Fulano de tal' })
+    expect(text.startsWith('Fulano de tal, segue a análise técnica da recomendação de plantio da cultivar Piatã Podium a lanço:\n\n')).toBe(true)
+    expect(text.endsWith(buildResultShareText(base))).toBe(true)
+  })
+
+  it('says "em linha" for an inline form', () => {
+    const inline = { ...form('Piatã Podium'), plantationMethod: 'inline' as const }
+    expect(buildResultPdfMessage({ ...base, form: inline, clientName: 'Fulano de tal' })).toContain('Piatã Podium em linha:')
+  })
+
+  it('opens without a name when the client is blank', () => {
+    const text = buildResultPdfMessage({ ...base, clientName: '   ' })
+    expect(text.split('\n')[0]).toBe('Segue a análise técnica da recomendação de plantio da cultivar Piatã Podium a lanço:')
+  })
+
+  it('has copy in every language', () => {
+    for (const language of ['en', 'es'] as const) {
+      const text = buildResultPdfMessage({ ...base, t: tFor(language), language, locale: LOCALE_BY_LANGUAGE[language], clientName: 'Ana' })
+      expect(text).toContain('Ana')
+      expect(text).toContain('Piatã Podium')
+      expect(text).not.toContain('{{')
+    }
+  })
+})
+
+describe('buildComparisonPdfMessage', () => {
+  const entry = (id: string, method: 'throw' | 'inline' = 'throw') =>
+    ({ id, addedAt: 1, cultivarName: id, standardName: 'Revestida', form: { ...form(id), plantationMethod: method }, result }) as ComparisonEntry
+
+  const input = (a: ComparisonEntry, b: ComparisonEntry, clientName: string) => ({
+    a,
+    b,
+    metrics: computeComparisonMetrics(a, b, 'pt'),
+    labels: comparisonLabelsById([a, b], t, 'pt'),
+    t,
+    language: 'pt' as const,
+    locale,
+    clientName,
+  })
+
+  it('greets the client, names both cultivars and the shared method, then carries the summary', () => {
+    const data = input(entry('BRS Zuri'), entry('Piatã'), 'Fulano de tal')
+    const text = buildComparisonPdfMessage(data)
+    expect(text.startsWith('Fulano de tal, segue a comparação técnica das cultivares BRS Zuri e Piatã a lanço:\n\n')).toBe(true)
+    expect(text.endsWith(buildComparisonShareText(data))).toBe(true)
+  })
+
+  it('drops the method when the two differ, and the name when blank', () => {
+    const text = buildComparisonPdfMessage(input(entry('BRS Zuri'), entry('Piatã', 'inline'), ''))
+    expect(text.split('\n')[0]).toBe('Segue a comparação técnica das cultivares BRS Zuri e Piatã:')
   })
 })

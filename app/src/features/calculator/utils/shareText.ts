@@ -9,7 +9,7 @@ import type { EntryLabel } from './entryLabel'
 
 type Translate = (key: DictKey, params?: Record<string, string | number>) => string
 
-interface ResultShareInput {
+export interface ResultShareInput {
   form: FormState
   result: Result
   standardName: string
@@ -61,7 +61,7 @@ export function buildResultShareText({ form, result, standardName, areaHa, t, la
   return lines.join('\n')
 }
 
-interface ComparisonShareInput {
+export interface ComparisonShareInput {
   a: ComparisonEntry
   b?: ComparisonEntry
   metrics: ComparisonMetrics | null
@@ -93,4 +93,29 @@ export function buildComparisonShareText({ a, b, metrics, labels, t, language, l
     )
   }
   return sections.join('\n\n')
+}
+
+const methodPhrase = (method: FormState['plantationMethod'], t: Translate) =>
+  t(method === 'throw' ? 'pdf.methodPhraseThrow' : 'pdf.methodPhraseInline')
+
+// The caption a shared PDF carries, then the same summary "Enviar resumo" sends.
+export function buildResultPdfMessage(input: ResultShareInput & { clientName: string }): string {
+  const { form, t, clientName } = input
+  const params = { client: clientName.trim(), cultivar: form.cultivarName, method: methodPhrase(form.plantationMethod, t) }
+  const intro = params.client ? t('pdf.shareMessage', params) : t('pdf.shareMessageNoClient', params)
+  return `${intro}\n\n${buildResultShareText(input)}`
+}
+
+export function buildComparisonPdfMessage(input: ComparisonShareInput & { b: ComparisonEntry; clientName: string }): string {
+  const { a, b, t, clientName } = input
+  // One method phrase cannot describe two entries planted differently.
+  const sameMethod = a.form.plantationMethod === b.form.plantationMethod
+  const params = {
+    client: clientName.trim(),
+    a: a.cultivarName,
+    b: b.cultivarName,
+    method: sameMethod ? methodPhrase(a.form.plantationMethod, t) : '',
+  }
+  const intro = params.client ? t('comparison.pdfShareMessage', params) : t('comparison.pdfShareMessageNoClient', params)
+  return `${intro}\n\n${buildComparisonShareText(input)}`
 }

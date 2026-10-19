@@ -116,7 +116,9 @@ export const slotRecipes = {
       header: {
         // The roles are not responsive; this took the desktop step.
         textStyle: "cardTitle",
-        px: { base: 4, md: 6 },
+        ps: { base: 4, md: 6 },
+        // Clears the absolutely placed close button, which a long title ran under.
+        pe: 12,
         py: { base: 4, md: 4 },
         borderBottomWidth: "1px",
         borderColor: "border",

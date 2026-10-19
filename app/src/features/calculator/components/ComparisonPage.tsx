@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Box, Heading, IconButton, Stack, Text } from '@chakra-ui/react'
+import { Box, Button, Heading, Stack, Text } from '@chakra-ui/react'
 import { useNavigate } from 'react-router-dom'
 import { MdOutlineBalance, MdShare } from 'react-icons/md'
 import { useLanguage } from '@/i18n'
@@ -147,14 +147,13 @@ export function ComparisonPage() {
                     pt={2}
                 >
                     <Stack direction="row" gap={2} flex="1" minW={0}>
-                        <Box flex="1" minW={0}>
-                            <ComparisonPdfDialog entries={comparisons} />
-                        </Box>
-                        <IconButton
-                            aria-label={t('common.share')}
+                        <Button
+                            flex="1"
+                            minW={0}
                             size="sm"
                             bg="secondaryContainer"
                             color="onSecondaryContainer"
+                            fontWeight="semibold"
                             borderRadius="control"
                             _hover={{ bg: { _light: 'pasture.200', _dark: 'pasture.700' } }}
                             _active={{ bg: { _light: 'pasture.300', _dark: 'pasture.900' } }}
@@ -162,7 +161,11 @@ export function ComparisonPage() {
                             onClick={handleShare}
                         >
                             <MdShare />
-                        </IconButton>
+                            {t('common.sendSummary')}
+                        </Button>
+                        <Box flex="1" minW={0}>
+                            <ComparisonPdfDialog entries={comparisons} />
+                        </Box>
                     </Stack>
                     <CalculationTrace entries={comparisons} labels={labels} />
                 </Stack>

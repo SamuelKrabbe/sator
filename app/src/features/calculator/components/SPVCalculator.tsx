@@ -66,6 +66,8 @@ export function SPVCalculator() {
     // Set by a rejected Calculate so every field shows its error at once. The counter
     // re-fires the focus effect for each attempt, even when the flag is already set.
     const [submitAttempted, setSubmitAttempted] = useState(false)
+    // Each field keeps its own touched flag; a cleared form remounts them so emptied fields read as new.
+    const [formGeneration, setFormGeneration] = useState(0)
     const [rejectedAttempts, setRejectedAttempts] = useState(0)
     // Only a user-triggered calculation scrolls, never a result restored from session.
     const shouldScrollRef = useRef(false)
@@ -110,6 +112,7 @@ export function SPVCalculator() {
     const handleClearForm = () => {
         const snapshot = { form, result, areaInput }
         setSubmitAttempted(false)
+        setFormGeneration(n => n + 1)
         clearForm()
         showUndoToast({
             title: t('calculator.formClearedToast'),
@@ -272,7 +275,7 @@ export function SPVCalculator() {
                 borderRadius={{ lg: 'surface' }}
                 p={{ base: 0, lg: result ? 6 : 0 }}
             >
-                <Stack as="form" ref={formRef} onSubmit={handleCalculate} gap={3}>
+                <Stack as="form" key={formGeneration} ref={formRef} onSubmit={handleCalculate} gap={3}>
                     <CultivarCombobox
                         label={t('calculator.cultivarLabel')}
                         value={form.cultivarName}

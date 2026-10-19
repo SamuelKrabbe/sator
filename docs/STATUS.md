@@ -91,6 +91,21 @@ on a device: the offline icon and its tip after 5s with DevTools offline, and a
 synthetic `beforeinstallprompt` dispatched before load.
 
 
+## Landed: share message with every PDF, labelled summary button, 2026-10-18 (5.19.0, `development`)
+
+Batch A of the negotiations plan (`docs/superpowers/plans/2026-10-18-negotiations-usage-reports.md`).
+Every shared or downloaded PDF carries a client message (greeting, cultivar, method,
+then the summary), copied to the clipboard first because WhatsApp drops a file's
+caption. The share icon became a labelled "Enviar resumo" button beside the PDF
+action, whose label shortened to fit a 360px card (`app/README.md`, "Sharing a
+report"). Not yet checked on a device: whether WhatsApp on Android keeps the caption
+or only the pasted copy reaches the chat.
+
+Fixed alongside, both reported from the owner's phone: "Limpar formulário" left
+every field red, because each field keeps its own `touched` flag and clearing only
+emptied the values; the form now remounts on clear. And a long dialog title ran
+under the close button in both apps; the dialog header now pads its end edge past it.
+
 ## Fixed: a startup update could blank the screen, 2026-10-18 (5.17.1)
 
 Seen on the owner's phone: opening Cultivares as 5.17.0 installed left only the

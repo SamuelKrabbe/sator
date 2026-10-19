@@ -278,7 +278,7 @@ describe('SPVCalculator flow', () => {
 
         // Generating the PDF is out of scope under jsdom; only the trigger is asserted.
         await waitFor(() =>
-            expect(screen.getAllByRole('button', { name: 'Gerar Relatório' })).toHaveLength(1),
+            expect(screen.getAllByRole('button', { name: 'Gerar PDF' })).toHaveLength(1),
         )
     }, 15000)
 
@@ -845,6 +845,16 @@ describe('SPVCalculator comparison hint, clear with undo and PDF delivery', () =
         expect(await screen.findByText('Comparação de cálculos')).toBeInTheDocument()
     }, 20000)
 
+    it('Limpar formulário leaves an empty form without errors', async () => {
+        const user = userEvent.setup()
+        await loginFillAndCalculate(user)
+
+        await user.click(screen.getByRole('button', { name: /limpar formulário/i }))
+
+        await waitFor(() => expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument())
+        expect(screen.queryByText('Campo obrigatório.')).not.toBeInTheDocument()
+    }, 20000)
+
     it('Limpar formulário offers undo that restores form, result and area', async () => {
         const user = userEvent.setup()
         await loginFillAndCalculate(user)
@@ -873,7 +883,7 @@ describe('SPVCalculator comparison hint, clear with undo and PDF delivery', () =
 
         // Both waits are on real async work (a lazy module, then the PDF build), which
         // a loaded runner stretches past findBy's 1000ms default.
-        await user.click(await screen.findByRole('button', { name: 'Gerar Relatório' }, { timeout: 10000 }))
+        await user.click(await screen.findByRole('button', { name: 'Gerar PDF' }, { timeout: 10000 }))
         const dialog = await screen.findByRole('dialog')
         await user.click(within(dialog).getByRole('button', { name: 'Gerar Relatório' }))
         await user.click(await screen.findByRole('button', { name: 'Baixar' }, { timeout: 10000 }))

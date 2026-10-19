@@ -102,7 +102,7 @@ describe('GeneratePdfDialog live-data snapshot', () => {
         const { rerender } = renderDialog()
         const user = userEvent.setup()
 
-        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         await waitFor(() => expect(screen.getByText('Cultivar restrita')).toBeInTheDocument())
 
         cultivarsState.cultivars = [cultivarNamed('BRS Piatã', false)]
@@ -121,7 +121,7 @@ describe('GeneratePdfDialog live-data snapshot', () => {
         const { rerender } = renderDialog()
         const user = userEvent.setup()
 
-        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
         await waitFor(() => expect(screen.getByText('Cultivar restrita')).toBeInTheDocument())
         await user.click(screen.getByRole('button', { name: 'Cancelar' }))
         await waitFor(() => expect(screen.queryByText('Cultivar restrita')).not.toBeInTheDocument())
@@ -134,7 +134,7 @@ describe('GeneratePdfDialog live-data snapshot', () => {
                 <GeneratePdfDialog spvResult={spvResult()} spvFormState={formState()} standards={[]} />
             </LanguageProvider>,
         )
-        await user.click(screen.getByRole('button', { name: 'Gerar Relatório' }))
+        await user.click(screen.getByRole('button', { name: 'Gerar PDF' }))
 
         await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument())
         expect(screen.queryByText('Cultivar restrita')).not.toBeInTheDocument()

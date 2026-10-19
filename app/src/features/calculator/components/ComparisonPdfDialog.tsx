@@ -7,7 +7,6 @@ import { useAuth } from '@/features/auth';
 import { ClientNameField } from '@/features/history/components/ClientNameField';
 import { rememberClient } from '@/features/history/storage/clientStorage';
 import { useLanguage } from '@/i18n';
-import { downloadFile } from '@/lib/share';
 import type { BuiltPdf } from '@/lib/pdf';
 import { brsErrorMessageKey, usePdfWatermark } from '../hooks/usePdfWatermark';
 import { usePdfLayout } from '../hooks/usePdfLayout';
@@ -149,12 +148,13 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
         try {
             setIsSharing(true);
             const { shareOrDownloadPdf } = await import('@/lib/pdf');
-            const outcome = await shareOrDownloadPdf(builtPdfRef.current);
+            const { outcome, messageCopied } = await shareOrDownloadPdf(builtPdfRef.current);
             // A dismissed share sheet delivered nothing: keep the preview open.
             if (outcome === 'cancelled') return;
 
             toaster.create({
                 title: t('calculator.pdfSuccessToast'),
+                ...(messageCopied && { description: t('pdf.messageCopiedHint') }),
                 type: 'success',
                 duration: 3000,
                 closable: true,
@@ -168,16 +168,17 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
         }
     };
 
-    const handleDownload = () => {
+    const handleDownload = async () => {
         if (!builtPdfRef.current) return;
 
         try {
             setIsDownloading(true);
-            const { doc, filename } = builtPdfRef.current;
-            downloadFile(doc.output('blob'), filename);
+            const { downloadPdfWithMessage } = await import('@/lib/pdf');
+            const { messageCopied } = await downloadPdfWithMessage(builtPdfRef.current);
 
             toaster.create({
                 title: t('calculator.pdfSuccessToast'),
+                ...(messageCopied && { description: t('pdf.messageCopiedHint') }),
                 type: 'success',
                 duration: 3000,
                 closable: true,
@@ -204,7 +205,7 @@ export function ComparisonPdfDialog({ entries }: ComparisonPdfDialogProps) {
                 onClick={openDialog}
             >
                 <MdDescription />
-                {t('comparison.pdfButton')}
+                {t('common.exportPdf')}
             </Button>
 
             <Dialog.Root
