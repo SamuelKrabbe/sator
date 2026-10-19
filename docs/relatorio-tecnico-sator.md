@@ -6,6 +6,9 @@ commit `7885f46` (09/10/2026). O código do produto é o mesmo desde `fecb3af`
 
 **Autor:** Samuel de Oliveira Krabbe, desenvolvedor do sistema.
 
+**Adendo de 18/10/2026:** estimativa de horas trabalhadas (seção 12) e o que mudou
+desde 09/10 (seção 13). As seções 1 a 11 não foram alteradas.
+
 Os números foram medidos no repositório e nos serviços em produção nesta data. O
 método está na seção 11, e qualquer pessoa com acesso ao código pode repetir a
 medição. Onde algo não foi verificado, o texto diz.
@@ -367,3 +370,126 @@ resto é histórico para consulta.
 - **Commits:** `git rev-list --count 7885f46`, incluindo 20 commits de merge.
 - **Produção:** `GET /health` da API, cabeçalhos HTTP dos três hosts, registros de
   deploy da Railway e histórico do GitHub Actions, consultados em 09/10/2026.
+
+---
+
+## 12. Adendo: estimativa de horas trabalhadas (18/10/2026)
+
+Acrescentado depois da primeira leitura, a pedido do gestor de TI, para uma
+avaliação baseada em horas trabalhadas. As seções 1 a 11 não foram alteradas e
+continuam descrevendo a versão 5.3.0 em 09/10/2026; o que mudou desde então está
+na seção 13.
+
+**Não houve registro de horas** durante o desenvolvimento. A estimativa abaixo foi
+reconstruída a partir do horário de cada commit, que o Git grava automaticamente.
+
+| Período | Dias com commits | Sessões de trabalho | Horas medidas |
+|---|---|---|---|
+| 10/01 a 09/10/2026 (código analisado neste relatório, `7885f46`) | 80 | 118 a 128 | **230 a 310 h** |
+
+O trabalho depois de 09/10 (seção 13) não entra na conta.
+
+**Método.** Commits separados por menos de 2 horas formam uma sessão de trabalho
+(3 horas no limite superior), e a sessão vale o intervalo entre o primeiro e o
+último commit. O trabalho começa antes do primeiro commit de cada sessão, por isso
+cada sessão recebe mais 30 minutos (limite inferior) ou 1 hora (limite superior).
+Entram só os commits do desenvolvedor, sem merges e sem os do Dependabot. O
+histórico começa com duas linhas paralelas, unidas depois por um merge, e por isso
+tem commits repetidos; commits com o mesmo horário contam uma vez. Dados de
+entrada: `git log --no-merges --format='%at|%an' <commit>`.
+
+**Por que é um piso.** Fica de fora todo trabalho que não gera commit: estudo e
+pesquisa, decisões de produto, conversas com a empresa, testes à mão em navegador e
+no celular, configuração de domínio, hospedagem e serviços, e trabalho descartado
+antes de virar commit. Esse tempo não foi medido. As horas reais são maiores que as
+da tabela, mas não há registro que diga quanto.
+
+**O que pode inflar a conta.** O método supõe que o desenvolvedor estava trabalhando
+sempre que os commits chegam a menos de 2 horas um do outro. Quando a ferramenta de
+IA trabalhou sozinha por um tempo, os commits dela contam como horas dele. Os sinais
+disso no histórico até 09/10 são pequenos: três sessões que passam pela madrugada,
+somando cerca de 16 horas, das quais 11 numa única sessão iniciada às 5h de 25/07.
+
+**Assistência de IA.** As horas medidas são tempo do desenvolvedor, inclusive o
+tempo de orientar, revisar e testar o código escrito com assistência de IA
+(seção 8). A assistência reduz o tempo de cada mudança, mas não aparece na conta
+como horas. O custo da ferramenta, pago pelo desenvolvedor, não está incluído.
+
+---
+
+## 13. Adendo: o que mudou desde 09/10/2026 (18/10/2026)
+
+Levantado do histórico de commits e de `docs/STATUS.md`. Não é uma nova medição
+das seções 1 a 11: tamanho do código e contagem de testes não foram refeitos.
+
+**Em 18/10/2026 a produção roda a versão 5.13.3**, publicada em 17/10 (conferido
+em `GET /health`). As versões 5.14.0 a 5.19.1 estão prontas e testadas na branch
+`development`, mas **ainda não foram publicadas**: nenhum usuário as vê até a
+junção no `main`.
+
+**Já em produção (5.4.0 a 5.13.3)**
+
+- **Revendas:** uma loja pode vender a marca de outra empresa. A marca (produto,
+  logo, padrões, licença BRS) e o código de acesso (quem vende) passaram a ser
+  cadastros separados.
+- **Painel reorganizado:** tabelas e página própria para cultivares, parceiros,
+  marcas e códigos, e botão de criar flutuante no celular.
+- **Memória de cálculo como anexo do PDF**, que era pendência funcional da seção 9.
+- Busca de cultivar por nome ou espécie, e créditos do rodapé configuráveis pelo
+  painel.
+- **Documentos legais** atualizados em 16/10 para as revendas. A nova versão exige
+  um novo aceite de todos.
+
+**Segurança, já em produção.** Revisão feita pelo próprio desenvolvedor, como na
+seção 4; cada correção tem um teste que falhava antes dela.
+
+- Trocar a senha ou o e-mail exige a senha atual, com limite de tentativas.
+- Um parceiro desativado tem as sessões encerradas na hora, e o app mostra o motivo.
+- App e painel abertos no mesmo navegador não usam mais a sessão um do outro: cada
+  token vale só para a aplicação que fez o login.
+- O limite de tentativas usa o endereço informado pela Railway, não um cabeçalho que
+  o próprio cliente pode escrever, e trata IPv6 por bloco /64.
+- Corrigida uma falha nas atualizações em tempo real (SSE) que podia derrubar o
+  servidor.
+- A redefinição de senha encerra as sessões antigas antes de consumir o link, e uma
+  falha do banco na renovação de sessão não desconecta mais os vendedores.
+
+Continua como na seção 4: sem teste de invasão externo, e **a API segue sem os
+cabeçalhos de segurança**, inclusive HSTS (conferido de novo em 18/10).
+
+**Pronto, ainda não publicado (5.14.0 a 5.19.1)**
+
+- **Cálculo reverso:** o vendedor informa a meta de plantas e o app calcula os kg/ha
+  necessários.
+- **PDF em formato de celular**, com A4 como opção.
+- Cada PDF enviado leva uma **mensagem pronta para o cliente**, e o resumo em texto
+  ganhou um botão "Enviar resumo".
+- **Histórico de cálculos e sugestão de clientes** já atendidos.
+- Aviso de modo offline mostrando quando os dados foram atualizados, instalação do
+  app pela conta, erros no próprio campo, desfazer, tela acesa durante o uso e
+  seletor de cultivar com busca.
+- Correção: uma atualização do app podia deixar a tela em branco.
+
+**LGPD.** O histórico e as sugestões guardam nome do cliente e da fazenda **só no
+aparelho**, nunca no servidor: até 30 cálculos por 90 dias (até 10 fixados ficam
+fora do limite) e 50 clientes por 90 dias, e tudo é apagado ao sair da conta. A
+política de privacidade (§ 3.1) já diz isso e passa a valer com a publicação. A
+seção 1, que diz que o único dado criado offline é o feedback, deixa de valer
+quando essa versão for publicada. Continua sem revisão jurídica.
+
+**CI.** O risco 4 da seção 8 se repetiu. Em 16/10 o CI do app ficou vermelho por
+algumas horas (versões 5.5.5 a 5.7.0) porque um teste se comportava diferente na versão do Node
+do CI. Nesse intervalo a API de produção não foi publicada sozinha e ficou na 5.5.3.
+Corrigido no mesmo dia; nada avisou. Em 18/10, na 5.19.0, o CI do app falhou por um
+teste sensível à velocidade da máquina, só na branch `development`. A correção está
+na 5.19.1, enviada em 18/10.
+
+**Pendências da seção 9**
+
+- **Concluídas:** memória de cálculo no PDF; documentos legais do painel carregados
+  sob demanda.
+- **Seguem abertas:** backup do banco, contrato de uso, alertas e ícone em vetor.
+  Nenhuma atualização do Dependabot foi aplicada: são 14 propostas abertas em 18/10,
+  a mais antiga de 29/08.
+- **Não conferidas de novo:** frontends de desenvolvimento, volume da base de
+  geolocalização e CORS do armazenamento de imagens.
