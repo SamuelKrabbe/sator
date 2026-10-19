@@ -284,7 +284,7 @@ Sator; without either name the line is absent. The dialogs show `history.clientD
 
 ### Usage ping
 
-`useUsagePing` (`features/usage`, mounted in `Layout` after legal acceptance) sends
+`useUsagePing` (`features/usage`, mounted in `Layout`, gated on acceptance of the current legal version) sends
 `POST /usage/ping` once per Brasília day per brand, remembered in `usage-ping:{brandId}`. The
 device id is a random UUID in `usage-device-id`, kept across sign-out. It is skipped
 offline; a failure is dropped and retried on the next mount or resume. The body is only

@@ -29,7 +29,7 @@ interface DocLinkProps {
   onClick: () => void;
 }
 
-function DocLink({ icon, label, onClick }: DocLinkProps) {
+export function DocLink({ icon, label, onClick }: DocLinkProps) {
   return (
     <Flex
       as="button"

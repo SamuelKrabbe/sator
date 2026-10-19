@@ -472,10 +472,12 @@ policy and terms of use in that build. Bumping it re-prompts everyone.
 Acceptance is recorded twice, on purpose. `localStorage` is the gate: it is what
 `App.tsx` reads to decide whether to render `AcceptTerms` instead of the router,
 and it has to work before there is any session, since the gate sits above
-sign-in. That local record is a UX flag, not evidence. The evidence lives in
+sign-in. Someone holding an older version gets `TermsUpdateDialog` over the
+mounted app instead: one agree button, no close, hidden on `/legal/*` so its links
+can be read. Until they agree nothing is recorded: the usage ping waits on it. That local record is a UX flag, not evidence. The evidence lives in
 `legal_acceptances` (subject id, subject type, document version, timestamp),
 written by `POST /legal/acceptance` from `useLegalAcceptanceSync`, which fires
-from `ProtectedRoute` as soon as a session exists. The endpoint is idempotent on
+from `App.tsx` once a session exists and the current version is accepted. The endpoint is idempotent on
 `(subject, version)`, and a failed POST leaves the local `legalAcceptanceSynced`
 marker unset so the next mount retries. Both subject types accept the same
 documents, so the route is `protected`, not staff- or brand-specific.

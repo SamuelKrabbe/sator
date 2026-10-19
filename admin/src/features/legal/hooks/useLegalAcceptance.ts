@@ -19,9 +19,10 @@ function readAcceptance(): LegalAcceptanceRecord | null {
 }
 
 export function useLegalAcceptance() {
-    const [accepted, setAccepted] = useState(
-        () => readAcceptance()?.version === LEGAL_VERSION,
-    );
+    const [stored] = useState(readAcceptance);
+    const [accepted, setAccepted] = useState(stored?.version === LEGAL_VERSION);
+    // Someone who accepted an older version gets the short update dialog, not the welcome.
+    const isUpdate = stored !== null && !accepted;
 
     function accept() {
         const record: LegalAcceptanceRecord = {
@@ -37,5 +38,5 @@ export function useLegalAcceptance() {
         setAccepted(true);
     }
 
-    return { accepted, accept };
+    return { accepted, isUpdate, accept };
 }

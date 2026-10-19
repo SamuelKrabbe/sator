@@ -93,11 +93,12 @@ function ItemCard({ item, detail, title }: { item: DetailItem; detail: Negotiati
   const labelOf = (key: string) => (CALC_LABELS[key] ? t(CALC_LABELS[key]) : key);
   const result = (key: string, value: number) => {
     if (key === "investmentPerHectare") return formatMoney(value, detail.currency, locale);
-    if (key === "pms") return formatCalculated(value, locale, 2);
     return formatCalculated(value, locale);
   };
-  // NaN is a result the method does not produce (per metre of a broadcast sowing): not shown.
+  // NaN is a result the method does not produce (per metre of a broadcast sowing), and the PMS
+  // repeats the informed one or the standard's: neither is shown.
   const shownResults = results.flatMap(([k, v]): [string, string][] => {
+    if (k === "pms") return [];
     const raw = typeof v === "number" || typeof v === "string" ? String(v).trim() : "";
     if (raw === "" || /^-?(NaN|Infinity)$/.test(raw)) return [];
     const n = Number(raw);
@@ -194,14 +195,15 @@ export function NegotiationDetailPage() {
               </Button>
             )}
           </Flex>
-          <FactGrid>
+          {/* Natural widths, not the item grid: a seller line is wider than one column. */}
+          <Flex wrap="wrap" columnGap={8} rowGap={3}>
             <Fact label={t("reports.detailSeller")} value={[data.partner_name, data.brand_name, data.code].filter(Boolean).join(" · ") || "—"} />
             <Fact label={t("reports.detailLocation")} value={place || "—"} />
             <Fact label={t("reports.detailClient")} value={data.client_name || t("reports.unnamed")} />
             <Fact label={t("reports.detailFarm")} value={data.farm_name || "—"} />
             <Fact label={t("reports.detailFormat")} value={t(FORMAT_KEYS[data.format])} />
             <Fact label={t("reports.detailKind")} value={t(comparison ? "reports.kindComparison" : "reports.kindCalculation")} />
-          </FactGrid>
+          </Flex>
         </Stack>
       </Panel>
 

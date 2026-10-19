@@ -100,7 +100,7 @@ describe('NegotiationDetailPage', () => {
         expect(screen.getAllByText('Sem nome').length).toBeGreaterThan(0)
     })
 
-    it('formats results like the app and hides the ones the method does not use', async () => {
+    it('formats results like the app and hides the ones the method does not use or that repeat an input', async () => {
         const raw = item(0, 'BRS Piatã')
         raw.calculation = {
             form: { cultivarName: 'BRS Piatã' },
@@ -108,8 +108,9 @@ describe('NegotiationDetailPage', () => {
         }
         api.getNegotiation.mockResolvedValue(detail({ items: [raw] }))
         renderPage()
-        expect((await screen.findByText('PMS')).nextSibling).toHaveTextContent('21,53')
-        expect(screen.getByText('Investimento por hectare').nextSibling).toHaveTextContent('R$ 170,00')
+        expect((await screen.findByText('Investimento por hectare')).nextSibling).toHaveTextContent('R$ 170,00')
+        // The cultivar and standard already give the PMS, or the input above it does.
+        expect(screen.queryByText('PMS')).not.toBeInTheDocument()
         expect(screen.getByText('Sementes puras viáveis por m²').nextSibling).toHaveTextContent(/^38$/)
         expect(screen.getByText('Plantas estabelecidas por m²').nextSibling).toHaveTextContent(/^4,3$/)
         expect(screen.queryByText('Plantas estabelecidas por metro linear')).not.toBeInTheDocument()

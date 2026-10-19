@@ -55,10 +55,11 @@ async function ping(brandId: string): Promise<void> {
   }
 }
 
-// Best-effort and off the render path: it runs from an effect and never blocks the app.
-export function useUsagePing(): void {
+// Best-effort and off the render path. Waits on `accepted`: the terms update dialog shows
+// over a mounted app, and nothing is recorded until the current documents are agreed to.
+export function useUsagePing(accepted: boolean): void {
   const { brand } = useAuth()
-  const sessionBrandId = brand?.id ?? ''
+  const sessionBrandId = accepted ? brand?.id ?? '' : ''
 
   useEffect(() => {
     if (!sessionBrandId) return

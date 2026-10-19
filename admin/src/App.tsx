@@ -2,13 +2,13 @@ import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Box, Flex } from '@chakra-ui/react';
 import { Sidebar, MobileNav, Header, PageHeaderProvider } from '@/components/layout';
-import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage, ProfilePage, PromotionNotifier } from '@/features/auth'
+import { ProtectedRoute, GuestRoute, SignIn, AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage, ProfilePage, PromotionNotifier, useAuth } from '@/features/auth'
 import { CultivarPage, CultivarsTable } from '@/features/cultivars'
 import { UsersTable } from '@/features/users'
 import { PartnersList, PartnerPage, BrandsList, BrandPage, CodesList } from '@/features/partners'
 import { StandardsPage } from '@/features/standards'
 import { FooterPage } from '@/features/footer'
-import { AcceptTerms, useLegalAcceptance } from '@/features/legal';
+import { AcceptTerms, TermsUpdateDialog, useLegalAcceptance, useLegalAcceptanceSync } from '@/features/legal';
 import { LoadingSpinner } from '@/components/common';
 import { FAB_SIZE, MOBILE_NAV_TOTAL_HEIGHT } from '@/constants/layout';
 
@@ -75,15 +75,22 @@ function Layout() {
 }
 
 function App() {
-    const { accepted, accept } = useLegalAcceptance();
+    const { accepted, isUpdate, accept } = useLegalAcceptance();
+    const { isAuthenticated } = useAuth();
+    // Here, not in ProtectedRoute: with the update dialog the app mounts before acceptance,
+    // and the proof must not be posted until the person agrees.
+    useLegalAcceptanceSync(isAuthenticated && accepted);
     const location = useLocation();
     const isLegalRoute = location.pathname.startsWith("/legal/");
 
-    if (!accepted && !isLegalRoute) {
+    if (!accepted && !isUpdate && !isLegalRoute) {
         return <AcceptTerms onAccept={accept} />;
     }
 
     return (
+        <>
+        {/* Off on /legal so the documents it links can be read; back returns to it. */}
+        {!accepted && !isLegalRoute && <TermsUpdateDialog onAccept={accept} />}
         <Routes>
             <Route
                 path="/legal/:document"
@@ -101,6 +108,7 @@ function App() {
                 <Route path="/*" element={<Layout />} />
             </Route>
         </Routes>
+        </>
     )
 }
 

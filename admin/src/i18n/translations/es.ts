@@ -162,6 +162,9 @@ export const es = {
   },
   legal: {
     welcomeTitle: 'Bienvenido a {{appName}}',
+    updateTitle: 'Actualizamos nuestros términos',
+    updateBody: 'Actualizamos nuestros documentos legales. Lee las versiones actuales abajo. Al seleccionar Acepto, confirmas que las aceptas.',
+    agreeButton: 'Acepto',
     intro: 'Antes de continuar, lee y acepta nuestra Política de Privacidad y nuestros Términos de Uso.',
     privacyPolicy: 'Política de Privacidad',
     termsOfUse: 'Términos de Uso',

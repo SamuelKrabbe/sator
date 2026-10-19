@@ -4,10 +4,10 @@ import { Routes, Route, Navigate, useLocation } from "react-router-dom"
 import { AnimatePresence, motion } from "motion/react"
 import { AppShell, PageContainer } from "@/components/layout"
 import { useWarmReportLogos } from "@/features/calculator/hooks/useWarmReportLogos"
-import { ProtectedRoute, GuestRoute, SignIn } from "@/features/auth"
+import { ProtectedRoute, GuestRoute, SignIn, useAuth } from "@/features/auth"
 import { FooterEntriesProvider } from "@/features/footer"
 import { useUsagePing } from "@/features/usage"
-import { useLegalAcceptance, AcceptTerms } from "@/features/legal"
+import { useLegalAcceptance, useLegalAcceptanceSync, AcceptTerms, TermsUpdateDialog } from "@/features/legal"
 import { SPVCalculator } from "@/features/calculator"
 import { ComparisonPage } from "@/features/calculator/components/ComparisonPage"
 import { CultivarList } from "@/features/cultivars/components/CultivarList"
@@ -25,10 +25,10 @@ function RouteFallback() {
     )
 }
 
-function Layout() {
+function Layout({ accepted }: { accepted: boolean }) {
     const location = useLocation();
     useWarmReportLogos();
-    useUsagePing();
+    useUsagePing(accepted);
 
     // Inside the protected route: entry logos resolve only for a signed-in brand.
     return (
@@ -63,16 +63,22 @@ function Layout() {
 }
 
 function App() {
-    const { accepted, accept } = useLegalAcceptance();
+    const { accepted, isUpdate, accept } = useLegalAcceptance();
+    const { isAuthenticated } = useAuth();
+    // Here, not in ProtectedRoute: with the update dialog the app mounts before acceptance,
+    // and the proof must not be posted until the person agrees.
+    useLegalAcceptanceSync(isAuthenticated && accepted);
     const location = useLocation();
     const isLegalRoute = location.pathname.startsWith("/legal/");
 
-    if (!accepted && !isLegalRoute) {
+    if (!accepted && !isUpdate && !isLegalRoute) {
         return <AcceptTerms onAccept={accept} />;
     }
 
     return (
         <Suspense fallback={<RouteFallback />}>
+            {/* Off on /legal so the documents it links can be read; back returns to it. */}
+            {!accepted && !isLegalRoute && <TermsUpdateDialog onAccept={accept} />}
             <Routes>
                 <Route path="/legal/:document" element={<LegalPage />} />
 
@@ -81,7 +87,7 @@ function App() {
                 </Route>
 
                 <Route element={<ProtectedRoute />}>
-                    <Route path="/*" element={<Layout />} />
+                    <Route path="/*" element={<Layout accepted={accepted} />} />
                 </Route>
             </Routes>
         </Suspense>

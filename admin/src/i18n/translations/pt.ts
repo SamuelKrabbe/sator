@@ -160,6 +160,9 @@ export const pt = {
   },
   legal: {
     welcomeTitle: 'Bem-vindo ao {{appName}}',
+    updateTitle: 'Atualizamos nossos termos',
+    updateBody: 'Atualizamos nossos documentos legais. Leia as versões atuais abaixo. Ao selecionar Concordo, você confirma que as aceita.',
+    agreeButton: 'Concordo',
     intro: 'Antes de continuar, leia e aceite nossa Política de Privacidade e nossos Termos de Uso.',
     privacyPolicy: 'Política de Privacidade',
     termsOfUse: 'Termos de Uso',
