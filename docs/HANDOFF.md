@@ -152,7 +152,8 @@ cycle, propagation, nine O5 levels (1 = baixa … 5 = alta), seven ranges stored
 There is no free text, so nothing is translated; DeepL is gone. Migration `00039`
 archived every old row whole in `cultivar_details_archive` rather than converting
 values nobody could trace, and kept the old columns so a rollback image still
-starts. A later migration drops them. `PATCH` replaces the details as sent.
+starts. `00040` dropped them once that rollback was ruled out; the archive stays,
+and its Down only re-adds the columns, empty. `PATCH` replaces the details as sent.
 
 Staff fill the form from Embrapa's Pasto Certo. Its pages are an empty shell that
 a browser fills from a signed API, so the API cannot fetch them itself: the

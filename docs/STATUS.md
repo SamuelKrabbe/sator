@@ -48,7 +48,10 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
     name DeepL as a processor; that text needs the owner's call.
   - **Deploy gate:** `reader-ci.yml` is a workflow on the commit, so a red reader
     run marks `sator-api`'s deploy `SKIPPED` like any other.
-  - **Later:** a cleanup migration drops the pre-00039 columns.
+  - **Cleanup:** `00040` drops the pre-00039 columns (18: the `growth_form_*` and
+    `usage_*` text with their source langs, `height_cm`, `rainfall_min_mm`, two more
+    ranges and the six `ind_*`). It must not merge until 5.30.0 has run long enough
+    that a rollback to 5.29 is ruled out, because that image reads them.
 - **5.29.0: resend invite, M3 admin forms, translations, legal `2026-10-19.3`.**
   - **History:** the app's history button shows on every tab, since it holds comparisons too.
   - **Resend invite:** a superuser resends a pending invite from the user's menu
@@ -2009,8 +2012,8 @@ so a BRS comparison's watermark is unproven end to end.
 ## Landed: cultivar detail text in three languages
 
 **Superseded in 5.30.0:** the details remodel removed the free text, DeepL, the
-`internal/translation` package and `backfill-translations`. The columns stay until
-the cleanup migration. Kept below as history.
+`internal/translation` package and `backfill-translations`. Migration `00040` drops
+the columns. Kept below as history.
 
 `plans/2026-08-01-cultivar-details-i18n.md`, all six tasks, `d581e33`..`a109c09`.
 The plan was listed here as parked; it was executed anyway on 2026-08-15, so

@@ -31,7 +31,7 @@ VALUES (
     $21, $22, $23, $24,
     $25, $26
 )
-RETURNING id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang, uses, propagation, fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance, dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g, ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease, seeding_rate_kg_spv_ha, target_plants_m2, source, source_title, source_url, source_checked_on
+RETURNING id, cultivar_id, sowing_depth_cm, growth_cycle, created_by, updated_by, created_at, updated_at, uses, propagation, fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance, dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g, ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease, seeding_rate_kg_spv_ha, target_plants_m2, source, source_title, source_url, source_checked_on
 `
 
 type CreateCultivarDetailsParams struct {
@@ -96,30 +96,12 @@ func (q *Queries) CreateCultivarDetails(ctx context.Context, arg CreateCultivarD
 	err := row.Scan(
 		&i.ID,
 		&i.CultivarID,
-		&i.GrowthFormPt,
-		&i.HeightCm,
-		&i.UsagePt,
-		&i.RainfallMinMm,
-		&i.DryMatterProteinPercent,
 		&i.SowingDepthCm,
 		&i.GrowthCycle,
-		&i.ForageProductionTonMsHaYear,
-		&i.IndSoilFertility,
-		&i.IndDigestibility,
-		&i.IndPalatability,
-		&i.IndDroughtTolerance,
-		&i.IndColdTolerance,
-		&i.IndSpittlebugTolerance,
 		&i.CreatedBy,
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.GrowthFormEn,
-		&i.GrowthFormEs,
-		&i.GrowthFormSourceLang,
-		&i.UsageEn,
-		&i.UsageEs,
-		&i.UsageSourceLang,
 		&i.Uses,
 		&i.Propagation,
 		&i.FertilityRequirement,
@@ -155,7 +137,7 @@ func (q *Queries) DeleteCultivarDetails(ctx context.Context, cultivarID uuid.UUI
 }
 
 const getCultivarDetailsByCultivarID = `-- name: GetCultivarDetailsByCultivarID :one
-SELECT id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang, uses, propagation, fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance, dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g, ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease, seeding_rate_kg_spv_ha, target_plants_m2, source, source_title, source_url, source_checked_on FROM cultivar_details
+SELECT id, cultivar_id, sowing_depth_cm, growth_cycle, created_by, updated_by, created_at, updated_at, uses, propagation, fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance, dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g, ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease, seeding_rate_kg_spv_ha, target_plants_m2, source, source_title, source_url, source_checked_on FROM cultivar_details
 WHERE cultivar_id = $1
 `
 
@@ -165,30 +147,12 @@ func (q *Queries) GetCultivarDetailsByCultivarID(ctx context.Context, cultivarID
 	err := row.Scan(
 		&i.ID,
 		&i.CultivarID,
-		&i.GrowthFormPt,
-		&i.HeightCm,
-		&i.UsagePt,
-		&i.RainfallMinMm,
-		&i.DryMatterProteinPercent,
 		&i.SowingDepthCm,
 		&i.GrowthCycle,
-		&i.ForageProductionTonMsHaYear,
-		&i.IndSoilFertility,
-		&i.IndDigestibility,
-		&i.IndPalatability,
-		&i.IndDroughtTolerance,
-		&i.IndColdTolerance,
-		&i.IndSpittlebugTolerance,
 		&i.CreatedBy,
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.GrowthFormEn,
-		&i.GrowthFormEs,
-		&i.GrowthFormSourceLang,
-		&i.UsageEn,
-		&i.UsageEs,
-		&i.UsageSourceLang,
 		&i.Uses,
 		&i.Propagation,
 		&i.FertilityRequirement,
@@ -215,7 +179,7 @@ func (q *Queries) GetCultivarDetailsByCultivarID(ctx context.Context, cultivarID
 }
 
 const listCultivarDetails = `-- name: ListCultivarDetails :many
-SELECT id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang, uses, propagation, fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance, dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g, ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease, seeding_rate_kg_spv_ha, target_plants_m2, source, source_title, source_url, source_checked_on FROM cultivar_details
+SELECT id, cultivar_id, sowing_depth_cm, growth_cycle, created_by, updated_by, created_at, updated_at, uses, propagation, fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance, dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g, ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease, seeding_rate_kg_spv_ha, target_plants_m2, source, source_title, source_url, source_checked_on FROM cultivar_details
 `
 
 func (q *Queries) ListCultivarDetails(ctx context.Context) ([]CultivarDetail, error) {
@@ -230,30 +194,12 @@ func (q *Queries) ListCultivarDetails(ctx context.Context) ([]CultivarDetail, er
 		if err := rows.Scan(
 			&i.ID,
 			&i.CultivarID,
-			&i.GrowthFormPt,
-			&i.HeightCm,
-			&i.UsagePt,
-			&i.RainfallMinMm,
-			&i.DryMatterProteinPercent,
 			&i.SowingDepthCm,
 			&i.GrowthCycle,
-			&i.ForageProductionTonMsHaYear,
-			&i.IndSoilFertility,
-			&i.IndDigestibility,
-			&i.IndPalatability,
-			&i.IndDroughtTolerance,
-			&i.IndColdTolerance,
-			&i.IndSpittlebugTolerance,
 			&i.CreatedBy,
 			&i.UpdatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
-			&i.GrowthFormEn,
-			&i.GrowthFormEs,
-			&i.GrowthFormSourceLang,
-			&i.UsageEn,
-			&i.UsageEs,
-			&i.UsageSourceLang,
 			&i.Uses,
 			&i.Propagation,
 			&i.FertilityRequirement,
@@ -315,7 +261,7 @@ SET
     updated_by = $25,
     updated_at = now()
 WHERE cultivar_id = $1
-RETURNING id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang, uses, propagation, fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance, dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g, ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease, seeding_rate_kg_spv_ha, target_plants_m2, source, source_title, source_url, source_checked_on
+RETURNING id, cultivar_id, sowing_depth_cm, growth_cycle, created_by, updated_by, created_at, updated_at, uses, propagation, fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance, dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g, ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease, seeding_rate_kg_spv_ha, target_plants_m2, source, source_title, source_url, source_checked_on
 `
 
 type UpdateCultivarDetailsParams struct {
@@ -380,30 +326,12 @@ func (q *Queries) UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarD
 	err := row.Scan(
 		&i.ID,
 		&i.CultivarID,
-		&i.GrowthFormPt,
-		&i.HeightCm,
-		&i.UsagePt,
-		&i.RainfallMinMm,
-		&i.DryMatterProteinPercent,
 		&i.SowingDepthCm,
 		&i.GrowthCycle,
-		&i.ForageProductionTonMsHaYear,
-		&i.IndSoilFertility,
-		&i.IndDigestibility,
-		&i.IndPalatability,
-		&i.IndDroughtTolerance,
-		&i.IndColdTolerance,
-		&i.IndSpittlebugTolerance,
 		&i.CreatedBy,
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.GrowthFormEn,
-		&i.GrowthFormEs,
-		&i.GrowthFormSourceLang,
-		&i.UsageEn,
-		&i.UsageEs,
-		&i.UsageSourceLang,
 		&i.Uses,
 		&i.Propagation,
 		&i.FertilityRequirement,

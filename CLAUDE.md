@@ -112,7 +112,8 @@ manual *Deploy Latest Commit*, to ever ship.
   fills it from a Pasto Certo page: `POST /pasto-certo/read` → `reader/` (headless
   Chromium, its own Railway service) → labels mapped in `internal/pastocerto`. Only
   a missing *required* label fails a read; other gaps come back per field. The
-  pre-00039 columns stay until a cleanup migration drops them.
+  pre-00039 columns are gone (`00040`); `cultivar_details_archive` keeps their
+  last values whole.
 - No fake querier, no tx harness: past `s.db.Begin` is testable only through the
   `integration`-tagged `internal/testutil` harness; unit tests target extracted
   pure functions.
