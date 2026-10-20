@@ -241,6 +241,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	// Staff-only: ListUsers doubles as an email lookup on staff accounts.
 	handle("GET    "+api+"/users", staffOnly(userHandler.ListUsers))
 	handle("POST   "+api+"/users", staffOnly(userHandler.CreateUser))
+	handle("POST   "+api+"/users/{id}/invite", staffOnly(userHandler.ResendInvite))
 	handle("PATCH  "+api+"/users/{id}", staffOnly(userHandler.UpdateUser))
 	handle("DELETE "+api+"/users/{id}", staffOnly(userHandler.DeleteUser))
 	handle("PATCH  "+api+"/users/{id}/promote", staffOnly(userHandler.PromoteUser))

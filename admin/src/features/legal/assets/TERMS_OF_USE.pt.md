@@ -1,6 +1,6 @@
 # Termos de Uso
 
-**Última atualização:** 16 de outubro de 2026
+**Última atualização:** 19 de outubro de 2026
 
 ---
 
@@ -8,7 +8,9 @@
 
 Bem-vindo ao **Sator** e ao **Sator Admin** (anteriormente conhecidos como **Calculadora SPV** e **Calculadora SPV Admin**).
 
-Ao acessar ou utilizar qualquer um dos aplicativos, você declara que leu, compreendeu e concorda com estes Termos de Uso e com a Política de Privacidade.
+Os aplicativos são oferecidos por **ALEXANDRE AULER KRABBE LTDA** (nome fantasia: AK Soluções Integradas), CNPJ 35.340.897/0001-87, com sede na Rua Cinderela, 152 — Carandá Bosque, Campo Grande/MS, CEP 79032-520, Brasil, doravante denominada **Controlador**.
+
+O uso dos aplicativos depende do aceite expresso destes Termos de Uso e da Política de Privacidade, manifestado na tela de aceite apresentada pelos aplicativos. Ao aceitá-los, você declara que leu, compreendeu e concorda com ambos os documentos.
 
 Caso não concorde com qualquer disposição destes Termos, você não deverá utilizar os aplicativos.
 
@@ -40,7 +42,7 @@ O usuário é responsável por manter suas credenciais em sigilo.
 
 ## 4. Responsabilidades do usuário
 
-Ao utilizar os aplicativos, o usuário compromete-se a:
+Ao utilizar os aplicativos, o usuário se compromete a:
 
 * fornecer informações verdadeiras e atualizadas;
 * utilizar o sistema apenas para finalidades autorizadas;
@@ -49,6 +51,16 @@ Ao utilizar os aplicativos, o usuário compromete-se a:
 * utilizar o sistema de boa-fé.
 
 O usuário é responsável pelas ações realizadas utilizando sua conta ou código de acesso.
+
+### 4.1 Dados de clientes e de terceiros
+
+Ao informar dados de terceiros, como o nome de um cliente ou de uma fazenda, o usuário se compromete a:
+
+* informar apenas os dados necessários ao relatório;
+* utilizá-los somente no âmbito da relação comercial com esse cliente e em conformidade com a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018 — LGPD);
+* informar o cliente de que esses dados ficam registrados pelo Controlador, conforme a seção 3.2 da Política de Privacidade; o relatório em PDF que traz esses dados já contém um aviso a esse respeito;
+* encaminhar ao canal indicado na seção 16 da Política de Privacidade os pedidos do cliente relativos aos seus dados;
+* não inserir dados pessoais sensíveis, nem dados de terceiros desnecessários, em nenhum campo dos aplicativos, inclusive nas mensagens de feedback.
 
 ---
 
@@ -85,7 +97,7 @@ Os nomes, logotipos e endereços de site de marcas, de parceiros e das entradas 
 
 Usuários com permissões administrativas poderão realizar operações compatíveis com seu nível de acesso.
 
-O perfil **Owner** possui permissões ampliadas, incluindo o gerenciamento de usuários administrativos.
+A permissão de **superusuário** permite gerenciar os usuários do Sator Admin, inclusive conceder essa permissão a outros usuários, e consultar os dados que identificam clientes nas negociações.
 
 Essas permissões deverão ser utilizadas exclusivamente para fins relacionados à administração do sistema.
 
@@ -143,6 +155,8 @@ A utilização dos aplicativos não concede qualquer direito de propriedade inte
 
 O sistema é disponibilizado como ferramenta de apoio às atividades de seus usuários.
 
+Os resultados dos cálculos, como as sementes puras viáveis por metro quadrado, as plantas estabelecidas e o investimento por hectare, são estimativas obtidas a partir dos dados informados pelo usuário e dos padrões cadastrados no sistema. Esses resultados não garantem a germinação, o estabelecimento das plantas nem a produtividade, que dependem de fatores como solo, clima e manejo, e não substituem a recomendação de um engenheiro agrônomo ou de outro profissional habilitado.
+
 Embora sejam adotadas medidas para garantir a qualidade das informações e do funcionamento do software, o Controlador não garante que o sistema estará livre de erros ou indisponibilidades.
 
 As decisões tomadas pelos usuários com base nas informações geradas pelos aplicativos são de sua exclusiva responsabilidade.
@@ -153,7 +167,7 @@ Na máxima extensão permitida pela legislação aplicável, o Controlador não 
 
 ## 13. Segurança
 
-O usuário compromete-se a comunicar imediatamente qualquer suspeita de acesso não autorizado à sua conta ou de comprometimento de suas credenciais.
+O usuário deve comunicar imediatamente, pelo endereço indicado na seção 17, qualquer suspeita de acesso não autorizado à sua conta ou de comprometimento de suas credenciais.
 
 O Controlador poderá registrar informações técnicas necessárias para investigação de incidentes de segurança.
 
@@ -173,13 +187,15 @@ Os presentes Termos de Uso poderão ser atualizados periodicamente.
 
 A versão vigente será sempre disponibilizada dentro dos aplicativos e substituirá versões anteriores.
 
-A continuidade da utilização do sistema após a publicação das alterações representa a concordância do usuário com os novos Termos.
+Quando houver alterações relevantes, a nova versão será apresentada dentro dos aplicativos, e o uso só poderá continuar após o aceite expresso do usuário. Quem não concordar com a nova versão deverá deixar de utilizar os aplicativos.
 
 ---
 
-## 16. Legislação aplicável
+## 16. Legislação aplicável e foro
 
-Estes Termos são regidos pelas leis da República Federativa do Brasil, especialmente pelo Código Civil, pelo Código de Defesa do Consumidor, quando aplicável, pela Lei Geral de Proteção de Dados (Lei nº 13.709/2018) e pelas demais normas pertinentes.
+Estes Termos são regidos pelas leis da República Federativa do Brasil, especialmente pelo Código Civil, pelo Código de Defesa do Consumidor, quando aplicável, pela Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018 — LGPD), pelo Marco Civil da Internet (Lei nº 12.965/2014) e pelas demais normas pertinentes.
+
+Fica eleito o foro da comarca de Campo Grande/MS, sede do Controlador, para dirimir as controvérsias decorrentes destes Termos, ressalvado o direito do usuário que se enquadre como consumidor de propor a ação no foro do seu domicílio, nos termos do Código de Defesa do Consumidor.
 
 ---
 
@@ -197,4 +213,4 @@ Caso qualquer disposição destes Termos seja considerada inválida ou inexequí
 
 A eventual tolerância quanto ao descumprimento de qualquer disposição destes Termos não constituirá renúncia de direitos nem impedirá sua futura exigência.
 
-Ao utilizar o Sator ou o Sator Admin, o usuário declara ter lido, compreendido e aceitado integralmente estes Termos de Uso.
+Ao aceitar estes Termos no Sator ou no Sator Admin, o usuário declara tê-los lido, compreendido e aceitado integralmente.

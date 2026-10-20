@@ -21,10 +21,9 @@ function wasPushedHere(state: unknown) {
 export function HistorySurface() {
   const { t } = useLanguage()
   const location = useLocation()
-  const { pathname } = location
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const isOpen = pathname === '/' && searchParams.has(HISTORY_PARAM)
+  const isOpen = searchParams.has(HISTORY_PARAM)
   // Mounted on first open and kept, so the close animation and a running PDF reshare finish.
   const [wasOpened, setWasOpened] = useState(false)
   if (isOpen && !wasOpened) setWasOpened(true)
@@ -69,8 +68,6 @@ export function HistorySurface() {
       { replace: true },
     )
   }
-
-  if (pathname !== '/') return null
 
   return (
     <>

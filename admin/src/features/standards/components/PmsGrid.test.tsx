@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { StandardResponse, PmsValueResponse } from '@/features/standards';
 import { Provider } from '@/components/ui/provider';
 import { EventsContext, type SSEEvent } from '@/features/events';
-import { LanguageProvider } from '@/i18n';
+import { LanguageProvider, LANGUAGE_STORAGE_KEY } from '@/i18n';
 import { PmsGrid } from './PmsGrid';
 import { toaster } from '@/components/ui';
 import { ApiError } from '@/lib/api';
@@ -90,32 +90,34 @@ beforeEach(() => {
 });
 
 describe('PmsGrid invalid input handling', () => {
-    it('reverts the input to the last known value and does not call the API when the entry is invalid', async () => {
+    // A silent revert hid the typo: the entry stays, flagged, until fixed or Escape.
+    it.each([['-3'], ['abc']])('keeps %s with an inline error and writes nothing', async (typed) => {
         getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 250 })]);
         renderGrid(standard());
 
-        const input = await screen.findByDisplayValue('250');
-        fireEvent.change(input, { target: { value: '-3' } });
+        const input = await screen.findByRole('textbox', { name: 'TSW for Xaraes' });
+        fireEvent.change(input, { target: { value: typed } });
         fireEvent.blur(input);
 
-        await waitFor(() => expect(screen.getByDisplayValue('250')).toBeInTheDocument());
+        expect(await screen.findByText('Enter a number above zero.')).toBeInTheDocument();
+        expect(input).toHaveValue(typed);
+        expect(input).toHaveAttribute('aria-invalid', 'true');
         expect(setPmsValueMock).not.toHaveBeenCalled();
         expect(clearPmsValueMock).not.toHaveBeenCalled();
     });
 
-    // Guards type="number", whose sanitization blanked a pt-BR comma to "" —
-    // indistinguishable from clearing, so it deleted the value instead of erroring.
-    it('reverts the input rather than clearing the value for a non-empty unparseable entry', async () => {
+    it('restores the saved value on Escape', async () => {
         getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 250 })]);
         renderGrid(standard());
 
-        const input = await screen.findByDisplayValue('250');
+        const input = await screen.findByRole('textbox', { name: 'TSW for Xaraes' });
         fireEvent.change(input, { target: { value: 'abc' } });
         fireEvent.blur(input);
+        await screen.findByText('Enter a number above zero.');
+        fireEvent.keyDown(input, { key: 'Escape' });
 
-        await waitFor(() => expect(screen.getByDisplayValue('250')).toBeInTheDocument());
-        expect(setPmsValueMock).not.toHaveBeenCalled();
-        expect(clearPmsValueMock).not.toHaveBeenCalled();
+        expect(input).toHaveValue('250');
+        expect(screen.queryByText('Enter a number above zero.')).not.toBeInTheDocument();
     });
 });
 
@@ -170,6 +172,21 @@ describe('PmsGrid valid commits', () => {
         expect(clearPmsValueMock).not.toHaveBeenCalled();
     });
 
+    it('sends one write when Enter is followed by a blur mid-save', async () => {
+        getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 250 })]);
+        setPmsValueMock.mockReturnValue(new Promise(() => {}));
+        renderGrid(standard());
+
+        const input = await screen.findByDisplayValue('250');
+        fireEvent.change(input, { target: { value: '300' } });
+        fireEvent.keyDown(input, { key: 'Enter' });
+        fireEvent.blur(input);
+
+        await waitFor(() => expect(setPmsValueMock).toHaveBeenCalledTimes(1));
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(setPmsValueMock).toHaveBeenCalledTimes(1);
+    });
+
     // pt-BR decimal input must be accepted, not read as a clear or an invalid revert.
     it('accepts a comma-decimal value and commits the parsed number', async () => {
         getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 250 })]);
@@ -185,6 +202,16 @@ describe('PmsGrid valid commits', () => {
         );
         expect(clearPmsValueMock).not.toHaveBeenCalled();
     });
+});
+
+// "2.5" reads as two thousand five hundred in pt-BR; the grid must echo what was typed.
+it('shows a stored decimal with a comma in Portuguese', async () => {
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'pt');
+    getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 19.027 })]);
+    renderGrid(standard());
+
+    expect(await screen.findByRole('textbox', { name: 'PMS de Xaraes' })).toHaveValue('19,027');
+    window.localStorage.removeItem(LANGUAGE_STORAGE_KEY);
 });
 
 // Guards the live-sync gap: the grid fetched once on open, so an edit from another
@@ -235,22 +262,21 @@ describe('PmsGrid SSE live-sync', () => {
 });
 
 describe('PmsGrid rejected values', () => {
-    // The API refuses rather than rounds, so the toast must say which limit was hit.
+    // The API refuses rather than rounds, so the row must say which limit was hit.
     it.each([
-        ['pms_too_precise', '1,2345', 'PMS accepts at most three decimal places.'],
-        ['pms_out_of_range', '12000000', 'PMS must be below 10,000,000.'],
-    ])('names the %s limit', async (code, typed, message) => {
-        const create = vi.spyOn(toaster, 'create').mockImplementation(() => '');
+        ['pms_too_precise', '1,2345', 'TSW takes at most three decimal places.'],
+        ['pms_out_of_range', '12000000', 'TSW must be below 10,000,000.'],
+    ])('names the %s limit under the field', async (code, typed, message) => {
         getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 250 })]);
         setPmsValueMock.mockRejectedValue(new ApiError('rejected', 400, code));
         renderGrid(standard());
 
-        const input = await screen.findByDisplayValue('250');
+        const input = await screen.findByRole('textbox', { name: 'TSW for Xaraes' });
         fireEvent.change(input, { target: { value: typed } });
         fireEvent.blur(input);
 
-        await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: message })));
-        create.mockRestore();
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(input).toHaveValue(typed);
     });
 });
 

@@ -49,14 +49,14 @@ describe('buildResultShareText', () => {
     expect(text).toContain('Método de plantio: A lanço')
     expect(text).toContain('Sementes puras viáveis / m²: 250')
     expect(text).toContain('Plantas estabelecidas / m²: 200')
-    expect(text).toContain('Investimento total / ha: R$')
+    expect(text).toContain('Investimento / ha: R$')
   })
 
   it('adds the area totals only when an area is set', () => {
     expect(buildResultShareText({ ...base, areaHa: null })).not.toContain(dictionaries.pt.calculator.totalSeeds)
     const text = buildResultShareText({ ...base, areaHa: 10 })
     expect(text).toContain('Área (ha): 10')
-    expect(text).toContain('Sementes totais: 40 kg')
+    expect(text).toContain('Total de sementes: 40 kg')
     expect(text).toContain('Investimento total: R$')
   })
 

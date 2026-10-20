@@ -1,8 +1,8 @@
-import { CloseButton, Dialog, Button, Input, Stack, Text, Portal } from "@chakra-ui/react";
+import { Input, RadioGroup, Stack } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { toaster } from "@/components/ui";
-import { FormField } from "@/components/common";
+import { FormDialog, FormField, useFieldErrors } from "@/components/common";
 import { type StandardResponse, updateStandard } from "@/features/standards";
 import { useLanguage } from "@/i18n";
 
@@ -30,17 +30,21 @@ export function RenameStandardDialog({ standard, onClose, onRenamed }: Props) {
         };
     }, []);
 
+    const { errorFor, touch, reset, validate } = useFieldErrors({
+        name: name.trim() === "" ? t('common.requiredError') : null,
+    });
+
     useEffect(() => {
         if (!standard) return;
         setName(standard.name);
         setDetach(false);
         setNameError(null);
-    }, [standard]);
-
-    const isValid = name.trim() !== "";
+        reset();
+    }, [standard, reset]);
 
     const handleSubmit = useCallback(async () => {
-        if (!standard || !isValid) return;
+        if (!standard) return;
+        if (!validate()) return false;
 
         setIsSubmitting(true);
         setNameError(null);
@@ -71,92 +75,51 @@ export function RenameStandardDialog({ standard, onClose, onRenamed }: Props) {
         } finally {
             if (isMountedRef.current) setIsSubmitting(false);
         }
-    }, [standard, isValid, name, isShared, detach, onRenamed, t]);
+    }, [standard, validate, name, isShared, detach, onRenamed, t]);
 
     return (
-        <Dialog.Root open={open} onOpenChange={({ open }) => !open && onClose()}>
-            <Portal>
-                <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
-                    <Dialog.Backdrop />
-                    <Dialog.Content borderRadius="surface" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
-                        <Dialog.Header>
-                            <Dialog.Title>{t('standards.renameTitle')}</Dialog.Title>
-                        </Dialog.Header>
-                        <Dialog.Body>
-                            <Stack gap={4}>
-                                <FormField label={t('standards.nameLabel')} errorText={nameError ?? undefined}>
-                                    <Input
-                                        value={name}
-                                        onChange={(e) => { setName(e.target.value); setNameError(null); }}
-                                    />
-                                </FormField>
+        <FormDialog
+            open={open}
+            onClose={onClose}
+            title={t('standards.renameTitle')}
+            confirmLabel={t('common.save')}
+            onSubmit={handleSubmit}
+            isSubmitting={isSubmitting}
+            fullScreenBelowMd={false}
+        >
+            <FormField label={t('standards.nameLabel')} errorText={nameError ?? errorFor("name")} required>
+                <Input
+                    value={name}
+                    onChange={(e) => { setName(e.target.value); setNameError(null); }}
+                    onBlur={() => touch("name")}
+                />
+            </FormField>
 
-                                {isShared && standard && (
-                                    <Stack gap={2}>
-                                        <Text textStyle="body" color="text">
-                                            {t('standards.renameSharedQuestion', {
-                                                brands: standard.shared_with.map((b) => b.brand_name).join(", "),
-                                            })}
-                                        </Text>
-                                        <Stack direction="row" gap={2}>
-                                            <Button
-                                                flex="1"
-                                                size="sm"
-                                                bg={!detach ? "primary" : "transparent"}
-                                                color={!detach ? "onPrimary" : "text"}
-                                                variant={!detach ? "solid" : "outline"}
-                                                borderColor="border"
-                                                _hover={{ bg: !detach ? "primaryHover" : "border" }}
-                                                onClick={() => setDetach(false)}
-                                            >
-                                                {t('standards.renameKeepSharing')}
-                                            </Button>
-                                            <Button
-                                                flex="1"
-                                                size="sm"
-                                                variant={detach ? "solid" : "outline"}
-                                                bg={detach ? "surfaceContainer.high" : "transparent"}
-                                                color="text"
-                                                borderColor="border"
-                                                _hover={{ bg: detach ? "surfaceContainer.highest" : "border" }}
-                                                onClick={() => setDetach(true)}
-                                            >
-                                                {t('standards.renameDetach')}
-                                            </Button>
-                                        </Stack>
-                                    </Stack>
-                                )}
-                            </Stack>
-                        </Dialog.Body>
-
-                        <Dialog.Footer gap={3}>
-                            <Button
-                                variant="ghost"
-                                color="muted"
-                                _hover={{ bg: "border", color: "text" }}
-                                onClick={onClose}
-                                disabled={isSubmitting}
-                            >
-                                {t('common.cancel')}
-                            </Button>
-                            <Button
-                                bg="primary"
-                                color="onPrimary"
-                                _hover={{ bg: "primaryHover" }}
-                                onClick={handleSubmit}
-                                loading={isSubmitting}
-                                disabled={!isValid}
-                            >
-                                {t('common.save')}
-                            </Button>
-                        </Dialog.Footer>
-                        <Dialog.CloseTrigger asChild>
-                            <CloseButton size="sm" variant="ghost" aria-label={t('common.close')}
-                                disabled={isSubmitting} />
-                        </Dialog.CloseTrigger>
-                    </Dialog.Content>
-                </Dialog.Positioner>
-            </Portal>
-        </Dialog.Root>
+            {isShared && standard && (
+                // A choice, not two actions: as filled buttons it stood a second primary beside Save.
+                <RadioGroup.Root
+                    value={detach ? "detach" : "keep"}
+                    onValueChange={(e) => setDetach(e.value === "detach")}
+                >
+                    <Stack gap={2}>
+                        <RadioGroup.Label textStyle="body" color="text">
+                            {t('standards.renameSharedQuestion', {
+                                brands: standard.shared_with.map((b) => b.brand_name).join(", "),
+                            })}
+                        </RadioGroup.Label>
+                        <RadioGroup.Item value="keep" minH={{ base: 12, md: "auto" }}>
+                            <RadioGroup.ItemHiddenInput />
+                            <RadioGroup.ItemIndicator />
+                            <RadioGroup.ItemText>{t('standards.renameKeepSharing')}</RadioGroup.ItemText>
+                        </RadioGroup.Item>
+                        <RadioGroup.Item value="detach" minH={{ base: 12, md: "auto" }}>
+                            <RadioGroup.ItemHiddenInput />
+                            <RadioGroup.ItemIndicator />
+                            <RadioGroup.ItemText>{t('standards.renameDetach')}</RadioGroup.ItemText>
+                        </RadioGroup.Item>
+                    </Stack>
+                </RadioGroup.Root>
+            )}
+        </FormDialog>
     );
 }

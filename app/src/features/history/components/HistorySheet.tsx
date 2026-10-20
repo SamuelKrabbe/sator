@@ -119,7 +119,7 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
   }
 
   const openEntry = (entry: HistoryEntry) => {
-    // Replaces the entry that holds ?history, so back from the comparison is the calculator.
+    // Replaces the entry that holds ?history, so back from the comparison is the page beneath the sheet.
     if (isComparisonHistory(entry)) openInComparison(navigate, entry.entries)
     else restore(entry)
   }

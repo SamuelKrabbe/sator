@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last updated:** October 16, 2026
+**Last updated:** October 19, 2026
 
 ---
 
@@ -8,7 +8,9 @@
 
 Welcome to **Sator** and **Sator Admin** (formerly known as **Calculadora SPV** and **Calculadora SPV Admin**).
 
-By accessing or using either application, you declare that you have read, understood, and agree to these Terms of Use and to the Privacy Policy.
+The applications are offered by **ALEXANDRE AULER KRABBE LTDA** (trading as AK Soluções Integradas), CNPJ 35.340.897/0001-87, with its registered office at Rua Cinderela, 152 — Carandá Bosque, Campo Grande/MS, 79032-520, Brazil, hereinafter the **Controller**.
+
+Use of the applications requires express acceptance of these Terms of Use and of the Privacy Policy, given on the acceptance screen the applications present. By accepting them, you declare that you have read, understood, and agree to both documents.
 
 If you do not agree to any provision of these Terms, you should not use the applications.
 
@@ -16,7 +18,7 @@ If you do not agree to any provision of these Terms, you should not use the appl
 
 ## 2. About the system
 
-Sator is a platform designed to support processes related to the planning and use of information about forage seeds, cultivars, brands, partners, and report generation.
+Sator is a platform designed to support processes related to the planning and use of information about forage seeds, cultivars, brands, dealers, and report generation.
 
 Sator Admin is intended exclusively for the administrative management of the platform.
 
@@ -30,7 +32,7 @@ Access to Sator Admin requires authentication using an email address and passwor
 
 Access to Sator uses an access code provided by the Controller or by authorized users.
 
-Each access code is issued to a partner — the company that owns the brand or a store that resells it — and tied to one brand.
+Each access code is issued to a dealer — the company that owns the brand or a store that resells it — and tied to one brand.
 
 The user is responsible for keeping their credentials confidential.
 
@@ -49,6 +51,16 @@ By using the applications, the user agrees to:
 * use the system in good faith.
 
 The user is responsible for actions carried out using their account or access code.
+
+### 4.1 Customer and third-party data
+
+When entering third-party data, such as a customer name or a farm name, the user agrees to:
+
+* enter only the data the report needs;
+* use it only within the business relationship with that customer and in compliance with the Brazilian General Data Protection Law (Law No. 13,709/2018 — "LGPD");
+* tell the customer that this data is recorded by the Controller, as described in section 3.2 of the Privacy Policy; a PDF report that carries this data already includes a notice to that effect;
+* forward the customer's requests about their data to the channel in section 16 of the Privacy Policy;
+* not enter sensitive personal data, or unnecessary third-party data, in any field of the applications, including feedback messages.
 
 ---
 
@@ -77,7 +89,7 @@ By uploading logos, images, or other content, the user declares that they have a
 
 It is prohibited to upload content that infringes third-party rights.
 
-The names, logos, and website addresses of brands, partners, and footer entries may be shown in Sator and printed on the PDF reports it generates. By registering them, the user declares that they are also authorized for this use.
+The names, logos, and website addresses of brands, dealers, and footer entries may be shown in Sator and printed on the PDF reports it generates. By registering them, the user declares that they are also authorized for this use.
 
 ---
 
@@ -85,7 +97,7 @@ The names, logos, and website addresses of brands, partners, and footer entries 
 
 Users with administrative permissions may perform operations consistent with their access level.
 
-The **Owner** role has expanded permissions, including the management of administrative users.
+The **superuser** permission allows managing Sator Admin users, including granting that permission to other users, and viewing the data that identifies customers in negotiations.
 
 These permissions must be used exclusively for purposes related to system administration.
 
@@ -103,7 +115,7 @@ The Controller may, at any time, suspend or terminate accounts when there are in
 
 Whenever possible, the user will be notified about the suspension.
 
-Sessions opened with an access code may also be ended at any time — for example, when the code is changed or deleted, or when the partner it was issued to is deactivated or deleted — without this implying any wrongdoing by the user. Whenever possible, the application states the reason.
+Sessions opened with an access code may also be ended at any time — for example, when the code is changed or deleted, or when the dealer it was issued to is deactivated or deleted — without this implying any wrongdoing by the user. Whenever possible, the application states the reason.
 
 ---
 
@@ -143,7 +155,9 @@ Reproduction, modification, distribution, commercialization, or reverse engineer
 
 The system is made available as a support tool for its users' activities.
 
-Although measures are adopted to ensure the quality of the information and the proper functioning of the software, the Controller does not guarantee that the system will be free of errors or unavailability.
+Calculation results, such as pure live seeds per square meter, established plants, and seed cost per hectare, are estimates based on the data entered by the user and on the standards registered in the system. These results do not guarantee germination, plant establishment, or yield, which depend on factors such as soil, weather, and management, and they do not replace the recommendation of an agronomist or another qualified professional.
+
+Although measures are adopted to ensure the quality of the information and the proper functioning of the software, the Controller does not guarantee that the system will be free of errors or interruptions.
 
 Decisions made by users based on information generated by the applications are their sole responsibility.
 
@@ -153,7 +167,7 @@ To the maximum extent permitted by applicable law, the Controller will not be li
 
 ## 13. Security
 
-The user agrees to immediately report any suspicion of unauthorized access to their account or compromise of their credentials.
+The user must immediately report, at the address in section 17, any suspicion of unauthorized access to their account or compromise of their credentials.
 
 The Controller may record technical information necessary to investigate security incidents.
 
@@ -173,13 +187,15 @@ These Terms of Use may be updated periodically.
 
 The current version will always be made available within the applications and will replace previous versions.
 
-Continued use of the system after the changes are published constitutes the user's agreement to the new Terms.
+Where changes are material, the new version will be presented within the applications, and use may continue only after the user expressly accepts it. Anyone who does not agree with the new version should stop using the applications.
 
 ---
 
-## 16. Applicable law
+## 16. Applicable law and jurisdiction
 
-These Terms are governed by the laws of the Federative Republic of Brazil, in particular the Civil Code, the Consumer Protection Code where applicable, the General Data Protection Law (Lei Geral de Proteção de Dados, Law No. 13,709/2018), and other relevant regulations.
+These Terms are governed by the laws of the Federative Republic of Brazil, in particular the Civil Code, the Consumer Protection Code where applicable, the Brazilian General Data Protection Law (Law No. 13,709/2018 — "LGPD"), the Brazilian Internet Bill of Rights (Marco Civil da Internet, Law No. 12,965/2014), and other relevant regulations.
+
+The courts of the judicial district of Campo Grande/MS, where the Controller has its registered office, are chosen to settle disputes arising from these Terms, without prejudice to the right of a user who qualifies as a consumer to bring an action in the courts of their own domicile, under the Consumer Protection Code.
 
 ---
 
@@ -197,4 +213,4 @@ Should any provision of these Terms be deemed invalid or unenforceable, the rema
 
 Any tolerance regarding non-compliance with any provision of these Terms shall not constitute a waiver of rights nor prevent its future enforcement.
 
-By using Sator or Sator Admin, the user declares to have read, understood, and fully accepted these Terms of Use.
+By accepting these Terms in Sator or Sator Admin, the user declares to have read, understood, and fully accepted them.

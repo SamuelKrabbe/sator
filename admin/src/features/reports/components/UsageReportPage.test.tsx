@@ -172,11 +172,11 @@ describe('UsageReportPage', () => {
     it('notes that the range was read in whole months only when the API says rollup', async () => {
         const { unmount } = renderPage()
         await screen.findByText('Detalhamento')
-        expect(screen.queryByText(/lido em meses inteiros/)).not.toBeInTheDocument()
+        expect(screen.queryByText(/contado em meses inteiros/)).not.toBeInTheDocument()
         unmount()
         api.getUsageSummary.mockResolvedValue(summary({ rollup: true, granularity: 'month' }))
         renderPage()
-        expect(await screen.findByText(/lido em meses inteiros/)).toBeVisible()
+        expect(await screen.findByText(/contado em meses inteiros/)).toBeVisible()
     })
 
     it('draws the primary series alone when compare_series is empty', async () => {
@@ -217,7 +217,7 @@ describe('UsageReportPage', () => {
         api.getUsageSummary.mockResolvedValue(summary({ rollup: true, granularity: 'month' }))
         const user = userEvent.setup()
         renderPage()
-        await screen.findByText(/lido em meses inteiros/)
+        await screen.findByText(/contado em meses inteiros/)
         await user.click(screen.getByRole('combobox', { name: 'Agrupar por' }))
         expect(await screen.findByRole('option', { name: 'Tipo de aparelho' })).toHaveAttribute('aria-disabled', 'true')
         expect(screen.getByRole('option', { name: 'Sistema' })).toHaveAttribute('aria-disabled', 'true')
@@ -227,7 +227,7 @@ describe('UsageReportPage', () => {
     it('falls back to code instead of asking for a raw-only dimension the range cannot answer', async () => {
         api.getUsageSummary.mockResolvedValue(summary({ rollup: true, granularity: 'month' }))
         renderPage('/reports/usage?dim=os')
-        await screen.findByText(/lido em meses inteiros/)
+        await screen.findByText(/contado em meses inteiros/)
         await waitFor(() => expect(api.getUsageBreakdown).toHaveBeenLastCalledWith(expect.anything(), 'code', 1))
         expect(api.getUsageBreakdown).not.toHaveBeenCalledWith(expect.anything(), 'os', expect.anything())
     })

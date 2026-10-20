@@ -1,31 +1,21 @@
 import {
-    CloseButton,
-    Dialog,
-    Button,
     Input,
     Stack,
     Field,
-    Box,
-    Image,
     Text,
-    Icon,
     Checkbox,
     Switch,
-    Portal,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MdClose, MdHideImage } from "react-icons/md";
 import { type Brand, type PartnerResponse, type DefaultBrsBrandInfo } from "@/features/partners";
 import { useImageURL } from "@/features/images";
 import { AppCombobox } from "@/components/ui";
-import { FormField } from "@/components/common";
+import { FormDialog, FormField, useFieldErrors } from "@/components/common";
+import { LogoUploadField } from "@/components/common/LogoUploadField";
 import { LogoInkReadout, LogoPlateField } from "@/components/common/logoArtwork";
 import { useLogoFacts } from "@/components/common/logoInk";
 import type { LogoPlate } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
-
-const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_LOGO_TYPES = ["image/png", "image/svg+xml", "image/webp", "image/jpeg"];
 
 interface BrandFormData {
     name: string;
@@ -67,8 +57,6 @@ export function BrandFormDialog({
     const partnerOptions = useMemo(() => partners.map((p) => ({ value: p.id, label: p.name })), [partners]);
     const { t } = useLanguage();
     const isEdit = !!brand;
-    const fileInputRef = useRef<HTMLInputElement>(null);
-
     const isMountedRef = useRef(false);
 
     const [form, setForm] = useState<BrandFormData>(EMPTY_FORM);
@@ -88,6 +76,12 @@ export function BrandFormDialog({
     // a newly selected but unsubmitted file is previewed locally instead.
     const { url: existingLogoUrl } = useImageURL(brand?.logo_image_id);
 
+    const { errorFor, touch, reset, validate } = useFieldErrors({
+        partner: partnerId === "" ? t('common.requiredError') : null,
+        name: form.name.trim() === "" ? t('common.requiredError') : null,
+        logo: !isEdit && !logoFile ? t('partnersBrandsDialog.logoRequiredError') : null,
+    });
+
     useEffect(() => {
         isMountedRef.current = true;
         return () => {
@@ -98,6 +92,7 @@ export function BrandFormDialog({
     useEffect(() => {
         if (!open) return;
 
+        reset();
         setUploadError(null);
         setLogoFile(null);
         setLogoPlate(brand?.logo_plate ?? "light");
@@ -142,7 +137,7 @@ export function BrandFormDialog({
                 if (!isMountedRef.current) return;
                 setDefaultBrsBrandInfo(null);
             });
-    }, [brand, open, onGetDefaultBrsBrandInfo, defaultPartnerId]);
+    }, [brand, open, onGetDefaultBrsBrandInfo, defaultPartnerId, reset]);
 
     // Local object URL preview for the newly selected file; revoked whenever
     // it's replaced or cleared so it doesn't leak.
@@ -156,32 +151,6 @@ export function BrandFormDialog({
         return () => URL.revokeObjectURL(url);
     }, [logoFile]);
 
-    const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
-            setUploadError(t('profile.avatarInvalidFormat'));
-            if (fileInputRef.current) fileInputRef.current.value = "";
-            return;
-        }
-
-        if (file.size > MAX_LOGO_SIZE_BYTES) {
-            setUploadError(t('profile.avatarTooLarge'));
-            if (fileInputRef.current) fileInputRef.current.value = "";
-            return;
-        }
-
-        setUploadError(null);
-        setLogoFile(file);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-    }, [t]);
-
-    const handleRemoveLogo = useCallback((e: React.MouseEvent) => {
-        e.stopPropagation();
-        setLogoFile(null);
-    }, []);
-
     // Mirrors the default_brs_brand_must_sell_brs check constraint, so unchecking the
     // licence never leaves a state the backend rejects.
     const handleCanSellBrsChange = useCallback((checked: boolean) => {
@@ -189,16 +158,11 @@ export function BrandFormDialog({
         if (!checked) setIsDefaultBrsBrand(false);
     }, []);
 
-    const displayUrl = previewUrl ?? existingLogoUrl;
-    const logoFacts = useLogoFacts(displayUrl ?? null);
-
-    const isValid =
-        form.name.trim() !== "" &&
-        partnerId !== "" &&
-        (isEdit || !!logoFile);
+    const displayUrl = previewUrl ?? existingLogoUrl ?? null;
+    const logoFacts = useLogoFacts(displayUrl);
 
     const handleSubmit = useCallback(async () => {
-        if (!isValid) return;
+        if (!validate()) return false;
 
         setIsLoading(true);
 
@@ -220,235 +184,114 @@ export function BrandFormDialog({
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }
-    }, [form, partnerId, logoFile, logoPlate, isValid, canSellBrs, isDefaultBrsBrand, isEdit, onSubmit, onClose, onChange]);
+    }, [form, partnerId, logoFile, logoPlate, validate, canSellBrs, isDefaultBrsBrand, isEdit, onSubmit, onClose, onChange]);
 
     return (
-        <Dialog.Root
+        <FormDialog
             open={open}
-            onOpenChange={({ open }) => !open && onClose()}
+            onClose={onClose}
+            title={isEdit ? t('partnersBrandFormDialog.editTitle') : t('partnersBrandFormDialog.addTitle')}
+            confirmLabel={isEdit ? t('partnersBrandFormDialog.saveButton') : t('partnersBrandFormDialog.addConfirmButton')}
+            onSubmit={handleSubmit}
+            isSubmitting={isLoading}
             closeOnInteractOutside={false}
         >
-            <Portal>
-                <Dialog.Positioner
-                    overflowY="auto"
+            <FormField label={t('partnersBrandFormDialog.partnerLabel')} errorText={errorFor("partner")} required>
+                <AppCombobox
+                    w="full"
+                    label={t('partnersBrandFormDialog.partnerLabel')}
+                    placeholder="—"
+                    noMatchText={t('common.noMatch')}
+                    value={partnerId}
+                    onValueChange={(next) => { setPartnerId(next); touch("partner"); }}
+                    options={partnerOptions}
+                />
+            </FormField>
+
+            <FormField label={t('partnersBrandFormDialog.nameLabel')} errorText={errorFor("name")} required>
+                <Input
+                    value={form.name}
+                    onChange={(e) =>
+                        setForm((prev) => ({
+                            ...prev,
+                            name: e.target.value,
+                        }))
+                    }
+                    onBlur={() => touch("name")}
+                    placeholder={t('partnersBrandFormDialog.namePlaceholder')}
+                />
+            </FormField>
+
+            <LogoUploadField
+                label={t('partnersBrandFormDialog.logoLabel')}
+                file={logoFile}
+                displayUrl={displayUrl}
+                errorText={uploadError ?? errorFor("logo")}
+                required={!isEdit}
+                onFileChange={(file) => { setLogoFile(file); setUploadError(null); }}
+                onReject={setUploadError}
+                inputTestId="brand-logo-input"
+            />
+
+            {/* Only once there is artwork: a plate over nothing is a guess. A
+                local file is same-origin, so no bucket CORS. */}
+            {displayUrl && (
+                <Stack gap={4}>
+                    <LogoPlateField
+                        name={form.name || t('partnersBrandFormDialog.logoLabel')}
+                        url={displayUrl}
+                        plate={logoPlate}
+                        onPlateChange={setLogoPlate}
+                    />
+                    <LogoInkReadout ink={logoFacts?.ink} />
+                </Stack>
+            )}
+
+            <Field.Root>
+                <Checkbox.Root
+                    checked={canSellBrs}
+                    onCheckedChange={(e) => handleCanSellBrsChange(e.checked === true)}
                     alignItems="flex-start"
-                    py={4}
                 >
-                    <Dialog.Backdrop />
+                    <Checkbox.HiddenInput />
+                    <Checkbox.Control
+                        mt={1}
+                        _checked={{
+                            bg: "primary",
+                            borderColor: "primary",
+                            color: "onPrimary",
+                        }}
+                    />
+                    <Checkbox.Label textStyle="body" color="text">
+                        {t('partnersBrandFormDialog.canSellBrsLabel')}
+                    </Checkbox.Label>
+                </Checkbox.Root>
+            </Field.Root>
 
-                    <Dialog.Content
-                        borderRadius="surface"
-                        p={2}
-                        my="auto"
-                        maxH="calc(100dvh - 2rem)"
-                        overflowY="auto"
-                    >
-                        <Dialog.Header>
-                            <Dialog.Title>
-                                {isEdit ? t('partnersBrandFormDialog.editTitle') : t('partnersBrandFormDialog.addTitle')}
-                            </Dialog.Title>
-                        </Dialog.Header>
+            <Field.Root>
+                <Switch.Root
+                    checked={isDefaultBrsBrand}
+                    disabled={!canSellBrs}
+                    onCheckedChange={(e) => setIsDefaultBrsBrand(e.checked === true)}
+                    minH={{ base: 12, md: "auto" }}
+                >
+                    <Switch.HiddenInput />
+                    <Switch.Control>
+                        <Switch.Thumb />
+                    </Switch.Control>
+                    <Switch.Label textStyle="body" color="text">
+                        {t('partnersBrandFormDialog.isDefaultBrsBrandLabel')}
+                    </Switch.Label>
+                </Switch.Root>
 
-                        <Dialog.Body>
-                            <Stack gap={4}>
-                                <FormField label={t('partnersBrandFormDialog.partnerLabel')}>
-                                    <AppCombobox
-                                        w="full"
-                                        label={t('partnersBrandFormDialog.partnerLabel')}
-                                        placeholder="—"
-                                        noMatchText={t('common.noMatch')}
-                                        value={partnerId}
-                                        onValueChange={setPartnerId}
-                                        options={partnerOptions}
-                                    />
-                                </FormField>
-
-                                <FormField label={t('partnersBrandFormDialog.nameLabel')}>
-                                    <Input
-                                        value={form.name}
-                                        onChange={(e) =>
-                                            setForm((prev) => ({
-                                                ...prev,
-                                                name: e.target.value,
-                                            }))
-                                        }
-                                        placeholder={t('partnersBrandFormDialog.namePlaceholder')}
-                                    />
-                                </FormField>
-
-                                <FormField label={t('partnersBrandFormDialog.logoLabel')} errorText={uploadError ?? undefined}>
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        data-testid="brand-logo-input"
-                                        accept="image/png,image/svg+xml,image/webp,image/jpeg"
-                                        style={{ display: "none" }}
-                                        onChange={handleFileChange}
-                                    />
-
-                                    <Box
-                                        border="2px dashed"
-                                        borderColor={uploadError ? "danger" : displayUrl ? "primary" : "border"}
-                                        borderRadius="surface"
-                                        p={4}
-                                        cursor="pointer"
-                                        onClick={() => fileInputRef.current?.click()}
-                                        _hover={{ borderColor: "primary", bg: "primaryContainer/30" }}
-                                        transition="all 0.15s"
-                                        display="flex"
-                                        alignItems="center"
-                                        gap={4}
-                                    >
-                                        <Box
-                                            w="56px"
-                                            h="56px"
-                                            flexShrink={0}
-                                            borderRadius="control"
-                                            border="1px solid"
-                                            borderColor="border"
-                                            bg="border"
-                                            display="flex"
-                                            alignItems="center"
-                                            justifyContent="center"
-                                            overflow="hidden"
-                                        >
-                                            {displayUrl ? (
-                                                <Image
-                                                    src={displayUrl}
-                                                    alt={t('partnersBrandFormDialog.logoLabel')}
-                                                    w="full"
-                                                    h="full"
-                                                    objectFit="contain"
-                                                />
-                                            ) : (
-                                                // No semantic role matches this exact faint step;
-                                                // outlineVariant is the nearest.
-                                                <Icon color="outlineVariant" boxSize={5}>
-                                                    <MdHideImage />
-                                                </Icon>
-                                            )}
-                                        </Box>
-
-                                        <Box flex="1">
-                                            <Text textStyle="body" color="text">
-                                                {logoFile
-                                                    ? t('partnersDialog.logoNewSelected')
-                                                    : displayUrl
-                                                      ? t('partnersDialog.logoChange')
-                                                      : t('partnersDialog.logoUpload')}
-                                            </Text>
-
-                                            <Text textStyle="bodySm" color="muted">
-                                                {t('partnersDialog.logoHint')}
-                                            </Text>
-                                        </Box>
-
-                                        {logoFile && (
-                                            <Icon
-                                                boxSize={4}
-                                                color="muted"
-                                                flexShrink={0}
-                                                onClick={handleRemoveLogo}
-                                                _hover={{ color: "danger" }}
-                                                cursor="pointer"
-                                            >
-                                                <MdClose />
-                                            </Icon>
-                                        )}
-                                    </Box>
-                                </FormField>
-
-                                {/* Only once there is artwork: a plate over nothing is a guess. A
-                                    local file is same-origin, so no bucket CORS. */}
-                                {displayUrl && (
-                                    <Stack gap={4}>
-                                        <LogoPlateField
-                                            name={form.name || t('partnersBrandFormDialog.logoLabel')}
-                                            url={displayUrl}
-                                            plate={logoPlate}
-                                            onPlateChange={setLogoPlate}
-                                        />
-                                        <LogoInkReadout ink={logoFacts?.ink} />
-                                    </Stack>
-                                )}
-
-                                <Field.Root>
-                                    <Checkbox.Root
-                                        checked={canSellBrs}
-                                        onCheckedChange={(e) => handleCanSellBrsChange(e.checked === true)}
-                                        alignItems="flex-start"
-                                    >
-                                        <Checkbox.HiddenInput />
-                                        <Checkbox.Control
-                                            mt={1}
-                                            _checked={{
-                                                bg: "primary",
-                                                borderColor: "primary",
-                                                color: "onPrimary",
-                                            }}
-                                        />
-                                        <Checkbox.Label textStyle="body" color="text">
-                                            {t('partnersBrandFormDialog.canSellBrsLabel')}
-                                        </Checkbox.Label>
-                                    </Checkbox.Root>
-                                </Field.Root>
-
-                                <Field.Root>
-                                    <Switch.Root
-                                        checked={isDefaultBrsBrand}
-                                        disabled={!canSellBrs}
-                                        onCheckedChange={(e) => setIsDefaultBrsBrand(e.checked === true)}
-                                    >
-                                        <Switch.HiddenInput />
-                                        <Switch.Control>
-                                            <Switch.Thumb />
-                                        </Switch.Control>
-                                        <Switch.Label textStyle="body" color="text">
-                                            {t('partnersBrandFormDialog.isDefaultBrsBrandLabel')}
-                                        </Switch.Label>
-                                    </Switch.Root>
-
-                                    {defaultBrsBrandInfo && defaultBrsBrandInfo.id !== brand?.id && (
-                                        <Text textStyle="bodySm" color="muted" mt={1}>
-                                            {t('partnersBrandFormDialog.isDefaultBrsBrandHint', {
-                                                brand: defaultBrsBrandInfo.name,
-                                            })}
-                                        </Text>
-                                    )}
-                                </Field.Root>
-                            </Stack>
-                        </Dialog.Body>
-
-                        <Dialog.Footer gap={3}>
-                            <Button
-                                variant="ghost"
-                                color="muted"
-                                _hover={{ bg: "border", color: "text" }}
-                                onClick={onClose}
-                                disabled={isLoading}
-                            >
-                                {t('common.cancel')}
-                            </Button>
-
-                            <Button
-                                bg="primary"
-                                color="onPrimary"
-                                _hover={{ bg: "primaryHover" }}
-                                onClick={handleSubmit}
-                                loading={isLoading}
-                                disabled={!isValid}
-                            >
-                                {isEdit ? t('partnersBrandFormDialog.saveButton') : t('partnersBrandFormDialog.addConfirmButton')}
-                            </Button>
-                        </Dialog.Footer>
-
-                        <Dialog.CloseTrigger asChild>
-                            <CloseButton size="sm" variant="ghost" aria-label={t('common.close')}
-                                disabled={isLoading} />
-                        </Dialog.CloseTrigger>
-                    </Dialog.Content>
-                </Dialog.Positioner>
-            </Portal>
-        </Dialog.Root>
+                {defaultBrsBrandInfo && defaultBrsBrandInfo.id !== brand?.id && (
+                    <Text textStyle="bodySm" color="muted" mt={1}>
+                        {t('partnersBrandFormDialog.isDefaultBrsBrandHint', {
+                            brand: defaultBrsBrandInfo.name,
+                        })}
+                    </Text>
+                )}
+            </Field.Root>
+        </FormDialog>
     );
 }

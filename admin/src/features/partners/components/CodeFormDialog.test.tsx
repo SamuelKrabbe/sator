@@ -81,7 +81,7 @@ describe('CodeFormDialog', () => {
     it('marks a new code as a test code', async () => {
         const { onSubmit, user } = setup({ defaultPartnerId: 'p-vet', defaultBrandId: 'b-pa' })
         await screen.findByDisplayValue('5678')
-        expect(screen.getByText('Fica fora dos relatórios e só entra no aplicativo com um acesso liberado na lista de códigos. Marcar encerra as sessões abertas; excluir apaga o que ele registrou.')).toBeInTheDocument()
+        expect(screen.getByText('Fica fora dos relatórios e só entra no aplicativo depois que você liberar um acesso na lista de códigos. Marcar encerra as sessões abertas; excluir o código apaga o que ele registrou.')).toBeInTheDocument()
         await user.click(screen.getByText('Código de teste'))
         await user.click(screen.getByRole('button', { name: 'Adicionar' }))
         await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ code: '5678', is_test: true })))

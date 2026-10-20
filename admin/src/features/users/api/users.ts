@@ -31,6 +31,13 @@ export async function createUser(data: CreateUserRequest): Promise<UserResponse>
   });
 }
 
+export async function resendInvite(id: string): Promise<UserResponse> {
+  return fetchWithRefresh<UserResponse>(`${ENDPOINT}/${id}/invite`, "POST", {
+    appURL: window.location.origin,
+    lang: currentLang(),
+  });
+}
+
 export async function updateUser(id: string, data: UpdateUserRequest): Promise<UserResponse> {
   const form = new FormData();
   if (data.name !== undefined && data.name !== null) form.set("name", data.name);

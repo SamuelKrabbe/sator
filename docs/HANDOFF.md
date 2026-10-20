@@ -695,6 +695,13 @@ including access tokens already issued.
 superuser is created at boot from `SUPERUSER_EMAIL` / `SUPERUSER_PASSWORD`; there
 is no public registration route and `Register` has no HTTP endpoint.
 
+**An invite email never arrived, or its link expired (48h).** The user's row menu
+in `admin/` has *Reenviar convite* for pending users: `POST /users/{id}/invite`
+(superuser only, body `appURL` + `lang` like the create call). It writes a new token
+and expiry in one statement, so the earlier link dies, then re-sends the mail after
+the commit; the response carries `emailSent` as the create call does. An accepted
+user answers 409 `user_not_pending`.
+
 **A report carries the bundled MHM and Basso logos instead of the seller's and
 brand's own.** Nothing errors — `chrome.ts` catches the failed fetch and stamps the
 fallback, and the console line is a `warn`. It is the bucket's CORS policy:

@@ -58,6 +58,34 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteJSON(w, http.StatusCreated, ToInviteResponse(user, emailSent))
 }
 
+func (h *UserHandler) ResendInvite(w http.ResponseWriter, r *http.Request) {
+	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
+	if err != nil {
+		helpers.WriteError(w, http.StatusUnauthorized, err)
+		return
+	}
+
+	userID, err := helpers.ParseUUID(r)
+	if err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	var req UserInviteResendRequest
+	if err := helpers.ParseJSON(r, &req); err != nil {
+		helpers.WriteError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	user, emailSent, err := h.s.ResendInvite(r.Context(), actorID, userID, req.AppURL, req.Lang)
+	if err != nil {
+		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
+		return
+	}
+
+	helpers.WriteJSON(w, http.StatusOK, ToInviteResponse(user, emailSent))
+}
+
 func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	actorID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {

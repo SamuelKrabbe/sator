@@ -20,6 +20,12 @@ type UserInviteResponse struct {
 	EmailSent bool `json:"emailSent"`
 }
 
+// Same origin and language fields as the create request, for the link in the mail.
+type UserInviteResendRequest struct {
+	AppURL string `json:"appURL" validate:"required,httpurl"`
+	Lang   string `json:"lang"`
+}
+
 type UserCreateRequest struct {
 	Email string `json:"email"`
 	// The caller's own origin, used to build the invite link instead of a hardcoded

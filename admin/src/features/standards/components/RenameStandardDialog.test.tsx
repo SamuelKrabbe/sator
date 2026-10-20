@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { StandardResponse } from '@/features/standards';
 import { ApiError } from '@/lib/api';
 import { Provider } from '@/components/ui/provider';
@@ -66,7 +67,7 @@ describe('RenameStandardDialog name field', () => {
             expect(describedBy).toBeTruthy();
         });
         expect(document.getElementById(describedBy!)).toHaveTextContent(
-            'A standard with this name already exists for this brand.',
+            'This brand already has a standard with this name.',
         );
     });
 });
@@ -77,7 +78,7 @@ describe('RenameStandardDialog sharing choice', () => {
         updateStandardMock.mockResolvedValue(standard);
         renderDialog(standard);
 
-        await screen.findByRole('button', { name: 'Keep sharing' });
+        expect(await screen.findByRole('radio', { name: 'Keep sharing' })).toBeChecked();
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
         await waitFor(() =>
@@ -90,7 +91,7 @@ describe('RenameStandardDialog sharing choice', () => {
         updateStandardMock.mockResolvedValue(standard);
         renderDialog(standard);
 
-        fireEvent.click(await screen.findByRole('button', { name: 'Make independent' }));
+        await userEvent.click(await screen.findByRole('radio', { name: 'Make independent' }));
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
         await waitFor(() =>
@@ -110,7 +111,7 @@ describe('RenameStandardDialog success feedback', () => {
         const onRenamed = vi.fn();
         renderDialog(standard, onRenamed);
 
-        await screen.findByRole('button', { name: 'Keep sharing' });
+        expect(await screen.findByRole('radio', { name: 'Keep sharing' })).toBeChecked();
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
         await waitFor(() => expect(onRenamed).toHaveBeenCalledWith(standard));

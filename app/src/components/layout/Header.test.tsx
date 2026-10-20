@@ -46,27 +46,6 @@ describe('Header', () => {
     expect(screen.queryByRole('button', { name: 'Idioma' })).not.toBeInTheDocument()
   })
 
-  it('shows the history button on the calculator route only', () => {
-    const { unmount } = render(
-      <ChakraProvider value={defaultSystem}>
-        <MemoryRouter initialEntries={['/']}>
-          <Header />
-        </MemoryRouter>
-      </ChakraProvider>,
-    )
-    expect(screen.getByRole('button', { name: 'Histórico' })).toBeEnabled()
-    unmount()
-
-    render(
-      <ChakraProvider value={defaultSystem}>
-        <MemoryRouter initialEntries={['/comparison']}>
-          <Header />
-        </MemoryRouter>
-      </ChakraProvider>,
-    )
-    expect(screen.queryByRole('button', { name: 'Histórico' })).not.toBeInTheDocument()
-  })
-
   it('opens the app-name tip from the keyboard', async () => {
     render(
       <ChakraProvider value={defaultSystem}>

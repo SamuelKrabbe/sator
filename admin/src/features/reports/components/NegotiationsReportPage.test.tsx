@@ -102,7 +102,7 @@ describe('NegotiationsReportPage', () => {
 
     it('always shows the supporting text and never calls a negotiation a sale', async () => {
         renderPage({ superuser: true })
-        const note = await screen.findByText(/Não é uma venda concluída/)
+        const note = await screen.findByText(/Não é uma venda fechada/)
         expect(note).toBeVisible()
         await screen.findByText('Detalhamento')
         // The disclaimer is the one place the word may appear.
@@ -243,7 +243,7 @@ describe('NegotiationsReportPage', () => {
         api.anonymizeNegotiationsOfClient.mockResolvedValue({ count: 3 })
         const user = userEvent.setup()
         renderPage({ superuser: true, url: '/reports/negotiations?client=Ana%20Souza' })
-        await user.click(await screen.findByRole('button', { name: 'Anonimizar todas deste cliente' }))
+        await user.click(await screen.findByRole('button', { name: 'Anonimizar todas do cliente' }))
         const dialog = await screen.findByRole('dialog')
         expect(dialog).toHaveTextContent('Anonimizar as negociações de “Ana Souza”?')
         expect(dialog).toHaveTextContent('No período selecionado: 3')

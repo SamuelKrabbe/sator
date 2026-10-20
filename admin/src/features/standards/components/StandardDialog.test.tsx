@@ -97,7 +97,7 @@ describe('StandardDialog duplicate name handling', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Add standard' }));
 
         expect(
-            await screen.findByText('A standard with this name already exists for this brand.'),
+            await screen.findByText('This brand already has a standard with this name.'),
         ).toBeInTheDocument();
         expect(screen.queryByText('Error adding standard')).not.toBeInTheDocument();
     });

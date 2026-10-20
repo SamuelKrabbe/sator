@@ -159,6 +159,35 @@ dropping cloned props — are listed under "Overlays, portals and motion" in the
 root `CLAUDE.md`. One extra that only bites here: `Popover.Trigger` also *merges*
 onClick, so a trigger carrying its own handler fires open twice.
 
+Every form dialog goes through `components/common/FormDialog.tsx`; never
+hand-roll a `Dialog.Root` around a form. Below `md` it is an M3 full-screen
+dialog: a fixed top bar with a close icon, the title and the confirm as a text
+button, the body scrolling under it, safe-area insets on every edge, and no
+footer. From `md`, and at every width for a one-field form
+(`fullScreenBelowMd={false}`: invite, rename), it is a basic dialog with a text
+Cancel and one filled confirm, and no close icon. The confirm is a `type="submit"`
+button bound by `form=`, so Enter in a single-line field submits from either
+layout. `onSubmit` returns `false` when validation fails, and the dialog then
+focuses the first `aria-invalid` field. user-event ignores a `form=`-bound
+submitter on Enter, so jsdom tests click the confirm; check the Enter path in
+Chromium.
+
+The field rules, shared with the auth and profile pages:
+
+- **Optional fields say so in the label** ("Site (opcional)"). Required fields
+  carry no asterisk; `FormField`'s `required` only sets `aria-required`.
+- **Errors follow Google's timing** (`useFieldErrors`): a field's error shows
+  once the field is blurred or the form is submitted, then updates on every
+  keystroke. Submit buttons stay enabled, because a failed submit is what
+  reveals the errors and moves focus (`useFocusFirstInvalid` on a full page).
+  Server answers (a taken name, a failed upload) show at once.
+- **Supporting text sits under the field, and its error replaces it.** A
+  counter appears only where the API enforces a length: the 4-digit code.
+- Logos go through `LogoUploadField`: it holds the type and size check, and its
+  picker and clear control are real buttons.
+- Below `md`, inputs and the combobox are 48px (`recipes.ts` input `md` size),
+  and every radio, switch and checkbox row is at least 48px tall.
+
 ### The logo preview
 
 Clicking a card's logo plate opens `components/common/LogoPreviewDialog.tsx`. It

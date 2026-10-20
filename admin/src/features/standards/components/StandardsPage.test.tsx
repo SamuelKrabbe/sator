@@ -263,7 +263,7 @@ describe('StandardsPage flow', () => {
         const { testUser } = await loginAndGoToStandards()
 
         await screen.findByText('Revestida')
-        await testUser.type(screen.getByPlaceholderText('Buscar padrões...'), 'zzz')
+        await testUser.type(screen.getByPlaceholderText('Buscar padrão…'), 'zzz')
 
         expect(await screen.findByText('Nenhum resultado para a busca')).toBeInTheDocument()
         expect(screen.queryByText('Nenhum padrão cadastrado ainda.')).not.toBeInTheDocument()

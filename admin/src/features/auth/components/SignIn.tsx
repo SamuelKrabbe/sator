@@ -1,8 +1,6 @@
 import {
     Box,
     Button,
-    Field,
-    Flex,
     Input,
     Text,
     VStack,
@@ -13,6 +11,8 @@ import { useNavigate, Link as RouterLink } from "react-router-dom";
 import { toaster, PasswordInput } from "@/components/ui";
 import { login, useAuth } from "@/features/auth";
 import { useLanguage } from "@/i18n";
+import { FormField, useFieldErrors, useFocusFirstInvalid } from "@/components/common";
+import { isEmail } from "@/utils/formRules";
 import { AuthCard } from "./AuthCard";
 
 declare const __APP_NAME__: string
@@ -24,12 +24,23 @@ export function SignIn() {
     const [loading, setLoading] = useState(false);
     const { setUser } = useAuth();
     const { t } = useLanguage();
+    const trimmed = email.trim();
+    const { errorFor, touch, validate } = useFieldErrors({
+        email: trimmed === "" ? t('common.requiredError') : isEmail(trimmed) ? null : t('common.emailError'),
+        password: password === "" ? t('common.requiredError') : null,
+    });
+    const { containerRef, focusFirstInvalid } = useFocusFirstInvalid();
 
     async function handleSubmit(e: React.SyntheticEvent) {
         e.preventDefault();
+        if (loading) return;
+        if (!validate()) {
+            focusFirstInvalid();
+            return;
+        }
         setLoading(true);
         try {
-            const user = await login({ email, password });
+            const user = await login({ email: trimmed, password });
             setUser(user);
 
             toaster.create({
@@ -57,12 +68,9 @@ export function SignIn() {
 
     return (
         <AuthCard icon={MdVerifiedUser} title={__APP_NAME__} subtitle={t('signIn.subtitle')}>
-            <form onSubmit={handleSubmit}>
+            <form ref={containerRef} noValidate onSubmit={handleSubmit}>
                 <VStack gap={4} align="stretch">
-                    <Field.Root required>
-                        <Field.Label textStyle="label" color="text" mb={1}>
-                            {t('signIn.emailLabel')}
-                        </Field.Label>
+                    <FormField label={t('signIn.emailLabel')} errorText={errorFor("email")} required>
                         <Box position="relative" w="full">
                             <Box
                                 position="absolute"
@@ -80,18 +88,15 @@ export function SignIn() {
                                 placeholder={t('signIn.emailPlaceholder')}
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
+                                onBlur={() => touch("email")}
+                                autoComplete="username"
                                 pl={8}
                                 textStyle="body"
                             />
                         </Box>
-                    </Field.Root>
+                    </FormField>
 
-                    <Field.Root required>
-                        <Flex justify="space-between" align="center" mb={1}>
-                            <Field.Label textStyle="label" color="text" mb={0}>
-                                {t('signIn.passwordLabel')}
-                            </Field.Label>
-                        </Flex>
+                    <FormField label={t('signIn.passwordLabel')} errorText={errorFor("password")} required>
                         <Box position="relative" w="full">
                             <Box
                                 position="absolute"
@@ -108,11 +113,13 @@ export function SignIn() {
                                 placeholder={t('signIn.passwordPlaceholder')}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
+                                onBlur={() => touch("password")}
+                                autoComplete="current-password"
                                 pl={8}
                                 textStyle="body"
                             />
                         </Box>
-                    </Field.Root>
+                    </FormField>
 
                     <Text
                         asChild
@@ -135,6 +142,7 @@ export function SignIn() {
                         mt={1}
                         loading={loading}
                         loadingText={t('signIn.submittingButton')}
+                        minH={{ base: 12, md: "auto" }}
                         _hover={{ bg: "primary.hover" }}
                         _active={{ bg: "primary.active" }}
                         textStyle="label"

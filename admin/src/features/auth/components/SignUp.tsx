@@ -159,6 +159,7 @@ export function SignUp() {
                         mt={1}
                         loading={loading}
                         loadingText="Criando conta..."
+                        minH={{ base: 12, md: "auto" }}
                         disabled={passwordMismatch}
                         _hover={{ bg: "primary.hover" }}
                         _active={{ bg: "primary.active" }}

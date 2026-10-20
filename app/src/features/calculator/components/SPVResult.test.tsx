@@ -144,7 +144,7 @@ describe('SPVResult', () => {
             const [{ text }] = share.mock.calls[0] as unknown as [{ text: string }]
             expect(text).toContain('Cultivar: Any')
             expect(text).toContain('Padrão: Outro')
-            expect(text).not.toContain('Sementes totais')
+            expect(text).not.toContain('Total de sementes')
         })
 
         it('records a shared summary as a negotiation, and a dismissed one not at all', async () => {
@@ -181,7 +181,7 @@ describe('SPVResult', () => {
             await user.click(screen.getByRole('button', { name: 'Enviar resumo' }))
 
             const [{ text }] = share.mock.calls[0] as unknown as [{ text: string }]
-            expect(text).toContain('Sementes totais: 150 kg')
+            expect(text).toContain('Total de sementes: 150 kg')
         })
     })
 })

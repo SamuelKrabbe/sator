@@ -87,6 +87,7 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrImageInUse, http.StatusConflict},
 		{ErrImageHashExists, http.StatusConflict},
 		{ErrAlreadySuperuser, http.StatusConflict},
+		{ErrUserNotPending, http.StatusConflict},
 
 		{ErrRateLimitExceeded, http.StatusTooManyRequests},
 		{ErrPasswordResetRateLimitExceeded, http.StatusTooManyRequests},
@@ -133,6 +134,7 @@ func TestCode_StableIdentifiers(t *testing.T) {
 		{ErrInvalidCurrentPassword, "invalid_current_password"},
 		{ErrSlugUnavailable, "slug_unavailable"},
 		{ErrEmailUnavailable, "email_unavailable"},
+		{ErrUserNotPending, "user_not_pending"},
 		{ErrCultivarDetailsExists, "cultivar_details_exists"},
 		{ErrRangeInverted, "range_inverted"},
 		{ErrIntegerRequired, "integer_required"},

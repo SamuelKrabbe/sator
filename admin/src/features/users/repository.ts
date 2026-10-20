@@ -17,6 +17,12 @@ export const UsersRepository = {
     return networkItem;
   },
 
+  async resendInvite(id: string): Promise<UserResponse> {
+    const networkItem = await api.resendInvite(id);
+    await userCache.cacheUser(networkItem);
+    return networkItem;
+  },
+
   async updateUser(id: string, data: UpdateUserRequest): Promise<UserResponse> {
     const networkItem = await api.updateUser(id, data);
     await userCache.cacheUser(networkItem);

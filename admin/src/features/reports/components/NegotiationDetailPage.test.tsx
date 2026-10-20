@@ -59,7 +59,7 @@ describe('NegotiationDetailPage', () => {
         expect(screen.getByText('BRS Piatã')).toBeInTheDocument()
         expect(screen.getByText('Padrão MAPA')).toBeInTheDocument()
         expect(screen.getByText('A lanço')).toBeInTheDocument()
-        expect(screen.getByText('Pureza (%)')).toBeInTheDocument()
+        expect(screen.getByText('Ponto de pureza (%)')).toBeInTheDocument()
     })
 
     it('lists every send of the quote, oldest first, with its own label', async () => {

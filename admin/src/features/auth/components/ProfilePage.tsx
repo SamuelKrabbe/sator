@@ -10,7 +10,7 @@ import {
     Image,
     Spinner,
 } from "@chakra-ui/react";
-import { useRef, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     MdAccountCircle,
@@ -23,7 +23,7 @@ import {
     MdPhotoCamera,
 } from "react-icons/md";
 import { toaster, PasswordInput } from "@/components/ui";
-import { FormField } from "@/components/common";
+import { FormField, useFieldErrors, useFocusFirstInvalid } from "@/components/common";
 // Direct path: the barrel re-exports AccountSurface, which imports this file back,
 // and the cycle only resolves because every binding is a hoisted function.
 import { usePageHeader } from "@/components/layout/PageHeaderContext";
@@ -121,6 +121,14 @@ export function ProfilePage() {
     const [pwLoading, setPwLoading] = useState(false);
     const [pwSuccess, setPwSuccess] = useState(false);
     const [pwError, setPwError] = useState<string | null>(null);
+    const nameFields = useFieldErrors({ name: name.trim() ? null : t('profile.nameEmptyError') });
+    const nameFocus = useFocusFirstInvalid();
+    const pwFields = useFieldErrors({
+        current: currentPassword ? null : t('profile.passwordCurrentRequired'),
+        next: newPassword.length < 8 ? t('profile.passwordTooShort') : null,
+        confirm: confirmPassword !== newPassword ? t('profile.passwordMismatch') : null,
+    });
+    const pwFocus = useFocusFirstInvalid();
 
     const avatarInputRef = useRef<HTMLInputElement>(null);
     const [avatarLoading, setAvatarLoading] = useState(false);
@@ -238,11 +246,13 @@ export function ProfilePage() {
         }
     };
 
-    const handleNameSave = async () => {
+    const handleNameSave = async (e: FormEvent) => {
+        e.preventDefault();
+        if (nameLoading) return;
         setNameError(null);
         setNameSuccess(false);
-        if (!name.trim()) {
-            setNameError(t('profile.nameEmptyError'));
+        if (!nameFields.validate()) {
+            nameFocus.focusFirstInvalid();
             return;
         }
         setNameLoading(true);
@@ -259,19 +269,13 @@ export function ProfilePage() {
         }
     };
 
-    const handlePasswordSave = async () => {
+    const handlePasswordSave = async (e: FormEvent) => {
+        e.preventDefault();
+        if (pwLoading) return;
         setPwError(null);
         setPwSuccess(false);
-        if (!currentPassword) {
-            setPwError(t('profile.passwordCurrentRequired'));
-            return;
-        }
-        if (newPassword.length < 8) {
-            setPwError(t('profile.passwordTooShort'));
-            return;
-        }
-        if (newPassword !== confirmPassword) {
-            setPwError(t('profile.passwordMismatch'));
+        if (!pwFields.validate()) {
+            pwFocus.focusFirstInvalid();
             return;
         }
         setPwLoading(true);
@@ -281,6 +285,7 @@ export function ProfilePage() {
             setCurrentPassword("");
             setNewPassword("");
             setConfirmPassword("");
+            pwFields.reset();
             setTimeout(() => setPwSuccess(false), 3000);
         } catch (err) {
             console.log(err instanceof Error ? err.message : "");
@@ -419,111 +424,123 @@ export function ProfilePage() {
                         </Box>
 
                         <SectionCard icon={<MdAccountCircle size={16} />} title={t('profile.displayNameSectionTitle')}>
-                            <Stack gap={4}>
-                                <FormField label={t('profile.nameField')}>
-                                    <Input
-                                        value={name}
-                                        onChange={(e) => setName(e.target.value)}
-                                        placeholder={t('profile.namePlaceholder')}
-                                        onKeyDown={(e) => e.key === "Enter" && handleNameSave()}
-                                    />
-                                </FormField>
+                            <form ref={nameFocus.containerRef} noValidate onSubmit={handleNameSave}>
+                                <Stack gap={4}>
+                                    <FormField label={t('profile.nameField')} errorText={nameFields.errorFor("name")} required>
+                                        <Input
+                                            value={name}
+                                            onChange={(e) => setName(e.target.value)}
+                                            onBlur={() => nameFields.touch("name")}
+                                            autoComplete="name"
+                                            placeholder={t('profile.namePlaceholder')}
+                                        />
+                                    </FormField>
 
-                                {nameError && <StatusBanner type="error" message={nameError} />}
-                                {nameSuccess && <StatusBanner type="success" message={t('profile.nameUpdatedSuccess')} />}
+                                    {nameError && <StatusBanner type="error" message={nameError} />}
+                                    {nameSuccess && <StatusBanner type="success" message={t('profile.nameUpdatedSuccess')} />}
 
-                                <Flex justify={{ base: "stretch", md: "flex-end" }}>
-                                    <Button
-                                        bg="primary"
-                                        color="onPrimary"
-                                        _hover={{ bg: "primaryHover" }}
-                                        size="sm"
-                                        px={4}
-                                        textStyle="body"
-                                        borderRadius="control"
-                                        onClick={handleNameSave}
-                                        loading={nameLoading}
-                                        w={{ base: "full", md: "auto" }}
-                                    >
-                                        {t('profile.saveChanges')}
-                                    </Button>
-                                </Flex>
-                            </Stack>
+                                    <Flex justify={{ base: "stretch", md: "flex-end" }}>
+                                        <Button
+                                            bg="primary"
+                                            color="onPrimary"
+                                            _hover={{ bg: "primaryHover" }}
+                                            size="sm"
+                                            px={4}
+                                            textStyle="body"
+                                            borderRadius="control"
+                                            type="submit"
+                                            minH={{ base: 12, md: "auto" }}
+                                            loading={nameLoading}
+                                            w={{ base: "full", md: "auto" }}
+                                        >
+                                            {t('profile.saveChanges')}
+                                        </Button>
+                                    </Flex>
+                                </Stack>
+                            </form>
                         </SectionCard>
 
                         <SectionCard icon={<MdLock size={16} />} title={t('profile.passwordSectionTitle')}>
-                            <Stack gap={4}>
-                                <FormField label={t('profile.currentPasswordLabel')}>
-                                    <PasswordInput
-                                        value={currentPassword}
-                                        onChange={(e) => setCurrentPassword(e.target.value)}
-                                        placeholder="••••••••"
-                                    />
-                                </FormField>
+                            <form ref={pwFocus.containerRef} noValidate onSubmit={handlePasswordSave}>
+                                <Stack gap={4}>
+                                    <FormField label={t('profile.currentPasswordLabel')} errorText={pwFields.errorFor("current")} required>
+                                        <PasswordInput
+                                            value={currentPassword}
+                                            onChange={(e) => setCurrentPassword(e.target.value)}
+                                            onBlur={() => pwFields.touch("current")}
+                                            autoComplete="current-password"
+                                            placeholder="••••••••"
+                                        />
+                                    </FormField>
 
-                                <Separator />
+                                    <Separator />
 
-                                <FormField label={t('profile.newPasswordLabel')}>
-                                    <PasswordInput
-                                        value={newPassword}
-                                        onChange={(e) => setNewPassword(e.target.value)}
-                                        placeholder={t('profile.newPasswordPlaceholder')}
-                                    />
-                                </FormField>
+                                    <FormField label={t('profile.newPasswordLabel')} errorText={pwFields.errorFor("next")} required>
+                                        <PasswordInput
+                                            value={newPassword}
+                                            onChange={(e) => setNewPassword(e.target.value)}
+                                            onBlur={() => pwFields.touch("next")}
+                                            autoComplete="new-password"
+                                            placeholder={t('profile.newPasswordPlaceholder')}
+                                        />
+                                    </FormField>
 
-                                <FormField label={t('profile.confirmNewPasswordLabel')}>
-                                    <PasswordInput
-                                        value={confirmPassword}
-                                        onChange={(e) => setConfirmPassword(e.target.value)}
-                                        placeholder={t('profile.confirmNewPasswordPlaceholder')}
-                                        onKeyDown={(e) => e.key === "Enter" && handlePasswordSave()}
-                                    />
-                                </FormField>
+                                    <FormField label={t('profile.confirmNewPasswordLabel')} errorText={pwFields.errorFor("confirm")} required>
+                                        <PasswordInput
+                                            value={confirmPassword}
+                                            onChange={(e) => setConfirmPassword(e.target.value)}
+                                            onBlur={() => pwFields.touch("confirm")}
+                                            autoComplete="new-password"
+                                            placeholder={t('profile.confirmNewPasswordPlaceholder')}
+                                        />
+                                    </FormField>
 
-                                {newPassword.length > 0 && (
-                                    <Flex gap={1} align="center">
-                                        {[...Array(4)].map((_, i) => {
-                                            const strength = Math.min(Math.floor(newPassword.length / 3), 4);
-                                            // Three roles across four segments: the top two steps are both "strong enough",
-                                            // and there is no fourth semantic tone to invent one from.
-                                            const tones = ["danger", "warning", "success", "success"];
-                                            return (
-                                                <Box
-                                                    key={i}
-                                                    h="3px"
-                                                    flex={1}
-                                                    borderRadius="full"
-                                                    bg={i < strength ? tones[strength - 1] : "border"}
-                                                    transition="background 0.2s"
-                                                />
-                                            );
-                                        })}
-                                        <Text textStyle="label" color="muted" ml={1} whiteSpace="nowrap">
-                                            {newPassword.length < 4 ? t('profile.strengthWeak') : newPassword.length < 8 ? t('profile.strengthFair') : newPassword.length < 12 ? t('profile.strengthGood') : t('profile.strengthStrong')}
-                                        </Text>
+                                    {newPassword.length > 0 && (
+                                        <Flex gap={1} align="center">
+                                            {[...Array(4)].map((_, i) => {
+                                                const strength = Math.min(Math.floor(newPassword.length / 3), 4);
+                                                // Three roles across four segments: the top two steps are both "strong enough",
+                                                // and there is no fourth semantic tone to invent one from.
+                                                const tones = ["danger", "warning", "success", "success"];
+                                                return (
+                                                    <Box
+                                                        key={i}
+                                                        h="3px"
+                                                        flex={1}
+                                                        borderRadius="full"
+                                                        bg={i < strength ? tones[strength - 1] : "border"}
+                                                        transition="background 0.2s"
+                                                    />
+                                                );
+                                            })}
+                                            <Text textStyle="label" color="muted" ml={1} whiteSpace="nowrap">
+                                                {newPassword.length < 4 ? t('profile.strengthWeak') : newPassword.length < 8 ? t('profile.strengthFair') : newPassword.length < 12 ? t('profile.strengthGood') : t('profile.strengthStrong')}
+                                            </Text>
+                                        </Flex>
+                                    )}
+
+                                    {pwError && <StatusBanner type="error" message={pwError} />}
+                                    {pwSuccess && <StatusBanner type="success" message={t('profile.passwordUpdatedSuccess')} />}
+
+                                    <Flex justify={{ base: "stretch", md: "flex-end" }}>
+                                        <Button
+                                            bg="primary"
+                                            color="onPrimary"
+                                            _hover={{ bg: "primaryHover" }}
+                                            size="sm"
+                                            px={4}
+                                            textStyle="body"
+                                            borderRadius="control"
+                                            type="submit"
+                                            minH={{ base: 12, md: "auto" }}
+                                            loading={pwLoading}
+                                            w={{ base: "full", md: "auto" }}
+                                        >
+                                            {t('profile.changePasswordButton')}
+                                        </Button>
                                     </Flex>
-                                )}
-
-                                {pwError && <StatusBanner type="error" message={pwError} />}
-                                {pwSuccess && <StatusBanner type="success" message={t('profile.passwordUpdatedSuccess')} />}
-
-                                <Flex justify={{ base: "stretch", md: "flex-end" }}>
-                                    <Button
-                                        bg="primary"
-                                        color="onPrimary"
-                                        _hover={{ bg: "primaryHover" }}
-                                        size="sm"
-                                        px={4}
-                                        textStyle="body"
-                                        borderRadius="control"
-                                        onClick={handlePasswordSave}
-                                        loading={pwLoading}
-                                        w={{ base: "full", md: "auto" }}
-                                    >
-                                        {t('profile.changePasswordButton')}
-                                    </Button>
-                                </Flex>
-                            </Stack>
+                                </Stack>
+                            </form>
                         </SectionCard>
 
                         {/* Outside the rows group: the surface's one leaving action, set apart as

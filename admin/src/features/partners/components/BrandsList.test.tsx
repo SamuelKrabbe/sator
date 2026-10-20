@@ -224,7 +224,7 @@ describe('BrandsList flow', () => {
         const { testUser } = await loginAndGoToBrands()
         await screen.findByText('Nova Safra')
 
-        await testUser.type(await screen.findByPlaceholderText('Buscar marca ou proprietário...'), 'zzz')
+        await testUser.type(await screen.findByPlaceholderText('Buscar marca ou proprietário…'), 'zzz')
 
         expect(await screen.findByText('Nenhum resultado para a busca')).toBeInTheDocument()
         expect(screen.queryByText('Nenhuma marca ainda')).not.toBeInTheDocument()
@@ -247,7 +247,7 @@ describe('BrandsList flow', () => {
         await screen.findByText('Nova Safra')
         expect(screen.getByText('Ponto Alto')).toBeInTheDocument()
 
-        await testUser.type(screen.getByPlaceholderText('Buscar marca ou proprietário...'), 'Green Fields')
+        await testUser.type(screen.getByPlaceholderText('Buscar marca ou proprietário…'), 'Green Fields')
 
         await waitFor(() => expect(screen.queryByText('Nova Safra')).not.toBeInTheDocument())
         expect(screen.getByText('Ponto Alto')).toBeInTheDocument()
@@ -403,7 +403,7 @@ describe('Brands and their codes', () => {
         const { testUser } = await loginAndGoToBrands()
         await screen.findByText('Ponto Alto')
         await pickCardAction(testUser, 'Excluir marca')
-        expect(await screen.findByText(/códigos do próprio dono \(2\)/)).toBeInTheDocument()
+        expect(await screen.findByText(/códigos do proprietário dela \(2\)/)).toBeInTheDocument()
     })
 
     it('explains a refused delete by its code, not its message', async () => {

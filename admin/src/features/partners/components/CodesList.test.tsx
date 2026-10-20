@@ -265,7 +265,7 @@ describe('CodesList', () => {
         const { testUser } = await loginAndGoToCodes()
         await screen.findByText('4321')
 
-        await testUser.type(await screen.findByPlaceholderText('Buscar parceiro, marca ou código...'), 'zzz')
+        await testUser.type(await screen.findByPlaceholderText('Buscar parceiro, marca ou código…'), 'zzz')
 
         expect(await screen.findByText('Nenhum resultado para a busca')).toBeInTheDocument()
         expect(screen.queryByText('Nenhum código ainda')).not.toBeInTheDocument()

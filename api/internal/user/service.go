@@ -22,6 +22,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+const inviteTTL = 48 * time.Hour
+
 type UserService struct {
 	db  helpers.PGXTransactor
 	q   sqlc.Querier
@@ -92,7 +94,7 @@ func (s *UserService) CreateInvitedUser(
 	}
 
 	inviteToken := uuid.New()
-	inviteExpiry := time.Now().Add(48 * time.Hour)
+	inviteExpiry := time.Now().Add(inviteTTL)
 
 	// The lookup compares case-insensitively, so this also refuses a case-only duplicate.
 	_, err = qtx.GetUserByEmail(ctx, email)
@@ -117,7 +119,62 @@ func (s *UserService) CreateInvitedUser(
 		return UserModel{}, false, fmt.Errorf("creating user: %w", err)
 	}
 
-	return s.finishInviteFlow(tx, qtx, ctx, actorID, dbUser, email, inviteToken, inviteExpiry, resolvedAppURL, lang)
+	return s.finishInviteFlow(tx, qtx, ctx, actorID, "user_created", dbUser, email, inviteToken, inviteExpiry, resolvedAppURL, lang)
+}
+
+// The new token replaces the old one in the same statement, so the earlier link stops
+// working the moment this commits.
+func (s *UserService) ResendInvite(
+	ctx context.Context,
+	actorID, targetID uuid.UUID,
+	appURL string,
+	lang string,
+) (UserModel, bool, error) {
+	resolvedAppURL, err := s.resolveInviteAppURL(appURL)
+	if err != nil {
+		return UserModel{}, false, err
+	}
+
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return UserModel{}, false, fmt.Errorf("starting transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	qtx := sqlc.New(tx)
+
+	if err := s.requireSuperuser(qtx, ctx, actorID); err != nil {
+		return UserModel{}, false, err
+	}
+
+	target, err := qtx.GetUserByID(ctx, targetID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return UserModel{}, false, myerrors.ErrUserNotFound
+		}
+		return UserModel{}, false, fmt.Errorf("getting user: %w", err)
+	}
+	if target.InviteToken == nil {
+		return UserModel{}, false, myerrors.ErrUserNotPending
+	}
+
+	inviteToken := uuid.New()
+	inviteExpiry := time.Now().Add(inviteTTL)
+
+	dbUser, err := qtx.ReissueUserInvite(ctx, sqlc.ReissueUserInviteParams{
+		ID:                   targetID,
+		InviteToken:          &inviteToken,
+		InviteTokenExpiresAt: &inviteExpiry,
+	})
+	if err != nil {
+		// Accepted between the read above and this write.
+		if errors.Is(err, pgx.ErrNoRows) {
+			return UserModel{}, false, myerrors.ErrUserNotPending
+		}
+		return UserModel{}, false, fmt.Errorf("reissuing invite: %w", err)
+	}
+
+	return s.finishInviteFlow(tx, qtx, ctx, actorID, "user_invite_resent", dbUser, dbUser.Email, inviteToken, inviteExpiry, resolvedAppURL, lang)
 }
 
 func (s *UserService) UpdateUser(
@@ -571,6 +628,7 @@ func (s *UserService) finishInviteFlow(
 	qtx *sqlc.Queries,
 	ctx context.Context,
 	actorID uuid.UUID,
+	eventType string,
 	dbUser sqlc.User,
 	email string,
 	inviteToken uuid.UUID,
@@ -583,7 +641,7 @@ func (s *UserService) finishInviteFlow(
 	inviteExpiryInHours := int64(math.Round(time.Until(inviteExpiry).Hours()))
 
 	event, err := qtx.CreateEvent(ctx, sqlc.CreateEventParams{
-		Type:      "user_created",
+		Type:      eventType,
 		Entity:    "users",
 		CreatedBy: actorID,
 	})

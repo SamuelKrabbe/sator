@@ -303,7 +303,8 @@ the terms gate, marks a brand-new seller's newest entry as seen. Nothing opens b
 ### Calculation history
 
 Each Calculate writes to a device-only history (`features/history`), shown from the
-header as a bottom sheet. It lives in its own IndexedDB database, `${appName}_local`,
+header on every tab as a bottom sheet (it holds comparisons too, so it is no
+calculator-only action). It lives in its own IndexedDB database, `${appName}_local`,
 because a `DB_VERSION` bump in `lib/db` would break a rollback: IndexedDB cannot
 downgrade. Writes run through one queue in `useHistorySession`, so two quick
 Calculates cannot both create an entry.

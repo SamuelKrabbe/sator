@@ -116,7 +116,7 @@ describe('FooterPage', () => {
         expect(Array.from(preview.querySelectorAll('[data-entry-id]'), (el) => el.getAttribute('data-entry-id')))
             .toEqual(['entry-basso', 'entry-mhm'])
         expect(screen.getAllByRole('listitem').map((li) => li.firstElementChild?.textContent)).toEqual(['1', '2'])
-        expect(screen.getByText(/O primeiro fica à esquerda/)).toBeInTheDocument()
+        expect(screen.getByText(/A primeira fica à esquerda/)).toBeInTheDocument()
     })
 
     it('moves an entry from the menu on a phone, sending every id in the new order', async () => {
@@ -127,7 +127,7 @@ describe('FooterPage', () => {
         await user.click((await screen.findAllByRole('button', { name: 'Mais ações' }))[0])
         await user.click(await screen.findByRole('menuitem', { name: 'Mover para baixo' }))
 
-        expect(reorderFooterEntriesMock).toHaveBeenCalledWith(['entry-mhm', 'entry-basso'])
+        await waitFor(() => expect(reorderFooterEntriesMock).toHaveBeenCalledWith(['entry-mhm', 'entry-basso']))
         await waitFor(() => expect(rowNames()).toEqual(['MHM', 'Basso']))
     })
 
@@ -211,8 +211,11 @@ describe('FooterPage', () => {
         fireEvent.change(within(dialog).getByLabelText('Logo', { selector: 'input' }), { target: { files: [logo] } })
         const site = within(dialog).getByPlaceholderText('https://empresa.com.br')
         await user.type(site, 'mhm.example')
+        expect(within(dialog).queryByText('Use o endereço completo, começando com https://')).toBeNull()
+        await user.click(within(dialog).getByRole('button', { name: 'Adicionar' }))
         expect(within(dialog).getByText('Use o endereço completo, começando com https://')).toBeInTheDocument()
-        expect(within(dialog).getByRole('button', { name: 'Adicionar' })).toBeDisabled()
+        expect(site).toHaveFocus()
+        expect(createFooterEntryMock).not.toHaveBeenCalled()
 
         await user.clear(site)
         await user.type(site, 'https://mhm.example')

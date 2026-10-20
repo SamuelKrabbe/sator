@@ -6,11 +6,11 @@
 
 Esta Política de Privacidad describe cómo las aplicaciones **Sator** y **Sator Admin** (anteriormente conocidas como **Calculadora SPV** y **Calculadora SPV Admin**) recopilan, utilizan, almacenan y protegen los datos personales de sus usuarios.
 
-Está redactada conforme a la Ley General de Protección de Datos de Brasil (Lei nº 13.709/2018 — LGPD).
+Está redactada conforme a la Ley General de Protección de Datos Personales de Brasil (Ley n.º 13.709/2018 — LGPD) y al Marco Civil de Internet de Brasil (Ley n.º 12.965/2014).
 
 ---
 
-## 2. Responsable del tratamiento y Encargado
+## 2. Responsable del tratamiento y Delegado de Protección de Datos
 
 El **Responsable del tratamiento** (*Controlador*) de los datos personales tratados por las aplicaciones es:
 
@@ -20,12 +20,12 @@ Rua Cinderela, 152 — Carandá Bosque, Campo Grande/MS, CEP 79032-520, Brasil
 
 El Responsable es quien determina las finalidades y los medios del tratamiento, conforme al art. 5, VI, de la LGPD.
 
-El **Encargado de la Protección de Datos Personales** (*Encarregado*, art. 41 de la LGPD), responsable de recibir comunicaciones de los titulares y de la autoridad brasileña de protección de datos (ANPD), es:
+El **Delegado de Protección de Datos** (*Encarregado*, art. 41 de la LGPD), responsable de recibir comunicaciones de los titulares y de la autoridad brasileña de protección de datos (ANPD), es:
 
 **Samuel de Oliveira Krabbe**
 **Correo electrónico:** [suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)
 
-Sator y Sator Admin son sistemas desarrollados para apoyar procesos relacionados con la gestión y el uso de información sobre semillas forrajeras, marcas, socios y cultivares.
+Sator y Sator Admin son sistemas desarrollados para apoyar procesos relacionados con la gestión y el uso de información sobre semillas forrajeras, marcas, distribuidores y cultivares.
 
 ---
 
@@ -41,23 +41,23 @@ Según la aplicación utilizada, podrán recopilarse:
 * Dirección de correo electrónico
 * Contraseña (almacenada de forma protegida)
 * Foto de perfil (opcional)
-* Función del usuario dentro del sistema (Owner o User)
+* Indicación de superusuario, el permiso que permite gestionar a otros usuarios y consultar los datos que identifican a los clientes en las negociaciones (sección 3.2)
 
 Además, los usuarios con permiso adecuado podrán registrar:
 
 * Marcas
-* Socios
+* Distribuidores
 * Cultivares
-* Logotipos de marcas y socios
+* Logotipos de marcas y distribuidores
 * Códigos de acceso a la aplicación Sator
 * Entradas del pie de página de las aplicaciones y los informes (nombre, logotipo y sitio web de las empresas acreditadas)
 * Otros usuarios autorizados a utilizar el sistema administrativo
 
 #### Sator
 
-La aplicación Sator utiliza un sistema propio de autenticación mediante código de acceso. Cada código se emite para un socio — la empresa propietaria de la marca o una tienda que la revende — y está vinculado a una marca.
+La aplicación Sator utiliza un sistema propio de autenticación mediante código de acceso. Cada código se emite para un distribuidor — la empresa propietaria de la marca o una tienda que la revende — y está vinculado a una marca.
 
-Durante su uso podrán introducirse datos como:
+Durante su uso podrán ingresarse datos como:
 
 * Nombre del cliente y nombre de la finca, escritos por el usuario para figurar en el informe;
 * Datos relacionados con los cultivares seleccionados y con los cálculos realizados;
@@ -69,47 +69,47 @@ La aplicación guarda, solo en el dispositivo del usuario, el historial de los c
 
 ### 3.2 Registro de negociaciones
 
-Cada vez que un informe en PDF se comparte o se descarga en la aplicación Sator, incluso cuando se reenvía desde el historial, el envío se registra en el servidor del Responsable como una **negociación**. El registro contiene:
+Cada vez que, en la aplicación Sator, un informe en PDF se comparte o se descarga, incluso cuando se reenvía desde el historial, o un resumen en texto se comparte o se copia, el envío se registra en el servidor del Responsable como una **negociación**. El registro contiene:
 
-* el nombre del cliente y el de la finca, tal como los escribió el usuario, que pueden quedar en blanco;
-* el cultivar, el estándar, el método de siembra y todos los datos y resultados del cálculo o de los cálculos que figuran en el informe;
-* el volumen, en kilogramos, y el valor correspondientes al área informada, en la moneda que muestra la aplicación;
-* si el informe se compartió o se descargó;
-* el código de acceso utilizado y, a través de él, el socio y la marca, con los nombres que tenían en la fecha del envío;
+* el nombre del cliente y el de la finca, tal como los escribió el usuario, que pueden quedar en blanco y solo figuran en los informes en PDF, nunca en los resúmenes en texto;
+* el cultivar, el estándar, el método de siembra y todos los datos y resultados del cálculo o de los cálculos que figuran en el informe o en el resumen;
+* el volumen, en kilogramos, y el valor correspondientes al área indicada, en la moneda que muestra la aplicación;
+* el formato (informe en PDF o resumen en texto) y si se compartió, se descargó o se copió;
+* el código de acceso utilizado y, a través de él, el distribuidor y la marca, con los nombres que tenían en la fecha del envío;
 * la ubicación aproximada del dispositivo (ciudad, estado y país), derivada de la dirección IP en el momento en que el registro llega al servidor, sin que la dirección IP se almacene;
 * la fecha y hora del envío y de la recepción.
 
-Una negociación solo indica que se envió o descargó un informe; no indica que se haya concretado una venta.
+Una negociación solo indica que se envió, descargó o copió un informe o un resumen; no indica que se haya concretado una venta.
 
-Los registros sirven para el seguimiento comercial de la actividad de los vendedores y de las marcas. Los totales y las estadísticas pueden ser consultados por los usuarios de Sator Admin; los datos que identifican al cliente (el nombre del cliente y el de la finca) solo son accesibles para los usuarios con permiso de superusuario, otorgado por el Responsable.
+Los registros sirven para el seguimiento comercial de la actividad de los vendedores y de las marcas. Los totales y las estadísticas pueden ser consultados por los usuarios de Sator Admin; los datos que identifican al cliente (el nombre del cliente y el de la finca) solo son accesibles para los usuarios de Sator Admin con permiso de superusuario.
 
 Sin conexión a internet, el registro se guarda en el dispositivo del usuario y se envía automáticamente cuando haya conexión y una sesión de la misma marca, incluso después de cerrada la sesión en la que se envió el informe. Un registro no enviado en 30 días se elimina del dispositivo.
 
-El cliente cuyo nombre figura en una negociación también es titular de datos personales y puede ejercer los derechos de la sección 10 por el canal indicado en la sección 16. El propio informe en PDF lleva una línea que avisa al cliente de este registro e indica ese canal.
+El cliente cuyo nombre figura en una negociación también es titular de datos personales y puede ejercer los derechos de la sección 10 por el canal indicado en la sección 16. El informe en PDF que lleva el nombre del cliente o el de la finca incluye una línea que avisa al cliente de este registro e indica ese canal.
 
 ### 3.3 Envío de comentarios
 
-Los usuarios autenticados pueden enviar comentarios, sugerencias o informes de problemas directamente desde las aplicaciones.
+Los usuarios de la aplicación Sator pueden enviar comentarios, sugerencias o informes de problemas desde la propia aplicación.
 
-Estos mensajes incluyen la categoría seleccionada, el texto escrito por el usuario y la identificación del remitente (la dirección de correo electrónico, en Sator Admin; el nombre de la marca y su código de acceso, en Sator).
+Estos mensajes incluyen la categoría seleccionada, el texto escrito por el usuario y la identificación del remitente: el nombre de la marca y el código de acceso utilizado, que figuran completos en el correo electrónico que recibe el soporte.
 
-Los comentarios se envían por correo electrónico al equipo de soporte y **no se almacenan en la base de datos del sistema**.
+Los comentarios se envían por correo electrónico al buzón de soporte (sección 16), a través de los proveedores indicados en la sección 6, y **no se almacenan en la base de datos del sistema**. En el buzón, los mensajes se conservan durante el plazo indicado en la sección 7.
 
-Cuando se envían sin conexión a internet, podrán quedar almacenados temporalmente en el dispositivo del usuario hasta que se restablezca la conexión, momento en que se enviarán automáticamente.
+Cuando se envían sin conexión a internet, los comentarios se guardan en el dispositivo del usuario y se envían automáticamente cuando haya conexión y una sesión de la misma marca, incluso después de cerrada la sesión en la que se escribieron.
 
 ---
 
 ## 4. Datos recopilados automáticamente
 
-Para garantizar el funcionamiento adecuado del sistema y aumentar su seguridad, podrán recopilarse automáticamente informaciones como:
+Para garantizar el funcionamiento adecuado del sistema y aumentar su seguridad, podrá recopilarse automáticamente información como:
 
 * Dirección IP;
 * Ubicación aproximada derivada de la dirección IP (país, estado y, cuando esté disponible, ciudad);
 * Idioma del dispositivo;
 * Sistema operativo;
 * Navegador utilizado;
-* Tipo de dispositivo (teléfono, tableta u ordenador);
-* Zona horaria informada por el navegador;
+* Tipo de dispositivo (celular, tableta o computadora);
+* Zona horaria indicada por el navegador;
 * Identificador aleatorio del dispositivo, generado por la aplicación Sator (sección 4.3);
 * Fecha y hora de acceso;
 * Información técnica necesaria para el diagnóstico de errores;
@@ -118,44 +118,44 @@ Para garantizar el funcionamiento adecuado del sistema y aumentar su seguridad, 
 
 ### 4.1 Registros de acceso
 
-Cada entrada en la aplicación Sator genera un registro que contiene la dirección IP, la ubicación aproximada derivada de ella, el navegador, el sistema operativo, el tipo de dispositivo, la zona horaria informada por el navegador y la fecha y hora del acceso, asociado al código de acceso utilizado y, a través de él, al socio que lo recibió y a la marca.
+Cada inicio de sesión en la aplicación Sator genera un registro que contiene la dirección IP, la ubicación aproximada derivada de ella, el navegador, el sistema operativo, el tipo de dispositivo, la zona horaria indicada por el navegador y la fecha y hora del acceso, asociado al código de acceso utilizado y, a través de él, al distribuidor que lo recibió y a la marca.
 
-Estos registros se conservan durante el plazo indicado en la sección 7 y se utilizan para seguridad, prevención del fraude y elaboración de estadísticas agregadas de uso por código de acceso y por marca (por ejemplo, la proporción de accesos desde teléfonos o por región).
+Estos registros se conservan durante el plazo indicado en la sección 7 y se utilizan para seguridad, prevención del fraude y elaboración de estadísticas agregadas de uso por código de acceso y por marca (por ejemplo, la proporción de accesos desde celulares o por región).
 
 La ubicación aproximada se obtiene en el propio servidor del Responsable, a partir de una base de datos MaxMind GeoLite2 descargada previamente. **Ningún dato de usuario se envía a MaxMind para esa consulta.**
 
 ### 4.2 Registro de aceptación
 
-Cuando el usuario acepta esta Política y los Términos de Uso, se registran la cuenta (en Sator Admin) o el código de acceso (en Sator) utilizados, la versión de los documentos aceptada y la fecha y hora de la aceptación. Este registro sirve para acreditar la aceptación y no contiene dirección IP ni datos del dispositivo.
+Cuando el usuario acepta esta Política y los Términos de Uso, se registran la cuenta (en Sator Admin) o el código de acceso (en Sator) utilizados, la versión de los documentos aceptada, un resumen criptográfico (hash) del texto aceptado y la fecha y hora de la aceptación. Este registro sirve para acreditar la aceptación y no contiene dirección IP ni datos del dispositivo.
 
 ### 4.3 Registro de uso diario
 
-Una vez al día, al abrirse o reanudarse, la aplicación Sator informa al servidor de que fue utilizada. El registro contiene el código de acceso utilizado (y, a través de él, el socio y la marca), la fecha, un identificador aleatorio del dispositivo, la ubicación aproximada derivada de la dirección IP (país, estado y, cuando esté disponible, ciudad), el navegador, el sistema operativo y el tipo de dispositivo. La dirección IP no se almacena en este registro.
+Una vez al día, al abrirse o reanudarse, la aplicación Sator informa al servidor que fue utilizada. El registro contiene el código de acceso utilizado (y, a través de él, el distribuidor y la marca), la fecha y hora, un identificador aleatorio del dispositivo, la ubicación aproximada derivada de la dirección IP (país, estado y, cuando esté disponible, ciudad), el navegador, el sistema operativo y el tipo de dispositivo. La dirección IP no se almacena en este registro.
 
 El identificador del dispositivo es un número aleatorio generado por la propia aplicación, no derivado de datos del usuario ni del aparato; sirve para contar aparatos, no para identificar personas, y se sustituye por uno nuevo cuando se borran los datos de la aplicación en el navegador.
 
-Estos registros sirven para elaborar estadísticas de uso por código de acceso, marca, socio y región, y se conservan durante el plazo indicado en la sección 7. Al término de ese plazo, solo quedan totales mensuales de días de uso por código de acceso y por ciudad, sin identificador de dispositivo.
+Estos registros sirven para elaborar estadísticas de uso por código de acceso, marca, distribuidor y región, y se conservan durante el plazo indicado en la sección 7. Al término de ese plazo, solo quedan totales mensuales de días de uso por código de acceso y por ciudad, sin identificador de dispositivo.
 
 ---
 
 ## 5. Finalidades y bases legales
 
-Conforme a los arts. 7 y 9 de la LGPD, cada finalidad se apoya en una base legal específica:
+Conforme a los arts. 7 y 9 de la LGPD, cada finalidad tiene una base legal específica:
 
 | Finalidad | Base legal |
 | --- | --- |
-| Autenticación, control de permisos, mantenimiento de sesiones y recuperación de acceso | Ejecución de contrato (art. 7, V) |
-| Generación de informes y demás funcionalidades contratadas | Ejecución de contrato (art. 7, V) |
-| Conservación de registros de acceso a aplicaciones de internet | Cumplimiento de obligación legal (art. 7, II), conforme al art. 15 de la Lei nº 12.965/2014 (Marco Civil de Internet) |
-| Prevención del fraude, seguridad del titular y auditoría | Interés legítimo (art. 7, IX) y prevención del fraude (art. 11, II, "g", cuando corresponda) |
+| Autenticación, control de permisos, mantenimiento de sesiones y recuperación de acceso | Interés legítimo (art. 7, IX) del Responsable y de las empresas clientes en prestar y utilizar el servicio contratado; ejecución de contrato (art. 7, V), cuando el propio usuario sea parte del contrato con el Responsable |
+| Generación de informes y demás funcionalidades contratadas | Interés legítimo (art. 7, IX) del Responsable y de las empresas clientes en prestar y utilizar el servicio contratado; ejecución de contrato (art. 7, V), cuando el propio usuario sea parte del contrato con el Responsable |
+| Conservación de registros de acceso a aplicaciones de internet | Cumplimiento de obligación legal (art. 7, II), conforme al art. 15 del Marco Civil de Internet de Brasil (Ley n.º 12.965/2014) |
+| Prevención del fraude, seguridad de los sistemas y de los titulares y auditoría | Interés legítimo (art. 7, IX) |
 | Soporte técnico y mejora continua de las aplicaciones | Interés legítimo (art. 7, IX) |
 | Análisis estadístico de uso y planificación comercial | Interés legítimo (art. 7, IX), utilizando preferentemente información agregada |
 | Registro de negociaciones (sección 3.2) y seguimiento comercial de la actividad de los vendedores y de las marcas | Interés legítimo (art. 7, IX) |
 | Registro de la aceptación de los Términos de Uso y de esta Política | Ejercicio regular de derechos (art. 7, VI) |
 
-Cuando el tratamiento se apoya en el **interés legítimo**, el Responsable realiza la evaluación prevista en el art. 10 de la LGPD, ponderando sus finalidades legítimas, la necesidad del tratamiento y las expectativas razonables y los derechos del titular. El titular puede solicitar información sobre esa evaluación por el canal indicado en la sección 16.
+Cuando el tratamiento se basa en el **interés legítimo**, el Responsable realiza la evaluación prevista en el art. 10 de la LGPD, ponderando sus finalidades legítimas, la necesidad del tratamiento y las expectativas razonables y los derechos del titular. El titular puede solicitar información sobre esa evaluación por el canal indicado en la sección 16.
 
-Los datos **no** se utilizan para publicidad comportamental, no se venden y no se ceden a terceros para finalidades propias de estos.
+Los datos **no** se utilizan para publicidad basada en el comportamiento, no se venden y no se ceden a terceros para finalidades propias de estos.
 
 Los datos no se utilizarán para finalidades incompatibles con las descritas en esta Política.
 
@@ -169,16 +169,17 @@ Los datos son tratados por proveedores de servicios necesarios para el funcionam
 | --- | --- |
 | Railway | Alojamiento de la aplicación y de la base de datos |
 | Vercel | Alojamiento de las interfaces y, en la aplicación Sator, métricas de uso mediante Vercel Analytics |
-| Cloudflare R2 | Almacenamiento de logotipos e imágenes autorizadas |
-| Resend | Envío de invitaciones de acceso y de mensajes de comentarios y soporte por correo electrónico |
+| Cloudflare R2 | Almacenamiento de los logotipos y de las fotos de perfil de los usuarios de Sator Admin |
+| Resend | Envío, por correo electrónico, de invitaciones de acceso, de mensajes de restablecimiento de contraseña y de los comentarios dirigidos al soporte |
+| Google (Gmail) | Buzón de correo del soporte y del Delegado de Protección de Datos, que recibe los comentarios y las comunicaciones enviadas a la dirección de la sección 16 |
 | MaxMind | Suministro de la base de datos GeoLite2; la consulta ocurre localmente y ningún dato de usuario se transmite a MaxMind |
 | DeepL | Traducción automática de las descripciones de cultivares registradas en Sator Admin; ningún dato personal se envía a DeepL |
 
 ### 6.1 Transferencia internacional de datos
 
-**Todos los proveedores anteriores están establecidos en los Estados Unidos de América**, excepto DeepL, establecida en Alemania, que no recibe datos personales. El funcionamiento de la plataforma implica, por tanto, una transferencia internacional de datos personales, conforme al Capítulo V de la LGPD.
+**Todos los proveedores anteriores están establecidos en los Estados Unidos de América**, excepto DeepL, establecida en Alemania. MaxMind y DeepL no reciben datos personales; para los demás proveedores, el funcionamiento de la plataforma implica una transferencia internacional de datos personales, conforme al Capítulo V de la LGPD.
 
-Esa transferencia se apoya en el art. 33, II, de la LGPD: el Responsable mantiene con cada encargado un contrato de tratamiento de datos que contiene cláusulas contractuales que ofrecen garantías de cumplimiento de los principios y de los derechos del titular previstos en la LGPD.
+El Responsable realiza estas transferencias con fundamento en el art. 33, II, "b", de la LGPD, mediante las cláusulas contractuales estándar aprobadas por el Reglamento de Transferencia Internacional de Datos (Resolución CD/ANPD n.º 19/2024). Cuando la transferencia sea necesaria para cumplir una obligación legal, ejecutar un contrato o ejercer regularmente derechos, se fundamenta también en el art. 33, IX, de la LGPD.
 
 El titular puede solicitar información sobre las garantías adoptadas por el canal indicado en la sección 16.
 
@@ -194,25 +195,26 @@ Los plazos de conservación son los siguientes:
 
 | Dato | Plazo |
 | --- | --- |
-| Cuentas de usuarios administrativos | Mientras dure la relación con el Responsable, y hasta 5 años después de su finalización, para la defensa frente a eventuales reclamaciones |
+| Cuentas de usuarios administrativos | Mientras exista la cuenta; la eliminación de la cuenta (sección 9) borra el registro, la foto de perfil y las sesiones abiertas |
 | Registros de aceptación (sección 4.2) | Mientras dure la relación con el Responsable, y hasta 5 años después de su finalización, para acreditar la aceptación frente a eventuales reclamaciones |
-| Registros de acceso a la aplicación (sección 4.1) | 6 meses, plazo mínimo exigido por el art. 15 de la Lei nº 12.965/2014, tras lo cual los registros se eliminan |
+| Registros de acceso a la aplicación (sección 4.1) | 6 meses, plazo mínimo exigido por el art. 15 del Marco Civil de Internet de Brasil, tras lo cual los registros se eliminan |
 | Estadísticas agregadas, sin identificación del titular | Plazo indeterminado, por no constituir datos personales (art. 12 de la LGPD) |
-| Marcas, socios, códigos de acceso, cultivares y estándares | Mientras dure la relación comercial correspondiente |
-| Mensajes de comentarios | No se almacenan en el sistema; permanecen únicamente en el buzón de soporte |
-| Negociaciones (sección 3.2), con los nombres de clientes y de fincas | 5 años contados desde la recepción por el servidor, tras lo cual se eliminan; el nombre del cliente y el de la finca pueden anonimizarse antes, a petición del titular |
+| Marcas, distribuidores, códigos de acceso, cultivares y estándares | Mientras dure la relación comercial correspondiente |
+| Comentarios y demás mensajes enviados al soporte | No se almacenan en la base de datos del sistema; permanecen en el buzón de soporte y se eliminan a más tardar 1 año después de concluida la atención |
+| Comentarios pendientes de envío (solo en el dispositivo del usuario) | Hasta su envío, que ocurre en la primera sesión de la misma marca con conexión a internet |
+| Negociaciones (sección 3.2), con los nombres de clientes y de fincas | 5 años contados desde la recepción por el servidor, plazo adoptado para permitir comparar la actividad comercial a lo largo de varios ciclos agrícolas y acreditar las cotizaciones enviadas frente a eventuales reclamaciones; después se eliminan. El nombre del cliente y el de la finca pueden anonimizarse antes, a petición del titular |
 | Negociaciones pendientes de envío (solo en el dispositivo del usuario) | Hasta su envío al servidor o, como máximo, 30 días después del envío del informe |
 | Registros de uso diario (sección 4.3) | 6 meses, tras lo cual se eliminan; solo quedan totales mensuales de días de uso por código de acceso y por ciudad, sin identificador de dispositivo |
 | Historial de cálculos y comparaciones, con los nombres de clientes y de fincas (solo en el dispositivo del usuario) | Hasta que el usuario cierre la sesión, use "Borrar historial" o elimine el elemento; 90 días después de su último cambio, si no está fijado, con la eliminación en la primera consulta de la aplicación al historial tras ese plazo; si está fijado, hasta que el usuario lo elimine |
-| Sugerencias de clientes (solo en el dispositivo del usuario) | Hasta que el usuario cierre la sesión, use "Borrar historial" u olvide el nombre; 90 días después del último uso, con la eliminación en la primera consulta de la aplicación a las sugerencias tras ese plazo |
+| Sugerencias de clientes (solo en el dispositivo del usuario) | Hasta que el usuario cierre la sesión, use "Borrar historial" o elimine la sugerencia (opción "Olvidar"); 90 días después del último uso, con la eliminación en la primera consulta de la aplicación a las sugerencias tras ese plazo |
 
 Finalizado el tratamiento, los datos se eliminan conforme al art. 15 de la LGPD, salvo los supuestos de conservación previstos en el art. 16.
 
 Se adoptan medidas técnicas y administrativas razonables para reducir los riesgos de acceso no autorizado, alteración, divulgación o destrucción de los datos. Aunque ningún sistema es completamente inmune a incidentes de seguridad, procuramos aplicar buenas prácticas de protección de la información.
 
-La aplicación Sator también mantiene, en el dispositivo del usuario, una copia local de datos operativos (como el catálogo de cultivares, los logotipos usados en los informes y los comentarios pendientes de envío) para permitir su funcionamiento sin conexión a internet. Esa copia local se elimina cuando el usuario cierra la sesión, salvo las negociaciones pendientes de envío, que permanecen hasta enviarse o cumplir 30 días.
+La aplicación Sator también mantiene, en el dispositivo del usuario, una copia local de datos operativos, como el catálogo de cultivares, los estándares y los logotipos usados en los informes, para permitir su funcionamiento sin conexión a internet. Cuando el usuario cierra la sesión, se eliminan los estándares, los logotipos, los datos de la sesión de la marca, el historial y las sugerencias; permanecen en el dispositivo el catálogo de cultivares y la lista de distribuidores y de entradas del pie de página, que no contienen datos del usuario. También permanecen los comentarios y las negociaciones pendientes de envío, que se envían en la siguiente sesión de la misma marca; las negociaciones no enviadas en 30 días se eliminan.
 
-El historial de cálculos y comparaciones y las sugerencias de clientes, que incluyen los nombres de clientes y de fincas escritos por el usuario, permanecen solo en el dispositivo. Se eliminan cuando el usuario cierra la sesión o usa la opción "Borrar historial". Un elemento del historial se elimina también cuando el usuario lo elimina o, salvo que esté fijado, la primera vez que la aplicación consulte el historial pasados 90 días de su último cambio; los elementos fijados permanecen hasta que el usuario los elimine. Una sugerencia de cliente se elimina cuando el usuario la olvida o la primera vez que la aplicación consulte las sugerencias pasados 90 días de su último uso.
+El historial de cálculos y comparaciones y las sugerencias de clientes, que incluyen los nombres de clientes y de fincas escritos por el usuario, permanecen solo en el dispositivo. Se eliminan cuando el usuario cierra la sesión o usa la opción "Borrar historial". Un elemento del historial se elimina también cuando el usuario lo elimina o, salvo que esté fijado, la primera vez que la aplicación consulte el historial pasados 90 días de su último cambio; los elementos fijados permanecen hasta que el usuario los elimine. Una sugerencia de cliente se elimina cuando el usuario la elimina (opción "Olvidar") o la primera vez que la aplicación consulte las sugerencias pasados 90 días de su último uso.
 
 ---
 
@@ -226,9 +228,9 @@ Se utiliza una función de derivación criptográfica (bcrypt) que impide su lec
 
 ## 9. Eliminación de datos
 
-El usuario podrá solicitar la eliminación definitiva de su cuenta por el canal indicado en la sección 16.
+En Sator Admin, el usuario puede eliminar su propia cuenta en la página de perfil o solicitar la eliminación por el canal indicado en la sección 16.
 
-Cuando se realice la eliminación, los datos personales asociados a la cuenta se retirarán del sistema, salvo los supuestos del art. 16 de la LGPD, en particular el cumplimiento de una obligación legal de conservación de registros.
+La eliminación borra del sistema el registro, la foto de perfil y las sesiones de la cuenta. Solo se conservan los registros de aceptación (sección 4.2), durante el plazo indicado en la sección 7, conforme al art. 16 de la LGPD.
 
 En la aplicación Sator el acceso se realiza mediante un código de acceso, y no mediante una cuenta individual. Las solicitudes relativas a los registros de acceso asociados a un código deben enviarse por el mismo canal.
 
@@ -257,7 +259,7 @@ El sistema **no toma decisiones automatizadas** que afecten a los intereses del 
 
 ### 10.1 Cómo ejercerlos y en cuánto tiempo respondemos
 
-Las solicitudes deben dirigirse al Encargado, a la dirección indicada en la sección 2. Conforme al art. 19 de la LGPD, el Responsable responde:
+Las solicitudes deben dirigirse al Delegado de Protección de Datos, a la dirección indicada en la sección 2. Conforme al art. 19 de la LGPD, el Responsable responde:
 
 * **inmediatamente**, en formato simplificado; o
 * en un plazo de **15 (quince) días** contados desde la solicitud, mediante declaración clara y completa.
@@ -268,7 +270,7 @@ El Responsable podrá solicitar información adicional para confirmar la identid
 
 ## 11. Incidentes de seguridad
 
-En caso de incidente de seguridad que pueda acarrear riesgo o daño relevante a los titulares, el Responsable comunicará el hecho a la **ANPD** y a los **titulares afectados** en un plazo razonable, conforme al art. 48 de la LGPD, informando al menos:
+En caso de incidente de seguridad que pueda acarrear riesgo o daño relevante a los titulares, el Responsable comunicará el hecho a la **ANPD** y a los **titulares afectados** en un plazo de **3 (tres) días hábiles** contados desde que tenga conocimiento de que el incidente afectó datos personales, conforme al art. 48 de la LGPD y a la Resolución CD/ANPD n.º 15/2024, informando al menos:
 
 * la naturaleza de los datos personales afectados;
 * la información sobre los titulares involucrados;
@@ -282,7 +284,7 @@ En caso de incidente de seguridad que pueda acarrear riesgo o daño relevante a 
 
 Las aplicaciones están destinadas **exclusivamente a mayores de 18 años**, autorizados por las empresas clientes del Responsable o por él mismo, en el ejercicio de una actividad profesional.
 
-El Responsable no recopila intencionadamente datos de niños o adolescentes. Si identifica un tratamiento de esa naturaleza, los datos serán eliminados, sin perjuicio de lo dispuesto en el art. 14 de la LGPD.
+El Responsable no recopila intencionalmente datos de niños o adolescentes. Si identifica un tratamiento de esa naturaleza, los datos serán eliminados, sin perjuicio de lo dispuesto en el art. 14 de la LGPD.
 
 ---
 
@@ -303,7 +305,7 @@ Las aplicaciones utilizan cookies **estrictamente necesarias** para:
 * seguridad y prevención de accesos indebidos;
 * funcionamiento adecuado del sistema.
 
-Por ser indispensables para la prestación del servicio solicitado por el usuario, estas cookies no requieren consentimiento. **No se utilizan cookies de publicidad comportamental ni de rastreo entre sitios.**
+Por ser indispensables para la prestación del servicio solicitado por el usuario, estas cookies no requieren consentimiento. **No se utilizan cookies de publicidad basada en el comportamiento ni de rastreo entre sitios.**
 
 ---
 
@@ -311,13 +313,13 @@ Por ser indispensables para la prestación del servicio solicitado por el usuari
 
 Esta Política podrá actualizarse periódicamente para reflejar mejoras del sistema, cambios legales o cambios operativos.
 
-Cuando haya cambios relevantes, la versión actualizada se presentará a los usuarios dentro de las aplicaciones para una nueva lectura. La fecha de la última actualización siempre se indica al inicio de este documento.
+Cuando haya cambios relevantes, la versión actualizada se presentará a los usuarios dentro de las aplicaciones, y el uso solo continuará después de que el usuario la acepte. La fecha de la última actualización siempre se indica al inicio de este documento.
 
 ---
 
 ## 16. Contacto
 
-Para dudas sobre esta Política, para ejercer cualquiera de los derechos de la sección 10 o para cualquier asunto relativo a datos personales, contacte con el Encargado:
+Para dudas sobre esta Política, para ejercer cualquiera de los derechos de la sección 10 o para cualquier asunto relativo a datos personales, comuníquese con el Delegado de Protección de Datos:
 
 **Correo electrónico:** [suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)
 
@@ -327,6 +329,6 @@ La misma dirección atiende asuntos generales de soporte.
 
 ## 17. Aceptación
 
-Al utilizar las aplicaciones Sator o Sator Admin, el usuario declara haber leído y comprendido esta Política de Privacidad.
+Al aceptar esta Política en las aplicaciones Sator o Sator Admin, el usuario declara haberla leído y comprendido.
 
-El tratamiento descrito anteriormente se apoya en las bases legales indicadas en la sección 5, y no exclusivamente en el consentimiento. Cuando el consentimiento sea la base legal aplicable, se recabará de forma específica y destacada, y podrá revocarse en cualquier momento, conforme al art. 8, § 5, de la LGPD.
+El tratamiento descrito anteriormente se basa en las bases legales indicadas en la sección 5, y no exclusivamente en el consentimiento. Cuando el consentimiento sea la base legal aplicable, se recabará de forma específica y destacada, y podrá revocarse en cualquier momento, conforme al art. 8, § 5, de la LGPD.

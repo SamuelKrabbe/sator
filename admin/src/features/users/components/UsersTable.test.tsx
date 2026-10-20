@@ -15,6 +15,7 @@ const {
     deleteUserMock,
     promoteUserMock,
     demoteUserMock,
+    resendInviteMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     getMeMock: vi.fn(),
@@ -26,6 +27,7 @@ const {
     deleteUserMock: vi.fn(),
     promoteUserMock: vi.fn(),
     demoteUserMock: vi.fn(),
+    resendInviteMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
@@ -57,6 +59,7 @@ vi.mock('@/features/users/api', () => ({
     deleteUser: deleteUserMock,
     promoteUser: promoteUserMock,
     demoteUser: demoteUserMock,
+    resendInvite: resendInviteMock,
 }))
 
 // UserResponse is a superset of AuthUserResponse, so one fixture serves as both
@@ -154,7 +157,7 @@ async function loginAndGoToUsers(identity: AuthUserResponse) {
     )
     // The header title arrives before the fetch resolves, so wait on real page content
     // as well.
-    await screen.findByPlaceholderText('Buscar usuário...')
+    await screen.findByPlaceholderText('Buscar usuário…')
 
     return { container, testUser }
 }
@@ -213,7 +216,7 @@ describe('UsersTable flow', () => {
             // text queries ignore visibility, so target the text.
             const inviteButton = screen.getByText('Convidar usuário').closest('button')
             await testUser.click(inviteButton as HTMLButtonElement)
-            const emailInput = await screen.findByPlaceholderText('email@exemplo.com')
+            const emailInput = await screen.findByPlaceholderText('nome@empresa.com')
             await testUser.type(emailInput, 'invitee@example.com')
             await testUser.click(screen.getByRole('button', { name: 'Enviar convite' }))
 
@@ -307,7 +310,7 @@ describe('UsersTable flow', () => {
             getUsersMock.mockResolvedValue([ownerUser(), targetUser()])
 
             const { testUser } = await loginAndGoToUsers(ownerUser())
-            await testUser.type(screen.getByPlaceholderText('Buscar usuário...'), 'zzz')
+            await testUser.type(screen.getByPlaceholderText('Buscar usuário…'), 'zzz')
 
             expect(await screen.findByText('Nenhum resultado para a busca')).toBeInTheDocument()
             expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument()
@@ -328,6 +331,108 @@ describe('UsersTable flow', () => {
 
             expect(screen.queryByText('Convidar usuário')).not.toBeInTheDocument()
         })
+
+        it('offers no resend on a pending invite', async () => {
+            acceptLegalTerms()
+            getUsersMock.mockResolvedValue([nonOwnerUser(), pendingUser()])
+
+            await loginAndGoToUsers(nonOwnerUser())
+
+            const row = (await screen.findByText('pending@example.com')).closest('tr') as HTMLElement
+            expect(within(row).queryByRole('button', { name: 'Mais ações' })).not.toBeInTheDocument()
+            expect(screen.queryByText('Reenviar convite')).not.toBeInTheDocument()
+        })
+    })
+})
+
+describe('UsersTable resend invite', () => {
+    // The toaster is a module singleton: toasts from earlier tests otherwise crowd this one out.
+    beforeEach(() => toaster.remove())
+
+    it('offers the resend only on a pending invite', async () => {
+        acceptLegalTerms()
+        getUsersMock.mockResolvedValue([ownerUser(), targetUser(), pendingUser()])
+
+        const { testUser } = await loginAndGoToUsers(ownerUser())
+
+        await openRowMenu(testUser, 'target@example.com')
+        await screen.findByRole('menuitem', { name: 'Excluir usuário' })
+        expect(screen.queryByRole('menuitem', { name: 'Reenviar convite' })).not.toBeInTheDocument()
+        await testUser.keyboard('{Escape}')
+
+        await openRowMenu(testUser, 'pending@example.com')
+        expect(await screen.findByRole('menuitem', { name: 'Reenviar convite' })).toBeInTheDocument()
+    })
+
+    it('resends without a confirm dialog and toasts the address', async () => {
+        acceptLegalTerms()
+        getUsersMock.mockResolvedValue([ownerUser(), pendingUser()])
+        resendInviteMock.mockResolvedValue({ ...pendingUser(), emailSent: true })
+
+        const { testUser } = await loginAndGoToUsers(ownerUser())
+        await openRowMenu(testUser, 'pending@example.com')
+        await testUser.click(await screen.findByRole('menuitem', { name: 'Reenviar convite' }))
+
+        await waitFor(() => expect(resendInviteMock).toHaveBeenCalledWith('user-5'))
+        expect(await screen.findByText('Convite reenviado para pending@example.com. O link anterior deixou de valer.')).toBeInTheDocument()
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('warns when the new invite was issued but the email failed', async () => {
+        acceptLegalTerms()
+        getUsersMock.mockResolvedValue([ownerUser(), pendingUser()])
+        resendInviteMock.mockResolvedValue({ ...pendingUser(), emailSent: false })
+
+        const { testUser } = await loginAndGoToUsers(ownerUser())
+        await openRowMenu(testUser, 'pending@example.com')
+        await testUser.click(await screen.findByRole('menuitem', { name: 'Reenviar convite' }))
+
+        expect(await screen.findByText('Convite gerado, e-mail não enviado')).toBeInTheDocument()
+        expect(screen.queryByText('Convite reenviado')).not.toBeInTheDocument()
+    })
+
+    it('toasts and refreshes the list when the invite was already accepted, by code', async () => {
+        acceptLegalTerms()
+        getUsersMock.mockResolvedValue([ownerUser(), pendingUser()])
+        resendInviteMock.mockRejectedValue(new ApiError('reworded prose', 409, 'user_not_pending'))
+
+        const { testUser } = await loginAndGoToUsers(ownerUser())
+        const loads = getUsersMock.mock.calls.length
+        await openRowMenu(testUser, 'pending@example.com')
+        await testUser.click(await screen.findByRole('menuitem', { name: 'Reenviar convite' }))
+
+        expect(await screen.findByText('pending@example.com já aceitou o convite. A lista foi atualizada.')).toBeInTheDocument()
+        await waitFor(() => expect(getUsersMock.mock.calls.length).toBeGreaterThan(loads))
+    })
+
+    it('toasts a generic error on any other failure', async () => {
+        acceptLegalTerms()
+        getUsersMock.mockResolvedValue([ownerUser(), pendingUser()])
+        resendInviteMock.mockRejectedValue(new ApiError('boom', 500))
+
+        const { testUser } = await loginAndGoToUsers(ownerUser())
+        await openRowMenu(testUser, 'pending@example.com')
+        await testUser.click(await screen.findByRole('menuitem', { name: 'Reenviar convite' }))
+
+        expect(await screen.findByText('Não foi possível reenviar o convite')).toBeInTheDocument()
+    })
+
+    it('keeps the action disabled while a resend is in flight', async () => {
+        acceptLegalTerms()
+        getUsersMock.mockResolvedValue([ownerUser(), pendingUser()])
+        let finish: (u: UserResponse) => void = () => {}
+        resendInviteMock.mockReturnValue(new Promise<UserResponse>((resolve) => { finish = resolve }))
+
+        const { testUser } = await loginAndGoToUsers(ownerUser())
+        await openRowMenu(testUser, 'pending@example.com')
+        await testUser.click(await screen.findByRole('menuitem', { name: 'Reenviar convite' }))
+        await waitFor(() => expect(resendInviteMock).toHaveBeenCalledTimes(1))
+
+        await openRowMenu(testUser, 'pending@example.com')
+        expect(await screen.findByRole('menuitem', { name: 'Reenviar convite' })).toHaveAttribute('aria-disabled', 'true')
+
+        finish({ ...pendingUser(), emailSent: true })
+        await screen.findByText('Convite reenviado')
     })
 })
 
@@ -343,13 +448,13 @@ describe('UsersTable failed invite', () => {
 
         const { testUser } = await loginAndGoToUsers(ownerUser())
         await testUser.click(screen.getByText('Convidar usuário').closest('button') as HTMLButtonElement)
-        const emailInput = await screen.findByPlaceholderText('email@exemplo.com')
+        const emailInput = await screen.findByPlaceholderText('nome@empresa.com')
         await testUser.type(emailInput, 'dup@example.com')
         await testUser.click(screen.getByRole('button', { name: 'Enviar convite' }))
 
         await waitFor(() => expect(createUserMock).toHaveBeenCalledTimes(1))
-        expect(await screen.findAllByText('Este e-mail já está cadastrado no sistema.')).toHaveLength(1)
-        expect(screen.getByPlaceholderText('email@exemplo.com')).toHaveValue('dup@example.com')
+        expect(await screen.findAllByText('Este e-mail já está cadastrado.')).toHaveLength(1)
+        expect(screen.getByPlaceholderText('nome@empresa.com')).toHaveValue('dup@example.com')
     })
 
     it('opens a fresh invite after a closed one, not the previous address', async () => {
@@ -359,11 +464,11 @@ describe('UsersTable failed invite', () => {
         const { testUser } = await loginAndGoToUsers(ownerUser())
         const invite = screen.getByText('Convidar usuário').closest('button') as HTMLButtonElement
         await testUser.click(invite)
-        await testUser.type(await screen.findByPlaceholderText('email@exemplo.com'), 'first@example.com')
+        await testUser.type(await screen.findByPlaceholderText('nome@empresa.com'), 'first@example.com')
         await testUser.click(screen.getByRole('button', { name: 'Cancelar' }))
-        await waitFor(() => expect(screen.queryByPlaceholderText('email@exemplo.com')).not.toBeInTheDocument())
+        await waitFor(() => expect(screen.queryByPlaceholderText('nome@empresa.com')).not.toBeInTheDocument())
 
         await testUser.click(invite)
-        expect(await screen.findByPlaceholderText('email@exemplo.com')).toHaveValue('')
+        expect(await screen.findByPlaceholderText('nome@empresa.com')).toHaveValue('')
     })
 })

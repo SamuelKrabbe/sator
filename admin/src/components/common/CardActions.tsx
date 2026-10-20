@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Button, HStack, IconButton, Menu, Portal, Separator } from "@chakra-ui/react";
 import { MdMoreVert } from "react-icons/md";
 import { useLanguage } from "@/i18n";
@@ -46,14 +46,32 @@ export function CardActions({ primary, actions }: CardActionsProps) {
     const { t } = useLanguage();
     const routine = actions.filter((a) => !a.destructive);
     const destructive = actions.filter((a) => a.destructive);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const pending = useRef<(() => void) | null>(null);
+
+    // A closing menu drops focus on <body>, so a dialog opened from an item would return focus
+    // nowhere: run the action after the exit, with the trigger focused.
+    const runPending = () => {
+        const run = pending.current;
+        pending.current = null;
+        if (!run) return;
+        triggerRef.current?.focus({ preventScroll: true });
+        run();
+    };
 
     return (
         <HStack px={{ base: 2, sm: 3 }} py={{ base: 0, sm: 2 }} gap={2}>
             {primary && <ShortcutButton action={primary} />}
 
-            <Menu.Root positioning={{ placement: "bottom-end" }}>
+            <Menu.Root
+                positioning={{ placement: "bottom-end" }}
+                // Reopening cancels the exit, so an earlier pick must not run on the next close.
+                onOpenChange={({ open }) => { if (open) pending.current = null; }}
+                onExitComplete={runPending}
+            >
                 <Menu.Trigger asChild>
                     <IconButton
+                        ref={triggerRef}
                         size="xs"
                         {...touchTarget("xs")}
                         variant="ghost"
@@ -74,7 +92,7 @@ export function CardActions({ primary, actions }: CardActionsProps) {
                                     key={action.key}
                                     value={action.key}
                                     disabled={action.disabled}
-                                    onSelect={action.onSelect}
+                                    onSelect={() => { pending.current = action.onSelect; }}
                                     textStyle="body"
                                     color="text"
                                     gap={3}
@@ -93,7 +111,7 @@ export function CardActions({ primary, actions }: CardActionsProps) {
                                     key={action.key}
                                     value={action.key}
                                     disabled={action.disabled}
-                                    onSelect={action.onSelect}
+                                    onSelect={() => { pending.current = action.onSelect; }}
                                     textStyle="body"
                                     color="danger"
                                     gap={3}

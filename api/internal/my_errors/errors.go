@@ -76,6 +76,7 @@ var (
 	ErrForbidden              = errors.New("forbidden: insufficient permissions")
 	ErrPasswordRequired       = errors.New("password is required")
 	ErrInviteOriginNotAllowed = errors.New("appURL is not an allowed invite origin")
+	ErrUserNotPending         = errors.New("user has no pending invite")
 
 	ErrImageNotFound           = errors.New("image not found")
 	ErrImageInUse              = errors.New("image is still referenced by a partner, brand, or user and cannot be deleted")
@@ -213,6 +214,7 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrImageInUse),
 		errors.Is(err, ErrImageHashExists),
 		errors.Is(err, ErrAlreadySuperuser),
+		errors.Is(err, ErrUserNotPending),
 		errors.Is(err, ErrStandardNameUnavailable),
 		errors.Is(err, ErrFooterFull),
 		errors.Is(err, ErrPartnerAlreadyInFooter),
@@ -257,6 +259,8 @@ func Code(err error) string {
 		return "slug_unavailable"
 	case errors.Is(err, ErrEmailUnavailable):
 		return "email_unavailable"
+	case errors.Is(err, ErrUserNotPending):
+		return "user_not_pending"
 	case errors.Is(err, ErrCultivarDetailsExists):
 		return "cultivar_details_exists"
 	case errors.Is(err, ErrRangeInverted):

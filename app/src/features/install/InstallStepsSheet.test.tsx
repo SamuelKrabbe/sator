@@ -21,7 +21,7 @@ describe('InstallStepsSheet', () => {
   it('lists the two Safari steps in Portuguese', async () => {
     render(<InstallStepsSheet />)
     expect(await screen.findByText('Toque em Compartilhar')).toBeInTheDocument()
-    expect(screen.getByText('Escolha "Adicionar à Tela de Início"')).toBeInTheDocument()
+    expect(screen.getByText('Escolha “Adicionar à Tela de Início”')).toBeInTheDocument()
   })
 
   it('renders nothing while closed', () => {

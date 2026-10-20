@@ -1,6 +1,6 @@
 import { Box, Flex, HStack, Image, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
 import { useState } from "react";
-import { MdVerifiedUser, MdDeleteOutline, MdAccountCircle, MdGroup, MdSearch, MdSearchOff } from "react-icons/md";
+import { MdVerifiedUser, MdDeleteOutline, MdForwardToInbox, MdAccountCircle, MdGroup, MdSearch, MdSearchOff } from "react-icons/md";
 import { type CardAction, CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { ApiError } from "@/lib/api";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
@@ -73,7 +73,7 @@ const PAGE_SIZE = 10;
 
 export function UsersTable() {
     usePageHeader('pageTitles.users');
-    const { users, isLoading, error, create, remove, promote, refetch } = useUsers();
+    const { users, isLoading, error, create, resendInvite, remove, promote, refetch } = useUsers();
     const { user: me, userIsSuperuser } = useAuth();
     const { t } = useLanguage();
     const isTable = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
@@ -84,6 +84,7 @@ export function UsersTable() {
     const [deletingUser, setDeletingUser] = useState<UserResponse | null>(null);
     const [promotingUser, setPromotingUser] = useState<UserResponse | null>(null);
     const [isActing, setIsActing] = useState(false);
+    const [resendingId, setResendingId] = useState<string | null>(null);
 
     const isMe = (user: UserResponse) => user.id === me?.id;
 
@@ -136,6 +137,45 @@ export function UsersTable() {
     };
 
     const handleInvite = () => { setEditingUser(null); setDialogOpen(true); };
+
+    const handleResend = async (user: UserResponse) => {
+        setResendingId(user.id);
+        try {
+            const sent = await resendInvite(user.id);
+            if (sent.emailSent === false) {
+                toaster.create({
+                    title: t('users.inviteResendEmailFailedToast'),
+                    description: t('users.inviteResendEmailFailedDescription', { email: user.email }),
+                    type: "warning",
+                    duration: 5000,
+                    closable: true,
+                });
+            } else {
+                toaster.create({
+                    title: t('users.inviteResentToast'),
+                    description: t('users.inviteResentDescription', { email: user.email }),
+                    type: "success",
+                    duration: 3000,
+                    closable: true,
+                });
+            }
+        } catch (err) {
+            const accepted = err instanceof ApiError && err.code === 'user_not_pending';
+            toaster.create({
+                title: accepted ? t('users.inviteNotPendingToast') : t('users.inviteResendErrorToast'),
+                description: accepted
+                    ? t('users.inviteNotPendingDescription', { email: user.email })
+                    : t('users.inviteResendErrorDescription'),
+                type: accepted ? "info" : "error",
+                duration: 4000,
+                closable: true,
+            });
+            // The row is stale: the invite was accepted under us.
+            if (accepted) void refetch();
+        } finally {
+            setResendingId(null);
+        }
+    };
 
     const handlePromoteConfirm = async () => {
         if (!promotingUser) return;
@@ -200,7 +240,15 @@ export function UsersTable() {
     const menuActions = (user: UserResponse): CardAction[] => {
         if (!userIsSuperuser || isMe(user) || user.is_superuser) return [];
         const actions: CardAction[] = [];
-        if (!user.pending) {
+        if (user.pending) {
+            actions.push({
+                key: 'resend',
+                label: t('users.resendInviteButton'),
+                icon: <MdForwardToInbox />,
+                disabled: resendingId === user.id,
+                onSelect: () => { void handleResend(user); },
+            });
+        } else {
             actions.push({ key: 'promote', label: t('users.promoteButton'), icon: <MdVerifiedUser />, onSelect: () => setPromotingUser(user) });
         }
         actions.push({ key: 'delete', label: t('users.deleteAria'), icon: <MdDeleteOutline />, destructive: true, onSelect: () => setDeletingUser(user) });

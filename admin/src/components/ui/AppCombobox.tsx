@@ -90,7 +90,7 @@ export function AppCombobox({ value, onValueChange, groups: groupsProp, options,
         >
             <Combobox.Control>
                 <Combobox.Input
-                    h="40px"
+                    h={{ base: "48px", md: "40px" }}
                     px={3}
                     borderRadius="control"
                     bg="surface"

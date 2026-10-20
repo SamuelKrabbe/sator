@@ -518,6 +518,6 @@ describe('ComparisonPdfDialog reshare from the history', () => {
         renderReshare(onDone)
 
         await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
-        expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Erro ao gerar PDF', type: 'error' }))
+        expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Não foi possível gerar o PDF', type: 'error' }))
     })
 })

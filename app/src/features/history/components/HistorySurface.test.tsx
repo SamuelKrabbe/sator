@@ -40,6 +40,13 @@ describe('HistorySurface new-feature mark', () => {
     expect(container.querySelector('[data-new-badge="history"]')).toBeNull()
     expect(JSON.parse(localStorage.getItem('newFeatures') ?? '{}').history.used).toBe(true)
   })
+
+  it('opens from any tab, not only the calculator', async () => {
+    renderSurface('/cultivars')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Histórico' }))
+    expect(await screen.findByText('history sheet')).toBeInTheDocument()
+  })
 })
 
 // Back after a close must land on the page before the sheet, never reopen it.

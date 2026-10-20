@@ -67,5 +67,9 @@
   "src/features/reports/components/Scorecards.tsx",
   "src/features/reports/components/InactiveCodesTable.tsx",
   "src/features/reports/components/UsageBreakdownTable.tsx",
-  "src/features/reports/components/UsageReportPage.tsx"
+  "src/features/reports/components/UsageReportPage.tsx",
+  "src/components/common/FormDialog.tsx",
+  "src/components/common/FullScreenDialogBar.tsx",
+  "src/components/common/LogoUploadField.tsx",
+  "src/components/common/FormField.tsx"
 ]

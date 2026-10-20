@@ -67,6 +67,12 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     return updated;
   };
 
+  const resendInvite = async (id: string) => {
+    const updated = await UsersRepository.resendInvite(id);
+    setUsers(prev => prev.map(u => u.id === id ? updated : u));
+    return updated;
+  };
+
   const remove = async (id: string) => {
     await UsersRepository.deleteUser(id);
     setUsers(prev => prev.filter(u => u.id !== id));
@@ -89,7 +95,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
       value={{
         users, usersCount: users.length,
         isLoading, error,
-        create, update, remove, promote, demote, refetch: runBackgroundSync,
+        create, update, resendInvite, remove, promote, demote, refetch: runBackgroundSync,
       }}
     >
       {children}

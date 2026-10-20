@@ -3,14 +3,14 @@ import {
     Text,
     Button,
     Stack,
-    Field,
 } from "@chakra-ui/react";
 import { MdLockReset } from "react-icons/md";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { acceptInvite } from "@/features/auth";
 import { useLanguage } from "@/i18n";
 import { PasswordInput } from "@/components/ui";
+import { FormField, useFieldErrors, useFocusFirstInvalid } from "@/components/common";
 import { AuthCard } from "./AuthCard";
 
 export function AcceptInvitePage() {
@@ -24,21 +24,24 @@ export function AcceptInvitePage() {
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState(false);
+    const { errorFor, touch, validate } = useFieldErrors({
+        password: password === "" ? t('common.requiredError') : password.length < 8 ? t('acceptInvite.passwordTooShort') : null,
+        confirm: confirm === "" ? t('common.requiredError') : confirm !== password ? t('acceptInvite.passwordMismatch') : null,
+    });
+    const { containerRef, focusFirstInvalid } = useFocusFirstInvalid();
 
     useEffect(() => {
         if (!token) setError(t('acceptInvite.invalidLink'));
     }, [token, t]);
 
-    const handleSubmit = async () => {
+    const handleSubmit = async (e: FormEvent) => {
+        e.preventDefault();
+        if (!token || isLoading) return;
+        if (!validate()) {
+            focusFirstInvalid();
+            return;
+        }
         setError(null);
-        if (password.length < 8) {
-            setError(t('acceptInvite.passwordTooShort'));
-            return;
-        }
-        if (password !== confirm) {
-            setError(t('acceptInvite.passwordMismatch'));
-            return;
-        }
 
         setIsLoading(true);
         try {
@@ -65,52 +68,61 @@ export function AcceptInvitePage() {
                         </Text>
                     </Box>
                 ) : (
-                    <>
-                        <Stack gap={4}>
-                            <Field.Root>
-                                <Field.Label textStyle="label">{t('acceptInvite.newPasswordLabel')}</Field.Label>
-                                <PasswordInput
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    placeholder={t('acceptInvite.newPasswordPlaceholder')}
-                                    disabled={!token || isLoading}
-                                />
-                            </Field.Root>
-                            <Field.Root>
-                                <Field.Label textStyle="label">{t('acceptInvite.confirmPasswordLabel')}</Field.Label>
-                                <PasswordInput
-                                    value={confirm}
-                                    onChange={(e) => setConfirm(e.target.value)}
-                                    placeholder={t('acceptInvite.confirmPasswordPlaceholder')}
-                                    disabled={!token || isLoading}
-                                    onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-                                />
-                            </Field.Root>
-                        </Stack>
+                    <form ref={containerRef} noValidate onSubmit={handleSubmit}>
+                        <Stack gap={6}>
+                            <Stack gap={4}>
+                                {/* The 8-character rule is supporting text, so it stays visible once typing starts. */}
+                                <FormField
+                                    label={t('acceptInvite.newPasswordLabel')}
+                                    helpText={t('acceptInvite.newPasswordPlaceholder')}
+                                    errorText={errorFor("password")}
+                                    required
+                                >
+                                    <PasswordInput
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        onBlur={() => touch("password")}
+                                        autoComplete="new-password"
+                                        disabled={!token || isLoading}
+                                    />
+                                </FormField>
+                                <FormField label={t('acceptInvite.confirmPasswordLabel')} errorText={errorFor("confirm")} required>
+                                    <PasswordInput
+                                        value={confirm}
+                                        onChange={(e) => setConfirm(e.target.value)}
+                                        onBlur={() => touch("confirm")}
+                                        autoComplete="new-password"
+                                        placeholder={t('acceptInvite.confirmPasswordPlaceholder')}
+                                        disabled={!token || isLoading}
+                                    />
+                                </FormField>
+                            </Stack>
 
-                        {error && (
-                            <Box
-                                bg="dangerContainer" border="1px solid" borderColor="danger"
-                                borderRadius="control" px={4} py={3}
+                            {error && (
+                                <Box
+                                    bg="dangerContainer" border="1px solid" borderColor="danger"
+                                    borderRadius="control" px={4} py={3}
+                                >
+                                    <Text textStyle="body" color="onDangerContainer">{error}</Text>
+                                </Box>
+                            )}
+
+                            <Button
+                                bg="primary" color="onPrimary"
+                                _hover={{ bg: "primary.hover" }}
+                                _active={{ bg: "primary.active" }}
+                                textStyle="label"
+                                borderRadius="control"
+                                type="submit"
+                                loading={isLoading}
+                                disabled={!token}
+                                w="full"
+                                minH={{ base: 12, md: "auto" }}
                             >
-                                <Text textStyle="body" color="onDangerContainer">{error}</Text>
-                            </Box>
-                        )}
-
-                        <Button
-                            bg="primary" color="onPrimary"
-                            _hover={{ bg: "primary.hover" }}
-                            _active={{ bg: "primary.active" }}
-                            textStyle="label"
-                            borderRadius="control"
-                            onClick={handleSubmit}
-                            loading={isLoading}
-                            disabled={!token}
-                            w="full"
-                        >
-                            {t('acceptInvite.confirmButton')}
-                        </Button>
-                    </>
+                                {t('acceptInvite.confirmButton')}
+                            </Button>
+                        </Stack>
+                    </form>
                 )}
             </Stack>
         </AuthCard>

@@ -19,7 +19,13 @@ const UNCHECKED_EDGE = {
 }
 
 export const recipes = {
-  input: { variants: { variant: { outline: OUTLINED_EDGE } } },
+  input: {
+    variants: {
+      variant: { outline: OUTLINED_EDGE },
+      // Below md the pointer is a finger: M3's 48px target, as density.ts gives the buttons.
+      size: { md: { "--input-height": { base: "sizes.12", md: "sizes.10" } } },
+    },
+  },
   textarea: { variants: { variant: { outline: OUTLINED_EDGE } } },
 }
 

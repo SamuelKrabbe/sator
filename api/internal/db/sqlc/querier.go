@@ -181,6 +181,8 @@ type Querier interface {
 	MaxFooterEntryPosition(ctx context.Context) (int32, error)
 	PartnerOwnsDefaultBrsBrand(ctx context.Context, partnerID uuid.UUID) (bool, error)
 	RecordLegalAcceptance(ctx context.Context, arg RecordLegalAcceptanceParams) error
+	// Guarded on a live invite so an accepted account can never get a fresh link.
+	ReissueUserInvite(ctx context.Context, arg ReissueUserInviteParams) (User, error)
 	// Closes the gap a delete leaves; the position key is deferred, so the shift is safe.
 	RenumberFooterEntries(ctx context.Context) error
 	ResetUserPassword(ctx context.Context, arg ResetUserPasswordParams) (uuid.UUID, error)

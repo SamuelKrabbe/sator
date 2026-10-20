@@ -140,10 +140,12 @@ async function loginAndGoToCultivars() {
 
 // The BRS info tip is a popover with role="dialog" too, and both portal to body.
 async function findFormDialog(): Promise<HTMLElement> {
-    const all = await screen.findAllByRole('dialog', { hidden: true })
-    const dialog = all.find((el) => el.dataset.scope === 'dialog')
-    if (!dialog) throw new Error('form dialog not rendered')
-    return dialog
+    // A row action opens its dialog once the menu has finished closing.
+    return waitFor(() => {
+        const dialog = screen.getAllByRole('dialog', { hidden: true }).find((el) => el.dataset.scope === 'dialog')
+        if (!dialog) throw new Error('form dialog not rendered')
+        return dialog
+    })
 }
 
 function getTable() {
@@ -345,7 +347,7 @@ describe('CultivarsTable genus filter', () => {
 
         await pickGenus(testUser, 'Brachiaria')
 
-        const searchBox = screen.getByPlaceholderText('Buscar cultivar...')
+        const searchBox = screen.getByPlaceholderText('Buscar cultivar…')
         await testUser.type(searchBox, 'Maran')
 
         expect(within(table).getByText('Marandu')).toBeInTheDocument()
@@ -410,7 +412,7 @@ describe('CultivarsTable failed save', () => {
         await testUser.click(within(dialog).getByRole('button', { name: 'Adicionar' }))
 
         await waitFor(() => expect(createCultivarMock).toHaveBeenCalledTimes(1))
-        expect(await screen.findAllByText('Não foi possível salvar a cultivar. Tente novamente.')).toHaveLength(1)
+        expect(await screen.findAllByText('Não foi possível adicionar a cultivar')).toHaveLength(1)
         expect(within(await findFormDialog()).getByPlaceholderText('Nome da cultivar')).toHaveValue('Marandu')
     })
 })

@@ -4,13 +4,14 @@ import {
     Button,
     Input,
     Stack,
-    Field,
 } from "@chakra-ui/react";
 import { MdMailOutline } from "react-icons/md";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { forgotPassword } from "@/features/auth";
 import { useLanguage } from "@/i18n";
+import { FormField, useFieldErrors, useFocusFirstInvalid } from "@/components/common";
+import { isEmail } from "@/utils/formRules";
 import { AuthCard } from "./AuthCard";
 
 export function ForgotPasswordPage() {
@@ -20,12 +21,23 @@ export function ForgotPasswordPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState(false);
+    const trimmed = email.trim();
+    const { errorFor, touch, validate } = useFieldErrors({
+        email: trimmed === "" ? t('common.requiredError') : isEmail(trimmed) ? null : t('common.emailError'),
+    });
+    const { containerRef, focusFirstInvalid } = useFocusFirstInvalid();
 
-    const handleSubmit = async () => {
+    const handleSubmit = async (e: FormEvent) => {
+        e.preventDefault();
+        if (isLoading) return;
+        if (!validate()) {
+            focusFirstInvalid();
+            return;
+        }
         setError(null);
         setIsLoading(true);
         try {
-            await forgotPassword(email);
+            await forgotPassword(trimmed);
             setSuccess(true);
         } catch (err) {
             setError(err instanceof Error ? err.message : t('forgotPassword.genericError'));
@@ -64,43 +76,45 @@ export function ForgotPasswordPage() {
                         </Text>
                     </Box>
                 ) : (
-                    <>
-                        <Field.Root>
-                            <Field.Label textStyle="label">{t('forgotPassword.emailLabel')}</Field.Label>
-                            <Input
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder={t('forgotPassword.emailPlaceholder')}
-                                disabled={isLoading}
-                                onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-                            />
-                        </Field.Root>
+                    <form ref={containerRef} noValidate onSubmit={handleSubmit}>
+                        <Stack gap={6}>
+                            <FormField label={t('forgotPassword.emailLabel')} errorText={errorFor("email")} required>
+                                <Input
+                                    type="email"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    onBlur={() => touch("email")}
+                                    autoComplete="email"
+                                    placeholder={t('forgotPassword.emailPlaceholder')}
+                                    disabled={isLoading}
+                                />
+                            </FormField>
 
-                        {error && (
-                            <Box
-                                bg="dangerContainer" border="1px solid" borderColor="danger"
-                                borderRadius="control" px={4} py={3}
+                            {error && (
+                                <Box
+                                    bg="dangerContainer" border="1px solid" borderColor="danger"
+                                    borderRadius="control" px={4} py={3}
+                                >
+                                    <Text textStyle="body" color="onDangerContainer">{error}</Text>
+                                </Box>
+                            )}
+
+                            <Button
+                                bg="primary" color="onPrimary"
+                                _hover={{ bg: "primary.hover" }}
+                                _active={{ bg: "primary.active" }}
+                                textStyle="label"
+                                borderRadius="control"
+                                type="submit"
+                                loading={isLoading}
+                                loadingText={t('forgotPassword.submittingButton')}
+                                w="full"
+                                minH={{ base: 12, md: "auto" }}
                             >
-                                <Text textStyle="body" color="onDangerContainer">{error}</Text>
-                            </Box>
-                        )}
-
-                        <Button
-                            bg="primary" color="onPrimary"
-                            _hover={{ bg: "primary.hover" }}
-                            _active={{ bg: "primary.active" }}
-                            textStyle="label"
-                            borderRadius="control"
-                            onClick={handleSubmit}
-                            loading={isLoading}
-                            loadingText={t('forgotPassword.submittingButton')}
-                            disabled={!email}
-                            w="full"
-                        >
-                            {t('forgotPassword.submitButton')}
-                        </Button>
-                    </>
+                                {t('forgotPassword.submitButton')}
+                            </Button>
+                        </Stack>
+                    </form>
                 )}
             </Stack>
         </AuthCard>

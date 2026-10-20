@@ -169,7 +169,7 @@ describe('CultivarDialog species combobox', () => {
     fireEvent.change(within(dialog).getByPlaceholderText('Nome da cultivar'), { target: { value: 'Marandu' } });
     // The listbox portals to the body and is labelled by the display label,
     // while the payload carries the binomial the API stores.
-    await testUser.click(within(dialog).getByRole('combobox', { name: 'Espécie' }));
+    await testUser.click(within(dialog).getByRole('combobox', { name: 'Espécie (opcional)' }));
     const listbox = await screen.findByRole('listbox', { hidden: true });
     await testUser.click(within(listbox).getByRole('option', { name: 'Brachiaria brizantha', hidden: true }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar' }));
@@ -185,14 +185,15 @@ describe('CultivarDialog species combobox', () => {
 
     const testUser = setupUser();
     const dialog = await findFormDialog();
-    await testUser.type(within(dialog).getByRole('combobox', { name: 'Espécie' }), 'panic');
+    fireEvent.change(within(dialog).getByPlaceholderText('Nome da cultivar'), { target: { value: 'Mombaça' } });
+    await testUser.type(within(dialog).getByRole('combobox', { name: 'Espécie (opcional)' }), 'panic');
     const listbox = await screen.findByRole('listbox', { hidden: true });
     expect(within(listbox).queryByRole('option', { name: 'Brachiaria brizantha', hidden: true })).not.toBeInTheDocument();
     await testUser.click(within(listbox).getByRole('option', { name: 'Panicum maximum', hidden: true }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar' }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({
-      name: '', is_brs: false, species: 'Megathyrsus maximus',
+      name: 'Mombaça', is_brs: false, species: 'Megathyrsus maximus',
     }));
   });
 
@@ -203,7 +204,7 @@ describe('CultivarDialog species combobox', () => {
     );
 
     const dialog = await findFormDialog();
-    await waitFor(() => expect(within(dialog).getByRole('combobox', { name: 'Espécie' })).toHaveValue('Brachiaria brizantha'));
+    await waitFor(() => expect(within(dialog).getByRole('combobox', { name: 'Espécie (opcional)' })).toHaveValue('Brachiaria brizantha'));
   });
 
   it('submits an empty string to clear a species the admin explicitly un-selects', async () => {
@@ -213,7 +214,7 @@ describe('CultivarDialog species combobox', () => {
 
     const testUser = setupUser();
     const dialog = await findFormDialog();
-    const select = within(dialog).getByRole('combobox', { name: 'Espécie' });
+    const select = within(dialog).getByRole('combobox', { name: 'Espécie (opcional)' });
     await waitFor(() => expect(select).toHaveValue('Brachiaria brizantha'));
 
     await testUser.click(select);

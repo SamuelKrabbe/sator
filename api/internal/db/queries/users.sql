@@ -13,6 +13,16 @@ SET
 WHERE lower(email) = lower(sqlc.arg(email))
 RETURNING *;
 
+-- name: ReissueUserInvite :one
+-- Guarded on a live invite so an accepted account can never get a fresh link.
+UPDATE users
+SET
+    invite_token            = $2,
+    invite_token_expires_at = $3,
+    updated_at              = NOW()
+WHERE id = $1 AND invite_token IS NOT NULL
+RETURNING *;
+
 -- name: GetUserByInviteToken :one
 SELECT * FROM users
 WHERE invite_token = $1 AND invite_token_expires_at > NOW();

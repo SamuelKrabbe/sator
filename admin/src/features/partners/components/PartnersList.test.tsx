@@ -387,7 +387,7 @@ describe('PartnersList deactivation', () => {
 
         await pickCardAction(testUser, 'Desativar')
         const dialog = await screen.findByRole('dialog')
-        expect(within(dialog).getByText('Os vendedores deste parceiro serão desconectados do aplicativo.')).toBeInTheDocument()
+        expect(within(dialog).getByText('Os vendedores deste parceiro saem do aplicativo na hora.')).toBeInTheDocument()
         expect(updatePartnerMock).not.toHaveBeenCalled()
         expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Ativo')
 
@@ -440,8 +440,8 @@ describe('PartnersList empty states', () => {
         await screen.findByText('Basso')
 
         // Below md the search sits behind its icon.
-        await testUser.click(await screen.findByRole('button', { name: 'Buscar parceiro...' }))
-        await testUser.type(await screen.findByPlaceholderText('Buscar parceiro...'), 'zzz')
+        await testUser.click(await screen.findByRole('button', { name: 'Buscar parceiro…' }))
+        await testUser.type(await screen.findByPlaceholderText('Buscar parceiro…'), 'zzz')
 
         expect(await screen.findByText('Nenhum resultado para a busca')).toBeInTheDocument()
         expect(screen.queryByText('Nenhum parceiro ainda')).not.toBeInTheDocument()
@@ -719,7 +719,7 @@ describe('PartnersList failed save', () => {
         await testUser.click(screen.getByRole('button', { name: 'Adicionar' }))
 
         await waitFor(() => expect(createPartnerMock).toHaveBeenCalledTimes(1))
-        expect(await screen.findAllByText('Este slug já está em uso. Escolha outro.')).toHaveLength(1)
+        expect(await screen.findAllByText('Outro parceiro já usa este identificador. Mude o nome.')).toHaveLength(1)
         expect(screen.getByPlaceholderText('Nome do parceiro')).toHaveValue('Acme Seeds')
         expect(screen.getByRole('dialog')).toBeInTheDocument()
     })

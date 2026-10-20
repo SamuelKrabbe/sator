@@ -230,7 +230,7 @@ describe('HistorySheet empty state', () => {
     renderSheet()
 
     expect(await screen.findByText('Nenhum cálculo ainda')).toBeInTheDocument()
-    expect(screen.getByText('Cada cálculo aparece aqui. O histórico fica salvo só neste aparelho.')).toBeInTheDocument()
+    expect(screen.getByText('Seus cálculos aparecem aqui. O histórico fica salvo só neste aparelho.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Limpar histórico' })).toBeDisabled()
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
   })

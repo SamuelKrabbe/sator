@@ -375,7 +375,7 @@ describe('GeneratePdfDialog onPdfDelivered', () => {
         const downloadButton = await generatePdfAndOpenPreview(user)
         await user.click(downloadButton)
 
-        await waitFor(() => expect(screen.getByText('Erro ao gerar PDF')).toBeInTheDocument())
+        await waitFor(() => expect(screen.getByText('Não foi possível gerar o PDF')).toBeInTheDocument())
         expect(onPdfDelivered).not.toHaveBeenCalled()
     })
 })
@@ -559,7 +559,7 @@ describe('GeneratePdfDialog reshare from the history', () => {
         renderReshare(onDone)
 
         await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
-        expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Erro ao gerar PDF', type: 'error' }))
+        expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Não foi possível gerar o PDF', type: 'error' }))
     })
 })
 

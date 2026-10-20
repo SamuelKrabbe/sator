@@ -59,7 +59,7 @@ describe('comparison persistence warnings', () => {
     expect(toaster.create).toHaveBeenCalledTimes(1)
     expect(toaster.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Não foi possível salvar neste dispositivo',
+        title: 'Não foi possível salvar neste aparelho',
         type: 'warning',
       }),
     )

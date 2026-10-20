@@ -382,6 +382,43 @@ func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
 	return items, nil
 }
 
+const reissueUserInvite = `-- name: ReissueUserInvite :one
+UPDATE users
+SET
+    invite_token            = $2,
+    invite_token_expires_at = $3,
+    updated_at              = NOW()
+WHERE id = $1 AND invite_token IS NOT NULL
+RETURNING id, name, email, password_hash, created_at, updated_at, invite_token, invite_token_expires_at, avatar_image_id, reset_token, reset_token_expires_at, is_superuser
+`
+
+type ReissueUserInviteParams struct {
+	ID                   uuid.UUID  `json:"id"`
+	InviteToken          *uuid.UUID `json:"invite_token"`
+	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
+}
+
+// Guarded on a live invite so an accepted account can never get a fresh link.
+func (q *Queries) ReissueUserInvite(ctx context.Context, arg ReissueUserInviteParams) (User, error) {
+	row := q.db.QueryRow(ctx, reissueUserInvite, arg.ID, arg.InviteToken, arg.InviteTokenExpiresAt)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.PasswordHash,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.InviteToken,
+		&i.InviteTokenExpiresAt,
+		&i.AvatarImageID,
+		&i.ResetToken,
+		&i.ResetTokenExpiresAt,
+		&i.IsSuperuser,
+	)
+	return i, err
+}
+
 const resetUserPassword = `-- name: ResetUserPassword :one
 UPDATE users
 SET

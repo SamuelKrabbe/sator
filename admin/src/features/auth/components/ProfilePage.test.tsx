@@ -121,7 +121,7 @@ describe('ProfilePage step down', () => {
         )
         await waitFor(() => expect(stepDownButton).toBeDisabled())
         expect(
-            screen.getByText("Você é o único superusuário, então não pode deixar o cargo. Promova outra pessoa primeiro."),
+            screen.getByText("Você é o único superusuário, então não pode deixar de ser. Promova outra pessoa primeiro."),
         ).toBeInTheDocument()
     })
 
@@ -138,7 +138,7 @@ describe('ProfilePage step down', () => {
         expect(stepDownButton).not.toBeDisabled()
         await testUser.click(stepDownButton)
 
-        const confirmButton = await waitFor(() => screen.getByRole('button', { name: 'Sim, deixar o cargo' }))
+        const confirmButton = await waitFor(() => screen.getByRole('button', { name: 'Renunciar' }))
         await testUser.click(confirmButton)
 
         await waitFor(() => expect(demoteUserMock).toHaveBeenCalledWith('user-1'))
@@ -202,6 +202,21 @@ describe('ProfilePage password change', () => {
                 expect.objectContaining({ password: 'brandNewPass1', current_password: 'oldPassword1' }),
             ),
         )
+    })
+
+    it('marks a too-short new password at its field and sends nothing', async () => {
+        acceptLegalTerms()
+        getUsersMock.mockResolvedValue([owner()])
+
+        const { testUser } = await loginAndGoToProfile(owner())
+        await testUser.type(await waitFor(() => screen.getByLabelText('Senha atual')), 'oldPassword1')
+        const next = screen.getByLabelText('Nova senha')
+        await testUser.type(next, 'short')
+        await testUser.click(screen.getByRole('button', { name: 'Alterar senha' }))
+
+        await waitFor(() => expect(next).toHaveFocus())
+        expect(next).toHaveAttribute('aria-invalid', 'true')
+        expect(updateUserMock).not.toHaveBeenCalled()
     })
 
     it('shows the translated message when the API rejects the current password', async () => {

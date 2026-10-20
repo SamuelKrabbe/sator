@@ -8,6 +8,41 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
+- **5.29.0: resend invite, M3 admin forms, translations, legal `2026-10-19.3`.**
+  - **History:** the app's history button shows on every tab, since it holds comparisons too.
+  - **Resend invite:** a superuser resends a pending invite from the user's menu
+    (`POST /users/{id}/invite`, `user_not_pending` 409). This reissues the token and
+    restarts its TTL.
+  - **Admin forms:** every form dialog goes through `FormDialog`. Below `md` it is a
+    full-screen dialog whose save is a text button in the top bar. From `md` it is a
+    basic dialog with Cancel and a filled confirm. Errors show inline and focus the
+    first invalid field. Optional fields say "(opcional)".
+  - **PMS grid:** same shell, minus the save action, since each value saves on blur. A
+    bad value stays put with an inline error, and Escape restores the saved one. pt and
+    es show decimal commas.
+  - **Row menus:** `CardActions` now runs an item's action after the menu's exit, with
+    the trigger focused. Before, 12 of 19 menu-opened dialogs returned focus to `<body>`
+    on close.
+  - **Translations:** both apps were reviewed for South American pt and es (tú) and
+    US English: PLS and TSW, and "Couldn't …" error titles. pt says "Ponto de pureza".
+  - **Legal:** both apps were rewritten against the code, so everyone accepts again.
+    The owner still has to confirm these:
+    - Campo Grande/MS as the forum.
+    - 1-year retention for the support mailbox.
+    - The reason negotiations are kept for 5 years.
+    - That production's `SUPPORT_EMAIL` is the Gmail box.
+    - That the DPAs of Railway, Vercel, Cloudflare and Resend carry the ANPD clauses.
+      Gmail has no DPA.
+  - **Code debt the legal review found:** none of this blocks 5.29.
+    - The feedback email carries the full access code.
+    - `feedback_queue` has no expiry and survives sign-out.
+    - Admin sign-ins are not logged. Marco Civil art. 15 needs 6 months of access
+      records.
+    - `legal_acceptances` is never pruned.
+    - `docs/LEGITIMATE_INTEREST_ASSESSMENT.md` predates the art. 7 IX bases and the
+      text summaries.
+  - **Next batch:** the cultivar details remodel, per
+    `docs/superpowers/specs/2026-10-19-cultivar-details-remodel-design.md`.
 - **5.28.0: a polish pass, both apps.** Closing a surface pops what it pushed: the
   phone sheets (account, history) record their depth in history state, so Android back
   after a close leaves the page instead of reopening it, and a cold load closes with a

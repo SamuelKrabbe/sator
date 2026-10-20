@@ -147,7 +147,7 @@ describe('StandardsSection delete', () => {
         await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
 
         await waitFor(() => expect(deleteStandardMock).toHaveBeenCalledWith('standard-1'));
-        await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Standard removed', type: 'success' })));
+        await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Standard deleted', type: 'success' })));
         create.mockRestore();
     });
 });
