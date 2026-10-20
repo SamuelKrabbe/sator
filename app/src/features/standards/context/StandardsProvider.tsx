@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, type ReactNode } from "react";
 import { SSE_ENTITIES, useEntitySync, useEvents } from "@/features/events";
 import { useAuth } from "@/features/auth";
-import { stampSync } from "@/lib/syncStamps";
+import { servedAt, stampSync } from "@/lib/syncStamps";
 import { getStandards } from "../api";
 import { getBrsStandards, getCachedBrsStandards } from "../brsApi";
 import { getAllStandards, replaceAllStandards } from "../storage";
@@ -51,11 +51,12 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
   // error so a caller cannot read it as a successful empty one.
   const syncStandardsToIndexedDB = useCallback(async () => {
     try {
-      const data = await getStandards();
+      let fetchedAt = Date.now();
+      const data = await getStandards((res) => { fetchedAt = servedAt(res); });
       if (currentBrandRef.current !== sessionBrandId) return;
       await replaceAllStandards(data, sessionBrandId);
       if (currentBrandRef.current !== sessionBrandId) return;
-      stampSync("standards", sessionBrandId);
+      stampSync("standards", sessionBrandId, fetchedAt);
       setError(null);
     } catch (err) {
       console.error("[StandardsProvider] Background sync failed:", err);
@@ -74,15 +75,16 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
         setStandards(cached);
         return true;
       }
-      const data = await getStandards();
+      let fetchedAt = Date.now();
+      const data = await getStandards((res) => { fetchedAt = servedAt(res); });
       if (currentBrandRef.current !== sessionBrandId) return true;
       const result = data ?? [];
       setStandards(result);
       if (result.length > 0) {
         await replaceAllStandards(result, sessionBrandId);
       }
-      // Fetched just now, so fresh even when the brand has no standards to cache.
-      stampSync("standards", sessionBrandId);
+      // Stamped even when the brand has no standards to cache.
+      stampSync("standards", sessionBrandId, fetchedAt);
       return false;
     } catch (err) {
       if (currentBrandRef.current === sessionBrandId) {

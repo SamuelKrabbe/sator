@@ -80,6 +80,21 @@ describe('NegotiationSyncProvider', () => {
         expect(console.warn).toHaveBeenCalled()
     })
 
+    // Go's router answers a missing route with plain text, which the app deployed ahead of the API hits.
+    it('keeps an item when the API answers a 4xx with no code', async () => {
+        const fetchMock = vi.fn(async () => new Response('404 page not found\n', { status: 404 }))
+        globalThis.fetch = fetchMock as unknown as typeof fetch
+        await enqueueNegotiation(payload('n-1'), 'brand-a')
+        await enqueueNegotiation(payload('n-2'), 'brand-a')
+
+        render(tree())
+
+        await waitFor(() => expect(sentIds(fetchMock)).toHaveLength(1))
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        expect(sentIds(fetchMock)).toEqual(['n-1'])
+        expect(await queuedIds()).toEqual(['n-1', 'n-2'])
+    })
+
     it('keeps the queue and stops draining on a 5xx', async () => {
         const fetchMock = answer(503)
         await enqueueNegotiation(payload('n-1'), 'brand-a')

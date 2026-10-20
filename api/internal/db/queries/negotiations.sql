@@ -107,7 +107,7 @@ WITH g AS (
         (CASE sqlc.arg(dimension)::text
             WHEN 'brand' THEN COALESCE(n.brand_id::text, n.brand_name)
             WHEN 'partner' THEN COALESCE(n.partner_id::text, n.partner_name)
-            WHEN 'code' THEN n.code
+            WHEN 'code' THEN COALESCE(n.partner_brand_id::text, 'code:' || n.code)
             WHEN 'city' THEN n.seller_state || '|' || n.seller_city
             WHEN 'state' THEN n.seller_state
             WHEN 'cultivar' THEN i.cultivar_name
@@ -227,8 +227,13 @@ SET client_name = '', farm_name = '', anonymized_at = COALESCE(anonymized_at, NO
 WHERE quote_key = (SELECT x.quote_key FROM negotiations x WHERE x.id = $1);
 
 -- An empty name is never a match: blank-name records have nothing to anonymise.
--- name: AnonymizeNegotiationsByClient :execrows
-UPDATE negotiations
-SET client_name = '', farm_name = '', anonymized_at = COALESCE(anonymized_at, NOW())
-WHERE btrim(sqlc.arg(client)::text) <> ''
-  AND lower(btrim(client_name)) = lower(btrim(sqlc.arg(client)::text));
+-- Counts quotes, as the confirm dialog does, not the sends behind them.
+-- name: AnonymizeNegotiationsByClient :one
+WITH u AS (
+    UPDATE negotiations
+    SET client_name = '', farm_name = '', anonymized_at = COALESCE(anonymized_at, NOW())
+    WHERE btrim(sqlc.arg(client)::text) <> ''
+      AND lower(btrim(client_name)) = lower(btrim(sqlc.arg(client)::text))
+    RETURNING quote_key
+)
+SELECT count(DISTINCT quote_key)::bigint AS quotes FROM u;

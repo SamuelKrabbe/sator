@@ -35,5 +35,6 @@ describe('AppShell', () => {
     expect(screen.getAllByRole('main')).toHaveLength(1)
     expect(screen.getAllByRole('contentinfo')).toHaveLength(1)
     expect(screen.getByText('route content')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Calculadora' })).toBeInTheDocument()
   })
 })

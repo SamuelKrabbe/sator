@@ -109,6 +109,82 @@ func TestMap_ALegumeLacksTheGrassFields(t *testing.T) {
 	}
 }
 
+func TestMap_ALegumeProteinComesFromTheSingleLabel(t *testing.T) {
+	r, err := Map("https://www.pastocerto.com/details/27/belomonte", fixture(t, "belomonte"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rangeIs(t, "crude_protein_pct", r.Values.CrudeProteinPct, "16", "25")
+	if slices.Contains(r.Missing, "crude_protein_pct") {
+		t.Errorf("missing = %v, want no crude_protein_pct", r.Missing)
+	}
+}
+
+func TestMap_ASeasonalProteinWinsOverTheSingleLabel(t *testing.T) {
+	pairs := []Pair{
+		{Label: labelCultivar, Value: "X"},
+		{Label: labelFertility, Value: "Média"},
+		{Label: labelProteinDry, Value: "7 a 8"},
+		{Label: "PB (%MS)", Value: "16 a 25"},
+	}
+	r, err := Map("https://www.pastocerto.com/details/1/x", pairs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rangeIs(t, "crude_protein_pct", r.Values.CrudeProteinPct, "7", "8")
+}
+
+func TestMap_JoiningSeasonsKeepsAnOpenEnd(t *testing.T) {
+	cases := []struct {
+		name, dry, wet string
+		lower, upper   string
+	}{
+		{"open low dry", "Até 1,0", "2,0 a 3,0", "", "3"},
+		{"open high wet", "100 a 200", "Acima de 500", "100", ""},
+		{"dry only passes through", "Até 1,0", "", "", "1"},
+		{"wet only passes through", "", "100 a 200", "100", "200"},
+		{"both closed", "1 a 2", "3 a 4", "1", "4"},
+	}
+	for _, c := range cases {
+		pairs := []Pair{
+			{Label: labelCultivar, Value: "X"},
+			{Label: labelFertility, Value: "Média"},
+			{Label: labelStockingDry, Value: c.dry},
+			{Label: labelStockingWet, Value: c.wet},
+		}
+		r, err := Map("https://www.pastocerto.com/details/1/x", pairs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rangeIs(t, c.name, r.Values.StockingRateUaHa, c.lower, c.upper)
+	}
+}
+
+func TestMap_ANegativeValueIsOnlyAcceptedWhereTheFieldAllowsIt(t *testing.T) {
+	pairs := []Pair{
+		{Label: labelCultivar, Value: "X"},
+		{Label: labelFertility, Value: "Média"},
+		{Label: labelGainDry, Value: "-100 a 200"},
+		{Label: labelStockingDry, Value: "-1 a 2"},
+		{Label: labelSowingDepth, Value: "−3"},
+	}
+	r, err := Map("https://www.pastocerto.com/details/1/x", pairs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rangeIs(t, "daily_gain_g", r.Values.DailyGainG, "-100", "200")
+	want := []Unrecognised{
+		{Field: "stocking_rate_ua_ha", Label: labelStockingDry, Value: "-1 a 2"},
+		{Field: "sowing_depth_cm", Label: labelSowingDepth, Value: "−3"},
+	}
+	if !slices.Equal(r.Unrecognised, want) {
+		t.Errorf("unrecognised = %+v, want %+v", r.Unrecognised, want)
+	}
+	if r.Values.StockingRateUaHa != nil || r.Values.SowingDepthCm != nil {
+		t.Error("a negative value was stored in a non-negative field")
+	}
+}
+
 func TestMap_EveryFixtureReadsWithoutGuessing(t *testing.T) {
 	for _, name := range []string{"piata", "massai", "belomonte"} {
 		r, err := Map("https://www.pastocerto.com/details/1/x", fixture(t, name))

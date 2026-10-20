@@ -115,11 +115,14 @@ that stamp with 403 `sessions_revoked`, so an already-issued token dies at its
 next request instead of running out its expiry. The stamp is truncated to the
 second to match a JWT `iat`, so a sign-in in the revoke's own second is kept.
 
-On refresh, `RefreshAccessToken` deletes the presented token and mints a new one.
-A subject that fails its post-refresh check therefore cannot be revoked by
-presenting cookie value alone — that row is already gone. Revoking *all* of the
-subject's tokens is what actually ends access, and it has to end on every device,
-not just the one that happened to hit the endpoint.
+On refresh, `RefreshAccessToken` mints a new token and only then deletes the
+presented one, so a database failure before the delete leaves the client's token
+working and the next refresh succeeds. A subject that fails its post-refresh
+check therefore cannot be revoked by presenting the cookie value alone — that row
+is already gone. Revoking *all* of the subject's tokens is what actually ends
+access, and it has to end on every device, not just the one that hit the
+endpoint. When that check fails on a database error instead, the handler still
+sets the rotated cookie before its 500.
 
 Only a token that is not there, or whose subject is gone, answers 401. `app/`
 signs out on a refresh 401, so a database failure answers 500 instead, which the

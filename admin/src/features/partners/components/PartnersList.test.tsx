@@ -465,9 +465,9 @@ describe('PartnersList logo states', () => {
         })
 
         await loginToPartners()
-        await screen.findByAltText('Acme Seeds')
+        await waitFor(() => expect(document.querySelector('img[src="https://cdn/logo.png"]')).not.toBeNull())
 
-        for (const img of screen.getAllByRole('img')) {
+        for (const img of document.querySelectorAll('img')) {
             expect(img.getAttribute('src') ?? '').not.toContain('ui-avatars.com')
         }
     })
@@ -481,11 +481,11 @@ describe('PartnersList logo states', () => {
         await loginToPartners()
 
         expect(await screen.findByText('Pending Seeds')).toBeInTheDocument()
-        expect(screen.queryByAltText('Pending Seeds')).not.toBeInTheDocument()
+        expect(document.querySelector('img[src="https://cdn/pending.png"]')).toBeNull()
 
         settle({ 'img-pending': { url: 'https://cdn/pending.png', expires_at: futureISO() } })
 
-        await waitFor(() => expect(screen.getByAltText('Pending Seeds')).toBeInTheDocument())
+        await waitFor(() => expect(document.querySelector('img[src="https://cdn/pending.png"]')).not.toBeNull())
     })
 
     it('falls back without an image when the logo cannot be resolved', async () => {
@@ -496,7 +496,7 @@ describe('PartnersList logo states', () => {
         await loginToPartners()
 
         expect(await screen.findByText('Missing Seeds')).toBeInTheDocument()
-        await waitFor(() => expect(screen.queryByAltText('Missing Seeds')).not.toBeInTheDocument())
+        await waitFor(() => expect(document.querySelectorAll('img')).toHaveLength(0))
     })
 })
 

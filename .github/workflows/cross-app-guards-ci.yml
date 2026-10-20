@@ -92,12 +92,17 @@ jobs:
         if: always()
         run: diff app/src/components/common/useSheetDragDismiss.ts admin/src/components/common/useSheetDragDismiss.ts
 
+      - name: Back-to-dismiss hook is identical
+        if: always()
+        run: diff app/src/components/common/useSheetBackDismiss.ts admin/src/components/common/useSheetBackDismiss.ts
+
       - name: Sheet tests are identical
         if: always()
         run: |
           diff app/src/components/common/BottomSheet.test.tsx admin/src/components/common/BottomSheet.test.tsx
           diff app/src/components/common/useSheetDragDismiss.test.ts admin/src/components/common/useSheetDragDismiss.test.ts
           diff app/src/components/common/useSheetDragDismiss.hook.test.ts admin/src/components/common/useSheetDragDismiss.hook.test.ts
+          diff app/src/components/common/useSheetBackDismiss.test.ts admin/src/components/common/useSheetBackDismiss.test.ts
 
   icons:
     name: Single icon family

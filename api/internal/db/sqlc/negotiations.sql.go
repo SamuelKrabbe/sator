@@ -29,20 +29,24 @@ func (q *Queries) AnonymizeNegotiation(ctx context.Context, id uuid.UUID) (int64
 	return result.RowsAffected(), nil
 }
 
-const anonymizeNegotiationsByClient = `-- name: AnonymizeNegotiationsByClient :execrows
-UPDATE negotiations
-SET client_name = '', farm_name = '', anonymized_at = COALESCE(anonymized_at, NOW())
-WHERE btrim($1::text) <> ''
-  AND lower(btrim(client_name)) = lower(btrim($1::text))
+const anonymizeNegotiationsByClient = `-- name: AnonymizeNegotiationsByClient :one
+WITH u AS (
+    UPDATE negotiations
+    SET client_name = '', farm_name = '', anonymized_at = COALESCE(anonymized_at, NOW())
+    WHERE btrim($1::text) <> ''
+      AND lower(btrim(client_name)) = lower(btrim($1::text))
+    RETURNING quote_key
+)
+SELECT count(DISTINCT quote_key)::bigint AS quotes FROM u
 `
 
 // An empty name is never a match: blank-name records have nothing to anonymise.
+// Counts quotes, as the confirm dialog does, not the sends behind them.
 func (q *Queries) AnonymizeNegotiationsByClient(ctx context.Context, client string) (int64, error) {
-	result, err := q.db.Exec(ctx, anonymizeNegotiationsByClient, client)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+	row := q.db.QueryRow(ctx, anonymizeNegotiationsByClient, client)
+	var quotes int64
+	err := row.Scan(&quotes)
+	return quotes, err
 }
 
 const getNegotiationDeliveryCounts = `-- name: GetNegotiationDeliveryCounts :one
@@ -346,7 +350,7 @@ WITH g AS (
         (CASE $5::text
             WHEN 'brand' THEN COALESCE(n.brand_id::text, n.brand_name)
             WHEN 'partner' THEN COALESCE(n.partner_id::text, n.partner_name)
-            WHEN 'code' THEN n.code
+            WHEN 'code' THEN COALESCE(n.partner_brand_id::text, 'code:' || n.code)
             WHEN 'city' THEN n.seller_state || '|' || n.seller_city
             WHEN 'state' THEN n.seller_state
             WHEN 'cultivar' THEN i.cultivar_name

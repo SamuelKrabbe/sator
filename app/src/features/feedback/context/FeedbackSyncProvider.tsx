@@ -5,9 +5,11 @@ import { getQueuedFeedback, removeQueuedFeedback, sendFeedback } from "@/feature
 
 // 401/403 are about the session and 408/429 about the moment: the item itself may
 // still go through later, so only the rest of the 4xx range means it never will.
+// An empty code is a body the API did not write (a route it lacks yet, a proxy), not a verdict.
 function isPermanentRejection(err: unknown): boolean {
   return (
     err instanceof ApiError &&
+    err.code !== "" &&
     err.status >= 400 &&
     err.status < 500 &&
     ![401, 403, 408, 429].includes(err.status)

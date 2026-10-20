@@ -11,6 +11,8 @@ func TestBlockedRequest(t *testing.T) {
 		{"https://fonts.gstatic.com/s/roboto.woff2", false},
 		{"data:image/png;base64,AAAA", false},
 		{"http://sator-api.railway.internal:8080/health", true},
+		{"http://sator-api.railway.internal.:8080/health", true},
+		{"ws://100.64.0.1:8080/", true},
 		{"http://calculadora-spv-api/health", true},
 		{"http://localhost:8080/", true},
 		{"http://169.254.169.254/latest/meta-data/", true},

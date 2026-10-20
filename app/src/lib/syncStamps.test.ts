@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { stampSync, readDataAge, clearSyncStamps } from './syncStamps'
+import { stampSync, readDataAge, clearSyncStamps, servedAt } from './syncStamps'
 
 describe('syncStamps', () => {
   beforeEach(() => {
@@ -55,5 +55,34 @@ describe('syncStamps', () => {
     expect(() => stampSync('cultivars', 'b1')).not.toThrow()
     expect(() => clearSyncStamps()).not.toThrow()
     expect(warn).toHaveBeenCalled()
+  })
+
+  describe('servedAt', () => {
+    const HOUR = 3_600_000
+    const withDate = (value?: string) => new Response(null, value ? { headers: { Date: value } } : undefined)
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-10-20T12:00:00Z'))
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it("reads the response's Date header", () => {
+      const twelveHoursAgo = new Date(Date.now() - 12 * HOUR)
+      expect(servedAt(withDate(twelveHoursAgo.toUTCString()))).toBe(twelveHoursAgo.getTime())
+    })
+
+    it('falls back to now when the header is absent or unreadable', () => {
+      expect(servedAt(withDate())).toBe(Date.now())
+      expect(servedAt(withDate('not a date'))).toBe(Date.now())
+    })
+
+    // A device clock behind the server's would otherwise stamp the future.
+    it('never answers later than now', () => {
+      expect(servedAt(withDate(new Date(Date.now() + HOUR).toUTCString()))).toBe(Date.now())
+    })
   })
 })

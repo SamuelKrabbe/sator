@@ -302,6 +302,7 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
       <BottomSheet
         open={open}
         onOpenChange={onOpenChange}
+        historyEntry={false}
         title={t('history.title')}
         actions={
           <Button variant="ghost" color="primary" minH={12} disabled={loading || isEmpty} onClick={() => setConfirmingClear(true)}>

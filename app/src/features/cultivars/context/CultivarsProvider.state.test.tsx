@@ -119,4 +119,26 @@ describe('CultivarsProvider state', () => {
         await waitFor(() => expect(screen.getByTestId('error')).toHaveTextContent('error'))
         await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'))
     })
+
+    // Offline, the worker answers from its cache with a normal 200, so "now" would stamp
+    // old data as fresh; the Date the response carries is when it was really served.
+    it('stamps the sync with the Date the response was served', async () => {
+        localStorage.removeItem('sator-sync-stamps')
+        const at = Math.floor((Date.now() - 12 * 3_600_000) / 1000) * 1000
+        const served = (onResponse?: (res: Response) => void) =>
+            onResponse?.(new Response(null, { headers: { Date: new Date(at).toUTCString() } }))
+        getCultivarsMock.mockImplementation(async (onResponse?: (res: Response) => void) => {
+            served(onResponse)
+            return [{ id: 'stamp-a', name: 'Stamp A' }]
+        })
+        getCultivarsWithDetailsMock.mockImplementation(async (onResponse?: (res: Response) => void) => {
+            served(onResponse)
+            return [{ id: 'stamp-a', name: 'Stamp A' }]
+        })
+
+        renderProvider()
+
+        await waitFor(() => expect(getCultivarsWithDetailsMock).toHaveBeenCalled())
+        await waitFor(() => expect(JSON.parse(localStorage.getItem('sator-sync-stamps') ?? '{}').cultivars).toBe(at))
+    })
 })

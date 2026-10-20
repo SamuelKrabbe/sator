@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMe, login, logout } from './auth'
+import { fetchWithRefresh, getMe, login, logout } from './auth'
 import { ApiError } from '@/lib/api'
 
 describe('logout', () => {
@@ -118,5 +118,22 @@ describe('login', () => {
         // Cross-checks the IP-derived location the backend records; it is the
         // one field the client has to supply, since the server cannot infer it.
         expect(body.client_timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone)
+    })
+})
+
+describe('fetchWithRefresh', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it('hands the response it parsed to onResponse', async () => {
+        const res = new Response(JSON.stringify({ data: [1] }), { headers: { Date: 'Tue, 20 Oct 2026 00:00:00 GMT' } })
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(res))
+        const seen: string[] = []
+
+        const data = await fetchWithRefresh<number[]>('/api/v1/x', 'GET', undefined, (r) => seen.push(r.headers.get('Date') ?? ''))
+
+        expect(data).toEqual([1])
+        expect(seen).toEqual(['Tue, 20 Oct 2026 00:00:00 GMT'])
     })
 })

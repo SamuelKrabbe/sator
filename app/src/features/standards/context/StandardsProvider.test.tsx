@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
 import { StandardsProvider } from './StandardsProvider'
 import { useStandards } from '../useStandards'
-import { deleteAllStandards } from '../storage'
+import { deleteAllStandards, replaceAllStandards } from '../storage'
 import { openDB } from '@/lib/db'
 
 const { authState, eventsState, getStandardsMock, getBrsStandardsMock } = vi.hoisted(() => ({
@@ -188,5 +188,45 @@ describe('StandardsProvider', () => {
         await new Promise((resolve) => setTimeout(resolve, 20))
 
         expect(getByTestId('ids').textContent).toBe('s1|bB')
+    })
+
+    // Offline, the worker answers from its cache with a normal 200, so "now" would stamp
+    // old data as fresh; the Date the response carries is when it was really served.
+    describe('sync stamp', () => {
+        const HOUR = 3_600_000
+        const STAMPS_KEY = 'sator-sync-stamps'
+        const stampOf = () => JSON.parse(localStorage.getItem(STAMPS_KEY) ?? '{}').standards as number
+        const servedHoursAgo = (hours: number) => {
+            const at = Math.floor((Date.now() - hours * HOUR) / 1000) * 1000
+            const answer = async (onResponse?: (res: Response) => void) => {
+                onResponse?.(new Response(null, { headers: { Date: new Date(at).toUTCString() } }))
+                return [{ id: 's1', name: 'Podium', pms: {} }]
+            }
+            return { at, answer }
+        }
+
+        beforeEach(() => { localStorage.removeItem(STAMPS_KEY) })
+
+        it('stamps a first load with the Date the response was served', async () => {
+            const { at, answer } = servedHoursAgo(12)
+            getStandardsMock.mockImplementation(answer)
+            authState.brand = { id: 'brand-1', can_sell_brs: true }
+
+            renderProvider()
+
+            // The stamp is written after the rows are cached, so the list showing is not enough.
+            await waitFor(() => expect(stampOf()).toBe(at))
+        })
+
+        it('stamps the background sync with the Date the response was served', async () => {
+            await replaceAllStandards([{ id: 'old', name: 'Antigo', pms: {} }] as never, 'brand-1')
+            const { at, answer } = servedHoursAgo(12)
+            getStandardsMock.mockImplementation(answer)
+            authState.brand = { id: 'brand-1', can_sell_brs: true }
+
+            renderProvider()
+
+            await waitFor(() => expect(stampOf()).toBe(at))
+        })
     })
 })

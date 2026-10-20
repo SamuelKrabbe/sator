@@ -220,7 +220,7 @@ describe('CodesList', () => {
         const row = (await screen.findByText('4321')).closest('[data-testid="code-row"]') as HTMLElement
         expect(within(row).getByText('Vetmais')).toBeInTheDocument()
         expect(within(row).getByText('Ponto Alto')).toBeInTheDocument()
-        expect(within(row).getByLabelText('1 sessão ativa')).toBeInTheDocument()
+        expect(within(row).getByText('1 sessão ativa')).toBeInTheDocument()
         expect(screen.getAllByTestId('code-row')).toHaveLength(3)
     })
 

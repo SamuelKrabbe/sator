@@ -40,6 +40,7 @@ export function NavigationBar({ items, activePath }: NavigationVariantProps) {
             key={item.path}
             asChild
             flex="1"
+            minW={0}
             direction="column"
             align="center"
             justify="center"
@@ -53,7 +54,8 @@ export function NavigationBar({ items, activePath }: NavigationVariantProps) {
                 {isActive && <NavigationIndicator radius="indicator" />}
                 <Icon as={isActive ? item.iconActive : item.icon} boxSize="24px" position="relative" />
               </Box>
-              <Text textStyle="label" fontWeight={isActive ? 'label' : 'normal'} lineHeight="1">
+              {/* Truncated, not wrapped: the bar's height is fixed, and at 200% text the labels ran into each other. */}
+              <Text textStyle="label" fontWeight={isActive ? 'label' : 'normal'} lineHeight="1" maxW="full" px={1} truncate>
                 {t(item.labelKey)}
               </Text>
             </RouterLink>

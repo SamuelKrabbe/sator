@@ -151,10 +151,10 @@ func TestRefreshAccessToken_ResolverErrorPropagates(t *testing.T) {
 		t.Fatalf("expected resolver error to propagate, got %v", err)
 	}
 
-	// The old hash is deleted-before-resolve (see refresh.go), so even a
-	// resolver failure must not leave the old token usable.
-	if len(store.rows) != 0 {
-		t.Fatalf("expected old token deleted despite resolver failure, %d rows remain", len(store.rows))
+	// A failed resolve is a blip, not a verdict: the client keeps the token it holds and retries.
+	store.resolveErr = nil
+	if _, _, err := s.RefreshAccessToken(context.Background(), raw, ""); err != nil {
+		t.Fatalf("the old token must survive a resolver failure, got %v", err)
 	}
 }
 
@@ -182,6 +182,9 @@ func TestRefreshAccessToken_AVanishedSubjectIsAnInvalidToken(t *testing.T) {
 		}
 		if _, _, err := s.RefreshAccessToken(context.Background(), raw, ""); err != myerrors.ErrInvalidRefreshToken {
 			t.Fatalf("resolver %v: expected ErrInvalidRefreshToken, got %v", resolveErr, err)
+		}
+		if len(store.rows) != 0 {
+			t.Fatalf("resolver %v: a token for a vanished subject must be deleted, %d rows remain", resolveErr, len(store.rows))
 		}
 	}
 }

@@ -215,7 +215,7 @@ export function ComparisonPdfDialog({ entries, onPdfDelivered, reshare }: Compar
                 closable: true,
             });
             const delivered = reshare ? reshare.clientData : clientData;
-            recordDelivery('shared', delivered);
+            recordDelivery(outcome === 'downloaded' ? 'downloaded' : 'shared', delivered);
             resetForm();
             if (!reshare) onPdfDelivered?.(delivered);
         } catch (error) {

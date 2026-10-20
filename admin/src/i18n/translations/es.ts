@@ -312,6 +312,7 @@ export const es = {
     selectPlaceholder: '— Seleccionar —',
     minPlaceholder: 'Mín',
     maxPlaceholder: 'Máx',
+    invalidNumberError: 'Ingresa un número, como 1,5.',
     rangeInvertedError: 'El mínimo no puede ser mayor que el máximo.',
     rangeNegativeError: 'El valor no puede ser negativo.',
     percentOutOfRangeError: 'Un porcentaje no puede pasar de 100.',

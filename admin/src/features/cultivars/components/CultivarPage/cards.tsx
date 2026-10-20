@@ -18,7 +18,7 @@ export function DetailCard({ title, aside, children }: { title: string; aside?: 
     );
 }
 
-const ROW_COLUMNS = { base: "1fr", md: "minmax(0, 44%) minmax(0, 1fr)" };
+const ROW_COLUMNS = { base: "minmax(0, 1fr)", md: "minmax(0, 44%) minmax(0, 1fr)" };
 
 export function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
     return (
@@ -50,7 +50,7 @@ export function Value({ value, unit }: { value: string | null; unit?: string }) 
 export function ScaleRow({ label, value, stepLabel }: { label: string; value: number | null | undefined; stepLabel: string | null }) {
     return (
         <Grid
-            templateColumns={{ base: "1fr auto", md: "minmax(0, 44%) minmax(0, 1fr) auto" }}
+            templateColumns={{ base: "minmax(0, 1fr) auto", md: "minmax(0, 44%) minmax(0, 1fr) auto" }}
             columnGap={3}
             rowGap={2}
             py={3}
@@ -63,8 +63,9 @@ export function ScaleRow({ label, value, stepLabel }: { label: string; value: nu
                     <Box key={step} flex="1" h="6px" borderRadius="full" bg={value != null && step <= value ? "primary" : "border"} />
                 ))}
             </HStack>
-            {/* A fixed column keeps the bars aligned down the card whatever word each row ends on. */}
-            <Text textStyle="body" color={stepLabel ? "text" : "outline"} textAlign="end" minW={24}>{stepLabel ?? "—"}</Text>
+            {/* A fixed column keeps the bars aligned down the card whatever word each row ends on;
+                below md the bars sit on their own line, and at large text sizes the column crowded out the label. */}
+            <Text textStyle="body" color={stepLabel ? "text" : "outline"} textAlign="end" minW={{ md: 24 }}>{stepLabel ?? "—"}</Text>
         </Grid>
     );
 }

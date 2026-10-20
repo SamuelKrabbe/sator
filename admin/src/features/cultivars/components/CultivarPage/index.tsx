@@ -189,7 +189,7 @@ export function CultivarPage() {
                 </Button>
             </Flex>
 
-            <Grid templateColumns={{ base: "1fr", lg: "repeat(2, minmax(0, 1fr))" }} gap={6} alignItems="start">
+            <Grid templateColumns={{ base: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" }} gap={6} alignItems="start">
                 <DetailCard title={t('cultivarPage.summaryCard')}>
                     <DetailRow label={t('cultivarsDetails.uses')}>
                         <Value value={uses.length ? uses.map((u) => t(USE_LABELS[u])).join(", ") : null} />

@@ -71,7 +71,7 @@ export function SignIn() {
     }
 
     return (
-        <Flex minH="100vh" bg="bg" align="center" justify="center" px={4}>
+        <Flex as="main" minH="100vh" bg="bg" align="center" justify="center" px={4}>
             {/* Tonal, not chromatic: green is reserved for the primary action,
                 the active nav state, and the winning comparison value. */}
             <Box
@@ -114,7 +114,7 @@ export function SignIn() {
                             <MdVerifiedUser size={24} />
                         </Flex>
                         <VStack gap={1} align="center">
-                            <Heading textStyle="pageTitle" color="text">
+                            <Heading as="h1" textStyle="pageTitle" color="text">
                                 {__APP_NAME__}
                             </Heading>
                             <Text textStyle="bodySm" color="muted" textAlign="center">

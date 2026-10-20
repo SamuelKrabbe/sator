@@ -148,6 +148,7 @@ export function cleanDetailsDTO(form: DetailsForm): CultivarDetailsRequest {
 }
 
 export type DetailsErrorKey =
+  | "invalidNumberError"
   | "rangeInvertedError"
   | "rangeNegativeError"
   | "percentOutOfRangeError"
@@ -156,11 +157,19 @@ export type DetailsErrorKey =
 
 export const SOURCE_TITLE_MAX = 200;
 
+// What the API's decimal parser reads: no exponent, no hex, no "Infinity", unlike Number().
+const API_DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)$/;
+
 // Mirrors the API's checks so the problem shows under its field, not as a failed save.
 export function detailsFieldErrors(form: DetailsForm): Partial<Record<DetailsField, DetailsErrorKey>> {
   const errors: Partial<Record<DetailsField, DetailsErrorKey>> = {};
   const num = (v: string | null) => (v?.trim() ? Number(v) : null);
   for (const key of RANGE_KEYS) {
+    const unreadable = (v: string | null) => !!v?.trim() && !API_DECIMAL.test(v.trim());
+    if (unreadable(form[key].lower) || unreadable(form[key].upper)) {
+      errors[key] = "invalidNumberError";
+      continue;
+    }
     const lower = num(form[key].lower);
     const upper = num(form[key].upper);
     // Daily gain alone may go negative: a dry season can cost weight.

@@ -1097,3 +1097,49 @@ func TestNegotiationReports_AnonymizingOneSendClearsTheWholeQuote(t *testing.T) 
 		t.Fatalf("every send of the quote must be cleared and stamped, %d left", n)
 	}
 }
+
+// A code's text can be reused after a rename or delete; the id is what tells two sellers apart.
+func TestNegotiationReports_BreakdownByCodeKeepsASellerApartWhenTheTextIsReused(t *testing.T) {
+	e := newTestEnv(t)
+	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
+	b := e.newSellerWorld(t, "Beta", "beta", "8002")
+
+	e.seedNegotiation(t, seedNeg{partner: a.partner, brand: a.brand, deliveredAt: at("2026-10-10T15:00:00Z")})
+	e.patchCode(t, a.owner, a.brand.CodeID, map[string]any{"code": "8009"})
+	e.patchCode(t, b.owner, b.brand.CodeID, map[string]any{"code": "8001"})
+	e.seedNegotiation(t, seedNeg{partner: b.partner, brand: b.brand, code: "8001", deliveredAt: at("2026-10-11T15:00:00Z")})
+
+	got := e.breakdown(t, a.owner, octRange+"&dimension=code")
+	if len(got.Rows) != 2 || got.TotalRows != 2 {
+		t.Fatalf("two sellers must stay two rows, got %+v", got.Rows)
+	}
+	for _, r := range got.Rows {
+		if r.Count != 1 {
+			t.Fatalf("each seller has one quote, got %+v", got.Rows)
+		}
+	}
+}
+
+// The confirm dialog counts quotes, so the figure shown afterwards must too.
+func TestNegotiationReports_AnonymizeClientCountsQuotesNotSends(t *testing.T) {
+	e := newTestEnv(t)
+	w := e.newSellerWorld(t, "Anon Quote Co", "anon-quote-co", "7114")
+	for _, send := range []struct{ format, delivery string }{{"summary", "copied"}, {"pdf", "shared"}, {"summary", "shared"}} {
+		e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, client: "Maria Souza", quoteKey: "one-quote",
+			format: send.format, delivery: send.delivery, deliveredAt: at("2026-10-10T15:00:00Z")})
+	}
+	e.seedNegotiation(t, seedNeg{partner: w.partner, brand: w.brand, client: "maria souza", deliveredAt: at("2026-10-12T15:00:00Z")})
+
+	resp, body := e.doJSON(t, w.owner, http.MethodPost, reportBase+"/anonymize?client=Maria%20Souza", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("anonymise client: %d %s", resp.StatusCode, body.Error)
+	}
+	if got := mustField[struct {
+		Count int64 `json:"count"`
+	}](t, body.Data); got.Count != 2 {
+		t.Fatalf("a quote sent three times plus one more quote is 2, got %d", got.Count)
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM negotiations WHERE anonymized_at IS NOT NULL`); n != 4 {
+		t.Fatalf("every send must still be anonymised, got %d", n)
+	}
+}

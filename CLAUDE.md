@@ -217,8 +217,10 @@ app's across.
   header, on-scroll rule, no close button, and a tappable backdrop strip
   (`SHEET_TOP_GAP`), since out is drag, backdrop or Escape. Never hand-roll one.
   Above `md` the same component is a centred dialog instead: no handle, no drag,
-  a real close button — a pointer does not flick a sheet shut. It and
-  `useSheetDragDismiss` are byte-identical in both apps and CI-diffed; the
+  a real close button — a pointer does not flick a sheet shut. Each open sheet
+  owns one history entry so back closes it (`useSheetBackDismiss`); a sheet kept
+  in the URL passes `historyEntry={false}`, or Escape pops one of two entries. It,
+  `useSheetDragDismiss` and `useSheetBackDismiss` are byte-identical in both apps and CI-diffed; the
   account sheet uses `fitContent` + `titleHidden`, a menu rather than a page.
 - `window.scrollTo` is a **no-op** — the boot stylesheet makes `body` the
   scrolling box. Use `scrollPageToTop` in `utils/dom.ts`; `scrollIntoView` works.

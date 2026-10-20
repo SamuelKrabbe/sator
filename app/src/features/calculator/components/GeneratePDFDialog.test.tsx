@@ -645,6 +645,19 @@ describe('GeneratePdfDialog negotiation record', () => {
         expect((await getQueuedNegotiations())[0].payload.delivery).toBe('shared')
     })
 
+    // Without file sharing the Share button saves the file instead; that is a download.
+    it('records a downloaded negotiation when the Share button fell back to a download', async () => {
+        shareOrDownloadPdfMock.mockResolvedValue({ outcome: 'downloaded', messageCopied: false })
+        const user = userEvent.setup()
+        renderForNegotiation()
+        await openPreviewWithClient(user)
+
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+
+        await waitFor(async () => expect(await getQueuedNegotiations()).toHaveLength(1))
+        expect((await getQueuedNegotiations())[0].payload.delivery).toBe('downloaded')
+    })
+
     it('records nothing when the share sheet is cancelled or the download throws', async () => {
         shareOrDownloadPdfMock.mockResolvedValue({ outcome: 'cancelled', messageCopied: false })
         downloadPdfWithMessageMock.mockRejectedValue(new Error('boom'))

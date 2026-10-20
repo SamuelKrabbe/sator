@@ -50,7 +50,8 @@ const ScaleRow = memo(({ label, value }: { label: string; value: number | null |
     const step = scaleStep(value) ?? 0;
     return (
         <Box py={3}>
-            <HStack justify="space-between" align="baseline" gap={3} mb={2}>
+            {/* Wraps so the step drops under a long label at large text sizes. */}
+            <HStack justify="space-between" align="baseline" gap={3} mb={2} wrap="wrap">
                 <Text textStyle="body" color="text">{label}</Text>
                 <Text textStyle="label" color="muted" flexShrink={0}>{scaleStepLabel(value, t) ?? '—'}</Text>
             </HStack>
@@ -191,6 +192,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                 <IconButton
                     aria-label={t('cultivars.exportImageAriaLabel')}
                     size="md"
+                    boxSize={12}
                     variant="ghost"
                     borderRadius="full"
                     color="primary"
@@ -211,6 +213,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                     <Button
                         width="full"
                         size="md"
+                        minH={12}
                         bg="primary"
                         color="onPrimary"
                         textStyle="label"

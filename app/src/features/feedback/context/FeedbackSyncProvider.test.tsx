@@ -54,6 +54,17 @@ describe('FeedbackSyncProvider', () => {
         expect(console.warn).toHaveBeenCalled()
     })
 
+    // A route the API does not have yet answers plain text, which parseResponse reads as an empty code.
+    it('keeps an item rejected with a 4xx that carries no code', async () => {
+        getQueuedMock.mockResolvedValue([item('first'), item('second')])
+        sendMock.mockRejectedValue(new ApiError('not found', 404, ''))
+
+        render(<FeedbackSyncProvider><span /></FeedbackSyncProvider>)
+
+        await waitFor(() => expect(sendMock).toHaveBeenCalledTimes(1))
+        expect(removeQueuedMock).not.toHaveBeenCalled()
+    })
+
     it('keeps the queue and stops draining on a 5xx', async () => {
         getQueuedMock.mockResolvedValue([item('first'), item('second')])
         sendMock.mockRejectedValue(new ApiError('down', 503, 'unavailable'))

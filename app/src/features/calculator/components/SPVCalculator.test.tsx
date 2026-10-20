@@ -751,6 +751,14 @@ describe('SPVCalculator inline required-field errors', () => {
         expect(create).not.toHaveBeenCalled()
     }, 15000)
 
+    // The result renders beside or below the form, out of the reading position, so it is spoken.
+    it('announces the headline result through a live region', async () => {
+        const user = userEvent.setup()
+        await loginFillAndCalculate(user)
+        await waitFor(() => expect(screen.getAllByRole('status').map((el) => el.textContent))
+            .toContainEqual(expect.stringMatching(/^Resultado calculado\. Sementes puras viáveis \/ (m²|m linear): \S+$/)))
+    }, 15000)
+
     it('offers the install toast after a successful calculation, never after a rejected one', async () => {
         const user = userEvent.setup()
         await loginFillAndCalculate(user)

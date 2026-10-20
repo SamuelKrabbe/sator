@@ -142,6 +142,30 @@ describe('EventsProvider reconnect', () => {
         await vi.advanceTimersByTimeAsync(3000)
         expect(FakeEventSource.opened).toBe(3)
     })
+
+    // useOffline restarts its confirm timer whenever the error clears, so a clear at
+    // the start of a retry that then fails hides the offline icon for another 5s.
+    it('keeps the error across a reconnect attempt until a stream opens', async () => {
+        const seen: (Error | null)[] = []
+        function ErrorProbe() {
+            const { error } = useEvents()
+            seen.push(error)
+            return null
+        }
+        render(<EventsProvider><Session id="brand-1"><ErrorProbe /></Session></EventsProvider>)
+        await vi.advanceTimersByTimeAsync(0)
+
+        act(() => FakeEventSource.last!.onerror!())
+        expect(seen.at(-1)).not.toBeNull()
+        const failedAt = seen.length
+
+        await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
+        expect(FakeEventSource.opened).toBe(2)
+        expect(seen.slice(failedAt).every((error) => error !== null)).toBe(true)
+
+        act(() => FakeEventSource.last!.onopen!())
+        expect(seen.at(-1)).toBeNull()
+    })
 })
 
 describe('EventsProvider session binding', () => {

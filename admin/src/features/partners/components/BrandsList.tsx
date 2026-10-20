@@ -39,7 +39,8 @@ export function BrandLogo({ brand, url, isResolving, size = "sm" }: {
             {isResolving ? (
                 <Skeleton w="full" h="full" borderRadius="control" />
             ) : url ? (
-                <Image src={url} alt={brand.name} maxH="full" maxW="full" objectFit="contain" />
+                // Empty alt: every row names the brand beside its logo, so a reader would hear it twice.
+                <Image src={url} alt="" maxH="full" maxW="full" objectFit="contain" />
             ) : (
                 <Icon color="outlineVariant" boxSize="20px"><MdHideImage /></Icon>
             )}

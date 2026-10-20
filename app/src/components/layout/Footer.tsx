@@ -42,7 +42,8 @@ function FooterEntryLogo({ entry }: { entry: FooterItem }) {
 
     if (!entry.link) return <Box {...wrapper}><FooterEntryArtwork entry={entry} /></Box>;
     return (
-        <Box asChild {...wrapper}>
+        // The hit area reaches through the plate's padding to 48px without growing the row.
+        <Box asChild {...wrapper} position="relative" _before={{ content: '""', position: "absolute", insetInline: 0, top: -2, bottom: -2 }}>
             <a href={entry.link} target="_blank" rel="noopener noreferrer"><FooterEntryArtwork entry={entry} /></a>
         </Box>
     );

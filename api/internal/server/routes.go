@@ -32,6 +32,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/user"
 	userauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/user/auth"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 func (s *Server) MapHandlers(ctx context.Context) error {
@@ -138,10 +139,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 			return myerrors.ErrInvalidTokenClaims
 		}
 		active, err := s.queries.GetSellerActiveByPartnerBrandID(ctx, brandID)
-		if err != nil || !active {
-			return myerrors.ErrPartnerInactive
-		}
-		return nil
+		return sellerActiveCheck(active, err)
 	}))
 
 	handle("POST "+api+"/auth/logout", staffOnly(s.handleSessionLogout(userGenericAuth, userauth.RefreshCookieName, userauth.AuthCookieName)))
@@ -264,6 +262,20 @@ func (s *Server) handleHealthCheck(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Only a missing code or a deactivated seller ends a session; any other error is a failed lookup.
+func sellerActiveCheck(active bool, err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return myerrors.ErrPartnerInactive
+	}
+	if err != nil {
+		return fmt.Errorf("reading seller state: %w", err)
+	}
+	if !active {
+		return myerrors.ErrPartnerInactive
+	}
+	return nil
+}
+
 func (s *Server) handleSessionRefresh(
 	genericAuth *auth.AuthService,
 	refreshCookieName, authCookieName string,
@@ -293,7 +305,19 @@ func (s *Server) handleSessionRefresh(
 				return
 			}
 			if err := checkSubject(r.Context(), claims.SubjectID); err != nil {
-				// Revoke all, not cookie.Value: its row is already gone (delete-then-mint),
+				// A failed check is not a verdict: a revoke here would sign out every device on a blip.
+				// The old token is already gone, so the new one goes back for the retry.
+				if !errors.Is(err, myerrors.ErrPartnerInactive) {
+					http.SetCookie(w, genericAuth.NewCookie(
+						refreshCookieName,
+						refreshToken,
+						time.Now().Add(genericAuth.RefreshTokenExpiration()),
+						int(genericAuth.RefreshTokenExpiration().Seconds()),
+					))
+					helpers.WriteError(w, http.StatusInternalServerError, err)
+					return
+				}
+				// Revoke all, not cookie.Value: rotation already replaced its row,
 				// and deactivation must end access on every device.
 				_ = genericAuth.RevokeAllRefreshTokensBySubject(r.Context(), claims.SubjectID, claims.SubjectType)
 				helpers.WriteErrorCode(w, http.StatusForbidden, myerrors.ErrPartnerInactive, auth.CodePartnerInactive)

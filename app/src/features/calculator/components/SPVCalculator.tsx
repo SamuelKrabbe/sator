@@ -10,7 +10,8 @@ import { useHistoryEntries } from '@/features/history/hooks/useHistoryEntries'
 import { recentCultivarNames } from '@/features/history/utils/recentCultivars'
 import { maybeOfferInstall } from '@/features/install/installToast'
 import { CultivarCombobox } from './CultivarCombobox'
-import { formatValue } from '@/utils/formatting'
+import { formatCountValue, formatValue } from '@/utils/formatting'
+import { parseCalculatedNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
 import {
@@ -74,6 +75,8 @@ export function SPVCalculator() {
     // MotionConfig already collapses the spring, but scrollIntoView is imperative DOM
     // outside its reach and needs the same signal.
     const prefersReducedMotion = useReducedMotion()
+    // Cleared before each run so an identical result is spoken again.
+    const [announcement, setAnnouncement] = useState('')
 
     const selectedCultivar = cultivars.find(c => c.name === form.cultivarName)
     const cultivarDetails = useCachedCultivarDetails(selectedCultivar?.id)
@@ -140,6 +143,7 @@ export function SPVCalculator() {
         }
 
         setSubmitAttempted(false)
+        setAnnouncement('')
         const newResult = calculate() ?? null
         if (newResult) {
             shouldScrollRef.current = true
@@ -165,6 +169,7 @@ export function SPVCalculator() {
             const snapshot = { form, result, areaInput }
             const wasDirty = hasUserInput
             setSubmitAttempted(false)
+            setAnnouncement('')
             // Reading the result is the point; a focused field would open the keyboard over it.
             if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
             loadEntry(load.form, load.areaHa ?? '')
@@ -214,6 +219,17 @@ export function SPVCalculator() {
         navigate(location.pathname, { replace: true, state: null })
     }, [location.key, location.pathname, location.state, navigate, cultivars])
 
+    const announceResult = useEffectEvent(() => {
+        if (!result) return
+        const isThrow = form.plantationMethod === 'throw'
+        const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
+        const headline = isThrow ? result.pureAndViableSeedsPerM2 : result.pureAndViableSeedsPerLinearM
+        setAnnouncement(t('calculator.resultAnnouncement', {
+            label: t('calculator.pureSeedsPerUnit', { unit }),
+            value: formatCountValue(parseCalculatedNumber(headline), locale),
+        }))
+    })
+
     // rAF starts the scroll on the frame the entrance spring begins, rather than a
     // timeout racing it.
     useEffect(() => {
@@ -224,6 +240,7 @@ export function SPVCalculator() {
                 behavior: prefersReducedMotion ? 'auto' : 'smooth',
                 block: 'start',
             })
+            announceResult()
         })
         return () => cancelAnimationFrame(frame)
     }, [result, prefersReducedMotion])
@@ -377,6 +394,10 @@ export function SPVCalculator() {
                     </Button>
                 </Stack>
             </Box>
+
+            {/* Outside the result box: that one is display none until a result exists, and a
+                live region must already be in the tree when its text changes. */}
+            <Box role="status" srOnly>{announcement}</Box>
 
             <Box ref={resultRef} minW={0} display={{ base: result ? 'block' : 'none', xl: result ? 'block' : 'none' }}>
                 {result && form && (

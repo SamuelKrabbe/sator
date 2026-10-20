@@ -1,6 +1,7 @@
 -- The day is the server's Brasília date, taken here so the trigger and the ping agree on it.
 -- A ping from the same device later the same day only moves last_seen_at. Zero rows means the
--- code no longer exists.
+-- code no longer exists. FOR KEY SHARE makes the ping wait out a rename in flight, then read
+-- the new code text, or it would commit the old one after the rename's trigger had run.
 -- name: UpsertUsageDay :execrows
 INSERT INTO usage_days (
     partner_brand_id, code, brand_id, partner_id, device_id, day,
@@ -13,6 +14,7 @@ SELECT
     sqlc.arg(browser)::text, sqlc.arg(os)::text, sqlc.arg(device_type)::text
 FROM partner_brands pb
 WHERE pb.id = sqlc.arg(partner_brand_id)
+FOR KEY SHARE OF pb
 ON CONFLICT (partner_brand_id, device_id, day) DO UPDATE SET last_seen_at = NOW();
 
 -- Where the raw window starts: six months back from today in Brasília, as the prune trigger counts it.
@@ -24,7 +26,8 @@ SELECT ((NOW() AT TIME ZONE 'America/Sao_Paulo')::date - INTERVAL '6 months')::d
 -- device and day, rollup rows carry their days already counted, so days_of_use adds the
 -- distinct raw code-days to the rollup days (the two ranges never share a day). The rollup
 -- branches are mutually exclusive: codes totals; per-city rows for the city dimension; and
--- per-state days (MAX, not SUM, over the city rows) for the state dimension or a state filter.
+-- per-state days (MAX, not SUM, over the city rows, whichever brand each stamped) for the state
+-- dimension or a state filter.
 -- The raw range is in days, the rollup range in whole months. Test codes are left out of every branch.
 -- name: ListUsageAggregates :many
 WITH units AS (
@@ -98,7 +101,9 @@ WITH units AS (
         (s.last_day::timestamp AT TIME ZONE 'America/Sao_Paulo')
     FROM (
         SELECT
-            p.partner_brand_id, p.month, p.code, p.brand_id, p.partner_id, p.geo_state,
+            p.partner_brand_id, p.month, p.code, p.geo_state,
+            (array_agg(p.brand_id ORDER BY p.last_day DESC))[1] AS brand_id,
+            (array_agg(p.partner_id ORDER BY p.last_day DESC))[1] AS partner_id,
             MAX(p.state_days_active) AS days, MAX(p.last_day) AS last_day
         FROM usage_monthly_places p
         WHERE sqlc.narg(roll_from)::date IS NOT NULL
@@ -110,7 +115,7 @@ WITH units AS (
           AND (sqlc.narg(brand_id)::uuid IS NULL OR p.brand_id = sqlc.narg(brand_id)::uuid)
           AND (sqlc.narg(partner_id)::uuid IS NULL OR p.partner_id = sqlc.narg(partner_id)::uuid)
           AND (sqlc.narg(state)::text IS NULL OR p.geo_state = sqlc.narg(state)::text)
-        GROUP BY p.partner_brand_id, p.month, p.code, p.brand_id, p.partner_id, p.geo_state
+        GROUP BY p.partner_brand_id, p.month, p.code, p.geo_state
     ) s
 ),
 g AS (

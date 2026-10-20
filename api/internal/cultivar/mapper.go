@@ -428,7 +428,7 @@ func ToNumericRange(r *NumericRangeRequest) (pgtype.Range[pgtype.Numeric], error
 	result.Valid = true
 
 	if !lowerEmpty {
-		if err := result.Lower.Scan(*r.Lower); err != nil {
+		if err := scanFinite(&result.Lower, *r.Lower); err != nil {
 			return result, err
 		}
 		result.LowerType = pgtype.Inclusive
@@ -437,7 +437,7 @@ func ToNumericRange(r *NumericRangeRequest) (pgtype.Range[pgtype.Numeric], error
 	}
 
 	if !upperEmpty {
-		if err := result.Upper.Scan(*r.Upper); err != nil {
+		if err := scanFinite(&result.Upper, *r.Upper); err != nil {
 			return result, err
 		}
 		result.UpperType = pgtype.Inclusive
@@ -446,6 +446,17 @@ func ToNumericRange(r *NumericRangeRequest) (pgtype.Range[pgtype.Numeric], error
 	}
 
 	return result, nil
+}
+
+// pgtype reads "NaN" and "Infinity" as numerics; NaN would slip past every bound check.
+func scanFinite(n *pgtype.Numeric, raw string) error {
+	if err := n.Scan(raw); err != nil {
+		return err
+	}
+	if n.NaN || n.InfinityModifier != pgtype.Finite {
+		return fmt.Errorf("%q is not a finite number", raw)
+	}
+	return nil
 }
 
 func ToPgRange(r *NumRange) pgtype.Range[pgtype.Numeric] {

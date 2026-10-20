@@ -60,6 +60,7 @@ function Layout() {
                     </Box>
 
                     <Box
+                        as="main"
                         id={MAIN_CONTENT_ID}
                         tabIndex={-1}
                         outline="none"

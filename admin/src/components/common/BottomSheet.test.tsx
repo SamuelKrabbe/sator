@@ -31,6 +31,17 @@ describe("BottomSheet", () => {
         window.matchMedia = phoneMatchMedia;
     });
 
+    it("gives back its own history entry unless the caller keeps the sheet in the URL", () => {
+        const sheetKey = () => (window.history.state as { sheetKey?: string } | null)?.sheetKey;
+        const { unmount } = open();
+        expect(sheetKey()).toBeDefined();
+        unmount();
+        window.history.replaceState(null, "");
+
+        open({ historyEntry: false });
+        expect(sheetKey()).toBeUndefined();
+    });
+
     it("carries no close button — the drag, the backdrop and Escape are the ways out", () => {
         open({ actions: <IconButton aria-label="Exportar imagem">i</IconButton> });
 

@@ -64,8 +64,8 @@ export function EventsProvider({ children }: { children: ReactNode }) {
                 retryTimeout = null;
             }
 
-            setError(null);
-
+            // The error is not cleared here: only onopen proves the link is back, and a
+            // clear at every retry makes useOffline drop the icon and restart its delay.
             try {
                 // A stream that died on an expired access cookie stays dead:
                 // EventSource sends no header and cannot renew one itself.

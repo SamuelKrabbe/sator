@@ -139,3 +139,15 @@ func TestDetailsDateRoundTrip(t *testing.T) {
 }
 
 func f64p(v float64) *float64 { return &v }
+
+// pgtype reads "NaN" and "Infinity" as numerics, and NaN passes every bound check.
+func TestFromDetailsRequest_RejectsNonFiniteRanges(t *testing.T) {
+	for _, raw := range []string{"NaN", "Infinity", "-Infinity"} {
+		t.Run(raw, func(t *testing.T) {
+			req := CultivarDetailsRequest{CrudeProteinPct: &NumericRangeRequest{Lower: strp(raw)}}
+			if _, err := FromDetailsRequest(&req, uuid.New(), uuid.New()); err == nil {
+				t.Fatalf("%s accepted as a range bound", raw)
+			}
+		})
+	}
+}

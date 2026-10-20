@@ -34,6 +34,14 @@ export function stampSync(kind: SyncKind, sessionBrandId: string, at: number = D
   }
 }
 
+// The Date header is when the server answered, which a cached answer keeps: the page
+// cannot tell that from a fresh one, and "now" would pass old data off as new.
+export function servedAt(res: Response): number {
+  const now = Date.now()
+  const parsed = Date.parse(res.headers.get('Date') ?? '')
+  return Number.isNaN(parsed) ? now : Math.min(parsed, now)
+}
+
 export function readDataAge(sessionBrandId: string): number | null {
   const stamps = readStamps()
   if (!stamps || stamps.brandId !== sessionBrandId) return null

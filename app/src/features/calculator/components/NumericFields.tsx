@@ -132,12 +132,15 @@ export function NumericFields({ form, onUpdate, showErrors, details }: NumericFi
                 }}
                 size="md"
                 width="full"
+                // The recipe's max-content floor widened the whole page at 200% text.
+                minW={0}
                 boxSizing="border-box"
                 // Narrower sides than the recipe's: a "Novo" pill beside the label would wrap in a 360px half.
                 css={{
-                    // 48px touch floor; the recipe's md item is 40px and minHeight beats its height.
-                    '& [data-part="item"]': { flex: 1, justifyContent: 'center', paddingInline: 'var(--chakra-spacing-1)', minHeight: 'var(--chakra-sizes-12)' },
-                    '& [data-part="item-text"]': { whiteSpace: 'nowrap' },
+                    // 48px touch floor; the recipe's md item is 40px. Height grows so a label wraps
+                    // at large text sizes instead of running off the screen.
+                    '& [data-part="item"]': { flex: 1, minWidth: 0, justifyContent: 'center', paddingInline: 'var(--chakra-spacing-1)', minHeight: 'var(--chakra-sizes-12)', height: 'auto' },
+                    '& [data-part="item-text"]': { textAlign: 'center' },
                 }}
             >
                 <SegmentGroup.Indicator bg="secondaryContainer" boxShadow="none" />

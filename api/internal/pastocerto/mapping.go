@@ -27,6 +27,7 @@ const (
 	labelDmYield       = "Produtividade de matéria seca - MS (ton MS/ha/ano)"
 	labelProteinWet    = "Proteína bruta (%MS): estação chuvosa"
 	labelProteinDry    = "Proteína bruta (%MS): estação seca"
+	labelProteinYear   = "PB (%MS)"
 	labelStockingWet   = "Taxa de lotação (UA/ha) - águas"
 	labelStockingDry   = "Taxa de lotação (UA/ha) - seca"
 	labelGainWet       = "Ganho de peso (g/animal/dia) - águas"
@@ -116,28 +117,38 @@ func (m *mapper) scale(field, label string, dst **int16) {
 	*dst = &v
 }
 
+// Daily gain alone may go negative, as in cultivar's validateDetailRanges.
+var negativeAllowed = map[string]bool{"daily_gain_g": true}
+
 // rangeOf reads one range from one or two labels (two seasons joined dry to wet).
 func (m *mapper) rangeOf(field string, dst **RangeValue, labels ...string) {
-	var joined Range
-	found := false
+	var joined *Range
 	for _, label := range labels {
 		raw, ok := m.labels[label]
 		if !ok {
 			continue
 		}
-		found = true
 		r, ok := parseRange(raw)
-		if !ok {
+		if !ok || (!negativeAllowed[field] && hasNegativeEnd(r)) {
 			m.unrecognised(field, label)
 			return
 		}
-		joined = span(joined, r)
+		if joined == nil {
+			joined = &r
+		} else {
+			j := span(*joined, r)
+			joined = &j
+		}
 	}
-	if !found {
+	if joined == nil {
 		m.result.Missing = append(m.result.Missing, field)
 		return
 	}
-	*dst = toRangeValue(joined)
+	*dst = toRangeValue(*joined)
+}
+
+func hasNegativeEnd(r Range) bool {
+	return (r.Lower != nil && *r.Lower < 0) || (r.Upper != nil && *r.Upper < 0)
 }
 
 func toRangeValue(r Range) *RangeValue {
@@ -216,7 +227,14 @@ func Map(pageURL string, pairs []Pair) (*Result, error) {
 	m.scale("cold_tolerance", labelCold, &v.ColdTolerance)
 	m.scale("spittlebug_resistance", labelSpittlebug, &v.SpittlebugResistance)
 	m.rangeOf("dm_yield_t_ha_year", &v.DmYieldTHaYear, labelDmYield)
-	m.rangeOf("crude_protein_pct", &v.CrudeProteinPct, labelProteinDry, labelProteinWet)
+	// Legumes carry one yearly protein figure instead of the two grass seasons.
+	protein := []string{labelProteinDry, labelProteinWet}
+	if _, dry := labels[labelProteinDry]; !dry {
+		if _, wet := labels[labelProteinWet]; !wet {
+			protein = []string{labelProteinYear}
+		}
+	}
+	m.rangeOf("crude_protein_pct", &v.CrudeProteinPct, protein...)
 	m.rangeOf("stocking_rate_ua_ha", &v.StockingRateUaHa, labelStockingDry, labelStockingWet)
 	m.rangeOf("daily_gain_g", &v.DailyGainG, labelGainDry, labelGainWet)
 	m.scale("ground_cover_speed", labelGroundCover, &v.GroundCoverSpeed)

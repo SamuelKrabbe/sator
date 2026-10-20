@@ -28,9 +28,11 @@ function TestBadge({ label }: { label: string }) {
 // A dot alone reads as neither logins nor sessions, so the label travels with it.
 function Sessions({ count, label }: { count: number; label: string }) {
     return (
-        <HStack gap={1} justify="flex-end" aria-label={label} title={label}>
+        <HStack gap={1} justify="flex-end" title={label}>
             <Box boxSize="2" borderRadius="indicator" flexShrink={0} bg={count > 0 ? "primary" : "border"} />
             <Text as="span" textStyle="body" fontVariantNumeric="tabular-nums" aria-hidden="true">{count}</Text>
+            {/* Text, not aria-label: a plain div's label is prohibited and some readers skip it. */}
+            <Text as="span" srOnly>{label}</Text>
         </HStack>
     );
 }

@@ -17,6 +17,7 @@ type Querier interface {
 	// Every send of the quote, or the report would resurface the name from a sibling send.
 	AnonymizeNegotiation(ctx context.Context, id uuid.UUID) (int64, error)
 	// An empty name is never a match: blank-name records have nothing to anonymise.
+	// Counts quotes, as the confirm dialog does, not the sends behind them.
 	AnonymizeNegotiationsByClient(ctx context.Context, client string) (int64, error)
 	CheckImageIsReferenced(ctx context.Context, imageID uuid.UUID) (bool, error)
 	CheckPartnerBrandCodeExists(ctx context.Context, code string) (bool, error)
@@ -155,7 +156,8 @@ type Querier interface {
 	// device and day, rollup rows carry their days already counted, so days_of_use adds the
 	// distinct raw code-days to the rollup days (the two ranges never share a day). The rollup
 	// branches are mutually exclusive: codes totals; per-city rows for the city dimension; and
-	// per-state days (MAX, not SUM, over the city rows) for the state dimension or a state filter.
+	// per-state days (MAX, not SUM, over the city rows, whichever brand each stamped) for the state
+	// dimension or a state filter.
 	// The raw range is in days, the rollup range in whole months. Test codes are left out of every branch.
 	ListUsageAggregates(ctx context.Context, arg ListUsageAggregatesParams) ([]ListUsageAggregatesRow, error)
 	// The latest use of each code that has any, from either store. Apart from the inactive list
@@ -198,7 +200,8 @@ type Querier interface {
 	UpsertPmsValue(ctx context.Context, arg UpsertPmsValueParams) error
 	// The day is the server's Brasília date, taken here so the trigger and the ping agree on it.
 	// A ping from the same device later the same day only moves last_seen_at. Zero rows means the
-	// code no longer exists.
+	// code no longer exists. FOR KEY SHARE makes the ping wait out a rename in flight, then read
+	// the new code text, or it would commit the old one after the rename's trigger had run.
 	UpsertUsageDay(ctx context.Context, arg UpsertUsageDayParams) (int64, error)
 }
 

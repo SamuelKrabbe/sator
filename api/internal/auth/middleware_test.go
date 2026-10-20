@@ -115,6 +115,21 @@ func TestCorsMiddleware_AllowedOrigin(t *testing.T) {
 	}
 }
 
+// Date is not a CORS-safelisted response header, and the app reads it to tell a cached
+// answer from a fresh one.
+func TestCorsMiddleware_ExposesDate(t *testing.T) {
+	h := CorsMiddleware([]string{"https://app.example.com"})(newTestHandler())
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Origin", "https://app.example.com")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	if got := rec.Header().Get("Access-Control-Expose-Headers"); got != "Date" {
+		t.Fatalf("expected Date to be exposed, got %q", got)
+	}
+}
+
 func TestCorsMiddleware_DeniedOrigin(t *testing.T) {
 	h := CorsMiddleware([]string{"https://app.example.com"})(newTestHandler())
 

@@ -391,6 +391,18 @@ describe('ComparisonPdfDialog negotiation record', () => {
         expect((await getQueuedNegotiations())[0].payload.delivery).toBe('downloaded')
     })
 
+    it('records a downloaded comparison when the Share button fell back to a download', async () => {
+        shareOrDownloadPdf.mockResolvedValueOnce({ outcome: 'downloaded', messageCopied: false })
+        const user = userEvent.setup()
+        renderFor()
+        await openPreview(user)
+
+        await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
+
+        await waitFor(async () => expect(await getQueuedNegotiations()).toHaveLength(1))
+        expect((await getQueuedNegotiations())[0].payload.delivery).toBe('downloaded')
+    })
+
     it('records nothing when the share sheet is cancelled', async () => {
         shareOrDownloadPdf.mockResolvedValueOnce({ outcome: 'cancelled', messageCopied: false })
         const user = userEvent.setup()

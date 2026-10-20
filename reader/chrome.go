@@ -37,14 +37,23 @@ const pairsScript = `(i => Array.from(document.querySelectorAll('.v-window-item'
 const clickTabScript = `(i => { const t = document.querySelectorAll('.v-tab')[i]; if (t) t.click(); return t ? t.innerText.trim() : ''; })`
 
 func (chromeReader) Read(ctx context.Context, pageURL string) ([]Pair, error) {
+	// One proxy per read, so whatever the page left open dies with its browser.
+	proxy := newEgressProxy()
+	proxyAddr, err := proxy.start(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("egress proxy: %w", err)
+	}
+	defer proxy.close()
 	opts := append(chromedp.DefaultExecAllocatorOptions[:],
 		chromedp.Flag("lang", "pt-BR"),
 		chromedp.Flag("blink-settings", "imagesEnabled=false"),
 		// The sandbox needs user namespaces Railway's containers lack; the only
 		// page this browser opens is the allowlisted one.
 		chromedp.NoSandbox,
-		chromedp.Flag("host-resolver-rules", blockedResolverRules),
 	)
+	for name, value := range egressFlags(proxyAddr) {
+		opts = append(opts, chromedp.Flag(name, value))
+	}
 	allocCtx, cancelAlloc := chromedp.NewExecAllocator(ctx, opts...)
 	defer cancelAlloc()
 	tabCtx, cancelTab := chromedp.NewContext(allocCtx)
@@ -78,8 +87,8 @@ func (chromeReader) Read(ctx context.Context, pageURL string) ([]Pair, error) {
 	return pairs, nil
 }
 
-// guardRequests pauses every request the page makes, redirects included, and
-// fails the ones blockedRequest refuses. It is enabled before the first request.
+// guardRequests pauses the page's requests, redirects included, and fails the ones
+// blockedRequest refuses. It never sees WebSocket handshakes; egressProxy does.
 func guardRequests(ctx context.Context) error {
 	paused := chromedp.Events(ctx, fetch.RequestPaused)
 	enable := func(ctx context.Context, t *chromedp.Target) (chromedp.Void, error) {

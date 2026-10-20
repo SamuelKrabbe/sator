@@ -53,14 +53,11 @@ func (s *AuthService) RefreshAccessToken(
 		return "", "", fmt.Errorf("looking up refresh token: %w", err)
 	}
 
-	// Delete before minting, so a token replayed after rotation misses the lookup. Two
-	// concurrent refreshes can both pass it; refusing one would sign out a racing tab.
-	if err := s.store.DeleteRefreshTokenByHash(ctx, hashStr); err != nil {
-		return "", "", err
-	}
-
 	subj, err := s.resolver.ResolveSubject(ctx, rt.SubjectID, rt.SubjectType)
 	if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, myerrors.ErrSubjectTypeMismatch) {
+		if err := s.store.DeleteRefreshTokenByHash(ctx, hashStr); err != nil {
+			return "", "", err
+		}
 		return "", "", myerrors.ErrInvalidRefreshToken
 	}
 	if err != nil {
@@ -74,6 +71,13 @@ func (s *AuthService) RefreshAccessToken(
 
 	newRefreshToken, err := s.GenerateRefreshToken(ctx, subj.ID, subj.Type)
 	if err != nil {
+		return "", "", err
+	}
+
+	// Delete only once the new token exists: a failure before here leaves the client's token
+	// working, so a blip is retried rather than signing the client out. Two concurrent
+	// refreshes can both pass the lookup; refusing one would sign out a racing tab.
+	if err := s.store.DeleteRefreshTokenByHash(ctx, hashStr); err != nil {
 		return "", "", err
 	}
 

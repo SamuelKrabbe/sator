@@ -1008,3 +1008,77 @@ func TestUsageReports_GuardsAndValidation(t *testing.T) {
 		}
 	}
 }
+
+// A code moved to another brand mid-month leaves its city rows on two brands; the state's
+// days are one number for the code, not one per brand.
+func TestUsageReports_ARollupStateIsNotCountedTwiceWhenACodeChangesBrand(t *testing.T) {
+	e := newTestEnv(t)
+	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
+	other := e.createBrand(t, a.owner, e.createPartner(t, a.owner, "Gama", "gama").ID, "Gama Brand", "8003")
+	today := e.brtToday(t)
+	old := monthStart(today, 8)
+	d := func(n int) time.Time { return old.AddDate(0, 0, n) }
+
+	e.seedUsageSilently(t, a.use(uuid.NewString(), d(1), "Sorriso", "MT"))
+	e.patchCode(t, a.owner, a.brand.CodeID, map[string]any{"brand_id": other.ID})
+	moved := a.use(uuid.NewString(), d(2), "Lucas", "MT")
+	moved.brandID = other.ID
+	e.seedUsageSilently(t, moved)
+	e.seedUsage(t, a.use(uuid.NewString(), today, "Sorriso", "MT"))
+
+	oldRange := rng(old, monthEnd(today, 8))
+	wantInt(t, "unfiltered days", e.usageSummary(t, a.owner, oldRange).Totals.DaysOfUse, 2)
+	wantInt(t, "state-filtered days", e.usageSummary(t, a.owner, oldRange+"&state=MT").Totals.DaysOfUse, 2)
+	byState := e.usageBreakdown(t, a.owner, oldRange+"&dimension=state")
+	if len(byState.Rows) != 1 || byState.Rows[0].DaysOfUse != 2 {
+		t.Fatalf("MT must be 2 days, got %+v", byState.Rows)
+	}
+}
+
+// A ping that read the code just before a rename must not commit the old text after the
+// rename's trigger has already rewritten the other rows.
+func TestUsagePing_ARenameInFlightIsNotOutrunByThePing(t *testing.T) {
+	e := newTestEnv(t)
+	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
+	ctx := context.Background()
+
+	rename, err := e.pool.Begin(ctx)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	defer rename.Rollback(ctx)
+	if _, err := rename.Exec(ctx, `UPDATE partner_brands SET code = '8009' WHERE id = $1`, a.brand.CodeID); err != nil {
+		t.Fatalf("renaming: %v", err)
+	}
+
+	pinged := make(chan error, 1)
+	go func() {
+		_, err := sqlc.New(e.pool).UpsertUsageDay(ctx, sqlc.UpsertUsageDayParams{
+			PartnerBrandID: uuid.MustParse(a.brand.CodeID), DeviceID: uuid.New(),
+			GeoCity: "Sorriso", GeoState: "MT", GeoCountry: "BR", DeviceType: "mobile",
+		})
+		pinged <- err
+	}()
+
+	deadline := time.Now().Add(10 * time.Second)
+	for e.countRows(t, `SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%usage_days%'`) == 0 {
+		select {
+		case err := <-pinged:
+			t.Fatalf("the ping finished while the rename held the code row: %v", err)
+		default:
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the ping never waited on the rename")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err := rename.Commit(ctx); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+	if err := <-pinged; err != nil {
+		t.Fatalf("ping: %v", err)
+	}
+	if n := e.countRows(t, `SELECT count(*) FROM usage_days WHERE code <> '8009'`); n != 0 {
+		t.Fatalf("%d usage row(s) kept the code's old text", n)
+	}
+}

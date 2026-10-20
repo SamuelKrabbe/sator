@@ -45,7 +45,12 @@ podman build -t sator-reader . && podman run -e READER_TOKEN=dev -p 8080:8080 sa
 ```
 
 `go test ./...`, `go vet ./...`, `gofmt -l .`. Tests never open a browser or reach
-the network; the Chromium path was verified by hand against the live site.
+the network; the Chromium path was verified by hand against the live site. The
+egress boundary has a real-browser check CI does not run:
+
+```
+READER_E2E_CHROME=/path/to/chrome-headless-shell go test -tags chromium_e2e -run TestChromiumEgress .
+```
 
 ## Deploy
 
@@ -55,6 +60,16 @@ set as the API's `READER_TOKEN`) and `PORT` (Railway's). Reach it over the
 private network; set the API's `READER_URL` to that address. It may sleep when
 idle: the API's client waits 45s to cover the wake-up.
 
-The page is code we do not control, so the browser refuses private-network
-targets (`egress.go`): `*.internal`, `*.local`, dotless names and private or
-loopback IPs, redirects included. Blocked requests log a `blocked request` warning.
+The page is code we do not control, so it must not reach the API, Postgres or
+anything else on the private network. Each read starts a forward proxy on a random
+loopback port (`proxy.go`) and Chromium sends everything through it: http and
+https, WebSockets, workers, redirects, loopback too (`--proxy-bypass-list=<-loopback>`),
+and WebRTC is held to TCP through it (`disable_non_proxied_udp`), since a STUN
+server is otherwise a raw UDP packet to any address. The proxy resolves each name
+itself, refuses unless every address is public (`publicAddr` in `egress.go`: no
+private, loopback, link-local, CGNAT `100.64/10`, ULA `fd00::/8` that Railway's
+private network uses, or reserved ranges), then dials the vetted IP rather than
+the name, so DNS rebinding cannot swap it. Dotless names, `*.internal` and
+`*.local` are refused unresolved; any port is fine. CDP's Fetch domain also fails
+blocked URLs before they leave the page, but it never pauses a WebSocket
+handshake, so the proxy is the boundary. Refusals log a `blocked request` warning.

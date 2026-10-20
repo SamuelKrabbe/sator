@@ -81,6 +81,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
 
   return (
     <Flex
+      as="main"
       minH="100vh"
       align="center"
       justify="center"
@@ -132,6 +133,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
             </Flex>
             <VStack gap={1} align="center">
               <Heading
+                as="h1"
                 textStyle="pageTitle"
                 color="text"
                 textAlign="center"
@@ -202,6 +204,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
             _hover={{ bg: checked ? "primary.hover" : "border" }}
             _active={{ bg: checked ? "primary.active" : "border" }}
             size="md"
+            minH={12}
             w="full"
             textStyle="label"
             borderRadius="control"

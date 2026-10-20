@@ -8,9 +8,9 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
-- **5.30.0 (in progress): cultivar details remodel**, per
+- **5.30.0: cultivar details remodel**, on `development` (not on `main`), per
   `docs/superpowers/specs/2026-10-19-cultivar-details-remodel-design.md`.
-  - **Landed, uncommitted:** migration `00039` (new columns, old rows archived
+  - **Landed:** migration `00039` (new columns, old rows archived
     whole, old columns kept), the details API on the new shape, DeepL and the
     backfill deleted, `reader/`, `POST /pasto-certo/read`. The reader was run
     against the live site, and the mapper over all 46 cultivars in Pasto Certo's
@@ -42,13 +42,68 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
     21mm, so A4 flows to a second page, as the phone layout always did.
   - **Not done on purpose:** the calculator itself does not refuse a seedling
     cultivar, and the comparison PDF has no Cultivares block.
-  - **Owner, before deploy:** create the reader Railway service (root `/reader`,
-    `READER_TOKEN`, private network) and set the API's `READER_URL` and
-    `READER_TOKEN`. The `DEEPL_*` variables can go. The privacy policies still
+  - **Owner:** the reader Railway service exists (root `/reader`, branch
+    `development`, private network) and `dev-sator-api` has `READER_URL` and
+    `READER_TOKEN`. Before the `main` merge, `sator-api` needs both too. The
+    `DEEPL_*` and `TRANSLATION_TIMEOUT` variables can go from dev once a fill
+    works there, and from prod once 5.30 runs on `main`. The privacy policies still
     name DeepL as a processor; that text needs the owner's call.
   - **Deploy gate:** `reader-ci.yml` is a workflow on the commit, so a red reader
     run marks `sator-api`'s deploy `SKIPPED` like any other.
   - **Later:** a cleanup migration drops the pre-00039 columns.
+- **Accessibility pass, 2026-10-20 (5.31.0).** Measured in Chromium with axe
+  at 390px and at 200% text, both apps, against a local stack.
+  - **Back closes sheets.** Every `BottomSheet` pushes one history entry while
+    open (`useSheetBackDismiss`, byte-identical and CI-diffed); back closes the
+    top sheet only, and closing another way pops the entry unless a navigation
+    sits above it. The history and account sheets live in the URL already, so
+    they pass `historyEntry={false}`: two entries made Escape pop only one and
+    left `?history=1` open. Proved in Chromium only; Android's gesture is owed
+    on a device.
+  - **The SPV result is announced** through a `role="status"` region, cleared
+    before each run so an identical result is spoken again. Each page has a
+    `main` and an `h1` (SR-only in `app/`'s shell).
+  - **Touch targets reach 48px in `app/`**; footer links measure 32 but their
+    `_before` hit area is 48. `admin/` keeps Chakra's 36–44px sizes, above
+    WCAG 2.5.8's 24px; its recipes were left alone on purpose.
+  - **200% text no longer widens the page.** The segment group recipe sets
+    `min-width: max-content` on its root and pushed `body` to 531px at 390;
+    `minW={0}` fixes it. Grids and rows that held long text now wrap or use
+    `minmax(0, 1fr)`. Nav labels truncate rather than wrap. `body` is the
+    scrolling box, so check `document.body.scrollWidth`, not the root's.
+  - **axe leftovers:** one `target-size` on the result, a scroll artefact where
+    the fixed nav covers a button.
+- **Audit fixes, 2026-10-20 (5.31.0).** A review of 5.14.0 to 5.30.0 found 16
+  defects; each fix has a test seen red first.
+  - **Auth:** a refresh deletes the presented token only after minting its
+    replacement, so a database blip no longer burns the client's token; a brand
+    refresh that fails its active check on a database error answers 500, not 403,
+    and still sets the rotated cookie.
+  - **SQL:** the usage upsert waits out a code rename in flight (`FOR KEY SHARE`)
+    instead of committing the old code text, the per-state usage split no longer
+    double-counts a code that changed brand mid-month, a negotiation with no code
+    row groups by its code text, and anonymizing a client counts quotes, not rows.
+    Integration tests cover each.
+  - **Pasto Certo:** negatives only where a value can be negative (daily gain), a
+    year-round protein label as fallback, and an open season keeps the range open.
+    Range bounds of `NaN` or `Infinity` are refused.
+  - **Reader egress:** CDP's Fetch domain never pauses WebSocket handshakes, so a
+    page could reach the private network over `ws://`. Each read now runs an
+    in-process forward proxy that resolves, vets and dials the vetted IP; Chromium
+    sends everything through it, loopback and WebRTC included. Checked in a real
+    Chromium (`chromium_e2e` tag); a live Pasto Certo read through the proxy is
+    still owed on Railway.
+  - **app/:** an uncoded 4xx (a route the API lacks, a proxy page) no longer
+    deletes a queued negotiation or feedback item; a share that fell back to a
+    download is recorded as downloaded; the offline icon stays up across SSE
+    retries; "Dados atualizados em" uses the response's `Date` (the API now
+    exposes it over CORS), so a cached answer shows its real age; sign-out clears
+    `api-cache` from the page too, for a page no worker controls.
+  - **admin/:** a partner's website is trimmed; an unreadable range value
+    (`1e3`, `1,5-2`) gets a field error instead of a failed save.
+  - **Left:** `PartnerDialog` sends name and description untrimmed. Admin CI's
+    "reactivates in one tap" failed once on 5.30.0 (`Unable to find role="menuitem"
+    and name "Ativar"`) and passed on rerun; the DOM dump was truncated, so no cause.
 - **5.29.0: resend invite, M3 admin forms, translations, legal `2026-10-19.3`.**
   - **History:** the app's history button shows on every tab, since it holds comparisons too.
   - **Resend invite:** a superuser resends a pending invite from the user's menu

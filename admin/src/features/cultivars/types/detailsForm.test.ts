@@ -103,6 +103,24 @@ describe('detailsFieldErrors', () => {
     expect(detailsFieldErrors({ ...blank, daily_gain_g: { lower: '-50', upper: '600' } })).toEqual({});
   });
 
+  // The API parses these as plain decimals: a form value it cannot read is an uncoded 400.
+  it.each(['1a', '-', '1e3', '1.5-2', '0x10', 'Infinity'])('flags %s as not a number the API reads', (value) => {
+    expect(detailsFieldErrors({ ...blank, sowing_depth_cm: { lower: value, upper: null } }))
+      .toEqual({ sowing_depth_cm: 'invalidNumberError' });
+    expect(detailsFieldErrors({ ...blank, sowing_depth_cm: { lower: null, upper: value } }))
+      .toEqual({ sowing_depth_cm: 'invalidNumberError' });
+  });
+
+  it('flags the unreadable value of a range that is also inverted or negative', () => {
+    expect(detailsFieldErrors({ ...blank, daily_gain_g: { lower: '1a', upper: '-5' } }))
+      .toEqual({ daily_gain_g: 'invalidNumberError' });
+  });
+
+  // The input turns 1,5 into 1.5 before it reaches the form.
+  it.each(['1.5', '12', '-50', '.5', '5.', ' 3 '])('accepts %s', (value) => {
+    expect(detailsFieldErrors({ ...blank, daily_gain_g: { lower: value, upper: null } })).toEqual({});
+  });
+
   it('caps protein at 100%', () => {
     expect(detailsFieldErrors({ ...blank, crude_protein_pct: { lower: '8', upper: '120' } }))
       .toEqual({ crude_protein_pct: 'percentOutOfRangeError' });

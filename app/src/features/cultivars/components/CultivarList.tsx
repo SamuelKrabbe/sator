@@ -147,7 +147,7 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect 
             <Card.Body p={3}>
                 <Stack gap={2}>
                     {/* Title row */}
-                    <Stack direction="row" justify="space-between" alignItems="center">
+                    <Stack direction="row" justify="space-between" alignItems="center" wrap="wrap" columnGap={3} rowGap={1}>
                       <Text textStyle="cardTitle" color="text" translate="no">
                           {cultivar.name}
                       </Text>

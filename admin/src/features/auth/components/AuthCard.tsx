@@ -18,6 +18,7 @@ export function AuthCard({ icon: IconComponent, title, subtitle, children, foote
         // Every consumer renders full-screen outside the shell, so nothing
         // above it reserves the notch or the home-indicator bar.
         <Flex
+            as="main"
             data-testid="auth-card-shell"
             minH="100vh"
             bg="bg"

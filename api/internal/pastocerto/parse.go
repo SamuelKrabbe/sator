@@ -61,7 +61,7 @@ type Range struct {
 }
 
 var (
-	numberToken   = regexp.MustCompile(`\d[\d.,]*\d|\d`)
+	numberToken   = regexp.MustCompile(`[-−]?(?:\d[\d.,]*\d|\d)`)
 	thousandsForm = regexp.MustCompile(`^\d{1,3}(\.\d{3})+(,\d+)?$`)
 )
 
@@ -83,18 +83,47 @@ var (
 	rangeJoiners      = map[string]bool{"a": true, "-": true, "–": true, "ate": true}
 )
 
-// parseRange reads "4,0 a 6,0", "40-60", "20", "Até 2 cm" or "> 800". Anything
-// with a third number, or two numbers not joined as a span, is not a range.
-func parseRange(raw string) (Range, bool) {
-	text := normalize(raw)
+// signedNumbers reads every number in text, a leading "-" or "−" making it
+// negative. A sign straight after a digit is the dash of "40-60", so it joins.
+func signedNumbers(text string) ([]float64, [][]int, bool) {
 	locs := numberToken.FindAllStringIndex(text, -1)
 	nums := make([]float64, 0, len(locs))
 	for _, loc := range locs {
-		n, ok := parseNumber(text[loc[0]:loc[1]])
+		token, negative := text[loc[0]:loc[1]], false
+		if rest, found := cutSign(token); found {
+			if loc[0] > 0 && text[loc[0]-1] >= '0' && text[loc[0]-1] <= '9' {
+				loc[0] = loc[1] - len(rest)
+			} else {
+				negative = true
+			}
+			token = rest
+		}
+		n, ok := parseNumber(token)
 		if !ok {
-			return Range{}, false
+			return nil, nil, false
+		}
+		if negative {
+			n = -n
 		}
 		nums = append(nums, n)
+	}
+	return nums, locs, true
+}
+
+func cutSign(token string) (string, bool) {
+	if rest, ok := strings.CutPrefix(token, "-"); ok {
+		return rest, true
+	}
+	return strings.CutPrefix(token, "−")
+}
+
+// parseRange reads "4,0 a 6,0", "40-60", "20", "-50 a 100", "Até 2 cm" or "> 800".
+// Anything with a third number, or two numbers not joined as a span, is not a range.
+func parseRange(raw string) (Range, bool) {
+	text := normalize(raw)
+	nums, locs, ok := signedNumbers(text)
+	if !ok {
+		return Range{}, false
 	}
 
 	switch len(nums) {
@@ -121,13 +150,11 @@ func parseRange(raw string) (Range, bool) {
 }
 
 // span joins two seasons into one dry-to-wet range: the lowest end to the highest.
+// An end open in either season is open in the join.
 func span(a, b Range) Range {
 	pick := func(x, y *float64, keep func(float64, float64) float64) *float64 {
-		switch {
-		case x == nil:
-			return y
-		case y == nil:
-			return x
+		if x == nil || y == nil {
+			return nil
 		}
 		v := keep(*x, *y)
 		return &v

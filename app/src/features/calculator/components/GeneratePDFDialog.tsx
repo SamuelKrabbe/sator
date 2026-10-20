@@ -289,7 +289,7 @@ export function GeneratePdfDialog({
             });
 
             const delivered = reshare ? reshare.clientData : clientData;
-            recordDelivery('shared', delivered);
+            recordDelivery(outcome === 'downloaded' ? 'downloaded' : 'shared', delivered);
             resetForm();
             if (!reshare) onPdfDelivered?.(delivered);
         } catch (error) {
@@ -348,6 +348,7 @@ export function GeneratePdfDialog({
             {!reshare && <Button
                 size="md"
                 width="full"
+                minH={12}
                 // Beside the summary in a 360px card, md's 16px sides clipped the label.
                 px={3}
                 bg={{ _light: "pasture.600", _dark: "pasture.400" }}

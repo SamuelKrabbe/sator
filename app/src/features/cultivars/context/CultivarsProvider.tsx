@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, type ReactNode } from "react
 import { SSE_ENTITIES, useEntitySync } from "@/features/events";
 import { useAuth } from "@/features/auth";
 import { useLanguage } from "@/i18n";
-import { stampSync } from "@/lib/syncStamps";
+import { servedAt, stampSync } from "@/lib/syncStamps";
 import {
   type CultivarResponse,
   type CultivarOptions,
@@ -47,7 +47,8 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
 
     const syncDomainToIndexedDB = useCallback(async () => {
         try {
-            const detailedList = await getCultivarsWithDetails();
+            let fetchedAt = Date.now();
+            const detailedList = await getCultivarsWithDetails((res) => { fetchedAt = servedAt(res); });
 
             const cultivarsToCache: CultivarResponse[] = [];
             const detailsToCache: CultivarDetailsResponse[] = [];
@@ -58,7 +59,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
             }
 
             await replaceCultivarCache(cultivarsToCache, detailsToCache);
-            stampSync("cultivars", sessionBrandId);
+            stampSync("cultivars", sessionBrandId, fetchedAt);
         } catch (err) {
             console.error("[CultivarsProvider] Background sync failed:", err);
         }
@@ -71,7 +72,8 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
                 setCultivars(cached);
                 setCultivarsCount(cached.length);
             } else {
-                const data = await getCultivars();
+                let fetchedAt = Date.now();
+                const data = await getCultivars((res) => { fetchedAt = servedAt(res); });
                 const result = data ?? [];
                 setCultivars(result);
                 setCultivarsCount(result.length);
@@ -79,7 +81,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
                 // only wipe a replace that committed in between, outside its transaction.
                 if (result.length > 0) {
                     await saveCultivars(result);
-                    stampSync("cultivars", sessionBrandId);
+                    stampSync("cultivars", sessionBrandId, fetchedAt);
                 }
             }
             setError(null);

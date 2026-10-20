@@ -95,7 +95,7 @@ export function Header() {
             >
               {/* A button, not a div, or the tip is unreachable from the keyboard; a span, since
                   a heading cannot sit inside one. */}
-              <HStack as="button" gap={{ base: 1, sm: 2 }} align="center" minW={0} flex="1 1 auto" overflow="hidden" cursor="pointer">
+              <HStack as="button" gap={{ base: 1, sm: 2 }} align="center" alignSelf="stretch" minW={0} flex="1 1 auto" overflow="hidden" cursor="pointer">
                   <Text as="span" textStyle="sectionTitle" color="primary" lineHeight="shorter" truncate>
                     {__APP_NAME__}
                   </Text>

@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { Box, CloseButton, Drawer, HStack, Portal, Text, VStack, useBreakpointValue } from '@chakra-ui/react'
 import { useLanguage } from '@/i18n'
 import { useSheetDragDismiss } from './useSheetDragDismiss'
+import { useSheetBackDismiss } from './useSheetBackDismiss'
 
 interface BottomSheetProps {
   open: boolean
@@ -23,6 +24,9 @@ interface BottomSheetProps {
   fitContent?: boolean
   /** Keeps the title for screen readers only, for a sheet whose content names itself. */
   titleHidden?: boolean
+  /** False when the caller keeps the sheet in the URL (?history, ?account), which already
+   * gives back its own entry; a second one made a close pop only that. */
+  historyEntry?: boolean
 }
 
 // One shell for every sheet, since two hand-rolled ones drifted apart at once. The
@@ -44,6 +48,7 @@ export function BottomSheet({
   contentMaxW,
   fitContent = false,
   titleHidden = false,
+  historyEntry = true,
 }: BottomSheetProps) {
   const { t } = useLanguage()
   const [isScrolled, setIsScrolled] = useState(false)
@@ -59,6 +64,7 @@ export function BottomSheet({
     isOpen: open,
     onDismiss: () => onOpenChange(false),
   })
+  useSheetBackDismiss(open && historyEntry, () => onOpenChange(false))
 
   return (
     <Drawer.Root
@@ -162,8 +168,11 @@ export function BottomSheet({
               </Drawer.Header>
             )}
 
+            {/* Focusable so a keyboard can scroll a body that holds no control, such as a cultivar's details. */}
             <Drawer.Body
               ref={scrollRef}
+              tabIndex={0}
+              _focusVisible={{ outline: '2px solid', outlineColor: 'primary', outlineOffset: '-2px' }}
               px={6}
               py={4}
               bg="surface"

@@ -132,7 +132,7 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
         if (!validate()) return false;
         setIsLoading(true);
         try {
-            await onSubmit({ ...form, logo: logoFile ?? undefined, logo_plate: logoPlate });
+            await onSubmit({ ...form, website_url: form.website_url.trim(), logo: logoFile ?? undefined, logo_plate: logoPlate });
             onClose();
         } catch {
             // The grid has already toasted; the dialog stays open so the input survives.

@@ -103,6 +103,7 @@ export const en = {
     unitM2: 'm²',
     unitLinearM: 'linear m',
     pureSeedsPerUnit: 'Pure live seeds / {{unit}}',
+    resultAnnouncement: 'Result calculated. {{label}}: {{value}}',
     establishedPlantsPerUnit: 'Established plants / {{unit}}',
     totalInvestmentPerHa: 'Seed cost / ha',
     calculateForArea: 'Calculate for a specific area',

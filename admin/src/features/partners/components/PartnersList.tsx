@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
-import { Box, Flex, Icon, Image, Link, Skeleton, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
+import { Box, Flex, HStack, Icon, Image, Link, Skeleton, Stack, Table, Text, useBreakpointValue } from "@chakra-ui/react";
 import { MdHideImage, MdList, MdSearch, MdSearchOff } from "react-icons/md";
 import { CardActions, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { HeaderActionOverlay } from "@/components/ui";
@@ -41,7 +41,8 @@ export function PartnerLogo({ partner, url, isResolving, size = "sm" }: {
             {isResolving ? (
                 <Skeleton w="full" h="full" borderRadius="control" />
             ) : url ? (
-                <Image src={url} alt={partner.name} maxH="full" maxW="full" objectFit="contain" />
+                // Empty alt: every row names the partner beside its logo, so a reader would hear it twice.
+                <Image src={url} alt="" maxH="full" maxW="full" objectFit="contain" />
             ) : (
                 <Icon color="outlineVariant" boxSize="20px"><MdHideImage /></Icon>
             )}
@@ -206,10 +207,11 @@ export function PartnersList() {
                             {paginated.map((p) => {
                                 const active = isActive(p);
                                 return (
-                                    <Flex as="li" key={p.id} align="center" gap={3} ps={3} pe={1} py={2} cursor="pointer"
+                                    // Wraps at large text sizes: the chip and the menu squeezed the name to nothing.
+                                    <Flex as="li" key={p.id} align="center" gap={3} wrap="wrap" ps={3} pe={1} py={2} cursor="pointer"
                                         _notFirst={{ borderTop: "1px solid", borderColor: "border" }}
                                         onClick={() => open(p)}>
-                                        <Flex data-testid={`partner-info-${p.id}`} flex="1" minW={0} align="center" gap={3} opacity={active ? 1 : 0.6}>
+                                        <Flex data-testid={`partner-info-${p.id}`} flex="1 1 10rem" minW={0} align="center" gap={3} opacity={active ? 1 : 0.6}>
                                             <PartnerLogo partner={p} url={logoUrls[p.logo_image_id]} isResolving={isResolving(p.logo_image_id)} />
                                             <Stack gap={0} minW={0}>
                                                 <Box lineClamp={2}>{nameLink(p)}</Box>
@@ -218,8 +220,10 @@ export function PartnersList() {
                                                 </Text>
                                             </Stack>
                                         </Flex>
-                                        <StatusChip partnerId={p.id} active={active} />
-                                        {menu(p)}
+                                        <HStack gap={3} ms="auto">
+                                            <StatusChip partnerId={p.id} active={active} />
+                                            {menu(p)}
+                                        </HStack>
                                     </Flex>
                                 );
                             })}

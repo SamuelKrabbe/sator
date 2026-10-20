@@ -44,6 +44,17 @@ func TestParseRange(t *testing.T) {
 		{"Menor que 2 cm", Range{nil, f(2)}},
 		{"Até 2 cm (plantio com sementes nuas= espigueta+cariópse)", Range{nil, f(2)}},
 		{"> 800", Range{f(800), nil}},
+		{"-100 a 200", Range{f(-100), f(200)}},
+		{"-50", Range{f(-50), f(-50)}},
+		{"−50 a 100", Range{f(-50), f(100)}},
+		{"-100 a -20", Range{f(-100), f(-20)}},
+		{"100-200", Range{f(100), f(200)}},
+		{"100 - 200", Range{f(100), f(200)}},
+		{"100 – 200", Range{f(100), f(200)}},
+		{"100–200", Range{f(100), f(200)}},
+		{"-100--50", Range{f(-100), f(-50)}},
+		{"-100 - -50", Range{f(-100), f(-50)}},
+		{"Até -5", Range{nil, f(-5)}},
 	}
 	for _, c := range cases {
 		got, ok := parseRange(c.in)
@@ -57,6 +68,8 @@ func TestParseRange(t *testing.T) {
 		"2.5 a 3",
 		"1 a 2 a 3",
 		"10 e 20",
+		"100 a -20",
+		"-5 a -10",
 	} {
 		if got, ok := parseRange(in); ok {
 			t.Errorf("parseRange(%q) = %s, want unrecognised", in, show(got))
@@ -74,9 +87,24 @@ func TestSpan_RunsFromTheLowestEndToTheHighest(t *testing.T) {
 	if *got.Lower != 380 || *got.Upper != 720 {
 		t.Fatalf("span = %s, want 380–720", show(got))
 	}
-	got = span(Range{nil, f(2)}, Range{})
-	if got.Lower != nil || *got.Upper != 2 {
-		t.Fatalf("span with an open end = %s", show(got))
+}
+
+func TestSpan_AnOpenEndStaysOpen(t *testing.T) {
+	f := func(v float64) *float64 { return &v }
+	cases := []struct {
+		a, b, want Range
+	}{
+		{Range{nil, f(1)}, Range{f(2), f(3)}, Range{nil, f(3)}},
+		{Range{f(2), f(3)}, Range{nil, f(1)}, Range{nil, f(3)}},
+		{Range{f(100), f(200)}, Range{f(500), nil}, Range{f(100), nil}},
+		{Range{f(500), nil}, Range{f(100), f(200)}, Range{f(100), nil}},
+		{Range{nil, f(2)}, Range{}, Range{}},
+	}
+	for _, c := range cases {
+		got := span(c.a, c.b)
+		if !sameEnd(got.Lower, c.want.Lower) || !sameEnd(got.Upper, c.want.Upper) {
+			t.Errorf("span(%s, %s) = %s, want %s", show(c.a), show(c.b), show(got), show(c.want))
+		}
 	}
 }
 

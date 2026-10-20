@@ -81,8 +81,10 @@ export async function getMe(): Promise<AuthBrandResponse | null> {
 export async function fetchWithRefresh<T>(
   url: string,
   method: string,
-  data?: unknown
+  data?: unknown,
+  onResponse?: (res: Response) => void
 ): Promise<T> {
   const res = await withRefresh(() => jsonFetch(url, method, data));
+  onResponse?.(res);
   return parseResponse<T>(res, "Request failed");
 }

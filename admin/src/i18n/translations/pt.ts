@@ -310,6 +310,7 @@ export const pt = {
     selectPlaceholder: '— Selecionar —',
     minPlaceholder: 'Mín',
     maxPlaceholder: 'Máx',
+    invalidNumberError: 'Informe um número, como 1,5.',
     rangeInvertedError: 'O valor mínimo não pode ser maior que o máximo.',
     rangeNegativeError: 'O valor não pode ser negativo.',
     percentOutOfRangeError: 'A porcentagem não passa de 100.',

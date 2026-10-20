@@ -180,6 +180,7 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
           {/* The same sheet as every other one here, so it leaves the same ways: drag, backdrop, Escape. */}
           <BottomSheet
             open={isOpen}
+            historyEntry={false}
             onOpenChange={(next) => (next ? open() : close())}
             title={t('account.title')}
             titleHidden
