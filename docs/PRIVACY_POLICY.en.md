@@ -179,7 +179,7 @@ Data is processed by service providers necessary to operate the platform. They a
 
 **All of the providers above are established in the United States of America**, except DeepL, established in Germany. MaxMind and DeepL receive no personal data; for the other providers, operating the platform involves an international transfer of personal data under Chapter V of the LGPD.
 
-The Controller makes these transfers under art. 33, II, "b" of the LGPD, by means of the standard contractual clauses approved by the International Data Transfer Regulation (ANPD Board of Directors Resolution No. 19/2024). Where a transfer is necessary to comply with a legal obligation, to perform a contract or to exercise rights regularly, it is also based on art. 33, IX of the LGPD.
+Where a transfer is necessary to comply with a legal obligation, to perform a contract or to exercise rights regularly, it is based on art. 33, IX of the LGPD. In every case, the Controller only uses providers whose data processing terms commit them to use personal data solely to provide their service and to protect it with security and confidentiality measures.
 
 Data subjects may request information about the safeguards in place through the channel in section 16.
 

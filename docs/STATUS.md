@@ -31,8 +31,9 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
     - 1-year retention for the support mailbox.
     - The reason negotiations are kept for 5 years.
     - That production's `SUPPORT_EMAIL` is the Gmail box.
-    - That the DPAs of Railway, Vercel, Cloudflare and Resend carry the ANPD clauses.
-      Gmail has no DPA.
+    - Gmail has no DPA, while Google Workspace has one. The transfer section claims
+      no ANPD standard clauses, since nobody has checked the providers' DPAs for them;
+      it rests on art. 33 IX and the providers' processing terms.
   - **Code debt the legal review found:** none of this blocks 5.29.
     - The feedback email carries the full access code.
     - `feedback_queue` has no expiry and survives sign-out.

@@ -179,7 +179,7 @@ Los datos son tratados por proveedores de servicios necesarios para el funcionam
 
 **Todos los proveedores anteriores están establecidos en los Estados Unidos de América**, excepto DeepL, establecida en Alemania. MaxMind y DeepL no reciben datos personales; para los demás proveedores, el funcionamiento de la plataforma implica una transferencia internacional de datos personales, conforme al Capítulo V de la LGPD.
 
-El Responsable realiza estas transferencias con fundamento en el art. 33, II, "b", de la LGPD, mediante las cláusulas contractuales estándar aprobadas por el Reglamento de Transferencia Internacional de Datos (Resolución CD/ANPD n.º 19/2024). Cuando la transferencia sea necesaria para cumplir una obligación legal, ejecutar un contrato o ejercer regularmente derechos, se fundamenta también en el art. 33, IX, de la LGPD.
+Cuando la transferencia sea necesaria para cumplir una obligación legal, ejecutar un contrato o ejercer regularmente derechos, se fundamenta en el art. 33, IX, de la LGPD. En todos los casos, el Responsable solo contrata proveedores que, en sus términos de tratamiento de datos, se comprometen a usar los datos personales únicamente para prestar el servicio y a protegerlos con medidas de seguridad y confidencialidad.
 
 El titular puede solicitar información sobre las garantías adoptadas por el canal indicado en la sección 16.
 
