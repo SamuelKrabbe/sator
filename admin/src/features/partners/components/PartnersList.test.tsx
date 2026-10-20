@@ -176,6 +176,7 @@ describe('PartnersList flow', () => {
         expect(screen.getByTestId(`partner-info-${activePartner.id}`)).not.toHaveStyle({ opacity: '0.6' })
     })
 
+    // A full CRUD sequence through dialogs outruns the 5000ms default on CI's runner.
     it('runs a full create -> update -> delete cycle on a partner', async () => {
         acceptLegalTerms()
 
@@ -247,7 +248,7 @@ describe('PartnersList flow', () => {
         await waitFor(() => expect(deletePartnerMock).toHaveBeenCalledWith(created.id))
         expect(screen.queryByText(updated.name)).not.toBeInTheDocument()
         expect(await screen.findByText('Nenhum parceiro ainda')).toBeInTheDocument()
-    })
+    }, 15000)
 
     it('flips the status chip immediately, before the write resolves', async () => {
         acceptLegalTerms()

@@ -217,6 +217,7 @@ describe('CultivarsTable flow', () => {
         expect(await screen.findAllByText(pt.cultivars.emptyState)).toHaveLength(1)
     })
 
+    // A full CRUD sequence through dialogs outruns the 5000ms default on CI's runner.
     it('runs a full create -> update -> delete cycle', async () => {
         acceptLegalTerms()
         const { testUser } = await loginAndGoToCultivars()
@@ -276,7 +277,7 @@ describe('CultivarsTable flow', () => {
         // EmptyState, so this assertion is unscoped rather than `within(table)`.
         await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
         expect(screen.queryByText('Marandu Atualizada')).not.toBeInTheDocument()
-    })
+    }, 15000)
 })
 
 const SPECIES_FIXTURE = [

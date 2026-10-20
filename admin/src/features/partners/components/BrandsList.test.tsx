@@ -273,6 +273,7 @@ describe('BrandsList flow', () => {
         expect(screen.getByText('Ponto Alto')).toBeInTheDocument()
     })
 
+    // A full CRUD sequence through dialogs outruns the 5000ms default on CI's runner.
     it('runs a full create -> update -> delete cycle on a brand, requiring a partner to be picked', async () => {
         acceptLegalTerms()
         serverPartners = [partner()]
@@ -351,7 +352,7 @@ describe('BrandsList flow', () => {
 
         await waitFor(() => expect(deleteBrandMock).toHaveBeenCalledWith(created.id))
         expect(await screen.findByText('Nenhuma marca ainda')).toBeInTheDocument()
-    })
+    }, 15000)
 
     it('puts uploaded brand art on the shared plate role rather than a hardcoded grey', async () => {
         acceptLegalTerms()
