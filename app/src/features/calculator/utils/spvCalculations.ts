@@ -3,7 +3,7 @@ import type { FormState, Result } from '@/features/calculator';
 import type { CultivarResponse, } from '@/features/cultivars';
 import type { Language } from '@/i18n';
 import type { StandardWithPms } from '@/features/standards';
-import { formatWeightInput, requiredWeightPerHectare } from './formState';
+import { formatInputNumber, requiredWeightPerHectare } from './formState';
 import { validatePercentRange, validatePositive } from './validation';
 
 export function getPMS(
@@ -114,7 +114,7 @@ export function resolveQuantity(
 ): FormState | null {
   if (form.quantityMode !== 'target') return form;
   const weight = requiredWeightPerHectare(form, getPMS(cultivar, form, standards, language), language);
-  return weight === null ? null : { ...form, weightPerHectare: formatWeightInput(weight, language) };
+  return weight === null ? null : { ...form, weightPerHectare: formatInputNumber(weight, language) };
 }
 
 export function isFormValid(

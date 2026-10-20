@@ -1,126 +1,164 @@
 import { describe, it, expect } from 'vitest';
 import {
+  applyPastoCertoRead,
   cleanDetailsDTO,
+  detailsFieldErrors,
   detailsToForm,
-  detailsFormError,
-  emptyDetailsForm,
+  todayISO,
   type CultivarDetailsResponse,
+  type PastoCertoReadResult,
 } from '@/features/cultivars';
 
+const TODAY = '2026-10-20';
+
 function details(overrides: Partial<CultivarDetailsResponse> = {}): CultivarDetailsResponse {
+  return { id: 'details-1', cultivar_id: 'cultivar-1', ...overrides };
+}
+
+function read(overrides: Partial<PastoCertoReadResult> = {}): PastoCertoReadResult {
   return {
-    id: 'details-1',
-    cultivar_id: 'cultivar-1',
+    common_name: 'Braquiária',
+    cultivar: 'Marandu',
+    source_url: 'https://www.pastocerto.com/details/marandu',
+    values: {},
+    missing: [],
+    unrecognised: [],
     ...overrides,
   };
 }
 
+describe('todayISO', () => {
+  it('names the local day, not the UTC one', () => {
+    expect(todayISO(new Date(2026, 9, 20, 23, 30))).toBe('2026-10-20');
+  });
+});
+
 describe('detailsToForm', () => {
-  it('loads the field in the language the staff member originally typed, not pt', () => {
-    const form = detailsToForm(
-      details({
-        growth_form: { pt: 'Touceira', en: 'Bunch grass', es: '', source_lang: 'en' },
-      }),
-    );
-
-    expect(form.growth_form).toBe('Bunch grass');
+  it('starts a blank record cited to Embrapa and checked today', () => {
+    const form = detailsToForm(null, TODAY);
+    expect(form.source).toBe('embrapa');
+    expect(form.source_checked_on).toBe(TODAY);
+    expect(form.uses).toEqual([]);
+    expect(form.drought_tolerance).toBeNull();
+    expect(form.dm_yield_t_ha_year).toEqual({ lower: null, upper: null });
   });
 
-  it('selects the pt variant when that is what the staff member typed', () => {
-    const form = detailsToForm(
-      details({
-        usage: { pt: 'Pastejo', en: 'Grazing', es: 'Pastoreo', source_lang: 'pt' },
-      }),
-    );
-
-    expect(form.usage).toBe('Pastejo');
+  it('keeps what the record holds', () => {
+    const form = detailsToForm(details({
+      source: 'unipasto', source_checked_on: '2025-01-02', drought_tolerance: 4,
+      crude_protein_pct: { lower: '8', upper: '12' }, uses: ['pastejo'],
+    }), TODAY);
+    expect(form.source).toBe('unipasto');
+    expect(form.source_checked_on).toBe('2025-01-02');
+    expect(form.drought_tolerance).toBe(4);
+    expect(form.crude_protein_pct).toEqual({ lower: '8', upper: '12' });
+    expect(form.uses).toEqual(['pastejo']);
   });
 
-  it('passes through a legacy bare-string field as-is', () => {
-    const form = detailsToForm(details({ growth_form: 'Cespitosa' }));
-
-    expect(form.growth_form).toBe('Cespitosa');
-  });
-
-  it('maps an absent field to null', () => {
-    const form = detailsToForm(details({ growth_form: null }));
-
-    expect(form.growth_form).toBeNull();
+  // Cached records predate the remodel and carry none of the new fields.
+  it('reads a record without the new fields as blank', () => {
+    const form = detailsToForm(details(), TODAY);
+    expect(form.growth_cycle).toBeNull();
+    expect(form.sowing_depth_cm).toEqual({ lower: null, upper: null });
   });
 });
 
-describe('cleanDetailsDTO text', () => {
-  const loaded = detailsToForm(
-    details({
-      growth_form: { pt: 'Touceira', en: 'Bunch', es: 'Macolla', source_lang: 'pt' },
-      usage: { pt: 'Pastejo', en: 'Grazing', es: 'Pastoreo', source_lang: 'pt' },
-    }),
-  );
-
-  it('leaves growth_form and usage out when they are unchanged from what was loaded', () => {
-    const dto = cleanDetailsDTO({ ...loaded, rainfall_min_mm: 900 }, loaded);
-
-    expect('growth_form' in dto).toBe(false);
-    expect('usage' in dto).toBe(false);
-    expect(dto.rainfall_min_mm).toBe(900);
+describe('cleanDetailsDTO', () => {
+  it('sends every field, an empty range as null and blank text as null', () => {
+    const dto = cleanDetailsDTO({
+      ...detailsToForm(null, TODAY),
+      source_title: '   ',
+      source_url: ' https://example.com/a ',
+      seeding_rate_kg_spv_ha: { lower: ' 3 ', upper: '' },
+    });
+    expect(dto.dm_yield_t_ha_year).toBeNull();
+    expect(dto.seeding_rate_kg_spv_ha).toEqual({ lower: '3', upper: null });
+    expect(dto.source_title).toBeNull();
+    expect(dto.source_url).toBe('https://example.com/a');
+    expect(dto).toHaveProperty('shade_tolerance', null);
   });
 
-  it('sends only the text that changed', () => {
-    const dto = cleanDetailsDTO({ ...loaded, usage: 'Corte' }, loaded);
-
-    expect('growth_form' in dto).toBe(false);
-    expect(dto.usage).toBe('Corte');
-  });
-
-  it('sends an empty string when a loaded text is cleared', () => {
-    const dto = cleanDetailsDTO({ ...loaded, growth_form: '' }, loaded);
-
-    expect(dto.growth_form).toBe('');
-  });
-
-  it('treats an untouched empty field as unchanged, whether null or empty', () => {
-    const blank = emptyDetailsForm();
-    const dto = cleanDetailsDTO({ ...blank, growth_form: '', usage: null }, blank);
-
-    expect('growth_form' in dto).toBe(false);
-    expect('usage' in dto).toBe(false);
-  });
-
-  it('sends text typed into a record that had none', () => {
-    const blank = emptyDetailsForm();
-
-    expect(cleanDetailsDTO({ ...blank, growth_form: 'Rizomatosa' }, blank).growth_form).toBe('Rizomatosa');
+  it('orders uses canonically whatever order they were ticked in', () => {
+    const dto = cleanDetailsDTO({ ...detailsToForm(null, TODAY), uses: ['silagem', 'pastejo'] });
+    expect(dto.uses).toEqual(['pastejo', 'silagem']);
   });
 });
 
-describe('detailsFormError', () => {
-  const base = emptyDetailsForm();
+describe('detailsFieldErrors', () => {
+  const blank = detailsToForm(null, TODAY);
 
-  it('accepts an empty form and well-formed values', () => {
-    expect(detailsFormError(base)).toBeNull();
-    expect(
-      detailsFormError({
-        ...base,
-        height_cm: { lower: '80', upper: '120' },
-        sowing_depth_cm: { lower: '2', upper: '2' },
-        dry_matter_protein_percent: { lower: '8', upper: null },
-        rainfall_min_mm: 800,
-        ind_soil_fertility: 20,
-      }),
-    ).toBeNull();
+  it('passes a blank form', () => {
+    expect(detailsFieldErrors(blank)).toEqual({});
   });
 
-  it('flags a range whose lower bound exceeds its upper', () => {
-    expect(detailsFormError({ ...base, height_cm: { lower: '120', upper: '80' } })).toBe('rangeInvertedError');
-    expect(detailsFormError({ ...base, forage_production_ton_ms_ha_year: { lower: '12.5', upper: '3' } })).toBe('rangeInvertedError');
+  it('flags an inverted range, and a pair that only touches is fine', () => {
+    expect(detailsFieldErrors({ ...blank, dm_yield_t_ha_year: { lower: '12.5', upper: '3' } }))
+      .toEqual({ dm_yield_t_ha_year: 'rangeInvertedError' });
+    expect(detailsFieldErrors({ ...blank, dm_yield_t_ha_year: { lower: '9', upper: '9' } })).toEqual({});
   });
 
-  it('compares numerically, not as text', () => {
-    expect(detailsFormError({ ...base, height_cm: { lower: '9', upper: '10' } })).toBeNull();
+  it('refuses a negative value except on daily gain', () => {
+    expect(detailsFieldErrors({ ...blank, sowing_depth_cm: { lower: '-1', upper: '2' } }))
+      .toEqual({ sowing_depth_cm: 'rangeNegativeError' });
+    expect(detailsFieldErrors({ ...blank, daily_gain_g: { lower: '-50', upper: '600' } })).toEqual({});
   });
 
-  it('flags a decimal rainfall or indicator', () => {
-    expect(detailsFormError({ ...base, rainfall_min_mm: 800.5 })).toBe('integerRequiredError');
-    expect(detailsFormError({ ...base, ind_cold_tolerance: 3.5 })).toBe('integerRequiredError');
+  it('caps protein at 100%', () => {
+    expect(detailsFieldErrors({ ...blank, crude_protein_pct: { lower: '8', upper: '120' } }))
+      .toEqual({ crude_protein_pct: 'percentOutOfRangeError' });
+  });
+
+  it('wants an http link and a title the API can store', () => {
+    expect(detailsFieldErrors({ ...blank, source_url: 'pastocerto.com/details/x' }))
+      .toEqual({ source_url: 'invalidSourceUrlError' });
+    expect(detailsFieldErrors({ ...blank, source_title: 'é'.repeat(200) })).toEqual({});
+    expect(detailsFieldErrors({ ...blank, source_title: 'é'.repeat(201) }))
+      .toEqual({ source_title: 'sourceTitleTooLongError' });
+  });
+});
+
+describe('applyPastoCertoRead', () => {
+  it('fills what the page had, marks it and cites the page', () => {
+    const { form, filled } = applyPastoCertoRead(detailsToForm(null, '2026-01-01'), read({
+      values: { drought_tolerance: 4, dm_yield_t_ha_year: { lower: '8', upper: '20' }, propagation: 'seed' },
+    }), TODAY);
+
+    expect(form.drought_tolerance).toBe(4);
+    expect(form.dm_yield_t_ha_year).toEqual({ lower: '8', upper: '20' });
+    expect(form.propagation).toBe('seed');
+    expect(form.source_title).toBe('Pasto Certo');
+    expect(form.source_url).toBe('https://www.pastocerto.com/details/marandu');
+    expect(form.source_checked_on).toBe(TODAY);
+    expect([...filled].sort()).toEqual([
+      'dm_yield_t_ha_year', 'drought_tolerance', 'propagation',
+      'source', 'source_checked_on', 'source_title', 'source_url',
+    ]);
+  });
+
+  it('clears a field the page lacks or garbles, and leaves the rest alone', () => {
+    const start = {
+      ...detailsToForm(null, TODAY),
+      cold_tolerance: 3, shade_tolerance: 2, growth_cycle: 'perene' as const,
+      sowing_depth_cm: { lower: '1', upper: '2' },
+    };
+    const { form, filled } = applyPastoCertoRead(start, read({
+      missing: ['cold_tolerance'],
+      unrecognised: [{ field: 'sowing_depth_cm', label: 'Profundidade', value: 'rasa' }],
+    }), TODAY);
+
+    expect(form.cold_tolerance).toBeNull();
+    expect(form.sowing_depth_cm).toEqual({ lower: null, upper: null });
+    expect(form.shade_tolerance).toBe(2);
+    expect(form.growth_cycle).toBe('perene');
+    expect(filled.has('cold_tolerance')).toBe(false);
+  });
+
+  it('adds a use the page ticks and drops one it unticks, keeping the others', () => {
+    const { form } = applyPastoCertoRead(
+      { ...detailsToForm(null, TODAY), uses: ['pastejo', 'feno'] },
+      read({ values: { uses: { silagem: true, feno: false } } }),
+      TODAY,
+    );
+    expect(form.uses).toEqual(['pastejo', 'silagem']);
   });
 });

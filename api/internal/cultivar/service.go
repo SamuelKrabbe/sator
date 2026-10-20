@@ -4,13 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
+	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/helpers"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/translation"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
@@ -19,16 +21,14 @@ type CultivarService struct {
 	db helpers.PGXTransactor
 	q  sqlc.Querier
 	e  *sse.EventService
-	tr translation.Translator
 }
 
 func NewCultivarService(
 	db helpers.PGXTransactor,
 	q sqlc.Querier,
 	e *sse.EventService,
-	tr translation.Translator,
 ) *CultivarService {
-	return &CultivarService{db: db, q: q, e: e, tr: tr}
+	return &CultivarService{db: db, q: q, e: e}
 }
 
 func (s *CultivarService) CreateCultivar(
@@ -270,83 +270,97 @@ func speciesForInsert(species *string) *string {
 	return species
 }
 
-func validateRanges(m CultivarDetailsModel) error {
+// Pasto Certo's five steps, Baixa to Alta.
+const (
+	ScaleMin = 1
+	ScaleMax = 5
+)
+
+const (
+	maxSourceTitleRunes = 200
+	maxSourceURLLength  = 2048
+)
+
+var (
+	validUses         = []string{"pastejo", "cobertura_solo", "integracao", "feno", "silagem"}
+	validGrowthCycles = []string{"perene", "anual"}
+	validPropagations = []string{"seed", "seedlings"}
+	validSources      = []string{"embrapa", "unipasto", "other"}
+)
+
+func validateOption(v *string, options []string, field string) error {
+	if v != nil && !slices.Contains(options, *v) {
+		return fmt.Errorf("%s: %w", field, myerrors.ErrInvalidOption)
+	}
+	return nil
+}
+
+// Daily gain alone may go negative: a dry season can cost weight.
+func validateDetailRanges(m CultivarDetailsModel) error {
 	fields := []struct {
-		val  *NumRange
-		name string
+		val           *NumRange
+		name          string
+		allowNegative bool
 	}{
-		{m.HeightCm, "height_cm"},
-		{m.DryMatterProteinPercent, "dry_matter_protein_percent"},
-		{m.SowingDepthCm, "sowing_depth_cm"},
-		{m.ForageProductionTonMsHaYear, "forage_production_ton_ms_ha_year"},
+		{m.DmYieldTHaYear, "dm_yield_t_ha_year", false},
+		{m.CrudeProteinPct, "crude_protein_pct", false},
+		{m.StockingRateUaHa, "stocking_rate_ua_ha", false},
+		{m.DailyGainG, "daily_gain_g", true},
+		{m.SeedingRateKgSpvHa, "seeding_rate_kg_spv_ha", false},
+		{m.TargetPlantsM2, "target_plants_m2", false},
+		{m.SowingDepthCm, "sowing_depth_cm", false},
 	}
 	for _, f := range fields {
-		if f.val != nil && f.val.Lower != nil && f.val.Upper != nil && *f.val.Lower > *f.val.Upper {
+		if f.val == nil {
+			continue
+		}
+		if f.val.Lower != nil && f.val.Upper != nil && *f.val.Lower > *f.val.Upper {
 			return fmt.Errorf("%s: %w", f.name, myerrors.ErrRangeInverted)
 		}
-	}
-	return nil
-}
-
-// wholeNumber accepts negatives (they are integers), so the floor is enforced here.
-func validateRainfall(m CultivarDetailsModel) error {
-	if m.RainfallMinMm != nil && *m.RainfallMinMm < 0 {
-		return fmt.Errorf("rainfall_min_mm: %w", myerrors.ErrRainfallNegative)
-	}
-	return nil
-}
-
-func validateIndicator(i *int32, field string) error {
-	if i != nil && (*i < 0 || *i > 20) {
-		return fmt.Errorf("%s: %w", field, myerrors.ErrIndicatorOutOfRange)
-	}
-	return nil
-}
-
-func validateAllIndicators(m CultivarDetailsModel) error {
-	fields := []struct {
-		val  *int32
-		name string
-	}{
-		{m.IndSoilFertility, "ind_soil_fertility"},
-		{m.IndDigestibility, "ind_digestibility"},
-		{m.IndPalatability, "ind_palatability"},
-		{m.IndDroughtTolerance, "ind_drought_tolerance"},
-		{m.IndColdTolerance, "ind_cold_tolerance"},
-		{m.IndSpittlebugTolerance, "ind_spittlebug_tolerance"},
-	}
-	for _, f := range fields {
-		if err := validateIndicator(f.val, f.name); err != nil {
-			return err
+		if !f.allowNegative && ((f.val.Lower != nil && *f.val.Lower < 0) || (f.val.Upper != nil && *f.val.Upper < 0)) {
+			return fmt.Errorf("%s: %w", f.name, myerrors.ErrRangeNegative)
 		}
 	}
+	if p := m.CrudeProteinPct; p != nil && ((p.Lower != nil && *p.Lower > 100) || (p.Upper != nil && *p.Upper > 100)) {
+		return fmt.Errorf("crude_protein_pct: %w", myerrors.ErrPercentOutOfRange)
+	}
 	return nil
 }
 
-// Runs before the transaction and is split out to be testable without a database.
-// A nil field stays nil so COALESCE skips it; a non-nil empty string clears it.
-func localizeDetails(
-	ctx context.Context,
-	tr translation.Translator,
-	m CultivarDetailsModel,
-) (CultivarDetailsModel, error) {
-	if m.GrowthFormInput != nil {
-		growthForm, err := translation.Localize(ctx, tr, *m.GrowthFormInput)
-		if err != nil {
-			return CultivarDetailsModel{}, fmt.Errorf("%w: localizing growth form: %v", myerrors.ErrTranslationFailed, err)
-		}
-		m.GrowthForm = &growthForm
+func validateSourceURL(v *string) error {
+	if v == nil {
+		return nil
 	}
-
-	if m.UsageInput != nil {
-		usage, err := translation.Localize(ctx, tr, *m.UsageInput)
-		if err != nil {
-			return CultivarDetailsModel{}, fmt.Errorf("%w: localizing usage: %v", myerrors.ErrTranslationFailed, err)
-		}
-		m.Usage = &usage
+	u, err := url.Parse(*v)
+	if err != nil || len(*v) > maxSourceURLLength || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		return fmt.Errorf("source_url: %w", myerrors.ErrInvalidSourceURL)
 	}
+	return nil
+}
 
-	return m, nil
+// Scale bounds and whole numbers are checked while parsing the request.
+func validateDetails(m CultivarDetailsModel) error {
+	for _, u := range m.Uses {
+		if !slices.Contains(validUses, u) {
+			return fmt.Errorf("uses: %w", myerrors.ErrInvalidOption)
+		}
+	}
+	if err := validateOption(m.GrowthCycle, validGrowthCycles, "growth_cycle"); err != nil {
+		return err
+	}
+	if err := validateOption(m.Propagation, validPropagations, "propagation"); err != nil {
+		return err
+	}
+	if err := validateOption(m.Source, validSources, "source"); err != nil {
+		return err
+	}
+	if err := validateDetailRanges(m); err != nil {
+		return err
+	}
+	if m.SourceTitle != nil && utf8.RuneCountInString(*m.SourceTitle) > maxSourceTitleRunes {
+		return fmt.Errorf("source_title: %w", myerrors.ErrSourceTitleTooLong)
+	}
+	return validateSourceURL(m.SourceURL)
 }
 
 func (s *CultivarService) CreateCultivarDetails(
@@ -357,20 +371,7 @@ func (s *CultivarService) CreateCultivarDetails(
 		return CultivarDetailsModel{}, myerrors.ErrCultivarIDRequired
 	}
 
-	if err := validateAllIndicators(m); err != nil {
-		return CultivarDetailsModel{}, err
-	}
-	if err := validateRanges(m); err != nil {
-		return CultivarDetailsModel{}, err
-	}
-	if err := validateRainfall(m); err != nil {
-		return CultivarDetailsModel{}, err
-	}
-
-	// Before the transaction, never inside: an open tx across this HTTP call pins a
-	// pool connection for the whole round-trip.
-	m, err := localizeDetails(ctx, s.tr, m)
-	if err != nil {
+	if err := validateDetails(m); err != nil {
 		return CultivarDetailsModel{}, err
 	}
 
@@ -416,19 +417,7 @@ func (s *CultivarService) UpdateCultivarDetails(
 		return CultivarDetailsModel{}, myerrors.ErrCultivarIDRequired
 	}
 
-	if err := validateAllIndicators(m); err != nil {
-		return CultivarDetailsModel{}, err
-	}
-	if err := validateRanges(m); err != nil {
-		return CultivarDetailsModel{}, err
-	}
-	if err := validateRainfall(m); err != nil {
-		return CultivarDetailsModel{}, err
-	}
-
-	// The DeepL round-trip must finish before the transaction opens.
-	m, err := localizeDetails(ctx, s.tr, m)
-	if err != nil {
+	if err := validateDetails(m); err != nil {
 		return CultivarDetailsModel{}, err
 	}
 
@@ -508,7 +497,7 @@ func (s *CultivarService) DeleteCultivarDetails(
 		return fmt.Errorf("getting cultivar details: %w", err)
 	}
 
-	if err := qtx.DeleteCultivarDetails(ctx, cultivarDetails.ID); err != nil {
+	if err := qtx.DeleteCultivarDetails(ctx, cultivarDetails.CultivarID); err != nil {
 		return fmt.Errorf("deleting cultivar details: %w", err)
 	}
 

@@ -18,6 +18,8 @@
   "src/features/cultivars/components/CultivarDialog.tsx",
   "src/features/cultivars/components/CultivarPage/index.tsx",
   "src/features/cultivars/components/CultivarPage/cards.tsx",
+  "src/features/cultivars/components/CultivarPage/DetailsDialog.tsx",
+  "src/features/cultivars/components/CultivarPage/PastoCertoFill.tsx",
   "src/features/standards/components/StandardsPage.tsx",
   "src/features/standards/components/StandardsSection.tsx",
   "src/features/standards/components/PmsGrid.tsx",

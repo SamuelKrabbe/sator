@@ -1,66 +1,19 @@
-import { Box, Button, Flex, Grid, HStack, Input, Stack, Text } from "@chakra-ui/react";
-import { useState } from "react";
+import { Box, Flex, Grid, HStack, Input, Stack, Text, chakra } from "@chakra-ui/react";
+import { useId, useState } from "react";
+import { MdCheck } from "react-icons/md";
 import { type NumericRange } from "@/features/cultivars";
-import { isFraction, isRangeInverted } from "./format";
 import { useLanguage } from "@/i18n";
 import { APP_LOCALE } from "@/i18n/locale";
 import { toDisplayFormat, toInternationalFormat } from "@/utils";
 
-interface DetailCardProps {
-    title: string;
-    isEditing: boolean;
-    // Another card is open: one form at a time keeps a save from carrying a
-    // second card's half-typed values.
-    isLocked: boolean;
-    isSaving: boolean;
-    canSave: boolean;
-    onEdit: () => void;
-    onCancel: () => void;
-    onSave: () => void;
-    form: React.ReactNode;
-    children: React.ReactNode;
-}
-
-export function DetailCard({
-    title, isEditing, isLocked, isSaving, canSave, onEdit, onCancel, onSave, form, children,
-}: DetailCardProps) {
-    const { t } = useLanguage();
+export function DetailCard({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
     return (
-        <Box
-            as="section"
-            aria-label={title}
-            bg="surface"
-            border="1px solid"
-            borderColor={isEditing ? "primary" : "border"}
-            borderRadius="surface"
-        >
-            <Flex align="center" justify="space-between" ps={4} pe={2} pt={2} minH="48px">
+        <Box as="section" aria-label={title} bg="surface" border="1px solid" borderColor="border" borderRadius="surface">
+            <Flex align="center" justify="space-between" gap={2} ps={4} pe={2} pt={2} minH="48px">
                 <Text as="h3" textStyle="cardTitle" color="text">{title}</Text>
-                {!isEditing && (
-                    <Button size="sm" variant="ghost" color="primary" textStyle="label" disabled={isLocked} onClick={onEdit}>
-                        {t('cultivarsDetails.editButton')}
-                    </Button>
-                )}
+                {aside}
             </Flex>
-            {isEditing ? (
-                <Stack gap={4} px={4} pt={2} pb={4}>
-                    {form}
-                    <HStack justify="flex-end" gap={2}>
-                        <Button size="sm" variant="ghost" color="muted" onClick={onCancel}>
-                            {t('cultivarsDetails.cancelButton')}
-                        </Button>
-                        <Button
-                            size="sm" bg="primary" color="onPrimary" textStyle="label" px={6}
-                            _hover={{ bg: "primaryHover" }}
-                            loading={isSaving} disabled={!canSave} onClick={onSave}
-                        >
-                            {t('cultivarsDetails.saveButton')}
-                        </Button>
-                    </HStack>
-                </Stack>
-            ) : (
-                <Box px={4} pb={2}>{children}</Box>
-            )}
+            <Box px={4} pb={2}>{children}</Box>
         </Box>
     );
 }
@@ -92,13 +45,12 @@ export function Value({ value, unit }: { value: string | null; unit?: string }) 
     );
 }
 
-// One hue on purpose: the old red-to-green bars graded every score, and a high
-// soil-fertility score means the grass needs richer soil, which is not "good".
-export function IndicatorRow({ label, value }: { label: string; value: number | null | undefined }) {
-    const pct = value != null ? Math.min(100, Math.max(0, (value / 20) * 100)) : 0;
+// One hue on purpose: a high requirement is not "good" the way a high tolerance is, so
+// red-to-green would mislead on half the rows.
+export function ScaleRow({ label, value, stepLabel }: { label: string; value: number | null | undefined; stepLabel: string | null }) {
     return (
         <Grid
-            templateColumns={{ base: "1fr auto", md: "minmax(0, 44%) minmax(0, 1fr) 48px" }}
+            templateColumns={{ base: "1fr auto", md: "minmax(0, 44%) minmax(0, 1fr) auto" }}
             columnGap={3}
             rowGap={2}
             py={3}
@@ -106,90 +58,189 @@ export function IndicatorRow({ label, value }: { label: string; value: number | 
             _notFirst={{ borderTop: "1px solid", borderColor: "border" }}
         >
             <Text textStyle="body" color="muted">{label}</Text>
-            <Box
-                gridColumn={{ base: "1 / -1", md: "auto" }}
-                gridRow={{ base: 2, md: "auto" }}
-                h="6px"
-                borderRadius="full"
-                bg="border"
-                overflow="hidden"
-                aria-hidden="true"
-            >
-                <Box h="full" w={`${pct}%`} bg="primary" borderRadius="full" />
-            </Box>
-            <Text textStyle="body" color={value != null ? "text" : "outline"} textAlign="end" fontVariantNumeric="tabular-nums">
-                {value != null ? <>{value}<Text as="span" color="muted">/20</Text></> : "—"}
-            </Text>
+            <HStack gap={1} gridColumn={{ base: "1 / -1", md: "auto" }} gridRow={{ base: 2, md: "auto" }} aria-hidden="true">
+                {[1, 2, 3, 4, 5].map((step) => (
+                    <Box key={step} flex="1" h="6px" borderRadius="full" bg={value != null && step <= value ? "primary" : "border"} />
+                ))}
+            </HStack>
+            {/* A fixed column keeps the bars aligned down the card whatever word each row ends on. */}
+            <Text textStyle="body" color={stepLabel ? "text" : "outline"} textAlign="end" minW={24}>{stepLabel ?? "—"}</Text>
         </Grid>
     );
 }
 
-export function FormField({ label, error, hint, children }: {
+// Where a value came from, or why a field is in error: one line under the control.
+function FieldNote({ id, error, note }: { id: string; error?: string | null; note?: string | null }) {
+    if (error) return <Text id={id} textStyle="bodySm" color="danger">{error}</Text>;
+    if (note) return <Text id={id} textStyle="bodySm" color="primary">{note}</Text>;
+    return null;
+}
+
+export function SegmentedChoice<T extends string | number>({ label, options, value, onChange, note }: {
     label: string;
-    error?: string | null;
-    hint?: string;
-    children: React.ReactNode;
+    options: { value: T; label: string }[];
+    value: T | null;
+    onChange: (v: T | null) => void;
+    note?: string | null;
 }) {
+    const labelId = useId();
+    const noteId = useId();
     return (
         <Stack gap={1}>
-            <Text textStyle="label" color="text">{label}</Text>
-            {children}
-            {hint && !error && <Text textStyle="bodySm" color="muted">{hint}</Text>}
-            {error && <Text role="alert" textStyle="bodySm" color="danger">{error}</Text>}
+            <Text id={labelId} textStyle="label" color="muted">{label}</Text>
+            <Flex
+                role="group"
+                aria-labelledby={labelId}
+                aria-describedby={note ? noteId : undefined}
+                border="1px solid"
+                borderColor="outline"
+                borderRadius="full"
+                overflow="hidden"
+            >
+                {options.map((o) => {
+                    const selected = o.value === value;
+                    return (
+                        <chakra.button
+                            key={o.value}
+                            type="button"
+                            aria-pressed={selected}
+                            // Tapping the selected step again clears it: every field is optional.
+                            onClick={() => onChange(selected ? null : o.value)}
+                            flex="1"
+                            minW={0}
+                            minH={{ base: 12, md: 10 }}
+                            px={2}
+                            py={1}
+                            display="flex"
+                            alignItems="center"
+                            justifyContent="center"
+                            gap={1}
+                            textStyle="label"
+                            textAlign="center"
+                            color={selected ? "onSecondaryContainer" : "text"}
+                            bg={selected ? "secondaryContainer" : "transparent"}
+                            cursor="pointer"
+                            _notFirst={{ borderInlineStart: "1px solid", borderColor: "outline" }}
+                            _hover={{ bg: selected ? "secondaryContainer" : "border" }}
+                            _focusVisible={{ outline: "2px solid", outlineColor: "primary", outlineOffset: "-2px" }}
+                        >
+                            {/* A break after the slash lets "Média/baixa" wrap on a phone instead of overflowing. */}
+                            {String(o.label).replace("/", "/\u200b")}
+                        </chakra.button>
+                    );
+                })}
+            </Flex>
+            <FieldNote id={noteId} note={note} />
         </Stack>
     );
 }
 
-export function RangeField({ label, value, unit, onChange }: {
+export function ChipGroup<T extends string>({ label, options, value, onChange, note }: {
+    label: string;
+    options: { value: T; label: string }[];
+    value: T[];
+    onChange: (v: T[]) => void;
+    note?: string | null;
+}) {
+    const labelId = useId();
+    const noteId = useId();
+    return (
+        <Stack gap={1}>
+            <Text id={labelId} textStyle="label" color="muted">{label}</Text>
+            <Flex role="group" aria-labelledby={labelId} aria-describedby={note ? noteId : undefined} wrap="wrap" gap={2}>
+                {options.map((o) => {
+                    const selected = value.includes(o.value);
+                    return (
+                        <chakra.button
+                            key={o.value}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => onChange(selected ? value.filter((v) => v !== o.value) : [...value, o.value])}
+                            display="inline-flex"
+                            alignItems="center"
+                            gap={2}
+                            minH={{ base: 12, md: 8 }}
+                            ps={selected ? 2 : 3}
+                            pe={3}
+                            textStyle="label"
+                            borderRadius="control"
+                            border="1px solid"
+                            borderColor={selected ? "secondaryContainer" : "outline"}
+                            bg={selected ? "secondaryContainer" : "transparent"}
+                            color={selected ? "onSecondaryContainer" : "text"}
+                            cursor="pointer"
+                            _hover={{ bg: selected ? "secondaryContainer" : "border" }}
+                            _focusVisible={{ outline: "2px solid", outlineColor: "primary", outlineOffset: "2px" }}
+                        >
+                            {selected && <MdCheck aria-hidden="true" />}
+                            {o.label}
+                        </chakra.button>
+                    );
+                })}
+            </Flex>
+            <FieldNote id={noteId} note={note} />
+        </Stack>
+    );
+}
+
+export function RangeInput({ label, value, unit, hint, error, note, onChange, onBlur }: {
     label: string;
     value: NumericRange;
-    unit?: string;
+    unit: string;
+    hint?: string;
+    error?: string | null;
+    note?: string | null;
     onChange: (v: NumericRange) => void;
+    onBlur?: () => void;
 }) {
     const { t } = useLanguage();
+    const labelId = useId();
+    const noteId = useId();
+    const hintId = useId();
     // Display strings stay local: the form holds the international form the API
     // takes, and reformatting on every keystroke would eat a typed comma.
-    const [lower, setLower] = useState(value.lower != null ? toDisplayFormat(value.lower, APP_LOCALE, 0, 3) : "");
-    const [upper, setUpper] = useState(value.upper != null ? toDisplayFormat(value.upper, APP_LOCALE, 0, 3) : "");
+    const shown = (v: string | null) => (v != null ? toDisplayFormat(v, APP_LOCALE, 0, 3) : "");
+    const [lower, setLower] = useState(() => shown(value.lower));
+    const [upper, setUpper] = useState(() => shown(value.upper));
+    // A Pasto Certo fill replaces the value from outside; follow it.
+    const [synced, setSynced] = useState(value);
+    if (synced !== value) {
+        setSynced(value);
+        if (toInternationalFormat(lower) !== (value.lower ?? "")) setLower(shown(value.lower));
+        if (toInternationalFormat(upper) !== (value.upper ?? "")) setUpper(shown(value.upper));
+    }
 
     const change = (side: "lower" | "upper", raw: string) => {
         (side === "lower" ? setLower : setUpper)(raw);
         onChange({ ...value, [side]: toInternationalFormat(raw) || null });
     };
-
-    return (
-        <FormField label={label} error={isRangeInverted(value) ? t('cultivarsDetails.rangeInvertedError') : null}>
-            <HStack gap={2}>
-                <Input size="sm" borderRadius="control" inputMode="decimal" value={lower}
-                    aria-label={`${label}, ${t('cultivarsDetails.minPlaceholder')}`}
-                    onChange={(e) => change("lower", e.target.value)} />
-                <Text textStyle="body" color="muted" flexShrink={0}>{t('cultivarPage.rangeTo')}</Text>
-                <Input size="sm" borderRadius="control" inputMode="decimal" value={upper}
-                    aria-label={`${label}, ${t('cultivarsDetails.maxPlaceholder')}`}
-                    onChange={(e) => change("upper", e.target.value)} />
-                {unit && <Text textStyle="body" color="muted" flexShrink={0}>{unit}</Text>}
-            </HStack>
-        </FormField>
+    const describedBy = [hint && hintId, (error || note) && noteId].filter(Boolean).join(" ") || undefined;
+    const input = (side: "lower" | "upper", text: string, placeholder: string) => (
+        <Input
+            size="sm"
+            borderRadius="control"
+            inputMode="decimal"
+            value={text}
+            aria-label={`${label}, ${placeholder}`}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            placeholder={placeholder}
+            onChange={(e) => change(side, e.target.value)}
+            onBlur={onBlur}
+        />
     );
-}
 
-export function WholeNumberField({ label, value, unit, max, onChange }: {
-    label: string;
-    value: number | null;
-    unit?: string;
-    max?: number;
-    onChange: (v: number | null) => void;
-}) {
-    const { t } = useLanguage();
     return (
-        <FormField label={label} error={isFraction(value) ? t('cultivarsDetails.integerRequiredError') : null}>
+        <Stack gap={1} role="group" aria-labelledby={labelId}>
+            <Text id={labelId} textStyle="label" color="muted">{label}</Text>
             <HStack gap={2}>
-                <Input size="sm" borderRadius="control" type="number" step={1} min={0} max={max}
-                    aria-label={label}
-                    value={value ?? ""}
-                    onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />
-                {unit && <Text textStyle="body" color="muted" flexShrink={0}>{unit}</Text>}
+                {input("lower", lower, t('cultivarsDetails.minPlaceholder'))}
+                <Text textStyle="body" color="muted" flexShrink={0}>{t('cultivarPage.rangeTo')}</Text>
+                {input("upper", upper, t('cultivarsDetails.maxPlaceholder'))}
+                <Text textStyle="body" color="muted" flexShrink={0} minW={{ md: 24 }}>{unit}</Text>
             </HStack>
-        </FormField>
+            {hint && <Text id={hintId} textStyle="bodySm" color="muted">{hint}</Text>}
+            <FieldNote id={noteId} error={error} note={note} />
+        </Stack>
     );
 }

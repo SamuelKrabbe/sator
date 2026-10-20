@@ -2,7 +2,8 @@
 
 Sator: SPV (Sementes Puras Viáveis) calculator for agri clients. Monorepo, **no
 shared package** — `api/` (Go, source of truth for business rules), `app/`
-(customer PWA), `admin/` (staff console), `docs/`.
+(customer PWA), `admin/` (staff console), `reader/` (Pasto Certo page reader for
+`api/`), `docs/`.
 
 Docs are English: `docs/HANDOFF.md` (whole system), a README per component,
 `docs/STATUS.md` (branch state, open debt, the *why* behind these rules),
@@ -106,10 +107,12 @@ manual *Deploy Latest Commit*, to ever ship.
   at the hosted DB), `-p 1`, and no quotes on `POSTGRES_DB`.
 - **`species_genus` is a trade name, not the binomial's first word.** Read the
   field or `GET /cultivars/species`; never parse the binomial.
-- `cultivar_details.growth_form`/`.usage` are per locale (`*_pt`/`*_en`/`*_es` +
-  `*_source_lang`), DeepL-filled in `localizeDetails` *before* `s.db.Begin`. Nil
-  pointer leaves the columns alone; empty string clears them. Both frontends must
-  handle a bare string — an old cached record, in Portuguese.
+- `cultivar_details` holds published values only — O5 levels (1–5), `numrange`s,
+  `uses`, a source and the date it was checked; no free text, no translation. Admin
+  fills it from a Pasto Certo page: `POST /pasto-certo/read` → `reader/` (headless
+  Chromium, its own Railway service) → labels mapped in `internal/pastocerto`. Only
+  a missing *required* label fails a read; other gaps come back per field. The
+  pre-00039 columns stay until a cleanup migration drops them.
 - No fake querier, no tx harness: past `s.db.Begin` is testable only through the
   `integration`-tagged `internal/testutil` harness; unit tests target extracted
   pure functions.
@@ -190,7 +193,7 @@ One icon family: **`react-icons/md`**, guarded by `cross-app-guards-ci.yml`.
 Byte-identical and CI-diffed: `theme/{tokens,semantic,springs,theme.test}.ts`.
 Per-app on purpose: `recipes.ts`, `density.ts`. Both ramps are OKLCH hue 150 and
 `gray` is declared in `tokens.ts`, not inherited. Palette hexes are hand-copied
-into each `index.html` boot screen and `CultivarDetails.tsx` — move a ramp, move
+into each `index.html` boot screen and `exportCultivarSpecsImage.ts` — move a ramp, move
 those. A manifest's `background_color`/`theme_color`, that app's `--boot-brand`
 and its icon PNG background are **one colour** (`#146430` app, `#151A16` admin);
 split them and the Android splash shows the icon as a circle again. `--boot-brand`

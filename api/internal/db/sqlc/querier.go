@@ -18,12 +18,6 @@ type Querier interface {
 	AnonymizeNegotiation(ctx context.Context, id uuid.UUID) (int64, error)
 	// An empty name is never a match: blank-name records have nothing to anonymise.
 	AnonymizeNegotiationsByClient(ctx context.Context, client string) (int64, error)
-	// Translations-only write used by the backfill subcommand, one call per row.
-	// COALESCE on every column (named parameters throughout, matching
-	// UpdateCultivarDetails) means a row that only needs growth_form backfilled
-	// can pass NULL for every usage_* argument and leave those columns alone,
-	// and vice versa.
-	BackfillCultivarDetailsTranslations(ctx context.Context, arg BackfillCultivarDetailsTranslationsParams) error
 	CheckImageIsReferenced(ctx context.Context, imageID uuid.UUID) (bool, error)
 	CheckPartnerBrandCodeExists(ctx context.Context, code string) (bool, error)
 	ClearDefaultBrsBrand(ctx context.Context) error
@@ -126,13 +120,6 @@ type Querier interface {
 	ListBrands(ctx context.Context) ([]ListBrandsRow, error)
 	ListBrandsByPartnerID(ctx context.Context, partnerID uuid.UUID) ([]ListBrandsByPartnerIDRow, error)
 	ListCultivarDetails(ctx context.Context) ([]CultivarDetail, error)
-	// Rows created before migration 00021 only ever had *_pt text (the
-	// pre-i18n columns, renamed in place). A row needs backfill on a field when
-	// that field's pt source is non-empty and either translated target is still
-	// null. A failed backfill leaves the targets null, so re-running this query
-	// retries exactly the rows that failed (or were never attempted) last time
-	// — this filter is what makes the backfill command idempotent.
-	ListCultivarDetailsNeedingTranslationBackfill(ctx context.Context) ([]CultivarDetail, error)
 	ListCultivars(ctx context.Context) ([]Cultivar, error)
 	ListCultivarsWithDetails(ctx context.Context) ([]ListCultivarsWithDetailsRow, error)
 	ListEventsByEntitySinceID(ctx context.Context, arg ListEventsByEntitySinceIDParams) ([]Event, error)
@@ -199,18 +186,8 @@ type Querier interface {
 	UpdateBrandStandardName(ctx context.Context, arg UpdateBrandStandardNameParams) (BrandStandard, error)
 	UpdateBrandStandardPmsSet(ctx context.Context, arg UpdateBrandStandardPmsSetParams) (BrandStandard, error)
 	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)
-	// The admin always sends the whole record, so the range, rainfall, indicator and
-	// growth_cycle columns are replaced as sent: NULL clears them. The six i18n text
-	// columns keep COALESCE: a NULL parameter leaves them unchanged and a non-nil empty
-	// string clears them (COALESCE('', col) writes ''), because an unchanged growth_form
-	// or usage is not resent, to spare a DeepL round-trip.
-	//
-	// The parameters are named rather than positional so the two source_lang
-	// columns can be sqlc.narg: they are NOT NULL in the table, so positional
-	// inference typed them as a plain string, and there is no string value that
-	// means "leave unchanged" (the CHECK constraint rejects ''). Named and
-	// positional parameters cannot be mixed in one query, so all of them are
-	// named.
+	// The admin always sends the whole record, so every column is replaced as sent:
+	// NULL clears it.
 	UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error)
 	// NULL leaves a column alone; an empty website_url clears it. Own entries only.
 	UpdateOwnFooterEntry(ctx context.Context, arg UpdateOwnFooterEntryParams) (FooterEntry, error)

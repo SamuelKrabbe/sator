@@ -12,117 +12,83 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const backfillCultivarDetailsTranslations = `-- name: BackfillCultivarDetailsTranslations :exec
-UPDATE cultivar_details
-SET
-    growth_form_pt = COALESCE($1, growth_form_pt),
-    growth_form_en = COALESCE($2, growth_form_en),
-    growth_form_es = COALESCE($3, growth_form_es),
-    growth_form_source_lang = COALESCE($4, growth_form_source_lang),
-    usage_pt = COALESCE($5, usage_pt),
-    usage_en = COALESCE($6, usage_en),
-    usage_es = COALESCE($7, usage_es),
-    usage_source_lang = COALESCE($8, usage_source_lang)
-WHERE id = $9
-`
-
-type BackfillCultivarDetailsTranslationsParams struct {
-	GrowthFormPt         *string   `json:"growth_form_pt"`
-	GrowthFormEn         *string   `json:"growth_form_en"`
-	GrowthFormEs         *string   `json:"growth_form_es"`
-	GrowthFormSourceLang *string   `json:"growth_form_source_lang"`
-	UsagePt              *string   `json:"usage_pt"`
-	UsageEn              *string   `json:"usage_en"`
-	UsageEs              *string   `json:"usage_es"`
-	UsageSourceLang      *string   `json:"usage_source_lang"`
-	ID                   uuid.UUID `json:"id"`
-}
-
-// Translations-only write used by the backfill subcommand, one call per row.
-// COALESCE on every column (named parameters throughout, matching
-// UpdateCultivarDetails) means a row that only needs growth_form backfilled
-// can pass NULL for every usage_* argument and leave those columns alone,
-// and vice versa.
-func (q *Queries) BackfillCultivarDetailsTranslations(ctx context.Context, arg BackfillCultivarDetailsTranslationsParams) error {
-	_, err := q.db.Exec(ctx, backfillCultivarDetailsTranslations,
-		arg.GrowthFormPt,
-		arg.GrowthFormEn,
-		arg.GrowthFormEs,
-		arg.GrowthFormSourceLang,
-		arg.UsagePt,
-		arg.UsageEn,
-		arg.UsageEs,
-		arg.UsageSourceLang,
-		arg.ID,
-	)
-	return err
-}
-
 const createCultivarDetails = `-- name: CreateCultivarDetails :one
 INSERT INTO cultivar_details (
-    cultivar_id, growth_form_pt, growth_form_en, growth_form_es, growth_form_source_lang,
-    height_cm, usage_pt, usage_en, usage_es, usage_source_lang, rainfall_min_mm,
-    dry_matter_protein_percent, sowing_depth_cm, growth_cycle,
-    forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility,
-    ind_palatability, ind_drought_tolerance, ind_cold_tolerance,
-    ind_spittlebug_tolerance, created_by, updated_by
+    cultivar_id, uses, growth_cycle, propagation,
+    fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance,
+    dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g,
+    ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease,
+    seeding_rate_kg_spv_ha, target_plants_m2, sowing_depth_cm,
+    source, source_title, source_url, source_checked_on,
+    created_by, updated_by
 )
 VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
-    $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23
+    $1, $2, $3, $4,
+    $5, $6, $7, $8, $9,
+    $10, $11, $12, $13,
+    $14, $15, $16, $17,
+    $18, $19, $20,
+    $21, $22, $23, $24,
+    $25, $26
 )
-RETURNING id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang
+RETURNING id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang, uses, propagation, fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance, dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g, ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease, seeding_rate_kg_spv_ha, target_plants_m2, source, source_title, source_url, source_checked_on
 `
 
 type CreateCultivarDetailsParams struct {
-	CultivarID                  uuid.UUID                    `json:"cultivar_id"`
-	GrowthFormPt                *string                      `json:"growth_form_pt"`
-	GrowthFormEn                *string                      `json:"growth_form_en"`
-	GrowthFormEs                *string                      `json:"growth_form_es"`
-	GrowthFormSourceLang        string                       `json:"growth_form_source_lang"`
-	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
-	UsagePt                     *string                      `json:"usage_pt"`
-	UsageEn                     *string                      `json:"usage_en"`
-	UsageEs                     *string                      `json:"usage_es"`
-	UsageSourceLang             string                       `json:"usage_source_lang"`
-	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
-	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
-	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
-	GrowthCycle                 *GrowthCycleEnum             `json:"growth_cycle"`
-	ForageProductionTonMsHaYear pgtype.Range[pgtype.Numeric] `json:"forage_production_ton_ms_ha_year"`
-	IndSoilFertility            *int32                       `json:"ind_soil_fertility"`
-	IndDigestibility            *int32                       `json:"ind_digestibility"`
-	IndPalatability             *int32                       `json:"ind_palatability"`
-	IndDroughtTolerance         *int32                       `json:"ind_drought_tolerance"`
-	IndColdTolerance            *int32                       `json:"ind_cold_tolerance"`
-	IndSpittlebugTolerance      *int32                       `json:"ind_spittlebug_tolerance"`
-	CreatedBy                   uuid.UUID                    `json:"created_by"`
-	UpdatedBy                   uuid.UUID                    `json:"updated_by"`
+	CultivarID            uuid.UUID                    `json:"cultivar_id"`
+	Uses                  []string                     `json:"uses"`
+	GrowthCycle           *GrowthCycleEnum             `json:"growth_cycle"`
+	Propagation           *string                      `json:"propagation"`
+	FertilityRequirement  *int16                       `json:"fertility_requirement"`
+	DroughtTolerance      *int16                       `json:"drought_tolerance"`
+	WaterloggingTolerance *int16                       `json:"waterlogging_tolerance"`
+	ColdTolerance         *int16                       `json:"cold_tolerance"`
+	SpittlebugResistance  *int16                       `json:"spittlebug_resistance"`
+	DmYieldTHaYear        pgtype.Range[pgtype.Numeric] `json:"dm_yield_t_ha_year"`
+	CrudeProteinPct       pgtype.Range[pgtype.Numeric] `json:"crude_protein_pct"`
+	StockingRateUaHa      pgtype.Range[pgtype.Numeric] `json:"stocking_rate_ua_ha"`
+	DailyGainG            pgtype.Range[pgtype.Numeric] `json:"daily_gain_g"`
+	GroundCoverSpeed      *int16                       `json:"ground_cover_speed"`
+	DesiccationEase       *int16                       `json:"desiccation_ease"`
+	ShadeTolerance        *int16                       `json:"shade_tolerance"`
+	IntercroppingEase     *int16                       `json:"intercropping_ease"`
+	SeedingRateKgSpvHa    pgtype.Range[pgtype.Numeric] `json:"seeding_rate_kg_spv_ha"`
+	TargetPlantsM2        pgtype.Range[pgtype.Numeric] `json:"target_plants_m2"`
+	SowingDepthCm         pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
+	Source                *string                      `json:"source"`
+	SourceTitle           *string                      `json:"source_title"`
+	SourceUrl             *string                      `json:"source_url"`
+	SourceCheckedOn       pgtype.Date                  `json:"source_checked_on"`
+	CreatedBy             uuid.UUID                    `json:"created_by"`
+	UpdatedBy             uuid.UUID                    `json:"updated_by"`
 }
 
 func (q *Queries) CreateCultivarDetails(ctx context.Context, arg CreateCultivarDetailsParams) (CultivarDetail, error) {
 	row := q.db.QueryRow(ctx, createCultivarDetails,
 		arg.CultivarID,
-		arg.GrowthFormPt,
-		arg.GrowthFormEn,
-		arg.GrowthFormEs,
-		arg.GrowthFormSourceLang,
-		arg.HeightCm,
-		arg.UsagePt,
-		arg.UsageEn,
-		arg.UsageEs,
-		arg.UsageSourceLang,
-		arg.RainfallMinMm,
-		arg.DryMatterProteinPercent,
-		arg.SowingDepthCm,
+		arg.Uses,
 		arg.GrowthCycle,
-		arg.ForageProductionTonMsHaYear,
-		arg.IndSoilFertility,
-		arg.IndDigestibility,
-		arg.IndPalatability,
-		arg.IndDroughtTolerance,
-		arg.IndColdTolerance,
-		arg.IndSpittlebugTolerance,
+		arg.Propagation,
+		arg.FertilityRequirement,
+		arg.DroughtTolerance,
+		arg.WaterloggingTolerance,
+		arg.ColdTolerance,
+		arg.SpittlebugResistance,
+		arg.DmYieldTHaYear,
+		arg.CrudeProteinPct,
+		arg.StockingRateUaHa,
+		arg.DailyGainG,
+		arg.GroundCoverSpeed,
+		arg.DesiccationEase,
+		arg.ShadeTolerance,
+		arg.IntercroppingEase,
+		arg.SeedingRateKgSpvHa,
+		arg.TargetPlantsM2,
+		arg.SowingDepthCm,
+		arg.Source,
+		arg.SourceTitle,
+		arg.SourceUrl,
+		arg.SourceCheckedOn,
 		arg.CreatedBy,
 		arg.UpdatedBy,
 	)
@@ -154,6 +120,27 @@ func (q *Queries) CreateCultivarDetails(ctx context.Context, arg CreateCultivarD
 		&i.UsageEn,
 		&i.UsageEs,
 		&i.UsageSourceLang,
+		&i.Uses,
+		&i.Propagation,
+		&i.FertilityRequirement,
+		&i.DroughtTolerance,
+		&i.WaterloggingTolerance,
+		&i.ColdTolerance,
+		&i.SpittlebugResistance,
+		&i.DmYieldTHaYear,
+		&i.CrudeProteinPct,
+		&i.StockingRateUaHa,
+		&i.DailyGainG,
+		&i.GroundCoverSpeed,
+		&i.DesiccationEase,
+		&i.ShadeTolerance,
+		&i.IntercroppingEase,
+		&i.SeedingRateKgSpvHa,
+		&i.TargetPlantsM2,
+		&i.Source,
+		&i.SourceTitle,
+		&i.SourceUrl,
+		&i.SourceCheckedOn,
 	)
 	return i, err
 }
@@ -168,7 +155,7 @@ func (q *Queries) DeleteCultivarDetails(ctx context.Context, cultivarID uuid.UUI
 }
 
 const getCultivarDetailsByCultivarID = `-- name: GetCultivarDetailsByCultivarID :one
-SELECT id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang FROM cultivar_details
+SELECT id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang, uses, propagation, fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance, dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g, ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease, seeding_rate_kg_spv_ha, target_plants_m2, source, source_title, source_url, source_checked_on FROM cultivar_details
 WHERE cultivar_id = $1
 `
 
@@ -202,12 +189,33 @@ func (q *Queries) GetCultivarDetailsByCultivarID(ctx context.Context, cultivarID
 		&i.UsageEn,
 		&i.UsageEs,
 		&i.UsageSourceLang,
+		&i.Uses,
+		&i.Propagation,
+		&i.FertilityRequirement,
+		&i.DroughtTolerance,
+		&i.WaterloggingTolerance,
+		&i.ColdTolerance,
+		&i.SpittlebugResistance,
+		&i.DmYieldTHaYear,
+		&i.CrudeProteinPct,
+		&i.StockingRateUaHa,
+		&i.DailyGainG,
+		&i.GroundCoverSpeed,
+		&i.DesiccationEase,
+		&i.ShadeTolerance,
+		&i.IntercroppingEase,
+		&i.SeedingRateKgSpvHa,
+		&i.TargetPlantsM2,
+		&i.Source,
+		&i.SourceTitle,
+		&i.SourceUrl,
+		&i.SourceCheckedOn,
 	)
 	return i, err
 }
 
 const listCultivarDetails = `-- name: ListCultivarDetails :many
-SELECT id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang FROM cultivar_details
+SELECT id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang, uses, propagation, fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance, dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g, ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease, seeding_rate_kg_spv_ha, target_plants_m2, source, source_title, source_url, source_checked_on FROM cultivar_details
 `
 
 func (q *Queries) ListCultivarDetails(ctx context.Context) ([]CultivarDetail, error) {
@@ -246,67 +254,27 @@ func (q *Queries) ListCultivarDetails(ctx context.Context) ([]CultivarDetail, er
 			&i.UsageEn,
 			&i.UsageEs,
 			&i.UsageSourceLang,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listCultivarDetailsNeedingTranslationBackfill = `-- name: ListCultivarDetailsNeedingTranslationBackfill :many
-SELECT id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang FROM cultivar_details
-WHERE
-    (growth_form_pt IS NOT NULL AND growth_form_pt != '' AND (growth_form_en IS NULL OR growth_form_es IS NULL))
-    OR
-    (usage_pt IS NOT NULL AND usage_pt != '' AND (usage_en IS NULL OR usage_es IS NULL))
-`
-
-// Rows created before migration 00021 only ever had *_pt text (the
-// pre-i18n columns, renamed in place). A row needs backfill on a field when
-// that field's pt source is non-empty and either translated target is still
-// null. A failed backfill leaves the targets null, so re-running this query
-// retries exactly the rows that failed (or were never attempted) last time
-// — this filter is what makes the backfill command idempotent.
-func (q *Queries) ListCultivarDetailsNeedingTranslationBackfill(ctx context.Context) ([]CultivarDetail, error) {
-	rows, err := q.db.Query(ctx, listCultivarDetailsNeedingTranslationBackfill)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []CultivarDetail
-	for rows.Next() {
-		var i CultivarDetail
-		if err := rows.Scan(
-			&i.ID,
-			&i.CultivarID,
-			&i.GrowthFormPt,
-			&i.HeightCm,
-			&i.UsagePt,
-			&i.RainfallMinMm,
-			&i.DryMatterProteinPercent,
-			&i.SowingDepthCm,
-			&i.GrowthCycle,
-			&i.ForageProductionTonMsHaYear,
-			&i.IndSoilFertility,
-			&i.IndDigestibility,
-			&i.IndPalatability,
-			&i.IndDroughtTolerance,
-			&i.IndColdTolerance,
-			&i.IndSpittlebugTolerance,
-			&i.CreatedBy,
-			&i.UpdatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.GrowthFormEn,
-			&i.GrowthFormEs,
-			&i.GrowthFormSourceLang,
-			&i.UsageEn,
-			&i.UsageEs,
-			&i.UsageSourceLang,
+			&i.Uses,
+			&i.Propagation,
+			&i.FertilityRequirement,
+			&i.DroughtTolerance,
+			&i.WaterloggingTolerance,
+			&i.ColdTolerance,
+			&i.SpittlebugResistance,
+			&i.DmYieldTHaYear,
+			&i.CrudeProteinPct,
+			&i.StockingRateUaHa,
+			&i.DailyGainG,
+			&i.GroundCoverSpeed,
+			&i.DesiccationEase,
+			&i.ShadeTolerance,
+			&i.IntercroppingEase,
+			&i.SeedingRateKgSpvHa,
+			&i.TargetPlantsM2,
+			&i.Source,
+			&i.SourceTitle,
+			&i.SourceUrl,
+			&i.SourceCheckedOn,
 		); err != nil {
 			return nil, err
 		}
@@ -321,93 +289,92 @@ func (q *Queries) ListCultivarDetailsNeedingTranslationBackfill(ctx context.Cont
 const updateCultivarDetails = `-- name: UpdateCultivarDetails :one
 UPDATE cultivar_details
 SET
-    growth_form_pt = COALESCE($1, growth_form_pt),
-    growth_form_en = COALESCE($2, growth_form_en),
-    growth_form_es = COALESCE($3, growth_form_es),
-    growth_form_source_lang = COALESCE($4, growth_form_source_lang),
-    height_cm = $5,
-    usage_pt = COALESCE($6, usage_pt),
-    usage_en = COALESCE($7, usage_en),
-    usage_es = COALESCE($8, usage_es),
-    usage_source_lang = COALESCE($9, usage_source_lang),
-    rainfall_min_mm = $10,
-    dry_matter_protein_percent = $11,
-    sowing_depth_cm = $12,
-    growth_cycle = $13,
-    forage_production_ton_ms_ha_year = $14,
-    ind_soil_fertility = $15,
-    ind_digestibility = $16,
-    ind_palatability = $17,
-    ind_drought_tolerance = $18,
-    ind_cold_tolerance = $19,
-    ind_spittlebug_tolerance = $20,
-    updated_by = COALESCE($21, updated_by),
+    uses = $2,
+    growth_cycle = $3,
+    propagation = $4,
+    fertility_requirement = $5,
+    drought_tolerance = $6,
+    waterlogging_tolerance = $7,
+    cold_tolerance = $8,
+    spittlebug_resistance = $9,
+    dm_yield_t_ha_year = $10,
+    crude_protein_pct = $11,
+    stocking_rate_ua_ha = $12,
+    daily_gain_g = $13,
+    ground_cover_speed = $14,
+    desiccation_ease = $15,
+    shade_tolerance = $16,
+    intercropping_ease = $17,
+    seeding_rate_kg_spv_ha = $18,
+    target_plants_m2 = $19,
+    sowing_depth_cm = $20,
+    source = $21,
+    source_title = $22,
+    source_url = $23,
+    source_checked_on = $24,
+    updated_by = $25,
     updated_at = now()
-WHERE cultivar_id = $22
-RETURNING id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang
+WHERE cultivar_id = $1
+RETURNING id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang, uses, propagation, fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance, dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g, ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease, seeding_rate_kg_spv_ha, target_plants_m2, source, source_title, source_url, source_checked_on
 `
 
 type UpdateCultivarDetailsParams struct {
-	GrowthFormPt                *string                      `json:"growth_form_pt"`
-	GrowthFormEn                *string                      `json:"growth_form_en"`
-	GrowthFormEs                *string                      `json:"growth_form_es"`
-	GrowthFormSourceLang        *string                      `json:"growth_form_source_lang"`
-	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
-	UsagePt                     *string                      `json:"usage_pt"`
-	UsageEn                     *string                      `json:"usage_en"`
-	UsageEs                     *string                      `json:"usage_es"`
-	UsageSourceLang             *string                      `json:"usage_source_lang"`
-	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
-	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
-	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
-	GrowthCycle                 *GrowthCycleEnum             `json:"growth_cycle"`
-	ForageProductionTonMsHaYear pgtype.Range[pgtype.Numeric] `json:"forage_production_ton_ms_ha_year"`
-	IndSoilFertility            *int32                       `json:"ind_soil_fertility"`
-	IndDigestibility            *int32                       `json:"ind_digestibility"`
-	IndPalatability             *int32                       `json:"ind_palatability"`
-	IndDroughtTolerance         *int32                       `json:"ind_drought_tolerance"`
-	IndColdTolerance            *int32                       `json:"ind_cold_tolerance"`
-	IndSpittlebugTolerance      *int32                       `json:"ind_spittlebug_tolerance"`
-	UpdatedBy                   *uuid.UUID                   `json:"updated_by"`
-	CultivarID                  uuid.UUID                    `json:"cultivar_id"`
+	CultivarID            uuid.UUID                    `json:"cultivar_id"`
+	Uses                  []string                     `json:"uses"`
+	GrowthCycle           *GrowthCycleEnum             `json:"growth_cycle"`
+	Propagation           *string                      `json:"propagation"`
+	FertilityRequirement  *int16                       `json:"fertility_requirement"`
+	DroughtTolerance      *int16                       `json:"drought_tolerance"`
+	WaterloggingTolerance *int16                       `json:"waterlogging_tolerance"`
+	ColdTolerance         *int16                       `json:"cold_tolerance"`
+	SpittlebugResistance  *int16                       `json:"spittlebug_resistance"`
+	DmYieldTHaYear        pgtype.Range[pgtype.Numeric] `json:"dm_yield_t_ha_year"`
+	CrudeProteinPct       pgtype.Range[pgtype.Numeric] `json:"crude_protein_pct"`
+	StockingRateUaHa      pgtype.Range[pgtype.Numeric] `json:"stocking_rate_ua_ha"`
+	DailyGainG            pgtype.Range[pgtype.Numeric] `json:"daily_gain_g"`
+	GroundCoverSpeed      *int16                       `json:"ground_cover_speed"`
+	DesiccationEase       *int16                       `json:"desiccation_ease"`
+	ShadeTolerance        *int16                       `json:"shade_tolerance"`
+	IntercroppingEase     *int16                       `json:"intercropping_ease"`
+	SeedingRateKgSpvHa    pgtype.Range[pgtype.Numeric] `json:"seeding_rate_kg_spv_ha"`
+	TargetPlantsM2        pgtype.Range[pgtype.Numeric] `json:"target_plants_m2"`
+	SowingDepthCm         pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
+	Source                *string                      `json:"source"`
+	SourceTitle           *string                      `json:"source_title"`
+	SourceUrl             *string                      `json:"source_url"`
+	SourceCheckedOn       pgtype.Date                  `json:"source_checked_on"`
+	UpdatedBy             uuid.UUID                    `json:"updated_by"`
 }
 
-// The admin always sends the whole record, so the range, rainfall, indicator and
-// growth_cycle columns are replaced as sent: NULL clears them. The six i18n text
-// columns keep COALESCE: a NULL parameter leaves them unchanged and a non-nil empty
-// string clears them (COALESCE(”, col) writes ”), because an unchanged growth_form
-// or usage is not resent, to spare a DeepL round-trip.
-//
-// The parameters are named rather than positional so the two source_lang
-// columns can be sqlc.narg: they are NOT NULL in the table, so positional
-// inference typed them as a plain string, and there is no string value that
-// means "leave unchanged" (the CHECK constraint rejects ”). Named and
-// positional parameters cannot be mixed in one query, so all of them are
-// named.
+// The admin always sends the whole record, so every column is replaced as sent:
+// NULL clears it.
 func (q *Queries) UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error) {
 	row := q.db.QueryRow(ctx, updateCultivarDetails,
-		arg.GrowthFormPt,
-		arg.GrowthFormEn,
-		arg.GrowthFormEs,
-		arg.GrowthFormSourceLang,
-		arg.HeightCm,
-		arg.UsagePt,
-		arg.UsageEn,
-		arg.UsageEs,
-		arg.UsageSourceLang,
-		arg.RainfallMinMm,
-		arg.DryMatterProteinPercent,
-		arg.SowingDepthCm,
-		arg.GrowthCycle,
-		arg.ForageProductionTonMsHaYear,
-		arg.IndSoilFertility,
-		arg.IndDigestibility,
-		arg.IndPalatability,
-		arg.IndDroughtTolerance,
-		arg.IndColdTolerance,
-		arg.IndSpittlebugTolerance,
-		arg.UpdatedBy,
 		arg.CultivarID,
+		arg.Uses,
+		arg.GrowthCycle,
+		arg.Propagation,
+		arg.FertilityRequirement,
+		arg.DroughtTolerance,
+		arg.WaterloggingTolerance,
+		arg.ColdTolerance,
+		arg.SpittlebugResistance,
+		arg.DmYieldTHaYear,
+		arg.CrudeProteinPct,
+		arg.StockingRateUaHa,
+		arg.DailyGainG,
+		arg.GroundCoverSpeed,
+		arg.DesiccationEase,
+		arg.ShadeTolerance,
+		arg.IntercroppingEase,
+		arg.SeedingRateKgSpvHa,
+		arg.TargetPlantsM2,
+		arg.SowingDepthCm,
+		arg.Source,
+		arg.SourceTitle,
+		arg.SourceUrl,
+		arg.SourceCheckedOn,
+		arg.UpdatedBy,
 	)
 	var i CultivarDetail
 	err := row.Scan(
@@ -437,6 +404,27 @@ func (q *Queries) UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarD
 		&i.UsageEn,
 		&i.UsageEs,
 		&i.UsageSourceLang,
+		&i.Uses,
+		&i.Propagation,
+		&i.FertilityRequirement,
+		&i.DroughtTolerance,
+		&i.WaterloggingTolerance,
+		&i.ColdTolerance,
+		&i.SpittlebugResistance,
+		&i.DmYieldTHaYear,
+		&i.CrudeProteinPct,
+		&i.StockingRateUaHa,
+		&i.DailyGainG,
+		&i.GroundCoverSpeed,
+		&i.DesiccationEase,
+		&i.ShadeTolerance,
+		&i.IntercroppingEase,
+		&i.SeedingRateKgSpvHa,
+		&i.TargetPlantsM2,
+		&i.Source,
+		&i.SourceTitle,
+		&i.SourceUrl,
+		&i.SourceCheckedOn,
 	)
 	return i, err
 }

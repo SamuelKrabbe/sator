@@ -10,8 +10,8 @@ vi.mock('@/features/cultivars/api', () => ({
 }))
 
 const base = { id: 'c1', name: 'Marandu' } as CultivarResponse
-const stale = { id: 'd1', cultivar_id: 'c1', rainfall_min_mm: 500 } as CultivarDetailsResponse
-const fresh = { id: 'd1', cultivar_id: 'c1', rainfall_min_mm: 900 } as CultivarDetailsResponse
+const stale = { id: 'd1', cultivar_id: 'c1', drought_tolerance: 2 } as CultivarDetailsResponse
+const fresh = { id: 'd1', cultivar_id: 'c1', drought_tolerance: 4 } as CultivarDetailsResponse
 
 beforeEach(async () => {
   vi.clearAllMocks()

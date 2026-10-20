@@ -49,8 +49,8 @@ func WriteErrorCode(w http.ResponseWriter, status int, err error, code string) {
 		if err != nil {
 			log.Printf("internal error handling request: %v", err)
 		}
+		// The message can carry upstream detail; a code is a fixed identifier, so it stays.
 		msg = "internal server error"
-		code = ""
 	}
 
 	resp := Response{Status: status, Error: msg, Code: code}

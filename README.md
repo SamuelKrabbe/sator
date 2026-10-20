@@ -16,6 +16,7 @@ admin/            # staff console (React + Vite)
 api/              # REST API and business rules (Go)
 app/              # customer application (React + Vite)
 docs/             # HANDOFF.md, STATUS.md, legal documents, specs and plans
+reader/           # reads Pasto Certo pages in headless Chromium for api/ (Go)
 run               # brings up Postgres, api/, app/ and admin/ together
 bump-version.sh   # propagates the root version to every component
 VERSION           # current version
@@ -24,7 +25,7 @@ VERSION           # current version
 Each component is independent. There is no shared package between `app/` and
 `admin/` — the conventions are parallel, not common, and that is deliberate.
 
-## The three components
+## The components
 
 **`api/`** — Go, Postgres, JWT, SSE. The source of truth for every business rule;
 the two frontends mirror rules for the sake of the interface but never own one.
@@ -35,6 +36,9 @@ offline-capable, phone-first.
 
 **`admin/`** — what staff use: cultivars and their agronomic details, partners and
 their brands, per-brand PMS standards, users, roles, and brand logo management.
+
+**`reader/`** — a small internal service the API calls to read an Embrapa Pasto
+Certo page, which only a browser can render. No business rules live there.
 
 ## Running it
 
@@ -59,8 +63,9 @@ forces a frontend redeploy.
 
 React 19, TypeScript, Vite and Chakra UI 3 on the frontends; Go, PostgreSQL,
 sqlc, Goose and JWT on the backend. Deployed to Railway (API and database) and
-Vercel (both frontends), with Cloudflare R2 for images, Resend for email, DeepL
-for translation and MaxMind for geolocation.
+Vercel (both frontends), with Cloudflare R2 for images, Resend for email and
+MaxMind for geolocation. A small Go service with headless Chromium (`reader/`)
+reads Embrapa's Pasto Certo pages for the admin's cultivar form.
 
 ## Documentation
 

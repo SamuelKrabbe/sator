@@ -19,6 +19,7 @@ import { formatIndicator } from '../utils/comparisonFormat'
 import { comparisonLabels, comparisonLabelsById } from '../utils/entryLabel'
 import { buildComparisonShareText } from '../utils/shareText'
 import { CalculationTrace } from './CalculationTrace'
+import { ComparisonCultivars } from './ComparisonCultivars'
 import { ComparisonDashboard } from './ComparisonDashboard'
 import { ComparisonDetails } from './ComparisonDetails'
 // By path, never through the feature barrel: this dialog pulls in the PDF
@@ -179,6 +180,7 @@ export function ComparisonPage() {
                         <ComparisonVerdict metrics={metrics} a={a} b={b} labels={labels} />
                         <ComparisonDashboard metrics={metrics} a={a} b={b} labels={labels} />
                         <ComparisonReport paragraphs={report} />
+                        <ComparisonCultivars a={a} b={b} labels={labels} />
                     </>
                 ) : (
                     <Text textStyle="body" color="muted">

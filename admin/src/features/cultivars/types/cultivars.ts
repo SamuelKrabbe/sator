@@ -1,17 +1,6 @@
-import type { Language } from "@/i18n";
-
 export interface NumericRange {
   lower: string | null;
   upper: string | null;
-}
-
-// Staff type one language and the API translates on save. The request stays a
-// plain string, so the UI can never bypass detection.
-export interface LocalizedText {
-  pt: string;
-  en: string;
-  es: string;
-  source_lang: Language;
 }
 
 export type GrowthCycleEnum = "perene" | "anual";
@@ -51,164 +40,205 @@ export type SpeciesOption = {
   label: string;
 };
 
-export interface CultivarDetailsRequest {
-  growth_form?: string | null;
-  height_cm?: NumericRange | null;
-  usage?: string | null;
-  rainfall_min_mm?: number | null;
-  dry_matter_protein_percent?: NumericRange | null;
-  sowing_depth_cm?: NumericRange | null;
-  growth_cycle?: GrowthCycleEnum | null;
-  forage_production_ton_ms_ha_year?: NumericRange | null;
-  ind_soil_fertility?: number | null;
-  ind_digestibility?: number | null;
-  ind_palatability?: number | null;
-  ind_drought_tolerance?: number | null;
-  ind_cold_tolerance?: number | null;
-  ind_spittlebug_tolerance?: number | null;
-}
+export const CULTIVAR_USES = ["pastejo", "cobertura_solo", "integracao", "feno", "silagem"] as const;
+export type CultivarUse = (typeof CULTIVAR_USES)[number];
+export type Propagation = "seed" | "seedlings";
+export type DetailsSource = "embrapa" | "unipasto" | "other";
 
-export interface CultivarDetailsResponse {
+// Pasto Certo's own five steps, Baixa (1) to Alta (5).
+export const SCALE_STEPS = [1, 2, 3, 4, 5] as const;
+
+export const SCALE_KEYS = [
+  "fertility_requirement",
+  "drought_tolerance",
+  "waterlogging_tolerance",
+  "cold_tolerance",
+  "spittlebug_resistance",
+  "ground_cover_speed",
+  "desiccation_ease",
+  "shade_tolerance",
+  "intercropping_ease",
+] as const;
+export type ScaleKey = (typeof SCALE_KEYS)[number];
+
+export const RANGE_KEYS = [
+  "dm_yield_t_ha_year",
+  "crude_protein_pct",
+  "stocking_rate_ua_ha",
+  "daily_gain_g",
+  "seeding_rate_kg_spv_ha",
+  "target_plants_m2",
+  "sowing_depth_cm",
+] as const;
+export type RangeKey = (typeof RANGE_KEYS)[number];
+
+// PATCH replaces the record as sent, so every field travels and null clears it.
+export type CultivarDetailsRequest = {
+  uses: CultivarUse[];
+  growth_cycle: GrowthCycleEnum | null;
+  propagation: Propagation | null;
+  source: DetailsSource | null;
+  source_title: string | null;
+  source_url: string | null;
+  source_checked_on: string | null;
+} & Record<ScaleKey, number | null> & Record<RangeKey, NumericRange | null>;
+
+export type DetailsField = keyof CultivarDetailsRequest;
+
+// Partial: a record cached before 5.30 carries none of these.
+export type CultivarDetailsResponse = Partial<CultivarDetailsRequest> & {
   id: string;
   cultivar_id: string;
-  growth_form?: LocalizedText | string | null;
-  height_cm?: NumericRange | null;
-  usage?: LocalizedText | string | null;
-  rainfall_min_mm?: number | null;
-  dry_matter_protein_percent?: NumericRange | null;
-  sowing_depth_cm?: NumericRange | null;
-  growth_cycle?: GrowthCycleEnum | null;
-  forage_production_ton_ms_ha_year?: NumericRange | null;
-  ind_soil_fertility?: number | null;
-  ind_digestibility?: number | null;
-  ind_palatability?: number | null;
-  ind_drought_tolerance?: number | null;
-  ind_cold_tolerance?: number | null;
-  ind_spittlebug_tolerance?: number | null;
   created_by?: string;
   updated_by?: string;
   created_at?: string;
   updated_at?: string;
-}
+};
 
 export interface CultivarWithDetailsResponse extends CultivarResponse {
   details: CultivarDetailsResponse | null;
 }
+
+// The form keeps every range as a pair of inputs; cleanDetailsDTO turns an empty pair into null.
+export type DetailsForm = Omit<CultivarDetailsRequest, RangeKey> & Record<RangeKey, NumericRange>;
 
 export const emptyRange = (): NumericRange => ({
   lower: null,
   upper: null,
 });
 
-export const emptyDetailsForm = (): CultivarDetailsRequest => ({
-  growth_form: null,
-  height_cm: emptyRange(),
-  usage: null,
-  rainfall_min_mm: null,
-  dry_matter_protein_percent: emptyRange(),
-  sowing_depth_cm: emptyRange(),
-  growth_cycle: null,
-  forage_production_ton_ms_ha_year: emptyRange(),
-  ind_soil_fertility: null,
-  ind_digestibility: null,
-  ind_palatability: null,
-  ind_drought_tolerance: null,
-  ind_cold_tolerance: null,
-  ind_spittlebug_tolerance: null,
-});
-
-// A bare string is a legacy row. Otherwise pick the staff member's own words via
-// source_lang, so the edit form reopens in the language they typed.
-export function sourceLanguageText(value: LocalizedText | string | null | undefined): string | null {
-  if (!value) return null;
-  if (typeof value === "string") return value;
-  return value[value.source_lang] ?? null;
+// Local date, not toISOString: after 21:00 in Brazil the UTC date is already tomorrow.
+export function todayISO(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-// Read in the admin UI's language, falling back to the source for a row still
-// mid-backfill. A bare string is a pre-i18n record, always Portuguese.
-export function viewerLanguageText(
-  value: LocalizedText | string | null | undefined,
-  language: Language,
-): string | null {
-  if (!value) return null;
-  if (typeof value === "string") return value;
-  return value[language] || value[value.source_lang] || null;
+// A blank source starts as Embrapa, checked today: Pasto Certo is where staff copy from.
+export function detailsToForm(d: CultivarDetailsResponse | null | undefined, today: string = todayISO()): DetailsForm {
+  const form = {
+    uses: d?.uses ?? [],
+    growth_cycle: d?.growth_cycle ?? null,
+    propagation: d?.propagation ?? null,
+    source: d?.source ?? "embrapa",
+    source_title: d?.source_title ?? null,
+    source_url: d?.source_url ?? null,
+    source_checked_on: d?.source_checked_on ?? today,
+  } as DetailsForm;
+  for (const key of SCALE_KEYS) form[key] = d?.[key] ?? null;
+  for (const key of RANGE_KEYS) form[key] = d?.[key] ?? emptyRange();
+  return form;
 }
 
-export function detailsToForm(d: CultivarDetailsResponse | null | undefined): CultivarDetailsRequest {
-  if (!d) return emptyDetailsForm();
-  return {
-    growth_form: sourceLanguageText(d.growth_form),
-    height_cm: d.height_cm ?? emptyRange(),
-    usage: sourceLanguageText(d.usage),
-    rainfall_min_mm: d.rainfall_min_mm ?? null,
-    dry_matter_protein_percent: d.dry_matter_protein_percent ?? emptyRange(),
-    sowing_depth_cm: d.sowing_depth_cm ?? emptyRange(),
-    growth_cycle: d.growth_cycle ?? null,
-    forage_production_ton_ms_ha_year: d.forage_production_ton_ms_ha_year ?? emptyRange(),
-    ind_soil_fertility: d.ind_soil_fertility ?? null,
-    ind_digestibility: d.ind_digestibility ?? null,
-    ind_palatability: d.ind_palatability ?? null,
-    ind_drought_tolerance: d.ind_drought_tolerance ?? null,
-    ind_cold_tolerance: d.ind_cold_tolerance ?? null,
-    ind_spittlebug_tolerance: d.ind_spittlebug_tolerance ?? null,
-  };
-}
-
-// Text is sent only when it differs from what was loaded: the API re-translates
-// whatever it receives, so an unchanged resend costs DeepL calls and fails on an outage.
-export function cleanDetailsDTO(
-  form: CultivarDetailsRequest,
-  loaded: CultivarDetailsRequest = emptyDetailsForm(),
-): CultivarDetailsRequest {
-  const cleanRange = (r: NumericRange | null | undefined): NumericRange | null => {
-    if (!r) return null;
-    const lower = r.lower?.trim() ? r.lower : null;
-    const upper = r.upper?.trim() ? r.upper : null;
+export function cleanDetailsDTO(form: DetailsForm): CultivarDetailsRequest {
+  const text = (v: string | null) => (v?.trim() ? v.trim() : null);
+  const range = (r: NumericRange): NumericRange | null => {
+    const lower = r.lower?.trim() ? r.lower.trim() : null;
+    const upper = r.upper?.trim() ? r.upper.trim() : null;
     return lower === null && upper === null ? null : { lower, upper };
   };
-
-  const { growth_form, usage, ...rest } = form;
-  const changed = (now: string | null | undefined, before: string | null | undefined) =>
-    (now ?? "") !== (before ?? "");
-
-  return {
-    ...rest,
-    ...(changed(growth_form, loaded.growth_form) ? { growth_form: growth_form ?? "" } : {}),
-    ...(changed(usage, loaded.usage) ? { usage: usage ?? "" } : {}),
-    height_cm: cleanRange(form.height_cm),
-    dry_matter_protein_percent: cleanRange(form.dry_matter_protein_percent),
-    sowing_depth_cm: cleanRange(form.sowing_depth_cm),
-    forage_production_ton_ms_ha_year: cleanRange(form.forage_production_ton_ms_ha_year),
-  };
+  const dto = {
+    ...form,
+    uses: CULTIVAR_USES.filter((u) => form.uses.includes(u)),
+    source_title: text(form.source_title),
+    source_url: text(form.source_url),
+    source_checked_on: text(form.source_checked_on),
+  } as CultivarDetailsRequest;
+  for (const key of RANGE_KEYS) dto[key] = range(form[key]);
+  return dto;
 }
 
-export type DetailsFormErrorKey = "rangeInvertedError" | "integerRequiredError";
+export type DetailsErrorKey =
+  | "rangeInvertedError"
+  | "rangeNegativeError"
+  | "percentOutOfRangeError"
+  | "invalidSourceUrlError"
+  | "sourceTitleTooLongError";
 
-// Mirrors the API's range_inverted / integer_required checks so the staff member sees
-// the problem before the save, not as a failed request.
-export function detailsFormError(form: CultivarDetailsRequest): DetailsFormErrorKey | null {
-  const ranges = [
-    form.height_cm,
-    form.dry_matter_protein_percent,
-    form.sowing_depth_cm,
-    form.forage_production_ton_ms_ha_year,
-  ];
-  for (const r of ranges) {
-    if (r?.lower?.trim() && r.upper?.trim() && Number(r.lower) > Number(r.upper)) return "rangeInvertedError";
+export const SOURCE_TITLE_MAX = 200;
+
+// Mirrors the API's checks so the problem shows under its field, not as a failed save.
+export function detailsFieldErrors(form: DetailsForm): Partial<Record<DetailsField, DetailsErrorKey>> {
+  const errors: Partial<Record<DetailsField, DetailsErrorKey>> = {};
+  const num = (v: string | null) => (v?.trim() ? Number(v) : null);
+  for (const key of RANGE_KEYS) {
+    const lower = num(form[key].lower);
+    const upper = num(form[key].upper);
+    // Daily gain alone may go negative: a dry season can cost weight.
+    if (key !== "daily_gain_g" && ((lower ?? 0) < 0 || (upper ?? 0) < 0)) errors[key] = "rangeNegativeError";
+    else if (lower !== null && upper !== null && lower > upper) errors[key] = "rangeInvertedError";
+    else if (key === "crude_protein_pct" && ((lower ?? 0) > 100 || (upper ?? 0) > 100)) errors[key] = "percentOutOfRangeError";
+  }
+  const url = form.source_url?.trim();
+  if (url && !/^https?:\/\/[^/\s]+/i.test(url)) errors.source_url = "invalidSourceUrlError";
+  if ([...(form.source_title?.trim() ?? "")].length > SOURCE_TITLE_MAX) errors.source_title = "sourceTitleTooLongError";
+  return errors;
+}
+
+export interface PastoCertoUnrecognised {
+  field: string;
+  label: string;
+  value: string;
+}
+
+// What the API read from one page: only the values the page had, plus what it lacked.
+export interface PastoCertoReadResult {
+  common_name: string;
+  cultivar: string;
+  source_url: string;
+  values: Partial<Omit<CultivarDetailsRequest, "uses" | RangeKey>> &
+    Partial<Record<RangeKey, { lower: string; upper: string }>> & {
+      uses?: Partial<Record<CultivarUse, boolean>>;
+    };
+  missing: string[];
+  unrecognised: PastoCertoUnrecognised[];
+}
+
+// Pasto Certo wins every conflict, and the record is then cited to it, so a field the page
+// lacks or garbles is cleared rather than left holding a value from elsewhere.
+export function applyPastoCertoRead(
+  form: DetailsForm,
+  read: PastoCertoReadResult,
+  today: string = todayISO(),
+): { form: DetailsForm; filled: Set<DetailsField> } {
+  const next: DetailsForm = { ...form };
+  const filled = new Set<DetailsField>();
+  const cleared = new Set([...read.missing, ...read.unrecognised.map((u) => u.field)]);
+  const v = read.values;
+
+  if (v.propagation) {
+    next.propagation = v.propagation;
+    filled.add("propagation");
+  } else if (cleared.has("propagation")) next.propagation = null;
+
+  for (const key of SCALE_KEYS) {
+    const value = v[key];
+    if (value != null) {
+      next[key] = value;
+      filled.add(key);
+    } else if (cleared.has(key)) next[key] = null;
+  }
+  for (const key of RANGE_KEYS) {
+    const value = v[key];
+    if (value) {
+      next[key] = { lower: value.lower || null, upper: value.upper || null };
+      filled.add(key);
+    } else if (cleared.has(key)) next[key] = emptyRange();
   }
 
-  const counts = [
-    form.rainfall_min_mm,
-    form.ind_soil_fertility,
-    form.ind_digestibility,
-    form.ind_palatability,
-    form.ind_drought_tolerance,
-    form.ind_cold_tolerance,
-    form.ind_spittlebug_tolerance,
-  ];
-  if (counts.some((n) => n != null && !Number.isInteger(n))) return "integerRequiredError";
+  if (v.uses) {
+    const uses = new Set(next.uses);
+    for (const [use, on] of Object.entries(v.uses) as [CultivarUse, boolean][]) {
+      if (on) uses.add(use);
+      else uses.delete(use);
+    }
+    next.uses = CULTIVAR_USES.filter((u) => uses.has(u));
+    filled.add("uses");
+  }
 
-  return null;
+  next.source = "embrapa";
+  next.source_title = "Pasto Certo";
+  next.source_url = read.source_url;
+  next.source_checked_on = today;
+  for (const key of ["source", "source_title", "source_url", "source_checked_on"] as const) filled.add(key);
+  return { form: next, filled };
 }

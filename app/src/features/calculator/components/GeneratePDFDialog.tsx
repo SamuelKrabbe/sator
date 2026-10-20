@@ -13,6 +13,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { MdDescription } from "react-icons/md";
 import { dismissSnackbar, toaster } from '@/components/ui';
 import { type CultivarResponse, useCultivars } from '@/features/cultivars';
+import { getCachedDetailsByCultivarID } from '@/features/cultivars/storage';
 import type { StandardWithPms } from '@/features/standards';
 import { useAuth } from '@/features/auth';
 import { ClientNameField } from '@/features/history/components/ClientNameField';
@@ -194,6 +195,13 @@ export function GeneratePdfDialog({
 
             const { buildPdfDocument } = await import("@/lib/pdf");
             const { watermarkData, watermarkFallbacks, footerItems } = await resolveForGeneration();
+            // Read at build time: a reshare builds on mount, before any effect could have loaded it.
+            const cultivarDetails = selectedCultivar
+                ? await getCachedDetailsByCultivarID(selectedCultivar.id).catch((error: unknown) => {
+                    console.warn('[pdf] could not read the cultivar profile; the report goes without it', error);
+                    return null;
+                })
+                : null;
 
             const built = await buildPdfDocument(
                 spvResult,
@@ -206,6 +214,7 @@ export function GeneratePdfDialog({
                 spvAreaResult ?? undefined,
                 footerItems,
                 layout,
+                cultivarDetails,
             );
 
             if (!built) {

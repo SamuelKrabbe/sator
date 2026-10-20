@@ -10,15 +10,6 @@ type NumericRangeResponse struct {
 	Upper string `json:"upper"`
 }
 
-// Response carries every locale plus the one the staff member typed, so the edit
-// form reloads the original words. Requests stay one plain string, never per-locale.
-type LocalizedText struct {
-	PT         string `json:"pt"`
-	EN         string `json:"en"`
-	ES         string `json:"es"`
-	SourceLang string `json:"source_lang"`
-}
-
 type CultivarResponse struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
@@ -46,44 +37,64 @@ type CultivarUpdateRequest struct {
 	Species *string `json:"species"`
 }
 
+// Scale values and counts arrive as float64 so a decimal reaches wholeNumber and
+// gets a coded error, rather than failing the decode with a raw 400.
 type CultivarDetailsRequest struct {
-	GrowthForm                  *string              `json:"growth_form"`
-	HeightCm                    *NumericRangeRequest `json:"height_cm"`
-	Usage                       *string              `json:"usage"`
-	RainfallMinMm               *float64             `json:"rainfall_min_mm"`
-	DryMatterProteinPercent     *NumericRangeRequest `json:"dry_matter_protein_percent"`
-	SowingDepthCm               *NumericRangeRequest `json:"sowing_depth_cm"`
-	GrowthCycle                 *string              `json:"growth_cycle"`
-	ForageProductionTonMsHaYear *NumericRangeRequest `json:"forage_production_ton_ms_ha_year"`
-	IndSoilFertility            *float64             `json:"ind_soil_fertility"`
-	IndDigestibility            *float64             `json:"ind_digestibility"`
-	IndPalatability             *float64             `json:"ind_palatability"`
-	IndDroughtTolerance         *float64             `json:"ind_drought_tolerance"`
-	IndColdTolerance            *float64             `json:"ind_cold_tolerance"`
-	IndSpittlebugTolerance      *float64             `json:"ind_spittlebug_tolerance"`
+	Uses                  []string             `json:"uses"`
+	GrowthCycle           *string              `json:"growth_cycle"`
+	Propagation           *string              `json:"propagation"`
+	FertilityRequirement  *float64             `json:"fertility_requirement"`
+	DroughtTolerance      *float64             `json:"drought_tolerance"`
+	WaterloggingTolerance *float64             `json:"waterlogging_tolerance"`
+	ColdTolerance         *float64             `json:"cold_tolerance"`
+	SpittlebugResistance  *float64             `json:"spittlebug_resistance"`
+	DmYieldTHaYear        *NumericRangeRequest `json:"dm_yield_t_ha_year"`
+	CrudeProteinPct       *NumericRangeRequest `json:"crude_protein_pct"`
+	StockingRateUaHa      *NumericRangeRequest `json:"stocking_rate_ua_ha"`
+	DailyGainG            *NumericRangeRequest `json:"daily_gain_g"`
+	GroundCoverSpeed      *float64             `json:"ground_cover_speed"`
+	DesiccationEase       *float64             `json:"desiccation_ease"`
+	ShadeTolerance        *float64             `json:"shade_tolerance"`
+	IntercroppingEase     *float64             `json:"intercropping_ease"`
+	SeedingRateKgSpvHa    *NumericRangeRequest `json:"seeding_rate_kg_spv_ha"`
+	TargetPlantsM2        *NumericRangeRequest `json:"target_plants_m2"`
+	SowingDepthCm         *NumericRangeRequest `json:"sowing_depth_cm"`
+	Source                *string              `json:"source"`
+	SourceTitle           *string              `json:"source_title"`
+	SourceURL             *string              `json:"source_url"`
+	SourceCheckedOn       *string              `json:"source_checked_on"`
 }
 
 type CultivarDetailsResponse struct {
-	ID                          string                `json:"id"`
-	CultivarID                  string                `json:"cultivar_id"`
-	GrowthForm                  LocalizedText         `json:"growth_form"`
-	HeightCm                    *NumericRangeResponse `json:"height_cm"`
-	Usage                       LocalizedText         `json:"usage"`
-	RainfallMinMm               *int32                `json:"rainfall_min_mm"`
-	DryMatterProteinPercent     *NumericRangeResponse `json:"dry_matter_protein_percent"`
-	SowingDepthCm               *NumericRangeResponse `json:"sowing_depth_cm"`
-	GrowthCycle                 *string               `json:"growth_cycle"`
-	ForageProductionTonMsHaYear *NumericRangeResponse `json:"forage_production_ton_ms_ha_year"`
-	IndSoilFertility            *int32                `json:"ind_soil_fertility"`
-	IndDigestibility            *int32                `json:"ind_digestibility"`
-	IndPalatability             *int32                `json:"ind_palatability"`
-	IndDroughtTolerance         *int32                `json:"ind_drought_tolerance"`
-	IndColdTolerance            *int32                `json:"ind_cold_tolerance"`
-	IndSpittlebugTolerance      *int32                `json:"ind_spittlebug_tolerance"`
-	CreatedBy                   string                `json:"created_by"`
-	UpdatedBy                   string                `json:"updated_by"`
-	CreatedAt                   string                `json:"created_at"`
-	UpdatedAt                   string                `json:"updated_at"`
+	ID                    string                `json:"id"`
+	CultivarID            string                `json:"cultivar_id"`
+	Uses                  []string              `json:"uses"`
+	GrowthCycle           *string               `json:"growth_cycle"`
+	Propagation           *string               `json:"propagation"`
+	FertilityRequirement  *int16                `json:"fertility_requirement"`
+	DroughtTolerance      *int16                `json:"drought_tolerance"`
+	WaterloggingTolerance *int16                `json:"waterlogging_tolerance"`
+	ColdTolerance         *int16                `json:"cold_tolerance"`
+	SpittlebugResistance  *int16                `json:"spittlebug_resistance"`
+	DmYieldTHaYear        *NumericRangeResponse `json:"dm_yield_t_ha_year"`
+	CrudeProteinPct       *NumericRangeResponse `json:"crude_protein_pct"`
+	StockingRateUaHa      *NumericRangeResponse `json:"stocking_rate_ua_ha"`
+	DailyGainG            *NumericRangeResponse `json:"daily_gain_g"`
+	GroundCoverSpeed      *int16                `json:"ground_cover_speed"`
+	DesiccationEase       *int16                `json:"desiccation_ease"`
+	ShadeTolerance        *int16                `json:"shade_tolerance"`
+	IntercroppingEase     *int16                `json:"intercropping_ease"`
+	SeedingRateKgSpvHa    *NumericRangeResponse `json:"seeding_rate_kg_spv_ha"`
+	TargetPlantsM2        *NumericRangeResponse `json:"target_plants_m2"`
+	SowingDepthCm         *NumericRangeResponse `json:"sowing_depth_cm"`
+	Source                *string               `json:"source"`
+	SourceTitle           *string               `json:"source_title"`
+	SourceURL             *string               `json:"source_url"`
+	SourceCheckedOn       *string               `json:"source_checked_on"`
+	CreatedBy             string                `json:"created_by"`
+	UpdatedBy             string                `json:"updated_by"`
+	CreatedAt             string                `json:"created_at"`
+	UpdatedAt             string                `json:"updated_at"`
 }
 
 type CultivarWithDetailsResponse struct {

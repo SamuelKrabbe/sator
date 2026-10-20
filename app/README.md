@@ -371,7 +371,7 @@ files — copy across, never hand-edit both. `recipes.ts` and `density.ts` are
 per-app and deliberately outside it. Icons come from **`react-icons/md` only**,
 and `cross-app-guards-ci.yml` rejects any other family. Palette hexes are also
 hand-duplicated where nothing can read a token yet: `index.html`'s boot screen
-and `CultivarDetails.tsx`'s share-image canvas.
+and `exportCultivarSpecsImage.ts`'s share-image canvas.
 
 ### i18n
 

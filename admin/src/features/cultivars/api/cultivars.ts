@@ -6,7 +6,8 @@ import type {
   CultivarWithDetailsResponse,
   CultivarDetailsResponse,
   CultivarDetailsRequest,
-  SpeciesOption
+  SpeciesOption,
+  PastoCertoReadResult
 } from "@/features/cultivars";
 import { fetchWithRefresh } from "@/features/auth";
 
@@ -58,4 +59,9 @@ export async function updateCultivarDetails(cultivarId: string, data: CultivarDe
 
 export async function deleteCultivarDetails(cultivarId: string): Promise<void> {
   return fetchWithRefresh<void>(`${ENDPOINT}/${cultivarId}/details`, "DELETE");
+}
+
+// Opens the page in a browser server-side: ~10s, up to 45s when the reader is waking.
+export async function readPastoCerto(url: string): Promise<PastoCertoReadResult> {
+  return fetchWithRefresh<PastoCertoReadResult>(`${API_BASE}/pasto-certo/read`, "POST", { url });
 }

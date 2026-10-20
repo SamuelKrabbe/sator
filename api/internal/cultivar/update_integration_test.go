@@ -6,12 +6,12 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/testutil"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/translation"
 	"github.com/google/uuid"
 )
 
@@ -66,26 +66,37 @@ func seedDetails(t *testing.T, q *sqlc.Queries, actor uuid.UUID) sqlc.CultivarDe
 		t.Fatalf("creating cultivar: %v", err)
 	}
 	f := func(v float64) *float64 { return &v }
-	n := int32(5)
-	cycle := "perene"
+	n := int16(4)
+	cycle, seed, source, url := "perene", "seed", "embrapa", "https://www.pastocerto.com/details/1/marandu"
+	day := time.Date(2026, 10, 19, 0, 0, 0, 0, time.UTC)
+	r := &NumRange{Lower: f(2), Upper: f(4)}
 	m := CultivarDetailsModel{
-		CultivarID:                  c.ID,
-		GrowthForm:                  &translation.Localized{PT: "Touceira", EN: "Bunch", ES: "Macolla", SourceLang: translation.LangPT},
-		HeightCm:                    &NumRange{Lower: f(80), Upper: f(120)},
-		Usage:                       &translation.Localized{PT: "Pastejo", EN: "Grazing", ES: "Pastoreo", SourceLang: translation.LangPT},
-		RainfallMinMm:               &n,
-		DryMatterProteinPercent:     &NumRange{Lower: f(8), Upper: f(12)},
-		SowingDepthCm:               &NumRange{Lower: f(2), Upper: f(4)},
-		GrowthCycle:                 &cycle,
-		ForageProductionTonMsHaYear: &NumRange{Lower: f(10), Upper: f(20)},
-		IndSoilFertility:            &n,
-		IndDigestibility:            &n,
-		IndPalatability:             &n,
-		IndDroughtTolerance:         &n,
-		IndColdTolerance:            &n,
-		IndSpittlebugTolerance:      &n,
-		CreatedBy:                   actor,
-		UpdatedBy:                   actor,
+		CultivarID:            c.ID,
+		Uses:                  []string{"pastejo", "feno"},
+		GrowthCycle:           &cycle,
+		Propagation:           &seed,
+		FertilityRequirement:  &n,
+		DroughtTolerance:      &n,
+		WaterloggingTolerance: &n,
+		ColdTolerance:         &n,
+		SpittlebugResistance:  &n,
+		DmYieldTHaYear:        r,
+		CrudeProteinPct:       r,
+		StockingRateUaHa:      r,
+		DailyGainG:            r,
+		GroundCoverSpeed:      &n,
+		DesiccationEase:       &n,
+		ShadeTolerance:        &n,
+		IntercroppingEase:     &n,
+		SeedingRateKgSpvHa:    r,
+		TargetPlantsM2:        r,
+		SowingDepthCm:         r,
+		Source:                &source,
+		SourceTitle:           &source,
+		SourceURL:             &url,
+		SourceCheckedOn:       &day,
+		CreatedBy:             actor,
+		UpdatedBy:             actor,
 	}
 	d, err := q.CreateCultivarDetails(ctx, ToDetailsCreateParams(m))
 	if err != nil {
@@ -94,11 +105,15 @@ func seedDetails(t *testing.T, q *sqlc.Queries, actor uuid.UUID) sqlc.CultivarDe
 	return d
 }
 
-func TestUpdateCultivarDetails_AbsentNumbersClearAndAbsentTextKeeps(t *testing.T) {
+// The admin always sends the whole record, so an absent field is a clear.
+func TestUpdateCultivarDetails_AbsentFieldsClear(t *testing.T) {
 	ctx := context.Background()
 	q := sqlc.New(testutil.Setup(t))
 	actor := seedActor(t, q)
 	seeded := seedDetails(t, q, actor)
+	if len(seeded.Uses) != 2 || !seeded.SourceCheckedOn.Valid || seeded.FertilityRequirement == nil {
+		t.Fatalf("seed did not round-trip: %+v", seeded)
+	}
 
 	got, err := q.UpdateCultivarDetails(ctx, ToDetailsUpdateParams(CultivarDetailsModel{
 		CultivarID: seeded.CultivarID,
@@ -108,19 +123,42 @@ func TestUpdateCultivarDetails_AbsentNumbersClearAndAbsentTextKeeps(t *testing.T
 		t.Fatalf("updating details: %v", err)
 	}
 
-	if got.HeightCm.Valid || got.DryMatterProteinPercent.Valid || got.SowingDepthCm.Valid || got.ForageProductionTonMsHaYear.Valid {
-		t.Fatalf("an absent range must clear to NULL, got %v %v %v %v",
-			got.HeightCm, got.DryMatterProteinPercent, got.SowingDepthCm, got.ForageProductionTonMsHaYear)
+	m := FromDetailsDB(got)
+	if len(m.Uses) != 0 || m.GrowthCycle != nil || m.Propagation != nil || m.Source != nil ||
+		m.SourceTitle != nil || m.SourceURL != nil || m.SourceCheckedOn != nil {
+		t.Fatalf("absent options and source must clear, got %+v", m)
 	}
-	if got.RainfallMinMm != nil || got.GrowthCycle != nil {
-		t.Fatalf("an absent rainfall/growth cycle must clear, got %v / %v", got.RainfallMinMm, got.GrowthCycle)
+	for name, v := range map[string]*int16{
+		"fertility": m.FertilityRequirement, "drought": m.DroughtTolerance, "waterlogging": m.WaterloggingTolerance,
+		"cold": m.ColdTolerance, "spittlebug": m.SpittlebugResistance, "cover": m.GroundCoverSpeed,
+		"desiccation": m.DesiccationEase, "shade": m.ShadeTolerance, "intercropping": m.IntercroppingEase,
+	} {
+		if v != nil {
+			t.Errorf("%s: an absent scale must clear, got %d", name, *v)
+		}
 	}
-	if got.IndSoilFertility != nil || got.IndDigestibility != nil || got.IndPalatability != nil ||
-		got.IndDroughtTolerance != nil || got.IndColdTolerance != nil || got.IndSpittlebugTolerance != nil {
-		t.Fatalf("an absent indicator must clear to NULL")
+	for name, v := range map[string]*NumRange{
+		"yield": m.DmYieldTHaYear, "protein": m.CrudeProteinPct, "stocking": m.StockingRateUaHa, "gain": m.DailyGainG,
+		"seeding": m.SeedingRateKgSpvHa, "target": m.TargetPlantsM2, "depth": m.SowingDepthCm,
+	} {
+		if v != nil {
+			t.Errorf("%s: an absent range must clear, got %+v", name, v)
+		}
 	}
-	if got.GrowthFormPt == nil || *got.GrowthFormPt != "Touceira" || got.UsagePt == nil || *got.UsagePt != "Pastejo" {
-		t.Fatalf("absent text must leave growth_form/usage alone, got %v / %v", got.GrowthFormPt, got.UsagePt)
+}
+
+// The delete query matches on cultivar_id; passing the details row id deleted nothing
+// and still answered 204.
+func TestDeleteCultivarDetails_RemovesTheRow(t *testing.T) {
+	ctx := context.Background()
+	svc, q, actor := newTestService(t)
+	seeded := seedDetails(t, q, actor)
+
+	if err := svc.DeleteCultivarDetails(ctx, actor, seeded.CultivarID); err != nil {
+		t.Fatalf("deleting: %v", err)
+	}
+	if _, err := svc.GetCultivarDetailsByCultivarID(ctx, seeded.CultivarID); !errors.Is(err, myerrors.ErrCultivarDetailsNotFound) {
+		t.Fatalf("after delete: err = %v, want ErrCultivarDetailsNotFound", err)
 	}
 }
 
@@ -129,7 +167,7 @@ func newTestService(t *testing.T) (*CultivarService, *sqlc.Queries, uuid.UUID) {
 	pool := testutil.Setup(t)
 	q := sqlc.New(pool)
 	actor := seedActor(t, q)
-	return NewCultivarService(pool, q, sse.NewEventService(q, context.Background()), nil), q, actor
+	return NewCultivarService(pool, q, sse.NewEventService(q, context.Background())), q, actor
 }
 
 func TestCreateCultivarDetails_SecondCreateIsAConflictNotA500(t *testing.T) {
@@ -139,8 +177,8 @@ func TestCreateCultivarDetails_SecondCreateIsAConflictNotA500(t *testing.T) {
 	if err != nil {
 		t.Fatalf("creating cultivar: %v", err)
 	}
-	n := int32(5)
-	m := CultivarDetailsModel{CultivarID: c.ID, IndSoilFertility: &n, CreatedBy: actor, UpdatedBy: actor}
+	n := int16(5)
+	m := CultivarDetailsModel{CultivarID: c.ID, FertilityRequirement: &n, CreatedBy: actor, UpdatedBy: actor}
 
 	if _, err := svc.CreateCultivarDetails(ctx, m); err != nil {
 		t.Fatalf("first create: %v", err)

@@ -41,10 +41,6 @@ func newTestEnv(t *testing.T) *testEnv {
 	t.Helper()
 	pool := testutil.Setup(t)
 
-	// Point the client at a local stub, or the suite hits the real API with whatever
-	// key the environment carries.
-	deepl := newFakeDeepL(t)
-
 	cfg := &config.Config{
 		AppName:                "Sator Test",
 		JWTSecret:              "integration-test-secret-value-at-least-32-bytes",
@@ -56,9 +52,6 @@ func newTestEnv(t *testing.T) *testEnv {
 		SuperuserEmail:         ownerEmail,
 		SuperuserPassword:      ownerPassword,
 		ImagePresignExpiry:     15 * time.Minute,
-		DeepLAPIKey:            "integration-test-key",
-		DeepLBaseURL:           deepl,
-		TranslationTimeout:     5 * time.Second,
 	}
 
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -83,31 +76,6 @@ func newTestEnv(t *testing.T) *testEnv {
 		client:  &http.Client{Jar: jar},
 		pool:    pool,
 	}
-}
-
-// Reports every source as Portuguese and prefixes the target code, so assertions
-// can tell the three locale columns apart.
-func newFakeDeepL(t *testing.T) string {
-	t.Helper()
-
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if err := r.ParseForm(); err != nil {
-			t.Errorf("fake deepl: parse form: %v", err)
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-		target := r.PostForm.Get("target_lang")
-		text := r.PostForm.Get("text")
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
-			"translations": []map[string]string{
-				{"detected_source_language": "PT", "text": target + ":" + text},
-			},
-		})
-	}))
-	t.Cleanup(srv.Close)
-
-	return srv.URL
 }
 
 // No-op passthrough: apiVersion already returns "vX". Kept for call-site clarity.
@@ -591,16 +559,16 @@ func TestCultivarSpecies(t *testing.T) {
 	}
 }
 
-type localizedPayload struct {
-	PT         string `json:"pt"`
-	EN         string `json:"en"`
-	ES         string `json:"es"`
-	SourceLang string `json:"source_lang"`
-}
-
 type detailsPayload struct {
-	GrowthForm localizedPayload `json:"growth_form"`
-	Usage      localizedPayload `json:"usage"`
+	Uses                 []string `json:"uses"`
+	FertilityRequirement *int     `json:"fertility_requirement"`
+	SeedingRateKgSpvHa   *struct {
+		Lower string `json:"lower"`
+		Upper string `json:"upper"`
+	} `json:"seeding_rate_kg_spv_ha"`
+	Source          *string `json:"source"`
+	SourceURL       *string `json:"source_url"`
+	SourceCheckedOn *string `json:"source_checked_on"`
 }
 
 func TestCultivarDetailsCRUD(t *testing.T) {
@@ -616,38 +584,42 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 	cultivar := mustField[struct {
 		ID string `json:"id"`
 	}](t, body.Data)
+	path := "/cultivars/" + cultivar.ID + "/details"
 
-	resp, _ = e.doJSON(t, owner, http.MethodPost, "/cultivars/"+cultivar.ID+"/details", map[string]any{
-		"ind_soil_fertility": 99,
-	})
+	resp, body = e.doJSON(t, owner, http.MethodPost, path, map[string]any{"fertility_requirement": 6})
+	if resp.StatusCode != http.StatusBadRequest || body.Code != "scale_out_of_range" {
+		t.Fatalf("scale 6: got %d %q, want 400 scale_out_of_range", resp.StatusCode, body.Code)
+	}
+	resp, body = e.doJSON(t, owner, http.MethodPost, path, map[string]any{"uses": []string{"corte"}})
+	if resp.StatusCode != http.StatusBadRequest || body.Code != "invalid_option" {
+		t.Fatalf("unknown use: got %d %q, want 400 invalid_option", resp.StatusCode, body.Code)
+	}
+	// An admin build from before the remodel still sends the old names; it must fail
+	// loudly rather than save a record with every new field cleared.
+	resp, _ = e.doJSON(t, owner, http.MethodPost, path, map[string]any{"ind_soil_fertility": 15})
 	if resp.StatusCode != http.StatusBadRequest {
-		t.Fatalf("expected 400 for out-of-range indicator, got %d", resp.StatusCode)
+		t.Fatalf("old field name: got %d, want 400", resp.StatusCode)
 	}
 
-	resp, body = e.doJSON(t, owner, http.MethodPost, "/cultivars/"+cultivar.ID+"/details", map[string]any{
-		"ind_soil_fertility": 15,
-		"growth_form":        "cespitoso",
+	resp, body = e.doJSON(t, owner, http.MethodPost, path, map[string]any{
+		"uses":                   []string{"pastejo", "feno"},
+		"fertility_requirement":  4,
+		"seeding_rate_kg_spv_ha": map[string]string{"lower": "3", "upper": "4.5"},
+		"source":                 "embrapa",
+		"source_url":             "https://www.pastocerto.com/details/1/marandu",
+		"source_checked_on":      "2026-10-19",
 	})
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("creating cultivar details failed: %d %s", resp.StatusCode, body.Error)
 	}
 	created := mustField[detailsPayload](t, body.Data)
-	if created.GrowthForm.PT != "cespitoso" {
-		t.Fatalf("growth_form.pt = %q, want the staff member's own words", created.GrowthForm.PT)
-	}
-	if created.GrowthForm.EN != "EN-US:cespitoso" || created.GrowthForm.ES != "ES:cespitoso" {
-		t.Fatalf("growth_form en/es = %q/%q, want the translated values", created.GrowthForm.EN, created.GrowthForm.ES)
-	}
-	if created.GrowthForm.SourceLang != "pt" {
-		t.Fatalf("growth_form.source_lang = %q, want pt", created.GrowthForm.SourceLang)
+	if len(created.Uses) != 2 || created.FertilityRequirement == nil || *created.FertilityRequirement != 4 ||
+		created.SeedingRateKgSpvHa == nil || created.SeedingRateKgSpvHa.Upper != "4.5" ||
+		created.SourceCheckedOn == nil || *created.SourceCheckedOn != "2026-10-19" {
+		t.Fatalf("created = %+v, want every sent field back", created)
 	}
 
-	resp, body = e.doJSON(t, owner, http.MethodGet, "/cultivars/"+cultivar.ID+"/details", nil)
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("get details failed: %d %s", resp.StatusCode, body.Error)
-	}
-
-	// The joined read path carries all four columns per field, not just pt.
+	// The joined read path is what the app syncs from, so it must select the new columns.
 	resp, body = e.doJSON(t, owner, http.MethodGet, "/cultivars/"+cultivar.ID+"/detailed", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("get cultivar with details failed: %d %s", resp.StatusCode, body.Error)
@@ -655,39 +627,47 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 	joined := mustField[struct {
 		Details detailsPayload `json:"details"`
 	}](t, body.Data)
-	if joined.Details.GrowthForm.EN != "EN-US:cespitoso" || joined.Details.GrowthForm.ES != "ES:cespitoso" {
-		t.Fatalf("joined growth_form en/es = %q/%q, want the translated values — the join must select every locale, not just pt",
-			joined.Details.GrowthForm.EN, joined.Details.GrowthForm.ES)
+	if joined.Details.SourceURL == nil || *joined.Details.SourceURL != "https://www.pastocerto.com/details/1/marandu" || len(joined.Details.Uses) != 2 {
+		t.Fatalf("joined details = %+v, want the saved source and uses", joined.Details)
 	}
 
-	// An omitted field means "leave unchanged": UpdateCultivarDetails is
-	// COALESCE($n, col) on every column, so the mapper must pass SQL NULL.
-	resp, body = e.doJSON(t, owner, http.MethodPatch, "/cultivars/"+cultivar.ID+"/details", map[string]any{
-		"ind_soil_fertility": 20,
-	})
+	resp, body = e.doJSON(t, owner, http.MethodPatch, path, map[string]any{"fertility_requirement": 5})
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("update details failed: %d %s", resp.StatusCode, body.Error)
 	}
-	untouched := mustField[detailsPayload](t, body.Data)
-	if untouched.GrowthForm.PT != "cespitoso" || untouched.GrowthForm.EN != "EN-US:cespitoso" {
-		t.Fatalf("growth_form = %+v after a patch that omitted it, want it unchanged", untouched.GrowthForm)
+	replaced := mustField[detailsPayload](t, body.Data)
+	if replaced.Uses == nil || len(replaced.Uses) != 0 || replaced.Source != nil || *replaced.FertilityRequirement != 5 {
+		t.Fatalf("replaced = %+v, want the omitted fields cleared and uses an empty list", replaced)
 	}
 
-	// An explicit empty string means "clear", and must not call DeepL.
-	resp, body = e.doJSON(t, owner, http.MethodPatch, "/cultivars/"+cultivar.ID+"/details", map[string]any{
-		"growth_form": "",
-	})
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("clearing growth_form failed: %d %s", resp.StatusCode, body.Error)
-	}
-	cleared := mustField[detailsPayload](t, body.Data)
-	if cleared.GrowthForm.PT != "" || cleared.GrowthForm.EN != "" || cleared.GrowthForm.ES != "" {
-		t.Fatalf("growth_form = %+v after clearing, want every locale empty", cleared.GrowthForm)
-	}
-
-	resp, _ = e.doJSON(t, owner, http.MethodDelete, "/cultivars/"+cultivar.ID+"/details", nil)
+	resp, _ = e.doJSON(t, owner, http.MethodDelete, path, nil)
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("delete details failed: %d", resp.StatusCode)
+	}
+	resp, _ = e.doJSON(t, owner, http.MethodGet, path, nil)
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("get after delete: got %d, want 404", resp.StatusCode)
+	}
+}
+
+// No reader is configured here, which is also what a fresh environment looks like.
+func TestPastoCertoRead_IsStaffOnlyAndNamesAMissingReader(t *testing.T) {
+	e := newTestEnv(t)
+	link := map[string]string{"url": "https://www.pastocerto.com/details/12/brs-piata"}
+
+	resp, _ := e.doJSON(t, e.newClient(t), http.MethodPost, "/pasto-certo/read", link)
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("signed out: got %d, want 401", resp.StatusCode)
+	}
+
+	owner := e.loginOwner(t)
+	resp, body := e.doJSON(t, owner, http.MethodPost, "/pasto-certo/read", map[string]string{"url": "https://example.com/details/1"})
+	if resp.StatusCode != http.StatusBadRequest || body.Code != "pasto_certo_url_invalid" {
+		t.Fatalf("foreign link: got %d %q, want 400 pasto_certo_url_invalid", resp.StatusCode, body.Code)
+	}
+	resp, body = e.doJSON(t, owner, http.MethodPost, "/pasto-certo/read", link)
+	if resp.StatusCode != http.StatusServiceUnavailable || body.Code != "reader_unavailable" {
+		t.Fatalf("no reader: got %d %q, want 503 reader_unavailable", resp.StatusCode, body.Code)
 	}
 }
 

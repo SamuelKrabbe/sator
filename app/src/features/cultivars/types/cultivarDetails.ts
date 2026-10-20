@@ -1,5 +1,3 @@
-import type { Language } from "@/i18n";
-
 export interface NumericRange {
   lower: string | null;
   upper: string | null;
@@ -7,48 +5,59 @@ export interface NumericRange {
 
 export type GrowthCycleEnum = "perene" | "anual";
 
-export interface LocalizedText {
-  pt: string;
-  en: string;
-  es: string;
-  source_lang: Language;
-}
+export const CULTIVAR_USES = ["pastejo", "cobertura_solo", "integracao", "feno", "silagem"] as const;
+export type CultivarUse = (typeof CULTIVAR_USES)[number];
+export type Propagation = "seed" | "seedlings";
+export type DetailsSource = "embrapa" | "unipasto" | "other";
 
-export interface CultivarDetailsResponse {
+export const SCALE_KEYS = [
+  "fertility_requirement",
+  "drought_tolerance",
+  "waterlogging_tolerance",
+  "cold_tolerance",
+  "spittlebug_resistance",
+  "ground_cover_speed",
+  "desiccation_ease",
+  "shade_tolerance",
+  "intercropping_ease",
+] as const;
+export type ScaleKey = (typeof SCALE_KEYS)[number];
+
+export const RANGE_KEYS = [
+  "dm_yield_t_ha_year",
+  "crude_protein_pct",
+  "stocking_rate_ua_ha",
+  "daily_gain_g",
+  "seeding_rate_kg_spv_ha",
+  "target_plants_m2",
+  "sowing_depth_cm",
+] as const;
+export type RangeKey = (typeof RANGE_KEYS)[number];
+
+// Every field is optional: a record cached before the remodel carries none of them.
+export type CultivarDetailsResponse = {
   id: string;
   cultivar_id: string;
-  growth_form?: LocalizedText | string | null;
-  height_cm?: NumericRange | null;
-  usage?: LocalizedText | string | null;
-  rainfall_min_mm?: number | null;
-  dry_matter_protein_percent?: NumericRange | null;
-  sowing_depth_cm?: NumericRange | null;
+  uses?: CultivarUse[] | null;
   growth_cycle?: GrowthCycleEnum | null;
-  forage_production_ton_ms_ha_year?: NumericRange | null;
-  ind_soil_fertility?: number | null;
-  ind_digestibility?: number | null;
-  ind_palatability?: number | null;
-  ind_drought_tolerance?: number | null;
-  ind_cold_tolerance?: number | null;
-  ind_spittlebug_tolerance?: number | null;
+  propagation?: Propagation | null;
+  source?: DetailsSource | null;
+  source_title?: string | null;
+  source_url?: string | null;
+  source_checked_on?: string | null;
   created_by?: string;
   updated_by?: string;
   created_at?: string;
   updated_at?: string;
-}
+} & Partial<Record<ScaleKey, number | null>> & Partial<Record<RangeKey, NumericRange | null>>;
 
 export const emptyRange = (): NumericRange => ({
   lower: null,
   upper: null,
 });
 
-// A mid-backfill row shows its original language rather than an empty field. A bare
-// string is a pre-i18n cached record, always Portuguese.
-export function localizedText(
-  value: LocalizedText | string | null | undefined,
-  language: Language,
-): string {
-  if (!value) return "";
-  if (typeof value === "string") return value;
-  return value[language] || value[value.source_lang] || "";
+// Canonical order, and a value a newer API adds is dropped rather than shown as a raw key.
+export function knownUses(details: Pick<CultivarDetailsResponse, "uses"> | null | undefined): CultivarUse[] {
+  const uses = details?.uses ?? [];
+  return CULTIVAR_USES.filter((u) => uses.includes(u));
 }

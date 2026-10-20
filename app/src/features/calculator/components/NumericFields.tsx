@@ -1,6 +1,12 @@
-import { SegmentGroup } from '@chakra-ui/react'
+import { Button, Flex, SegmentGroup, Stack, Text } from '@chakra-ui/react'
+import { MdCheck } from 'react-icons/md'
 import type { FieldValidator, FormState } from '@/features/calculator'
-import { NumericField, validatePercentRange, validatePositive } from '@/features/calculator'
+import { NumericField, formatInputNumber, targetSuggestions, validatePercentRange, validatePositive } from '@/features/calculator'
+import type { CultivarDetailsResponse } from '@/features/cultivars'
+import { formatRange } from '@/features/cultivars/components/formatRange'
+import { sourceName } from '@/features/cultivars/components/detailsDisplay'
+import { parseNumber } from '@/utils/numbers'
+import { toLocaleFormat } from '@/utils/formatting'
 import { useLanguage } from '@/i18n'
 import { NewBadge, useNewBadge } from '@/features/whatsNew'
 
@@ -10,6 +16,8 @@ interface NumericFieldsProps {
     form: FormState;
     onUpdate: (key: StringKeyOf<FormState>, value: string) => void;
     showErrors: boolean;
+    /** The selected cultivar's cached details, for the published planting target. */
+    details?: CultivarDetailsResponse | null;
 }
 
 interface FieldSpec {
@@ -21,7 +29,53 @@ interface FieldSpec {
     helperText?: string;
 }
 
-export function NumericFields({ form, onUpdate, showErrors }: NumericFieldsProps) {
+// Applied only on a tap: a seller who typed a target must never find it silently replaced.
+function TargetSuggestion({ form, details, onApply }: {
+    form: FormState;
+    details: CultivarDetailsResponse;
+    onApply: (value: string) => void;
+}) {
+    const { t, language, locale } = useLanguage();
+    const range = formatRange(details.target_plants_m2, t('cultivars.unitPlants'), locale, t);
+    if (!range) return null;
+    const values = targetSuggestions(details.target_plants_m2, form, language);
+    const current = parseNumber(form.plantTarget, language);
+    return (
+        <Stack gap={2}>
+            <Text textStyle="bodySm" color="muted">
+                {t('calculator.sourceRecommends', { source: sourceName(details, t), range })}
+            </Text>
+            {values.length > 0 && (
+                <Flex wrap="wrap" gap={2}>
+                    {values.map((value) => {
+                        const selected = current === value;
+                        return (
+                            <Button
+                                key={value}
+                                type="button"
+                                size="sm"
+                                minH={12}
+                                borderRadius="control"
+                                variant="outline"
+                                borderColor={selected ? 'secondaryContainer' : 'outline'}
+                                bg={selected ? 'secondaryContainer' : 'transparent'}
+                                color={selected ? 'onSecondaryContainer' : 'text'}
+                                textStyle="label"
+                                aria-pressed={selected}
+                                onClick={() => onApply(formatInputNumber(value, language))}
+                            >
+                                {selected && <MdCheck aria-hidden="true" />}
+                                {t('calculator.applyTarget', { value: toLocaleFormat(value, locale, 0, 1) })}
+                            </Button>
+                        );
+                    })}
+                </Flex>
+            )}
+        </Stack>
+    );
+}
+
+export function NumericFields({ form, onUpdate, showErrors, details }: NumericFieldsProps) {
     const { t, language } = useLanguage();
     const { markUsed } = useNewBadge('plantTarget');
     const currencySymbol = language === 'pt' ? 'R$' : 'US$';
@@ -67,7 +121,8 @@ export function NumericFields({ form, onUpdate, showErrors }: NumericFieldsProps
     return (
         <>
             {fields.slice(0, 3).map(renderField)}
-            {/* M3 segmented button: two peers that change which field follows, full width on a phone. */}
+            {/* M3 segmented button: two peers that change which field follows. Full width at every
+                size: hugging its labels, it sat ragged against the fields' edge on desktop. */}
             <SegmentGroup.Root
                 aria-label={t('calculator.quantityModeLabel')}
                 value={form.quantityMode}
@@ -76,7 +131,7 @@ export function NumericFields({ form, onUpdate, showErrors }: NumericFieldsProps
                     onUpdate('quantityMode', e.value ?? 'weight');
                 }}
                 size="md"
-                width={{ base: "full", sm: "fit-content" }}
+                width="full"
                 boxSizing="border-box"
                 // Narrower sides than the recipe's: a "Novo" pill beside the label would wrap in a 360px half.
                 css={{
@@ -101,7 +156,11 @@ export function NumericFields({ form, onUpdate, showErrors }: NumericFieldsProps
                     ]}
                 />
             </SegmentGroup.Root>
-            {fields.slice(3).map(renderField)}
+            {renderField(fields[3])}
+            {isTarget && details && (
+                <TargetSuggestion form={form} details={details} onApply={(value) => onUpdate('plantTarget', value)} />
+            )}
+            {fields.slice(4).map(renderField)}
         </>
     );
 }

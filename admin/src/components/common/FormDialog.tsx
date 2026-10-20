@@ -16,6 +16,8 @@ export interface FormDialogProps {
     /** M3 keeps a one-field form a basic dialog; longer ones go full-screen below md. */
     fullScreenBelowMd?: boolean;
     closeOnInteractOutside?: boolean;
+    /** From md, room for a long grouped form (cultivar details) instead of the recipe's width. */
+    wide?: boolean;
     children: ReactNode;
 }
 
@@ -41,6 +43,7 @@ export function FormDialog({
     isSubmitting = false,
     fullScreenBelowMd = true,
     closeOnInteractOutside,
+    wide = false,
     children,
 }: FormDialogProps) {
     const { t } = useLanguage();
@@ -147,7 +150,14 @@ export function FormDialog({
             <Portal>
                 <Dialog.Positioner overflowY="auto" alignItems="flex-start" py={4}>
                     <Dialog.Backdrop />
-                    <Dialog.Content borderRadius="surface" p={2} my="auto" maxH="calc(100dvh - 2rem)" overflowY="auto">
+                    <Dialog.Content
+                        borderRadius="surface"
+                        p={2}
+                        my="auto"
+                        maxH="calc(100dvh - 2rem)"
+                        overflowY="auto"
+                        maxW={wide ? { md: "2xl" } : undefined}
+                    >
                         <Dialog.Header pe={{ base: 4, md: 6 }}>
                             <Dialog.Title>{title}</Dialog.Title>
                         </Dialog.Header>

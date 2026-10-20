@@ -8,6 +8,47 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 
 ## Open right now
 
+- **5.30.0 (in progress): cultivar details remodel**, per
+  `docs/superpowers/specs/2026-10-19-cultivar-details-remodel-design.md`.
+  - **Landed, uncommitted:** migration `00039` (new columns, old rows archived
+    whole, old columns kept), the details API on the new shape, DeepL and the
+    backfill deleted, `reader/`, `POST /pasto-certo/read`. The reader was run
+    against the live site, and the mapper over all 46 cultivars in Pasto Certo's
+    catalogue: no failed read, three values `unrecognised` (Guatã's gain is a
+    sentence; Sarandi and Planaltina give a mean with the range in brackets).
+  - **Decisions revised at build time:** the spec failed a read on any missing
+    label; most labels are absent for many cultivars (spittlebug on 23 of 46,
+    shade on 27), so only Cultivar and fertility are required, and other gaps come
+    back per field. Pasto Certo has no growth-cycle label, so staff enter it.
+    Favorável/Intermediário/Desfavorável read as 5/3/1, since the site mixes them
+    with Alta/Baixa on one variable; "muito" clamps to the ends; Ensilagem "Sim
+    (pré-secado)" counts as silage; "Sementes e mudas" counts as seed.
+  - **Admin, landed:** the record page shows read-only grouped cards and one
+    "Editar detalhes" `FormDialog` (`wide`) that saves the whole record. A group
+    tied to a use folds while that use is unticked and the group is empty.
+    "Preencher pelo Pasto Certo" renders from `lg` only. It fills what the page
+    has, clears what the page lacks or garbles (the record is then cited to
+    Pasto Certo), and marks each filled field "Do Pasto Certo" until edited.
+  - **App, landed:** the cultivar sheet reads use chips and cycle, "Onde vai bem",
+    one block per ticked use, Plantio, then the source line (also in the PNG
+    export; the bundled Embrapa/Unipasto logos are deleted) and a link to the full
+    Pasto Certo record. Seedling cultivars show a note instead of Calcular. In
+    target mode the calculator offers the source's plant target as tap-to-apply
+    chips (per linear metre when inline), never pre-filled; the result shows kg
+    SPV/ha beside the source's seeding rate. The comparison gains a Cultivares
+    section when the two cultivars differ, and the single-result PDF a "Sobre a
+    cultivar" block plus the source line, read from the cache at build time so a
+    reshare carries it too. A full profile no longer fits the A4 one-pager's spare
+    21mm, so A4 flows to a second page, as the phone layout always did.
+  - **Not done on purpose:** the calculator itself does not refuse a seedling
+    cultivar, and the comparison PDF has no Cultivares block.
+  - **Owner, before deploy:** create the reader Railway service (root `/reader`,
+    `READER_TOKEN`, private network) and set the API's `READER_URL` and
+    `READER_TOKEN`. The `DEEPL_*` variables can go. The privacy policies still
+    name DeepL as a processor; that text needs the owner's call.
+  - **Deploy gate:** `reader-ci.yml` is a workflow on the commit, so a red reader
+    run marks `sator-api`'s deploy `SKIPPED` like any other.
+  - **Later:** a cleanup migration drops the pre-00039 columns.
 - **5.29.0: resend invite, M3 admin forms, translations, legal `2026-10-19.3`.**
   - **History:** the app's history button shows on every tab, since it holds comparisons too.
   - **Resend invite:** a superuser resends a pending invite from the user's menu
@@ -42,8 +83,6 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
     - `legal_acceptances` is never pruned.
     - `docs/LEGITIMATE_INTEREST_ASSESSMENT.md` predates the art. 7 IX bases and the
       text summaries.
-  - **Next batch:** the cultivar details remodel, per
-    `docs/superpowers/specs/2026-10-19-cultivar-details-remodel-design.md`.
 - **5.28.0: a polish pass, both apps.** Closing a surface pops what it pushed: the
   phone sheets (account, history) record their depth in history state, so Android back
   after a close leaves the page instead of reopening it, and a cold load closes with a
@@ -1969,6 +2008,10 @@ so a BRS comparison's watermark is unproven end to end.
 
 ## Landed: cultivar detail text in three languages
 
+**Superseded in 5.30.0:** the details remodel removed the free text, DeepL, the
+`internal/translation` package and `backfill-translations`. The columns stay until
+the cleanup migration. Kept below as history.
+
 `plans/2026-08-01-cultivar-details-i18n.md`, all six tasks, `d581e33`..`a109c09`.
 The plan was listed here as parked; it was executed anyway on 2026-08-15, so
 treat the section below as the record rather than the plan file.
@@ -2518,7 +2561,7 @@ Found while refreshing these docs on 2026-08-15, not fixed:
   dialog actually closes on click (`dialogAfterClick: 0`) — the markup is
   identical across all ten, so the other eight ride on that.
 
-From the cultivar-detail i18n work:
+From the cultivar-detail i18n work, all moot since 5.30.0 removed DeepL:
 
 - ~~**Nothing has run against the real DeepL API.**~~ — done 2026-08-16. A real
   key and a real save went through, and `backfill-translations` ran against the

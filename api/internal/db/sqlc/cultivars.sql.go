@@ -105,46 +105,55 @@ func (q *Queries) GetCultivarByName(ctx context.Context, name string) (Cultivar,
 const getCultivarWithDetailsByID = `-- name: GetCultivarWithDetailsByID :one
 SELECT
     c.id, c.name, c.created_by, c.updated_by, c.created_at, c.updated_at, c.is_brs, c.species,
-    d.id AS details_id, d.growth_form_pt, d.growth_form_en, d.growth_form_es, d.growth_form_source_lang, d.height_cm, d.usage_pt, d.usage_en, d.usage_es, d.usage_source_lang, d.rainfall_min_mm, d.dry_matter_protein_percent, d.sowing_depth_cm, d.growth_cycle, d.forage_production_ton_ms_ha_year, d.ind_soil_fertility, d.ind_digestibility, d.ind_palatability, d.ind_drought_tolerance, d.ind_cold_tolerance, d.ind_spittlebug_tolerance, d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
+    d.id AS details_id, d.uses, d.growth_cycle, d.propagation,
+    d.fertility_requirement, d.drought_tolerance, d.waterlogging_tolerance, d.cold_tolerance, d.spittlebug_resistance,
+    d.dm_yield_t_ha_year, d.crude_protein_pct, d.stocking_rate_ua_ha, d.daily_gain_g,
+    d.ground_cover_speed, d.desiccation_ease, d.shade_tolerance, d.intercropping_ease,
+    d.seeding_rate_kg_spv_ha, d.target_plants_m2, d.sowing_depth_cm,
+    d.source, d.source_title, d.source_url, d.source_checked_on,
+    d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
 FROM cultivars c
 LEFT JOIN cultivar_details d ON d.cultivar_id = c.id
 WHERE c.id = $1
 `
 
 type GetCultivarWithDetailsByIDRow struct {
-	ID                          uuid.UUID                    `json:"id"`
-	Name                        string                       `json:"name"`
-	CreatedBy                   uuid.UUID                    `json:"created_by"`
-	UpdatedBy                   uuid.UUID                    `json:"updated_by"`
-	CreatedAt                   time.Time                    `json:"created_at"`
-	UpdatedAt                   time.Time                    `json:"updated_at"`
-	IsBrs                       bool                         `json:"is_brs"`
-	Species                     *string                      `json:"species"`
-	DetailsID                   *uuid.UUID                   `json:"details_id"`
-	GrowthFormPt                *string                      `json:"growth_form_pt"`
-	GrowthFormEn                *string                      `json:"growth_form_en"`
-	GrowthFormEs                *string                      `json:"growth_form_es"`
-	GrowthFormSourceLang        *string                      `json:"growth_form_source_lang"`
-	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
-	UsagePt                     *string                      `json:"usage_pt"`
-	UsageEn                     *string                      `json:"usage_en"`
-	UsageEs                     *string                      `json:"usage_es"`
-	UsageSourceLang             *string                      `json:"usage_source_lang"`
-	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
-	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
-	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
-	GrowthCycle                 *GrowthCycleEnum             `json:"growth_cycle"`
-	ForageProductionTonMsHaYear pgtype.Range[pgtype.Numeric] `json:"forage_production_ton_ms_ha_year"`
-	IndSoilFertility            *int32                       `json:"ind_soil_fertility"`
-	IndDigestibility            *int32                       `json:"ind_digestibility"`
-	IndPalatability             *int32                       `json:"ind_palatability"`
-	IndDroughtTolerance         *int32                       `json:"ind_drought_tolerance"`
-	IndColdTolerance            *int32                       `json:"ind_cold_tolerance"`
-	IndSpittlebugTolerance      *int32                       `json:"ind_spittlebug_tolerance"`
-	DetailsCreatedBy            *uuid.UUID                   `json:"details_created_by"`
-	DetailsUpdatedBy            *uuid.UUID                   `json:"details_updated_by"`
-	DetailsCreatedAt            *time.Time                   `json:"details_created_at"`
-	DetailsUpdatedAt            *time.Time                   `json:"details_updated_at"`
+	ID                    uuid.UUID                    `json:"id"`
+	Name                  string                       `json:"name"`
+	CreatedBy             uuid.UUID                    `json:"created_by"`
+	UpdatedBy             uuid.UUID                    `json:"updated_by"`
+	CreatedAt             time.Time                    `json:"created_at"`
+	UpdatedAt             time.Time                    `json:"updated_at"`
+	IsBrs                 bool                         `json:"is_brs"`
+	Species               *string                      `json:"species"`
+	DetailsID             *uuid.UUID                   `json:"details_id"`
+	Uses                  []string                     `json:"uses"`
+	GrowthCycle           *GrowthCycleEnum             `json:"growth_cycle"`
+	Propagation           *string                      `json:"propagation"`
+	FertilityRequirement  *int16                       `json:"fertility_requirement"`
+	DroughtTolerance      *int16                       `json:"drought_tolerance"`
+	WaterloggingTolerance *int16                       `json:"waterlogging_tolerance"`
+	ColdTolerance         *int16                       `json:"cold_tolerance"`
+	SpittlebugResistance  *int16                       `json:"spittlebug_resistance"`
+	DmYieldTHaYear        pgtype.Range[pgtype.Numeric] `json:"dm_yield_t_ha_year"`
+	CrudeProteinPct       pgtype.Range[pgtype.Numeric] `json:"crude_protein_pct"`
+	StockingRateUaHa      pgtype.Range[pgtype.Numeric] `json:"stocking_rate_ua_ha"`
+	DailyGainG            pgtype.Range[pgtype.Numeric] `json:"daily_gain_g"`
+	GroundCoverSpeed      *int16                       `json:"ground_cover_speed"`
+	DesiccationEase       *int16                       `json:"desiccation_ease"`
+	ShadeTolerance        *int16                       `json:"shade_tolerance"`
+	IntercroppingEase     *int16                       `json:"intercropping_ease"`
+	SeedingRateKgSpvHa    pgtype.Range[pgtype.Numeric] `json:"seeding_rate_kg_spv_ha"`
+	TargetPlantsM2        pgtype.Range[pgtype.Numeric] `json:"target_plants_m2"`
+	SowingDepthCm         pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
+	Source                *string                      `json:"source"`
+	SourceTitle           *string                      `json:"source_title"`
+	SourceUrl             *string                      `json:"source_url"`
+	SourceCheckedOn       pgtype.Date                  `json:"source_checked_on"`
+	DetailsCreatedBy      *uuid.UUID                   `json:"details_created_by"`
+	DetailsUpdatedBy      *uuid.UUID                   `json:"details_updated_by"`
+	DetailsCreatedAt      *time.Time                   `json:"details_created_at"`
+	DetailsUpdatedAt      *time.Time                   `json:"details_updated_at"`
 }
 
 func (q *Queries) GetCultivarWithDetailsByID(ctx context.Context, id uuid.UUID) (GetCultivarWithDetailsByIDRow, error) {
@@ -160,26 +169,29 @@ func (q *Queries) GetCultivarWithDetailsByID(ctx context.Context, id uuid.UUID) 
 		&i.IsBrs,
 		&i.Species,
 		&i.DetailsID,
-		&i.GrowthFormPt,
-		&i.GrowthFormEn,
-		&i.GrowthFormEs,
-		&i.GrowthFormSourceLang,
-		&i.HeightCm,
-		&i.UsagePt,
-		&i.UsageEn,
-		&i.UsageEs,
-		&i.UsageSourceLang,
-		&i.RainfallMinMm,
-		&i.DryMatterProteinPercent,
-		&i.SowingDepthCm,
+		&i.Uses,
 		&i.GrowthCycle,
-		&i.ForageProductionTonMsHaYear,
-		&i.IndSoilFertility,
-		&i.IndDigestibility,
-		&i.IndPalatability,
-		&i.IndDroughtTolerance,
-		&i.IndColdTolerance,
-		&i.IndSpittlebugTolerance,
+		&i.Propagation,
+		&i.FertilityRequirement,
+		&i.DroughtTolerance,
+		&i.WaterloggingTolerance,
+		&i.ColdTolerance,
+		&i.SpittlebugResistance,
+		&i.DmYieldTHaYear,
+		&i.CrudeProteinPct,
+		&i.StockingRateUaHa,
+		&i.DailyGainG,
+		&i.GroundCoverSpeed,
+		&i.DesiccationEase,
+		&i.ShadeTolerance,
+		&i.IntercroppingEase,
+		&i.SeedingRateKgSpvHa,
+		&i.TargetPlantsM2,
+		&i.SowingDepthCm,
+		&i.Source,
+		&i.SourceTitle,
+		&i.SourceUrl,
+		&i.SourceCheckedOn,
 		&i.DetailsCreatedBy,
 		&i.DetailsUpdatedBy,
 		&i.DetailsCreatedAt,
@@ -226,46 +238,55 @@ func (q *Queries) ListCultivars(ctx context.Context) ([]Cultivar, error) {
 const listCultivarsWithDetails = `-- name: ListCultivarsWithDetails :many
 SELECT
     c.id, c.name, c.created_by, c.updated_by, c.created_at, c.updated_at, c.is_brs, c.species,
-    d.id AS details_id, d.growth_form_pt, d.growth_form_en, d.growth_form_es, d.growth_form_source_lang, d.height_cm, d.usage_pt, d.usage_en, d.usage_es, d.usage_source_lang, d.rainfall_min_mm, d.dry_matter_protein_percent, d.sowing_depth_cm, d.growth_cycle, d.forage_production_ton_ms_ha_year, d.ind_soil_fertility, d.ind_digestibility, d.ind_palatability, d.ind_drought_tolerance, d.ind_cold_tolerance, d.ind_spittlebug_tolerance, d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
+    d.id AS details_id, d.uses, d.growth_cycle, d.propagation,
+    d.fertility_requirement, d.drought_tolerance, d.waterlogging_tolerance, d.cold_tolerance, d.spittlebug_resistance,
+    d.dm_yield_t_ha_year, d.crude_protein_pct, d.stocking_rate_ua_ha, d.daily_gain_g,
+    d.ground_cover_speed, d.desiccation_ease, d.shade_tolerance, d.intercropping_ease,
+    d.seeding_rate_kg_spv_ha, d.target_plants_m2, d.sowing_depth_cm,
+    d.source, d.source_title, d.source_url, d.source_checked_on,
+    d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
 FROM cultivars c
 LEFT JOIN cultivar_details d ON d.cultivar_id = c.id
 ORDER BY c.name ASC
 `
 
 type ListCultivarsWithDetailsRow struct {
-	ID                          uuid.UUID                    `json:"id"`
-	Name                        string                       `json:"name"`
-	CreatedBy                   uuid.UUID                    `json:"created_by"`
-	UpdatedBy                   uuid.UUID                    `json:"updated_by"`
-	CreatedAt                   time.Time                    `json:"created_at"`
-	UpdatedAt                   time.Time                    `json:"updated_at"`
-	IsBrs                       bool                         `json:"is_brs"`
-	Species                     *string                      `json:"species"`
-	DetailsID                   *uuid.UUID                   `json:"details_id"`
-	GrowthFormPt                *string                      `json:"growth_form_pt"`
-	GrowthFormEn                *string                      `json:"growth_form_en"`
-	GrowthFormEs                *string                      `json:"growth_form_es"`
-	GrowthFormSourceLang        *string                      `json:"growth_form_source_lang"`
-	HeightCm                    pgtype.Range[pgtype.Numeric] `json:"height_cm"`
-	UsagePt                     *string                      `json:"usage_pt"`
-	UsageEn                     *string                      `json:"usage_en"`
-	UsageEs                     *string                      `json:"usage_es"`
-	UsageSourceLang             *string                      `json:"usage_source_lang"`
-	RainfallMinMm               *int32                       `json:"rainfall_min_mm"`
-	DryMatterProteinPercent     pgtype.Range[pgtype.Numeric] `json:"dry_matter_protein_percent"`
-	SowingDepthCm               pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
-	GrowthCycle                 *GrowthCycleEnum             `json:"growth_cycle"`
-	ForageProductionTonMsHaYear pgtype.Range[pgtype.Numeric] `json:"forage_production_ton_ms_ha_year"`
-	IndSoilFertility            *int32                       `json:"ind_soil_fertility"`
-	IndDigestibility            *int32                       `json:"ind_digestibility"`
-	IndPalatability             *int32                       `json:"ind_palatability"`
-	IndDroughtTolerance         *int32                       `json:"ind_drought_tolerance"`
-	IndColdTolerance            *int32                       `json:"ind_cold_tolerance"`
-	IndSpittlebugTolerance      *int32                       `json:"ind_spittlebug_tolerance"`
-	DetailsCreatedBy            *uuid.UUID                   `json:"details_created_by"`
-	DetailsUpdatedBy            *uuid.UUID                   `json:"details_updated_by"`
-	DetailsCreatedAt            *time.Time                   `json:"details_created_at"`
-	DetailsUpdatedAt            *time.Time                   `json:"details_updated_at"`
+	ID                    uuid.UUID                    `json:"id"`
+	Name                  string                       `json:"name"`
+	CreatedBy             uuid.UUID                    `json:"created_by"`
+	UpdatedBy             uuid.UUID                    `json:"updated_by"`
+	CreatedAt             time.Time                    `json:"created_at"`
+	UpdatedAt             time.Time                    `json:"updated_at"`
+	IsBrs                 bool                         `json:"is_brs"`
+	Species               *string                      `json:"species"`
+	DetailsID             *uuid.UUID                   `json:"details_id"`
+	Uses                  []string                     `json:"uses"`
+	GrowthCycle           *GrowthCycleEnum             `json:"growth_cycle"`
+	Propagation           *string                      `json:"propagation"`
+	FertilityRequirement  *int16                       `json:"fertility_requirement"`
+	DroughtTolerance      *int16                       `json:"drought_tolerance"`
+	WaterloggingTolerance *int16                       `json:"waterlogging_tolerance"`
+	ColdTolerance         *int16                       `json:"cold_tolerance"`
+	SpittlebugResistance  *int16                       `json:"spittlebug_resistance"`
+	DmYieldTHaYear        pgtype.Range[pgtype.Numeric] `json:"dm_yield_t_ha_year"`
+	CrudeProteinPct       pgtype.Range[pgtype.Numeric] `json:"crude_protein_pct"`
+	StockingRateUaHa      pgtype.Range[pgtype.Numeric] `json:"stocking_rate_ua_ha"`
+	DailyGainG            pgtype.Range[pgtype.Numeric] `json:"daily_gain_g"`
+	GroundCoverSpeed      *int16                       `json:"ground_cover_speed"`
+	DesiccationEase       *int16                       `json:"desiccation_ease"`
+	ShadeTolerance        *int16                       `json:"shade_tolerance"`
+	IntercroppingEase     *int16                       `json:"intercropping_ease"`
+	SeedingRateKgSpvHa    pgtype.Range[pgtype.Numeric] `json:"seeding_rate_kg_spv_ha"`
+	TargetPlantsM2        pgtype.Range[pgtype.Numeric] `json:"target_plants_m2"`
+	SowingDepthCm         pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
+	Source                *string                      `json:"source"`
+	SourceTitle           *string                      `json:"source_title"`
+	SourceUrl             *string                      `json:"source_url"`
+	SourceCheckedOn       pgtype.Date                  `json:"source_checked_on"`
+	DetailsCreatedBy      *uuid.UUID                   `json:"details_created_by"`
+	DetailsUpdatedBy      *uuid.UUID                   `json:"details_updated_by"`
+	DetailsCreatedAt      *time.Time                   `json:"details_created_at"`
+	DetailsUpdatedAt      *time.Time                   `json:"details_updated_at"`
 }
 
 func (q *Queries) ListCultivarsWithDetails(ctx context.Context) ([]ListCultivarsWithDetailsRow, error) {
@@ -287,26 +308,29 @@ func (q *Queries) ListCultivarsWithDetails(ctx context.Context) ([]ListCultivars
 			&i.IsBrs,
 			&i.Species,
 			&i.DetailsID,
-			&i.GrowthFormPt,
-			&i.GrowthFormEn,
-			&i.GrowthFormEs,
-			&i.GrowthFormSourceLang,
-			&i.HeightCm,
-			&i.UsagePt,
-			&i.UsageEn,
-			&i.UsageEs,
-			&i.UsageSourceLang,
-			&i.RainfallMinMm,
-			&i.DryMatterProteinPercent,
-			&i.SowingDepthCm,
+			&i.Uses,
 			&i.GrowthCycle,
-			&i.ForageProductionTonMsHaYear,
-			&i.IndSoilFertility,
-			&i.IndDigestibility,
-			&i.IndPalatability,
-			&i.IndDroughtTolerance,
-			&i.IndColdTolerance,
-			&i.IndSpittlebugTolerance,
+			&i.Propagation,
+			&i.FertilityRequirement,
+			&i.DroughtTolerance,
+			&i.WaterloggingTolerance,
+			&i.ColdTolerance,
+			&i.SpittlebugResistance,
+			&i.DmYieldTHaYear,
+			&i.CrudeProteinPct,
+			&i.StockingRateUaHa,
+			&i.DailyGainG,
+			&i.GroundCoverSpeed,
+			&i.DesiccationEase,
+			&i.ShadeTolerance,
+			&i.IntercroppingEase,
+			&i.SeedingRateKgSpvHa,
+			&i.TargetPlantsM2,
+			&i.SowingDepthCm,
+			&i.Source,
+			&i.SourceTitle,
+			&i.SourceUrl,
+			&i.SourceCheckedOn,
 			&i.DetailsCreatedBy,
 			&i.DetailsUpdatedBy,
 			&i.DetailsCreatedAt,

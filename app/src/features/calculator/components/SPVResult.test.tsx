@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FormState, Result } from '@/features/calculator'
+import type { CultivarDetailsResponse } from '@/features/cultivars'
 import { render, screen, userEvent } from '@/test/utils'
 import { SPVResult } from './SPVResult'
 
@@ -40,7 +41,7 @@ function result(overrides: Partial<Result> = {}): Result {
 }
 
 // The area lives in the calculator now; this stands in for it.
-function WithArea({ r, weightPerHectare, form = formState() }: { r: Result; weightPerHectare: string; form?: FormState }) {
+function WithArea({ r, weightPerHectare, form = formState(), details }: { r: Result; weightPerHectare: string; form?: FormState; details?: CultivarDetailsResponse }) {
     const [areaInput, setAreaInput] = useState('')
     return (
         <SPVResult
@@ -52,12 +53,13 @@ function WithArea({ r, weightPerHectare, form = formState() }: { r: Result; weig
             standards={[]}
             onAddToComparison={vi.fn()}
             isComparisonFull={false}
+            details={details}
         />
     )
 }
 
-function renderResult(r: Result, weightPerHectare = '15', form?: FormState) {
-    return render(<WithArea r={r} weightPerHectare={weightPerHectare} form={form} />)
+function renderResult(r: Result, weightPerHectare = '15', form?: FormState, details?: CultivarDetailsResponse) {
+    return render(<WithArea r={r} weightPerHectare={weightPerHectare} form={form} details={details} />)
 }
 
 describe('SPVResult', () => {
@@ -183,5 +185,28 @@ describe('SPVResult', () => {
             const [{ text }] = share.mock.calls[0] as unknown as [{ text: string }]
             expect(text).toContain('Total de sementes: 150 kg')
         })
+    })
+})
+
+describe('SPVResult published seeding rate', () => {
+    const details: CultivarDetailsResponse = {
+        id: 'd',
+        cultivar_id: 'c',
+        source: 'embrapa',
+        seeding_rate_kg_spv_ha: { lower: '3', upper: '4' },
+    }
+
+    // 15 kg/ha at 99% purity and 90% viability is 13,4 kg of pure viable seed.
+    it('sets the weight in pure viable seed beside the published rate', () => {
+        renderResult(result(), '15', formState(), details)
+
+        expect(screen.getByText('13,4 kg SPV/ha')).toBeInTheDocument()
+        expect(screen.getByText('Embrapa recomenda 3 a 4 kg SPV/ha')).toBeInTheDocument()
+    })
+
+    it('shows no check for a cultivar without a published rate', () => {
+        renderResult(result(), '15', formState(), { ...details, seeding_rate_kg_spv_ha: null })
+
+        expect(screen.queryByText(/kg SPV\/ha/)).not.toBeInTheDocument()
     })
 })

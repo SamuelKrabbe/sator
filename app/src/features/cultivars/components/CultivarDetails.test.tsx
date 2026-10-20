@@ -1,6 +1,6 @@
 import type { ContextType } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CultivarResponse } from '@/features/cultivars'
+import type { CultivarDetailsResponse, CultivarResponse, CultivarUse } from '@/features/cultivars'
 import { CultivarsContext } from '@/features/cultivars/context/CultivarsContext'
 import { LANGUAGE_STORAGE_KEY, type Language } from '@/i18n'
 import { toaster } from '@/components/ui'
@@ -90,93 +90,112 @@ describe('CultivarDetails', () => {
         expect(screen.getByRole('status', { name: 'Carregando…' })).toBeInTheDocument()
     })
 
-    // Smoke-checks the split: the specs view still renders with the canvas logic
-    // imported rather than inline.
-    it('renders the full specs view for a loaded cultivar', () => {
-        renderDetailsWith({
-            details: {
-                id: 'details-1',
-                cultivar_id: 'cultivar-1',
-                growth_form: 'Cespitosa',
-                usage: 'Pastejo',
-                growth_cycle: 'perene',
-                rainfall_min_mm: 800,
-                ind_soil_fertility: 15,
-                ind_digestibility: 10,
-                ind_palatability: 18,
-                ind_drought_tolerance: 5,
-                ind_cold_tolerance: 12,
-                ind_spittlebug_tolerance: 8,
-            },
-            isLoading: false,
-            error: null,
-        })
+    const full: CultivarDetailsResponse = {
+        id: 'details-1',
+        cultivar_id: 'cultivar-1',
+        uses: ['pastejo', 'feno'],
+        growth_cycle: 'perene',
+        propagation: 'seed',
+        fertility_requirement: 4,
+        drought_tolerance: 3,
+        spittlebug_resistance: null,
+        ground_cover_speed: 5,
+        dm_yield_t_ha_year: { lower: '10', upper: '15.5' },
+        crude_protein_pct: { lower: null, upper: null },
+        seeding_rate_kg_spv_ha: { lower: '3', upper: '4' },
+        sowing_depth_cm: { lower: '1', upper: '2' },
+        source: 'embrapa',
+        source_title: 'Pasto Certo',
+        source_url: 'https://www.pastocerto.com/details/12/piata',
+        source_checked_on: '2026-10-01',
+    }
 
-        expect(screen.getByText('Cespitosa')).toBeInTheDocument()
-        expect(screen.getByText('Pastejo')).toBeInTheDocument()
-        expect(screen.getAllByText('BRS Piatã').length).toBeGreaterThan(0)
+    it('lays the sheet out in the order a seller reads it', () => {
+        renderDetailsWith({ details: full })
+
+        const uses = screen.getByRole('list', { name: 'Usos' })
+        expect(uses).toHaveTextContent('Pastejo')
+        expect(uses).toHaveTextContent('Feno')
+        expect(screen.getByText('Perene · Por sementes')).toBeInTheDocument()
+
+        const fit = screen.getByRole('region', { name: 'Onde vai bem' })
+        expect(fit).toHaveTextContent('Exigência em fertilidade')
+        expect(fit).toHaveTextContent('Média/alta')
+        expect(fit).toHaveTextContent('Tolerância à seca')
+        // A row without a value is left out rather than printed as a dash.
+        expect(fit).not.toHaveTextContent('Resistência às cigarrinhas')
+
+        const cattle = screen.getByRole('region', { name: 'Gado' })
+        expect(cattle).toHaveTextContent('10 a 15,5 t MS/ha/ano')
+        expect(cattle).not.toHaveTextContent('Proteína bruta')
+
+        const planting = screen.getByRole('region', { name: 'Plantio' })
+        expect(planting).toHaveTextContent('3 a 4 kg SPV/ha')
+        expect(planting).toHaveTextContent('1 a 2 cm')
+
+        expect(screen.getByText('Fonte: Embrapa – Pasto Certo, consultado em 10/2026')).toBeInTheDocument()
+        expect(screen.getByRole('link', { name: 'Ver ficha completa no Pasto Certo (Embrapa)' }))
+            .toHaveAttribute('href', 'https://www.pastocerto.com/details/12/piata')
     })
 
-    it.each([
-        ['pt', 'Touceira'],
-        ['en', 'Bunch grass'],
-        ['es', 'Pasto en macolla'],
-    ])('renders growth_form in the %s locale', async (language, expected) => {
-        window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language as Language)
+    // Values for a use the cultivar lacks are kept on the record but are not its story.
+    it('shows no block for a use that is not ticked', () => {
+        renderDetailsWith({ details: full })
 
-        renderDetailsWith({
-            details: {
-                id: 'details-1',
-                cultivar_id: 'cultivar-1',
-                growth_form: { pt: 'Touceira', en: 'Bunch grass', es: 'Pasto en macolla', source_lang: 'pt' },
-                usage: { pt: 'Pastejo', en: 'Grazing', es: 'Pastoreo', source_lang: 'pt' },
-                growth_cycle: 'perene',
-            },
-            isLoading: false,
-            error: null,
-        })
-
-        expect(await screen.findByText(expected)).toBeInTheDocument()
+        expect(screen.queryByRole('region', { name: 'Cobertura de solo' })).not.toBeInTheDocument()
     })
 
-    // A row mid-backfill can have its viewer-locale variant still empty;
-    // showing the source-language text beats showing nothing.
-    it("falls back to source_lang when the viewer's locale variant is empty", async () => {
-        window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en')
+    it('renders labels and numbers in the viewer language', async () => {
+        window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en' as Language)
+        renderDetailsWith({ details: full })
 
-        renderDetailsWith({
-            details: {
-                id: 'details-1',
-                cultivar_id: 'cultivar-1',
-                growth_form: { pt: 'Touceira', en: '', es: 'Pasto en macolla', source_lang: 'pt' },
-                usage: 'Pastejo',
-                growth_cycle: 'perene',
-            },
-            isLoading: false,
-            error: null,
-        })
-
-        expect(await screen.findByText('Touceira')).toBeInTheDocument()
+        expect(await screen.findByText('Medium-high')).toBeInTheDocument()
+        expect(screen.getByText('10 to 15.5 t DM/ha/yr')).toBeInTheDocument()
+        expect(screen.getByText('Source: Embrapa – Pasto Certo, checked 10/2026')).toBeInTheDocument()
     })
 
-    // Records cached in IndexedDB before this feature shipped still have
-    // growth_form/usage as bare strings, always Portuguese by convention.
-    it('renders a legacy bare-string growth_form as-is', async () => {
-        window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en')
-
+    it('names another reference by its title and links it plainly', () => {
         renderDetailsWith({
             details: {
-                id: 'details-1',
-                cultivar_id: 'cultivar-1',
-                growth_form: 'Cespitosa',
-                usage: 'Pastejo',
-                growth_cycle: 'perene',
+                ...full,
+                source: 'other',
+                source_title: 'Boletim Matsuda',
+                source_url: 'https://example.com/mg4',
+                source_checked_on: null,
             },
-            isLoading: false,
-            error: null,
         })
 
-        expect(await screen.findByText('Cespitosa')).toBeInTheDocument()
+        expect(screen.getByText('Fonte: Boletim Matsuda')).toBeInTheDocument()
+        expect(screen.getByRole('link', { name: 'Ver a referência' })).toHaveAttribute('href', 'https://example.com/mg4')
+    })
+
+    it('links nothing that is not a web address', () => {
+        renderDetailsWith({ details: { ...full, source_url: 'javascript:alert(1)' } })
+
+        expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    })
+
+    // A record cached in IndexedDB before the remodel carries none of the new fields.
+    it('reads an old cached record as having no details', () => {
+        renderDetailsWith({
+            details: { id: 'details-1', cultivar_id: 'cultivar-1', growth_form: 'Cespitosa' } as CultivarDetailsResponse,
+        })
+
+        expect(screen.getByText('Nenhum detalhe encontrado.')).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Baixar especificações como imagem' })).toBeDisabled()
+    })
+
+    it('drops a use a newer API added rather than printing its key', () => {
+        renderDetailsWith({ details: { ...full, uses: ['pastejo', 'adubacao_verde' as CultivarUse] } })
+
+        expect(screen.queryByText('adubacao_verde')).not.toBeInTheDocument()
+    })
+
+    it('replaces the calculator with a note for a cultivar planted from seedlings', () => {
+        renderDetailsWith({ details: { ...full, propagation: 'seedlings' } })
+
+        expect(screen.queryByRole('button', { name: 'Calcular com esta cultivar' })).not.toBeInTheDocument()
+        expect(screen.getByText('Implantada por mudas: a calculadora de sementes não se aplica.')).toBeInTheDocument()
     })
 
     it('offers the calculator button only once the cultivar has resolved', () => {
@@ -192,17 +211,7 @@ describe('CultivarDetails', () => {
     })
 
     describe('image export', () => {
-        const loaded = {
-            details: {
-                id: 'details-1',
-                cultivar_id: 'cultivar-1',
-                growth_form: 'Cespitosa',
-                usage: 'Pastejo',
-                growth_cycle: 'perene',
-            },
-            isLoading: false,
-            error: null,
-        } as const
+        const loaded = { details: full, isLoading: false, error: null }
 
         it('confirms the export once the file is delivered', async () => {
             shareOrDownloadFileMock.mockResolvedValue('shared')

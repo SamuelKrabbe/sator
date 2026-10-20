@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FormState, Result } from '@/features/calculator'
+import type { CultivarDetailsResponse } from '@/features/cultivars'
 
 // The chrome needs canvas, which jsdom lacks; what is testable is the page and the text
 // the builder lays out.
@@ -137,6 +138,58 @@ describe('buildPdfDocument page layout', () => {
 
     await build('Marandu')
     expect(written.map((line) => line.text)).not.toContain('Meta')
+  })
+})
+
+describe('buildPdfDocument cultivar profile', () => {
+  const details: CultivarDetailsResponse = {
+    id: 'details-1',
+    cultivar_id: 'cultivar-1',
+    uses: ['pastejo', 'feno'],
+    growth_cycle: 'perene',
+    fertility_requirement: 4,
+    drought_tolerance: 3,
+    seeding_rate_kg_spv_ha: { lower: '3', upper: '4' },
+    source: 'embrapa',
+    source_title: 'Pasto Certo',
+    source_checked_on: '2026-10-01',
+  }
+
+  const buildWith = (d: CultivarDetailsResponse | null) => {
+    written.length = 0
+    return buildPdfDocument(result, form('Marandu'), noClient, watermark, fallbacks, 'pt', [], area, undefined, 'a4', d)
+  }
+
+  it('carries the at-a-glance facts that have a value, and where they came from', async () => {
+    await buildWith(details)
+    const texts = written.map((line) => line.text)
+
+    expect(texts).toContain('Sobre a cultivar')
+    expect(texts).toContain('Pastejo, Feno')
+    expect(texts).toContain('Perene')
+    expect(texts).toContain('Média/alta')
+    expect(texts).toContain('3 a 4 kg SPV/ha')
+    expect(texts).not.toContain('Tolerância ao frio')
+    expect(texts).toContain('Fonte: Embrapa – Pasto Certo, consultado em 10/2026')
+  })
+
+  it('leaves the block out for a cultivar with no profile', async () => {
+    await buildWith(null)
+    expect(written.map((line) => line.text)).not.toContain('Sobre a cultivar')
+
+    await buildWith({ id: 'old', cultivar_id: 'cultivar-1' })
+    expect(written.map((line) => line.text)).not.toContain('Sobre a cultivar')
+  })
+
+  // A full profile does not fit the A4 one-pager's spare 21mm; it flows on like the phone.
+  it('flows a full profile on clear of the footer and inside the margins', async () => {
+    const spec = pdfLayoutSpec('a4')
+    await buildWith({ ...details, waterlogging_tolerance: 2, cold_tolerance: 1, spittlebug_resistance: 5 })
+
+    for (const line of written) {
+      expect(line.y, line.text).toBeLessThanOrEqual(spec.pageHeight - spec.footer.top)
+      expect(line.right, line.text).toBeLessThanOrEqual(spec.pageWidth - spec.marginX + 0.5)
+    }
   })
 })
 

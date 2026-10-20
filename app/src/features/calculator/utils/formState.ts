@@ -64,7 +64,7 @@ export function requiredWeightPerHectare(form: FormState, pms: number, language:
 }
 
 // No grouping separator: pt would read "1.234" back as 1234.
-export function formatWeightInput(kg: number, language: Language): string {
-  const text = kg.toFixed(1).replace(/\.0$/, '')
+export function formatInputNumber(value: number, language: Language): string {
+  const text = value.toFixed(1).replace(/\.0$/, '')
   return language === 'en' ? text : text.replace('.', ',')
 }

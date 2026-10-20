@@ -11,6 +11,8 @@ import type {
 } from '@/features/calculator';
 import type { FooterItem } from '@/features/footer/types';
 import type { StandardWithPms } from '@/features/standards';
+import type { CultivarDetailsResponse } from '@/features/cultivars';
+import { glanceRows, sourceLine } from '@/features/cultivars/components/detailsDisplay';
 import type { WatermarkData, WatermarkFallbacks } from './types';
 import { PDF_COLORS, drawHeader, drawWatermarksAndFooter } from './chrome';
 import { DEFAULT_PDF_LAYOUT, ensureRoom, pdfLayoutSpec, withClientNotice, type PdfLayout } from './layout';
@@ -55,6 +57,7 @@ export async function buildPdfDocument(
   areaResult?: AreaResult,
   footerItems?: FooterItem[],
   layout: PdfLayout = DEFAULT_PDF_LAYOUT,
+  cultivarDetails: CultivarDetailsResponse | null = null,
 ): Promise<BuiltPdf | null> {
   const t = (key: DictKey, params?: Record<string, string | number>) =>
     interpolate(lookup(dictionaries[language], key), params)
@@ -74,7 +77,7 @@ export async function buildPdfDocument(
     pdfLayoutSpec(layout),
     Boolean(clientData.clientName.trim() || clientData.farmName.trim()),
   )
-  const { marginX, font, space } = spec
+  const { marginX, font, leading, space } = spec
 
   // Measured on the Mombaça report: 1.6MB of uncompressed streams against 110KB.
   // These are shared over WhatsApp from a phone on rural mobile data.
@@ -154,6 +157,22 @@ export async function buildPdfDocument(
     ],
     spec.table.pad.detail,
   )
+
+  // The same rows as the comparison, so a client reads a cultivar one way everywhere.
+  const profileRows = glanceRows(cultivarDetails, locale, t).filter((row) => row.value != null)
+  if (profileRows.length) {
+    detailSection(t('pdf.cultivarProfileTitle'), profileRows.map((row) => [row.label, row.value ?? '']), spec.table.pad.detail)
+    const source = cultivarDetails && sourceLine(cultivarDetails, locale, t)
+    if (source) {
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(font.note)
+      doc.setTextColor(...colors.textLight)
+      const lines = doc.splitTextToSize(source, spec.contentWidth)
+      currentY = ensureRoom(doc, doc.lastAutoTable.finalY + space.afterTable, lines.length * leading.note, spec)
+      doc.text(lines, marginX, currentY)
+      currentY += lines.length * leading.note + space.section
+    }
+  }
 
   detailSection(
     t('pdf.seedQualityTitle'),

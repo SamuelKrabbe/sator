@@ -7,30 +7,10 @@ import (
 	"testing"
 
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/translation"
 	"github.com/google/uuid"
 )
 
-func int32p(v int32) *int32 { return &v }
-
 func strp(v string) *string { return &v }
-
-// Duplicated from translation's own fake: test helpers are not importable, and
-// exporting one would put test-only code in the shipped API.
-type fakeTranslator struct {
-	detected translation.Lang
-	out      map[translation.Lang]string
-	err      error
-	calls    []translation.Lang
-}
-
-func (f *fakeTranslator) Translate(ctx context.Context, text string, target translation.Lang) (string, translation.Lang, error) {
-	f.calls = append(f.calls, target)
-	if f.err != nil {
-		return "", "", f.err
-	}
-	return f.out[target], f.detected, nil
-}
 
 // Tested directly: both writers route through it before touching the db, and there
 // is no fake pgx.Tx harness in this codebase.
@@ -105,216 +85,8 @@ func TestValidateSpecies_ValidBinomialPassesThroughUnchanged(t *testing.T) {
 	}
 }
 
-func TestValidateIndicator_Bounds(t *testing.T) {
-	tests := []struct {
-		name    string
-		val     *int32
-		wantErr bool
-	}{
-		{"nil is allowed (optional field)", nil, false},
-		{"zero is the minimum", int32p(0), false},
-		{"twenty is the maximum", int32p(20), false},
-		{"mid-range value", int32p(10), false},
-		{"negative one is below range", int32p(-1), true},
-		{"twenty-one is above range", int32p(21), true},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := validateIndicator(tt.val, "ind_soil_fertility")
-			if tt.wantErr && err == nil {
-				t.Fatal("expected an error, got nil")
-			}
-			if !tt.wantErr && err != nil {
-				t.Fatalf("expected no error, got %v", err)
-			}
-			if tt.wantErr {
-				if !errors.Is(err, myerrors.ErrIndicatorOutOfRange) {
-					t.Fatalf("expected ErrIndicatorOutOfRange, got %v", err)
-				}
-				if !strings.Contains(err.Error(), "ind_soil_fertility") {
-					t.Fatalf("expected error to name the offending field, got %q", err.Error())
-				}
-			}
-		})
-	}
-}
-
-func TestValidateAllIndicators_ReportsFirstOffendingField(t *testing.T) {
-	m := CultivarDetailsModel{
-		IndSoilFertility:       int32p(5),
-		IndDigestibility:       int32p(30), // out of range
-		IndPalatability:        int32p(5),
-		IndDroughtTolerance:    int32p(5),
-		IndColdTolerance:       int32p(5),
-		IndSpittlebugTolerance: int32p(5),
-	}
-
-	err := validateAllIndicators(m)
-	if err == nil {
-		t.Fatal("expected an error, got nil")
-	}
-	if !strings.Contains(err.Error(), "ind_digestibility") {
-		t.Fatalf("expected error to name ind_digestibility, got %q", err.Error())
-	}
-}
-
-func TestValidateAllIndicators_AllValid(t *testing.T) {
-	m := CultivarDetailsModel{
-		IndSoilFertility:       int32p(0),
-		IndDigestibility:       int32p(20),
-		IndPalatability:        nil,
-		IndDroughtTolerance:    int32p(10),
-		IndColdTolerance:       nil,
-		IndSpittlebugTolerance: int32p(15),
-	}
-
-	if err := validateAllIndicators(m); err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-}
-
-// The only part of the details write path a unit test reaches; anything past Begin
-// needs the integration harness. These assert localization only.
-func TestLocalizeDetails_FillsEveryLocaleFromTheDetectedSource(t *testing.T) {
-	f := &fakeTranslator{
-		detected: translation.LangPT,
-		out: map[translation.Lang]string{
-			translation.LangEN: "Bunch grass",
-			translation.LangES: "Pasto en macolla",
-		},
-	}
-
-	m := CultivarDetailsModel{GrowthFormInput: strp("Touceira")}
-
-	got, err := localizeDetails(context.Background(), f, m)
-	if err != nil {
-		t.Fatalf("localizeDetails: %v", err)
-	}
-	if got.GrowthForm == nil {
-		t.Fatal("GrowthForm is nil, want a populated Localized")
-	}
-	if got.GrowthForm.PT != "Touceira" {
-		t.Errorf("PT = %q, want the raw input verbatim", got.GrowthForm.PT)
-	}
-	if got.GrowthForm.EN != "Bunch grass" || got.GrowthForm.ES != "Pasto en macolla" {
-		t.Errorf("EN/ES = %q/%q, want the translated values", got.GrowthForm.EN, got.GrowthForm.ES)
-	}
-	if got.GrowthForm.SourceLang != translation.LangPT {
-		t.Errorf("SourceLang = %q, want pt", got.GrowthForm.SourceLang)
-	}
-	if got.Usage != nil {
-		t.Errorf("Usage = %+v, want nil for an absent request field", got.Usage)
-	}
-}
-
-func TestLocalizeDetails_LocalizesBothFields(t *testing.T) {
-	f := &fakeTranslator{
-		detected: translation.LangPT,
-		out: map[translation.Lang]string{
-			translation.LangEN: "en",
-			translation.LangES: "es",
-		},
-	}
-
-	m := CultivarDetailsModel{GrowthFormInput: strp("Touceira"), UsageInput: strp("Pastejo")}
-
-	got, err := localizeDetails(context.Background(), f, m)
-	if err != nil {
-		t.Fatalf("localizeDetails: %v", err)
-	}
-	if got.Usage == nil {
-		t.Fatal("Usage is nil, want a populated Localized")
-	}
-	if got.Usage.PT != "Pastejo" || got.Usage.EN != "en" || got.Usage.ES != "es" {
-		t.Errorf("Usage = %+v, want the raw pt plus both translations", *got.Usage)
-	}
-}
-
-func TestLocalizeDetails_TranslationFailureAbortsTheSave(t *testing.T) {
-	f := &fakeTranslator{err: errors.New("deepl down")}
-
-	m := CultivarDetailsModel{GrowthFormInput: strp("Touceira")}
-
-	got, err := localizeDetails(context.Background(), f, m)
-	if err == nil {
-		t.Fatal("localizeDetails succeeded, want an error so the caller returns before s.db.Begin")
-	}
-	if !errors.Is(err, myerrors.ErrTranslationFailed) {
-		t.Errorf("error %v does not wrap ErrTranslationFailed, so the handler would answer 500 instead of 502", err)
-	}
-	if got.GrowthForm != nil {
-		t.Errorf("GrowthForm = %+v, want nil on failure — a partially localized model must never reach the params mapper", *got.GrowthForm)
-	}
-}
-
-func TestLocalizeDetails_EmptyTextMakesNoTranslationCall(t *testing.T) {
-	f := &fakeTranslator{}
-
-	m := CultivarDetailsModel{GrowthFormInput: strp("")}
-
-	got, err := localizeDetails(context.Background(), f, m)
-	if err != nil {
-		t.Fatalf("localizeDetails: %v", err)
-	}
-	if len(f.calls) != 0 {
-		t.Errorf("made %d translate calls for empty text, want 0", len(f.calls))
-	}
-	if got.GrowthForm == nil {
-		t.Fatal("GrowthForm is nil, want a non-nil all-empty Localized — an emptied field must reach the mapper as a clear, not as absent")
-	}
-	if got.GrowthForm.PT != "" || got.GrowthForm.EN != "" || got.GrowthForm.ES != "" {
-		t.Errorf("GrowthForm = %+v, want every locale empty", *got.GrowthForm)
-	}
-	if got.GrowthForm.SourceLang != translation.LangPT {
-		t.Errorf("SourceLang = %q, want pt — the column is NOT NULL with a CHECK, so an empty source lang would fail the write", got.GrowthForm.SourceLang)
-	}
-}
-
-func TestLocalizeDetails_AbsentFieldMakesNoTranslationCallAndStaysNil(t *testing.T) {
-	f := &fakeTranslator{}
-
-	got, err := localizeDetails(context.Background(), f, CultivarDetailsModel{})
-	if err != nil {
-		t.Fatalf("localizeDetails: %v", err)
-	}
-	if len(f.calls) != 0 {
-		t.Errorf("made %d translate calls for an absent field, want 0", len(f.calls))
-	}
-	if got.GrowthForm != nil || got.Usage != nil {
-		t.Errorf("got %+v/%+v, want both nil so the update passes SQL NULL and leaves the columns unchanged", got.GrowthForm, got.Usage)
-	}
-}
-
-func TestValidateRanges(t *testing.T) {
-	f := func(v float64) *float64 { return &v }
-	tests := []struct {
-		name string
-		r    *NumRange
-		bad  bool
-	}{
-		{"nil", nil, false},
-		{"equal bounds", &NumRange{Lower: f(5), Upper: f(5)}, false},
-		{"ordered", &NumRange{Lower: f(1), Upper: f(2)}, false},
-		{"open upper", &NumRange{Lower: f(9)}, false},
-		{"open lower", &NumRange{Upper: f(1)}, false},
-		{"inverted", &NumRange{Lower: f(10), Upper: f(2)}, true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := validateRanges(CultivarDetailsModel{HeightCm: tt.r})
-			if tt.bad != errors.Is(err, myerrors.ErrRangeInverted) {
-				t.Fatalf("err = %v, want inverted=%v", err, tt.bad)
-			}
-		})
-	}
-	if err := validateRanges(CultivarDetailsModel{ForageProductionTonMsHaYear: &NumRange{Lower: f(3), Upper: f(1)}}); !errors.Is(err, myerrors.ErrRangeInverted) {
-		t.Fatalf("the last range must be checked too, got %v", err)
-	}
-}
-
 func TestCreateCultivar_RejectsBlankName(t *testing.T) {
-	s := NewCultivarService(nil, nil, nil, nil)
+	s := NewCultivarService(nil, nil, nil)
 
 	_, err := s.CreateCultivar(context.Background(), "  ", false, nil, uuid.New())
 	if !errors.Is(err, myerrors.ErrCultivarNameRequired) {
@@ -336,23 +108,77 @@ func TestResolveName(t *testing.T) {
 	}
 }
 
-func TestValidateRainfall(t *testing.T) {
-	f := func(v int32) *int32 { return &v }
+func TestValidateDetails_Options(t *testing.T) {
 	tests := []struct {
 		name string
-		v    *int32
+		m    CultivarDetailsModel
 		bad  bool
 	}{
-		{"nil", nil, false},
-		{"zero", f(0), false},
-		{"positive", f(1200), false},
-		{"negative", f(-1), true},
+		{"empty record", CultivarDetailsModel{}, false},
+		{"every use", CultivarDetailsModel{Uses: []string{"pastejo", "cobertura_solo", "integracao", "feno", "silagem"}}, false},
+		{"unknown use", CultivarDetailsModel{Uses: []string{"pastejo", "corte"}}, true},
+		{"valid cycle", CultivarDetailsModel{GrowthCycle: strp("anual")}, false},
+		{"unknown cycle", CultivarDetailsModel{GrowthCycle: strp("bienal")}, true},
+		{"seedlings", CultivarDetailsModel{Propagation: strp("seedlings")}, false},
+		{"unknown propagation", CultivarDetailsModel{Propagation: strp("mudas")}, true},
+		{"every source", CultivarDetailsModel{Source: strp("other")}, false},
+		{"unknown source", CultivarDetailsModel{Source: strp("germipasto")}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := validateRainfall(CultivarDetailsModel{RainfallMinMm: tt.v})
-			if tt.bad != errors.Is(err, myerrors.ErrRainfallNegative) {
-				t.Fatalf("err = %v, want negative=%v", err, tt.bad)
+			err := validateDetails(tt.m)
+			if tt.bad != errors.Is(err, myerrors.ErrInvalidOption) {
+				t.Fatalf("err = %v, want invalid=%v", err, tt.bad)
+			}
+		})
+	}
+}
+
+func TestValidateDetails_Ranges(t *testing.T) {
+	f := func(v float64) *float64 { return &v }
+	tests := []struct {
+		name string
+		m    CultivarDetailsModel
+		want error
+	}{
+		{"ordered", CultivarDetailsModel{SeedingRateKgSpvHa: &NumRange{Lower: f(2), Upper: f(4)}}, nil},
+		{"open upper", CultivarDetailsModel{TargetPlantsM2: &NumRange{Lower: f(9)}}, nil},
+		{"inverted, last range", CultivarDetailsModel{SowingDepthCm: &NumRange{Lower: f(3), Upper: f(1)}}, myerrors.ErrRangeInverted},
+		{"negative yield", CultivarDetailsModel{DmYieldTHaYear: &NumRange{Lower: f(-1), Upper: f(4)}}, myerrors.ErrRangeNegative},
+		{"negative open lower", CultivarDetailsModel{StockingRateUaHa: &NumRange{Upper: f(-2)}}, myerrors.ErrRangeNegative},
+		{"dry-season weight loss", CultivarDetailsModel{DailyGainG: &NumRange{Lower: f(-100), Upper: f(600)}}, nil},
+		{"protein at 100", CultivarDetailsModel{CrudeProteinPct: &NumRange{Lower: f(8), Upper: f(100)}}, nil},
+		{"protein over 100", CultivarDetailsModel{CrudeProteinPct: &NumRange{Lower: f(8), Upper: f(120)}}, myerrors.ErrPercentOutOfRange},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateDetails(tt.m)
+			if (tt.want == nil && err != nil) || (tt.want != nil && !errors.Is(err, tt.want)) {
+				t.Fatalf("err = %v, want %v", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestValidateDetails_Source(t *testing.T) {
+	tests := []struct {
+		name string
+		m    CultivarDetailsModel
+		want error
+	}{
+		{"pasto certo link", CultivarDetailsModel{SourceURL: strp("https://www.pastocerto.com/details/12/brs-piata")}, nil},
+		{"plain http", CultivarDetailsModel{SourceURL: strp("http://example.com/ficha.pdf")}, nil},
+		{"no scheme", CultivarDetailsModel{SourceURL: strp("www.pastocerto.com/details/12")}, myerrors.ErrInvalidSourceURL},
+		{"script scheme", CultivarDetailsModel{SourceURL: strp("javascript:alert(1)")}, myerrors.ErrInvalidSourceURL},
+		{"too long", CultivarDetailsModel{SourceURL: strp("https://x.com/" + strings.Repeat("a", 2048))}, myerrors.ErrInvalidSourceURL},
+		{"title at the cap", CultivarDetailsModel{SourceTitle: strp(strings.Repeat("é", 200))}, nil},
+		{"title over the cap", CultivarDetailsModel{SourceTitle: strp(strings.Repeat("é", 201))}, myerrors.ErrSourceTitleTooLong},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateDetails(tt.m)
+			if (tt.want == nil && err != nil) || (tt.want != nil && !errors.Is(err, tt.want)) {
+				t.Fatalf("err = %v, want %v", err, tt.want)
 			}
 		})
 	}

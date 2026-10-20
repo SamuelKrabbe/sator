@@ -15,12 +15,13 @@ import {
 import { ApiError } from '@/lib/api'
 import { CultivarPage } from './index'
 
-const { getByIDMock, updateMock, createMock, listMock, deleteMock } = vi.hoisted(() => ({
+const { getByIDMock, updateMock, createMock, listMock, deleteMock, readMock } = vi.hoisted(() => ({
   listMock: vi.fn(),
   getByIDMock: vi.fn(),
   updateMock: vi.fn(),
   createMock: vi.fn(),
   deleteMock: vi.fn(),
+  readMock: vi.fn(),
 }))
 
 vi.mock('@/features/auth', async (importOriginal) => ({
@@ -38,14 +39,18 @@ vi.mock('@/features/cultivars/api', () => ({
   updateCultivar: vi.fn(),
   deleteCultivar: deleteMock,
   deleteCultivarDetails: vi.fn(),
+  readPastoCerto: readMock,
 }))
 
 const pt = dictionaries.pt
-const editLabel = lookup(pt, 'cultivarsDetails.editButton')
-const saveLabel = lookup(pt, 'cultivarsDetails.saveButton')
-const rainfallLabel = lookup(pt, 'cultivarsDetails.minRainfall')
-const cycleCard = lookup(pt, 'cultivarPage.cycleCard')
-const usageCard = lookup(pt, 'cultivarPage.usageCard')
+const editDetails = lookup(pt, 'cultivarPage.editDetails')
+const saveLabel = lookup(pt, 'common.save')
+const fitCard = lookup(pt, 'cultivarPage.fitCard')
+const cattleCard = lookup(pt, 'cultivarPage.cattleCard')
+const drought = lookup(pt, 'cultivarsDetails.droughtTolerance')
+const dmYield = lookup(pt, 'cultivarsDetails.dmYield')
+const minOf = (label: string) => `${label}, ${lookup(pt, 'cultivarsDetails.minPlaceholder')}`
+const maxOf = (label: string) => `${label}, ${lookup(pt, 'cultivarsDetails.maxPlaceholder')}`
 
 function cultivar(id: string, name: string, extra: Partial<CultivarResponse> = {}): CultivarResponse {
   return {
@@ -91,10 +96,38 @@ beforeEach(async () => {
   await deleteCachedCultivarDetails()
 })
 
+
+// The test setup answers every media query false; the Pasto Certo fill only renders at `lg`.
+function atDesktop() {
+  return vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+    matches: true,
+    media: query,
+    onchange: null,
+    addListener: () => { },
+    removeListener: () => { },
+    addEventListener: () => { },
+    removeEventListener: () => { },
+    dispatchEvent: () => false,
+  }))
+}
+
+async function openDetails(user: ReturnType<typeof userEvent.setup>) {
+  const button = await screen.findByRole('button', { name: editDetails })
+  await waitFor(() => expect(button).toBeEnabled())
+  await user.click(button)
+  return screen.findByRole('dialog', { name: editDetails })
+}
+
 describe('CultivarPage', () => {
   it('heads with the name, BRS and the trade genus, and shows values with their units', async () => {
     getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, {
-      height_cm: { lower: '100', upper: '150' }, rainfall_min_mm: 800, ind_cold_tolerance: 5,
+      uses: ['pastejo', 'feno'],
+      drought_tolerance: 5,
+      dm_yield_t_ha_year: { lower: '8', upper: '20' },
+      source: 'embrapa',
+      source_title: 'Pasto Certo',
+      source_url: 'https://www.pastocerto.com/details/zuri',
+      source_checked_on: '2026-10-20',
     })))
 
     renderAt(`/cultivars/${A.id}`)
@@ -102,11 +135,12 @@ describe('CultivarPage', () => {
     expect(await screen.findByRole('heading', { name: 'Zuri' })).toBeInTheDocument()
     expect(screen.getByText('BRS')).toBeInTheDocument()
     expect(screen.getByText('Megathyrsus maximus')).toBeInTheDocument()
-    const cycle = cardNamed(cycleCard)
-    expect(await within(cycle).findByText('100–150')).toBeInTheDocument()
-    expect(within(cycle).getByText('800')).toBeInTheDocument()
-    // Nothing recorded reads as a dash, not as an empty row.
-    expect(within(cycle).getAllByText('—').length).toBeGreaterThan(0)
+    expect(await within(cardNamed(fitCard)).findByText(lookup(pt, 'cultivarsDetails.scale5'))).toBeInTheDocument()
+    expect(within(cardNamed(cattleCard)).getByText('8–20')).toBeInTheDocument()
+    expect(within(cardNamed(cattleCard)).getByText(lookup(pt, 'cultivarsDetails.unitDmYield'), { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('Pastejo, Feno')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Pasto Certo/ })).toHaveAttribute('href', 'https://www.pastocerto.com/details/zuri')
+    expect(screen.getByText('20/10/2026')).toBeInTheDocument()
   })
 
   it('says the cultivar is gone for an unknown id, with a way back', async () => {
@@ -117,108 +151,188 @@ describe('CultivarPage', () => {
     expect(await screen.findByText('list')).toBeInTheDocument()
   })
 
-  it('edits one card at a time and saves the server values the others left alone', async () => {
-    getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, { rainfall_min_mm: 800, ind_palatability: 15 })))
-    updateMock.mockResolvedValue(details('d-a', A.id, { rainfall_min_mm: 900, ind_palatability: 15 }))
+  it('saves the whole record from the dialog, fields left blank as null', async () => {
+    getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, { uses: ['pastejo'], cold_tolerance: 3 })))
+    updateMock.mockResolvedValue(details('d-a', A.id, { cold_tolerance: 3, drought_tolerance: 5 }))
     const user = userEvent.setup()
 
     renderAt(`/cultivars/${A.id}`)
-    const cycle = await screen.findByRole('region', { name: cycleCard })
-    await within(cycle).findByText('800')
-
-    await user.click(within(cycle).getByRole('button', { name: editLabel }))
-    expect(within(cardNamed(usageCard)).getByRole('button', { name: editLabel })).toBeDisabled()
-
-    const rainfall = within(cycle).getByLabelText(rainfallLabel)
-    await user.clear(rainfall)
-    await user.type(rainfall, '900')
-    await user.click(within(cycle).getByRole('button', { name: saveLabel }))
+    const dialog = await openDetails(user)
+    await user.click(within(within(dialog).getByRole('group', { name: drought })).getByRole('button', { name: 'Alta' }))
+    await user.type(within(dialog).getByLabelText(minOf(dmYield)), '8,5')
+    await user.type(within(dialog).getByLabelText(maxOf(dmYield)), '20')
+    await user.click(within(dialog).getByRole('button', { name: saveLabel }))
 
     await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(1))
-    expect(updateMock).toHaveBeenCalledWith(A.id, expect.objectContaining({ rainfall_min_mm: 900, ind_palatability: 15 }))
+    expect(updateMock).toHaveBeenCalledWith(A.id, expect.objectContaining({
+      cold_tolerance: 3,
+      drought_tolerance: 5,
+      dm_yield_t_ha_year: { lower: '8.5', upper: '20' },
+      shade_tolerance: null,
+      sowing_depth_cm: null,
+      source: 'embrapa',
+    }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('shows an inverted range under its own field and holds the save', async () => {
-    getByIDMock.mockResolvedValue(served(A, details('d-a', A.id)))
+    getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, { uses: ['pastejo'] })))
     const user = userEvent.setup()
 
     renderAt(`/cultivars/${A.id}`)
-    const cycle = await screen.findByRole('region', { name: cycleCard })
-    await waitFor(() => expect(within(cycle).getByRole('button', { name: editLabel })).toBeEnabled())
-    await user.click(within(cycle).getByRole('button', { name: editLabel }))
+    const dialog = await openDetails(user)
+    await user.type(within(dialog).getByLabelText(minOf(dmYield)), '20')
+    await user.type(within(dialog).getByLabelText(maxOf(dmYield)), '8')
+    await user.click(within(dialog).getByRole('button', { name: saveLabel }))
 
-    const height = lookup(pt, 'cultivarsDetails.height')
-    await user.type(within(cycle).getByLabelText(`${height}, ${lookup(pt, 'cultivarsDetails.minPlaceholder')}`), '150')
-    await user.type(within(cycle).getByLabelText(`${height}, ${lookup(pt, 'cultivarsDetails.maxPlaceholder')}`), '100')
-
-    expect(within(cycle).getByRole('alert')).toHaveTextContent(lookup(pt, 'cultivarsDetails.rangeInvertedError'))
-    expect(within(cycle).getByRole('button', { name: saveLabel })).toBeDisabled()
+    expect(await within(dialog).findByText(lookup(pt, 'cultivarsDetails.rangeInvertedError'))).toBeInTheDocument()
+    expect(within(dialog).getByLabelText(minOf(dmYield))).toHaveAttribute('aria-invalid', 'true')
+    expect(updateMock).not.toHaveBeenCalled()
   })
 
-  it('sends a cleared text as an empty string, so the API clears it', async () => {
-    getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, {
-      usage: { pt: 'Pastejo', en: 'Grazing', es: 'Pastoreo', source_lang: 'pt' },
-    })))
-    updateMock.mockResolvedValue(details('d-a', A.id))
+  it('keeps a group for an unticked use folded until asked for', async () => {
+    getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, { uses: ['pastejo'] })))
     const user = userEvent.setup()
 
     renderAt(`/cultivars/${A.id}`)
-    const usage = await screen.findByRole('region', { name: usageCard })
-    await within(usage).findByText('Pastejo')
-    await user.click(within(usage).getByRole('button', { name: editLabel }))
-    await user.clear(within(usage).getByLabelText(lookup(pt, 'cultivarsDetails.usage')))
-    await user.click(within(usage).getByRole('button', { name: saveLabel }))
+    const dialog = await openDetails(user)
+    const shade = lookup(pt, 'cultivarsDetails.shadeTolerance')
+    expect(within(dialog).queryByRole('group', { name: shade })).not.toBeInTheDocument()
 
-    await waitFor(() => expect(updateMock).toHaveBeenCalledWith(A.id, expect.objectContaining({ usage: '' })))
+    const integration = within(dialog).getByRole('region', { name: lookup(pt, 'cultivarPage.integrationCard') })
+    await user.click(within(integration).getByRole('button', { name: lookup(pt, 'cultivarPage.showGroup') }))
+    expect(within(dialog).getByRole('group', { name: shade })).toBeInTheDocument()
   })
 
   it('shows and edits the server values when the cache is stale', async () => {
-    await cacheCultivarDetails(details('d-a', A.id, { rainfall_min_mm: 500 }))
-    getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, { rainfall_min_mm: 900 })))
+    await cacheCultivarDetails(details('d-a', A.id, { drought_tolerance: 1 }))
+    getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, { drought_tolerance: 5 })))
     const user = userEvent.setup()
 
     renderAt(`/cultivars/${A.id}`)
-    const cycle = await screen.findByRole('region', { name: cycleCard })
+    const fit = await screen.findByRole('region', { name: fitCard })
+    expect(await within(fit).findByText(lookup(pt, 'cultivarsDetails.scale5'))).toBeInTheDocument()
+    expect(within(fit).queryByText(lookup(pt, 'cultivarsDetails.scale1'))).not.toBeInTheDocument()
 
-    expect(await within(cycle).findByText('900')).toBeInTheDocument()
-    expect(within(cycle).queryByText('500')).not.toBeInTheDocument()
-    await user.click(within(cycle).getByRole('button', { name: editLabel }))
-    expect(within(cycle).getByLabelText(rainfallLabel)).toHaveValue(900)
+    const dialog = await openDetails(user)
+    expect(within(within(dialog).getByRole('group', { name: drought })).getByRole('button', { name: 'Alta' }))
+      .toHaveAttribute('aria-pressed', 'true')
   })
 
   it('creates the record when the server has none, even over a stale cache', async () => {
-    await cacheCultivarDetails(details('d-gone', A.id, { rainfall_min_mm: 500 }))
+    await cacheCultivarDetails(details('d-gone', A.id, { drought_tolerance: 1 }))
     getByIDMock.mockResolvedValue(served(A, null))
-    createMock.mockResolvedValue(details('d-new', A.id, { rainfall_min_mm: 300 }))
+    createMock.mockResolvedValue(details('d-new', A.id, { drought_tolerance: 5 }))
     const user = userEvent.setup()
 
     renderAt(`/cultivars/${A.id}`)
-    const cycle = await screen.findByRole('region', { name: cycleCard })
-    await waitFor(() => expect(within(cycle).queryByText('500')).not.toBeInTheDocument())
-    await waitFor(() => expect(within(cycle).getByRole('button', { name: editLabel })).toBeEnabled())
-    await user.click(within(cycle).getByRole('button', { name: editLabel }))
-    await user.type(within(cycle).getByLabelText(rainfallLabel), '300')
-    await user.click(within(cycle).getByRole('button', { name: saveLabel }))
+    const fit = await screen.findByRole('region', { name: fitCard })
+    await waitFor(() => expect(within(fit).queryByText(lookup(pt, 'cultivarsDetails.scale1'))).not.toBeInTheDocument())
+    const dialog = await openDetails(user)
+    await user.click(within(within(dialog).getByRole('group', { name: drought })).getByRole('button', { name: 'Alta' }))
+    await user.click(within(dialog).getByRole('button', { name: saveLabel }))
 
     await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1))
     expect(updateMock).not.toHaveBeenCalled()
   })
 
   it.each([
-    ['rainfall_negative', pt.cultivarsDetails.rainfallNegativeError],
-    ['indicator_out_of_range', pt.cultivarsDetails.indicatorOutOfRangeError],
-  ])('explains a %s rejection in the toast', async (code, message) => {
-    getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, { rainfall_min_mm: 900 })))
+    ['range_negative', pt.cultivarsDetails.rangeNegativeError],
+    ['invalid_date', pt.cultivarsDetails.invalidDateError],
+  ])('explains a %s rejection in the toast and keeps the dialog open', async (code, message) => {
+    getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, { drought_tolerance: 5 })))
     updateMock.mockRejectedValue(new ApiError('rejected', 400, code))
     const user = userEvent.setup()
 
     renderAt(`/cultivars/${A.id}`)
-    const cycle = await screen.findByRole('region', { name: cycleCard })
-    await within(cycle).findByText('900')
-    await user.click(within(cycle).getByRole('button', { name: editLabel }))
-    await user.click(within(cycle).getByRole('button', { name: saveLabel }))
+    const dialog = await openDetails(user)
+    await user.click(within(dialog).getByRole('button', { name: saveLabel }))
 
     expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: editDetails })).toBeInTheDocument()
+  })
+
+  it('offers the Pasto Certo fill only on a desktop width', async () => {
+    getByIDMock.mockResolvedValue(served(A, details('d-a', A.id)))
+    const user = userEvent.setup()
+
+    renderAt(`/cultivars/${A.id}`)
+    const dialog = await openDetails(user)
+    expect(within(dialog).queryByLabelText(lookup(pt, 'pastoCerto.linkLabel'))).not.toBeInTheDocument()
+  })
+
+  it('fills from a Pasto Certo page, marks what it filled and clears what the page lacks', async () => {
+    const spy = atDesktop()
+    try {
+      getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, { cold_tolerance: 3 })))
+      readMock.mockResolvedValue({
+        common_name: 'Capim', cultivar: 'Zuri', source_url: 'https://www.pastocerto.com/details/zuri',
+        values: { drought_tolerance: 5, dm_yield_t_ha_year: { lower: '8', upper: '20' } },
+        missing: ['cold_tolerance'],
+        unrecognised: [],
+      })
+      updateMock.mockResolvedValue(details('d-a', A.id))
+      const user = userEvent.setup()
+
+      renderAt(`/cultivars/${A.id}`)
+      const dialog = await openDetails(user)
+      await user.type(within(dialog).getByLabelText(lookup(pt, 'pastoCerto.linkLabel')), 'https://www.pastocerto.com/details/zuri')
+      await user.click(within(dialog).getByRole('button', { name: lookup(pt, 'pastoCerto.fillButton') }))
+
+      expect(await within(dialog).findByText(lookup(pt, 'pastoCerto.readDone').replace('{{cultivar}}', 'Zuri'))).toBeInTheDocument()
+      expect(readMock).toHaveBeenCalledWith('https://www.pastocerto.com/details/zuri')
+      expect(within(dialog).getByLabelText(minOf(dmYield))).toHaveValue('8')
+      expect(within(dialog).getAllByText(lookup(pt, 'pastoCerto.fromPage')).length).toBeGreaterThan(0)
+
+      await user.click(within(dialog).getByRole('button', { name: saveLabel }))
+      await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(1))
+      expect(updateMock).toHaveBeenCalledWith(A.id, expect.objectContaining({
+        drought_tolerance: 5,
+        cold_tolerance: null,
+        dm_yield_t_ha_year: { lower: '8', upper: '20' },
+        source: 'embrapa',
+        source_title: 'Pasto Certo',
+        source_url: 'https://www.pastocerto.com/details/zuri',
+      }))
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('refuses a link that is not a Pasto Certo cultivar page without calling the API', async () => {
+    const spy = atDesktop()
+    try {
+      getByIDMock.mockResolvedValue(served(A, details('d-a', A.id)))
+      const user = userEvent.setup()
+
+      renderAt(`/cultivars/${A.id}`)
+      const dialog = await openDetails(user)
+      await user.type(within(dialog).getByLabelText(lookup(pt, 'pastoCerto.linkLabel')), 'https://example.com/x')
+      await user.click(within(dialog).getByRole('button', { name: lookup(pt, 'pastoCerto.fillButton') }))
+
+      expect(await within(dialog).findByText(lookup(pt, 'pastoCerto.urlInvalidError'))).toBeInTheDocument()
+      expect(readMock).not.toHaveBeenCalled()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('names the reader being down rather than a generic failure', async () => {
+    const spy = atDesktop()
+    try {
+      getByIDMock.mockResolvedValue(served(A, details('d-a', A.id)))
+      readMock.mockRejectedValue(new ApiError('down', 503, 'reader_unavailable'))
+      const user = userEvent.setup()
+
+      renderAt(`/cultivars/${A.id}`)
+      const dialog = await openDetails(user)
+      await user.type(within(dialog).getByLabelText(lookup(pt, 'pastoCerto.linkLabel')), 'https://www.pastocerto.com/details/zuri')
+      await user.click(within(dialog).getByRole('button', { name: lookup(pt, 'pastoCerto.fillButton') }))
+
+      expect(await within(dialog).findByText(lookup(pt, 'pastoCerto.readerUnavailableError'))).toBeInTheDocument()
+    } finally {
+      spy.mockRestore()
+    }
   })
 
   it('returns to the list after a delete', async () => {

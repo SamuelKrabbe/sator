@@ -2,7 +2,7 @@ import { Box, Button, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { motion } from 'motion/react'
 import { lazy, Suspense } from 'react'
 import { MdNotes } from 'react-icons/md'
-import { formatCountValue, formatCurrency, formatMass, formatValue } from '@/utils/formatting'
+import { formatCountValue, formatCurrency, formatMass, formatValue, toLocaleFormat } from '@/utils/formatting'
 import { parseCalculatedNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
@@ -15,7 +15,11 @@ import {
   NumericField
 } from '@/features/calculator'
 import type { StandardWithPms } from '@/features/standards'
+import type { CultivarDetailsResponse } from '@/features/cultivars'
+import { formatRange } from '@/features/cultivars/components/formatRange'
+import { sourceName } from '@/features/cultivars/components/detailsDisplay'
 import { computeAreaResult } from '../utils/areaResult'
+import { pureViableKgPerHectare } from '../utils/cultivarGuidance'
 import { buildResultShareText } from '../utils/shareText'
 
 import type { ClientData } from './GeneratePDFDialog';
@@ -65,10 +69,14 @@ interface SPVResultDisplayProps {
     onPdfDelivered?: (client: ClientData) => void;
     onAddToComparison: () => void;
     isComparisonFull: boolean;
+    /** The cultivar's cached details, for the published seeding rate. */
+    details?: CultivarDetailsResponse | null;
 }
 
-export function SPVResult({ result, formState, weightPerHectare, areaInput, onAreaChange, standards, onPdfDelivered, onAddToComparison, isComparisonFull }: SPVResultDisplayProps) {
+export function SPVResult({ result, formState, weightPerHectare, areaInput, onAreaChange, standards, onPdfDelivered, onAddToComparison, isComparisonFull, details }: SPVResultDisplayProps) {
     const { t, locale, language } = useLanguage()
+    const seedingRate = details ? formatRange(details.seeding_rate_kg_spv_ha, t('cultivars.unitSeeding'), locale, t) : undefined
+    const pureViableKg = seedingRate ? pureViableKgPerHectare(formState, weightPerHectare, language) : null
     const isThrow = formState.plantationMethod === 'throw'
     const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
     // lg+ shows the result as a sticky side column next to the form — fade
@@ -147,6 +155,20 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                             locale,
                         )}
                     />
+                    {/* The published rate is in pure viable seed, so this weight is shown in the same unit beside it. */}
+                    {details && seedingRate && pureViableKg != null && (
+                        <Box pt={3} borderTop="1px solid" borderColor="border">
+                            <MetricRow
+                                label={t('calculator.pureViableWeight')}
+                                value={toLocaleFormat(pureViableKg, locale, 0, 1)}
+                                unit={t('cultivars.unitSeeding')}
+                            />
+                            <Text textStyle="bodySm" color="muted">
+                                {t('calculator.sourceRecommends', { source: sourceName(details, t), range: seedingRate })}
+                            </Text>
+                        </Box>
+                    )}
+
                     <Box pt={3} borderTop="1px solid" borderColor="border">
                         <MetricRow
                             label={t('calculator.totalInvestmentPerHa')}

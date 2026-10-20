@@ -3,7 +3,6 @@ package cultivar
 import (
 	"time"
 
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/translation"
 	"github.com/google/uuid"
 )
 
@@ -26,28 +25,34 @@ type CultivarModel struct {
 type CultivarDetailsModel struct {
 	ID         uuid.UUID
 	CultivarID uuid.UUID
-	// What the staff member typed. nil leaves the columns alone, a non-nil empty string
-	// clears them; localizeDetails turns these into the fields the mappers read.
-	GrowthFormInput             *string
-	UsageInput                  *string
-	GrowthForm                  *translation.Localized
-	HeightCm                    *NumRange
-	Usage                       *translation.Localized
-	RainfallMinMm               *int32
-	DryMatterProteinPercent     *NumRange
-	SowingDepthCm               *NumRange
-	GrowthCycle                 *string
-	ForageProductionTonMsHaYear *NumRange
-	IndSoilFertility            *int32
-	IndDigestibility            *int32
-	IndPalatability             *int32
-	IndDroughtTolerance         *int32
-	IndColdTolerance            *int32
-	IndSpittlebugTolerance      *int32
-	CreatedBy                   uuid.UUID
-	UpdatedBy                   uuid.UUID
-	CreatedAt                   time.Time
-	UpdatedAt                   time.Time
+	Uses       []string
+	// growth_cycle and sowing_depth_cm are the only fields kept from the old model.
+	GrowthCycle           *string
+	Propagation           *string
+	FertilityRequirement  *int16
+	DroughtTolerance      *int16
+	WaterloggingTolerance *int16
+	ColdTolerance         *int16
+	SpittlebugResistance  *int16
+	DmYieldTHaYear        *NumRange
+	CrudeProteinPct       *NumRange
+	StockingRateUaHa      *NumRange
+	DailyGainG            *NumRange
+	GroundCoverSpeed      *int16
+	DesiccationEase       *int16
+	ShadeTolerance        *int16
+	IntercroppingEase     *int16
+	SeedingRateKgSpvHa    *NumRange
+	TargetPlantsM2        *NumRange
+	SowingDepthCm         *NumRange
+	Source                *string
+	SourceTitle           *string
+	SourceURL             *string
+	SourceCheckedOn       *time.Time
+	CreatedBy             uuid.UUID
+	UpdatedBy             uuid.UUID
+	CreatedAt             time.Time
+	UpdatedAt             time.Time
 }
 
 type CultivarWithDetailsModel struct {

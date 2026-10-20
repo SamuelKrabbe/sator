@@ -117,6 +117,34 @@ type CultivarDetail struct {
 	UsageEn                     *string                      `json:"usage_en"`
 	UsageEs                     *string                      `json:"usage_es"`
 	UsageSourceLang             string                       `json:"usage_source_lang"`
+	Uses                        []string                     `json:"uses"`
+	Propagation                 *string                      `json:"propagation"`
+	FertilityRequirement        *int16                       `json:"fertility_requirement"`
+	DroughtTolerance            *int16                       `json:"drought_tolerance"`
+	WaterloggingTolerance       *int16                       `json:"waterlogging_tolerance"`
+	ColdTolerance               *int16                       `json:"cold_tolerance"`
+	SpittlebugResistance        *int16                       `json:"spittlebug_resistance"`
+	DmYieldTHaYear              pgtype.Range[pgtype.Numeric] `json:"dm_yield_t_ha_year"`
+	CrudeProteinPct             pgtype.Range[pgtype.Numeric] `json:"crude_protein_pct"`
+	StockingRateUaHa            pgtype.Range[pgtype.Numeric] `json:"stocking_rate_ua_ha"`
+	DailyGainG                  pgtype.Range[pgtype.Numeric] `json:"daily_gain_g"`
+	GroundCoverSpeed            *int16                       `json:"ground_cover_speed"`
+	DesiccationEase             *int16                       `json:"desiccation_ease"`
+	ShadeTolerance              *int16                       `json:"shade_tolerance"`
+	IntercroppingEase           *int16                       `json:"intercropping_ease"`
+	SeedingRateKgSpvHa          pgtype.Range[pgtype.Numeric] `json:"seeding_rate_kg_spv_ha"`
+	TargetPlantsM2              pgtype.Range[pgtype.Numeric] `json:"target_plants_m2"`
+	Source                      *string                      `json:"source"`
+	SourceTitle                 *string                      `json:"source_title"`
+	SourceUrl                   *string                      `json:"source_url"`
+	SourceCheckedOn             pgtype.Date                  `json:"source_checked_on"`
+}
+
+type CultivarDetailsArchive struct {
+	ID         uuid.UUID       `json:"id"`
+	CultivarID uuid.UUID       `json:"cultivar_id"`
+	Record     json.RawMessage `json:"record"`
+	ArchivedAt time.Time       `json:"archived_at"`
 }
 
 type Event struct {

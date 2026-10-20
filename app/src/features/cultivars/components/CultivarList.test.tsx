@@ -101,20 +101,13 @@ function cultivars(): CultivarWithDetailsResponse[] {
             details: {
                 id: 'details-1',
                 cultivar_id: 'cultivar-1',
-                growth_form: 'Cespitosa',
-                usage: 'Pastejo',
-                rainfall_min_mm: 800,
-                dry_matter_protein_percent: { lower: '8', upper: '12' },
-                sowing_depth_cm: { lower: '2', upper: '4' },
+                uses: ['pastejo'],
                 growth_cycle: 'perene',
-                forage_production_ton_ms_ha_year: { lower: '10', upper: '18' },
-                height_cm: { lower: '60', upper: '120' },
-                ind_soil_fertility: 15,
-                ind_digestibility: 10,
-                ind_palatability: 18,
-                ind_drought_tolerance: 5,
-                ind_cold_tolerance: 12,
-                ind_spittlebug_tolerance: 8,
+                propagation: 'seed',
+                drought_tolerance: 4,
+                crude_protein_pct: { lower: '8', upper: '12' },
+                seeding_rate_kg_spv_ha: { lower: '3', upper: '5' },
+                sowing_depth_cm: { lower: '2', upper: '4' },
             },
         },
         {
@@ -131,20 +124,12 @@ function cultivars(): CultivarWithDetailsResponse[] {
             details: {
                 id: 'details-2',
                 cultivar_id: 'cultivar-2',
-                growth_form: 'Decumbente',
-                usage: 'Feno',
-                rainfall_min_mm: 1000,
-                dry_matter_protein_percent: { lower: '9', upper: '14' },
-                sowing_depth_cm: { lower: '1', upper: '3' },
+                uses: ['feno'],
                 growth_cycle: 'anual',
-                forage_production_ton_ms_ha_year: { lower: '12', upper: '20' },
-                height_cm: { lower: '50', upper: '100' },
-                ind_soil_fertility: 8,
-                ind_digestibility: 16,
-                ind_palatability: 9,
-                ind_drought_tolerance: 14,
-                ind_cold_tolerance: 6,
-                ind_spittlebug_tolerance: 11,
+                propagation: 'seed',
+                drought_tolerance: 2,
+                seeding_rate_kg_spv_ha: { lower: '6', upper: '9' },
+                sowing_depth_cm: { lower: '1', upper: '3' },
             },
         },
     ]
@@ -237,11 +222,12 @@ describe('CultivarList flow', () => {
         // The subtitle is static chrome, but the specs under it wait on the per-cultivar
         // fetch — asserting them without a wait was a real flake.
         await waitFor(() => {
-            expect(screen.getByText(first.details!.growth_form! as string)).toBeInTheDocument()
-            expect(screen.getByText(first.details!.usage! as string)).toBeInTheDocument()
+            expect(screen.getByText('Pastejo')).toBeInTheDocument()
+            expect(screen.getByText('8 a 12 % da MS')).toBeInTheDocument()
         })
         // The other cultivar's details must not leak into the open drawer.
-        expect(screen.queryByText(second.details!.growth_form! as string)).not.toBeInTheDocument()
+        expect(screen.queryByText('Feno')).not.toBeInTheDocument()
+        expect(screen.queryByText('6 a 9 kg SPV/ha')).not.toBeInTheDocument()
     })
 
     it('the primary button opens the calculator with the cultivar', async () => {

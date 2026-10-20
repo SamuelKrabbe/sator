@@ -34,3 +34,46 @@ describe('NumericFields new-feature mark', () => {
     expect(screen.getByText('Novo')).toBeInTheDocument()
   })
 })
+
+describe('NumericFields published target', () => {
+  const details = {
+    id: 'd',
+    cultivar_id: 'c',
+    source: 'embrapa' as const,
+    target_plants_m2: { lower: '10', upper: '15' },
+  }
+  const targetForm = { ...emptyForm, plantationMethod: 'throw' as const, quantityMode: 'target' as const }
+
+  it('fills the target only when a suggestion is tapped', async () => {
+    const onUpdate = vi.fn()
+    render(<NumericFields form={targetForm} onUpdate={onUpdate} showErrors={false} details={details} />)
+
+    expect(screen.getByText('Embrapa recomenda 10 a 15 plantas/m²')).toBeInTheDocument()
+    expect(onUpdate).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Usar 15' }))
+    expect(onUpdate).toHaveBeenCalledWith('plantTarget', '15')
+  })
+
+  it('offers per-linear-metre values for a row sowing', async () => {
+    const onUpdate = vi.fn()
+    const inline = { ...targetForm, plantationMethod: 'inline' as const, plantationLineSpacing: '45' }
+    render(<NumericFields form={inline} onUpdate={onUpdate} showErrors={false} details={details} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Usar 4,5' }))
+    expect(onUpdate).toHaveBeenCalledWith('plantTarget', '4,5')
+  })
+
+  it('marks the suggestion already in the field', () => {
+    render(<NumericFields form={{ ...targetForm, plantTarget: '10' }} onUpdate={vi.fn()} showErrors={false} details={details} />)
+
+    expect(screen.getByRole('button', { name: 'Usar 10' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Usar 15' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('shows nothing in weight mode', () => {
+    render(<NumericFields form={{ ...targetForm, quantityMode: 'weight' }} onUpdate={vi.fn()} showErrors={false} details={details} />)
+
+    expect(screen.queryByText(/Embrapa recomenda/)).not.toBeInTheDocument()
+  })
+})

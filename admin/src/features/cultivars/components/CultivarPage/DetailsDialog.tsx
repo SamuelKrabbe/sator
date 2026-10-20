@@ -1,0 +1,254 @@
+import { Box, Button, HStack, Input, Stack, Text, useBreakpointValue } from "@chakra-ui/react";
+import { useState } from "react";
+import { FormDialog, FormField, useFieldErrors } from "@/components/common";
+import {
+    type CultivarDetailsRequest,
+    type CultivarDetailsResponse,
+    type DetailsField,
+    type DetailsForm,
+    type DetailsSource,
+    type GrowthCycleEnum,
+    type PastoCertoReadResult,
+    type Propagation,
+    type RangeKey,
+    CULTIVAR_USES,
+    RANGE_KEYS,
+    SCALE_STEPS,
+    SOURCE_TITLE_MAX,
+    applyPastoCertoRead,
+    cleanDetailsDTO,
+    detailsFieldErrors,
+    detailsToForm,
+} from "@/features/cultivars";
+import { useLanguage } from "@/i18n";
+import { ChipGroup, RangeInput, SegmentedChoice } from "./cards";
+import { GROUPS, type GroupId, RANGES, SCALE_LABELS, SCALE_STEP_LABELS, SOURCE_LABELS, USE_LABELS } from "./fields";
+import { PastoCertoFill } from "./PastoCertoFill";
+
+type ErrorField = RangeKey | "source_url" | "source_title";
+
+interface Props {
+    open: boolean;
+    onClose: () => void;
+    details: CultivarDetailsResponse | null;
+    /** Rejects after the page has toasted the failure; the form then stays open. */
+    onSave: (dto: CultivarDetailsRequest) => Promise<void>;
+}
+
+function FormGroup({ title, collapsed, onExpand, children }: {
+    title: string;
+    collapsed?: boolean;
+    onExpand?: () => void;
+    children: React.ReactNode;
+}) {
+    const { t } = useLanguage();
+    return (
+        <Box as="section" aria-label={title}>
+            <HStack justify="space-between" gap={2} mb={collapsed ? 0 : 3}>
+                <Text as="h3" textStyle="cardTitle" color="text">{title}</Text>
+                {collapsed && (
+                    <HStack gap={2}>
+                        <Text textStyle="bodySm" color="muted">{t('cultivarPage.groupUnused')}</Text>
+                        <Button type="button" size="sm" variant="ghost" color="primary" aria-expanded={false} onClick={onExpand}>
+                            {t('cultivarPage.showGroup')}
+                        </Button>
+                    </HStack>
+                )}
+            </HStack>
+            {!collapsed && <Stack gap={4}>{children}</Stack>}
+        </Box>
+    );
+}
+
+export function DetailsDialog({ open, onClose, details, onSave }: Props) {
+    const { t } = useLanguage();
+    // The fill is a desktop task: a phone has no comfortable way to copy a link across.
+    const canFill = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
+    const [form, setForm] = useState<DetailsForm>(() => detailsToForm(details));
+    const [filled, setFilled] = useState<ReadonlySet<DetailsField>>(() => new Set());
+    const [expanded, setExpanded] = useState<ReadonlySet<GroupId>>(() => new Set());
+    const [saving, setSaving] = useState(false);
+    const [opening, setOpening] = useState(0);
+
+    const errors = detailsFieldErrors(form);
+    const message = (key: ErrorField) => {
+        const error = errors[key];
+        return error ? t(`cultivarsDetails.${error}`) : null;
+    };
+    const { errorFor, touch, reset, validate } = useFieldErrors<ErrorField>({
+        ...(Object.fromEntries(RANGE_KEYS.map((k) => [k, message(k)])) as Record<RangeKey, string | null>),
+        source_url: message("source_url"),
+        source_title: message("source_title"),
+    });
+
+    // Loaded on open only: a sync landing mid-edit must not wipe what staff typed.
+    const [prevOpen, setPrevOpen] = useState(open);
+    if (open !== prevOpen) {
+        setPrevOpen(open);
+        if (open) {
+            setForm(detailsToForm(details));
+            setFilled(new Set());
+            setExpanded(new Set());
+            setOpening((n) => n + 1);
+            reset();
+        }
+    }
+
+    const set = <K extends DetailsField>(key: K, value: DetailsForm[K]) => {
+        setForm((f) => ({ ...f, [key]: value }));
+        setFilled((prev) => {
+            if (!prev.has(key)) return prev;
+            const next = new Set(prev);
+            next.delete(key);
+            return next;
+        });
+    };
+    const note = (key: DetailsField) => (filled.has(key) ? t('pastoCerto.fromPage') : null);
+
+    const handleRead = (result: PastoCertoReadResult) => {
+        const applied = applyPastoCertoRead(form, result);
+        setForm(applied.form);
+        setFilled(applied.filled);
+    };
+
+    const handleSubmit = async () => {
+        if (!validate()) return false;
+        setSaving(true);
+        try {
+            await onSave(cleanDetailsDTO(form));
+            onClose();
+        } catch {
+            // The page has toasted why; the form stays open so the input survives.
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const scaleOptions = SCALE_STEPS.map((step) => ({ value: step as number, label: t(SCALE_STEP_LABELS[step]) }));
+    const isGroupOpen = (g: (typeof GROUPS)[number]) =>
+        !g.use
+        || form.uses.includes(g.use)
+        || expanded.has(g.id)
+        || (g.scales ?? []).some((k) => form[k] != null)
+        || (g.ranges ?? []).some((k) => form[k].lower != null || form[k].upper != null);
+
+    return (
+        <FormDialog
+            open={open}
+            onClose={onClose}
+            title={t('cultivarPage.editDetails')}
+            confirmLabel={t('common.save')}
+            onSubmit={handleSubmit}
+            isSubmitting={saving}
+            wide
+        >
+            <Stack gap={6}>
+                {canFill && <PastoCertoFill key={opening} onRead={handleRead} />}
+
+                <FormGroup title={t('cultivarPage.summaryCard')}>
+                    <ChipGroup
+                        label={t('cultivarsDetails.uses')}
+                        options={CULTIVAR_USES.map((u) => ({ value: u, label: t(USE_LABELS[u]) }))}
+                        value={form.uses}
+                        onChange={(v) => set("uses", CULTIVAR_USES.filter((u) => v.includes(u)))}
+                        note={note("uses")}
+                    />
+                    <SegmentedChoice<GrowthCycleEnum>
+                        label={t('cultivarsDetails.growthCycle')}
+                        options={[
+                            { value: "perene", label: t('cultivarsDetails.perennial') },
+                            { value: "anual", label: t('cultivarsDetails.annual') },
+                        ]}
+                        value={form.growth_cycle}
+                        onChange={(v) => set("growth_cycle", v)}
+                    />
+                    <SegmentedChoice<Propagation>
+                        label={t('cultivarsDetails.propagation')}
+                        options={[
+                            { value: "seed", label: t('cultivarsDetails.seed') },
+                            { value: "seedlings", label: t('cultivarsDetails.seedlings') },
+                        ]}
+                        value={form.propagation}
+                        onChange={(v) => set("propagation", v)}
+                        note={note("propagation")}
+                    />
+                </FormGroup>
+
+                {GROUPS.map((g) => (
+                    <FormGroup
+                        key={g.id}
+                        title={t(g.title)}
+                        collapsed={!isGroupOpen(g)}
+                        onExpand={() => setExpanded((prev) => new Set(prev).add(g.id))}
+                    >
+                        {g.id === "fit" && <Text textStyle="bodySm" color="muted" mt={-2}>{t('cultivarPage.clearScaleHint')}</Text>}
+                        {g.scales?.map((key) => (
+                            <SegmentedChoice<number>
+                                key={key}
+                                label={t(SCALE_LABELS[key])}
+                                options={scaleOptions}
+                                value={form[key]}
+                                onChange={(v) => set(key, v)}
+                                note={note(key)}
+                            />
+                        ))}
+                        {g.ranges?.map((key) => (
+                            <RangeInput
+                                key={key}
+                                label={t(RANGES[key].label)}
+                                unit={t(RANGES[key].unit)}
+                                hint={RANGES[key].seasonal ? t('cultivarPage.seasonalHint') : undefined}
+                                value={form[key]}
+                                error={errorFor(key)}
+                                note={note(key)}
+                                onChange={(v) => set(key, v)}
+                                onBlur={() => touch(key)}
+                            />
+                        ))}
+                    </FormGroup>
+                ))}
+
+                <FormGroup title={t('cultivarPage.sourceCard')}>
+                    <SegmentedChoice<DetailsSource>
+                        label={t('cultivarsDetails.source')}
+                        options={(Object.keys(SOURCE_LABELS) as DetailsSource[]).map((s) => ({ value: s, label: t(SOURCE_LABELS[s]) }))}
+                        value={form.source}
+                        onChange={(v) => set("source", v)}
+                        note={note("source")}
+                    />
+                    <FormField
+                        label={t('cultivarsDetails.sourceTitle')}
+                        errorText={errorFor("source_title")}
+                        helpText={note("source_title") ?? undefined}
+                        counter={{ length: [...(form.source_title ?? "")].length, max: SOURCE_TITLE_MAX }}
+                    >
+                        <Input
+                            value={form.source_title ?? ""}
+                            onChange={(e) => set("source_title", e.target.value || null)}
+                            onBlur={() => touch("source_title")}
+                        />
+                    </FormField>
+                    <FormField
+                        label={t('cultivarsDetails.sourceUrl')}
+                        errorText={errorFor("source_url")}
+                        helpText={note("source_url") ?? undefined}
+                    >
+                        <Input
+                            type="url"
+                            value={form.source_url ?? ""}
+                            onChange={(e) => set("source_url", e.target.value || null)}
+                            onBlur={() => touch("source_url")}
+                        />
+                    </FormField>
+                    <FormField label={t('cultivarsDetails.sourceCheckedOn')} helpText={note("source_checked_on") ?? undefined}>
+                        <Input
+                            type="date"
+                            value={form.source_checked_on ?? ""}
+                            onChange={(e) => set("source_checked_on", e.target.value || null)}
+                        />
+                    </FormField>
+                </FormGroup>
+            </Stack>
+        </FormDialog>
+    );
+}

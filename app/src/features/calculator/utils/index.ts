@@ -10,3 +10,4 @@ export * from './shareText';
 export * from './spvCalculations';
 export * from './staleSelection';
 export * from './validation';
+export * from './cultivarGuidance';

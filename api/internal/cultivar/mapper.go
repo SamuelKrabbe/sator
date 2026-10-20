@@ -3,11 +3,11 @@ package cultivar
 import (
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/translation"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -46,173 +46,227 @@ func FromDB(dbCultivar sqlc.Cultivar) CultivarModel {
 }
 
 func ToDetailsResponse(m CultivarDetailsModel) CultivarDetailsResponse {
+	uses := m.Uses
+	if uses == nil {
+		uses = []string{}
+	}
+	var checkedOn *string
+	if m.SourceCheckedOn != nil {
+		d := m.SourceCheckedOn.Format(time.DateOnly)
+		checkedOn = &d
+	}
 	return CultivarDetailsResponse{
-		ID:                          m.ID.String(),
-		CultivarID:                  m.CultivarID.String(),
-		GrowthForm:                  toLocalizedText(m.GrowthForm),
-		HeightCm:                    numRangeToResponse(m.HeightCm),
-		Usage:                       toLocalizedText(m.Usage),
-		RainfallMinMm:               m.RainfallMinMm,
-		DryMatterProteinPercent:     numRangeToResponse(m.DryMatterProteinPercent),
-		SowingDepthCm:               numRangeToResponse(m.SowingDepthCm),
-		GrowthCycle:                 m.GrowthCycle,
-		ForageProductionTonMsHaYear: numRangeToResponse(m.ForageProductionTonMsHaYear),
-		IndSoilFertility:            m.IndSoilFertility,
-		IndDigestibility:            m.IndDigestibility,
-		IndPalatability:             m.IndPalatability,
-		IndDroughtTolerance:         m.IndDroughtTolerance,
-		IndColdTolerance:            m.IndColdTolerance,
-		IndSpittlebugTolerance:      m.IndSpittlebugTolerance,
-		CreatedBy:                   m.CreatedBy.String(),
-		UpdatedBy:                   m.UpdatedBy.String(),
-		CreatedAt:                   m.CreatedAt.Format(time.RFC3339),
-		UpdatedAt:                   m.UpdatedAt.Format(time.RFC3339),
+		ID:                    m.ID.String(),
+		CultivarID:            m.CultivarID.String(),
+		Uses:                  uses,
+		GrowthCycle:           m.GrowthCycle,
+		Propagation:           m.Propagation,
+		FertilityRequirement:  m.FertilityRequirement,
+		DroughtTolerance:      m.DroughtTolerance,
+		WaterloggingTolerance: m.WaterloggingTolerance,
+		ColdTolerance:         m.ColdTolerance,
+		SpittlebugResistance:  m.SpittlebugResistance,
+		DmYieldTHaYear:        numRangeToResponse(m.DmYieldTHaYear),
+		CrudeProteinPct:       numRangeToResponse(m.CrudeProteinPct),
+		StockingRateUaHa:      numRangeToResponse(m.StockingRateUaHa),
+		DailyGainG:            numRangeToResponse(m.DailyGainG),
+		GroundCoverSpeed:      m.GroundCoverSpeed,
+		DesiccationEase:       m.DesiccationEase,
+		ShadeTolerance:        m.ShadeTolerance,
+		IntercroppingEase:     m.IntercroppingEase,
+		SeedingRateKgSpvHa:    numRangeToResponse(m.SeedingRateKgSpvHa),
+		TargetPlantsM2:        numRangeToResponse(m.TargetPlantsM2),
+		SowingDepthCm:         numRangeToResponse(m.SowingDepthCm),
+		Source:                m.Source,
+		SourceTitle:           m.SourceTitle,
+		SourceURL:             m.SourceURL,
+		SourceCheckedOn:       checkedOn,
+		CreatedBy:             m.CreatedBy.String(),
+		UpdatedBy:             m.UpdatedBy.String(),
+		CreatedAt:             m.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:             m.UpdatedAt.Format(time.RFC3339),
 	}
 }
 
 func FromDetailsDB(d sqlc.CultivarDetail) CultivarDetailsModel {
 	return CultivarDetailsModel{
-		ID:                          d.ID,
-		CultivarID:                  d.CultivarID,
-		GrowthForm:                  localizedFromColumns(d.GrowthFormPt, d.GrowthFormEn, d.GrowthFormEs, &d.GrowthFormSourceLang),
-		HeightCm:                    numericRangeToModel(d.HeightCm),
-		Usage:                       localizedFromColumns(d.UsagePt, d.UsageEn, d.UsageEs, &d.UsageSourceLang),
-		RainfallMinMm:               d.RainfallMinMm,
-		DryMatterProteinPercent:     numericRangeToModel(d.DryMatterProteinPercent),
-		SowingDepthCm:               numericRangeToModel(d.SowingDepthCm),
-		GrowthCycle:                 ToStringPtr(d.GrowthCycle),
-		ForageProductionTonMsHaYear: numericRangeToModel(d.ForageProductionTonMsHaYear),
-		IndSoilFertility:            d.IndSoilFertility,
-		IndDigestibility:            d.IndDigestibility,
-		IndPalatability:             d.IndPalatability,
-		IndDroughtTolerance:         d.IndDroughtTolerance,
-		IndColdTolerance:            d.IndColdTolerance,
-		IndSpittlebugTolerance:      d.IndSpittlebugTolerance,
-		CreatedBy:                   d.CreatedBy,
-		UpdatedBy:                   d.UpdatedBy,
-		CreatedAt:                   d.CreatedAt,
-		UpdatedAt:                   d.UpdatedAt,
+		ID:                    d.ID,
+		CultivarID:            d.CultivarID,
+		Uses:                  d.Uses,
+		GrowthCycle:           ToStringPtr(d.GrowthCycle),
+		Propagation:           d.Propagation,
+		FertilityRequirement:  d.FertilityRequirement,
+		DroughtTolerance:      d.DroughtTolerance,
+		WaterloggingTolerance: d.WaterloggingTolerance,
+		ColdTolerance:         d.ColdTolerance,
+		SpittlebugResistance:  d.SpittlebugResistance,
+		DmYieldTHaYear:        numericRangeToModel(d.DmYieldTHaYear),
+		CrudeProteinPct:       numericRangeToModel(d.CrudeProteinPct),
+		StockingRateUaHa:      numericRangeToModel(d.StockingRateUaHa),
+		DailyGainG:            numericRangeToModel(d.DailyGainG),
+		GroundCoverSpeed:      d.GroundCoverSpeed,
+		DesiccationEase:       d.DesiccationEase,
+		ShadeTolerance:        d.ShadeTolerance,
+		IntercroppingEase:     d.IntercroppingEase,
+		SeedingRateKgSpvHa:    numericRangeToModel(d.SeedingRateKgSpvHa),
+		TargetPlantsM2:        numericRangeToModel(d.TargetPlantsM2),
+		SowingDepthCm:         numericRangeToModel(d.SowingDepthCm),
+		Source:                d.Source,
+		SourceTitle:           d.SourceTitle,
+		SourceURL:             d.SourceUrl,
+		SourceCheckedOn:       dateToModel(d.SourceCheckedOn),
+		CreatedBy:             d.CreatedBy,
+		UpdatedBy:             d.UpdatedBy,
+		CreatedAt:             d.CreatedAt,
+		UpdatedAt:             d.UpdatedAt,
 	}
 }
 
-func ToDetailsCreateParams(m CultivarDetailsModel) sqlc.CreateCultivarDetailsParams {
-	growthFormPt, growthFormEn, growthFormEs, growthFormLang := insertLocaleColumns(m.GrowthForm)
-	usagePt, usageEn, usageEs, usageLang := insertLocaleColumns(m.Usage)
+// uses is NOT NULL, so an absent list is stored empty.
+func usesForDB(uses []string) []string {
+	if uses == nil {
+		return []string{}
+	}
+	return uses
+}
 
+func ToDetailsCreateParams(m CultivarDetailsModel) sqlc.CreateCultivarDetailsParams {
 	return sqlc.CreateCultivarDetailsParams{
-		CultivarID:                  m.CultivarID,
-		GrowthFormPt:                growthFormPt,
-		GrowthFormEn:                growthFormEn,
-		GrowthFormEs:                growthFormEs,
-		GrowthFormSourceLang:        growthFormLang,
-		HeightCm:                    ToPgRange(m.HeightCm),
-		UsagePt:                     usagePt,
-		UsageEn:                     usageEn,
-		UsageEs:                     usageEs,
-		UsageSourceLang:             usageLang,
-		RainfallMinMm:               m.RainfallMinMm,
-		DryMatterProteinPercent:     ToPgRange(m.DryMatterProteinPercent),
-		SowingDepthCm:               ToPgRange(m.SowingDepthCm),
-		GrowthCycle:                 ToGrowthCycle(m.GrowthCycle),
-		ForageProductionTonMsHaYear: ToPgRange(m.ForageProductionTonMsHaYear),
-		IndSoilFertility:            m.IndSoilFertility,
-		IndDigestibility:            m.IndDigestibility,
-		IndPalatability:             m.IndPalatability,
-		IndDroughtTolerance:         m.IndDroughtTolerance,
-		IndColdTolerance:            m.IndColdTolerance,
-		IndSpittlebugTolerance:      m.IndSpittlebugTolerance,
-		CreatedBy:                   m.CreatedBy,
-		UpdatedBy:                   m.UpdatedBy,
+		CultivarID:            m.CultivarID,
+		Uses:                  usesForDB(m.Uses),
+		GrowthCycle:           ToGrowthCycle(m.GrowthCycle),
+		Propagation:           m.Propagation,
+		FertilityRequirement:  m.FertilityRequirement,
+		DroughtTolerance:      m.DroughtTolerance,
+		WaterloggingTolerance: m.WaterloggingTolerance,
+		ColdTolerance:         m.ColdTolerance,
+		SpittlebugResistance:  m.SpittlebugResistance,
+		DmYieldTHaYear:        ToPgRange(m.DmYieldTHaYear),
+		CrudeProteinPct:       ToPgRange(m.CrudeProteinPct),
+		StockingRateUaHa:      ToPgRange(m.StockingRateUaHa),
+		DailyGainG:            ToPgRange(m.DailyGainG),
+		GroundCoverSpeed:      m.GroundCoverSpeed,
+		DesiccationEase:       m.DesiccationEase,
+		ShadeTolerance:        m.ShadeTolerance,
+		IntercroppingEase:     m.IntercroppingEase,
+		SeedingRateKgSpvHa:    ToPgRange(m.SeedingRateKgSpvHa),
+		TargetPlantsM2:        ToPgRange(m.TargetPlantsM2),
+		SowingDepthCm:         ToPgRange(m.SowingDepthCm),
+		Source:                m.Source,
+		SourceTitle:           m.SourceTitle,
+		SourceUrl:             m.SourceURL,
+		SourceCheckedOn:       dateToDB(m.SourceCheckedOn),
+		CreatedBy:             m.CreatedBy,
+		UpdatedBy:             m.UpdatedBy,
 	}
 }
 
 func ToDetailsUpdateParams(m CultivarDetailsModel) sqlc.UpdateCultivarDetailsParams {
-	growthFormPt, growthFormEn, growthFormEs, growthFormLang := updateLocaleColumns(m.GrowthForm)
-	usagePt, usageEn, usageEs, usageLang := updateLocaleColumns(m.Usage)
-
 	return sqlc.UpdateCultivarDetailsParams{
-		CultivarID:                  m.CultivarID,
-		GrowthFormPt:                growthFormPt,
-		GrowthFormEn:                growthFormEn,
-		GrowthFormEs:                growthFormEs,
-		GrowthFormSourceLang:        growthFormLang,
-		HeightCm:                    ToPgRange(m.HeightCm),
-		UsagePt:                     usagePt,
-		UsageEn:                     usageEn,
-		UsageEs:                     usageEs,
-		UsageSourceLang:             usageLang,
-		RainfallMinMm:               m.RainfallMinMm,
-		DryMatterProteinPercent:     ToPgRange(m.DryMatterProteinPercent),
-		SowingDepthCm:               ToPgRange(m.SowingDepthCm),
-		GrowthCycle:                 ToGrowthCycle(m.GrowthCycle),
-		ForageProductionTonMsHaYear: ToPgRange(m.ForageProductionTonMsHaYear),
-		IndSoilFertility:            m.IndSoilFertility,
-		IndDigestibility:            m.IndDigestibility,
-		IndPalatability:             m.IndPalatability,
-		IndDroughtTolerance:         m.IndDroughtTolerance,
-		IndColdTolerance:            m.IndColdTolerance,
-		IndSpittlebugTolerance:      m.IndSpittlebugTolerance,
-		UpdatedBy:                   &m.UpdatedBy,
+		CultivarID:            m.CultivarID,
+		Uses:                  usesForDB(m.Uses),
+		GrowthCycle:           ToGrowthCycle(m.GrowthCycle),
+		Propagation:           m.Propagation,
+		FertilityRequirement:  m.FertilityRequirement,
+		DroughtTolerance:      m.DroughtTolerance,
+		WaterloggingTolerance: m.WaterloggingTolerance,
+		ColdTolerance:         m.ColdTolerance,
+		SpittlebugResistance:  m.SpittlebugResistance,
+		DmYieldTHaYear:        ToPgRange(m.DmYieldTHaYear),
+		CrudeProteinPct:       ToPgRange(m.CrudeProteinPct),
+		StockingRateUaHa:      ToPgRange(m.StockingRateUaHa),
+		DailyGainG:            ToPgRange(m.DailyGainG),
+		GroundCoverSpeed:      m.GroundCoverSpeed,
+		DesiccationEase:       m.DesiccationEase,
+		ShadeTolerance:        m.ShadeTolerance,
+		IntercroppingEase:     m.IntercroppingEase,
+		SeedingRateKgSpvHa:    ToPgRange(m.SeedingRateKgSpvHa),
+		TargetPlantsM2:        ToPgRange(m.TargetPlantsM2),
+		SowingDepthCm:         ToPgRange(m.SowingDepthCm),
+		Source:                m.Source,
+		SourceTitle:           m.SourceTitle,
+		SourceUrl:             m.SourceURL,
+		SourceCheckedOn:       dateToDB(m.SourceCheckedOn),
+		UpdatedBy:             m.UpdatedBy,
 	}
 }
 
+// Parses and normalises; options, signs and range order are validateDetails' job.
 func FromDetailsRequest(req *CultivarDetailsRequest, cultivarID, actorID uuid.UUID) (CultivarDetailsModel, error) {
-	heightCm, err := ToNumericRange(req.HeightCm)
-	if err != nil {
-		return CultivarDetailsModel{}, fmt.Errorf("height_cm: %w", err)
-	}
-	dryMatter, err := ToNumericRange(req.DryMatterProteinPercent)
-	if err != nil {
-		return CultivarDetailsModel{}, fmt.Errorf("dry_matter_protein_percent: %w", err)
-	}
-	sowingDepth, err := ToNumericRange(req.SowingDepthCm)
-	if err != nil {
-		return CultivarDetailsModel{}, fmt.Errorf("sowing_depth_cm: %w", err)
-	}
-	forage, err := ToNumericRange(req.ForageProductionTonMsHaYear)
-	if err != nil {
-		return CultivarDetailsModel{}, fmt.Errorf("forage_production_ton_ms_ha_year: %w", err)
+	ranges := make([]*NumRange, 7)
+	for i, f := range []struct {
+		val  *NumericRangeRequest
+		name string
+	}{
+		{req.DmYieldTHaYear, "dm_yield_t_ha_year"},
+		{req.CrudeProteinPct, "crude_protein_pct"},
+		{req.StockingRateUaHa, "stocking_rate_ua_ha"},
+		{req.DailyGainG, "daily_gain_g"},
+		{req.SeedingRateKgSpvHa, "seeding_rate_kg_spv_ha"},
+		{req.TargetPlantsM2, "target_plants_m2"},
+		{req.SowingDepthCm, "sowing_depth_cm"},
+	} {
+		r, err := ToNumericRange(f.val)
+		if err != nil {
+			return CultivarDetailsModel{}, fmt.Errorf("%s: %w", f.name, err)
+		}
+		ranges[i] = numericRangeToModel(r)
 	}
 
-	rainfall, err := wholeNumber(req.RainfallMinMm, "rainfall_min_mm")
-	if err != nil {
-		return CultivarDetailsModel{}, err
-	}
-	indicators := make([]*int32, 6)
+	scales := make([]*int16, 9)
 	for i, f := range []struct {
 		val  *float64
 		name string
 	}{
-		{req.IndSoilFertility, "ind_soil_fertility"},
-		{req.IndDigestibility, "ind_digestibility"},
-		{req.IndPalatability, "ind_palatability"},
-		{req.IndDroughtTolerance, "ind_drought_tolerance"},
-		{req.IndColdTolerance, "ind_cold_tolerance"},
-		{req.IndSpittlebugTolerance, "ind_spittlebug_tolerance"},
+		{req.FertilityRequirement, "fertility_requirement"},
+		{req.DroughtTolerance, "drought_tolerance"},
+		{req.WaterloggingTolerance, "waterlogging_tolerance"},
+		{req.ColdTolerance, "cold_tolerance"},
+		{req.SpittlebugResistance, "spittlebug_resistance"},
+		{req.GroundCoverSpeed, "ground_cover_speed"},
+		{req.DesiccationEase, "desiccation_ease"},
+		{req.ShadeTolerance, "shade_tolerance"},
+		{req.IntercroppingEase, "intercropping_ease"},
 	} {
-		if indicators[i], err = wholeNumber(f.val, f.name); err != nil {
+		n, err := scaleValue(f.val, f.name)
+		if err != nil {
 			return CultivarDetailsModel{}, err
 		}
+		scales[i] = n
+	}
+
+	checkedOn, err := parseDate(req.SourceCheckedOn, "source_checked_on")
+	if err != nil {
+		return CultivarDetailsModel{}, err
 	}
 
 	return CultivarDetailsModel{
-		CultivarID:                  cultivarID,
-		GrowthFormInput:             req.GrowthForm,
-		HeightCm:                    numericRangeToModel(heightCm),
-		UsageInput:                  req.Usage,
-		RainfallMinMm:               rainfall,
-		DryMatterProteinPercent:     numericRangeToModel(dryMatter),
-		SowingDepthCm:               numericRangeToModel(sowingDepth),
-		GrowthCycle:                 req.GrowthCycle,
-		ForageProductionTonMsHaYear: numericRangeToModel(forage),
-		IndSoilFertility:            indicators[0],
-		IndDigestibility:            indicators[1],
-		IndPalatability:             indicators[2],
-		IndDroughtTolerance:         indicators[3],
-		IndColdTolerance:            indicators[4],
-		IndSpittlebugTolerance:      indicators[5],
-		CreatedBy:                   actorID,
-		UpdatedBy:                   actorID,
+		CultivarID:            cultivarID,
+		Uses:                  normalizeUses(req.Uses),
+		GrowthCycle:           blankToNil(req.GrowthCycle),
+		Propagation:           blankToNil(req.Propagation),
+		FertilityRequirement:  scales[0],
+		DroughtTolerance:      scales[1],
+		WaterloggingTolerance: scales[2],
+		ColdTolerance:         scales[3],
+		SpittlebugResistance:  scales[4],
+		GroundCoverSpeed:      scales[5],
+		DesiccationEase:       scales[6],
+		ShadeTolerance:        scales[7],
+		IntercroppingEase:     scales[8],
+		DmYieldTHaYear:        ranges[0],
+		CrudeProteinPct:       ranges[1],
+		StockingRateUaHa:      ranges[2],
+		DailyGainG:            ranges[3],
+		SeedingRateKgSpvHa:    ranges[4],
+		TargetPlantsM2:        ranges[5],
+		SowingDepthCm:         ranges[6],
+		Source:                blankToNil(req.Source),
+		SourceTitle:           blankToNil(req.SourceTitle),
+		SourceURL:             blankToNil(req.SourceURL),
+		SourceCheckedOn:       checkedOn,
+		CreatedBy:             actorID,
+		UpdatedBy:             actorID,
 	}, nil
 }
 
@@ -240,183 +294,123 @@ func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) CultivarWithDeta
 			Species:   row.Species,
 		},
 	}
-
-	if row.DetailsID != nil {
-		var createdByUUID, updatedByUUID uuid.UUID
-		if row.DetailsCreatedBy != nil {
-			createdByUUID = *row.DetailsCreatedBy
-		}
-		if row.DetailsUpdatedBy != nil {
-			updatedByUUID = *row.DetailsUpdatedBy
-		}
-		var createdAtTime, updatedAtTime time.Time
-		if row.DetailsCreatedAt != nil {
-			createdAtTime = *row.DetailsCreatedAt
-		}
-		if row.DetailsUpdatedAt != nil {
-			updatedAtTime = *row.DetailsUpdatedAt
-		}
-
-		var detailsID uuid.UUID
-		if row.DetailsID != nil {
-			detailsID = *row.DetailsID
-		}
-
-		model.Details = &CultivarDetailsModel{
-			ID:                          detailsID,
-			CultivarID:                  row.ID,
-			GrowthForm:                  localizedFromColumns(row.GrowthFormPt, row.GrowthFormEn, row.GrowthFormEs, row.GrowthFormSourceLang),
-			HeightCm:                    numericRangeToModel(row.HeightCm),
-			Usage:                       localizedFromColumns(row.UsagePt, row.UsageEn, row.UsageEs, row.UsageSourceLang),
-			RainfallMinMm:               row.RainfallMinMm,
-			DryMatterProteinPercent:     numericRangeToModel(row.DryMatterProteinPercent),
-			SowingDepthCm:               numericRangeToModel(row.SowingDepthCm),
-			GrowthCycle:                 ToStringPtr(row.GrowthCycle),
-			ForageProductionTonMsHaYear: numericRangeToModel(row.ForageProductionTonMsHaYear),
-			IndSoilFertility:            row.IndSoilFertility,
-			IndDigestibility:            row.IndDigestibility,
-			IndPalatability:             row.IndPalatability,
-			IndDroughtTolerance:         row.IndDroughtTolerance,
-			IndColdTolerance:            row.IndColdTolerance,
-			IndSpittlebugTolerance:      row.IndSpittlebugTolerance,
-			CreatedBy:                   createdByUUID,
-			UpdatedBy:                   updatedByUUID,
-			CreatedAt:                   createdAtTime,
-			UpdatedAt:                   updatedAtTime,
-		}
+	// LEFT JOIN: no details row leaves every d.* column NULL, the id included.
+	if row.DetailsID == nil {
+		return model
 	}
 
+	details := CultivarDetailsModel{
+		ID:                    *row.DetailsID,
+		CultivarID:            row.ID,
+		Uses:                  row.Uses,
+		GrowthCycle:           ToStringPtr(row.GrowthCycle),
+		Propagation:           row.Propagation,
+		FertilityRequirement:  row.FertilityRequirement,
+		DroughtTolerance:      row.DroughtTolerance,
+		WaterloggingTolerance: row.WaterloggingTolerance,
+		ColdTolerance:         row.ColdTolerance,
+		SpittlebugResistance:  row.SpittlebugResistance,
+		DmYieldTHaYear:        numericRangeToModel(row.DmYieldTHaYear),
+		CrudeProteinPct:       numericRangeToModel(row.CrudeProteinPct),
+		StockingRateUaHa:      numericRangeToModel(row.StockingRateUaHa),
+		DailyGainG:            numericRangeToModel(row.DailyGainG),
+		GroundCoverSpeed:      row.GroundCoverSpeed,
+		DesiccationEase:       row.DesiccationEase,
+		ShadeTolerance:        row.ShadeTolerance,
+		IntercroppingEase:     row.IntercroppingEase,
+		SeedingRateKgSpvHa:    numericRangeToModel(row.SeedingRateKgSpvHa),
+		TargetPlantsM2:        numericRangeToModel(row.TargetPlantsM2),
+		SowingDepthCm:         numericRangeToModel(row.SowingDepthCm),
+		Source:                row.Source,
+		SourceTitle:           row.SourceTitle,
+		SourceURL:             row.SourceUrl,
+		SourceCheckedOn:       dateToModel(row.SourceCheckedOn),
+	}
+	if row.DetailsCreatedBy != nil {
+		details.CreatedBy = *row.DetailsCreatedBy
+	}
+	if row.DetailsUpdatedBy != nil {
+		details.UpdatedBy = *row.DetailsUpdatedBy
+	}
+	if row.DetailsCreatedAt != nil {
+		details.CreatedAt = *row.DetailsCreatedAt
+	}
+	if row.DetailsUpdatedAt != nil {
+		details.UpdatedAt = *row.DetailsUpdatedAt
+	}
+	model.Details = &details
 	return model
 }
 
+// The two join queries select the same columns, so their rows convert directly.
 func FromListWithDetailsRow(row sqlc.ListCultivarsWithDetailsRow) CultivarWithDetailsModel {
-	model := CultivarWithDetailsModel{
-		Cultivar: CultivarModel{
-			ID:        row.ID,
-			Name:      row.Name,
-			CreatedBy: row.CreatedBy,
-			UpdatedBy: row.UpdatedBy,
-			CreatedAt: row.CreatedAt,
-			UpdatedAt: row.UpdatedAt,
-			IsBrs:     row.IsBrs,
-			Species:   row.Species,
-		},
-	}
-
-	if row.DetailsID != nil {
-		var createdByUUID, updatedByUUID uuid.UUID
-		if row.DetailsCreatedBy != nil {
-			createdByUUID = *row.DetailsCreatedBy
-		}
-		if row.DetailsUpdatedBy != nil {
-			updatedByUUID = *row.DetailsUpdatedBy
-		}
-		var createdAtTime, updatedAtTime time.Time
-		if row.DetailsCreatedAt != nil {
-			createdAtTime = *row.DetailsCreatedAt
-		}
-		if row.DetailsUpdatedAt != nil {
-			updatedAtTime = *row.DetailsUpdatedAt
-		}
-
-		var detailsID uuid.UUID
-		if row.DetailsID != nil {
-			detailsID = *row.DetailsID
-		}
-
-		model.Details = &CultivarDetailsModel{
-			ID:                          detailsID,
-			CultivarID:                  row.ID,
-			GrowthForm:                  localizedFromColumns(row.GrowthFormPt, row.GrowthFormEn, row.GrowthFormEs, row.GrowthFormSourceLang),
-			HeightCm:                    numericRangeToModel(row.HeightCm),
-			Usage:                       localizedFromColumns(row.UsagePt, row.UsageEn, row.UsageEs, row.UsageSourceLang),
-			RainfallMinMm:               row.RainfallMinMm,
-			DryMatterProteinPercent:     numericRangeToModel(row.DryMatterProteinPercent),
-			SowingDepthCm:               numericRangeToModel(row.SowingDepthCm),
-			GrowthCycle:                 ToStringPtr(row.GrowthCycle),
-			ForageProductionTonMsHaYear: numericRangeToModel(row.ForageProductionTonMsHaYear),
-			IndSoilFertility:            row.IndSoilFertility,
-			IndDigestibility:            row.IndDigestibility,
-			IndPalatability:             row.IndPalatability,
-			IndDroughtTolerance:         row.IndDroughtTolerance,
-			IndColdTolerance:            row.IndColdTolerance,
-			IndSpittlebugTolerance:      row.IndSpittlebugTolerance,
-			CreatedBy:                   createdByUUID,
-			UpdatedBy:                   updatedByUUID,
-			CreatedAt:                   createdAtTime,
-			UpdatedAt:                   updatedAtTime,
-		}
-	}
-
-	return model
+	return FromWithDetailsRow(sqlc.GetCultivarWithDetailsByIDRow(row))
 }
 
-// The column is NOT NULL with a CHECK, so "" cannot stand for unknown; pt is the
-// domain language and the column default.
-const defaultSourceLang = string(translation.LangPT)
-
-// An insert has no unchanged case: empty locales are NULL, source-lang never is.
-func insertLocaleColumns(l *translation.Localized) (pt, en, es *string, sourceLang string) {
-	if l == nil {
-		return nil, nil, nil, defaultSourceLang
-	}
-	return emptyToNil(l.PT), emptyToNil(l.EN), emptyToNil(l.ES), langOrDefault(l.SourceLang)
-}
-
-// Every column is COALESCE($n, col): nil leaves it alone, empty strings clear it.
-func updateLocaleColumns(l *translation.Localized) (pt, en, es, sourceLang *string) {
-	if l == nil {
-		return nil, nil, nil, nil
-	}
-	lang := langOrDefault(l.SourceLang)
-	return &l.PT, &l.EN, &l.ES, &lang
-}
-
-func emptyToNil(s string) *string {
-	if s == "" {
+func blankToNil(s *string) *string {
+	if s == nil {
 		return nil
 	}
-	return &s
+	t := strings.TrimSpace(*s)
+	if t == "" {
+		return nil
+	}
+	return &t
 }
 
-func langOrDefault(l translation.Lang) string {
-	switch l {
-	case translation.LangPT, translation.LangEN, translation.LangES:
-		return string(l)
-	default:
-		return defaultSourceLang
-	}
-}
-
-// Never nil: the read path has no absent case, so frontends can read source_lang
-// without a null check.
-func localizedFromColumns(pt, en, es, sourceLang *string) *translation.Localized {
-	out := &translation.Localized{SourceLang: translation.LangPT}
-	if pt != nil {
-		out.PT = *pt
-	}
-	if en != nil {
-		out.EN = *en
-	}
-	if es != nil {
-		out.ES = *es
-	}
-	if sourceLang != nil {
-		out.SourceLang = translation.Lang(langOrDefault(translation.Lang(*sourceLang)))
+// Duplicates collapse and blanks drop; unknown values survive for validateDetails
+// to reject, so a typo is a coded 400 rather than a silent loss.
+func normalizeUses(uses []string) []string {
+	out := make([]string, 0, len(uses))
+	seen := make(map[string]bool, len(uses))
+	for _, u := range uses {
+		u = strings.TrimSpace(u)
+		if u == "" || seen[u] {
+			continue
+		}
+		seen[u] = true
+		out = append(out, u)
 	}
 	return out
 }
 
-func toLocalizedText(l *translation.Localized) LocalizedText {
-	if l == nil {
-		return LocalizedText{SourceLang: defaultSourceLang}
+func scaleValue(v *float64, field string) (*int16, error) {
+	n, err := wholeNumber(v, field)
+	if err != nil || n == nil {
+		return nil, err
 	}
-	return LocalizedText{
-		PT:         l.PT,
-		EN:         l.EN,
-		ES:         l.ES,
-		SourceLang: langOrDefault(l.SourceLang),
+	if *n < ScaleMin || *n > ScaleMax {
+		return nil, fmt.Errorf("%s: %w", field, myerrors.ErrScaleOutOfRange)
 	}
+	s := int16(*n)
+	return &s, nil
+}
+
+func parseDate(v *string, field string) (*time.Time, error) {
+	s := blankToNil(v)
+	if s == nil {
+		return nil, nil
+	}
+	t, err := time.Parse(time.DateOnly, *s)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", field, myerrors.ErrInvalidDate)
+	}
+	return &t, nil
+}
+
+func dateToModel(d pgtype.Date) *time.Time {
+	if !d.Valid {
+		return nil
+	}
+	t := d.Time
+	return &t
+}
+
+func dateToDB(t *time.Time) pgtype.Date {
+	if t == nil {
+		return pgtype.Date{}
+	}
+	return pgtype.Date{Time: *t, Valid: true}
 }
 
 func ToNumericRange(r *NumericRangeRequest) (pgtype.Range[pgtype.Numeric], error) {

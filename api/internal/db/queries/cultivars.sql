@@ -11,7 +11,13 @@ ORDER BY name ASC;
 -- name: GetCultivarWithDetailsByID :one
 SELECT
     c.id, c.name, c.created_by, c.updated_by, c.created_at, c.updated_at, c.is_brs, c.species,
-    d.id AS details_id, d.growth_form_pt, d.growth_form_en, d.growth_form_es, d.growth_form_source_lang, d.height_cm, d.usage_pt, d.usage_en, d.usage_es, d.usage_source_lang, d.rainfall_min_mm, d.dry_matter_protein_percent, d.sowing_depth_cm, d.growth_cycle, d.forage_production_ton_ms_ha_year, d.ind_soil_fertility, d.ind_digestibility, d.ind_palatability, d.ind_drought_tolerance, d.ind_cold_tolerance, d.ind_spittlebug_tolerance, d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
+    d.id AS details_id, d.uses, d.growth_cycle, d.propagation,
+    d.fertility_requirement, d.drought_tolerance, d.waterlogging_tolerance, d.cold_tolerance, d.spittlebug_resistance,
+    d.dm_yield_t_ha_year, d.crude_protein_pct, d.stocking_rate_ua_ha, d.daily_gain_g,
+    d.ground_cover_speed, d.desiccation_ease, d.shade_tolerance, d.intercropping_ease,
+    d.seeding_rate_kg_spv_ha, d.target_plants_m2, d.sowing_depth_cm,
+    d.source, d.source_title, d.source_url, d.source_checked_on,
+    d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
 FROM cultivars c
 LEFT JOIN cultivar_details d ON d.cultivar_id = c.id
 WHERE c.id = $1;
@@ -19,7 +25,13 @@ WHERE c.id = $1;
 -- name: ListCultivarsWithDetails :many
 SELECT
     c.id, c.name, c.created_by, c.updated_by, c.created_at, c.updated_at, c.is_brs, c.species,
-    d.id AS details_id, d.growth_form_pt, d.growth_form_en, d.growth_form_es, d.growth_form_source_lang, d.height_cm, d.usage_pt, d.usage_en, d.usage_es, d.usage_source_lang, d.rainfall_min_mm, d.dry_matter_protein_percent, d.sowing_depth_cm, d.growth_cycle, d.forage_production_ton_ms_ha_year, d.ind_soil_fertility, d.ind_digestibility, d.ind_palatability, d.ind_drought_tolerance, d.ind_cold_tolerance, d.ind_spittlebug_tolerance, d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
+    d.id AS details_id, d.uses, d.growth_cycle, d.propagation,
+    d.fertility_requirement, d.drought_tolerance, d.waterlogging_tolerance, d.cold_tolerance, d.spittlebug_resistance,
+    d.dm_yield_t_ha_year, d.crude_protein_pct, d.stocking_rate_ua_ha, d.daily_gain_g,
+    d.ground_cover_speed, d.desiccation_ease, d.shade_tolerance, d.intercropping_ease,
+    d.seeding_rate_kg_spv_ha, d.target_plants_m2, d.sowing_depth_cm,
+    d.source, d.source_title, d.source_url, d.source_checked_on,
+    d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
 FROM cultivars c
 LEFT JOIN cultivar_details d ON d.cultivar_id = c.id
 ORDER BY c.name ASC;

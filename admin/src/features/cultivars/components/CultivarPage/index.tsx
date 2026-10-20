@@ -1,68 +1,41 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Badge, Box, Grid, Input, Stack, Text } from "@chakra-ui/react";
-import { MdDeleteOutline, MdSearchOff } from "react-icons/md";
+import { Badge, Button, Flex, Grid, Link, Stack, Text } from "@chakra-ui/react";
+import { MdDeleteOutline, MdEdit, MdOpenInNew, MdSearchOff } from "react-icons/md";
 import { ConfirmDialog, EmptyState, LoadingState } from "@/components/common";
 import { RecordActions, RecordHeader } from "@/components/common/recordPage";
-import { AppSelect, toaster } from "@/components/ui";
+import { toaster } from "@/components/ui";
 // Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
 import { usePageHeader } from "@/components/layout/PageHeaderContext";
-import {
-    type CultivarDetailsRequest,
-    type GrowthCycleEnum,
-    type LocalizedText,
-    cleanDetailsDTO,
-    detailsFormError,
-    detailsToForm,
-    emptyRange,
-    useCultivars,
-    viewerLanguageText,
-} from "@/features/cultivars";
+import { type CultivarDetailsRequest, CULTIVAR_USES, useCultivars } from "@/features/cultivars";
 import { CultivarDialog, type CultivarSubmitData } from "@/features/cultivars/components/CultivarDialog";
 import { type DictKey, useLanguage } from "@/i18n";
 import { ApiError } from "@/lib/api";
-import {
-    DetailCard, DetailRow, FormField, IndicatorRow, RangeField, Value, WholeNumberField,
-} from "./cards";
-import { formatRange } from "./format";
-
-type CardId = "cycle" | "production" | "indicators" | "usage";
-
-const INDICATORS = [
-    ["ind_soil_fertility", "cultivarsDetails.soilFertility"],
-    ["ind_digestibility", "cultivarsDetails.digestibility"],
-    ["ind_palatability", "cultivarsDetails.palatability"],
-    ["ind_drought_tolerance", "cultivarsDetails.droughtTolerance"],
-    ["ind_cold_tolerance", "cultivarsDetails.coldTolerance"],
-    ["ind_spittlebug_tolerance", "cultivarsDetails.spittlebugTolerance"],
-] as const satisfies readonly (readonly [keyof CultivarDetailsRequest, DictKey])[];
+import { DetailCard, DetailRow, ScaleRow, Value } from "./cards";
+import { DetailsDialog } from "./DetailsDialog";
+import { GROUPS, RANGES, SCALE_LABELS, SCALE_STEP_LABELS, SOURCE_LABELS, USE_LABELS } from "./fields";
+import { formatCalendarDate, formatRange } from "./format";
 
 const SAVE_ERRORS: Record<string, DictKey> = {
     range_inverted: 'cultivarsDetails.rangeInvertedError',
-    integer_required: 'cultivarsDetails.integerRequiredError',
-    indicator_out_of_range: 'cultivarsDetails.indicatorOutOfRangeError',
-    rainfall_negative: 'cultivarsDetails.rainfallNegativeError',
+    range_negative: 'cultivarsDetails.rangeNegativeError',
+    percent_out_of_range: 'cultivarsDetails.percentOutOfRangeError',
+    invalid_source_url: 'cultivarsDetails.invalidSourceUrlError',
+    source_title_too_long: 'cultivarsDetails.sourceTitleTooLongError',
+    invalid_date: 'cultivarsDetails.invalidDateError',
 };
-
-// A bare string is a pre-i18n record, which was always typed in Portuguese.
-function sourceLanguage(value: LocalizedText | string | null | undefined): string | null {
-    if (!value) return null;
-    return (typeof value === "string" ? "pt" : value.source_lang).toUpperCase();
-}
 
 export function CultivarPage() {
     usePageHeader('pageTitles.cultivars', '/cultivars');
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const { t, language } = useLanguage();
+    const { t, locale } = useLanguage();
     const {
         cultivars, isLoading, details, isDetailsLoading, error, saveDetails, setCultivarId, update, remove,
     } = useCultivars();
     const cultivar = cultivars.find((c) => c.id === id) ?? null;
 
-    const [editing, setEditing] = useState<CardId | null>(null);
-    const [form, setForm] = useState<CultivarDetailsRequest>(() => detailsToForm(null));
-    const [saving, setSaving] = useState(false);
+    const [editingDetails, setEditingDetails] = useState(false);
     const [identityOpen, setIdentityOpen] = useState(false);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -76,20 +49,10 @@ export function CultivarPage() {
     }, [id, setCultivarId]);
 
     const shown = error ? null : details;
-    const formError = detailsFormError(form);
 
-    const startEditing = (card: CardId) => {
-        setForm(detailsToForm(shown));
-        setEditing(card);
-    };
-    const set = <K extends keyof CultivarDetailsRequest>(key: K, value: CultivarDetailsRequest[K]) =>
-        setForm((f) => ({ ...f, [key]: value }));
-
-    const handleSave = async () => {
-        setSaving(true);
+    const handleSaveDetails = async (dto: CultivarDetailsRequest) => {
         try {
-            await saveDetails(cleanDetailsDTO(form, detailsToForm(shown)));
-            setEditing(null);
+            await saveDetails(dto);
             toaster.create({ title: t('cultivarsDetails.savedToast'), type: "success", duration: 3000, closable: true });
         } catch (err) {
             const key = err instanceof ApiError && err.code ? SAVE_ERRORS[err.code] : undefined;
@@ -100,8 +63,7 @@ export function CultivarPage() {
                 duration: 4000,
                 closable: true,
             });
-        } finally {
-            setSaving(false);
+            throw err;
         }
     };
 
@@ -168,18 +130,12 @@ export function CultivarPage() {
         );
     }
 
-    const card = (id: CardId) => ({
-        isEditing: editing === id,
-        isLocked: editing !== null || isDetailsLoading,
-        isSaving: saving,
-        canSave: formError === null,
-        onEdit: () => startEditing(id),
-        onCancel: () => setEditing(null),
-        onSave: handleSave,
-    });
-
+    const uses = CULTIVAR_USES.filter((u) => shown?.uses?.includes(u));
     const cycleLabel = shown?.growth_cycle
         ? t(shown.growth_cycle === "perene" ? 'cultivarsDetails.perennial' : 'cultivarsDetails.annual')
+        : null;
+    const propagationLabel = shown?.propagation
+        ? t(shown.propagation === "seed" ? 'cultivarsDetails.seed' : 'cultivarsDetails.seedlings')
         : null;
 
     return (
@@ -219,109 +175,76 @@ export function CultivarPage() {
                 )}
             />
 
+            <Flex align="center" justify="space-between" gap={3} wrap="wrap">
+                <Text as="h2" textStyle="sectionTitle" color="text">{t('cultivarPage.detailsTitle')}</Text>
+                <Button
+                    variant="outline"
+                    borderColor="outline"
+                    color="primary"
+                    disabled={isDetailsLoading}
+                    onClick={() => setEditingDetails(true)}
+                >
+                    <MdEdit aria-hidden="true" />
+                    {t('cultivarPage.editDetails')}
+                </Button>
+            </Flex>
+
             <Grid templateColumns={{ base: "1fr", lg: "repeat(2, minmax(0, 1fr))" }} gap={6} alignItems="start">
-                <Stack gap={6}>
-                    <DetailCard
-                        title={t('cultivarPage.cycleCard')}
-                        {...card("cycle")}
-                        form={<>
-                            <FormField label={t('cultivarsDetails.growthCycle')}>
-                                <AppSelect
-                                    w="full"
-                                    label={t('cultivarsDetails.growthCycle')}
-                                    placeholder={t('cultivarsDetails.selectPlaceholder')}
-                                    emptyOptionLabel={t('cultivarsDetails.selectPlaceholder')}
-                                    value={form.growth_cycle ?? ""}
-                                    onValueChange={(value) => set("growth_cycle", (value || null) as GrowthCycleEnum | null)}
-                                    options={[
-                                        { value: "perene", label: t('cultivarsDetails.perennial') },
-                                        { value: "anual", label: t('cultivarsDetails.annual') },
-                                    ]}
-                                />
-                            </FormField>
-                            <RangeField label={t('cultivarsDetails.height')} unit="cm"
-                                value={form.height_cm ?? emptyRange()} onChange={(v) => set("height_cm", v)} />
-                            <RangeField label={t('cultivarsDetails.sowingDepth')} unit="cm"
-                                value={form.sowing_depth_cm ?? emptyRange()} onChange={(v) => set("sowing_depth_cm", v)} />
-                            <WholeNumberField label={t('cultivarsDetails.minRainfall')} unit="mm"
-                                value={form.rainfall_min_mm ?? null} onChange={(v) => set("rainfall_min_mm", v)} />
-                        </>}
-                    >
-                        <DetailRow label={t('cultivarsDetails.growthCycle')}><Value value={cycleLabel} /></DetailRow>
-                        <DetailRow label={t('cultivarsDetails.height')}><Value value={formatRange(shown?.height_cm)} unit="cm" /></DetailRow>
-                        <DetailRow label={t('cultivarsDetails.sowingDepth')}><Value value={formatRange(shown?.sowing_depth_cm)} unit="cm" /></DetailRow>
-                        <DetailRow label={t('cultivarsDetails.minRainfall')}>
-                            <Value value={shown?.rainfall_min_mm != null ? String(shown.rainfall_min_mm) : null} unit="mm" />
-                        </DetailRow>
-                    </DetailCard>
+                <DetailCard title={t('cultivarPage.summaryCard')}>
+                    <DetailRow label={t('cultivarsDetails.uses')}>
+                        <Value value={uses.length ? uses.map((u) => t(USE_LABELS[u])).join(", ") : null} />
+                    </DetailRow>
+                    <DetailRow label={t('cultivarsDetails.growthCycle')}><Value value={cycleLabel} /></DetailRow>
+                    <DetailRow label={t('cultivarsDetails.propagation')}><Value value={propagationLabel} /></DetailRow>
+                </DetailCard>
 
-                    <DetailCard
-                        title={t('cultivarPage.productionCard')}
-                        {...card("production")}
-                        form={<>
-                            <RangeField label={t('cultivarsDetails.forageProduction')} unit={t('cultivarPage.forageUnit')}
-                                value={form.forage_production_ton_ms_ha_year ?? emptyRange()}
-                                onChange={(v) => set("forage_production_ton_ms_ha_year", v)} />
-                            <RangeField label={t('cultivarsDetails.protein')} unit="%"
-                                value={form.dry_matter_protein_percent ?? emptyRange()}
-                                onChange={(v) => set("dry_matter_protein_percent", v)} />
-                        </>}
-                    >
-                        <DetailRow label={t('cultivarsDetails.forageProduction')}>
-                            <Value value={formatRange(shown?.forage_production_ton_ms_ha_year)} unit={t('cultivarPage.forageUnit')} />
-                        </DetailRow>
-                        <DetailRow label={t('cultivarsDetails.protein')}>
-                            <Value value={formatRange(shown?.dry_matter_protein_percent)} unit="%" />
-                        </DetailRow>
-                    </DetailCard>
-                </Stack>
-
-                <Stack gap={6}>
-                    <DetailCard
-                        title={t('cultivarPage.indicatorsCard')}
-                        {...card("indicators")}
-                        form={<>
-                            {INDICATORS.map(([key, label]) => (
-                                <WholeNumberField key={key} label={t(label)} max={20}
-                                    value={(form[key] as number | null | undefined) ?? null}
-                                    onChange={(v) => set(key, v)} />
-                            ))}
-                        </>}
-                    >
-                        {INDICATORS.map(([key, label]) => (
-                            <IndicatorRow key={key} label={t(label)} value={shown?.[key] as number | null | undefined} />
-                        ))}
-                    </DetailCard>
-
-                    <DetailCard
-                        title={t('cultivarPage.usageCard')}
-                        {...card("usage")}
-                        form={<>
-                            <FormField label={t('cultivarsDetails.growthForm')} hint={t('cultivarPage.translateHint')}>
-                                <Input size="sm" borderRadius="control" aria-label={t('cultivarsDetails.growthForm')}
-                                    value={form.growth_form ?? ""} onChange={(e) => set("growth_form", e.target.value)} />
-                            </FormField>
-                            <FormField label={t('cultivarsDetails.usage')} hint={t('cultivarPage.translateHint')}>
-                                <Input size="sm" borderRadius="control" aria-label={t('cultivarsDetails.usage')}
-                                    value={form.usage ?? ""} onChange={(e) => set("usage", e.target.value)} />
-                            </FormField>
-                        </>}
-                    >
-                        {([["growth_form", 'cultivarsDetails.growthForm'], ["usage", 'cultivarsDetails.usage']] as const).map(([key, label]) => {
-                            const lang = sourceLanguage(shown?.[key]);
+                {GROUPS.map((g) => (
+                    <DetailCard key={g.id} title={t(g.title)}>
+                        {g.scales?.map((key) => {
+                            const value = shown?.[key] ?? null;
                             return (
-                                <DetailRow key={key} label={t(label)}>
-                                    <Value value={viewerLanguageText(shown?.[key], language)} />
-                                    {lang && (
-                                        <Box textStyle="bodySm" color="muted">{t('cultivarPage.writtenIn', { lang })}</Box>
-                                    )}
-                                </DetailRow>
+                                <ScaleRow
+                                    key={key}
+                                    label={t(SCALE_LABELS[key])}
+                                    value={value}
+                                    stepLabel={value != null && SCALE_STEP_LABELS[value] ? t(SCALE_STEP_LABELS[value]) : null}
+                                />
                             );
                         })}
+                        {g.ranges?.map((key) => (
+                            <DetailRow key={key} label={t(RANGES[key].label)}>
+                                <Value value={formatRange(shown?.[key])} unit={t(RANGES[key].unit)} />
+                            </DetailRow>
+                        ))}
                     </DetailCard>
-                </Stack>
+                ))}
+
+                <DetailCard title={t('cultivarPage.sourceCard')}>
+                    <DetailRow label={t('cultivarsDetails.source')}>
+                        <Value value={shown?.source ? t(SOURCE_LABELS[shown.source]) : null} />
+                    </DetailRow>
+                    <DetailRow label={t('cultivarsDetails.sourceTitle')}>
+                        {shown?.source_url ? (
+                            <Link href={shown.source_url} target="_blank" rel="noopener noreferrer" color="primary">
+                                {shown.source_title || t('cultivarPage.openSource')}
+                                <MdOpenInNew aria-hidden="true" />
+                            </Link>
+                        ) : (
+                            <Value value={shown?.source_title ?? null} />
+                        )}
+                    </DetailRow>
+                    <DetailRow label={t('cultivarsDetails.sourceCheckedOn')}>
+                        <Value value={shown?.source_checked_on ? formatCalendarDate(shown.source_checked_on, locale) : null} />
+                    </DetailRow>
+                </DetailCard>
             </Grid>
 
+            <DetailsDialog
+                open={editingDetails}
+                onClose={() => setEditingDetails(false)}
+                details={shown}
+                onSave={handleSaveDetails}
+            />
             <CultivarDialog
                 open={identityOpen}
                 onClose={() => setIdentityOpen(false)}

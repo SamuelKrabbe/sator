@@ -181,6 +181,18 @@ func TestWriteError_ServerErrorHidesMessage(t *testing.T) {
 	}
 }
 
+func TestWriteError_ServerErrorKeepsItsCode(t *testing.T) {
+	rec := httptest.NewRecorder()
+	WriteErrorCode(rec, http.StatusServiceUnavailable, &testErr{msg: "dial tcp 10.0.0.7:8080: refused"}, "reader_unavailable")
+
+	if strings.Contains(rec.Body.String(), "10.0.0.7") {
+		t.Fatalf("upstream detail leaked to client: %s", rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"code":"reader_unavailable"`) {
+		t.Fatalf("expected the code in the body, got %s", rec.Body.String())
+	}
+}
+
 type testErr struct{ msg string }
 
 func (e *testErr) Error() string { return e.msg }

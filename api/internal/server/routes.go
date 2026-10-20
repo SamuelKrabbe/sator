@@ -24,10 +24,10 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands"
 	partnerauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/partner_brands/auth"
+	"github.com/SamuelKrabbe/calculadora-spv/back/internal/pastocerto"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/sse"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/standard"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/system"
-	"github.com/SamuelKrabbe/calculadora-spv/back/internal/translation"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/usage"
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/user"
 	userauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/user/auth"
@@ -64,8 +64,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	footerEntryService := footer.NewFooterEntryService(s.pool, s.queries, eventService, imageService)
 	brandService := brand.NewBrandService(s.pool, s.queries, eventService, imageService)
 	partnerBrandsService := partnerbrands.NewPartnerBrandService(s.pool, s.queries, eventService)
-	translator := translation.NewDeepLClient(s.cfg.DeepLAPIKey, s.cfg.DeepLBaseURL, s.cfg.TranslationTimeout)
-	cultivarService := cultivar.NewCultivarService(s.pool, s.queries, eventService, translator)
+	cultivarService := cultivar.NewCultivarService(s.pool, s.queries, eventService)
 	standardService := standard.NewStandardService(s.pool, s.queries, eventService)
 	feedbackService := feedback.NewFeedbackService(s.queries, feedbackEmailService)
 	legalService := legal.NewLegalService(s.queries)
@@ -86,6 +85,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	footerEntryHandler := footer.NewFooterEntryHandler(footerEntryService)
 	partnerBrandsHandler := partnerbrands.NewPartnerBrandHandler(partnerBrandsService)
 	cultivarHandler := cultivar.NewCultivarHandler(cultivarService)
+	pastoCertoHandler := pastocerto.NewHandler(pastocerto.NewClient(s.cfg.ReaderURL, s.cfg.ReaderToken))
 	standardHandler := standard.NewStandardHandler(standardService, brandService)
 	imageHandler := image.NewImageHandler(imageService, s.cfg.ImagePresignExpiry)
 	feedbackHandler := feedback.NewFeedbackHandler(feedbackService)
@@ -188,6 +188,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("POST   "+api+"/cultivars/{id}/details", staffOnly(cultivarHandler.CreateCultivarDetails))
 	handle("PATCH  "+api+"/cultivars/{id}/details", staffOnly(cultivarHandler.UpdateCultivarDetails))
 	handle("DELETE "+api+"/cultivars/{id}/details", staffOnly(cultivarHandler.DeleteCultivarDetails))
+	handle("POST   "+api+"/pasto-certo/read", staffOnly(pastoCertoHandler.Read))
 
 	handle("GET    "+api+"/partners", staffOrForbidBrand(partnerHandler.ListPartners))
 	handle("GET    "+api+"/partners/{id}", protected(partnerHandler.GetPartnerByID))

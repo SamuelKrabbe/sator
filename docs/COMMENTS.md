@@ -45,8 +45,4 @@ if err := tx.Commit(ctx); err != nil {
 // Both auth systems sign with one JWT secret, so subject_type is what keeps a
 // brand session off admin routes — README, "Two auth systems, one secret".
                                                          ← keep, records a decision
-
-// Never exit non-zero on a translation or row failure, and never move this out
-// of main.go. Both rules and their reasons: README, "Translation backfill".
-                                          ← was fifteen lines; now a pointer
 ```

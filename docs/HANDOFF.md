@@ -144,24 +144,35 @@ says *Brachiaria* and *Panicum* where taxonomy says *Urochloa* and
 `GET /cultivars/species`. Genus and label resolve at map time and are never
 stored; an empty species normalises to `NULL`.
 
-### 2.5 Cultivar detail text and translation
+### 2.5 Cultivar details and Pasto Certo
 
-Growth form and usage are stored **per locale** (`*_pt`, `*_en`, `*_es`, plus
-`*_source_lang`) and filled by DeepL on every write. Staff type one language; the
-API detects which and translates the other two. The request carries one plain
-string, deliberately never per-locale fields, so the interface cannot bypass
-detection.
+Details carry **published values only**, each traceable to a source: uses, growth
+cycle, propagation, nine O5 levels (1 = baixa … 5 = alta), seven ranges stored as
+`numrange`, and `source` / `source_title` / `source_url` / `source_checked_on`.
+There is no free text, so nothing is translated; DeepL is gone. Migration `00039`
+archived every old row whole in `cultivar_details_archive` rather than converting
+values nobody could trace, and kept the old columns so a rollback image still
+starts. A later migration drops them. `PATCH` replaces the details as sent.
 
-- A nil field pointer leaves the columns alone (`COALESCE`); a non-nil empty
-  string clears them. Sending `null` for "clear" is a bug this codebase shipped.
-  The non-text columns (ranges, rainfall, indicators, growth cycle) are the
-  opposite: `PATCH` replaces them as sent, and `null` clears.
-- The edit form reloads the language the staff member typed, so editing
-  round-trips through their own words.
-- **Both frontends must handle a bare string** where they expect the localized
-  object — that is a record cached before the feature existed, in Portuguese.
-- Older rows are filled by `backfill-translations`; `api/README.md` explains why
-  it must never exit non-zero.
+Staff fill the form from Embrapa's Pasto Certo. Its pages are an empty shell that
+a browser fills from a signed API, so the API cannot fetch them itself: the
+separate `reader/` service opens the page in headless Chromium and returns its
+label/value pairs (`reader/README.md`). `POST /pasto-certo/read` (staff only)
+checks the link, calls the reader, and maps labels to fields in
+`internal/pastocerto`. Nothing is saved; staff review and press Salvar.
+
+- Only a missing **required** label (Cultivar, fertility) fails a read, as
+  `pasto_certo_page_unrecognised` 502: the page changed shape. Most labels are
+  legitimately absent for many cultivars, so any other gap lands in `missing`,
+  and a value no parser reads lands in `unrecognised` with its raw text.
+- Scale words map to the ends and middle: baixa/desfavorável 1, média/
+  intermediária 3, alta/favorável 5, "muito" clamps. A two-word value takes the
+  step between neighbours ("Média a Alta" 4). Seasonal pairs (dry, wet) join into
+  one range.
+- Pasto Certo shows no growth cycle; staff enter it.
+- Errors: `pasto_certo_url_invalid` 400, `reader_unavailable` 503 (also when
+  `READER_URL`/`READER_TOKEN` are unset), `pasto_certo_not_loaded` 504. A 5xx keeps
+  its `code` and masks only its message.
 
 ### 2.6 The comparison and its verdict
 
@@ -215,8 +226,8 @@ hand-edited and never swept up in a rename.
 
 Every write is: open a transaction, build a querier on it, write, record an event
 in the same transaction, commit, and only then broadcast. Broadcasting first
-advertises a row that may not exist. External HTTP calls — DeepL in practice —
-happen *before* the transaction opens.
+advertises a row that may not exist. External HTTP calls happen *before* the
+transaction opens; the Pasto Certo read opens none at all.
 
 Domain errors live in `internal/my_errors` and must be added to the `HTTPStatus`
 switch. Responses carry a machine-readable `code`; both frontends branch on that,
@@ -650,6 +661,11 @@ the watch path, an `api/` change that lands on a red commit ships only on a late
 `api/` commit or a manual **Deploy Latest Commit**. Keep `development`
 fast-forwarded to `main` after landing work, or dev serves an old build.
 
+The Pasto Certo reader is a third Railway service, rooted at `/reader` with watch
+path `/reader/**`, reached only over the private network. It shares
+`READER_TOKEN` with the API, whose `READER_URL` points at it. `reader-ci.yml`
+gates it, and a red run there skips `sator-api` deploys like any other workflow.
+
 Each Vercel project builds its own directory; a `vercel.json` `ignoreCommand`
 skips `dependabot/*` branches and commits that touch nothing inside the project's
 root directory.
@@ -681,9 +697,13 @@ resolve to nothing by design. The database lives in the container filesystem, so
 every deploy re-downloads roughly 60 MB against a free-tier limit of 30 a day — a
 crash-looping service will burn the quota.
 
-**Cultivar text saves but is not translated.** Check the DeepL key's tier against
-`DEEPL_BASE_URL`: free keys end in `:fx` and work only against `api-free`, paid
-keys only against `api`, either crossed returns 403.
+**"Preencher pelo Pasto Certo" answers `reader_unavailable`.** The API's
+`READER_URL` or `READER_TOKEN` is unset, the token differs from the reader's, or
+the reader service is down. `pasto_certo_not_loaded` means the page rendered no
+tabs within the reader's 30s; Pasto Certo itself may be slow, so retry before
+debugging. `pasto_certo_page_unrecognised` means a required label is gone: the
+site changed, and `internal/pastocerto/mapping.go`'s labels need updating against
+a fresh read.
 
 **A seller should no longer have access.** Deleting its code, or deactivating the
 seller partner, ends access at the next request or refresh, on every device.

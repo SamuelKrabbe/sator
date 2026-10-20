@@ -36,7 +36,7 @@ ones that change behaviour rather than credentials:
 | `TRUST_PROXY_HEADERS` | Reads the client address from `X-Real-IP`, which Railway's edge sets. Only true behind a proxy that overwrites it, or the value is attacker-controlled and the per-IP login limit is defeated. `X-Forwarded-For` is never read |
 | `ALLOWED_ORIGINS` | CORS *and* CSRF origin allowlist |
 | `INVITE_ALLOWED_ORIGINS` | Origins allowed to supply their own `appURL` on an invite, so no deploy's domain is hardcoded here |
-| `DEEPL_BASE_URL` | Must match the key's tier: `:fx` keys only reach `api-free.deepl.com`, paid keys only `api.deepl.com`, either crossed returns 403 |
+| `READER_URL` / `READER_TOKEN` | The Pasto Certo reader (`reader/`) over the private network. Either empty answers every read `reader_unavailable`; it is not a startup failure |
 | `MAXMIND_ACCOUNT_ID` / `MAXMIND_LICENSE_KEY` | Both empty disables geo lookup; it is not a startup failure |
 
 ## Structure
@@ -52,6 +52,7 @@ internal/
 ├── image/             # S3-compatible storage for partner/brand/user images
 ├── legal/             # server-side record of accepted document versions
 ├── loginanalytics/    # per-login telemetry rows
+├── pastocerto/        # reader client, label mapping and value parsing for "Preencher pelo Pasto Certo"
 ├── negotiation/       # delivered PDFs and summaries: brand write endpoint, staff reports, CSV
 ├── reportquery/       # the report query parser (ranges, compare, filters) shared by negotiation and usage
 ├── usage/             # daily usage ping and staff usage reports
@@ -61,7 +62,6 @@ internal/
 ├── brand/             # brands: the product, owned by a partner
 ├── server/            # composition root, routes, SSE wiring
 ├── standard/          # per-brand standards and PMS values
-├── translation/       # DeepL client and the localize step
 └── user/              # staff users and the staff auth system
 ```
 
@@ -100,8 +100,7 @@ Adding a third subject type means extending the branching in `routes.go`,
 A write is: open a pgx transaction, build a `sqlc.New(tx)` querier, write,
 `CreateEvent` in the same transaction, commit, and only then `Broadcast`. A
 broadcast before the commit advertises a row that may never exist. Never hold a
-transaction open across an external HTTP call — DeepL translation happens in
-`localizeDetails`, deliberately before `s.db.Begin`.
+transaction open across an external HTTP call; make it before `s.db.Begin`.
 
 Domain errors belong in `internal/my_errors` and must be added to the
 `HTTPStatus` switch. Responses carry a machine-readable `code`; both frontends
@@ -248,26 +247,23 @@ Urochloa/Brachiaria and Megathyrsus/Panicum. Never parse the binomial; read the
 field, or `GET /cultivars/species`. Genus and label come from `LookupSpecies` at
 map time and are never stored. `species: ""` normalizes to `NULL` on both writes.
 
-### Translation backfill
+### Pasto Certo reads
 
-`cultivar_details.growth_form` and `.usage` are stored per locale (`*_pt`,
-`*_en`, `*_es`, plus `*_source_lang`) and filled by DeepL on every write. A nil
-field pointer leaves the columns alone via `COALESCE`; a non-nil empty string
-clears them.
+`POST /pasto-certo/read` answers what one Pasto Certo page says, mapped onto the
+details fields, and saves nothing. The page needs a browser, so the API calls the
+`reader/` service and waits up to 45s; the handler extends its own write deadline
+past `SERVER_WRITE_TIMEOUT` for that one route. `AllowedURL` runs here as well as
+in the reader, so a bad paste never wakes a sleeping service.
 
-`backfill-translations` exists for the rows that predate those columns. It is
-written to run as a Railway Pre-deploy Command, where a non-zero exit aborts the
-deploy, so it exits 0 on any translation or per-row write failure: those rows
-keep their null target columns, and the idempotence filter re-attempts exactly
-them on the next run. Do not "fix" this into `os.Exit(1)`. For the same reason a
-row counts as failed when any one of its fields failed, even though a sibling
-field's write already landed and is not undone. A service holds **one**
-pre-deploy command, and the one configured is `./main migrate`; run the backfill
-by hand from the service console, or chain it, rather than assuming a deploy did.
+Labels are matched exactly as the site shows them (`mapping.go`). A missing
+*required* label fails the read: that is the site changing shape. Any other
+absent label goes in `missing`, and a value the parsers cannot read goes in
+`unrecognised` with its raw text, never a guess. `testdata/` holds three live
+reads from 2026-10-20; when the site changes, refresh them from a real read.
 
-It must also stay in `main.go`. The Dockerfile and `./run` build the single file
-`./cmd/api/main.go`, not the `./cmd/api` package, so a sibling file compiles
-under `go build ./...` and still never reaches the deployed binary.
+Errors: `pasto_certo_url_invalid` (400), `reader_unavailable` (503),
+`pasto_certo_not_loaded` (504), `pasto_certo_page_unrecognised` (502). A 5xx
+keeps its `code`; only the message is masked.
 
 ### Operator commands
 
@@ -340,5 +336,5 @@ They run because the service is configured with the pre-deploy command
 that command, the `POSTGRES_*` and `GOOSE_*` variables, and `JWT_SECRET`, which
 is the only variable whose absence is fatal (`config.go`, `minJWTSecretBytes`).
 Everything else degrades silently: no `STORAGE_*` means images fail, no
-`DEEPL_API_KEY` means text saves untranslated, no MaxMind credentials means no
+`READER_URL` means "Preencher pelo Pasto Certo" fails, no MaxMind credentials means no
 geo. A healthcheck stays green through all of it.

@@ -34,12 +34,17 @@ var (
 	ErrCultivarIDRequired      = errors.New("cultivar_id is required")
 
 	ErrCultivarDetailsNotFound = errors.New("cultivar details not found")
-	ErrIndicatorOutOfRange     = errors.New("indicator must be between 0 and 20")
+	ErrScaleOutOfRange         = errors.New("scale value must be between 1 and 5")
 	ErrInvalidSpecies          = errors.New("species is not in the supported list")
 	ErrCultivarDetailsExists   = errors.New("this cultivar already has details")
 	ErrRangeInverted           = errors.New("range lower bound must not exceed its upper bound")
 	ErrIntegerRequired         = errors.New("value must be a whole number")
-	ErrRainfallNegative        = errors.New("rainfall must not be negative")
+	ErrRangeNegative           = errors.New("range must not be negative")
+	ErrPercentOutOfRange       = errors.New("percentage must not exceed 100")
+	ErrInvalidOption           = errors.New("value is not one of the allowed options")
+	ErrInvalidDate             = errors.New("date must be YYYY-MM-DD")
+	ErrInvalidSourceURL        = errors.New("source url must be an http or https link")
+	ErrSourceTitleTooLong      = errors.New("source title is too long")
 
 	ErrSlugUnavailable            = errors.New("slug already in use")
 	ErrPartnerNameRequired        = errors.New("partner name is required")
@@ -96,6 +101,11 @@ var (
 
 	ErrFeedbackDeliveryFailed = errors.New("failed to deliver feedback email")
 
+	ErrPastoCertoURLInvalid       = errors.New("the link must be a Pasto Certo cultivar page, https://www.pastocerto.com/details/...")
+	ErrReaderUnavailable          = errors.New("the Pasto Certo reader is unavailable")
+	ErrPastoCertoNotLoaded        = errors.New("the Pasto Certo page did not load in time")
+	ErrPastoCertoPageUnrecognised = errors.New("the Pasto Certo page lacks an expected label")
+
 	ErrLegalAcceptanceNotFound = errors.New("no acceptance recorded for this document version")
 
 	ErrInvalidNegotiation  = errors.New("invalid negotiation")
@@ -103,10 +113,6 @@ var (
 	ErrNegotiationNotFound = errors.New("negotiation not found")
 	ErrNegotiationIDTaken  = errors.New("negotiation id belongs to another code")
 	ErrInvalidUsagePing    = errors.New("invalid usage ping")
-
-	// 502 is honest (the failure is upstream) but helpers.WriteError masks every 5xx,
-	// so no machine-readable code reaches the client — the status is the only signal.
-	ErrTranslationFailed = errors.New("failed to translate cultivar text")
 
 	ErrStandardNotFound        = errors.New("standard not found")
 	ErrStandardNameRequired    = errors.New("standard name is required")
@@ -124,11 +130,17 @@ func HTTPStatus(err error) int {
 	// 400: malformed data or missing required fields.
 	case errors.Is(err, ErrCultivarNameRequired),
 		errors.Is(err, ErrCultivarIDRequired),
-		errors.Is(err, ErrIndicatorOutOfRange),
+		errors.Is(err, ErrScaleOutOfRange),
 		errors.Is(err, ErrInvalidSpecies),
 		errors.Is(err, ErrRangeInverted),
 		errors.Is(err, ErrIntegerRequired),
-		errors.Is(err, ErrRainfallNegative),
+		errors.Is(err, ErrRangeNegative),
+		errors.Is(err, ErrPercentOutOfRange),
+		errors.Is(err, ErrInvalidOption),
+		errors.Is(err, ErrInvalidDate),
+		errors.Is(err, ErrInvalidSourceURL),
+		errors.Is(err, ErrPastoCertoURLInvalid),
+		errors.Is(err, ErrSourceTitleTooLong),
 		errors.Is(err, ErrIDRequired),
 		errors.Is(err, ErrInvalidID),
 		errors.Is(err, ErrMissingFields),
@@ -229,10 +241,18 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrCurrentPasswordRateLimited):
 		return http.StatusTooManyRequests
 
-	// 502: an upstream dependency failed (Resend, DeepL).
+	// 502: an upstream dependency failed (Resend, or a Pasto Certo page that changed shape).
 	case errors.Is(err, ErrFeedbackDeliveryFailed),
-		errors.Is(err, ErrTranslationFailed):
+		errors.Is(err, ErrPastoCertoPageUnrecognised):
 		return http.StatusBadGateway
+
+	// 503: the reader service is not configured or not answering.
+	case errors.Is(err, ErrReaderUnavailable):
+		return http.StatusServiceUnavailable
+
+	// 504: the reader answered, but the page did not render in time.
+	case errors.Is(err, ErrPastoCertoNotLoaded):
+		return http.StatusGatewayTimeout
 
 	// 500: database errors, bugs, anything unmapped.
 	default:
@@ -267,10 +287,28 @@ func Code(err error) string {
 		return "range_inverted"
 	case errors.Is(err, ErrIntegerRequired):
 		return "integer_required"
-	case errors.Is(err, ErrIndicatorOutOfRange):
-		return "indicator_out_of_range"
-	case errors.Is(err, ErrRainfallNegative):
-		return "rainfall_negative"
+	case errors.Is(err, ErrScaleOutOfRange):
+		return "scale_out_of_range"
+	case errors.Is(err, ErrRangeNegative):
+		return "range_negative"
+	case errors.Is(err, ErrPercentOutOfRange):
+		return "percent_out_of_range"
+	case errors.Is(err, ErrInvalidOption):
+		return "invalid_option"
+	case errors.Is(err, ErrInvalidDate):
+		return "invalid_date"
+	case errors.Is(err, ErrInvalidSourceURL):
+		return "invalid_source_url"
+	case errors.Is(err, ErrPastoCertoURLInvalid):
+		return "pasto_certo_url_invalid"
+	case errors.Is(err, ErrReaderUnavailable):
+		return "reader_unavailable"
+	case errors.Is(err, ErrPastoCertoNotLoaded):
+		return "pasto_certo_not_loaded"
+	case errors.Is(err, ErrPastoCertoPageUnrecognised):
+		return "pasto_certo_page_unrecognised"
+	case errors.Is(err, ErrSourceTitleTooLong):
+		return "source_title_too_long"
 	case errors.Is(err, ErrPmsOutOfRange):
 		return "pms_out_of_range"
 	case errors.Is(err, ErrPmsTooPrecise):

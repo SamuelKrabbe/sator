@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { focusAndScrollIntoView, scrollPageToTop } from '@/utils/dom'
 import { FormSelect } from '@/components/common'
 import { showUndoToast, toaster } from '@/components/ui'
-import { useCultivars } from '@/features/cultivars'
+import { useCachedCultivarDetails, useCultivars } from '@/features/cultivars'
 import { useHistoryEntries } from '@/features/history/hooks/useHistoryEntries'
 import { recentCultivarNames } from '@/features/history/utils/recentCultivars'
 import { maybeOfferInstall } from '@/features/install/installToast'
@@ -76,6 +76,7 @@ export function SPVCalculator() {
     const prefersReducedMotion = useReducedMotion()
 
     const selectedCultivar = cultivars.find(c => c.name === form.cultivarName)
+    const cultivarDetails = useCachedCultivarDetails(selectedCultivar?.id)
     // Editable when nothing is recorded to fall back on. Recomputed from form and
     // standards, not from customPMS's null-ness, so a cultivar change stays correct.
     const isCustom = isCustomStandard(form, selectedCultivar, standards)
@@ -343,7 +344,7 @@ export function SPVCalculator() {
                         />
                     )}
 
-                    <NumericFields form={form} onUpdate={handleChange} showErrors={submitAttempted} />
+                    <NumericFields form={form} onUpdate={handleChange} showErrors={submitAttempted} details={cultivarDetails} />
 
                     <PressableFull>
                         <Button
@@ -389,6 +390,7 @@ export function SPVCalculator() {
                         onPdfDelivered={freezeHistory}
                         onAddToComparison={handleAddToComparison}
                         isComparisonFull={isComparisonFull}
+                        details={cultivarDetails}
                     />
                 )}
             </Box>

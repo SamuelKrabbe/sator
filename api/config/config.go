@@ -54,12 +54,6 @@ type Config struct {
 	EmailFrom    string
 	SupportEmail string
 
-	// Host is configurable because the key decides it: ":fx" keys only reach
-	// api-free.deepl.com, paid keys only api.deepl.com, crossed returns 403.
-	DeepLAPIKey        string
-	DeepLBaseURL       string
-	TranslationTimeout time.Duration
-
 	// Origins a caller may supply as its own invite appURL. Exact scheme+host match,
 	// same convention as AllowedOrigins.
 	AllowedInviteOrigins []string
@@ -74,6 +68,11 @@ type Config struct {
 	StorageRegion    string
 
 	ImagePresignExpiry time.Duration
+
+	// The Pasto Certo reader service; either empty answers its route 503 rather than
+	// failing startup, so an environment without the reader still runs.
+	ReaderURL   string
+	ReaderToken string
 
 	// Both empty degrades geo lookup to unavailable rather than failing startup.
 	MaxMindAccountID  string
@@ -182,14 +181,12 @@ func LoadConfig() *Config {
 		AllowUserRegistration: parseBool("ALLOW_USER_REGISTRATION", false),
 		TrustProxyHeaders:     parseBool("TRUST_PROXY_HEADERS", false),
 
+		ReaderURL:    os.Getenv("READER_URL"),
+		ReaderToken:  os.Getenv("READER_TOKEN"),
 		ResendAPIKey: os.Getenv("RESEND_API_KEY"),
 		EmailTimeout: parseDuration("EMAIL_TIMEOUT", 10*time.Second),
 		EmailFrom:    os.Getenv("EMAIL_FROM"),
 		SupportEmail: os.Getenv("SUPPORT_EMAIL"),
-
-		DeepLAPIKey:        os.Getenv("DEEPL_API_KEY"),
-		DeepLBaseURL:       parseString("DEEPL_BASE_URL", "https://api-free.deepl.com"),
-		TranslationTimeout: parseDuration("TRANSLATION_TIMEOUT", 10*time.Second),
 
 		AllowedInviteOrigins: parseStringSlice("INVITE_ALLOWED_ORIGINS"),
 

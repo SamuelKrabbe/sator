@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseNumber } from '@/utils/numbers'
 import { computeRawResults } from './spvCalculations'
-import { emptyForm, formatWeightInput, normalizeForm, requiredWeightPerHectare, sameForm } from './formState'
+import { emptyForm, formatInputNumber, normalizeForm, requiredWeightPerHectare, sameForm } from './formState'
 
 const base = {
   ...emptyForm,
@@ -35,7 +35,7 @@ describe('requiredWeightPerHectare', () => {
 
   it('reaches the target when run forward', () => {
     const weight = requiredWeightPerHectare(base, 200, 'pt')
-    const filled = { ...base, weightPerHectare: formatWeightInput(weight as number, 'pt') }
+    const filled = { ...base, weightPerHectare: formatInputNumber(weight as number, 'pt') }
     expect(computeRawResults(filled, 200, 'pt').establishedPlantsPerM2).toBeGreaterThanOrEqual(30)
   })
 
@@ -47,21 +47,21 @@ describe('requiredWeightPerHectare', () => {
   })
 })
 
-describe('formatWeightInput', () => {
+describe('formatInputNumber', () => {
   it('uses the language decimal mark and reads back through parseNumber', () => {
-    expect(formatWeightInput(80.1, 'pt')).toBe('80,1')
-    expect(formatWeightInput(80.1, 'en')).toBe('80.1')
-    expect(parseNumber(formatWeightInput(80.1, 'pt'), 'pt')).toBe(80.1)
-    expect(parseNumber(formatWeightInput(80.1, 'en'), 'en')).toBe(80.1)
+    expect(formatInputNumber(80.1, 'pt')).toBe('80,1')
+    expect(formatInputNumber(80.1, 'en')).toBe('80.1')
+    expect(parseNumber(formatInputNumber(80.1, 'pt'), 'pt')).toBe(80.1)
+    expect(parseNumber(formatInputNumber(80.1, 'en'), 'en')).toBe(80.1)
   })
 
   it('has no grouping separator, which pt would read as thousands', () => {
-    expect(formatWeightInput(1234.5, 'pt')).toBe('1234,5')
+    expect(formatInputNumber(1234.5, 'pt')).toBe('1234,5')
     expect(parseNumber('1234,5', 'pt')).toBe(1234.5)
   })
 
   it('drops a trailing .0', () => {
-    expect(formatWeightInput(80, 'pt')).toBe('80')
+    expect(formatInputNumber(80, 'pt')).toBe('80')
   })
 })
 

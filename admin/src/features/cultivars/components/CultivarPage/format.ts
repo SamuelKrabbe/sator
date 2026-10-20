@@ -8,10 +8,8 @@ export function formatRange(range: NumericRange | null | undefined): string | nu
     return `${fmt(range.lower)}–${fmt(range.upper)}`;
 }
 
-export function isRangeInverted(r: NumericRange | null | undefined): boolean {
-    return !!(r?.lower?.trim() && r.upper?.trim() && Number(r.lower) > Number(r.upper));
-}
-
-export function isFraction(n: number | null | undefined): boolean {
-    return n != null && !Number.isInteger(n);
+// A bare YYYY-MM-DD parses as UTC midnight; formatting it in UTC keeps the day it names.
+export function formatCalendarDate(iso: string, locale: string): string {
+    return new Intl.DateTimeFormat(locale, { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" })
+        .format(new Date(`${iso}T00:00:00Z`));
 }
