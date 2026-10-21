@@ -171,7 +171,8 @@ checks the link, calls the reader, and maps labels to fields in
   one range.
 - Pasto Certo shows no growth cycle; staff enter it.
 - Errors: `pasto_certo_url_invalid` 400, `reader_unavailable` 503 (also when
-  `READER_URL`/`READER_TOKEN` are unset), `pasto_certo_not_loaded` 504. A 5xx keeps
+  `READER_URL`/`READER_TOKEN` are unset), `pasto_certo_unreachable` 502 (the site
+  refused the navigation), `pasto_certo_not_loaded` 504. A 5xx keeps
   its `code` and masks only its message.
 
 ### 2.6 The comparison and its verdict
@@ -701,7 +702,9 @@ crash-looping service will burn the quota.
 `READER_URL` or `READER_TOKEN` is unset, the token differs from the reader's, or
 the reader service is down. `pasto_certo_not_loaded` means the page rendered no
 tabs within the reader's 30s; Pasto Certo itself may be slow, so retry before
-debugging. `pasto_certo_page_unrecognised` means a required label is gone: the
+debugging. `pasto_certo_unreachable` means Chromium's navigation itself failed
+(a `net::ERR_*` in the reader log): the site is down, not us.
+`pasto_certo_page_unrecognised` means a required label is gone: the
 site changed, and `internal/pastocerto/mapping.go`'s labels need updating against
 a fresh read.
 

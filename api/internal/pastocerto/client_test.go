@@ -72,6 +72,7 @@ func TestClient_MapsReaderFailures(t *testing.T) {
 		{http.StatusGatewayTimeout, `{"code":"page_not_loaded"}`, myerrors.ErrPastoCertoNotLoaded},
 		{http.StatusBadRequest, `{"code":"url_not_allowed"}`, myerrors.ErrPastoCertoURLInvalid},
 		{http.StatusUnauthorized, `{"code":"unauthorized"}`, myerrors.ErrReaderUnavailable},
+		{http.StatusBadGateway, `{"code":"site_unreachable"}`, myerrors.ErrPastoCertoUnreachable},
 		{http.StatusBadGateway, `{"code":"read_failed"}`, myerrors.ErrReaderUnavailable},
 		{http.StatusBadGateway, `<html>Railway</html>`, myerrors.ErrReaderUnavailable},
 	}

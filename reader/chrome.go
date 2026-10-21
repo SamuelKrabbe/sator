@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -63,7 +64,7 @@ func (chromeReader) Read(ctx context.Context, pageURL string) ([]Pair, error) {
 		return nil, fmt.Errorf("guard requests: %w", err)
 	}
 	if _, err := chromedp.Run(tabCtx, chromedp.Navigate(pageURL)); err != nil {
-		return nil, fmt.Errorf("navigate: %w", err)
+		return nil, navigateError(err)
 	}
 	tabs, err := waitForTabs(tabCtx)
 	if err != nil {
@@ -85,6 +86,14 @@ func (chromeReader) Read(ctx context.Context, pageURL string) ([]Pair, error) {
 		}
 	}
 	return pairs, nil
+}
+
+func navigateError(err error) error {
+	var loadErr *chromedp.LoadError
+	if errors.As(err, &loadErr) && loadErr.ErrorText != "net::ERR_BLOCKED_BY_CLIENT" {
+		return fmt.Errorf("%w: navigate: %v", ErrSiteUnreachable, err)
+	}
+	return fmt.Errorf("navigate: %w", err)
 }
 
 // guardRequests pauses the page's requests, redirects included, and fails the ones

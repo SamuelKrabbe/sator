@@ -12,6 +12,7 @@ const READ_ERRORS: Record<string, DictKey> = {
     pasto_certo_url_invalid: 'pastoCerto.urlInvalidError',
     reader_unavailable: 'pastoCerto.readerUnavailableError',
     pasto_certo_not_loaded: 'pastoCerto.notLoadedError',
+    pasto_certo_unreachable: 'pastoCerto.siteUnreachableError',
     pasto_certo_page_unrecognised: 'pastoCerto.pageUnrecognisedError',
 };
 

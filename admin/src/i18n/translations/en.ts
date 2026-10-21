@@ -334,6 +334,7 @@ export const en = {
     urlInvalidError: 'Paste the link to a Pasto Certo cultivar (https://www.pastocerto.com/details/…).',
     readerUnavailableError: "The Pasto Certo reader isn't available right now. Try again in a few minutes.",
     notLoadedError: "The Pasto Certo page didn't load in time. Try again.",
+    siteUnreachableError: "Pasto Certo didn't answer. The site may be down; try again later.",
     pageUnrecognisedError: "The Pasto Certo page changed format and couldn't be read. Fill in by hand and tell support.",
     genericError: "Couldn't read the page. Try again.",
   },

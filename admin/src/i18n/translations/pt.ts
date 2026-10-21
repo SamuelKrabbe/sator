@@ -332,6 +332,7 @@ export const pt = {
     urlInvalidError: 'Cole o link de uma cultivar do Pasto Certo (https://www.pastocerto.com/details/…).',
     readerUnavailableError: 'O leitor do Pasto Certo não está disponível agora. Tente de novo em alguns minutos.',
     notLoadedError: 'A página do Pasto Certo não carregou a tempo. Tente de novo.',
+    siteUnreachableError: 'O Pasto Certo não respondeu. O site pode estar fora do ar; tente de novo mais tarde.',
     pageUnrecognisedError: 'A página do Pasto Certo mudou de formato e não pôde ser lida. Preencha à mão e avise o suporte.',
     genericError: 'Não foi possível ler a página. Tente de novo.',
   },

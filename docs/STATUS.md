@@ -122,7 +122,9 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
     pasted link shows its accents (`decodeURI`, which keeps `%2F` and `%26`).
   - **Pasto Certo was down on 2026-10-20**, refusing connections from Railway, a
     local machine and a fetch tool alike (`net::ERR_TUNNEL_CONNECTION_FAILED` in the
-    reader). The admin still blames our reader for it; a distinct message is owed.
+    reader). Since 5.32.1 a failed navigation answers `site_unreachable` from the
+    reader, `pasto_certo_unreachable` 502 from the API, and admin says "O Pasto
+    Certo não respondeu" instead of blaming our reader.
 - **5.29.0: resend invite, M3 admin forms, translations, legal `2026-10-19.3`.**
   - **History:** the app's history button shows on every tab, since it holds comparisons too.
   - **Resend invite:** a superuser resends a pending invite from the user's menu

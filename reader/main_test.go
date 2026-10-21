@@ -123,6 +123,7 @@ func TestRead_ReportsFailures(t *testing.T) {
 	}{
 		{ErrPageNotLoaded, http.StatusGatewayTimeout, "page_not_loaded"},
 		{context.DeadlineExceeded, http.StatusGatewayTimeout, "page_not_loaded"},
+		{ErrSiteUnreachable, http.StatusBadGateway, "site_unreachable"},
 		{errors.New("chrome crashed"), http.StatusBadGateway, "read_failed"},
 	}
 	for _, c := range cases {

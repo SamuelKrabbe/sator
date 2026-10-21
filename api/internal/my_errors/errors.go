@@ -104,6 +104,7 @@ var (
 	ErrPastoCertoURLInvalid       = errors.New("the link must be a Pasto Certo cultivar page, https://www.pastocerto.com/details/...")
 	ErrReaderUnavailable          = errors.New("the Pasto Certo reader is unavailable")
 	ErrPastoCertoNotLoaded        = errors.New("the Pasto Certo page did not load in time")
+	ErrPastoCertoUnreachable      = errors.New("the Pasto Certo site did not answer")
 	ErrPastoCertoPageUnrecognised = errors.New("the Pasto Certo page lacks an expected label")
 
 	ErrLegalAcceptanceNotFound = errors.New("no acceptance recorded for this document version")
@@ -241,9 +242,10 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrCurrentPasswordRateLimited):
 		return http.StatusTooManyRequests
 
-	// 502: an upstream dependency failed (Resend, or a Pasto Certo page that changed shape).
+	// 502: an upstream dependency failed (Resend, or Pasto Certo down or changed shape).
 	case errors.Is(err, ErrFeedbackDeliveryFailed),
-		errors.Is(err, ErrPastoCertoPageUnrecognised):
+		errors.Is(err, ErrPastoCertoPageUnrecognised),
+		errors.Is(err, ErrPastoCertoUnreachable):
 		return http.StatusBadGateway
 
 	// 503: the reader service is not configured or not answering.
@@ -305,6 +307,8 @@ func Code(err error) string {
 		return "reader_unavailable"
 	case errors.Is(err, ErrPastoCertoNotLoaded):
 		return "pasto_certo_not_loaded"
+	case errors.Is(err, ErrPastoCertoUnreachable):
+		return "pasto_certo_unreachable"
 	case errors.Is(err, ErrPastoCertoPageUnrecognised):
 		return "pasto_certo_page_unrecognised"
 	case errors.Is(err, ErrSourceTitleTooLong):

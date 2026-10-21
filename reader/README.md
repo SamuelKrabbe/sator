@@ -21,6 +21,7 @@ its own code. The API container carries no Chromium.
 | 401 | `{"code": "unauthorized"}` | token missing or wrong |
 | 503 | `{"code": "busy"}` | another read held the browser past the deadline |
 | 504 | `{"code": "page_not_loaded"}` | no tabs rendered within 30s |
+| 502 | `{"code": "site_unreachable"}` | the navigation failed with a `net::ERR_*`: Pasto Certo is down |
 | 502 | `{"code": "read_failed"}` | Chromium failed |
 
 `GET /health` answers 204.

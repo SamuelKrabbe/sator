@@ -104,6 +104,7 @@ func TestHTTPStatus(t *testing.T) {
 		{fmt.Errorf("%w: %q", ErrPastoCertoPageUnrecognised, "Cultivar"), http.StatusBadGateway},
 		{ErrReaderUnavailable, http.StatusServiceUnavailable},
 		{ErrPastoCertoNotLoaded, http.StatusGatewayTimeout},
+		{ErrPastoCertoUnreachable, http.StatusBadGateway},
 
 		// 500: not explicitly mapped, falls through to the default case
 		{ErrEnvVarsMissing, http.StatusInternalServerError},
@@ -155,6 +156,7 @@ func TestCode_StableIdentifiers(t *testing.T) {
 		{ErrPastoCertoURLInvalid, "pasto_certo_url_invalid"},
 		{ErrReaderUnavailable, "reader_unavailable"},
 		{ErrPastoCertoNotLoaded, "pasto_certo_not_loaded"},
+		{ErrPastoCertoUnreachable, "pasto_certo_unreachable"},
 		{ErrPastoCertoPageUnrecognised, "pasto_certo_page_unrecognised"},
 		{ErrSourceTitleTooLong, "source_title_too_long"},
 		{ErrCurrentPasswordRateLimited, "current_password_rate_limited"},

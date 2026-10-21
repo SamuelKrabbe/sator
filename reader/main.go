@@ -33,6 +33,9 @@ type Pair struct {
 // ErrPageNotLoaded means the page never rendered its tabs before the deadline.
 var ErrPageNotLoaded = errors.New("page did not load")
 
+// ErrSiteUnreachable means Pasto Certo itself did not answer the navigation.
+var ErrSiteUnreachable = errors.New("site unreachable")
+
 type pageReader interface {
 	Read(ctx context.Context, pageURL string) ([]Pair, error)
 }
@@ -110,6 +113,10 @@ func (s *server) handleRead(w http.ResponseWriter, r *http.Request) {
 		slog.Error("read failed", "url", pageURL, "elapsed", time.Since(started), "err", err)
 		if errors.Is(err, ErrPageNotLoaded) || errors.Is(err, context.DeadlineExceeded) {
 			writeError(w, http.StatusGatewayTimeout, "page_not_loaded")
+			return
+		}
+		if errors.Is(err, ErrSiteUnreachable) {
+			writeError(w, http.StatusBadGateway, "site_unreachable")
 			return
 		}
 		writeError(w, http.StatusBadGateway, "read_failed")

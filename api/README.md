@@ -265,7 +265,8 @@ absent label goes in `missing`, and a value the parsers cannot read goes in
 reads from 2026-10-20; when the site changes, refresh them from a real read.
 
 Errors: `pasto_certo_url_invalid` (400), `reader_unavailable` (503),
-`pasto_certo_not_loaded` (504), `pasto_certo_page_unrecognised` (502). A 5xx
+`pasto_certo_unreachable` (502), `pasto_certo_not_loaded` (504),
+`pasto_certo_page_unrecognised` (502). A 5xx
 keeps its `code`; only the message is masked.
 
 ### Operator commands

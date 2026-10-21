@@ -354,6 +354,24 @@ describe('CultivarPage', () => {
     }
   })
 
+  it('blames Pasto Certo, not the reader, when the site does not answer', async () => {
+    const spy = atDesktop()
+    try {
+      getByIDMock.mockResolvedValue(served(A, details('d-a', A.id)))
+      readMock.mockRejectedValue(new ApiError('down', 502, 'pasto_certo_unreachable'))
+      const user = userEvent.setup()
+
+      renderAt(`/cultivars/${A.id}`)
+      const dialog = await openDetails(user)
+      await user.type(within(dialog).getByLabelText(lookup(pt, 'pastoCerto.linkLabel')), 'https://www.pastocerto.com/details/zuri')
+      await user.click(within(dialog).getByRole('button', { name: lookup(pt, 'pastoCerto.fillButton') }))
+
+      expect(await within(dialog).findByText(lookup(pt, 'pastoCerto.siteUnreachableError'))).toBeInTheDocument()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
   it('returns to the list after a delete', async () => {
     getByIDMock.mockResolvedValue(served(A, null))
     deleteMock.mockResolvedValue(undefined)

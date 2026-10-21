@@ -93,6 +93,8 @@ func (c *Client) Read(ctx context.Context, pageURL string) ([]Pair, error) {
 		return nil, myerrors.ErrPastoCertoNotLoaded
 	case body.Code == "url_not_allowed":
 		return nil, myerrors.ErrPastoCertoURLInvalid
+	case body.Code == "site_unreachable":
+		return nil, myerrors.ErrPastoCertoUnreachable
 	}
 	return nil, fmt.Errorf("%w: reader answered %d %s", myerrors.ErrReaderUnavailable, resp.StatusCode, body.Code)
 }
