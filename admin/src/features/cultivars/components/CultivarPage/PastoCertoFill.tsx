@@ -1,4 +1,5 @@
-import { Box, Button, HStack, Input, Stack, Text } from "@chakra-ui/react";
+import { Box, Button, HStack, Input, Link, Stack, Text } from "@chakra-ui/react";
+import { MdOpenInNew } from "react-icons/md";
 import { useState } from "react";
 import { FormField } from "@/components/common";
 import { readPastoCerto, type PastoCertoReadResult } from "@/features/cultivars";
@@ -51,9 +52,17 @@ export function PastoCertoFill({ onRead }: { onRead: (result: PastoCertoReadResu
     };
 
     return (
-        <Box as="section" aria-label={t('pastoCerto.fillTitle')} bg="surfaceContainer" borderRadius="surface" p={4}>
+        // Outlined, not tonal: the dialog's own surface is surfaceContainer in dark mode, which
+        // hid the box and left only its padding as a stray indent.
+        <Box as="section" aria-label={t('pastoCerto.fillTitle')} border="1px solid" borderColor="border" borderRadius="surface" p={4}>
             <Stack gap={3}>
-                <Text as="h3" textStyle="cardTitle" color="text">{t('pastoCerto.fillTitle')}</Text>
+                <HStack justify="space-between" align="baseline" gap={3} wrap="wrap">
+                    <Text as="h3" textStyle="cardTitle" color="text">{t('pastoCerto.fillTitle')}</Text>
+                    <Link href="https://www.pastocerto.com/" target="_blank" rel="noopener noreferrer" color="primary" textStyle="label">
+                        {t('pastoCerto.openSite')}
+                        <MdOpenInNew aria-hidden="true" />
+                    </Link>
+                </HStack>
                 <FormField label={t('pastoCerto.linkLabel')} helpText={t('pastoCerto.linkHint')} errorText={error ?? undefined}>
                     <HStack gap={2} w="full">
                         <Input

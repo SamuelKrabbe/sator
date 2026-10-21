@@ -48,32 +48,39 @@ export function RecordHeader({ parentTo, parentLabel, name, logo, facts, actions
 
 // Editar plus the ⋮ menu, as every record page carries them. Below md a labelled
 // button costs the name its row, so it is a pencil the size of the ⋮ beside it.
+// Every edit on a record page has one look, so a section's edit reads as a sibling of
+// the record's own.
+export function EditAction({ label, onEdit, disabled }: { label: string; onEdit: () => void; disabled?: boolean }) {
+    const isWide = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
+    return isWide ? (
+        <Button size="sm" variant="outline" borderColor="outline" color="primary" textStyle="label" disabled={disabled} onClick={onEdit}>
+            {label}
+        </Button>
+    ) : (
+        <IconButton
+            size="xs"
+            {...touchTarget("xs")}
+            variant="ghost"
+            color="muted"
+            borderRadius="control"
+            aria-label={label}
+            _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
+            disabled={disabled}
+            onClick={onEdit}
+        >
+            <MdEdit />
+        </IconButton>
+    );
+}
+
 export function RecordActions({ editLabel, onEdit, menu }: {
     editLabel: string;
     onEdit: () => void;
     menu: CardAction[];
 }) {
-    const isWide = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
     return (
         <>
-            {isWide ? (
-                <Button size="sm" variant="outline" borderColor="outline" color="primary" textStyle="label" onClick={onEdit}>
-                    {editLabel}
-                </Button>
-            ) : (
-                <IconButton
-                    size="xs"
-                    {...touchTarget("xs")}
-                    variant="ghost"
-                    color="muted"
-                    borderRadius="control"
-                    aria-label={editLabel}
-                    _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
-                    onClick={onEdit}
-                >
-                    <MdEdit />
-                </IconButton>
-            )}
+            <EditAction label={editLabel} onEdit={onEdit} />
             <CardActions actions={menu} />
         </>
     );

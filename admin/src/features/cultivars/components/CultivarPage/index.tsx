@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Badge, Button, Flex, Grid, Link, Stack, Text } from "@chakra-ui/react";
-import { MdDeleteOutline, MdEdit, MdOpenInNew, MdSearchOff } from "react-icons/md";
+import { Badge, Flex, Grid, Link, Stack, Text } from "@chakra-ui/react";
+import { MdDeleteOutline, MdOpenInNew, MdSearchOff } from "react-icons/md";
 import { ConfirmDialog, EmptyState, LoadingState } from "@/components/common";
-import { RecordActions, RecordHeader } from "@/components/common/recordPage";
+import { EditAction, RecordActions, RecordHeader } from "@/components/common/recordPage";
 import { toaster } from "@/components/ui";
 // Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
 import { usePageHeader } from "@/components/layout/PageHeaderContext";
@@ -177,16 +177,11 @@ export function CultivarPage() {
 
             <Flex align="center" justify="space-between" gap={3} wrap="wrap">
                 <Text as="h2" textStyle="sectionTitle" color="text">{t('cultivarPage.detailsTitle')}</Text>
-                <Button
-                    variant="outline"
-                    borderColor="outline"
-                    color="primary"
+                <EditAction
+                    label={t('cultivarPage.editDetails')}
                     disabled={isDetailsLoading}
-                    onClick={() => setEditingDetails(true)}
-                >
-                    <MdEdit aria-hidden="true" />
-                    {t('cultivarPage.editDetails')}
-                </Button>
+                    onEdit={() => setEditingDetails(true)}
+                />
             </Flex>
 
             <Grid templateColumns={{ base: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" }} gap={6} alignItems="start">

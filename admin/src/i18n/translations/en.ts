@@ -324,6 +324,7 @@ export const en = {
     fillTitle: 'Fill from Pasto Certo',
     linkLabel: "Cultivar's Pasto Certo link",
     linkHint: "Open the cultivar on pastocerto.com and copy the page's address.",
+    openSite: "Open Pasto Certo",
     fillButton: 'Fill',
     reading: 'Reading the Pasto Certo page. This can take up to 45 seconds.',
     readDone: 'Read from Pasto Certo: {{cultivar}}. Check the values and save.',

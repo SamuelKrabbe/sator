@@ -322,6 +322,7 @@ export const pt = {
     fillTitle: 'Preencher pelo Pasto Certo',
     linkLabel: 'Link da cultivar no Pasto Certo',
     linkHint: 'Abra a cultivar em pastocerto.com e copie o endereço da página.',
+    openSite: 'Abrir o Pasto Certo',
     fillButton: 'Preencher',
     reading: 'Lendo a página do Pasto Certo. Pode levar até 45 segundos.',
     readDone: 'Lido do Pasto Certo: {{cultivar}}. Confira os valores e salve.',

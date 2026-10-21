@@ -299,6 +299,22 @@ describe('CultivarPage', () => {
     }
   })
 
+  it('links to Pasto Certo in a new tab, to find the page to paste', async () => {
+    const spy = atDesktop()
+    try {
+      getByIDMock.mockResolvedValue(served(A, details('d-a', A.id)))
+      const user = userEvent.setup()
+
+      renderAt(`/cultivars/${A.id}`)
+      const dialog = await openDetails(user)
+      const link = within(dialog).getByRole('link', { name: lookup(pt, 'pastoCerto.openSite') })
+      expect(link).toHaveAttribute('href', 'https://www.pastocerto.com/')
+      expect(link).toHaveAttribute('target', '_blank')
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
   it('refuses a link that is not a Pasto Certo cultivar page without calling the API', async () => {
     const spy = atDesktop()
     try {
