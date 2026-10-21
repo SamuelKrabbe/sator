@@ -45,6 +45,7 @@ var (
 	ErrInvalidDate             = errors.New("date must be YYYY-MM-DD")
 	ErrInvalidSourceURL        = errors.New("source url must be an http or https link")
 	ErrSourceTitleTooLong      = errors.New("source title is too long")
+	ErrTooManySources          = errors.New("a cultivar cites at most 10 sources")
 
 	ErrSlugUnavailable            = errors.New("slug already in use")
 	ErrPartnerNameRequired        = errors.New("partner name is required")
@@ -142,6 +143,7 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrInvalidSourceURL),
 		errors.Is(err, ErrPastoCertoURLInvalid),
 		errors.Is(err, ErrSourceTitleTooLong),
+		errors.Is(err, ErrTooManySources),
 		errors.Is(err, ErrIDRequired),
 		errors.Is(err, ErrInvalidID),
 		errors.Is(err, ErrMissingFields),
@@ -313,6 +315,8 @@ func Code(err error) string {
 		return "pasto_certo_page_unrecognised"
 	case errors.Is(err, ErrSourceTitleTooLong):
 		return "source_title_too_long"
+	case errors.Is(err, ErrTooManySources):
+		return "too_many_sources"
 	case errors.Is(err, ErrPmsOutOfRange):
 		return "pms_out_of_range"
 	case errors.Is(err, ErrPmsTooPrecise):

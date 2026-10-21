@@ -5,7 +5,7 @@ INSERT INTO cultivar_details (
     dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g,
     ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease,
     seeding_rate_kg_spv_ha, target_plants_m2, sowing_depth_cm,
-    source, source_title, source_url, source_checked_on,
+    sources,
     created_by, updated_by
 )
 VALUES (
@@ -14,8 +14,8 @@ VALUES (
     $10, $11, $12, $13,
     $14, $15, $16, $17,
     $18, $19, $20,
-    $21, $22, $23, $24,
-    $25, $26
+    $21,
+    $22, $23
 )
 RETURNING *;
 
@@ -50,11 +50,8 @@ SET
     seeding_rate_kg_spv_ha = $18,
     target_plants_m2 = $19,
     sowing_depth_cm = $20,
-    source = $21,
-    source_title = $22,
-    source_url = $23,
-    source_checked_on = $24,
-    updated_by = $25,
+    sources = $21,
+    updated_by = $22,
     updated_at = now()
 WHERE cultivar_id = $1
 RETURNING *;

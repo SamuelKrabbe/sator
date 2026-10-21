@@ -1,6 +1,7 @@
 package cultivar
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"strings"
@@ -50,10 +51,9 @@ func ToDetailsResponse(m CultivarDetailsModel) CultivarDetailsResponse {
 	if uses == nil {
 		uses = []string{}
 	}
-	var checkedOn *string
-	if m.SourceCheckedOn != nil {
-		d := m.SourceCheckedOn.Format(time.DateOnly)
-		checkedOn = &d
+	sources := make([]DetailsSourceResponse, 0, len(m.Sources))
+	for _, src := range m.Sources {
+		sources = append(sources, DetailsSourceResponse(src))
 	}
 	return CultivarDetailsResponse{
 		ID:                    m.ID.String(),
@@ -77,10 +77,7 @@ func ToDetailsResponse(m CultivarDetailsModel) CultivarDetailsResponse {
 		SeedingRateKgSpvHa:    numRangeToResponse(m.SeedingRateKgSpvHa),
 		TargetPlantsM2:        numRangeToResponse(m.TargetPlantsM2),
 		SowingDepthCm:         numRangeToResponse(m.SowingDepthCm),
-		Source:                m.Source,
-		SourceTitle:           m.SourceTitle,
-		SourceURL:             m.SourceURL,
-		SourceCheckedOn:       checkedOn,
+		Sources:               sources,
 		CreatedBy:             m.CreatedBy.String(),
 		UpdatedBy:             m.UpdatedBy.String(),
 		CreatedAt:             m.CreatedAt.Format(time.RFC3339),
@@ -88,7 +85,11 @@ func ToDetailsResponse(m CultivarDetailsModel) CultivarDetailsResponse {
 	}
 }
 
-func FromDetailsDB(d sqlc.CultivarDetail) CultivarDetailsModel {
+func FromDetailsDB(d sqlc.CultivarDetail) (CultivarDetailsModel, error) {
+	sources, err := sourcesFromDB(d.Sources)
+	if err != nil {
+		return CultivarDetailsModel{}, err
+	}
 	return CultivarDetailsModel{
 		ID:                    d.ID,
 		CultivarID:            d.CultivarID,
@@ -111,15 +112,12 @@ func FromDetailsDB(d sqlc.CultivarDetail) CultivarDetailsModel {
 		SeedingRateKgSpvHa:    numericRangeToModel(d.SeedingRateKgSpvHa),
 		TargetPlantsM2:        numericRangeToModel(d.TargetPlantsM2),
 		SowingDepthCm:         numericRangeToModel(d.SowingDepthCm),
-		Source:                d.Source,
-		SourceTitle:           d.SourceTitle,
-		SourceURL:             d.SourceUrl,
-		SourceCheckedOn:       dateToModel(d.SourceCheckedOn),
+		Sources:               sources,
 		CreatedBy:             d.CreatedBy,
 		UpdatedBy:             d.UpdatedBy,
 		CreatedAt:             d.CreatedAt,
 		UpdatedAt:             d.UpdatedAt,
-	}
+	}, nil
 }
 
 // uses is NOT NULL, so an absent list is stored empty.
@@ -130,7 +128,11 @@ func usesForDB(uses []string) []string {
 	return uses
 }
 
-func ToDetailsCreateParams(m CultivarDetailsModel) sqlc.CreateCultivarDetailsParams {
+func ToDetailsCreateParams(m CultivarDetailsModel) (sqlc.CreateCultivarDetailsParams, error) {
+	sources, err := sourcesForDB(m.Sources)
+	if err != nil {
+		return sqlc.CreateCultivarDetailsParams{}, err
+	}
 	return sqlc.CreateCultivarDetailsParams{
 		CultivarID:            m.CultivarID,
 		Uses:                  usesForDB(m.Uses),
@@ -152,16 +154,17 @@ func ToDetailsCreateParams(m CultivarDetailsModel) sqlc.CreateCultivarDetailsPar
 		SeedingRateKgSpvHa:    ToPgRange(m.SeedingRateKgSpvHa),
 		TargetPlantsM2:        ToPgRange(m.TargetPlantsM2),
 		SowingDepthCm:         ToPgRange(m.SowingDepthCm),
-		Source:                m.Source,
-		SourceTitle:           m.SourceTitle,
-		SourceUrl:             m.SourceURL,
-		SourceCheckedOn:       dateToDB(m.SourceCheckedOn),
+		Sources:               sources,
 		CreatedBy:             m.CreatedBy,
 		UpdatedBy:             m.UpdatedBy,
-	}
+	}, nil
 }
 
-func ToDetailsUpdateParams(m CultivarDetailsModel) sqlc.UpdateCultivarDetailsParams {
+func ToDetailsUpdateParams(m CultivarDetailsModel) (sqlc.UpdateCultivarDetailsParams, error) {
+	sources, err := sourcesForDB(m.Sources)
+	if err != nil {
+		return sqlc.UpdateCultivarDetailsParams{}, err
+	}
 	return sqlc.UpdateCultivarDetailsParams{
 		CultivarID:            m.CultivarID,
 		Uses:                  usesForDB(m.Uses),
@@ -183,12 +186,9 @@ func ToDetailsUpdateParams(m CultivarDetailsModel) sqlc.UpdateCultivarDetailsPar
 		SeedingRateKgSpvHa:    ToPgRange(m.SeedingRateKgSpvHa),
 		TargetPlantsM2:        ToPgRange(m.TargetPlantsM2),
 		SowingDepthCm:         ToPgRange(m.SowingDepthCm),
-		Source:                m.Source,
-		SourceTitle:           m.SourceTitle,
-		SourceUrl:             m.SourceURL,
-		SourceCheckedOn:       dateToDB(m.SourceCheckedOn),
+		Sources:               sources,
 		UpdatedBy:             m.UpdatedBy,
-	}
+	}, nil
 }
 
 // Parses and normalises; options, signs and range order are validateDetails' job.
@@ -235,7 +235,7 @@ func FromDetailsRequest(req *CultivarDetailsRequest, cultivarID, actorID uuid.UU
 		scales[i] = n
 	}
 
-	checkedOn, err := parseDate(req.SourceCheckedOn, "source_checked_on")
+	sources, err := sourcesFromRequest(req.Sources)
 	if err != nil {
 		return CultivarDetailsModel{}, err
 	}
@@ -261,10 +261,7 @@ func FromDetailsRequest(req *CultivarDetailsRequest, cultivarID, actorID uuid.UU
 		SeedingRateKgSpvHa:    ranges[4],
 		TargetPlantsM2:        ranges[5],
 		SowingDepthCm:         ranges[6],
-		Source:                blankToNil(req.Source),
-		SourceTitle:           blankToNil(req.SourceTitle),
-		SourceURL:             blankToNil(req.SourceURL),
-		SourceCheckedOn:       checkedOn,
+		Sources:               sources,
 		CreatedBy:             actorID,
 		UpdatedBy:             actorID,
 	}, nil
@@ -281,7 +278,7 @@ func ToWithDetailsResponse(c CultivarWithDetailsModel) CultivarWithDetailsRespon
 	return resp
 }
 
-func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) CultivarWithDetailsModel {
+func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) (CultivarWithDetailsModel, error) {
 	model := CultivarWithDetailsModel{
 		Cultivar: CultivarModel{
 			ID:        row.ID,
@@ -296,7 +293,11 @@ func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) CultivarWithDeta
 	}
 	// LEFT JOIN: no details row leaves every d.* column NULL, the id included.
 	if row.DetailsID == nil {
-		return model
+		return model, nil
+	}
+	sources, err := sourcesFromDB(row.Sources)
+	if err != nil {
+		return CultivarWithDetailsModel{}, err
 	}
 
 	details := CultivarDetailsModel{
@@ -321,10 +322,7 @@ func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) CultivarWithDeta
 		SeedingRateKgSpvHa:    numericRangeToModel(row.SeedingRateKgSpvHa),
 		TargetPlantsM2:        numericRangeToModel(row.TargetPlantsM2),
 		SowingDepthCm:         numericRangeToModel(row.SowingDepthCm),
-		Source:                row.Source,
-		SourceTitle:           row.SourceTitle,
-		SourceURL:             row.SourceUrl,
-		SourceCheckedOn:       dateToModel(row.SourceCheckedOn),
+		Sources:               sources,
 	}
 	if row.DetailsCreatedBy != nil {
 		details.CreatedBy = *row.DetailsCreatedBy
@@ -339,11 +337,11 @@ func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) CultivarWithDeta
 		details.UpdatedAt = *row.DetailsUpdatedAt
 	}
 	model.Details = &details
-	return model
+	return model, nil
 }
 
 // The two join queries select the same columns, so their rows convert directly.
-func FromListWithDetailsRow(row sqlc.ListCultivarsWithDetailsRow) CultivarWithDetailsModel {
+func FromListWithDetailsRow(row sqlc.ListCultivarsWithDetailsRow) (CultivarWithDetailsModel, error) {
 	return FromWithDetailsRow(sqlc.GetCultivarWithDetailsByIDRow(row))
 }
 
@@ -398,19 +396,49 @@ func parseDate(v *string, field string) (*time.Time, error) {
 	return &t, nil
 }
 
-func dateToModel(d pgtype.Date) *time.Time {
-	if !d.Valid {
-		return nil
+// Type stays as sent, blank included, for validateDetails to reject with a code.
+func sourcesFromRequest(req []DetailsSourceRequest) ([]DetailsSource, error) {
+	out := make([]DetailsSource, 0, len(req))
+	for i, r := range req {
+		checkedOn, err := parseDate(r.CheckedOn, fmt.Sprintf("sources[%d].checked_on", i))
+		if err != nil {
+			return nil, err
+		}
+		var day *string
+		if checkedOn != nil {
+			d := checkedOn.Format(time.DateOnly)
+			day = &d
+		}
+		src := DetailsSource{Title: blankToNil(r.Title), URL: blankToNil(r.URL), CheckedOn: day}
+		if r.Type != nil {
+			src.Type = strings.TrimSpace(*r.Type)
+		}
+		out = append(out, src)
 	}
-	t := d.Time
-	return &t
+	return out, nil
 }
 
-func dateToDB(t *time.Time) pgtype.Date {
-	if t == nil {
-		return pgtype.Date{}
+func sourcesFromDB(raw []byte) ([]DetailsSource, error) {
+	var sources []DetailsSource
+	if len(raw) == 0 {
+		return sources, nil
 	}
-	return pgtype.Date{Time: *t, Valid: true}
+	if err := json.Unmarshal(raw, &sources); err != nil {
+		return nil, fmt.Errorf("decoding stored sources: %w", err)
+	}
+	return sources, nil
+}
+
+// sources is NOT NULL, so an absent list is stored empty.
+func sourcesForDB(sources []DetailsSource) (json.RawMessage, error) {
+	if sources == nil {
+		sources = []DetailsSource{}
+	}
+	raw, err := json.Marshal(sources)
+	if err != nil {
+		return nil, fmt.Errorf("encoding sources: %w", err)
+	}
+	return raw, nil
 }
 
 func ToNumericRange(r *NumericRangeRequest) (pgtype.Range[pgtype.Numeric], error) {

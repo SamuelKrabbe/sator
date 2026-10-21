@@ -36,13 +36,14 @@ function raw(name: unknown, extra: Partial<RawEntry> = {}): RawEntry {
 }
 
 const FILLED = {
-  uses: ['pastejo'], growth_cycle: 'perene', source: 'embrapa', source_title: 'Pasto Certo',
+  uses: ['pastejo'], growth_cycle: 'perene',
+  sources: [{ type: 'embrapa', title: 'Pasto Certo', url: 'https://www.pastocerto.com/details/zuri', checked_on: '2026-10-20' }],
   drought_tolerance: 4, dm_yield_t_ha_year: { lower: '8', upper: '20' },
 } as const;
 
 describe('toDetailsRequest', () => {
   it('sends every key of the request and none of the record bookkeeping', () => {
-    const dto = toDetailsRequest({ ...FILLED, uses: ['pastejo'], id: 'x', created_by: 'u' } as CultivarDetailsResponse);
+    const dto = toDetailsRequest({ ...FILLED, uses: ['pastejo'], id: 'x', created_by: 'u' } as never);
     expect(dto).not.toHaveProperty('id');
     expect(dto).not.toHaveProperty('created_by');
     expect(dto.drought_tolerance).toBe(4);
@@ -51,11 +52,19 @@ describe('toDetailsRequest', () => {
     expect(dto.dm_yield_t_ha_year).toEqual({ lower: '8', upper: '20' });
   });
 
-  // detailsToForm starts a blank form as Embrapa and today for staff to fill; a file keeps what it has.
-  it('does not invent a source or a date the record lacks', () => {
-    const dto = toDetailsRequest({});
-    expect(dto.source).toBeNull();
-    expect(dto.source_checked_on).toBeNull();
+  // detailsToForm starts a blank form with an Embrapa citation for staff to fill; a file keeps what it has.
+  it('does not invent a source the record lacks', () => {
+    expect(toDetailsRequest({}).sources).toEqual([]);
+  });
+
+  it('keeps the sources in the order the record has them', () => {
+    const dto = toDetailsRequest({
+      sources: [
+        { type: 'unipasto', title: ' B ', url: null, checked_on: null },
+        { type: 'embrapa', title: 'A', url: null, checked_on: null },
+      ],
+    });
+    expect(dto.sources.map((s) => s.title)).toEqual(['B', 'A']);
   });
 });
 
@@ -64,11 +73,11 @@ describe('buildDetailsFile', () => {
     const file = buildDetailsFile([
       withDetails('Zuri', { ...FILLED, id: 'dz' } as never, { is_brs: true, species: 'Megathyrsus maximus' }),
       withDetails('Marandu', null, { species: 'Urochloa brizantha' }),
-      withDetails('Aruanã', { source: 'unipasto' }),
+      withDetails('Aruanã', { sources: [{ type: 'unipasto', title: null, url: null, checked_on: null }] }),
     ], NOW);
 
     expect(file.format).toBe('sator-cultivar-details');
-    expect(file.version).toBe(1);
+    expect(file.version).toBe(2);
     expect(file.exported_at).toBe('2026-10-20T15:30:00.000Z');
     expect(file.cultivars.map((c) => c.name)).toEqual(['Aruanã', 'Marandu', 'Zuri']);
     expect(file.cultivars[1]).toEqual({ name: 'Marandu', is_brs: false, species: 'Urochloa brizantha', details: null });
@@ -98,7 +107,7 @@ describe('detailsFileName', () => {
 
 describe('parseDetailsFile', () => {
   const envelope = (over: Record<string, unknown> = {}) => JSON.stringify({
-    format: 'sator-cultivar-details', version: 1, exported_at: '', cultivars: [], ...over,
+    format: 'sator-cultivar-details', version: 2, exported_at: '', cultivars: [], ...over,
   });
 
   it('rejects text that is not JSON', () => {
@@ -111,8 +120,9 @@ describe('parseDetailsFile', () => {
     expect(parseDetailsFile(envelope({ format: 'other' }))).toMatchObject({ ok: false, error: 'wrongFormat' });
   });
 
-  it('rejects any version but 1 and says which', () => {
-    expect(parseDetailsFile(envelope({ version: 2 }))).toEqual({ ok: false, error: 'wrongVersion', version: 2 });
+  it('rejects any version but 2 and says which, a v1 file included', () => {
+    expect(parseDetailsFile(envelope({ version: 1 }))).toEqual({ ok: false, error: 'wrongVersion', version: 1 });
+    expect(parseDetailsFile(envelope({ version: 3 }))).toEqual({ ok: false, error: 'wrongVersion', version: 3 });
     expect(parseDetailsFile(envelope({ version: undefined }))).toMatchObject({ ok: false, error: 'wrongVersion' });
   });
 
@@ -158,14 +168,45 @@ describe('readDetails', () => {
     ['uses that is not a list', { uses: 'pastejo' }, 'uses'],
     ['an unknown cycle', { growth_cycle: 'bienal' }, 'growth_cycle'],
     ['an unknown propagation', { propagation: 'cutting' }, 'propagation'],
-    ['an unknown source', { source: 'wikipedia' }, 'source'],
+    ['sources that is not a list', { sources: 'embrapa' }, 'sources'],
+    ['a source that is not an object', { sources: ['embrapa'] }, 'sources'],
+    ['a source of an unknown type', { sources: [{ type: 'wikipedia' }] }, 'sources'],
+    ['a source with no type', { sources: [{ title: 'x' }] }, 'sources'],
+    ['more than ten sources', { sources: Array.from({ length: 11 }, () => ({ type: 'other' })) }, 'sources'],
     ['a range that is not an object', { dm_yield_t_ha_year: '8-20' }, 'dm_yield_t_ha_year'],
     ['a range bound that is not text', { dm_yield_t_ha_year: { lower: {}, upper: null } }, 'dm_yield_t_ha_year'],
-    ['a date that does not exist', { source_checked_on: '2026-02-31' }, 'source_checked_on'],
-    ['a date in another shape', { source_checked_on: '20/10/2026' }, 'source_checked_on'],
-    ['a title that is not text', { source_title: 3 }, 'source_title'],
+    ['a source date that does not exist', { sources: [{ type: 'other', checked_on: '2026-02-31' }] }, 'sources'],
+    ['a source date in another shape', { sources: [{ type: 'other', checked_on: '20/10/2026' }] }, 'sources'],
+    ['a source title that is not text', { sources: [{ type: 'other', title: 3 }] }, 'sources'],
+    ['a source link that is not text', { sources: [{ type: 'other', url: {} }] }, 'sources'],
   ])('refuses %s', (_label, input, field) => {
     expect(readDetails(input)).toEqual({ ok: false, issue: { code: 'invalidValue', field } });
+  });
+
+  it('reads sources in order, keeping only their four keys and reading a missing text as null', () => {
+    const read = readDetails({
+      sources: [
+        { type: 'unipasto', title: 'Ficha', url: 'https://unipasto.com.br/x', checked_on: '2026-02-28', extra: 1 },
+        { type: 'other' },
+      ],
+    });
+    expect(read).toEqual({
+      ok: true,
+      details: {
+        sources: [
+          { type: 'unipasto', title: 'Ficha', url: 'https://unipasto.com.br/x', checked_on: '2026-02-28' },
+          { type: 'other', title: null, url: null, checked_on: null },
+        ],
+      },
+    });
+  });
+
+  it('reads a null sources as an empty list, which clears them', () => {
+    expect(readDetails({ sources: null })).toEqual({ ok: true, details: { sources: [] } });
+  });
+
+  it('ignores the single-source keys of a version 1 file', () => {
+    expect(readDetails({ source: 'embrapa', source_title: 'x' })).toEqual({ ok: true, details: {} });
   });
 
   it('refuses details that are not an object', () => {
@@ -215,7 +256,7 @@ describe('planImport', () => {
     expect(plan.entries[0].details?.drought_tolerance).toBe(5);
     expect(plan.entries[0].details?.cold_tolerance).toBeNull();
     expect(plan.entries[0].details?.uses).toEqual([]);
-    expect(plan.entries[0].details?.source).toBeNull();
+    expect(plan.entries[0].details?.sources).toEqual([]);
   });
 
   it('keeps what the record has where a partial file is silent', () => {
@@ -225,7 +266,35 @@ describe('planImport', () => {
     expect(entry.details?.cold_tolerance).toBe(2);
     expect(entry.details?.drought_tolerance).toBe(4);
     expect(entry.details?.dm_yield_t_ha_year).toEqual({ lower: '8', upper: '20' });
-    expect(entry.details?.source_title).toBe('Pasto Certo');
+    expect(entry.details?.sources[0].title).toBe('Pasto Certo');
+  });
+
+  it('replaces the stored sources with the file list, clears them on null and keeps them when omitted', () => {
+    const entry = (details: object) => planImport([
+      raw('Zuri', { is_brs: true, species: 'Megathyrsus maximus', details }),
+    ], local, SPECIES);
+
+    const replaced = entry({ sources: [{ type: 'unipasto', title: 'Ficha', url: null, checked_on: null }] });
+    expect(replaced.entries[0].detailsAction).toBe('update');
+    expect(replaced.entries[0].details?.sources).toEqual([{ type: 'unipasto', title: 'Ficha', url: null, checked_on: null }]);
+
+    const cleared = entry({ sources: null });
+    expect(cleared.entries[0].details?.sources).toEqual([]);
+    expect(cleared.entries[0].details?.drought_tolerance).toBe(4);
+
+    expect(entry({ cold_tolerance: 2 }).entries[0].details?.sources).toEqual(zuriDetails.sources);
+  });
+
+  it('sees a reordered source list as a change', () => {
+    const a = { type: 'embrapa', title: 'A', url: null, checked_on: null } as const;
+    const b = { type: 'unipasto', title: 'B', url: null, checked_on: null } as const;
+    const stored = [withDetails('Zuri', { ...FILLED, sources: [a, b] } as never, { is_brs: true, species: 'Megathyrsus maximus' })];
+    const plan = (sources: unknown[]) => planImport([
+      raw('Zuri', { is_brs: true, species: 'Megathyrsus maximus', details: { sources } }),
+    ], stored, SPECIES);
+
+    expect(plan([a, b]).unchanged).toBe(1);
+    expect(plan([b, a]).entries[0].detailsAction).toBe('update');
   });
 
   it('sees a change in a range bound alone', () => {
@@ -312,12 +381,24 @@ describe('planImport', () => {
   it('applies the details form checks and skips the entry', () => {
     const plan = planImport([
       raw('Marandu', { details: { dm_yield_t_ha_year: { lower: '30', upper: '3' } } }),
-      raw('Zuri', { is_brs: true, species: 'Megathyrsus maximus', details: { source_url: 'pastocerto.com' } }),
+      raw('Zuri', { is_brs: true, species: 'Megathyrsus maximus', details: { sources: [{ type: 'other', url: 'pastocerto.com' }] } }),
     ], local, SPECIES);
     expect(plan.entries).toEqual([]);
     expect(plan.invalid).toEqual([
       { name: 'Marandu', issue: { code: 'rangeInvertedError', field: 'dm_yield_t_ha_year' } },
-      { name: 'Zuri', issue: { code: 'invalidSourceUrlError', field: 'source_url' } },
+      { name: 'Zuri', issue: { code: 'invalidSourceUrlError', field: 'sources' } },
+    ]);
+  });
+
+  it('reports a bad source entry against the sources field', () => {
+    const plan = planImport([
+      raw('Marandu', { details: { sources: [{ type: 'wikipedia' }] } }),
+      raw('Zuri', { is_brs: true, species: 'Megathyrsus maximus', details: { sources: [{ type: 'other', title: 'é'.repeat(201) }] } }),
+    ], local, SPECIES);
+    expect(plan.entries).toEqual([]);
+    expect(plan.invalid).toEqual([
+      { name: 'Marandu', issue: { code: 'invalidValue', field: 'sources' } },
+      { name: 'Zuri', issue: { code: 'sourceTitleTooLongError', field: 'sources' } },
     ]);
   });
 

@@ -1,4 +1,4 @@
-import type { CultivarUse, DetailsSource, RangeKey, ScaleKey } from "@/features/cultivars";
+import type { CultivarUse, RangeKey, ScaleKey, SourceType } from "@/features/cultivars";
 import type { DictKey } from "@/i18n";
 
 export const USE_LABELS: Record<CultivarUse, DictKey> = {
@@ -9,7 +9,7 @@ export const USE_LABELS: Record<CultivarUse, DictKey> = {
     silagem: 'cultivarsDetails.useSilagem',
 };
 
-export const SOURCE_LABELS: Record<DetailsSource, DictKey> = {
+export const SOURCE_LABELS: Record<SourceType, DictKey> = {
     embrapa: 'cultivarsDetails.sourceEmbrapa',
     unipasto: 'cultivarsDetails.sourceUnipasto',
     other: 'cultivarsDetails.sourceOther',
@@ -71,10 +71,7 @@ const DETAIL_LABELS: Record<string, DictKey> = {
     uses: 'cultivarsDetails.uses',
     growth_cycle: 'cultivarsDetails.growthCycle',
     propagation: 'cultivarsDetails.propagation',
-    source: 'cultivarsDetails.source',
-    source_title: 'cultivarsDetails.sourceTitle',
-    source_url: 'cultivarsDetails.sourceUrl',
-    source_checked_on: 'cultivarsDetails.sourceCheckedOn',
+    sources: 'cultivarsDetails.sources',
 };
 
 // What the API answers a refused details save with, as the message staff read.
@@ -84,6 +81,7 @@ export const SAVE_ERRORS: Record<string, DictKey> = {
     percent_out_of_range: 'cultivarsDetails.percentOutOfRangeError',
     invalid_source_url: 'cultivarsDetails.invalidSourceUrlError',
     source_title_too_long: 'cultivarsDetails.sourceTitleTooLongError',
+    too_many_sources: 'cultivarsDetails.tooManySourcesError',
     invalid_date: 'cultivarsDetails.invalidDateError',
 };
 

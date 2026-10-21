@@ -566,9 +566,12 @@ type detailsPayload struct {
 		Lower string `json:"lower"`
 		Upper string `json:"upper"`
 	} `json:"seeding_rate_kg_spv_ha"`
-	Source          *string `json:"source"`
-	SourceURL       *string `json:"source_url"`
-	SourceCheckedOn *string `json:"source_checked_on"`
+	Sources []struct {
+		Type      string  `json:"type"`
+		Title     *string `json:"title"`
+		URL       *string `json:"url"`
+		CheckedOn *string `json:"checked_on"`
+	} `json:"sources"`
 }
 
 func TestCultivarDetailsCRUD(t *testing.T) {
@@ -605,9 +608,10 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 		"uses":                   []string{"pastejo", "feno"},
 		"fertility_requirement":  4,
 		"seeding_rate_kg_spv_ha": map[string]string{"lower": "3", "upper": "4.5"},
-		"source":                 "embrapa",
-		"source_url":             "https://www.pastocerto.com/details/1/marandu",
-		"source_checked_on":      "2026-10-19",
+		"sources": []map[string]any{
+			{"type": "embrapa", "title": "Pasto Certo", "url": "https://www.pastocerto.com/details/1/marandu", "checked_on": "2026-10-19"},
+			{"type": "other", "title": "IZ/APTA"},
+		},
 	})
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("creating cultivar details failed: %d %s", resp.StatusCode, body.Error)
@@ -615,7 +619,8 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 	created := mustField[detailsPayload](t, body.Data)
 	if len(created.Uses) != 2 || created.FertilityRequirement == nil || *created.FertilityRequirement != 4 ||
 		created.SeedingRateKgSpvHa == nil || created.SeedingRateKgSpvHa.Upper != "4.5" ||
-		created.SourceCheckedOn == nil || *created.SourceCheckedOn != "2026-10-19" {
+		len(created.Sources) != 2 || created.Sources[0].CheckedOn == nil || *created.Sources[0].CheckedOn != "2026-10-19" ||
+		created.Sources[1].Type != "other" || created.Sources[1].URL != nil {
 		t.Fatalf("created = %+v, want every sent field back", created)
 	}
 
@@ -627,7 +632,8 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 	joined := mustField[struct {
 		Details detailsPayload `json:"details"`
 	}](t, body.Data)
-	if joined.Details.SourceURL == nil || *joined.Details.SourceURL != "https://www.pastocerto.com/details/1/marandu" || len(joined.Details.Uses) != 2 {
+	if len(joined.Details.Sources) != 2 || joined.Details.Sources[0].URL == nil ||
+		*joined.Details.Sources[0].URL != "https://www.pastocerto.com/details/1/marandu" || len(joined.Details.Uses) != 2 {
 		t.Fatalf("joined details = %+v, want the saved source and uses", joined.Details)
 	}
 
@@ -636,7 +642,7 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 		t.Fatalf("update details failed: %d %s", resp.StatusCode, body.Error)
 	}
 	replaced := mustField[detailsPayload](t, body.Data)
-	if replaced.Uses == nil || len(replaced.Uses) != 0 || replaced.Source != nil || *replaced.FertilityRequirement != 5 {
+	if replaced.Uses == nil || len(replaced.Uses) != 0 || replaced.Sources == nil || len(replaced.Sources) != 0 || *replaced.FertilityRequirement != 5 {
 		t.Fatalf("replaced = %+v, want the omitted fields cleared and uses an empty list", replaced)
 	}
 

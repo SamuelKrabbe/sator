@@ -110,7 +110,7 @@ SELECT
     d.dm_yield_t_ha_year, d.crude_protein_pct, d.stocking_rate_ua_ha, d.daily_gain_g,
     d.ground_cover_speed, d.desiccation_ease, d.shade_tolerance, d.intercropping_ease,
     d.seeding_rate_kg_spv_ha, d.target_plants_m2, d.sowing_depth_cm,
-    d.source, d.source_title, d.source_url, d.source_checked_on,
+    d.sources,
     d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
 FROM cultivars c
 LEFT JOIN cultivar_details d ON d.cultivar_id = c.id
@@ -146,10 +146,7 @@ type GetCultivarWithDetailsByIDRow struct {
 	SeedingRateKgSpvHa    pgtype.Range[pgtype.Numeric] `json:"seeding_rate_kg_spv_ha"`
 	TargetPlantsM2        pgtype.Range[pgtype.Numeric] `json:"target_plants_m2"`
 	SowingDepthCm         pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
-	Source                *string                      `json:"source"`
-	SourceTitle           *string                      `json:"source_title"`
-	SourceUrl             *string                      `json:"source_url"`
-	SourceCheckedOn       pgtype.Date                  `json:"source_checked_on"`
+	Sources               []byte                       `json:"sources"`
 	DetailsCreatedBy      *uuid.UUID                   `json:"details_created_by"`
 	DetailsUpdatedBy      *uuid.UUID                   `json:"details_updated_by"`
 	DetailsCreatedAt      *time.Time                   `json:"details_created_at"`
@@ -188,10 +185,7 @@ func (q *Queries) GetCultivarWithDetailsByID(ctx context.Context, id uuid.UUID) 
 		&i.SeedingRateKgSpvHa,
 		&i.TargetPlantsM2,
 		&i.SowingDepthCm,
-		&i.Source,
-		&i.SourceTitle,
-		&i.SourceUrl,
-		&i.SourceCheckedOn,
+		&i.Sources,
 		&i.DetailsCreatedBy,
 		&i.DetailsUpdatedBy,
 		&i.DetailsCreatedAt,
@@ -243,7 +237,7 @@ SELECT
     d.dm_yield_t_ha_year, d.crude_protein_pct, d.stocking_rate_ua_ha, d.daily_gain_g,
     d.ground_cover_speed, d.desiccation_ease, d.shade_tolerance, d.intercropping_ease,
     d.seeding_rate_kg_spv_ha, d.target_plants_m2, d.sowing_depth_cm,
-    d.source, d.source_title, d.source_url, d.source_checked_on,
+    d.sources,
     d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
 FROM cultivars c
 LEFT JOIN cultivar_details d ON d.cultivar_id = c.id
@@ -279,10 +273,7 @@ type ListCultivarsWithDetailsRow struct {
 	SeedingRateKgSpvHa    pgtype.Range[pgtype.Numeric] `json:"seeding_rate_kg_spv_ha"`
 	TargetPlantsM2        pgtype.Range[pgtype.Numeric] `json:"target_plants_m2"`
 	SowingDepthCm         pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
-	Source                *string                      `json:"source"`
-	SourceTitle           *string                      `json:"source_title"`
-	SourceUrl             *string                      `json:"source_url"`
-	SourceCheckedOn       pgtype.Date                  `json:"source_checked_on"`
+	Sources               []byte                       `json:"sources"`
 	DetailsCreatedBy      *uuid.UUID                   `json:"details_created_by"`
 	DetailsUpdatedBy      *uuid.UUID                   `json:"details_updated_by"`
 	DetailsCreatedAt      *time.Time                   `json:"details_created_at"`
@@ -327,10 +318,7 @@ func (q *Queries) ListCultivarsWithDetails(ctx context.Context) ([]ListCultivars
 			&i.SeedingRateKgSpvHa,
 			&i.TargetPlantsM2,
 			&i.SowingDepthCm,
-			&i.Source,
-			&i.SourceTitle,
-			&i.SourceUrl,
-			&i.SourceCheckedOn,
+			&i.Sources,
 			&i.DetailsCreatedBy,
 			&i.DetailsUpdatedBy,
 			&i.DetailsCreatedAt,

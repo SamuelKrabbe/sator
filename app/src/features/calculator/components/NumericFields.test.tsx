@@ -39,7 +39,7 @@ describe('NumericFields published target', () => {
   const details = {
     id: 'd',
     cultivar_id: 'c',
-    source: 'embrapa' as const,
+    sources: [{ type: 'embrapa' as const, title: null, url: null, checked_on: null }],
     target_plants_m2: { lower: '10', upper: '15' },
   }
   const targetForm = { ...emptyForm, plantationMethod: 'throw' as const, quantityMode: 'target' as const }

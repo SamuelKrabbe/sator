@@ -192,7 +192,7 @@ describe('SPVResult published seeding rate', () => {
     const details: CultivarDetailsResponse = {
         id: 'd',
         cultivar_id: 'c',
-        source: 'embrapa',
+        sources: [{ type: 'embrapa', title: null, url: null, checked_on: null }],
         seeding_rate_kg_spv_ha: { lower: '3', upper: '4' },
     }
 

@@ -264,8 +264,11 @@ reviewed plan. A record page's menu has the same pair for one cultivar.
 
 The file is one JSON envelope for both flows, so a file from either works in
 either place:
-`{ "format": "sator-cultivar-details", "version": 1, "exported_at": ISO, "cultivars": [{ "name", "is_brs", "species" | null, "details": CultivarDetailsRequest | null }] }`.
+`{ "format": "sator-cultivar-details", "version": 2, "exported_at": ISO, "cultivars": [{ "name", "is_brs", "species" | null, "details": CultivarDetailsRequest | null }] }`.
 `species` is the API's species value, never a genus derived from the binomial.
+Version 2 (5.33.0) carries `details.sources`, an ordered list of `{ type, title,
+url, checked_on }`; this screen reads version 2 only. `sources` is one field: a
+file that has it replaces the whole list, one that omits it keeps the stored list.
 The shape and the plan live in `features/cultivars/types/detailsFile.ts`, the
 sequential writer in `detailsImport.ts`.
 

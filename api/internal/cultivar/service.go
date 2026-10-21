@@ -218,7 +218,11 @@ func (s *CultivarService) ListCultivarsWithDetails(ctx context.Context) ([]Culti
 
 	cultivars := make([]CultivarWithDetailsModel, 0, len(dbRows))
 	for _, row := range dbRows {
-		cultivars = append(cultivars, FromListWithDetailsRow(row))
+		c, err := FromListWithDetailsRow(row)
+		if err != nil {
+			return nil, fmt.Errorf("cultivar %s: %w", row.ID, err)
+		}
+		cultivars = append(cultivars, c)
 	}
 	return cultivars, nil
 }
@@ -248,7 +252,7 @@ func (s *CultivarService) GetCultivarWithDetailsByID(
 		}
 		return CultivarWithDetailsModel{}, fmt.Errorf("getting cultivar with details: %w", err)
 	}
-	return FromWithDetailsRow(dbRow), nil
+	return FromWithDetailsRow(dbRow)
 }
 
 // "" passes through: UpdateCultivar's NULLIF reads it as a clear request, while
@@ -279,6 +283,8 @@ const (
 const (
 	maxSourceTitleRunes = 200
 	maxSourceURLLength  = 2048
+	// Aruana cites seven; past ten a list stops being a citation.
+	maxSources = 10
 )
 
 var (
@@ -327,13 +333,24 @@ func validateDetailRanges(m CultivarDetailsModel) error {
 	return nil
 }
 
-func validateSourceURL(v *string) error {
-	if v == nil {
-		return nil
+func validateSources(sources []DetailsSource) error {
+	if len(sources) > maxSources {
+		return fmt.Errorf("sources: %w", myerrors.ErrTooManySources)
 	}
-	u, err := url.Parse(*v)
-	if err != nil || len(*v) > maxSourceURLLength || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-		return fmt.Errorf("source_url: %w", myerrors.ErrInvalidSourceURL)
+	for i, src := range sources {
+		if !slices.Contains(validSources, src.Type) {
+			return fmt.Errorf("sources[%d].type: %w", i, myerrors.ErrInvalidOption)
+		}
+		if src.Title != nil && utf8.RuneCountInString(*src.Title) > maxSourceTitleRunes {
+			return fmt.Errorf("sources[%d].title: %w", i, myerrors.ErrSourceTitleTooLong)
+		}
+		if src.URL == nil {
+			continue
+		}
+		u, err := url.Parse(*src.URL)
+		if err != nil || len(*src.URL) > maxSourceURLLength || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+			return fmt.Errorf("sources[%d].url: %w", i, myerrors.ErrInvalidSourceURL)
+		}
 	}
 	return nil
 }
@@ -351,16 +368,10 @@ func validateDetails(m CultivarDetailsModel) error {
 	if err := validateOption(m.Propagation, validPropagations, "propagation"); err != nil {
 		return err
 	}
-	if err := validateOption(m.Source, validSources, "source"); err != nil {
-		return err
-	}
 	if err := validateDetailRanges(m); err != nil {
 		return err
 	}
-	if m.SourceTitle != nil && utf8.RuneCountInString(*m.SourceTitle) > maxSourceTitleRunes {
-		return fmt.Errorf("source_title: %w", myerrors.ErrSourceTitleTooLong)
-	}
-	return validateSourceURL(m.SourceURL)
+	return validateSources(m.Sources)
 }
 
 func (s *CultivarService) CreateCultivarDetails(
@@ -382,7 +393,10 @@ func (s *CultivarService) CreateCultivarDetails(
 	defer tx.Rollback(ctx)
 
 	qtx := sqlc.New(tx)
-	params := ToDetailsCreateParams(m)
+	params, err := ToDetailsCreateParams(m)
+	if err != nil {
+		return CultivarDetailsModel{}, err
+	}
 
 	cultivarDetails, err := qtx.CreateCultivarDetails(ctx, params)
 	if err != nil {
@@ -406,7 +420,7 @@ func (s *CultivarService) CreateCultivarDetails(
 	}
 
 	s.e.Broadcast(event)
-	return FromDetailsDB(cultivarDetails), nil
+	return FromDetailsDB(cultivarDetails)
 }
 
 func (s *CultivarService) UpdateCultivarDetails(
@@ -428,7 +442,10 @@ func (s *CultivarService) UpdateCultivarDetails(
 	defer tx.Rollback(ctx)
 
 	qtx := sqlc.New(tx)
-	params := ToDetailsUpdateParams(m)
+	params, err := ToDetailsUpdateParams(m)
+	if err != nil {
+		return CultivarDetailsModel{}, err
+	}
 
 	cultivarDetails, err := qtx.UpdateCultivarDetails(ctx, params)
 	if err != nil {
@@ -452,7 +469,7 @@ func (s *CultivarService) UpdateCultivarDetails(
 	}
 
 	s.e.Broadcast(event)
-	return FromDetailsDB(cultivarDetails), nil
+	return FromDetailsDB(cultivarDetails)
 }
 
 func (s *CultivarService) GetCultivarDetailsByCultivarID(
@@ -470,7 +487,7 @@ func (s *CultivarService) GetCultivarDetailsByCultivarID(
 		}
 		return CultivarDetailsModel{}, fmt.Errorf("getting cultivar details: %w", err)
 	}
-	return FromDetailsDB(cultivarDetails), nil
+	return FromDetailsDB(cultivarDetails)
 }
 
 func (s *CultivarService) DeleteCultivarDetails(

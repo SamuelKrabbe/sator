@@ -8,7 +8,15 @@ export type GrowthCycleEnum = "perene" | "anual";
 export const CULTIVAR_USES = ["pastejo", "cobertura_solo", "integracao", "feno", "silagem"] as const;
 export type CultivarUse = (typeof CULTIVAR_USES)[number];
 export type Propagation = "seed" | "seedlings";
-export type DetailsSource = "embrapa" | "unipasto" | "other";
+export type SourceType = "embrapa" | "unipasto" | "other";
+
+// Ordered by precedence: the first entry is the one a figure is credited to.
+export interface DetailsSource {
+  type: SourceType;
+  title: string | null;
+  url: string | null;
+  checked_on: string | null;
+}
 
 export const SCALE_KEYS = [
   "fertility_requirement",
@@ -41,10 +49,7 @@ export type CultivarDetailsResponse = {
   uses?: CultivarUse[] | null;
   growth_cycle?: GrowthCycleEnum | null;
   propagation?: Propagation | null;
-  source?: DetailsSource | null;
-  source_title?: string | null;
-  source_url?: string | null;
-  source_checked_on?: string | null;
+  sources?: DetailsSource[] | null;
   created_by?: string;
   updated_by?: string;
   created_at?: string;

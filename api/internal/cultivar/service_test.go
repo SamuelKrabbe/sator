@@ -121,8 +121,9 @@ func TestValidateDetails_Options(t *testing.T) {
 		{"unknown cycle", CultivarDetailsModel{GrowthCycle: strp("bienal")}, true},
 		{"seedlings", CultivarDetailsModel{Propagation: strp("seedlings")}, false},
 		{"unknown propagation", CultivarDetailsModel{Propagation: strp("mudas")}, true},
-		{"every source", CultivarDetailsModel{Source: strp("other")}, false},
-		{"unknown source", CultivarDetailsModel{Source: strp("germipasto")}, true},
+		{"every source type", CultivarDetailsModel{Sources: []DetailsSource{{Type: "embrapa"}, {Type: "unipasto"}, {Type: "other"}}}, false},
+		{"unknown source type", CultivarDetailsModel{Sources: []DetailsSource{{Type: "embrapa"}, {Type: "germipasto"}}}, true},
+		{"source without a type", CultivarDetailsModel{Sources: []DetailsSource{{Title: strp("IZ")}}}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -160,19 +161,26 @@ func TestValidateDetails_Ranges(t *testing.T) {
 	}
 }
 
+func src(s DetailsSource) CultivarDetailsModel {
+	return CultivarDetailsModel{Sources: []DetailsSource{s}}
+}
+
 func TestValidateDetails_Source(t *testing.T) {
 	tests := []struct {
 		name string
 		m    CultivarDetailsModel
 		want error
 	}{
-		{"pasto certo link", CultivarDetailsModel{SourceURL: strp("https://www.pastocerto.com/details/12/brs-piata")}, nil},
-		{"plain http", CultivarDetailsModel{SourceURL: strp("http://example.com/ficha.pdf")}, nil},
-		{"no scheme", CultivarDetailsModel{SourceURL: strp("www.pastocerto.com/details/12")}, myerrors.ErrInvalidSourceURL},
-		{"script scheme", CultivarDetailsModel{SourceURL: strp("javascript:alert(1)")}, myerrors.ErrInvalidSourceURL},
-		{"too long", CultivarDetailsModel{SourceURL: strp("https://x.com/" + strings.Repeat("a", 2048))}, myerrors.ErrInvalidSourceURL},
-		{"title at the cap", CultivarDetailsModel{SourceTitle: strp(strings.Repeat("é", 200))}, nil},
-		{"title over the cap", CultivarDetailsModel{SourceTitle: strp(strings.Repeat("é", 201))}, myerrors.ErrSourceTitleTooLong},
+		{"pasto certo link", src(DetailsSource{Type: "other", URL: strp("https://www.pastocerto.com/details/12/brs-piata")}), nil},
+		{"plain http", src(DetailsSource{Type: "other", URL: strp("http://example.com/ficha.pdf")}), nil},
+		{"no scheme", src(DetailsSource{Type: "other", URL: strp("www.pastocerto.com/details/12")}), myerrors.ErrInvalidSourceURL},
+		{"script scheme", src(DetailsSource{Type: "other", URL: strp("javascript:alert(1)")}), myerrors.ErrInvalidSourceURL},
+		{"too long", src(DetailsSource{Type: "other", URL: strp("https://x.com/" + strings.Repeat("a", 2048))}), myerrors.ErrInvalidSourceURL},
+		{"title at the cap", src(DetailsSource{Type: "other", Title: strp(strings.Repeat("é", 200))}), nil},
+		{"title over the cap", src(DetailsSource{Type: "other", Title: strp(strings.Repeat("é", 201))}), myerrors.ErrSourceTitleTooLong},
+		{"ten sources pass the cap", CultivarDetailsModel{Sources: make([]DetailsSource, 10)}, myerrors.ErrInvalidOption},
+		{"eleven sources", CultivarDetailsModel{Sources: make([]DetailsSource, 11)}, myerrors.ErrTooManySources},
+		{"a bad url past the first", CultivarDetailsModel{Sources: []DetailsSource{{Type: "embrapa"}, {Type: "other", URL: strp("ftp://x.com")}}}, myerrors.ErrInvalidSourceURL},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

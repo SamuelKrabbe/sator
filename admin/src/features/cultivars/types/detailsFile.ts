@@ -4,6 +4,7 @@ import {
   RANGE_KEYS,
   SCALE_KEYS,
   SCALE_STEPS,
+  SOURCES_MAX,
   cleanDetailsDTO,
   detailsFieldErrors,
   detailsToForm,
@@ -16,12 +17,13 @@ import {
   type CultivarWithDetailsResponse,
   type DetailsErrorKey,
   type DetailsField,
+  type DetailsSource,
   type DetailsForm,
   type NumericRange,
 } from "./cultivars";
 
 export const DETAILS_FILE_FORMAT = "sator-cultivar-details";
-export const DETAILS_FILE_VERSION = 1;
+export const DETAILS_FILE_VERSION = 2;
 export const DETAILS_FILE_MAX_BYTES = 2 * 1024 * 1024;
 
 export interface DetailsFileEntry {
@@ -95,9 +97,7 @@ function looseKey(name: string): string {
 }
 
 export function toDetailsRequest(d: Partial<CultivarDetailsRequest>): CultivarDetailsRequest {
-  const form = detailsToForm({ id: "", cultivar_id: "", ...d });
-  // detailsToForm starts a blank form as Embrapa, checked today, for staff to fill; a file keeps what it has.
-  return cleanDetailsDTO({ ...form, source: d.source ?? null, source_checked_on: d.source_checked_on ?? null });
+  return cleanDetailsDTO(detailsToForm({ id: "", cultivar_id: "", ...d }));
 }
 
 function toEntry(c: CultivarWithDetailsResponse): DetailsFileEntry {
@@ -150,13 +150,26 @@ export function parseDetailsFile(text: string): ParsedFile {
 
 const GROWTH_CYCLES = ["perene", "anual"];
 const PROPAGATIONS = ["seed", "seedlings"];
-const SOURCES = ["embrapa", "unipasto", "other"];
+const SOURCE_TYPES = ["embrapa", "unipasto", "other"];
 
 function isCalendarDate(v: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
   const [y, m, d] = v.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
   return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
+const textOrNull = (v: unknown): string | null | undefined => (v === null || v === undefined ? null : typeof v === "string" ? v : undefined);
+
+// A missing text key is null: unlike a whole-record key it has no stored value to keep.
+function readSource(raw: unknown): DetailsSource | null {
+  if (!isObject(raw) || typeof raw.type !== "string" || !SOURCE_TYPES.includes(raw.type)) return null;
+  const title = textOrNull(raw.title);
+  const url = textOrNull(raw.url);
+  const checked_on = textOrNull(raw.checked_on);
+  if (title === undefined || url === undefined || checked_on === undefined) return null;
+  if (checked_on !== null && !isCalendarDate(checked_on)) return null;
+  return { type: raw.type as DetailsSource["type"], title, url, checked_on };
 }
 
 function readBound(v: unknown): string | null | undefined {
@@ -179,13 +192,6 @@ export function readDetails(raw: unknown): { ok: true; details: Partial<Cultivar
     out[key] = v;
     return true;
   };
-  const text = (key: string) => {
-    if (!has(key)) return true;
-    const v = raw[key];
-    if (v !== null && typeof v !== "string") return false;
-    out[key] = v;
-    return true;
-  };
 
   if (has("uses")) {
     const uses = raw.uses;
@@ -195,11 +201,20 @@ export function readDetails(raw: unknown): { ok: true; details: Partial<Cultivar
   }
   if (!oneOf("growth_cycle", GROWTH_CYCLES)) return bad("growth_cycle");
   if (!oneOf("propagation", PROPAGATIONS)) return bad("propagation");
-  if (!oneOf("source", SOURCES)) return bad("source");
-  if (!text("source_title")) return bad("source_title");
-  if (!text("source_url")) return bad("source_url");
-  if (!text("source_checked_on")) return bad("source_checked_on");
-  if (typeof out.source_checked_on === "string" && !isCalendarDate(out.source_checked_on)) return bad("source_checked_on");
+  if (has("sources")) {
+    const sources = raw.sources;
+    if (sources === null) out.sources = [];
+    else {
+      if (!Array.isArray(sources) || sources.length > SOURCES_MAX) return bad("sources");
+      const read: DetailsSource[] = [];
+      for (const item of sources) {
+        const entry = readSource(item);
+        if (!entry) return bad("sources");
+        read.push(entry);
+      }
+      out.sources = read;
+    }
+  }
   for (const key of SCALE_KEYS) {
     if (!has(key)) continue;
     const v = raw[key];
@@ -224,8 +239,10 @@ export function readDetails(raw: unknown): { ok: true; details: Partial<Cultivar
 // The form's own checks, so a file cannot send what the form would have refused.
 function formIssue(dto: CultivarDetailsRequest): DetailsIssue | null {
   const errors = detailsFieldErrors(detailsToForm({ id: "", cultivar_id: "", ...dto }));
-  const field = Object.keys(errors)[0] as DetailsField | undefined;
-  return field ? { code: errors[field]!, field } : null;
+  const first = Object.keys(errors)[0] as keyof typeof errors | undefined;
+  if (!first) return null;
+  // Every per-entry error is reported against the list: the issue names a field, not an index.
+  return { code: errors[first]!, field: first.startsWith("sources") ? "sources" : (first as DetailsField) };
 }
 
 // Ranges compare as numbers: the server may hand "8" back as "8.0".

@@ -1,9 +1,12 @@
-import { Box, Button, HStack, Input, Stack, Text, useBreakpointValue } from "@chakra-ui/react";
+import { Box, Button, HStack, IconButton, Input, Stack, Text, useBreakpointValue } from "@chakra-ui/react";
 import { useState } from "react";
+import { MdAdd, MdArrowDownward, MdArrowUpward, MdDeleteOutline } from "react-icons/md";
 import { FormDialog, FormField, useFieldErrors } from "@/components/common";
+import { AppSelect } from "@/components/ui";
 import {
     type CultivarDetailsRequest,
     type CultivarDetailsResponse,
+    type DetailsErrorField,
     type DetailsField,
     type DetailsForm,
     type DetailsSource,
@@ -11,22 +14,25 @@ import {
     type PastoCertoReadResult,
     type Propagation,
     type RangeKey,
+    type SourceType,
     CULTIVAR_USES,
     RANGE_KEYS,
     SCALE_STEPS,
+    SOURCES_MAX,
     SOURCE_TITLE_MAX,
     applyFileDetails,
     applyPastoCertoRead,
     cleanDetailsDTO,
     detailsFieldErrors,
     detailsToForm,
+    sourceErrorKey,
+    todayISO,
 } from "@/features/cultivars";
 import { useLanguage } from "@/i18n";
+import { touchTarget } from "@/theme/density";
 import { ChipGroup, RangeInput, SegmentedChoice } from "./cards";
 import { GROUPS, type GroupId, RANGES, SCALE_LABELS, SCALE_STEP_LABELS, SOURCE_LABELS, USE_LABELS } from "./fields";
 import { PastoCertoFill } from "./PastoCertoFill";
-
-type ErrorField = RangeKey | "source_url" | "source_title";
 
 interface Props {
     open: boolean;
@@ -83,14 +89,17 @@ export function DetailsDialog({ open, onClose, details, onSave, incoming = null 
     const [opening, setOpening] = useState(0);
 
     const errors = detailsFieldErrors(form);
-    const message = (key: ErrorField) => {
+    const message = (key: DetailsErrorField) => {
         const error = errors[key];
         return error ? t(`cultivarsDetails.${error}`) : null;
     };
-    const { errorFor, touch, reset, validate } = useFieldErrors<ErrorField>({
+    // Entry errors are keyed by position, so a move or removal can show one on a neighbour until it is fixed.
+    const { errorFor, touch, reset, validate } = useFieldErrors<DetailsErrorField>({
         ...(Object.fromEntries(RANGE_KEYS.map((k) => [k, message(k)])) as Record<RangeKey, string | null>),
-        source_url: message("source_url"),
-        source_title: message("source_title"),
+        ...Object.fromEntries(
+            form.sources.flatMap((_, i) => (["url", "title"] as const).map((part) => [sourceErrorKey(i, part), message(sourceErrorKey(i, part))])),
+        ),
+        sources: message("sources"),
     });
 
     // Loaded on open only: a sync landing mid-edit must not wipe what staff typed.
@@ -117,6 +126,13 @@ export function DetailsDialog({ open, onClose, details, onSave, incoming = null 
             next.delete(key);
             return next;
         });
+    };
+    const editSource = (index: number, patch: Partial<DetailsSource>) =>
+        set("sources", form.sources.map((s, i) => (i === index ? { ...s, ...patch } : s)));
+    const moveSource = (index: number, by: -1 | 1) => {
+        const next = [...form.sources];
+        [next[index], next[index + by]] = [next[index + by], next[index]];
+        set("sources", next);
     };
     const note = (key: DetailsField) => {
         const origin = marks.get(key);
@@ -240,44 +256,104 @@ export function DetailsDialog({ open, onClose, details, onSave, incoming = null 
                 ))}
 
                 <FormGroup title={t('cultivarPage.sourceCard')}>
-                    <SegmentedChoice<DetailsSource>
-                        label={t('cultivarsDetails.source')}
-                        options={(Object.keys(SOURCE_LABELS) as DetailsSource[]).map((s) => ({ value: s, label: t(SOURCE_LABELS[s]) }))}
-                        value={form.source}
-                        onChange={(v) => set("source", v)}
-                        note={note("source")}
-                    />
-                    <FormField
-                        label={t('cultivarsDetails.sourceTitle')}
-                        errorText={errorFor("source_title")}
-                        helpText={note("source_title") ?? undefined}
-                        counter={{ length: [...(form.source_title ?? "")].length, max: SOURCE_TITLE_MAX }}
-                    >
-                        <Input
-                            value={form.source_title ?? ""}
-                            onChange={(e) => set("source_title", e.target.value || null)}
-                            onBlur={() => touch("source_title")}
-                        />
-                    </FormField>
-                    <FormField
-                        label={t('cultivarsDetails.sourceUrl')}
-                        errorText={errorFor("source_url")}
-                        helpText={note("source_url") ?? undefined}
-                    >
-                        <Input
-                            type="url"
-                            value={form.source_url ?? ""}
-                            onChange={(e) => set("source_url", e.target.value || null)}
-                            onBlur={() => touch("source_url")}
-                        />
-                    </FormField>
-                    <FormField label={t('cultivarsDetails.sourceCheckedOn')} helpText={note("source_checked_on") ?? undefined}>
-                        <Input
-                            type="date"
-                            value={form.source_checked_on ?? ""}
-                            onChange={(e) => set("source_checked_on", e.target.value || null)}
-                        />
-                    </FormField>
+                    {note("sources") && <Text textStyle="bodySm" color="primary" mt={-2}>{note("sources")}</Text>}
+                    {form.sources.length === 0 && <Text textStyle="body" color="muted">{t('cultivarsDetails.noSources')}</Text>}
+                    {form.sources.map((source, i) => {
+                        const n = i + 1;
+                        const iconButton = { size: "xs", ...touchTarget("xs"), variant: "ghost", color: "muted", borderRadius: "control" } as const;
+                        return (
+                            <Stack
+                                key={i}
+                                role="group"
+                                aria-label={t('cultivarsDetails.sourceEntry', { n })}
+                                gap={3}
+                                p={3}
+                                border="1px solid"
+                                borderColor="border"
+                                borderRadius="surface"
+                            >
+                                <HStack justify="space-between" gap={2}>
+                                    <Text textStyle="label" color="text">{t('cultivarsDetails.sourceEntry', { n })}</Text>
+                                    <HStack gap={1}>
+                                        <IconButton
+                                            {...iconButton}
+                                            aria-label={t('cultivarsDetails.moveSourceUp', { n })}
+                                            disabled={i === 0}
+                                            onClick={() => moveSource(i, -1)}
+                                        >
+                                            <MdArrowUpward />
+                                        </IconButton>
+                                        <IconButton
+                                            {...iconButton}
+                                            aria-label={t('cultivarsDetails.moveSourceDown', { n })}
+                                            disabled={i === form.sources.length - 1}
+                                            onClick={() => moveSource(i, 1)}
+                                        >
+                                            <MdArrowDownward />
+                                        </IconButton>
+                                        <IconButton
+                                            {...iconButton}
+                                            aria-label={t('cultivarsDetails.removeSource', { n })}
+                                            onClick={() => set("sources", form.sources.filter((_, k) => k !== i))}
+                                        >
+                                            <MdDeleteOutline />
+                                        </IconButton>
+                                    </HStack>
+                                </HStack>
+                                <Stack gap={1}>
+                                    <Text textStyle="label" color="muted">{t('cultivarsDetails.sourceType')}</Text>
+                                    <AppSelect
+                                        label={t('cultivarsDetails.sourceType')}
+                                        placeholder={t('cultivarsDetails.selectPlaceholder')}
+                                        value={source.type}
+                                        onValueChange={(v) => v && editSource(i, { type: v as SourceType })}
+                                        options={(Object.keys(SOURCE_LABELS) as SourceType[]).map((s) => ({ value: s, label: t(SOURCE_LABELS[s]) }))}
+                                    />
+                                </Stack>
+                                <FormField
+                                    label={t('cultivarsDetails.sourceTitle')}
+                                    errorText={errorFor(sourceErrorKey(i, "title"))}
+                                    counter={{ length: [...(source.title ?? "")].length, max: SOURCE_TITLE_MAX }}
+                                >
+                                    <Input
+                                        value={source.title ?? ""}
+                                        onChange={(e) => editSource(i, { title: e.target.value || null })}
+                                        onBlur={() => touch(sourceErrorKey(i, "title"))}
+                                    />
+                                </FormField>
+                                <FormField label={t('cultivarsDetails.sourceUrl')} errorText={errorFor(sourceErrorKey(i, "url"))}>
+                                    <Input
+                                        type="url"
+                                        value={source.url ?? ""}
+                                        onChange={(e) => editSource(i, { url: e.target.value || null })}
+                                        onBlur={() => touch(sourceErrorKey(i, "url"))}
+                                    />
+                                </FormField>
+                                <FormField label={t('cultivarsDetails.sourceCheckedOn')}>
+                                    <Input
+                                        type="date"
+                                        value={source.checked_on ?? ""}
+                                        onChange={(e) => editSource(i, { checked_on: e.target.value || null })}
+                                    />
+                                </FormField>
+                            </Stack>
+                        );
+                    })}
+                    <Stack gap={1} align="start">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            borderColor="outline"
+                            color="primary"
+                            disabled={form.sources.length >= SOURCES_MAX}
+                            onClick={() => set("sources", [...form.sources, { type: "other", title: null, url: null, checked_on: todayISO() }])}
+                        >
+                            <MdAdd aria-hidden="true" />
+                            {t('cultivarsDetails.addSource')}
+                        </Button>
+                        {message("sources") && <Text textStyle="bodySm" color="danger">{message("sources")}</Text>}
+                    </Stack>
                 </FormGroup>
             </Stack>
         </FormDialog>

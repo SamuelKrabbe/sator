@@ -36,7 +36,7 @@ function cultivar(name: string, extra: Partial<CultivarWithDetailsResponse> = {}
 }
 
 function fileOf(entries: unknown[], over: Record<string, unknown> = {}) {
-  const body = JSON.stringify({ format: 'sator-cultivar-details', version: 1, exported_at: '', cultivars: entries, ...over })
+  const body = JSON.stringify({ format: 'sator-cultivar-details', version: 2, exported_at: '', cultivars: entries, ...over })
   return new File([body], 'detalhes.json', { type: 'application/json' })
 }
 
@@ -96,8 +96,8 @@ describe('CultivarsTransfer', () => {
   })
 
   it('names the version it cannot read', async () => {
-    await upload(fileOf([entry('Zuri')], { version: 2 }))
-    expect(await screen.findByText(text('detailsTransfer.errorWrongVersion').replace('{{version}}', '2'))).toBeInTheDocument()
+    await upload(fileOf([entry('Zuri')], { version: 1 }))
+    expect(await screen.findByText(text('detailsTransfer.errorWrongVersion').replace('{{version}}', '1'))).toBeInTheDocument()
   })
 
   it('summarises the plan, and cancel writes nothing', async () => {

@@ -138,6 +138,7 @@ type CultivarDetail struct {
 	SourceTitle                 *string                      `json:"source_title"`
 	SourceUrl                   *string                      `json:"source_url"`
 	SourceCheckedOn             pgtype.Date                  `json:"source_checked_on"`
+	Sources                     json.RawMessage              `json:"sources"`
 }
 
 type CultivarDetailsArchive struct {

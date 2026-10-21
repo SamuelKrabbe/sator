@@ -104,6 +104,26 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   - **Left:** `PartnerDialog` sends name and description untrimmed. Admin CI's
     "reactivates in one tap" failed once on 5.30.0 (`Unable to find role="menuitem"
     and name "Ativar"`) and passed on rerun; the DOM dump was truncated, so no cause.
+- **5.33.0: several sources per cultivar.** `cultivar_details.sources` is an
+  ordered jsonb list (first = primary, at most 10); `00040` backfills each record's
+  single source as a list of one and keeps the four `source*` columns for a
+  Railway rollback, to be dropped by a later cleanup migration. A rolled-back
+  5.32 image reads those columns as they stood at upgrade, and its edits are
+  lost to 5.33 (the backfill ran once); a rollback that will take edits runs
+  `goose down` first, which copies each first source back, so the roll-forward
+  re-backfills.
+  - **Admin:** the edit dialog lists sources with move up/down and remove; a new
+    record starts with one Embrapa source checked today. The Pasto Certo fill puts
+    its page first and drops an older Pasto Certo link and blank entries. Errors
+    and touched state are keyed by position, so after a move one can sit on a
+    neighbour until fixed. The export file is version 2; a version 1 file from
+    5.32 is refused, so re-export.
+  - **App:** one source keeps the old line; several read "Fontes: A (10/2026); B"
+    in the sheet, PNG, PDF and comparison, every source listed rather than "+N",
+    since the PDF wraps. The sheet links each distinct http(s) link. An installed
+    5.32 build reads no `source*` field from the API, so it shows no source line
+    until it updates; it does not break, hence minor, not `/api/v6`.
+  - **Owed:** re-enter Aruana's seven reference links once this is deployed.
 - **5.32.0: cultivar details export and import, `admin/` only.** No API change: the
   file is built from and written through the existing cultivar and details routes.
   - **Shape:** one JSON envelope (`sator-cultivar-details`, version 1) for the list

@@ -1,5 +1,5 @@
 import type { DictKey } from '@/i18n'
-import { type CultivarDetailsResponse, type CultivarUse, type RangeKey, type ScaleKey, knownUses } from '@/features/cultivars'
+import { type CultivarDetailsResponse, type CultivarUse, type DetailsSource, type RangeKey, type ScaleKey, knownUses } from '@/features/cultivars'
 import { formatRange } from './formatRange'
 
 type Translate = (key: DictKey, params?: Record<string, string | number>) => string
@@ -73,28 +73,63 @@ export function scaleStepLabel(value: number | null | undefined, t: Translate): 
 export const hasRange = (details: CultivarDetailsResponse, key: RangeKey) =>
     Boolean(details[key]?.lower?.trim() || details[key]?.upper?.trim())
 
-// Who stands behind a figure, as in "Embrapa recomenda …".
-export function sourceName(details: CultivarDetailsResponse, t: Translate): string {
-    if (details.source === 'embrapa') return t('cultivars.sourceEmbrapa')
-    if (details.source === 'unipasto') return t('cultivars.sourceUnipasto')
-    return details.source_title?.trim() || t('cultivars.sourceOther')
+// Embrapa/Unipasto read as "Embrapa – Pasto Certo" when titled; another reference is its title.
+function sourceLabel(source: DetailsSource, t: Translate): string {
+    const title = source.title?.trim() || null
+    if (source.type === 'other') return title ?? t('cultivars.sourceOther')
+    const name = t(source.type === 'embrapa' ? 'cultivars.sourceEmbrapa' : 'cultivars.sourceUnipasto')
+    return title ? `${name} – ${title}` : name
 }
 
-// "Fonte: Embrapa – Pasto Certo, consultado em 10/2026"; null when the record names no source.
+// Who stands behind a figure, as in "Embrapa recomenda …": the primary source. A cached record
+// from before `sources` existed has none.
+export function sourceName(details: CultivarDetailsResponse, t: Translate): string {
+    const first = details.sources?.[0]
+    if (!first) return t('cultivars.sourceOther')
+    if (first.type === 'embrapa') return t('cultivars.sourceEmbrapa')
+    if (first.type === 'unipasto') return t('cultivars.sourceUnipasto')
+    return first.title?.trim() || t('cultivars.sourceOther')
+}
+
+// "Fonte: Embrapa – Pasto Certo, consultado em 10/2026" for one source, "Fontes: A (10/2026); B"
+// for several; null when there is nothing to cite.
 export function sourceLine(details: CultivarDetailsResponse, locale: string, t: Translate): string | null {
-    const title = details.source_title?.trim() || null
-    let source: string | null
-    if (details.source === 'embrapa' || details.source === 'unipasto') {
-        const name = t(details.source === 'embrapa' ? 'cultivars.sourceEmbrapa' : 'cultivars.sourceUnipasto')
-        source = title ? `${name} – ${title}` : name
-    } else if (details.source === 'other') {
-        source = title ?? t('cultivars.sourceOther')
-    } else {
-        source = title
+    const sources = details.sources ?? []
+    if (sources.length === 0) return null
+    if (sources.length === 1) {
+        const source = sourceLabel(sources[0], t)
+        const date = monthYear(sources[0].checked_on, locale)
+        return date ? t('cultivars.sourceLineChecked', { source, date }) : t('cultivars.sourceLine', { source })
     }
-    if (!source) return null
-    const date = monthYear(details.source_checked_on, locale)
-    return date ? t('cultivars.sourceLineChecked', { source, date }) : t('cultivars.sourceLine', { source })
+    const items = sources.map((s) => {
+        const source = sourceLabel(s, t)
+        const date = monthYear(s.checked_on, locale)
+        return date ? t('cultivars.sourcesItemChecked', { source, date }) : source
+    })
+    return t('cultivars.sourcesLine', { sources: items.join('; ') })
+}
+
+export interface SourceLink {
+    url: string
+    label: string
+}
+
+// One link per distinct web address, in precedence order; anything else (javascript:, relative) is dropped.
+export function sourceLinks(details: CultivarDetailsResponse, t: Translate): SourceLink[] {
+    const seen = new Set<string>()
+    const links: SourceLink[] = []
+    for (const s of details.sources ?? []) {
+        const url = s.url?.trim()
+        if (!url || !/^https?:\/\//.test(url) || seen.has(url)) continue
+        seen.add(url)
+        links.push({
+            url,
+            label: isPastoCertoLink(url)
+                ? t('cultivars.fullRecordPastoCerto')
+                : t('cultivars.openReferenceNamed', { source: sourceLabel(s, t) }),
+        })
+    }
+    return links
 }
 
 // UTC on both ends: a calendar date read in local time is the day before west of Greenwich.

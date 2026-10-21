@@ -45,14 +45,19 @@ type CultivarDetailsModel struct {
 	SeedingRateKgSpvHa    *NumRange
 	TargetPlantsM2        *NumRange
 	SowingDepthCm         *NumRange
-	Source                *string
-	SourceTitle           *string
-	SourceURL             *string
-	SourceCheckedOn       *time.Time
+	Sources               []DetailsSource
 	CreatedBy             uuid.UUID
 	UpdatedBy             uuid.UUID
 	CreatedAt             time.Time
 	UpdatedAt             time.Time
+}
+
+// Stored as one jsonb array in precedence order; CheckedOn is a validated YYYY-MM-DD.
+type DetailsSource struct {
+	Type      string  `json:"type"`
+	Title     *string `json:"title,omitempty"`
+	URL       *string `json:"url,omitempty"`
+	CheckedOn *string `json:"checked_on,omitempty"`
 }
 
 type CultivarWithDetailsModel struct {

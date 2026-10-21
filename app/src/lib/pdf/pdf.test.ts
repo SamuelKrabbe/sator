@@ -150,9 +150,7 @@ describe('buildPdfDocument cultivar profile', () => {
     fertility_requirement: 4,
     drought_tolerance: 3,
     seeding_rate_kg_spv_ha: { lower: '3', upper: '4' },
-    source: 'embrapa',
-    source_title: 'Pasto Certo',
-    source_checked_on: '2026-10-01',
+    sources: [{ type: 'embrapa', title: 'Pasto Certo', url: null, checked_on: '2026-10-01' }],
   }
 
   const buildWith = (d: CultivarDetailsResponse | null) => {
@@ -171,6 +169,27 @@ describe('buildPdfDocument cultivar profile', () => {
     expect(texts).toContain('3 a 4 kg SPV/ha')
     expect(texts).not.toContain('Tolerância ao frio')
     expect(texts).toContain('Fonte: Embrapa – Pasto Certo, consultado em 10/2026')
+  })
+
+  it('cites every source on one line when there are several', async () => {
+    await buildWith({
+      ...details,
+      sources: [
+        { type: 'embrapa', title: 'Pasto Certo', url: null, checked_on: '2026-10-01' },
+        { type: 'other', title: 'Boletim Matsuda', url: null, checked_on: null },
+        { type: 'unipasto', title: null, url: null, checked_on: '2026-09-15' },
+      ],
+    })
+
+    expect(written.map((line) => line.text)).toContain(
+      'Fontes: Embrapa – Pasto Certo (10/2026); Boletim Matsuda; Unipasto (09/2026)',
+    )
+  })
+
+  it('cites nothing for a record cached before sources existed', async () => {
+    await buildWith({ ...details, sources: undefined })
+
+    expect(written.map((line) => line.text).some((text) => text.startsWith('Fonte'))).toBe(false)
   })
 
   it('leaves the block out for a cultivar with no profile', async () => {

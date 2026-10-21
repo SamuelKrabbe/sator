@@ -148,11 +148,15 @@ stored; an empty species normalises to `NULL`.
 
 Details carry **published values only**, each traceable to a source: uses, growth
 cycle, propagation, nine O5 levels (1 = baixa … 5 = alta), seven ranges stored as
-`numrange`, and `source` / `source_title` / `source_url` / `source_checked_on`.
-There is no free text, so nothing is translated; DeepL is gone. Migration `00039`
-archived every old row whole in `cultivar_details_archive` rather than converting
-values nobody could trace, and kept the old columns so a rollback image still
-starts. A later migration drops them. `PATCH` replaces the details as sent.
+`numrange`, and `sources`: an ordered jsonb list of `{type, title, url,
+checked_on}`, at most 10, `type` one of `embrapa`/`unipasto`/`other`. The first
+entry is the primary source ("Embrapa recomenda …"); the owner's order is Embrapa,
+then Unipasto, then the rest. There is no free text, so nothing is translated;
+DeepL is gone. Migration `00039` archived every old row whole in
+`cultivar_details_archive` rather than converting values nobody could trace, and
+kept the old columns so a rollback image still starts. `00040` turned the single
+`source*` columns into a list of one and keeps them for the same reason; a later
+migration drops both sets. `PATCH` replaces the details as sent.
 
 Staff fill the form from Embrapa's Pasto Certo. Its pages are an empty shell that
 a browser fills from a signed API, so the API cannot fetch them itself: the

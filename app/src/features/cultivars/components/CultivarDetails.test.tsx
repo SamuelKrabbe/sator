@@ -104,10 +104,9 @@ describe('CultivarDetails', () => {
         crude_protein_pct: { lower: null, upper: null },
         seeding_rate_kg_spv_ha: { lower: '3', upper: '4' },
         sowing_depth_cm: { lower: '1', upper: '2' },
-        source: 'embrapa',
-        source_title: 'Pasto Certo',
-        source_url: 'https://www.pastocerto.com/details/12/piata',
-        source_checked_on: '2026-10-01',
+        sources: [
+            { type: 'embrapa', title: 'Pasto Certo', url: 'https://www.pastocerto.com/details/12/piata', checked_on: '2026-10-01' },
+        ],
     }
 
     it('lays the sheet out in the order a seller reads it', () => {
@@ -158,19 +157,47 @@ describe('CultivarDetails', () => {
         renderDetailsWith({
             details: {
                 ...full,
-                source: 'other',
-                source_title: 'Boletim Matsuda',
-                source_url: 'https://example.com/mg4',
-                source_checked_on: null,
+                sources: [{ type: 'other', title: 'Boletim Matsuda', url: 'https://example.com/mg4', checked_on: null }],
             },
         })
 
         expect(screen.getByText('Fonte: Boletim Matsuda')).toBeInTheDocument()
-        expect(screen.getByRole('link', { name: 'Ver a referência' })).toHaveAttribute('href', 'https://example.com/mg4')
+        expect(screen.getByRole('link', { name: 'Ver referência: Boletim Matsuda' })).toHaveAttribute('href', 'https://example.com/mg4')
+    })
+
+    it('cites every source and links each distinct address in order', () => {
+        renderDetailsWith({
+            details: {
+                ...full,
+                sources: [
+                    { type: 'embrapa', title: 'Pasto Certo', url: 'https://www.pastocerto.com/details/12/piata', checked_on: '2026-10-01' },
+                    { type: 'other', title: 'Boletim Matsuda', url: 'https://example.com/mg4', checked_on: null },
+                    { type: 'unipasto', title: null, url: 'https://example.com/mg4', checked_on: '2026-09-15' },
+                    { type: 'other', title: 'Sem endereço', url: null, checked_on: null },
+                    { type: 'other', title: 'Perigo', url: 'javascript:alert(1)', checked_on: null },
+                    { type: 'unipasto', title: null, url: 'https://unipasto.example/a', checked_on: null },
+                ],
+            },
+        })
+
+        expect(screen.getByText(
+            'Fontes: Embrapa – Pasto Certo (10/2026); Boletim Matsuda; Unipasto (09/2026); Sem endereço; Perigo; Unipasto',
+        )).toBeInTheDocument()
+        const links = screen.getAllByRole('link')
+        expect(links.map((l) => l.textContent)).toEqual([
+            'Ver ficha completa no Pasto Certo (Embrapa)',
+            'Ver referência: Boletim Matsuda',
+            'Ver referência: Unipasto',
+        ])
+        expect(links.map((l) => l.getAttribute('href'))).toEqual([
+            'https://www.pastocerto.com/details/12/piata',
+            'https://example.com/mg4',
+            'https://unipasto.example/a',
+        ])
     })
 
     it('links nothing that is not a web address', () => {
-        renderDetailsWith({ details: { ...full, source_url: 'javascript:alert(1)' } })
+        renderDetailsWith({ details: { ...full, sources: [{ type: 'other', title: 'X', url: 'javascript:alert(1)', checked_on: null }] } })
 
         expect(screen.queryByRole('link')).not.toBeInTheDocument()
     })

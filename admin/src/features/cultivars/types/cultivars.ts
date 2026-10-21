@@ -45,7 +45,17 @@ export type SpeciesOption = {
 export const CULTIVAR_USES = ["pastejo", "cobertura_solo", "integracao", "feno", "silagem"] as const;
 export type CultivarUse = (typeof CULTIVAR_USES)[number];
 export type Propagation = "seed" | "seedlings";
-export type DetailsSource = "embrapa" | "unipasto" | "other";
+export type SourceType = "embrapa" | "unipasto" | "other";
+
+// One citation. The list is ordered by precedence: the first entry is the primary source.
+export interface DetailsSource {
+  type: SourceType;
+  title: string | null;
+  url: string | null;
+  checked_on: string | null;
+}
+
+export const SOURCES_MAX = 10;
 
 // Pasto Certo's own five steps, Baixa (1) to Alta (5).
 export const SCALE_STEPS = [1, 2, 3, 4, 5] as const;
@@ -79,10 +89,7 @@ export type CultivarDetailsRequest = {
   uses: CultivarUse[];
   growth_cycle: GrowthCycleEnum | null;
   propagation: Propagation | null;
-  source: DetailsSource | null;
-  source_title: string | null;
-  source_url: string | null;
-  source_checked_on: string | null;
+  sources: DetailsSource[];
 } & Record<ScaleKey, number | null> & Record<RangeKey, NumericRange | null>;
 
 export type DetailsField = keyof CultivarDetailsRequest;
@@ -115,16 +122,16 @@ export function todayISO(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-// A blank source starts as Embrapa, checked today: Pasto Certo is where staff copy from.
+// A blank form starts with one Embrapa citation checked today: Pasto Certo is where staff copy from.
+// A stored record keeps what it has, even when that is no source at all.
 export function detailsToForm(d: CultivarDetailsResponse | null | undefined, today: string = todayISO()): DetailsForm {
   const form = {
     uses: d?.uses ?? [],
     growth_cycle: d?.growth_cycle ?? null,
     propagation: d?.propagation ?? null,
-    source: d?.source ?? "embrapa",
-    source_title: d?.source_title ?? null,
-    source_url: d?.source_url ?? null,
-    source_checked_on: d?.source_checked_on ?? today,
+    sources: d
+      ? (d.sources ?? []).map((s) => ({ ...s }))
+      : [{ type: "embrapa", title: null, url: null, checked_on: today }],
   } as DetailsForm;
   for (const key of SCALE_KEYS) form[key] = d?.[key] ?? null;
   for (const key of RANGE_KEYS) form[key] = d?.[key] ?? emptyRange();
@@ -141,9 +148,12 @@ export function cleanDetailsDTO(form: DetailsForm): CultivarDetailsRequest {
   const dto = {
     ...form,
     uses: CULTIVAR_USES.filter((u) => form.uses.includes(u)),
-    source_title: text(form.source_title),
-    source_url: text(form.source_url),
-    source_checked_on: text(form.source_checked_on),
+    sources: form.sources.map((s) => ({
+      type: s.type,
+      title: text(s.title),
+      url: text(s.url),
+      checked_on: text(s.checked_on),
+    })),
   } as CultivarDetailsRequest;
   for (const key of RANGE_KEYS) dto[key] = range(form[key]);
   return dto;
@@ -155,7 +165,13 @@ export type DetailsErrorKey =
   | "rangeNegativeError"
   | "percentOutOfRangeError"
   | "invalidSourceUrlError"
-  | "sourceTitleTooLongError";
+  | "sourceTitleTooLongError"
+  | "tooManySourcesError";
+
+export type SourceErrorKey = `sources.${number}.url` | `sources.${number}.title`;
+export type DetailsErrorField = RangeKey | "sources" | SourceErrorKey;
+
+export const sourceErrorKey = (index: number, part: "url" | "title"): SourceErrorKey => `sources.${index}.${part}`;
 
 export const SOURCE_TITLE_MAX = 200;
 
@@ -163,8 +179,8 @@ export const SOURCE_TITLE_MAX = 200;
 const API_DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)$/;
 
 // Mirrors the API's checks so the problem shows under its field, not as a failed save.
-export function detailsFieldErrors(form: DetailsForm): Partial<Record<DetailsField, DetailsErrorKey>> {
-  const errors: Partial<Record<DetailsField, DetailsErrorKey>> = {};
+export function detailsFieldErrors(form: DetailsForm): Partial<Record<DetailsErrorField, DetailsErrorKey>> {
+  const errors: Partial<Record<DetailsErrorField, DetailsErrorKey>> = {};
   const num = (v: string | null) => (v?.trim() ? Number(v) : null);
   for (const key of RANGE_KEYS) {
     const unreadable = (v: string | null) => !!v?.trim() && !API_DECIMAL.test(v.trim());
@@ -179,9 +195,12 @@ export function detailsFieldErrors(form: DetailsForm): Partial<Record<DetailsFie
     else if (lower !== null && upper !== null && lower > upper) errors[key] = "rangeInvertedError";
     else if (key === "crude_protein_pct" && ((lower ?? 0) > 100 || (upper ?? 0) > 100)) errors[key] = "percentOutOfRangeError";
   }
-  const url = form.source_url?.trim();
-  if (url && !/^https?:\/\/[^/\s]+/i.test(url)) errors.source_url = "invalidSourceUrlError";
-  if ([...(form.source_title?.trim() ?? "")].length > SOURCE_TITLE_MAX) errors.source_title = "sourceTitleTooLongError";
+  if (form.sources.length > SOURCES_MAX) errors.sources = "tooManySourcesError";
+  form.sources.forEach((source, i) => {
+    const url = source.url?.trim();
+    if (url && !/^https?:\/\/[^/\s]+/i.test(url)) errors[sourceErrorKey(i, "url")] = "invalidSourceUrlError";
+    if ([...(source.title?.trim() ?? "")].length > SOURCE_TITLE_MAX) errors[sourceErrorKey(i, "title")] = "sourceTitleTooLongError";
+  });
   return errors;
 }
 
@@ -203,6 +222,8 @@ export interface PastoCertoReadResult {
   missing: string[];
   unrecognised: PastoCertoUnrecognised[];
 }
+
+const PASTO_CERTO_LINK = /^https:\/\/www\.pastocerto\.com\//i;
 
 // Pasto Certo wins every conflict, and the record is then cited to it, so a field the page
 // lacks or garbles is cleared rather than left holding a value from elsewhere.
@@ -246,10 +267,12 @@ export function applyPastoCertoRead(
     filled.add("uses");
   }
 
-  next.source = "embrapa";
-  next.source_title = "Pasto Certo";
-  next.source_url = readableUrl(read.source_url);
-  next.source_checked_on = today;
-  for (const key of ["source", "source_title", "source_url", "source_checked_on"] as const) filled.add(key);
+  // The page becomes the primary citation; the rest keep their order behind it. An untitled,
+  // unlinked Embrapa or other entry (the new form's placeholder) cites nothing the page does not.
+  const pastoCerto: DetailsSource = { type: "embrapa", title: "Pasto Certo", url: readableUrl(read.source_url), checked_on: today };
+  const keep = (s: DetailsSource) =>
+    !PASTO_CERTO_LINK.test(s.url?.trim() ?? "") && !!(s.title?.trim() || s.url?.trim() || s.type === "unipasto");
+  next.sources = [pastoCerto, ...form.sources.filter(keep)];
+  filled.add("sources");
   return { form: next, filled };
 }

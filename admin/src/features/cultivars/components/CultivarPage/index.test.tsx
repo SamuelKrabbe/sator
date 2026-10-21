@@ -7,6 +7,7 @@ import { dictionaries, lookup } from '@/i18n'
 import {
   CultivarsProvider,
   cacheCultivarDetails,
+  todayISO,
   deleteCachedCultivarDetails,
   type CultivarDetailsResponse,
   type CultivarResponse,
@@ -127,10 +128,10 @@ describe('CultivarPage', () => {
       uses: ['pastejo', 'feno'],
       drought_tolerance: 5,
       dm_yield_t_ha_year: { lower: '8', upper: '20' },
-      source: 'embrapa',
-      source_title: 'Pasto Certo',
-      source_url: 'https://www.pastocerto.com/details/zuri',
-      source_checked_on: '2026-10-20',
+      sources: [
+        { type: 'embrapa', title: 'Pasto Certo', url: 'https://www.pastocerto.com/details/zuri', checked_on: '2026-10-20' },
+        { type: 'unipasto', title: 'Ficha técnica', url: null, checked_on: '2025-03-01' },
+      ],
     })))
 
     renderAt(`/cultivars/${A.id}`)
@@ -144,6 +145,38 @@ describe('CultivarPage', () => {
     expect(screen.getByText('Pastejo, Feno')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Pasto Certo/ })).toHaveAttribute('href', 'https://www.pastocerto.com/details/zuri')
     expect(screen.getByText('20/10/2026')).toBeInTheDocument()
+  })
+
+  it('lists every source in the order it was ranked, a link only where it has one', async () => {
+    getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, {
+      sources: [
+        { type: 'unipasto', title: 'Ficha técnica', url: null, checked_on: '2025-03-01' },
+        { type: 'embrapa', title: null, url: 'https://example.com/b', checked_on: null },
+      ],
+    })))
+
+    renderAt(`/cultivars/${A.id}`)
+
+    expect(await screen.findByRole('heading', { name: 'Zuri' })).toBeInTheDocument()
+    const card = await screen.findByRole('region', { name: lookup(pt, 'cultivarPage.sourceCard') })
+    const labels = (await within(card).findAllByText(/^(Embrapa|Unipasto|Outra)$/)).map((el) => el.textContent)
+    expect(labels).toEqual(['Unipasto', 'Embrapa'])
+    expect(within(card).getByText('Ficha técnica')).toBeInTheDocument()
+    expect(within(card).getByText('01/03/2025')).toBeInTheDocument()
+    expect(within(card).getAllByRole('link')).toHaveLength(1)
+    expect(within(card).getByRole('link', { name: lookup(pt, 'cultivarPage.openSource') })).toHaveAttribute('href', 'https://example.com/b')
+  })
+
+  it('shows a dash for a record with no sources, including one cached before sources existed', async () => {
+    getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, { drought_tolerance: 4 })))
+
+    renderAt(`/cultivars/${A.id}`)
+
+    // The served record, not the list's empty first paint, must be what shows no source.
+    expect(await screen.findByText(lookup(pt, 'cultivarsDetails.scale4'))).toBeInTheDocument()
+    const card = screen.getByRole('region', { name: lookup(pt, 'cultivarPage.sourceCard') })
+    expect(within(card).getByText('—')).toBeInTheDocument()
+    expect(within(card).queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('says the cultivar is gone for an unknown id, with a way back', async () => {
@@ -173,9 +206,93 @@ describe('CultivarPage', () => {
       dm_yield_t_ha_year: { lower: '8.5', upper: '20' },
       shade_tolerance: null,
       sowing_depth_cm: null,
-      source: 'embrapa',
+      sources: [],
     }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  describe('sources in the dialog', () => {
+    const first = { type: 'embrapa', title: 'Primeira', url: 'https://example.com/a', checked_on: '2026-10-01' } as const
+    const second = { type: 'unipasto', title: 'Segunda', url: null, checked_on: null } as const
+    const move = (n: number, dir: 'Up' | 'Down') => lookup(pt, dir === 'Up' ? 'cultivarsDetails.moveSourceUp' : 'cultivarsDetails.moveSourceDown').replace('{{n}}', String(n))
+    const remove = (n: number) => lookup(pt, 'cultivarsDetails.removeSource').replace('{{n}}', String(n))
+    const entryName = (n: number) => lookup(pt, 'cultivarsDetails.sourceEntry').replace('{{n}}', String(n))
+    const addLabel = lookup(pt, 'cultivarsDetails.addSource')
+    const titleLabel = lookup(pt, 'cultivarsDetails.sourceTitle')
+    const urlLabel = lookup(pt, 'cultivarsDetails.sourceUrl')
+
+    it('adds, reorders and removes sources, and saves the list as arranged', async () => {
+      getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, { sources: [first, second] })))
+      updateMock.mockResolvedValue(details('d-a', A.id))
+      const user = userEvent.setup()
+
+      renderAt(`/cultivars/${A.id}`)
+      const dialog = await openDetails(user)
+      await user.click(within(dialog).getByRole('button', { name: addLabel }))
+      const added = await within(dialog).findByRole('group', { name: entryName(3) })
+      await user.type(within(added).getByLabelText(titleLabel), 'Terceira')
+
+      await user.click(within(dialog).getByRole('button', { name: move(1, 'Down') }))
+      expect(within(within(dialog).getByRole('group', { name: entryName(1) })).getByLabelText(titleLabel)).toHaveValue('Segunda')
+
+      await user.click(within(dialog).getByRole('button', { name: remove(2) }))
+      await waitFor(() => expect(within(dialog).queryByRole('group', { name: entryName(3) })).not.toBeInTheDocument())
+      await user.click(within(dialog).getByRole('button', { name: saveLabel }))
+
+      await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(1))
+      expect(updateMock).toHaveBeenCalledWith(A.id, expect.objectContaining({
+        sources: [
+          { type: 'unipasto', title: 'Segunda', url: null, checked_on: null },
+          { type: 'other', title: 'Terceira', url: null, checked_on: todayISO() },
+        ],
+      }))
+    })
+
+    it('stops the first from moving up, the last from moving down, and the list at ten', async () => {
+      const full = Array.from({ length: 9 }, (_, i) => ({ ...second, title: `S${i}` }))
+      getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, { sources: full })))
+      const user = userEvent.setup()
+
+      renderAt(`/cultivars/${A.id}`)
+      const dialog = await openDetails(user)
+      expect(within(dialog).getByRole('button', { name: move(1, 'Up') })).toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: move(9, 'Down') })).toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: move(1, 'Down') })).toBeEnabled()
+
+      await user.click(within(dialog).getByRole('button', { name: addLabel }))
+      expect(await within(dialog).findByRole('group', { name: entryName(10) })).toBeInTheDocument()
+      expect(within(dialog).getByRole('button', { name: addLabel })).toBeDisabled()
+    })
+
+    it('says so when there is none, and saves an empty list once the last is removed', async () => {
+      getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, { sources: [first] })))
+      updateMock.mockResolvedValue(details('d-a', A.id))
+      const user = userEvent.setup()
+
+      renderAt(`/cultivars/${A.id}`)
+      const dialog = await openDetails(user)
+      await user.click(within(dialog).getByRole('button', { name: remove(1) }))
+      expect(await within(dialog).findByText(lookup(pt, 'cultivarsDetails.noSources'))).toBeInTheDocument()
+      await user.click(within(dialog).getByRole('button', { name: saveLabel }))
+
+      await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(1))
+      expect(updateMock).toHaveBeenCalledWith(A.id, expect.objectContaining({ sources: [] }))
+    })
+
+    it('shows a bad link under its own source and holds the save', async () => {
+      getByIDMock.mockResolvedValue(served(A, details('d-a', A.id, { sources: [first, second] })))
+      const user = userEvent.setup()
+
+      renderAt(`/cultivars/${A.id}`)
+      const dialog = await openDetails(user)
+      const entry = within(dialog).getByRole('group', { name: entryName(2) })
+      await user.type(within(entry).getByLabelText(urlLabel), 'unipasto.com.br')
+      await user.click(within(dialog).getByRole('button', { name: saveLabel }))
+
+      expect(await within(entry).findByText(lookup(pt, 'cultivarsDetails.invalidSourceUrlError'))).toBeInTheDocument()
+      expect(within(within(dialog).getByRole('group', { name: entryName(1) })).queryByText(lookup(pt, 'cultivarsDetails.invalidSourceUrlError'))).not.toBeInTheDocument()
+      expect(updateMock).not.toHaveBeenCalled()
+    })
   })
 
   it('shows an inverted range under its own field and holds the save', async () => {
@@ -293,9 +410,9 @@ describe('CultivarPage', () => {
         drought_tolerance: 5,
         cold_tolerance: null,
         dm_yield_t_ha_year: { lower: '8', upper: '20' },
-        source: 'embrapa',
-        source_title: 'Pasto Certo',
-        source_url: 'https://www.pastocerto.com/details/zuri',
+        sources: [
+          { type: 'embrapa', title: 'Pasto Certo', url: 'https://www.pastocerto.com/details/zuri', checked_on: todayISO() },
+        ],
       }))
     } finally {
       spy.mockRestore()
@@ -395,7 +512,7 @@ describe('CultivarPage details file', () => {
   const fromFile = lookup(pt, 'detailsTransfer.fromFile')
 
   function fileOf(entries: unknown[]) {
-    const body = JSON.stringify({ format: 'sator-cultivar-details', version: 1, exported_at: '', cultivars: entries })
+    const body = JSON.stringify({ format: 'sator-cultivar-details', version: 2, exported_at: '', cultivars: entries })
     return new File([body], 'detalhes.json', { type: 'application/json' })
   }
   const entry = (name: string, extra: Record<string, unknown> = {}) => ({
@@ -412,7 +529,7 @@ describe('CultivarPage details file', () => {
   const picker = () => screen.getByLabelText(importItem, { selector: 'input' })
 
   it('exports the cultivar as the shared envelope with its identity and details', async () => {
-    await pageReady(details('d-a', A.id, { drought_tolerance: 4, source: 'embrapa' }))
+    await pageReady(details('d-a', A.id, { drought_tolerance: 4, sources: [{ type: 'embrapa', title: null, url: null, checked_on: null }] }))
     const user = userEvent.setup()
 
     await user.click(screen.getByRole('button', { name: kebab }))
@@ -425,7 +542,10 @@ describe('CultivarPage details file', () => {
     expect(file.format).toBe('sator-cultivar-details')
     expect(file.cultivars).toHaveLength(1)
     expect(file.cultivars[0]).toMatchObject({ name: 'Zuri', is_brs: true, species: 'Megathyrsus maximus' })
+    expect(file.version).toBe(2)
     expect(file.cultivars[0].details.drought_tolerance).toBe(4)
+    expect(file.cultivars[0].details.sources).toEqual([{ type: 'embrapa', title: null, url: null, checked_on: null }])
+    expect(file.cultivars[0].details).not.toHaveProperty('source')
   })
 
   it('has nothing to export while the cultivar has no details', async () => {

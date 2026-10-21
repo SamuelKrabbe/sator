@@ -6,6 +6,8 @@ import { dictionaries, interpolate, lookup, type DictKey } from '@/i18n'
 import { comparisonLabelsById } from '../utils/entryLabel'
 import { ComparisonCultivars } from './ComparisonCultivars'
 
+const PASTO_CERTO = { type: 'embrapa', title: 'Pasto Certo', url: null, checked_on: '2026-10-01' } as const
+
 const DETAILS: Record<string, CultivarDetailsResponse> = {
     'id-marandu': {
         id: 'd1',
@@ -13,24 +15,26 @@ const DETAILS: Record<string, CultivarDetailsResponse> = {
         uses: ['pastejo'],
         drought_tolerance: 4,
         seeding_rate_kg_spv_ha: { lower: '3', upper: '4' },
-        source: 'embrapa',
-        source_title: 'Pasto Certo',
-        source_checked_on: '2026-10-01',
+        sources: [PASTO_CERTO],
     },
     'id-mombaca': {
         id: 'd2',
         cultivar_id: 'id-mombaca',
         uses: ['pastejo', 'silagem'],
         drought_tolerance: 2,
-        source: 'embrapa',
-        source_title: 'Pasto Certo',
-        source_checked_on: '2026-10-01',
+        sources: [PASTO_CERTO],
+    },
+    'id-brizantao': {
+        id: 'd3',
+        cultivar_id: 'id-brizantao',
+        uses: ['pastejo'],
+        sources: [PASTO_CERTO, { type: 'other', title: 'Boletim Matsuda', url: null, checked_on: null }],
     },
 }
 
 vi.mock('@/features/cultivars', async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    useCultivars: () => ({ cultivars: [{ id: 'id-marandu', name: 'Marandu' }, { id: 'id-mombaca', name: 'Mombaça' }] }),
+    useCultivars: () => ({ cultivars: [{ id: 'id-marandu', name: 'Marandu' }, { id: 'id-mombaca', name: 'Mombaça' }, { id: 'id-brizantao', name: 'Brizantão' }] }),
     useCachedCultivarDetails: (id: string | undefined) => (id ? DETAILS[id] ?? null : null),
 }))
 
@@ -55,6 +59,13 @@ describe('ComparisonCultivars', () => {
         expect(screen.queryByTestId('cultivar-row-growth_cycle')).not.toBeInTheDocument()
         // One source line when both cite the same.
         expect(screen.getAllByText('Fonte: Embrapa – Pasto Certo, consultado em 10/2026')).toHaveLength(1)
+    })
+
+    it('lists each cultivar line once, and a multi-source line whole beside a single one', () => {
+        renderPair(entry('Marandu'), entry('Brizantão'))
+
+        expect(screen.getByText('Fonte: Embrapa – Pasto Certo, consultado em 10/2026')).toBeInTheDocument()
+        expect(screen.getByText('Fontes: Embrapa – Pasto Certo (10/2026); Boletim Matsuda')).toBeInTheDocument()
     })
 
     it('shows nothing for two lots of one cultivar', () => {

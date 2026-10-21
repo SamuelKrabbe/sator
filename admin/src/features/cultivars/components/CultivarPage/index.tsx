@@ -171,6 +171,7 @@ export function CultivarPage() {
         );
     }
 
+    const sources = shown?.sources ?? [];
     const uses = CULTIVAR_USES.filter((u) => shown?.uses?.includes(u));
     const cycleLabel = shown?.growth_cycle
         ? t(shown.growth_cycle === "perene" ? 'cultivarsDetails.perennial' : 'cultivarsDetails.annual')
@@ -267,22 +268,24 @@ export function CultivarPage() {
                 ))}
 
                 <DetailCard title={t('cultivarPage.sourceCard')}>
-                    <DetailRow label={t('cultivarsDetails.source')}>
-                        <Value value={shown?.source ? t(SOURCE_LABELS[shown.source]) : null} />
-                    </DetailRow>
-                    <DetailRow label={t('cultivarsDetails.sourceTitle')}>
-                        {shown?.source_url ? (
-                            <Link href={shown.source_url} target="_blank" rel="noopener noreferrer" color="primary">
-                                {shown.source_title || t('cultivarPage.openSource')}
-                                <MdOpenInNew aria-hidden="true" />
-                            </Link>
-                        ) : (
-                            <Value value={shown?.source_title ?? null} />
-                        )}
-                    </DetailRow>
-                    <DetailRow label={t('cultivarsDetails.sourceCheckedOn')}>
-                        <Value value={shown?.source_checked_on ? formatCalendarDate(shown.source_checked_on, locale) : null} />
-                    </DetailRow>
+                    {sources.length === 0 && (
+                        <DetailRow label={t('cultivarsDetails.sources')}><Value value={null} /></DetailRow>
+                    )}
+                    {sources.map((source, i) => (
+                        <DetailRow key={i} label={t(SOURCE_LABELS[source.type])}>
+                            {source.url ? (
+                                <Link href={source.url} target="_blank" rel="noopener noreferrer" color="primary">
+                                    {source.title || t('cultivarPage.openSource')}
+                                    <MdOpenInNew aria-hidden="true" />
+                                </Link>
+                            ) : (
+                                <Value value={source.title} />
+                            )}
+                            {source.checked_on && (
+                                <Text as="span" color="muted" ms={2}>{formatCalendarDate(source.checked_on, locale)}</Text>
+                            )}
+                        </DetailRow>
+                    ))}
                 </DetailCard>
             </Grid>
 

@@ -108,11 +108,12 @@ manual *Deploy Latest Commit*, to ever ship.
 - **`species_genus` is a trade name, not the binomial's first word.** Read the
   field or `GET /cultivars/species`; never parse the binomial.
 - `cultivar_details` holds published values only — O5 levels (1–5), `numrange`s,
-  `uses`, a source and the date it was checked; no free text, no translation. Admin
-  fills it from a Pasto Certo page: `POST /pasto-certo/read` → `reader/` (headless
-  Chromium, its own Railway service) → labels mapped in `internal/pastocerto`. Only
-  a missing *required* label fails a read; other gaps come back per field. The
-  pre-00039 columns stay until a cleanup migration drops them.
+  `uses`, an ordered `sources` list (jsonb, first = primary); no free text, no
+  translation. Admin fills it from a Pasto Certo page: `POST /pasto-certo/read` →
+  `reader/` (headless Chromium, its own Railway service) → labels mapped in
+  `internal/pastocerto`. Only a missing *required* label fails a read; other gaps
+  come back per field. The pre-00039 columns and the four pre-00040 `source*`
+  columns stay until a cleanup migration drops them.
 - No fake querier, no tx harness: past `s.db.Begin` is testable only through the
   `integration`-tagged `internal/testutil` harness; unit tests target extracted
   pure functions.

@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"testing"
-	"time"
 
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
@@ -67,8 +66,7 @@ func seedDetails(t *testing.T, q *sqlc.Queries, actor uuid.UUID) sqlc.CultivarDe
 	}
 	f := func(v float64) *float64 { return &v }
 	n := int16(4)
-	cycle, seed, source, url := "perene", "seed", "embrapa", "https://www.pastocerto.com/details/1/marandu"
-	day := time.Date(2026, 10, 19, 0, 0, 0, 0, time.UTC)
+	cycle, seed, title, url, day := "perene", "seed", "Pasto Certo", "https://www.pastocerto.com/details/1/marandu", "2026-10-19"
 	r := &NumRange{Lower: f(2), Upper: f(4)}
 	m := CultivarDetailsModel{
 		CultivarID:            c.ID,
@@ -91,14 +89,15 @@ func seedDetails(t *testing.T, q *sqlc.Queries, actor uuid.UUID) sqlc.CultivarDe
 		SeedingRateKgSpvHa:    r,
 		TargetPlantsM2:        r,
 		SowingDepthCm:         r,
-		Source:                &source,
-		SourceTitle:           &source,
-		SourceURL:             &url,
-		SourceCheckedOn:       &day,
+		Sources:               []DetailsSource{{Type: "embrapa", Title: &title, URL: &url, CheckedOn: &day}},
 		CreatedBy:             actor,
 		UpdatedBy:             actor,
 	}
-	d, err := q.CreateCultivarDetails(ctx, ToDetailsCreateParams(m))
+	params, err := ToDetailsCreateParams(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := q.CreateCultivarDetails(ctx, params)
 	if err != nil {
 		t.Fatalf("creating details: %v", err)
 	}
@@ -111,21 +110,28 @@ func TestUpdateCultivarDetails_AbsentFieldsClear(t *testing.T) {
 	q := sqlc.New(testutil.Setup(t))
 	actor := seedActor(t, q)
 	seeded := seedDetails(t, q, actor)
-	if len(seeded.Uses) != 2 || !seeded.SourceCheckedOn.Valid || seeded.FertilityRequirement == nil {
-		t.Fatalf("seed did not round-trip: %+v", seeded)
+	seededModel, err := FromDetailsDB(seeded)
+	if err != nil || len(seeded.Uses) != 2 || len(seededModel.Sources) != 1 || *seededModel.Sources[0].CheckedOn != "2026-10-19" || seeded.FertilityRequirement == nil {
+		t.Fatalf("seed did not round-trip: %+v, %v", seeded, err)
 	}
 
-	got, err := q.UpdateCultivarDetails(ctx, ToDetailsUpdateParams(CultivarDetailsModel{
+	params, err := ToDetailsUpdateParams(CultivarDetailsModel{
 		CultivarID: seeded.CultivarID,
 		UpdatedBy:  actor,
-	}))
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := q.UpdateCultivarDetails(ctx, params)
 	if err != nil {
 		t.Fatalf("updating details: %v", err)
 	}
 
-	m := FromDetailsDB(got)
-	if len(m.Uses) != 0 || m.GrowthCycle != nil || m.Propagation != nil || m.Source != nil ||
-		m.SourceTitle != nil || m.SourceURL != nil || m.SourceCheckedOn != nil {
+	m, err := FromDetailsDB(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m.Uses) != 0 || m.GrowthCycle != nil || m.Propagation != nil || len(m.Sources) != 0 {
 		t.Fatalf("absent options and source must clear, got %+v", m)
 	}
 	for name, v := range map[string]*int16{

@@ -6,6 +6,7 @@ import {
   detailsToForm,
   todayISO,
   type CultivarDetailsResponse,
+  type DetailsSource,
   type PastoCertoReadResult,
 } from '@/features/cultivars';
 
@@ -34,10 +35,9 @@ describe('todayISO', () => {
 });
 
 describe('detailsToForm', () => {
-  it('starts a blank record cited to Embrapa and checked today', () => {
+  it('starts a blank record with one Embrapa citation checked today', () => {
     const form = detailsToForm(null, TODAY);
-    expect(form.source).toBe('embrapa');
-    expect(form.source_checked_on).toBe(TODAY);
+    expect(form.sources).toEqual([{ type: 'embrapa', title: null, url: null, checked_on: TODAY }]);
     expect(form.uses).toEqual([]);
     expect(form.drought_tolerance).toBeNull();
     expect(form.dm_yield_t_ha_year).toEqual({ lower: null, upper: null });
@@ -45,11 +45,15 @@ describe('detailsToForm', () => {
 
   it('keeps what the record holds', () => {
     const form = detailsToForm(details({
-      source: 'unipasto', source_checked_on: '2025-01-02', drought_tolerance: 4,
+      sources: [
+        { type: 'unipasto', title: null, url: null, checked_on: '2025-01-02' },
+        { type: 'other', title: 'Ficha', url: 'https://example.com/a', checked_on: null },
+      ],
+      drought_tolerance: 4,
       crude_protein_pct: { lower: '8', upper: '12' }, uses: ['pastejo'],
     }), TODAY);
-    expect(form.source).toBe('unipasto');
-    expect(form.source_checked_on).toBe('2025-01-02');
+    expect(form.sources.map((s) => s.type)).toEqual(['unipasto', 'other']);
+    expect(form.sources[0].checked_on).toBe('2025-01-02');
     expect(form.drought_tolerance).toBe(4);
     expect(form.crude_protein_pct).toEqual({ lower: '8', upper: '12' });
     expect(form.uses).toEqual(['pastejo']);
@@ -61,20 +65,30 @@ describe('detailsToForm', () => {
     expect(form.growth_cycle).toBeNull();
     expect(form.sowing_depth_cm).toEqual({ lower: null, upper: null });
   });
+
+  // A stored record with no sources stays that way: the default is for a blank form only.
+  it('does not invent a source for a record that has none', () => {
+    expect(detailsToForm(details(), TODAY).sources).toEqual([]);
+    expect(detailsToForm(details({ sources: [] }), TODAY).sources).toEqual([]);
+  });
 });
 
 describe('cleanDetailsDTO', () => {
   it('sends every field, an empty range as null and blank text as null', () => {
     const dto = cleanDetailsDTO({
       ...detailsToForm(null, TODAY),
-      source_title: '   ',
-      source_url: ' https://example.com/a ',
+      sources: [
+        { type: 'embrapa', title: '   ', url: ' https://example.com/a ', checked_on: ' 2026-10-20 ' },
+        { type: 'other', title: ' Ficha ', url: '', checked_on: '  ' },
+      ],
       seeding_rate_kg_spv_ha: { lower: ' 3 ', upper: '' },
     });
     expect(dto.dm_yield_t_ha_year).toBeNull();
     expect(dto.seeding_rate_kg_spv_ha).toEqual({ lower: '3', upper: null });
-    expect(dto.source_title).toBeNull();
-    expect(dto.source_url).toBe('https://example.com/a');
+    expect(dto.sources).toEqual([
+      { type: 'embrapa', title: null, url: 'https://example.com/a', checked_on: '2026-10-20' },
+      { type: 'other', title: 'Ficha', url: null, checked_on: null },
+    ]);
     expect(dto).toHaveProperty('shade_tolerance', null);
   });
 
@@ -126,12 +140,28 @@ describe('detailsFieldErrors', () => {
       .toEqual({ crude_protein_pct: 'percentOutOfRangeError' });
   });
 
-  it('wants an http link and a title the API can store', () => {
-    expect(detailsFieldErrors({ ...blank, source_url: 'pastocerto.com/details/x' }))
-      .toEqual({ source_url: 'invalidSourceUrlError' });
-    expect(detailsFieldErrors({ ...blank, source_title: 'é'.repeat(200) })).toEqual({});
-    expect(detailsFieldErrors({ ...blank, source_title: 'é'.repeat(201) }))
-      .toEqual({ source_title: 'sourceTitleTooLongError' });
+  const entry = (over: Partial<DetailsSource> = {}): DetailsSource => ({ type: 'other', title: null, url: null, checked_on: null, ...over });
+
+  it('wants an http link and a title the API can store, per entry', () => {
+    expect(detailsFieldErrors({ ...blank, sources: [entry({ url: 'pastocerto.com/details/x' })] }))
+      .toEqual({ 'sources.0.url': 'invalidSourceUrlError' });
+    expect(detailsFieldErrors({ ...blank, sources: [entry({ title: 'é'.repeat(200) })] })).toEqual({});
+    expect(detailsFieldErrors({ ...blank, sources: [entry({ title: 'é'.repeat(201) })] }))
+      .toEqual({ 'sources.0.title': 'sourceTitleTooLongError' });
+  });
+
+  it('names the entry at fault and leaves its neighbours clean', () => {
+    const sources = [entry({ url: 'https://example.com' }), entry({ url: 'ftp://x' }), entry({ title: 'é'.repeat(201) })];
+    expect(detailsFieldErrors({ ...blank, sources })).toEqual({
+      'sources.1.url': 'invalidSourceUrlError',
+      'sources.2.title': 'sourceTitleTooLongError',
+    });
+  });
+
+  it('allows ten sources and flags the eleventh', () => {
+    expect(detailsFieldErrors({ ...blank, sources: Array.from({ length: 10 }, () => entry()) })).toEqual({});
+    expect(detailsFieldErrors({ ...blank, sources: Array.from({ length: 11 }, () => entry()) }))
+      .toEqual({ sources: 'tooManySourcesError' });
   });
 });
 
@@ -141,7 +171,7 @@ describe('applyPastoCertoRead', () => {
       source_url: 'https://www.pastocerto.com/details/58/BRS-Carin%C3%A1s',
     }), TODAY);
 
-    expect(form.source_url).toBe('https://www.pastocerto.com/details/58/BRS-Carinás');
+    expect(form.sources[0].url).toBe('https://www.pastocerto.com/details/58/BRS-Carinás');
   });
 
   it('fills what the page had, marks it and cites the page', () => {
@@ -152,13 +182,51 @@ describe('applyPastoCertoRead', () => {
     expect(form.drought_tolerance).toBe(4);
     expect(form.dm_yield_t_ha_year).toEqual({ lower: '8', upper: '20' });
     expect(form.propagation).toBe('seed');
-    expect(form.source_title).toBe('Pasto Certo');
-    expect(form.source_url).toBe('https://www.pastocerto.com/details/marandu');
-    expect(form.source_checked_on).toBe(TODAY);
-    expect([...filled].sort()).toEqual([
-      'dm_yield_t_ha_year', 'drought_tolerance', 'propagation',
-      'source', 'source_checked_on', 'source_title', 'source_url',
+    expect(form.sources).toEqual([
+      { type: 'embrapa', title: 'Pasto Certo', url: 'https://www.pastocerto.com/details/marandu', checked_on: TODAY },
     ]);
+    expect([...filled].sort()).toEqual(['dm_yield_t_ha_year', 'drought_tolerance', 'propagation', 'sources']);
+  });
+
+  it('puts the page first, replaces an earlier Pasto Certo citation and keeps the others in order', () => {
+    const unipasto: DetailsSource = { type: 'unipasto', title: 'Ficha', url: 'https://unipasto.com.br/x', checked_on: '2025-03-01' };
+    const manual: DetailsSource = { type: 'other', title: 'Livro', url: null, checked_on: null };
+    const start = {
+      ...detailsToForm(null, TODAY),
+      sources: [
+        unipasto,
+        { type: 'embrapa' as const, title: 'Pasto Certo', url: 'https://www.pastocerto.com/details/old', checked_on: '2024-01-01' },
+        manual,
+      ],
+    };
+    const { form } = applyPastoCertoRead(start, read(), TODAY);
+
+    expect(form.sources).toEqual([
+      { type: 'embrapa', title: 'Pasto Certo', url: 'https://www.pastocerto.com/details/marandu', checked_on: TODAY },
+      unipasto,
+      manual,
+    ]);
+  });
+
+  it('drops the blank placeholder entry of a new form rather than leaving it as an empty second source', () => {
+    const { form } = applyPastoCertoRead(detailsToForm(null, TODAY), read(), TODAY);
+    expect(form.sources).toHaveLength(1);
+  });
+
+  it('keeps a Unipasto citation that has only a date: the type alone names who published it', () => {
+    const bare: DetailsSource = { type: 'unipasto', title: null, url: null, checked_on: '2025-01-02' };
+    const start = {
+      ...detailsToForm(null, TODAY),
+      sources: [bare, { type: 'other' as const, title: null, url: null, checked_on: '2025-01-02' }],
+    };
+    const { form } = applyPastoCertoRead(start, read(), TODAY);
+    expect(form.sources.slice(1)).toEqual([bare]);
+  });
+
+  it('does not touch the form it was given', () => {
+    const start = detailsToForm(null, TODAY);
+    applyPastoCertoRead(start, read(), '2030-01-01');
+    expect(start.sources).toEqual([{ type: 'embrapa', title: null, url: null, checked_on: TODAY }]);
   });
 
   it('clears a field the page lacks or garbles, and leaves the rest alone', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { runImport, type ImportDeps } from './detailsImport';
 import { planImport, toDetailsRequest, type CultivarResponse, type CultivarWithDetailsResponse, type PlannedEntry } from '@/features/cultivars';
 
-const details = toDetailsRequest({ drought_tolerance: 4, source: 'embrapa' });
+const details = toDetailsRequest({ drought_tolerance: 4, sources: [{ type: 'embrapa', title: null, url: null, checked_on: null }] });
 
 function cultivar(name: string, extra: Partial<CultivarResponse> = {}): CultivarResponse {
   return {
@@ -99,7 +99,7 @@ describe('runImport', () => {
     const species = ['Megathyrsus maximus'];
     const file = [{
       label: 'Mombaça', name: 'Mombaça', is_brs: true, species: 'Megathyrsus maximus',
-      details: { drought_tolerance: 4, source: 'embrapa' },
+      details: { drought_tolerance: 4, sources: [{ type: 'embrapa' }] },
     }];
     const store: CultivarWithDetailsResponse[] = [];
     const memory: ImportDeps = {

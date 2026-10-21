@@ -25,10 +25,10 @@ import {
     SECTIONS,
     USE_LABELS,
     hasRange,
-    isPastoCertoLink,
     scaleStep,
     scaleStepLabel,
     sourceLine,
+    sourceLinks,
 } from './detailsDisplay';
 
 declare const __APP_NAME__: string
@@ -131,7 +131,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
             .filter((s) => s.scales.length + s.ranges.length > 0)
         : [];
     const source = details ? sourceLine(details, locale, t) : null;
-    const sourceUrl = details?.source_url && /^https?:\/\//.test(details.source_url) ? details.source_url : null;
+    const links = details ? sourceLinks(details, t) : [];
     const hasContent = uses.length > 0 || Boolean(cycleLine) || sections.length > 0;
     const isSeedlings = details?.propagation === 'seedlings';
 
@@ -295,23 +295,26 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                         )}
                     </Stack>
                     {/* Outside the export: a link is dead in a PNG. */}
-                    {sourceUrl && (
-                        <Box px={SECTION_PX} pb={4}>
-                            <Link
-                                href={sourceUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                color="primary"
-                                textStyle="label"
-                                display="inline-flex"
-                                alignItems="center"
-                                gap={1}
-                                minH={12}
-                            >
-                                {t(isPastoCertoLink(sourceUrl) ? 'cultivars.fullRecordPastoCerto' : 'cultivars.openReference')}
-                                <MdOpenInNew aria-hidden="true" />
-                            </Link>
-                        </Box>
+                    {links.length > 0 && (
+                        <Stack px={SECTION_PX} pb={4} gap={1} align="flex-start">
+                            {links.map((link) => (
+                                <Link
+                                    key={link.url}
+                                    href={link.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    color="primary"
+                                    textStyle="label"
+                                    display="inline-flex"
+                                    alignItems="center"
+                                    gap={1}
+                                    minH={12}
+                                >
+                                    {link.label}
+                                    <MdOpenInNew aria-hidden="true" />
+                                </Link>
+                            ))}
+                        </Stack>
                     )}
                 </>
             )}
